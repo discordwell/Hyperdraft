@@ -17,7 +17,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CaseId, Content, LeadDef, LeadView, Observation, Sym } from "@yard/core";
+import type { CaseId, Content, LeadDef, LeadView, Observation, Sym, TakeTier } from "@yard/core";
 import { leadHooks } from "@yard/content-noir";
 import { keyOf } from "../shared/app/legal.ts";
 import { plateKeyOf } from "../shared/assets/resolve.ts";
@@ -26,6 +26,8 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
+import { RarityCorner } from "../shared/ui/card/rarity.tsx";
+import { useStore } from "../shared/app/context.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -39,7 +41,22 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
   /** Starts turned over to the whole text (the gallery's measure, `__yard.gallery`). */
   readonly opened?: boolean;
+  /** The id of the line drawn beside the cards that says why FOLLOW is closed today (MustFollowLine), when one is. */
+  readonly followWhy?: string;
 };
+
+/**
+ * Why FOLLOW is closed on every lead but one today (rules 120, 132), drawn at rest once beside the leads, the must lead
+ * ringed (the late notes, 2026-12-07: on the case file a lead's FOLLOW was disabled with its reason only in a tooltip;
+ * the owner reads by eye, and found the same class before, a disabled control with no visible cause).
+ */
+export function MustFollowLine(props: { readonly id: string; readonly style?: CSSProperties }) {
+  return (
+    <span id={props.id} data-region="must-follow" className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", color: "var(--paper)", ...props.style }}>
+      Follow the ringed lead today.
+    </span>
+  );
+}
 
 /** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
 export const PENCIL_PAD = 10;
@@ -151,9 +168,17 @@ function DayPips(props: { readonly left: number; readonly tip: { readonly title:
   );
 }
 
+/** A take's offer in words: rares, or on extra loose one of the decks' Habits first, whatever its rarity, then rares. */
+function takeLine(take: TakeTier, offerSize: number): string {
+  if (take === "rare") return `A choice of ${offerSize} rares when the case closes.`;
+  const rares = offerSize - 1;
+  return `A Habit and ${rares} rare${rares === 1 ? "" : "s"} to choose from when the case closes.`;
+}
+
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
+  const offerSize = useStore().game.content.economy.offerSize;
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
   const daysTip =
@@ -178,6 +203,15 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
+            {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
+                gains more power): an elite's take, one more card a choice of rares, with the rare corner the cards carry;
+                on extra loose a Habit first (the maintainer's ruling, 2026-12-07). */}
+            {p.takes.map((take, k) => (
+              <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
+                <Fact sym="gift" tip={{ title: "Its take", line: takeLine(take, offerSize) }} data={{ "pay-take": take }} />
+                <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
+              </span>
+            ))}
           </span>
         ))}
       </span>
@@ -272,7 +306,7 @@ export function LeadCard(props: LeadCardProps) {
         <Facts lead={l} day={obs.run.day} />
         <div className="lead-go" data-split={split ? "true" : undefined}>
           {!split ? (
-            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."}>
+            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."} whyId={props.must ? undefined : props.followWhy}>
               FOLLOW
             </ActionButton>
           ) : (

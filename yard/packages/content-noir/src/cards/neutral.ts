@@ -33,8 +33,10 @@ export const neutralCards: readonly CardDef[] = [
     // 2026-12-04 (game2-drink item 2): the owner, BRIEF 5.3: "they're cards that don't always give you energy". The
     // burst drink: a free 7 for the turn that has to kill; it was 5 damage and 1 energy. At 8 the expert took it on 80%
     // of offers (dev[0..200)), so it sits a point lower.
-    base: face(0, [damage(7), drink()]),
-    upgraded: face(0, [damage(10), drink()]),
+    // 2026-12-06, BRIEF 5.10 (multi-hits times Grit, and drink cards stronger for their bill): the drunker, the more
+    // swings, each carrying Grit; the Drunk is read as the hits start, before its own Drink. Flat 7 was a damage dead end.
+    base: face(0, [damage(3, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
+    upgraded: face(0, [damage(4, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
   },
   {
     id: cardId("coffee_royale"), name: "Coffee Royale", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
@@ -65,8 +67,11 @@ export const neutralCards: readonly CardDef[] = [
     // energy drink pay for it and draw it back (Bourbon upgraded with Black Coffee: 1 energy and 2 cards a cycle).
     // 2026-12-03, the bill's critics: it only replaces itself, so clearing a night costs a play and 1 energy;
     // the upgrade chooses that card (Scry 2) rather than drawing a second.
-    base: face(1, [{ op: "setDrunk", n: 0 }, draw(1)], ["exhaust"]),
-    upgraded: face(1, [{ op: "setDrunk", n: 0 }, scry(2), draw(1)], ["exhaust"]),
+    // 2026-12-06, its new job (the maintainer's ruling 21; 0 of 83 offers as it was): the binge's last play, a card for
+    // each Drunk and no bill next turn. Drink for the energy, then the coffee for the cards to spend it on. Exhaust stays
+    // with its job: it guards the loop above.
+    base: face(1, [draw({ base: 1, per: 1, of: { count: "drunk" } }), { op: "setDrunk", n: 0 }], ["exhaust"]),
+    upgraded: face(0, [draw({ base: 1, per: 1, of: { count: "drunk" } }), { op: "setDrunk", n: 0 }], ["exhaust"]),
   },
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],

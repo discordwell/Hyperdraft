@@ -37,6 +37,13 @@ export type Where = { readonly kind: "run" | "encounter"; readonly skill: SkillN
 
 /** Actions a sampled encounter is played for at most. */
 const ENCOUNTER_CAP = 400;
+/**
+ * A whole run's scan stops in a fight past this turn (the join, 2026-12-07). The expert (T2) will not fill a step whose
+ * filling turns the room against it and kills a returning last wave for ever (the Spur's lamp, Ashworth's Mirrors:
+ * notes/trunk.notes.md, the trace), to the 20,000-action cap; the rest of such a run is the same turn again, and one
+ * took an hour of a frames round.
+ */
+const FIGHT_TURN_CAP = 60;
 
 /** A frame's id: where it comes from. */
 export function frameId(w: Where): string {
@@ -134,6 +141,7 @@ function playRun(game: Game, w: Where, visit: (at: number, state: GameState, obs
   for (let at = 0; at < (sampled ? ENCOUNTER_CAP : 20_000); at++) {
     // A sampled encounter's states are its fight's: what follows it is no run's.
     if (sampled && state.screen.screen !== "encounter") return;
+    if (!sampled && state.screen.screen === "encounter" && state.screen.enc.turn > FIGHT_TURN_CAP) return;
     const obs = observe(game, state);
     if (visit(at, state, obs, moment) === true || state.screen.screen === "over") return;
     const key = bot.decide(obs, publicModel(game, state)).key;

@@ -391,6 +391,15 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
   // chip of faces over nobody).
   const tell = e.scene.tell;
   if (tell !== null && !p.figures.some((f) => f.kind === "waiting" && new RegExp(`^[wt]:${tell.wave}:`).test(String(f.who)))) out.push(`the tell of wave ${tell.wave} stands over nobody: who it says comes is not in the picture`);
+  // A wave to come stands whole in the picture, unless an opening clips it (trunk check B, defect 2, 2026-12-07: the
+  // Glass Plates' third told figure stood past the screen's right edge). Its body, a little inside scene.ts's half
+  // width, as drawn now.
+  for (const f of p.figures) {
+    if (f.kind !== "waiting" || f.clip !== null || f.leaving) continue;
+    const half = 0.18 * (f.y - f.top);
+    if (f.x - half < plate.x - 1) out.push(`${f.id} waits past the picture's left edge (feet at x ${Math.round(f.x)})`);
+    else if (f.x + half > plate.x + plate.w + 1) out.push(`${f.id} waits past the picture's right edge (feet at x ${Math.round(f.x)} of ${Math.round(plate.x + plate.w)})`);
+  }
   return out;
 }
 

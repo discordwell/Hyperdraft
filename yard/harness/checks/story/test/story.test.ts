@@ -144,14 +144,19 @@ describe("on the trunk's content, which still holds the story before the rewrite
   it("rule 10 finds the optional step's tooltip that says the case never needs it", async () => {
     const v = await onContent("story.no-text-says-no-effect");
     expect(v.state).toBe("fail");
-    expect((v.faults ?? []).map((f) => f.path)).toEqual(["content:packages/client/src/encounter/band.ts:235"]);
+    // The line moves with the client's edits (the join, 2026-12-07: band.ts grew the optional step's reward parts).
+    expect((v.faults ?? []).map((f) => f.path)).toEqual([expect.stringMatching(/^content:packages\/client\/src\/encounter\/band\.ts:\d+$/)]);
   });
 
   it("default 8 lists the forced fight after a boss and the missing cutscenes; default 10 the steps that pay nothing", async () => {
     const seams = codes(await onContent("story.seams")).join("\n");
     expect(seams).toMatch(/no closing cutscene caps act 1/);
     expect(seams).toMatch(/is a forced fight between act 1's boss and the next safe place/);
-    expect(codes(await onContent("story.optional-step-pays")).join("\n")).toMatch(/Learn the marks .* pays nothing when it fills; it only sets tuesday_taught/);
+    // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the marks gives a card and sets
+    // tuesday_taught, gameplay-client-asks.md), so what is left is Acts 2 and 3's.
+    const pays = codes(await onContent("story.optional-step-pays")).join("\n");
+    expect(pays).toMatch(/The lamp on the floor .* pays nothing when it fills; it only sets lapel_lamp/);
+    expect(pays).not.toMatch(/Learn the marks/);
   });
 
   it("does not judge what the content does not carry", async () => {

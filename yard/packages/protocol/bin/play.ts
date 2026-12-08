@@ -1,28 +1,30 @@
-// The text game: `pnpm play [--seed N] [--hard] [--json] [--example ID] [--runlog FILE [--who human|NAME]] [--game ID]`. Reads
-// one command a line from stdin, prints the screen after each. With --json, prints the Observation and the named
-// actions as one JSON line per state (for agents). With --runlog, writes the run's log (BRIEF 5.13, src/runlog) to FILE
-// as it is played, in the format the client and the sim's bots write: played by a model named NAME (default "text"),
-// or by a person with `--who human`; quitting before the end writes it as abandoned. --game names the game by its
-// manifest (default four-dollars); its examples are its pack's `examples` export.
+// The text game: `pnpm play [--seed N] [--hard] [--variant NAME] [--json] [--example ID] [--runlog FILE [--who
+// human|NAME]] [--game ID]`. Reads one command a line from stdin, prints the screen after each. NAME: one of the game's
+// variants (BRIEF 5.11, core variant.ts; default its own; --tuning is its older name). With --json, prints the
+// Observation and the named actions as one JSON line per state (for agents). With --runlog, writes the run's log (BRIEF
+// 5.13, src/runlog) to FILE as it is played, in the format the client and the sim's bots write: played by a model named
+// NAME (default "text"), or by a person with `--who human`; quitting before the end writes it as abandoned. --game names
+// the game by its manifest (default four-dollars); its examples are its pack's `examples` export.
 // Unit: protocol (U7).
 
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { buildExampleState, newRun, observe, seed, step } from "@yard/core";
+import { buildExampleState, newRun, observe, seed, step, withNamedTuning } from "@yard/core";
 import { gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
 import { RunRecorder, actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly runlog: string | null; readonly who: Who };
+type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly tuning: string | null; readonly runlog: string | null; readonly who: Who };
 
 function parseArgs(argv: readonly string[]): Options {
   let n = 1;
   let hard = false;
   let json = false;
   let example: string | null = null;
+  let tuning: string | null = null;
   let runlog: string | null = null;
   let who: Who = { kind: "model", name: "text" };
   for (let i = 0; i < argv.length; i++) {
@@ -35,14 +37,16 @@ function parseArgs(argv: readonly string[]): Options {
     }
     else if (a === "--json") json = true;
     else if (a === "--example") example = argv[++i] ?? null;
+    // BUILD.md V1: --variant names the game's variant as the client's ?variant= does; --tuning is its older name.
+    else if (a === "--tuning" || a === "--variant") tuning = argv[++i] ?? null;
     else if (a === "--game") i++;
     else if (a === "--seed") {
       const v = Number(argv[++i]);
       if (!Number.isSafeInteger(v) || v < 0 || v > 0xffffffff) throw new Error("--seed takes an integer from 0 to 4294967295");
       n = v;
-    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--json] [--example ID] [--runlog FILE [--who human|NAME]] [--game ID]`);
+    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--variant NAME] [--json] [--example ID] [--runlog FILE [--who human|NAME]] [--game ID]`);
   }
-  return { seed: n, hard, json, example, runlog, who };
+  return { seed: n, hard, json, example, tuning, runlog, who };
 }
 
 /** This checkout's commit, "-dirty" with tracked changes; null outside git. */
@@ -61,11 +65,12 @@ export async function main(argv: readonly string[]): Promise<void> {
   const opts = parseArgs(argv);
   const m = readManifest(gameArg(argv));
   const pack = (await import(packUrl(m))) as Record<string, unknown>;
-  const game = pack[m.pack.export] as Game;
+  const asWritten = pack[m.pack.export] as Game;
   const examples = (pack["examples"] ?? []) as readonly Example[];
   // An example starts from its stated setup, so the bible's replay can be played by hand.
   const example = opts.example === null ? null : examples.find((e) => e.id === opts.example);
   if (example === undefined) throw new Error(`no example ${opts.example}; examples: ${examples.map((e) => e.id).join(", ")}`);
+  const game = opts.tuning === null ? asWritten : withNamedTuning(asWritten, opts.tuning);
   let state: GameState =
     example === null ? newRun(game, { seed: seed(opts.seed), difficulty: opts.hard ? "hard" : "regular" }) : buildExampleState(game, example.setup);
   const out = (line: string) => process.stdout.write(`${line}\n`);
@@ -76,7 +81,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       ? null
       : RunRecorder.start(
           game,
-          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen } },
+          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) } },
           state,
           () => Date.now(),
         );
@@ -98,7 +103,7 @@ export async function main(argv: readonly string[]): Promise<void> {
   const complain = (error: string) => (opts.json ? out(JSON.stringify({ error })) : out(error));
 
   if (!opts.json) {
-    const what = example === null ? `Seed ${opts.seed}${opts.hard ? ", hard" : ""}` : `Example ${example.title}, with its stated rolls`;
+    const what = example === null ? `Seed ${opts.seed}${opts.hard ? ", hard" : ""}${opts.tuning === null ? "" : `, ${opts.tuning}`}` : `Example ${example.title}, with its stated rolls`;
     out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, or "quit".`);
   }
   let named = show([]);

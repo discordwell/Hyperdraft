@@ -126,7 +126,7 @@ function share(outs: readonly FightOut[], card: string): { played: number; spent
   return u.drawn === 0 ? { played: 0, spent: 0 } : { played: u.played / u.drawn, spent: u.spent / u.drawn };
 }
 
-/** Each card's uses, one switched off at a time (method C), in `shell` with COPIES of the card (or as the shell holds it). */
+/** Each card's uses, one switched off at a time (way C), in `shell` with COPIES of the card (or as the shell holds it). */
 export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly string[], o: ArmOptions = {}): Promise<ModeRow[]> {
   return Promise.all(
     cards.map(async (card): Promise<ModeRow> => {
@@ -184,7 +184,7 @@ export type PairRow = {
 };
 
 /**
- * Pairs (method E). The outcome saturates (two cards that each save a fight cannot save it twice), so a pair is also
+ * Pairs (way E). The outcome saturates (two cards that each save a fight cannot save it twice), so a pair is also
  * read by damage a turn, which does not: two cards that deal more together than their separate gains multiply.
  */
 export async function pairs(lab: Lab, shell: Build, list: readonly (readonly [string, string])[], o: ArmOptions = {}): Promise<PairRow[]> {

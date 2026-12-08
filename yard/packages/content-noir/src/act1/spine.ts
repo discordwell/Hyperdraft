@@ -6,7 +6,7 @@ import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "
 import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
-import { LAST_WAVE_TURN, call, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -204,7 +204,10 @@ export const theJungleUnderTheViaduct: CaseDef = {
       line: { who: { by: "person", person: TUESDAY }, says: "Hers is the third roll from the fire." },
     },
   ],
-  optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "card", tier: "normal" } }, setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],
 };
 
@@ -214,7 +217,17 @@ export const theJungleUnderTheViaduct: CaseDef = {
 /** The Ragman hides behind a Debtor wearing a face this run met; his Open the Ledger brings the second. */
 const debtor: EnemySlot = { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null };
 const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
-const loft = { name: "The Ragman's Loft", pattern: null };
+/**
+ * The loft's ledger charges interest. teeth (2026-12-06, BRIEF 5.10: "games are meant to feel like you're breaking the
+ * game a little bit", and the owner's "you need to both allow for bolder play and plan for bolder play"): a deck that
+ * outlasts him for ever is the conservative play winning, so the longer he stands the more he hits. The room counts down
+ * five turns from the case's first ("Interest due in 5" to "1", shown by name, rule 49), then gives him 1 Grit every
+ * enemy turn (extra loose: 2). It is the room's, so Bluff and Everybody Freeze buy a turn of his swing and none of his
+ * growth; a deck that kills him by his sixth turn pays none of it. Measured in notes/teeth.notes.md.
+ */
+const interestDue = [5, 4, 3, 2, 1].map((n) => action(`interest_due_${n}`, `Interest due in ${n}`, []));
+const interest = action("interest", "Interest", [apply("grit", 1, { sel: "named", enemy: RAGMAN })]);
+const loft = { name: "The Ragman's Loft", pattern: cycle(interestDue, [interest]) };
 const ragpicker = slot(RAGPICKER);
 /** His pickers: every boss case's last wave, when his room is cleared and again each time after (rules 180, 182). */
 const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);

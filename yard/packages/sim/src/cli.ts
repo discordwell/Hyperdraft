@@ -5,12 +5,15 @@
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
+//   --variant NAME              play the game under its variant (loose, extra-loose; BRIEF 5.11; core variant.ts), before any override
+//   --tuning NAME               the same as --variant NAME (the variants' older name)
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
 //   --relic id                  hold the relic from the run's start, repeatable
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
+//   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
@@ -135,12 +138,14 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let tier0: RunFlags["tier0"] = "off";
   let runlog: string | null = null;
   let difficulty: Difficulty = "regular";
+  let named: string | undefined;
   const tuning: Override[] = [];
   const content: Override[] = [];
   const relics: string[] = [];
   const cards: string[] = [];
   const omit: string[] = [];
   const prefer: string[] = [];
+  const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
@@ -192,8 +197,16 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--from":
         from = int(flag, next());
         break;
-      case "--tuning":
-        tuning.push(parseOverride(next()));
+      case "--tuning": {
+        // A bare name picks a named tuning (core tunings.ts); path=value overrides one of content.tuning's numbers.
+        const v = next();
+        if (v.includes("=")) tuning.push(parseOverride(v));
+        else named = v;
+        break;
+      }
+      case "--variant":
+        // BUILD.md V1: the game's variant by name, as the client's ?variant= and `pnpm play --variant` take it.
+        named = next();
         break;
       case "--content":
         content.push(parseOverride(next()));
@@ -215,6 +228,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--prefer":
         prefer.push(next());
+        break;
+      case "--upgrade-first":
+        upgradeFirst.push(next());
         break;
       case "--fallible":
         fallible = { epsilon: Number(next()), salt: 17 };
@@ -313,6 +329,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(archetype === undefined ? {} : { archetype }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
+    ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
@@ -323,7 +340,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
   const game = manifestOf(gameId ?? DEFAULT_GAME);
-  return { game: gameRefOf(game), gameId: game.id, spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
+  return { game: gameRefOf(game), gameId: game.id, spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
 /**
@@ -365,6 +382,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
+  if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
@@ -375,6 +393,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
+  if (c.overrides.named !== undefined) parts.push(`tuning=${c.overrides.named}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const r of c.overrides.relics ?? []) parts.push(`relic=${r}`);

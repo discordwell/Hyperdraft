@@ -205,13 +205,39 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
-  return { people, waiting: clearOfFighters(layout, waiting, spots, upstage) };
+  return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage) };
 }
 
 /** About half a painted figure's width, as a share of its height. */
 const HALF_W = 0.22;
 /** About half its face's width, as a share of its height: what must not stand behind a fighter. */
 const HALF_FACE = 0.15;
+
+/**
+ * A wave to come stands whole in the picture (trunk check B, defect 2, 2026-12-07: the Glass Plates' told wave of three,
+ * side by side about its way at x 0.97, stood its third figure past the screen's right edge at every size). A group
+ * that stands at a spot, not in an opening, and reaches past the picture's edge moves in, whole, by as much; one wider
+ * than the picture stands about its middle. A group in an opening is clipped to it and stays.
+ */
+function insidePicture(layout: EncounterLayout, waiting: readonly StageWaiting[]): StageWaiting[] {
+  const left = layout.picture.x;
+  const right = layout.picture.x + layout.picture.w;
+  const groups = new Map<string, number[]>();
+  waiting.forEach((w, i) => {
+    if (w.clip !== null) return;
+    const group = w.key.split(":").slice(0, 2).join(":");
+    groups.set(group, [...(groups.get(group) ?? []), i]);
+  });
+  const out = [...waiting];
+  for (const members of groups.values()) {
+    const lo = Math.min(...members.map((i) => out[i]!.feet.x - HALF_W * out[i]!.height));
+    const hi = Math.max(...members.map((i) => out[i]!.feet.x + HALF_W * out[i]!.height));
+    const dx = hi - lo > right - left ? (left + right - lo - hi) / 2 : lo < left ? left - lo : hi > right ? right - hi : 0;
+    if (dx === 0) continue;
+    for (const i of members) out[i] = { ...out[i]!, feet: { x: out[i]!.feet.x + dx, y: out[i]!.feet.y } };
+  }
+  return out;
+}
 
 /**
  * A wave to come stands where it is seen (screen look 5, defect 4, 2026-12-05: the Homburg's and the Paddy Wagon's told figures stood

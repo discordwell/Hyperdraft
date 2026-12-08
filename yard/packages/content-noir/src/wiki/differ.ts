@@ -10,7 +10,7 @@ export const differ: WikiData["differ"] = {
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
-    "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak, Bleeding is Poison.",
+    "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
     "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
     "After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
     "The Fence is the shop. Rest heals. Elites are harder fights for better rewards.",
@@ -68,7 +68,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Twelve days and a lead board",
-      text: "There is no map. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the board or go off duty: Rest, Study (upgrade 1 card) or the Fence, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.",
+      text: "There is no map. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the board or go off duty: Rest, Study (upgrade 2 cards) or the Fence, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.",
       rules: [106, 108, 109, 110, 118],
     },
     {

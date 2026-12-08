@@ -122,10 +122,13 @@ const chamber: Place = {
 /** Dot on the dais in a League coat too big for her, never bound (act3-staged.md section 8, `person.dot_league`). */
 const dotOnTheDais: Person = { who: DOT, at: { x: 0.5, lift: 0.1 }, figure: "person.dot_league" };
 
-/** The Long Night (rule 61): Hale's Shadow stands up off the floor, and the lamp is rewritten to his Defeat or 7 of boot. */
+/**
+ * The Long Night (rule 61): Hale's Shadow stands up off the floor, and the lamp is rewritten to his Defeat or 7 of boot.
+ * One Shadow is the design, so his summon is capped at 1 (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"; every arrival has a cap).
+ */
 const longNight = {
   name: "The Long Night", meter: 5, advancedBy: [HALE_BOSS] as NonEmpty<typeof HALE_BOSS>,
-  result: [summon(HALES_SHADOW, 1), rewrite(SMASH_THE_BLACK_LAMP, rewritten("Smash the black lamp", [defeat(HALES_SHADOW), symbols(7, "boot")]))],
+  result: [summon(HALES_SHADOW, 1, 1), rewrite(SMASH_THE_BLACK_LAMP, rewritten("Smash the black lamp", [defeat(HALES_SHADOW), symbols(7, "boot")]))],
 };
 
 // 7, not section 2.4's 6: the Spur's opening under the boss band's floor of 20 once the Crawlers were eased (lint 8).

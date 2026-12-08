@@ -1,4 +1,4 @@
-// Changes to a game's content that the lab plays under: usage masks (audit-players method C: "a mode mask on a card
+// Changes to a game's content that the lab plays under: usage masks (audit-players way C: "a mode mask on a card
 // face") and stress. A mask changes the card for the engine and the pilot alike, so "never play this card" is a rule
 // the pilot plans with, not a filter laid over a plan made without it.
 

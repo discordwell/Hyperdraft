@@ -72,6 +72,10 @@ export const act1Enemies: readonly EnemyDef[] = [
     // Encounter v2 6.6 (2026-12-04): she whistles again on her third action, so a
     // Nightbird left standing after her Mack falls is never a free turn (lint 16);
     // the second whistle brings a Mack only if none stands.
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It's okay if you have somebody who's very easy to kill and he
+    // calls in a very hard person so then you want to kill him quickly"): she is that shape, so she stays as written,
+    // one Mack at a time. Put down before her Whistle, no Mack ever comes; put down after, the Mack she called fights on
+    // and no second one comes.
     id: NIGHTBIRD, name: "Nightbird", acts: [1], role: "caller", hp: 8,
     pattern: cycle(
       [

@@ -5,12 +5,12 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { legalActions, newRun, seed, step } from "../../../packages/core/src/index.ts";
+import { legalActions, newRun, seed, step, variantsOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { startPlayServer } from "../serve.ts";
+import { DRAFT, startPlayServer } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -46,10 +46,44 @@ const post = (path: string, body: string) => fetch(new URL(path, server.url), { 
 
 describe("the play server", () => {
   it("serves the built client", async () => {
-    const r = await fetch(server.url);
+    const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
     expect(await r.text()).toContain("Four Dollars");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
+  });
+
+  // BUILD.md V1 (the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the play
+  // page lists every variant of the game, loose first, each a link to the game under it, marked as not measured yet.
+  it("lists every variant of the game on its page, each marked draft, not measured", async () => {
+    const r = await fetch(server.url);
+    expect(r.status).toBe(200);
+    const page = await r.text();
+    expect(page).toContain("Four Dollars");
+    const links = [...page.matchAll(/<a class="v" href="([^"]+)" data-variant="([^"]+)">/g)].map((m) => [m[1], m[2]]);
+    expect(links).toEqual(variantsOf(noir).map((v) => [`index.html?variant=${v.name}`, v.name]));
+    expect(links.map((l) => l[1])).toEqual(["loose", "extra-loose"]);
+    expect(page.split(DRAFT).length - 1).toBe(links.length);
+    for (const v of variantsOf(noir)) expect(page).toContain(v.title);
+  });
+
+  it("records a run with its variant, and the log replays under it", async () => {
+    const xl = withNamedTuning(noir, "extra-loose");
+    let state = newRun(noir, { seed: seed(4), difficulty: "hard", tuning: "extra-loose" });
+    const runId = "r-server-variant-0001";
+    const rec = RunRecorder.start(xl, { runId, playerId: "p-test-0001", who: { kind: "human" }, commit: null, startedAt: null, setup: { seed: 4, difficulty: "hard", coldOpen: state.run.coldOpen, tuning: "extra-loose" } }, state);
+    for (let i = 0; i < 6; i++) {
+      const l = legalActions(xl, state)[0]!;
+      const s = step(xl, state, l.action);
+      if (!s.ok) throw new Error("rejected");
+      rec.commit(l.key, l.action, s.events, s.state, false);
+      state = s.state;
+    }
+    rec.finish(state, null);
+    expect((await post("runlog", JSON.stringify(rec.takeChunk()))).status).toBe(200);
+    const log = parseRunLog(readFileSync(join(logs, `${runId}.jsonl`), "utf8"));
+    expect(log.header.setup.tuning).toBe("extra-loose");
+    const r = replayRunLog(noir, log);
+    expect(r.ok).toBe(true);
   });
 
   it("appends a run's chunks once each, under any subpath, sent twice and out of order", async () => {

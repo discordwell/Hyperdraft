@@ -5,8 +5,13 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
-import { flags as act1Flags, noir as noirAll } from "@yard/content-noir";
+import { flags as act1Flags, noir as noirAsWritten } from "@yard/content-noir";
 import { indexById } from "@yard/core";
+import { enc } from "../../content-noir/test/verify/helpers.ts";
+import { T2_DEFAULTS, determinize, encounterState, gameFromEnv, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noirAll = gameFromEnv(noirAsWritten);
 
 /**
  * Act 1's cases and flags only, so the sampled encounters draw what they drew when the leaf was calibrated
@@ -16,8 +21,6 @@ const noir: Game = {
   ...noirAll,
   content: { ...noirAll.content, cases: Object.fromEntries(Object.entries(noirAll.content.cases).filter(([, c]) => c.act === 1)) as Game["content"]["cases"], flags: indexById(act1Flags) },
 };
-import { enc } from "../../content-noir/test/verify/helpers.ts";
-import { T2_DEFAULTS, determinize, encounterState, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
 
 function stepOk(game: Game, s: GameState, a: Action): GameState {
   const r = step(game, s, a, { events: false });

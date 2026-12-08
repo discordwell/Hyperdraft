@@ -86,19 +86,23 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
-function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare", start: number): CardOffer[] {
+function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", start: number): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
   const out: CardOffer[] = [];
+  // The maintainer's ruling (2026-12-07, teeth-check): a `power` offer's first card is one of the decks' powers,
+  // whatever its rarity; the rest are rares.
+  const powers = tier === "power" ? (eco.powers ?? []) : [];
   // V32: every card reward, the boss's rares included, offers economyValue's number.
   const size = economyValue(game, run, "offerSize");
   for (let i = 0; i < size; i++) {
     const n = start + ROLLS_PER_CARD * i;
     const left = pool.filter((c) => !out.some((o) => o.card === c.id));
     if (left.length === 0) break;
+    const power = i === 0 ? left.filter((c) => powers.includes(c.id)) : [];
     const wanted =
-      tier === "rare" || tier === "boss" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
-    const ofRarity = left.filter((c) => c.rarity === wanted);
+      tier === "rare" || tier === "boss" || tier === "power" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
+    const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
@@ -110,7 +114,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rar
 }
 
 /** Rules 123-125: 3 different cards by rarity odds with rare pity, maybe upgraded by act. Updates run.rarePity. */
-export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare"): CardOffer[] {
+export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power"): CardOffer[] {
   return rollOffer(game, run, key, tier, 0);
 }
 
@@ -220,7 +224,9 @@ export function closeCase(es: EncSim): void {
   const bonus: RewardRoll[] = [];
   enc.bonusRewards.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
-    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier });
+    // Rule 100's take (teeth): an elite case's own rares (or a power first), named on screen as the elite's take.
+    const take = def.tier === "elite" && grant.grant === "card" && (grant.tier === "rare" || grant.tier === "power");
+    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
       for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
@@ -247,7 +253,7 @@ type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
-  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier) };
+  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
 }

@@ -6,12 +6,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { observe } from "@yard/core";
+import { observe, withNamedTuning } from "@yard/core";
 import type { ActionKey, GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
 import { rand } from "@yard/sim";
-import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, where } from "../src/index.ts";
+import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, turnRecord, where } from "../src/index.ts";
 import { freshDir, greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
 
 /** What `act` does for one call: load, apply, record. */
@@ -167,5 +167,46 @@ describe("session driver", () => {
     const text = brief.join("\n");
     for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
     for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
+  });
+  it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
+    const dir = freshDir("yard-session-");
+    const { meta, state } = newSession(noir, "noir", 11, "hard", "extra-loose");
+    expect(meta.tuning).toBe("extra-loose");
+    expect(state.run.tuning).toBe("extra-loose");
+    createStore(dir, meta, state);
+    const game = withNamedTuning(noir, "extra-loose");
+    expect(readMeta(dir).tuning).toBe("extra-loose");
+    const r = rand(11);
+    let live = load(game, dir).state;
+    for (let i = 0; i < 40 && live.screen.screen !== "over"; i++) {
+      const loaded = load(game, dir);
+      const batch = applyBatch(game, loaded.state, [greedyCommand(loaded.state, r)], loaded.lines.length + 1);
+      record(dir, batch.lines, batch.state);
+      live = batch.state;
+    }
+    expect(replay(noir, readMeta(dir), readLog(dir))).toEqual(live);
+    expect(observe(game, live).run.tuning?.name).toBe("extra-loose");
+    expect(newSession(noir, "noir", 11, "hard").meta.tuning).toBeUndefined();
+  });
+});
+
+// The owner, BRIEF 5.13 (2026-12-06): "It can just be the game state: what's played, what happens on each turn, and what
+// cards they choose. Basically what are their options, what do they do, and what's the status?" (act1-tuned, 2026-12-07)
+describe("the turn record", () => {
+  it("writes each turn as the status, the foes' intents, the hand, what was done and what followed, from the log alone", () => {
+    const { dir } = start(2_000_003);
+    const v0 = observe(noir, current(dir)).screen;
+    if (v0.view !== "encounter") throw new Error("a run opens in its cold open");
+    act(dir, ["end turn"]);
+    const rec = turnRecord(noir, readMeta(dir), readLog(dir));
+    expect(rec[0]).toBe(`D1 ${v0.case.name} (cold open) HP 70, relics none`);
+    expect(rec[1]).toMatch(/^T1 HP 70 B0 E3\/3 D0 \| case: /);
+    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
+    expect(rec[3]).toBe(`   hand: ${v0.hand.map((h) => `${h.name}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}`).join(" ")}`);
+    expect(rec[4]).toBe("   did: end turn");
+    expect(rec[5]).toMatch(/^   then: nothing placed; .*you take \d+/);
+    expect(rec[6]).toMatch(/^T2 HP \d+ /);
+    // --fights keeps the days and drops the other fights' turns.
+    expect(turnRecord(noir, readMeta(dir), readLog(dir), { tiers: new Set(["boss"]) })).toEqual([rec[0]]);
   });
 });

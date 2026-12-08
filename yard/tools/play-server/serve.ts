@@ -1,15 +1,73 @@
 // The local play copy's server (BRIEF 5.13): serves a built client folder and takes the client's run logs.
 //
-//   node tools/play-server/serve.ts --dir <built client> --logs <folder> [--port 4840] [--host 127.0.0.1]
+//   node tools/play-server/serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]
 //
-// GET serves files under --dir (index.html for a folder); POST <any path>/runlog appends the chunk's lines to
-// <logs>/<runId>.jsonl (handler.ts). Read them with `pnpm sim:runlog <logs>`.
+// GET / is the play page: every variant of the game side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11:
+// "let me play both the loose and the extra loose ones"), each a link to the game under it and marked "draft, not
+// measured" until a certificate covers it. GET serves files under --dir (index.html for a folder, the game itself at
+// /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
+// header naming its variant. Logs go to a folder outside git unless --logs names one. Read them with
+// `pnpm sim:runlog <logs>`.
 
 import type { Server } from "node:http";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
+import type { Game } from "../../packages/core/src/index.ts";
+import { variantsOf } from "../../packages/core/src/index.ts";
+import { noir } from "../../packages/content-noir/src/index.ts";
 import { runlogHandler } from "./handler.ts";
+
+/** Where run logs go when --logs names no folder: outside any checkout, so a public repository never holds them. */
+export const DEFAULT_LOGS = join(homedir(), ".yard", "runlogs");
+
+/** What a variant's link says until a certificate covers it (BUILD.md V1). */
+export const DRAFT = "draft, not measured";
+
+const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The play page: the game's variants side by side, each a link to the game under it. `name` is the game as a player knows it. */
+export function playPage(game: Game, name: string): string {
+  const cards = variantsOf(game)
+    .map(
+      (v) => `    <a class="v" href="index.html?variant=${encodeURIComponent(v.name)}" data-variant="${esc(v.name)}">
+      <span class="t">${esc(v.title)}</span>
+      <span class="a">${esc(v.about)}</span>
+      <span class="d">${DRAFT}</span>
+    </a>`,
+    )
+    .join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(name)}: play</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; min-height: 100vh; background: #111; color: #eee; font: 18px/1.4 Georgia, serif; display: grid; place-items: center; }
+    main { padding: 32px 16px; max-width: 960px; }
+    h1 { font: 400 48px/1 "League Gothic", Impact, sans-serif; letter-spacing: .04em; margin: 0 0 24px; color: #f07b1f; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .v { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 2px solid #eee; color: inherit; text-decoration: none; }
+    .v:hover, .v:focus { border-color: #f07b1f; outline: none; }
+    .t { font: 400 34px/1 "League Gothic", Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .a { font-style: italic; }
+    .d { font: 14px/1 "Courier New", monospace; color: #f07b1f; text-transform: uppercase; letter-spacing: .08em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>${esc(name)}</h1>
+    <div class="row">
+${cards}
+    </div>
+  </main>
+</body>
+</html>
+`;
+}
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -33,7 +91,14 @@ const TYPES: Readonly<Record<string, string>> = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-export type PlayServerOptions = { readonly dir: string; readonly logs: string; readonly port: number; readonly host: string };
+export type PlayServerOptions = {
+  readonly dir: string;
+  readonly logs: string;
+  readonly port: number;
+  readonly host: string;
+  /** The game whose variants the play page lists, and its name as a player knows it (default: the noir game, Four Dollars). */
+  readonly game?: { readonly game: Game; readonly name: string };
+};
 
 /** Starts the server; `close` stops it. */
 export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: string; readonly server: Server; close(): Promise<void> }> {
@@ -49,6 +114,11 @@ export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: s
       const url = new URL(req.url ?? "/", "http://x");
       if (url.pathname === "/favicon.ico") {
         res.writeHead(204).end();
+        return;
+      }
+      if (url.pathname === "/") {
+        const page = playPage(o.game?.game ?? noir, o.game?.name ?? "Four Dollars");
+        res.writeHead(200, { "content-type": TYPES[".html"]! }).end(req.method === "HEAD" ? undefined : page);
         return;
       }
       let file = normalize(join(root, decodeURIComponent(url.pathname)));
@@ -79,7 +149,7 @@ export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: s
 
 function parseArgs(argv: readonly string[]): PlayServerOptions {
   let dir: string | null = null;
-  let logs: string | null = null;
+  let logs: string = DEFAULT_LOGS;
   let port = 4840;
   let host = "127.0.0.1";
   for (let i = 0; i < argv.length; i++) {
@@ -90,9 +160,9 @@ function parseArgs(argv: readonly string[]): PlayServerOptions {
     else if (a === "--logs") logs = v;
     else if (a === "--port") port = Number(v);
     else if (a === "--host") host = v;
-    else throw new Error(`unknown argument ${a}; usage: serve.ts --dir <built client> --logs <folder> [--port 4840] [--host 127.0.0.1]`);
+    else throw new Error(`unknown argument ${a}; usage: serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]`);
   }
-  if (dir === null || logs === null) throw new Error("usage: serve.ts --dir <built client> --logs <folder> [--port 4840] [--host 127.0.0.1]");
+  if (dir === null) throw new Error("usage: serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]");
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port takes a port number");
   return { dir, logs, port, host };
 }
@@ -100,5 +170,5 @@ function parseArgs(argv: readonly string[]): PlayServerOptions {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
   const s = await startPlayServer(o);
-  console.log(`play server: ${s.url} serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
+  console.log(`play server: ${s.url} lists ${variantsOf(noir).map((v) => v.title).join(" and ")} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
 }

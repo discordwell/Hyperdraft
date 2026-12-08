@@ -82,7 +82,7 @@ describe("the run policy reads what things do", () => {
     const obs = observe(noir, reward);
     const offer = (cards: readonly string[]): Observation => ({
       ...obs,
-      screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
+      screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
       legal: cards.map((c) => ({ t: "takeCard", card: c }) as Action).map((action) => ({ key: actionKey(action), action })),
     });
     const hard = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", "jab", "base", "effect", "0", "amount"], value: 18 }] });
@@ -335,4 +335,33 @@ describe("sim:fit", () => {
     });
     expect(takes).toBe(0);
   }, 30_000);
+});
+
+// tune-cards (2026-12-06): a count no census has seen a card read was priced at 1 (policy.ts countMean). Paper Trail's
+// scriedThisEncounter is read at every play, as the others are, so the census prices it by what it is.
+describe("the census reads every count a card can read", () => {
+  it("scriedThisEncounter: the cards scried so far this encounter, at the play", async () => {
+    const { start, enc: encOf, edit } = await import("../../content-noir/test/verify/helpers.ts");
+    const { newSums, playCounts } = await import("../src/index.ts");
+    let s = start(noir, { case: "ashworth_study", deck: ["paper_trail", "jab", "duck", "snoop", "jab"] });
+    s = edit(s, (c) => void (encOf(c).scried = 7));
+    const sums = newSums();
+    playCounts(noir, s, encOf(s).piles.hand[0]!.uid, encOf(s).enemies[0]!.uid, sums);
+    expect(sums.counts["scriedThisEncounter"]).toEqual([7, 1]);
+  });
+});
+
+// tune-cards (2026-12-06): Bleeding on an enemy is damage (rule 77: n stacks tick n, n-1, ... 1). Read as a "debuff" its
+// weight fitted to 0 and the refit expert took The Long Con on 0 of 57 offers.
+describe("the run policy prices Bleeding as damage", () => {
+  it("4 Bleeding on the target is 10 damage, and on every enemy times the enemies", async () => {
+    const { effectFeatures } = await import("../src/index.ts");
+    const rates = { turns: 5, plays: 14, hooks: {}, counts: { enemies: 2 }, cond: {}, reach: [] };
+    const one: Record<string, number> = {};
+    effectFeatures([{ op: "applyStatus", status: "bleeding", stacks: 4, target: { sel: "chosen" } }], 1, rates, one);
+    expect(one).toEqual({ dmg: 10 });
+    const all: Record<string, number> = {};
+    effectFeatures([{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }], 1, rates, all);
+    expect(all).toEqual({ dmg: 12 });
+  });
 });

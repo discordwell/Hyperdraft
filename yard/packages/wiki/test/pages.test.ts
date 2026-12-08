@@ -61,15 +61,17 @@ describe("pictures (defect 4: the Debtor, Hale's Shadow and the Runner)", () => 
     for (const name of ["June Lacey", "Leon Hatch", "Fritz Haller", "Stanley Kowalczyk", "A yard man"]) expect(page, name).toContain(name);
   });
 
-  it("draws Hale's Shadow with the stage's shade, its filter on the page", () => {
+  // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55): Hale's Shadow and the Runner have figures of their own.
+  it("draws Hale's Shadow from its own painting, with no shade over it", () => {
     const page = html("enemies/hales-shadow.html");
-    expect(page).toContain('style="filter:url(#shade-hales-shadow)"');
-    expect(page).toMatch(/<filter id="shade-hales-shadow"[^>]*><feColorMatrix type="matrix" values="0\.0500 0 0 0 /);
+    expect(page).toContain('data-art="char/hales_shadow/idle"');
+    expect(page).not.toContain("shade-hales-shadow");
   });
 
-  it("says the Runner wears the Pickpocket's figure, and the Pickpocket that the Runner does", () => {
-    expect(html("enemies/runner.html")).toContain("Drawn with the <a");
-    expect(html("enemies/pickpocket.html")).toMatch(/The <a [^>]*data-tip="e:runner">Runner<\/a> is drawn with this figure/);
+  it("draws the Runner from its own figure, and says no enemy wears another's", () => {
+    expect(html("enemies/runner.html")).toContain('data-art="char/runner/idle"');
+    expect(html("enemies/runner.html")).not.toContain("Drawn with the <a");
+    expect(html("enemies/pickpocket.html")).not.toContain("is drawn with this figure");
   });
 });
 
@@ -78,8 +80,8 @@ describe("people (defect 5)", () => {
 
   it("gives everyone a picture, a figure or the place they are painted into where there is no portrait", () => {
     expect(page).not.toContain("pic-none");
-    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
-    expect(page).toMatch(/pic-as-place"><img data-art="bg\/case\/section_four/);
+    // Art top-up 4 painted the trapped sandhog, who was the place he is painted into (Section Four) before.
+    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
   });
 
   it("lists you, your client and every name a fight shows with a portrait", () => {

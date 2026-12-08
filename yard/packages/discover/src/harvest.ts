@@ -1,6 +1,6 @@
 // Whole runs by a reference player, recorded: where it fights, with what, at what HP, how it uses each card, and what
 // it chooses between fights. The lab's gauntlet, the bounds of a build a run can reach and the gap report are read
-// from these records. A run can also be steered: a kind of action always or never taken (audit-players method B),
+// from these records. A run can also be steered: a kind of action always or never taken (audit-players way B),
 // or a guide of values the tool found, which replaces the reference's own draft.
 
 import type { Action, Difficulty, Game, GameState, Observation } from "@yard/core";

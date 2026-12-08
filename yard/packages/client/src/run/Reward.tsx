@@ -10,16 +10,17 @@
 
 import { useState } from "react";
 import type { CardFaceView, CardSymbol } from "@yard/core";
-import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { Find, rarityOf } from "../shared/ui/card/rarity.tsx";
+import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { DeckStrip, Fact, RunScreen } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
+import type { Frame } from "../shared/layout/screens.ts";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -48,11 +49,10 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
   const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
-  const content = useStore().game.content;
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
-        <Find rarity={rarityOf(content, props.face.card)}>
+        <Find rarity={props.face.rarity}>
           <ScaledCard face={props.face} act={props.act} />
         </Find>
       </ActionButton>
@@ -91,7 +91,7 @@ function Skip(props: { readonly actionKey: string | null }) {
   );
 }
 
-export function Reward() {
+export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
   const obs = snap.shown;
@@ -102,12 +102,22 @@ export function Reward() {
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt).
+  const faceK = faceScaleAt(props.frame.size.w, OFFER_K.narrow, OFFER_K.wide);
+  // An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11), named by its case
+  // (RewardView: "Big Sal's take"): its relic, its card, then the take, a choice of rares (on extra loose a power first).
+  const take = choice.choice === "card" ? choice.take : null;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+          {take !== null && (
+            <div className="display" data-region="take" style={{ fontSize: "var(--fs-xl)", letterSpacing: "0.04em" }}>
+              {take.toUpperCase()}
+            </div>
+          )}
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).

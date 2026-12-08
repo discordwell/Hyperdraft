@@ -162,14 +162,14 @@ describe("the stage's staging", () => {
     for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);
   });
 
-  // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the cellar's backed-up drain with six
+  // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the cellar's backed-up drain with four
   // rats standing). The engine still sends `waveIn` and counts the wave as come; the screen draws nothing for it: no
   // figure, no tell after the fact, no words.
   it("draws nothing for a wave that comes in with nobody in it", () => {
     const m = at("v2-cellar");
     const d = m.driver()!.director;
     const fighters = () => [...d.rigs.values()].filter((r) => r.kind === "fighter" && r.leaveAt === null).length;
-    expect(enc(m.store.getSnapshot().obs).enemies).toHaveLength(6);
+    expect(enc(m.store.getSnapshot().obs).enemies).toHaveLength(4);
     const standing = fighters();
     let waveIn: (typeof m.cues)[number] | undefined;
     for (let turn = 0; turn < 4 && waveIn === undefined; turn++) {

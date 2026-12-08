@@ -55,7 +55,7 @@ describe("missing information 7 and wording 17: what moves a number", () => {
   });
 
   it("each status on the board gets one note saying what it does, once per encounter in the brief form", () => {
-    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).");
+    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).");
     expect(lines(s, game).filter((l) => l.startsWith("Note: Grit"))).toEqual([]);
     const known = new Set(shownCardTexts(observe(game, s)));
     expect(known.has(statusNoteKey("exposed"))).toBe(true);
@@ -209,9 +209,9 @@ describe("missing information 10: Study says it ends after the last upgrade", ()
     s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 3, actLog: { followed: 1, lastOffDuty: 0 } } };
     const r = step(noir, s, { t: "offDuty", what: "study" });
     if (!r.ok) throw new Error("study refused");
-    expect(lines(r.state)).toContain(`Study: 1 upgrade left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
+    expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
     let st = r.state;
-    for (let i = 0; i < 1; i++) {
+    for (let i = 0; i < 2; i++) {
       const up = (observe(noir, st).screen as StudyView).upgrades[0]!;
       const next = step(noir, st, { t: "upgrade", card: up.uid });
       if (!next.ok) throw new Error("upgrade refused");

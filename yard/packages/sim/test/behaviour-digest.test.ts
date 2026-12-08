@@ -66,7 +66,8 @@ describe("the behaviour digest", () => {
     playThrough(noir, it0, CORE, (m) => void seen.push(decisionLine(m)));
     playThrough(noir, it0, MOVED, (m) => void seenMoved.push(decisionLine(m)));
     expect(seenMoved).toEqual(seen);
-    expect(seen.length).toBe(30);
+    // 32 on the joined game (the retune's cards and teeth; 30 on the trunk before the join, 2026-12-07).
+    expect(seen.length).toBe(32);
   });
 });
 

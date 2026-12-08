@@ -28,7 +28,7 @@ export async function harvest(pool: Pool, cfg: Config, seeds: readonly number[],
 }
 
 /**
- * The lab's fights, "chosen from where the reference player dies" (audit-players method A): from every tier other than
+ * The lab's fights, "chosen from where the reference player dies" (audit-players way A): from every tier other than
  * the commonest one (the fights a run is built for), the `perTier` cases that cost the reference most HP (a death
  * costs the HP it went in with), each entered at the median HP the reference entered it at. A game with one tier gets
  * its four costliest cases.

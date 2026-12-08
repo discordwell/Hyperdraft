@@ -42,6 +42,11 @@ export type Count =
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
   | { readonly count: "exhausted" }
+  /**
+   * Cards your scries have revealed this encounter (rule 86), each once, kept on the encounter (2026-12-06, BRIEF 5.10:
+   * Paper Trail, the Legwork hit that grows with the digging done this fight).
+   */
+  | { readonly count: "scriedThisEncounter" }
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
@@ -115,7 +120,11 @@ export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
 export type RewardGrant =
   | { readonly grant: "gold"; readonly amount: number }
-  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" }
+  /**
+   * `rare`: three rares. `power`: the first card one of the game's power cards (Economy.powers), whatever its rarity,
+   * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
+   */
+  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" };
 
 // ---------------------------------------------------------------------------
@@ -328,7 +337,7 @@ export type Trigger =
    * chosen target is the target.
    */
   | { readonly on: "cardMissed"; readonly when: Condition | null; readonly effect: Effect }
-  /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
+  /** V24: after a scry has placed its last card, or at once when it revealed none (rule 90; teeth, 2026-12-07). */
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
   | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }

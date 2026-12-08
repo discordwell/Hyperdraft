@@ -159,7 +159,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 11,
+    schema: 12,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -174,7 +174,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], arrived: [], defeated: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null }, waves: [],
         progress: { beats: [], optional: null, meter: null, held: { symbols: [], wilds: 0 } }, stage: { augie: stepKey("none"), line: null }, swaps: [], turnState: freshTurnState(),
-        encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
+        encounterSpendDelta: 0, shuffles: 0, scried: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };
@@ -366,12 +366,13 @@ describe("scry (rules 85-90)", () => {
     expect(fake.hooks.filter((h) => h.startsWith("scried"))).toHaveLength(1);
   });
 
-  it("rule 86: with no window and no card anywhere, a scry does nothing and the effect goes on", () => {
+  // Rule 90 (teeth, 2026-12-07, carried across at the join): such a scry still counts as a scry, for "whenever you scry".
+  it("rule 86: with no window and no card anywhere, a scry shows nothing, still counts as a scry, and the effect goes on", () => {
     const b = build(CELLAR_DECK);
     runEffect(b, [{ op: "scry", n: 3 }, { op: "draw", n: 1 }]);
     expect(b.es.enc.pending).toBeNull();
     expect(hand(b)).toEqual([]);
-    expect(fake.hooks.filter((h) => h.startsWith("scried"))).toEqual([]);
+    expect(fake.hooks.filter((h) => h.startsWith("scried"))).toEqual(["scried:"]);
   });
 
   it("rule 90: a scry of 0 or less does nothing", () => {

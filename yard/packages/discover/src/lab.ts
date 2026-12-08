@@ -1,4 +1,4 @@
-// The deck lab (audit-players method A): any build into fixed fights, the same shuffles for every build. One fight is
+// The deck lab (audit-players way A): any build into fixed fights, the same shuffles for every build. One fight is
 // played from the engine's own fresh-encounter state by a pilot that sees only the observation and public samples.
 
 import type { CardId, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";

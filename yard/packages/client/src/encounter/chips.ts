@@ -230,9 +230,22 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
     }
   }
-  // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
-  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
+  // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
+  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i) }, hit: null });
   return out;
+}
+
+/**
+ * An action with no part that lands this turn (teeth, gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an
+ * intent every turn): the clock, never greyed as doing nothing. The loft's countdown ("Interest due in 5") shows its
+ * number, the last word of its text; any other (the Crowd's Bets, the Coal Chute's Scratching) is the bare clock with
+ * its name as the tooltip's title. Drawn on the chip, the name was a word past the fight screen's 30 at rest (the
+ * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
+ */
+export function comingChip(i: IntentView): Chip {
+  const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
+  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the interest starts, and it grows every turn after.` : i.text === i.name ? words("clock").line : i.text;
+  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
 }
 
 /**
@@ -266,14 +279,31 @@ export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
  * fighting, or cracked when its fall fills the last steps).
  */
 export function aimChip(c: IfClearedView): Chip {
-  const title = `Clears the room · ${c.text}`;
-  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
+  const sets = clearedFlags(c);
+  const title = `Clears the room · ${sets.length === 0 ? c.text : c.text.slice(0, c.text.indexOf(SETS))}`;
+  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
   // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
   if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "It fills the case's last steps: the case closes, and nobody comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
 }
+
+const SETS = ", which sets ";
+
+/**
+ * What passing the case by fighting puts in the casebook, in the content's words: IfClearedView.text ends ", which sets
+ * *ragman_warned* (The Ragman was warned)" when the case's close sets a flag only when passed by fighting (act1-tuned,
+ * ruling 18: fight Sorkin's room through and the Ragman hears of it, and the boss becomes the Roofs). Empty otherwise.
+ */
+export function clearedFlags(c: IfClearedView | null): readonly string[] {
+  if (c === null || c.then !== "passed") return [];
+  const at = c.text.indexOf(SETS);
+  return at < 0 ? [] : [...c.text.slice(at).matchAll(/\*[^*]+\* \(([^)]*)\)/g)].map((m) => m[1]!);
+}
+
+/** "In the casebook: The Ragman was warned." */
+export const setsLine = (meanings: readonly string[]): string => `In the casebook: ${meanings.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`;
 
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };

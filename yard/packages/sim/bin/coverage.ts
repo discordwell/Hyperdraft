@@ -13,14 +13,16 @@
 // ends; lists random-deck encounters that never end (a deck that can neither
 // close the case nor lose) apart.
 //
-//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH] [--game ID]
+//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH] [--game ID] [--tuning NAME]
+//
+// --tuning (or YARD_TUNING) plays the game under a named tuning (BRIEF 5.11).
 //
 // `encounters` and `runs` are per policy (random, greedy); T2 runs are on the dev seeds, Regular.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_GAME, createLog, gameArg, withoutGame } from "@yard/core";
+import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, withoutGame } from "@yard/core";
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
 import {
   InvariantError,
@@ -46,11 +48,12 @@ import {
   recordStart,
   runPool,
   seedsOf,
+  tuningFromEnv,
 } from "../src/index.ts";
 
 const manifest = manifestOf(gameArg(process.argv.slice(2)));
 const ref = gameRefOf(manifest);
-const game = await loadGame(ref);
+const asWritten = await loadGame(ref);
 const args = withoutGame(process.argv.slice(2));
 const flag = (name: string): string | undefined => {
   const i = args.indexOf(name);
@@ -58,6 +61,11 @@ const flag = (name: string): string | undefined => {
 };
 const workers = Number(flag("--workers") ?? defaultWorkers());
 const outFlag = flag("--out");
+const tuningFlag = flag("--tuning") ?? tuningFromEnv(asWritten);
+const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;
+const game = named === undefined ? asWritten : withNamedTuning(asWritten, named);
+const GAME = named === undefined ? ref : { ...ref, tuning: named };
+if (named !== undefined) console.log(`fire census under the ${named} tuning`);
 const ENCOUNTERS = Number(args[0] ?? 3000);
 const RUNS = Number(args[1] ?? 300);
 const T2_RUNS = Number(args[2] ?? 500);
@@ -108,7 +116,7 @@ for (const [name, policy] of policies) {
 }
 
 // T2 on the worker pool, Tier 0 deep on every step.
-const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: ref, spec: { bot: "t2" }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
+const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: GAME, spec: { bot: "t2" }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
 const t2 = newStats();
 try {
   const results = await runPool(tasks, workers);

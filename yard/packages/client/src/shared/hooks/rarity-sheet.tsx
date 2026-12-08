@@ -19,7 +19,7 @@ export type RaritySheetSize = "reward" | "hand" | "hand-narrow" | "pile";
 const ROWS: readonly { readonly rarity: string; readonly cards: readonly (string | null)[] }[] = [
   { rarity: "starter", cards: ["jab", "duck", null] },
   { rarity: "common", cards: ["cheap_shot", "canvass", null] },
-  { rarity: "uncommon", cards: ["combination", "cold_feet", "train_of_thought"] },
+  { rarity: "uncommon", cards: ["combination", "beat_him_to_it", "train_of_thought"] },
   { rarity: "rare", cards: ["smoking_gun", "dutch_courage", "bad_temper"] },
   { rarity: "special", cards: ["bruise", "sneaky_pete", "chalked_palm"] },
 ];

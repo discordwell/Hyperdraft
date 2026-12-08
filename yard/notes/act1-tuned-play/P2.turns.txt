@@ -1,0 +1,219 @@
+Run 2000010, hard, extra-loose: 154 actions, replayed with every hash checked.
+D1 Fulton Street at Dawn (cold open) HP 70, relics none
+T1 HP 70 B0 E3/3 D0 | case: Which one has it 0/2
+   foes: Pickpocket 18/18 -> Jostle 5 | incoming 5/5
+   hand: Duck(1 key) Hangover(- -) Jab(1 boot)P Rough Up(2 boot)P Shot of Rye(0 lips)
+   did: Rough Up -> Pickpocket 1 (9) · Duck · spend Jab + Shot of Rye
+   then: 1 on Which one has it (1).
+T2 HP 70 B0 E3/3 D0 | case: Which one has it 1/2
+   foes: Pickpocket 9/18 [Exp1] -> Duck Away: gains 6 Block; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit | incoming 3/3
+   hand: Duck(1 key) Snoop(1 lens)P Case File(1 lens/book)P Sweet Talk(1 lips) Jab(1 boot)
+   did: Jab -> Pickpocket 1 (9) · Case File · Sweet Talk -> Mugger 2 · spend Duck + Gumshoe
+   then: 1 on Which one has it (2).; Which one has it is filled.; 2 on Corner him (2).; Corner him is filled.; Mugger: you take 2.
+T3 HP 68 B0 E3/3 D0 | case: What Dot took 0/2
+   foes: Mugger 32/32 [Gri2 Sha1] -> Swing: 3 damage and gains 2 Grit; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit; Pickpocket 18/18 -> Jostle 5 | incoming 11/11
+   hand: Shot of Rye(0 lips) Hangover(- -) Jab(1 boot)P Jab(1 boot)P Rough Up(2 boot)P
+   did: Rough Up -> Pickpocket 4 (9) · Jab -> Pickpocket 4 (9) · spend Jab + Shot of Rye
+   then: 1 on What Dot took (1).; Mugger: you take 3. Mugger: you take 3.
+T4 HP 62 B0 E3/3 D0 | case: What Dot took 1/2
+   foes: Mugger 32/32 [Gri4] -> Swing: 7 damage and gains 2 Grit; Mugger 32/32 [Gri2] -> Swing: 5 damage and gains 2 Grit | incoming 12/12
+   hand: Rough Up(2 boot)P Jab(1 boot)P Case File(1 lens/book)P Gumshoe(1 lens/key)P Sweet Talk(1 lips)
+   did: spend Sweet Talk
+   then: 1 on What Dot took (2).; What Dot took is filled.
+   END: Case closed on turn 4. You heal 3, to 65.
+  take Get Under His Skin -> Get Under His Skin joins your deck. Act 1, day 2.
+D2 Sorkin Writes Everything Down (normal) HP 65, relics none
+T1 HP 65 B0 E3/3 D0 | case: Twenty-eight years of tickets 0/3
+   foes: Ragpicker 18/18 -> Hook 6; The Runner 14/14 -> Slips for the Door: Advance 1 | incoming 6/6
+   hand: Duck(1 key) Jab(1 boot)P Rough Up(2 boot)P Hangover(- -) Shot of Rye(0 lips)
+   did: Rough Up -> The Runner 2 (9) · Jab -> The Runner 2 (9) · spend Duck + Shot of Rye
+   then: The Floor: 1 wild.; 1 on Twenty-eight years of tickets (1).; Ragpicker: you take 6.
+T2 HP 59 B0 E3/3 D0 | case: Twenty-eight years of tickets 1/3
+   foes: Ragpicker 18/18 -> Rags: adds a Bruise to your discard pile; Pickpocket 18/18 -> Jostle 5 | incoming 5/5
+   hand: Case File(1 lens/book)P Snoop(1 lens)P Get Under His Skin(1 lips) Duck(1 key) Sweet Talk(1 lips)
+   did: Case File · Snoop · Gumshoe -> Pickpocket 3 (4) · spend Duck + Duck
+   then: The Floor: 1 wild.; 1 on Twenty-eight years of tickets (2).; Pickpocket: you take 5: 4 into Block, 1 off your HP.
+T3 HP 58 B0 E3/3 D0 | case: Twenty-eight years of tickets 2/3
+   foes: Ragpicker 18/18 -> Hook 6; Pickpocket 14/18 -> Duck Away: gains 6 Block | incoming 6/6
+   hand: Jab(1 boot) Shot of Rye(0 lips) Case File(1 lens/book) Hangover(- -) Rough Up(2 boot)
+   did: Rough Up -> Ragpicker 1 (9) · Jab -> Ragpicker 1 (9) · spend Shot of Rye + Case File
+   then: 1 on Twenty-eight years of tickets (3).; Twenty-eight years of tickets is filled.; 1 on The silver buyer (1).
+T4 HP 58 B0 E3/3 D0 | case: The silver buyer 1/3
+   foes: Pickpocket 14/18 +6b -> Jostle 5; Ragpicker 18/18 -> Hook 6; Ragpicker 18/18 -> Hook 6 | incoming 17/17
+   hand: Gumshoe(1 lens/key) Jab(1 boot) Duck(1 key)P Duck(1 key)P Sweet Talk(1 lips)
+   did: Gumshoe -> Ragpicker 4 (4) · Duck · Jab -> Ragpicker 4 (6) · spend Duck + Sweet Talk
+   then: The Floor: 1 wild.; 1 on The silver buyer (2).; Ragpicker: you take 6: 4 into Block, 2 off your HP. Ragpicker: you take 6.
+T5 HP 50 B0 E3/3 D0 | case: The silver buyer 2/3
+   foes: Pickpocket 14/18 -> Duck Away: gains 6 Block; Ragpicker 8/18 -> Rags: adds a Bruise to your discard pile; Ragpicker 18/18 -> Rags: adds a Bruise to your discard pile | incoming 0/0
+   hand: Hangover(- -) Get Under His Skin(1 lips) Bruise(- -) Snoop(1 lens)P Case File(1 lens/book)P
+   did: spend Snoop
+   then: 1 on The silver buyer (3).; The silver buyer is filled.
+   END: Case closed on turn 5. You heal 3, to 53.
+  take Rotgut -> Rotgut joins your deck. Act 1, day 3.
+  fence
+  buy Jimmy for 25 -> -25 gold, 104 in all. Jimmy joins your deck.
+  buy Throw the Book at Him for 75 -> -75 gold, 29 in all. Throw the Book at Him joins your deck.
+  leave the fence -> Act 1, day 4. “Two Drunks Swinging” goes cold and is gone.
+D4 Chalk on the Water Tower (normal) HP 53, relics none
+T1 HP 53 B0 E3/3 D0 | case: The mark, by matchlight 0/4
+   foes: the gate bull 24/24 -> Lantern Up: gains 8 Block; Ragpicker 18/18 -> Hook 6 | incoming 6/6
+   hand: Shot of Rye(0 lips) Jab(1 boot) Snoop(1 lens)P Case File(1 lens/book)P Jab(1 boot)
+   did: Jab -> Ragpicker 2 (6) · Jab -> Ragpicker 2 (6) · spend Snoop + Case File
+   then: 3 on The mark, by matchlight (3).; Ragpicker: you take 6.
+T2 HP 47 B0 E3/3 D0 | case: The mark, by matchlight 3/4
+   foes: the gate bull 24/24 +8b -> Club: 11 damage and 2 Shaken on you; Ragpicker 6/18 -> Rags: adds a Bruise to your discard pile | incoming 11/11
+   hand: Rotgut(0 wild)P Jimmy(1 wild)P Sweet Talk(1 lips)P Rough Up(2 boot) Hangover(- -)
+   did: Rough Up -> the gate bull 1 (9) · Jimmy -> the gate bull 1 (24) · spend Rotgut
+   then: 1 on The mark, by matchlight (4).; The mark, by matchlight is filled.; Over the fence is filled.
+   END: Case closed on turn 2. You heal 3, to 50.
+  take Jimmy -> Jimmy joins your deck. Act 1, day 5. Flag set: *word_out*: Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up.
+  study
+  upgrade Rough Up #5 -> Rough Up+ is upgraded.
+  upgrade Jimmy #15 -> Jimmy+ is upgraded. Act 1, day 6.
+D6 The Gray Homburg (normal) HP 50, relics none
+T1 HP 50 B0 E3/3 D0 | case: The new padlock 0/2
+   foes: Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2; Goon 18/18 -> Punch 7 | incoming 11/11
+   hand: Snoop(1 lens) Rough Up+(2 boot)P Jimmy+(1 wild)P Get Under His Skin(1 lips)P Sweet Talk(1 lips)P
+   did: Rough Up+ -> Goon 3 (14) · Jimmy+ -> Goon 3 (7) · spend Snoop + Sweet Talk
+   then: The Floor: 1 wild.; 1 on The new padlock (1).; Sewer Rat: you take 2. Sewer Rat: you take 2.
+T2 HP 46 B0 E3/3 D0 | case: The new padlock 1/2
+   foes: Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2 | incoming 6/6
+   hand: Hangover(- -) Jimmy(1 wild)P Jab(1 boot)P Case File(1 lens/book)P Rotgut(0 wild)P
+   did: Jimmy -> Sewer Rat 1 (8) · Jab -> Sewer Rat 2 (6) · spend Case File + Rotgut
+   then: 1 on The new padlock (2).; The new padlock is filled.; 2 on The crates (2).; Sewer Rat: you take 2.
+T3 HP 44 B0 E3/3 D0 | case: The crates 2/3
+   foes: Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2; the Packard's driver 32/32 -> Swing: 3 damage and gains 2 Grit; Goon 18/18 -> Grab: 3 damage and 2 Exposed on you | incoming 10/10
+   hand: Duck(1 key)P Gumshoe(1 lens/key)P Duck(1 key)P Jab(1 boot) Throw the Book at Him(1 book)
+   did: Duck · Duck · Jab -> Sewer Rat 4 (6) · spend Gumshoe + Throw the Book at Him
+   then: 1 on The crates (3).; The crates is filled.; 1 on The bill of lading (1).
+T4 HP 44 B0 E3/3 D0 Exp2 | case: The bill of lading 1/2
+   foes: Sewer Rat 5/5 -> Bite 3; the Packard's driver 32/32 [Gri2] -> Swing: 7 damage and gains 2 Grit; Goon 18/18 -> Punch 10; Sewer Rat 5/5 -> Bite 3 | incoming 23/23
+   hand: Shot of Rye(0 lips)P Get Under His Skin(1 lips)P Jab(1 boot) Sweet Talk(1 lips) Gumshoe(1 lens/key)
+   did: spend Sweet Talk + Shot of Rye
+   then: The Floor: 1 wild.; 1 on The bill of lading (2).; The bill of lading is filled.
+   END: Case closed on turn 4. You heal 3, to 47.
+  take Theory -> Theory joins your deck. Act 1, day 7. “The School on Cable Street” is pushed off the full board.
+  rest -> You heal 21, to 68. Act 1, day 8. “The Ragman's Cart” goes cold and is gone.
+D8 Big Sal's Back Office (elite) HP 68, relics none
+T1 HP 68 B0 E3/3 D0 | case: Talk terms 0/2
+   foes: Goon 18/18 -> Grab: 3 damage and 2 Exposed on you | incoming 3/3
+   hand: Jab(1 boot)P Rotgut(0 wild)P Rough Up+(2 boot)P Theory(1 boot/book)P Duck(1 key)
+   did: Rotgut · Rough Up+ -> Goon 1 (14) · Jab -> Goon 1 (9) · Theory -> Big Sal 2 (8) · spend Duck
+   then: 1 on Talk terms (1).
+T2 HP 68 B0 E3/3 D1 | case: Talk terms 1/2
+   foes: Big Sal 72/80 -> Shakedown 8 | incoming 8/8
+   hand: Jab(1 boot) Get Under His Skin(1 lips) Gumshoe(1 lens/key)P Case File(1 lens/book)P Hangover(- -)
+   did: Get Under His Skin -> Big Sal 2 · Case File · Jimmy -> Big Sal 2 (24) · end turn
+   then: nothing placed; Big Sal: you take 5.
+T3 HP 63 B0 E3/3 D0 | case: Talk terms 1/2
+   foes: Big Sal 48/80 [Exp3] -> Call the Boys: 1 Goon arrives | incoming 0/0
+   hand: Duck(1 key)P Jimmy+(1 wild)P Throw the Book at Him(1 book)P Snoop(1 lens) Shot of Rye(0 lips)
+   did: Jimmy+ -> Big Sal 2 (28) · Throw the Book at Him -> Big Sal 2 · exhaust Duck · exhaust Snoop · exhaust no more (27) · end turn
+   then: nothing placed
+T4 HP 63 B0 E3/3 D0 | case: The ledger 0/4
+   foes: Goon 18/18 -> Punch 7; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit | incoming 10/10
+   hand: Rough Up+(2 boot) Get Under His Skin(1 lips) Gumshoe(1 lens/key) Jab(1 boot) Shot of Rye(0 lips)
+   did: Shot of Rye · Rough Up+ -> Goon 3 (14) · Jab -> Goon 3 (9) · Get Under His Skin -> Mugger 4 · spend Gumshoe
+   then: 1 on The ledger (1).; Mugger: you take 2.
+T5 HP 61 B0 E3/3 D0 | case: The ledger 1/4
+   foes: Mugger 32/32 [Gri2 Exp3] -> Swing: 5 damage and gains 2 Grit | incoming 5/5
+   hand: Jimmy+(1 wild)P Duck(1 key)P Jab(1 boot) Case File(1 lens/book)P Theory(1 boot/book)P
+   did: spend Case File + Theory
+   then: 3 on The ledger (4).; The ledger is filled.
+   END: Case closed on turn 5. You heal 3, to 64.
+  take Calling Card -> Relic: Calling Card.
+  take Bar Brawl -> Bar Brawl joins your deck. Act 1, day 9. Flag set: *ragman_paying*: The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money.
+D9 Twelve Dollars and a Watch (elite) HP 64, relics calling_card
+T1 HP 64 B0 E3/3 D0 | case: Through the payday crowd 0/3
+   foes: Pickpocket 18/18 [Exp2] -> Jostle 5; Pickpocket 18/18 [Exp2] -> Jostle 5 | incoming 10/10
+   hand: Hangover(- -) Throw the Book at Him(1 book)P Theory(1 boot/book)P Duck(1 key) Jab(1 boot)
+   did: Theory -> Pickpocket 1 (18) · Jab -> Pickpocket 2 (9) · Throw the Book at Him -> Pickpocket 2 · exhaust Hangover · exhaust no more (9) · spend Duck
+   then: 1 on Through the payday crowd (1).
+T2 HP 64 B0 E3/3 D0 | case: Through the payday crowd 1/3
+   foes: The Peacoat 77/77 -> Two Swings 5x2 | incoming 10/10
+   hand: Bar Brawl(2 boot/lips)P Jimmy+(1 wild)P Jimmy(1 wild)P Rotgut(0 wild)P Shot of Rye(0 lips)P
+   did: Jimmy+ -> The Peacoat 3 (30) · Jimmy -> The Peacoat 3 (20) · Rotgut · Bar Brawl (12) · end turn
+   then: nothing placed; The Peacoat: you take 5. The Peacoat: you take 5.
+T3 HP 54 B0 E3/3 D1 | case: Through the payday crowd 1/3
+   foes: The Peacoat 15/77 -> Laugh It Off: gains 12 Block and 3 Grit | incoming 0/0
+   hand: Sweet Talk(1 lips) Jab(1 boot) Get Under His Skin(1 lips) Duck(1 key) Case File(1 lens/book)
+   did: Get Under His Skin -> The Peacoat 3 · Jab -> The Peacoat 3 (9) · Sweet Talk -> The Peacoat 3 · spend Duck + Case File
+   then: 2 on Through the payday crowd (3).; Through the payday crowd is filled.
+T4 HP 54 B0 E3/3 D0 | case: Who paid him 0/4; Defeat the Peacoat 0/Defeat
+   foes: The Peacoat 6/77 +12b [Gri3 Exp3 Sha2] -> Two Swings 5x2 | incoming 10/10
+   hand: Snoop(1 lens)P Gumshoe(1 lens/key)P Rough Up+(2 boot)P Jab(1 boot)P Jimmy+(1 wild)P
+   did: Jimmy+ -> The Peacoat 3 (14) · Snoop · scry: discard · scry: window 0 · scry: window 1 · Gumshoe -> Goon 4 (4) · spend Rough Up+ + Bar Brawl
+   then: 3 on Who paid him (3).
+T5 HP 54 B0 E3/3 D0 | case: Who paid him 3/4
+   foes: Goon 14/18 -> Punch 7; Goon 18/18 -> Punch 7 | incoming 14/14
+   hand: Theory(1 boot/book)P Rotgut(0 wild)P Jab(1 boot)P Shot of Rye(0 lips)P Jimmy(1 wild)P
+   did: spend Jab
+   then: 1 on Who paid him (4).; Who paid him is filled.
+   END: Case closed on turn 5. You heal 3, to 57.
+  take Rubber Stamp -> Relic: Rubber Stamp.
+  take Spit on Your Hands -> Spit on Your Hands joins your deck. Act 1, day 10. “A Clean Pair of Hands” goes cold and is gone.
+  study
+  upgrade Jimmy #17 -> Jimmy+ is upgraded.
+  upgrade Theory #18 -> Theory+ is upgraded. Act 1, day 11. “The Cigar Box” goes cold and is gone.
+D11 The Jungle Under the Viaduct (normal) HP 57, relics calling_card, rubber_stamp
+T1 HP 57 B0 E3/3 D0 | case: Not a bull 0/2
+   foes: Jungle Buzzard 18/18 [Exp2] -> Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand; the road kid 18/18 [Exp2] -> Jostle 5; Pickpocket 18/18 [Exp2] -> Jostle 5 | incoming 10/10
+   hand: Jab(1 boot)P Theory+(1 boot/book)P Throw the Book at Him(1 book)P Hangover(- -) Shot of Rye(0 lips)
+   did: Theory+ -> the road kid 2 (21) · Jab -> Pickpocket 3 (9) · spend Shot of Rye + Throw the Book at Him, optional step first
+   then: 1 on Learn the marks (1).; Learn the marks is filled.; 1 on Not a bull (1).; Pickpocket: you take 5.
+T2 HP 52 B0 E3/3 D0 | case: Not a bull 1/2
+   foes: Jungle Buzzard 18/18 [Gri2 Exp2] -> Bottle 8; Pickpocket 9/18 [Exp2] -> Duck Away: gains 6 Block; Mack 18/18 -> Razor: 6 damage and 2 Bleeding on you | incoming 14/14
+   hand: Sneaky Pete(0 lips) Rough Up+(2 boot)P Rotgut(0 wild)P Jimmy+(1 wild)P Duck(1 key)P Jab(1 boot)
+   did: Jimmy+ -> Mack 4 (20) · spend Rotgut + Sneaky Pete
+   then: 1 on Not a bull (2).; Not a bull is filled.; 1 on Dot's bedroll (1).
+T3 HP 52 B0 E3/3 D0 | case: Dot's bedroll 1/2; Out past the bulls 0/5
+   foes: Yard Bull 24/24 -> Lantern Up: gains 8 Block | incoming 0/0
+   hand: Gumshoe(1 lens/key) Get Under His Skin(1 lips) Duck(1 key)P Spit on Your Hands(1 boot/key)P Bar Brawl(2 boot/lips)P
+   did: Spit on Your Hands -> Yard Bull 5 (7) · spend Gumshoe + Bar Brawl
+   then: Hunch: 1 wild.; 1 on Dot's bedroll (2).; Dot's bedroll is filled.; 3 on Out past the bulls (3).; 1 of the spent symbols and Hunch's wilds lost: no step could take it.
+T4 HP 52 B0 E3/3 D0 | case: Out past the bulls 3/5
+   foes: Yard Bull 17/24 +8b -> Club: 11 damage and 2 Shaken on you; Yard Bull 24/24 -> Lantern Up: gains 8 Block; Pickpocket 18/18 -> Jostle 5; Yard Bull 24/24 -> Lantern Up: gains 8 Block | incoming 16/16
+   hand: Sweet Talk(1 lips) Case File(1 lens/book)P Snoop(1 lens)P Jimmy+(1 wild)P Rough Up+(2 boot)P
+   did: spend Sweet Talk + Jimmy+
+   then: 2 on Out past the bulls (5).; Out past the bulls is filled.
+   END: Case closed on turn 4. You heal 3, to 55.
+  take Flurry -> Flurry joins your deck.
+D12 Sorkin's Vault (boss) HP 55, relics calling_card, rubber_stamp
+T1 HP 55 B0 E3/3 D0 | case: The vault door 0/2
+   foes: a yard man 8/8 [Exp2] -> Shove 3; a yard man 8/8 [Exp2] -> Shove 3; a yard man 8/8 [Exp2] -> Shove 3; Sewer Rat 5/5 [Exp2] -> Bite 2 | incoming 11/11
+   hand: Jab(1 boot) Throw the Book at Him(1 book) Spit on Your Hands(1 boot/key)P Gumshoe(1 lens/key)P Hangover(- -)
+   did: Jab -> a yard man 1 (9) · spend Gumshoe + Spit on Your Hands
+   then: 2 on The vault door (2).; The vault door is filled.; 1 on The tickets (1).; A yard man: you take 3. A yard man: you take 3. Sewer Rat: you take 2.
+T2 HP 47 B0 E3/3 D0 Gri1 | case: The tickets 1/3
+   foes: a yard man 8/8 [Exp2] -> Shove 3; a yard man 8/8 [Exp2] -> Shove 3; Sewer Rat 5/5 [Exp2] -> Bite 2 | incoming 8/8
+   hand: Theory+(1 boot/book)P Jimmy+(1 wild)P Jimmy+(1 wild)P Flurry(1 boot/key)P The Long Con(1 lips/key)P
+   did: The Long Con · Jimmy+ -> a yard man 2 (9) · Flurry -> a yard man 3 (12) · spend Jimmy+ + Theory+
+   then: 2 on The tickets (3).; The tickets is filled.; Sewer Rat: you take 2.
+T3 HP 45 B0 E3/3 D0 Gri1 | case: Read the debts 0/4; Defeat the Ragman 0/Defeat
+   foes: Sewer Rat 5/5 [Exp1 Ble4] -> Bite 2; The Ragman 242/242 [Ble4] -> Open the Ledger: 1 Debtor arrives | incoming 2/2
+   hand: Case File(1 lens/book) Shot of Rye(0 lips)P Sweet Talk(1 lips)P Jab(1 boot) Snoop(1 lens)
+   did: Shot of Rye · Case File · Jab -> The Ragman 5 (7) · Sweet Talk -> The Ragman 5 · Snoop · scry: window 0 · scry: window 1 · scry: window 0 · spend Duck + Duck
+   then: The Floor: 2 wild.; 2 on Read the debts (2).; Sewer Rat: you take 2.
+T4 HP 43 B0 E3/3 D0 Gri1 | case: Read the debts 2/4; Defeat the Ragman 0/Defeat
+   foes: Sewer Rat 1/5 [Ble7] -> Bite 2; The Ragman 231/242 [Sha1 Ble7] -> Hooked Pole 6; a yard man 8/8 [Ble4] -> Shove 3 | incoming 9/9
+   hand: Get Under His Skin(1 lips) Rough Up+(2 boot)P Bar Brawl(2 boot/lips)P Hangover(- -) Snoop(1 lens)
+   did: Get Under His Skin -> The Ragman 5 · Rough Up+ -> The Ragman 5 (22) · spend Snoop + Bar Brawl
+   then: 1 on Read the debts (3).; The Ragman: you take 6. A yard man: you take 3.
+T5 HP 34 B0 E3/3 D0 Gri1 | case: Read the debts 3/4; Defeat the Ragman 0/Defeat
+   foes: The Ragman 202/242 [Exp6 Sha1 Ble10] -> Foreclose 2; a yard man 4/8 [Ble7] -> Shove 3 | incoming 2/2
+   hand: Duck(1 key)P Duck(1 key)P Jimmy+(1 wild)P Shot of Rye(0 lips)P Theory+(1 boot/book)
+   did: Jimmy+ -> The Ragman 5 (45) · Theory+ -> The Ragman 5 (27) · Duck · spend Duck + Shot of Rye
+   then: 1 on Read the debts (4).; Read the debts is filled.; The Ragman: you take 6: 5 into Block, 1 off your HP.
+T6 HP 33 B0 E3/3 D0 Gri1 | case: Defeat the Ragman 0/Defeat
+   foes: The Ragman 120/242 [Exp5 Ble13] -> Count It Twice: 7 damage twice and gains 2 Grit | incoming 14/14
+   hand: Jab(1 boot)P Flurry(1 boot/key)P Jab(1 boot)P Spit on Your Hands(1 boot/key)P Jimmy+(1 wild)P
+   did: Jimmy+ -> The Ragman 5 (54) · Flurry -> The Ragman 5 (24) · Jab -> The Ragman 5 (10) · spend Jab + Spit on Your Hands
+   then: 2 held for a later step (boot, boot in all).; The Ragman: you take 7. The Ragman: you take 7.
+T7 HP 19 B0 E3/3 D0 Gri2 | case: Defeat the Ragman 0/Defeat | held boot,boot
+   foes: The Ragman 19/242 [Gri2 Exp4 Ble16] -> Hooked Pole 12 | incoming 12/12
+   hand: Rotgut(0 wild)P Throw the Book at Him(1 book)P Gumshoe(1 lens/key)P Case File(1 lens/book)P Sweet Talk(1 lips)
+   did: Throw the Book at Him -> The Ragman 5 · exhaust Case File · exhaust no more (24) · spend Sweet Talk
+   then: 1 on The loft stairs (3).; The loft stairs is filled.
+   END: Case closed on turn 7. You heal 3, to 22. You heal 43, to 65.
+  take Violin Case -> Relic: Violin Case.
+  take Everybody Freeze -> Everybody Freeze joins your deck. The run is won.

@@ -27,8 +27,8 @@ import { shuffleDiscardIntoDraw } from "./zones.ts";
  * the unseen cards run out first, the discard pile is shuffled in below them
  * (once: this scry's own discards wait for its answer) and the reveal goes
  * on; with nothing left anywhere it reveals what there was. A scry that
- * reveals nothing still shows the window; with no window either, it does
- * nothing.
+ * reveals nothing still shows the window; with no window either, it shows
+ * nothing and still counts as a scry (fires `scried`).
  */
 export function beginScry(es: EncSim, n: number): void {
   const total = n + staticTotal(es, "scryBonus");
@@ -44,9 +44,15 @@ export function beginScry(es: EncSim, n: number): void {
     }
     const card = piles.unseen.shift()!;
     revealed.push(card);
+    es.enc.scried++;
     es.log.emit({ e: "cardMoved", card, from: "unseen", to: "revealed", index: revealed.length - 1 });
   }
-  if (revealed.length === 0 && piles.window.length === 0) return;
+  // Rule 90 (teeth, 2026-12-07, carried to the one-panel scry at the join: two players expected Dead to Rights' Grit
+  // from a scry that found the pile empty): a scry with nothing to show still counts for "whenever you scry".
+  if (revealed.length === 0 && piles.window.length === 0) {
+    fireHook(es, { on: "scried" });
+    return;
+  }
   pause(es, { choice: "scryPlace", revealed, shuffledAt });
 }
 

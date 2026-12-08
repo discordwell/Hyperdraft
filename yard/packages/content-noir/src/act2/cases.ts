@@ -8,6 +8,7 @@ import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { SHOT_OF_RYE } from "../cards/starter.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeAll, inOrder, later, player, rewrite, rewritten, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
+import { eliteTake } from "../act1/cases.ts";
 import { LETTER_FOUND } from "../flags.ts";
 import { COYLE_ASKING, DUNNE_PAYING, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "./flags.ts";
 import { HALE, MEN_IN_THE_FORMS, OSTROW, ROSA, SHIFT_BOSS, TRAPPED_SANDHOG } from "./people.ts";
@@ -233,7 +234,7 @@ export const deaconsFurnace: CaseDef = {
     },
     together(step("out_of_the_fire", "Out of the fire", [symbols(3, "boot", "lens")], { at: 0.2, pose: "look" })),
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -261,7 +262,7 @@ export const pourNight: CaseDef = {
   ],
   optional: null,
   rival: { name: "The pour", meter: 3, advancedBy: [GUS], result: [rewrite(GET_THE_MEN_OUT, rewritten("Get the men out of the forms", [symbols(6, "boot", "key")]))] },
-  onClose: [], followUps: [],
+  onClose: [eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -290,7 +291,7 @@ export const bennysEnvelope: CaseDef = {
       line: { who: { by: "enemy", enemy: BENNY_LUSK }, says: "Three kids, Augie. You got a flask." },
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 export const act2VariantCases: readonly CaseDef[] = [mollyB, steward, rosaHearsThings, hillAccount, glassPlates, sectionFour, deaconsFurnace, pourNight, bennysEnvelope];

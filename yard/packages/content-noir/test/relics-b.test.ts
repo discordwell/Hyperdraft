@@ -82,11 +82,11 @@ describe("text: every relic prints the bible's text", () => {
     rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
     union_card: "At the start of your turn, if 3 or more enemies are on the board, draw 1 card.",
-    thermos: "Unused energy carries over to your next turn, up to 3.",
+    thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
     loaded_dice: "The Floor needs only 1 spent card.",
     pawnbrokers_loupe: "Card rewards offer 4 cards, not 3.",
-    forged_library_card: "Study upgrades 2 cards, not 1.",
+    forged_library_card: "Study upgrades 3 cards, not 2.",
     wanted_poster: "Leads stay open 1 day longer.",
     shoeshine_kit: "When you close a case, heal 3.",
     smoked_glasses: "Gain 1 more energy each turn. You cannot see enemy intents.",
@@ -202,8 +202,8 @@ describe("8.3 case and neutral relics", () => {
     expect(handUids(end(G, s)).length).toBe(5);
   });
 
-  it("Thermos: unused energy carries over up to 3 and rule 13 adds the turn's 3", () => {
-    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(3 + 3);
+  it("Thermos: unused energy carries over up to 10 and rule 13 adds the turn's 3", () => {
+    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(5 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_cost2"], ["thermos"]), 1))).player.energy).toBe(1 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_energy2"]), 1))).player.energy).toBe(3);
     expect(encView(begin("r_post", [], ["thermos"])).energyCarry).toBe(3);
@@ -241,14 +241,14 @@ describe("8.4 Fence-only relics", () => {
     expect(offers(end(G, setHand(begin("r_one", ["r_lips"]), [1]), [1]))).toBe(3);
   });
 
-  it("Forged Library Card: Study opens with 2 upgrades to make", () => {
+  it("Forged Library Card: Study opens with 3 upgrades to make", () => {
     const state = newRun(G, { seed: seed(3), difficulty: "regular" });
     const sim = { game: G, state, log: createLog(false) };
     openStudy(sim);
-    expect(state.screen).toMatchObject({ screen: "study", left: 1 });
+    expect(state.screen).toMatchObject({ screen: "study", left: 2 });
     giveRelic(sim, "forged_library_card" as RelicId);
     openStudy(sim);
-    expect(state.screen).toMatchObject({ screen: "study", left: 2 });
+    expect(state.screen).toMatchObject({ screen: "study", left: 3 });
   });
 
   it("Wanted Poster: new leads stay open 1 day longer, and leads already open gain the day", () => {
@@ -261,7 +261,7 @@ describe("8.4 Fence-only relics", () => {
 
   it("Shoeshine Kit: closing a case heals 3 after the case's heal", () => {
     const { state, events } = spendAll(setHand(begin("r_one", ["r_lips"], ["shoeshine_kit"], 50), [1]), [1]);
-    expect([healed(events), state.run.hp]).toEqual([[3, 3], 56]);
+    expect([healed(events), state.run.hp]).toEqual([[5, 3], 58]);
   });
 });
 
@@ -326,6 +326,6 @@ describe("8.5 boss relics", () => {
     expect(caseShape(s)).toEqual(["2/3"]);
     const { state, events } = spendAll(setHand(s, [1]), [1]);
     expect([state.screen.screen, healed(events), state.run.hp]).toEqual(["reward", [], 50]);
-    expect(end(G, setHand(begin("r_one", ["r_lips"], [], 50), [1]), [1]).run.hp).toBe(53);
+    expect(end(G, setHand(begin("r_one", ["r_lips"], [], 50), [1]), [1]).run.hp).toBe(55);
   });
 });

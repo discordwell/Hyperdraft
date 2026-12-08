@@ -10,7 +10,7 @@
 // Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
 // Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot, Mark, Place } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
@@ -137,6 +137,17 @@ const salsOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false
 const goon = slot(GOON);
 
 /**
+ * The elite's take (rules 43, 96). teeth (2026-12-06, BRIEF 5.11, the owner: "If you're powerful you end up taking more
+ * risks and by taking those risks you sort of increase your expected power"; act1-tuned and the breakers found an elite
+ * was death rather than a bet a ready deck takes): an elite holds something worth taking (Big Sal's cash box, the
+ * Professor's stash of lifts, the Peacoat's watch money), so closing its case pays a second card choice, of three rares,
+ * after its relic and its own card. A run finds its deck's power by betting on an elite, and Hard's forced elite gives
+ * every run one such offer. The elite's fight is unchanged. Measured in notes/teeth.notes.md. Every elite case of every act
+ * gives it (the maintainer's ruling, 2026-12-07, teeth-check: rule 100 promises the take for every elite case).
+ */
+export const eliteTake: Op = { op: "reward", grant: { grant: "card", tier: "rare" } };
+
+/**
  * Encounter v2 6.4, staged by hand (2026-12-04), with the maintainer's ruling 3 (36 HP, the first step 2 symbols,
  * Shakedown 8). The door is the opening: Augie stands inside, two Goons at the right, and Sal waits behind his desk
  * (the maintainer's ruling 2), a waiting figure until his wave comes in (rule 184). Talking terms across the desk
@@ -176,7 +187,7 @@ export const bigSalOffice: CaseDef = {
       line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** The Alderman's study: a curtained window at the left, the fireplace at the centre, the bookcase at the right. */
@@ -219,7 +230,10 @@ export const ashworthStudy: CaseDef = {
     // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
     { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(2, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },
   ],
-  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, setFlag(CUFFLINK)] },
   rival: {
     name: "The letter burns",
     meter: 4,
@@ -328,7 +342,10 @@ export const waterTower: CaseDef = {
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
   ],
-  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [{ op: "heal", amount: 3 }, setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
 };
 
@@ -522,7 +539,7 @@ export const twelveDollars: CaseDef = {
       ],
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** Stanley Kowalczyk, the Pickpocket the School on Cable Street's step names (rule 146's fixed cast). */
@@ -546,7 +563,8 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
  * Professor's pack keep watch, one of them Stanley Kowalczyk; the Professor
  * comes up the area steps on turn 2, told on turn 1, or at once if his lookouts
  * are down (rule 180), and he rotates his class (Class Is in Session brings a
- * Pickpocket while fewer than 2 stand), so a dip put down is a dip replaced.
+ * Pickpocket while none stands: tune-summons, 2026-12-06, the owner's BRIEF
+ * 5.13), so the last dip put down is a dip replaced.
  * Through the cellar door the picture changes to the school, and the boy and the
  * teacher are done together. The class letting in, two Pickpockets up to 3, are
  * the last wave on turn 5 or 6, back each time the room is cleared (rule 182).
@@ -583,7 +601,7 @@ export const cableStreetSchool: CaseDef = {
       line: { who: { by: "enemy", enemy: E.professor }, says: "Class, we have a visitor. Pockets, please." },
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** Every Act 1 variant case but the wine cellar, in story order. */

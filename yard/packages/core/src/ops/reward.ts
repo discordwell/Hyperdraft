@@ -1,9 +1,10 @@
 // The `reward` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rule 43: gold now; a card or relic grant is queued in enc.bonusRewards for closeCase.
-// Text, for example: gain 15 gold
+// Text, for example: gain 15 gold; about a step, gives 10 gold
 
 import type { OpModule } from "../rules.ts";
 import type { RewardGrant } from "../ops.ts";
+import { voiceOf } from "../text/grammar.ts";
 
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
@@ -15,17 +16,19 @@ export const reward: OpModule<"reward"> = {
     es.run.gold += grant.amount;
     es.log.emit({ e: "gold", delta: grant.amount, after: es.run.gold });
   },
-  text(op) {
-    return `gain ${grantText(op.grant)}`;
+  text(op, tc) {
+    // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).
+    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(op.grant)}`;
   },
 };
 
-function grantText(g: RewardGrant): string {
+/** A grant in words ("a rare card"); the lead's pay (run/leads.ts rewardText) says a case's take with it too. */
+export function grantText(g: RewardGrant): string {
   switch (g.grant) {
     case "gold":
       return `${g.amount} gold`;
     case "card":
-      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : "a rare card";
+      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
       return g.tier === "boss" ? "a boss relic" : "a relic";
   }

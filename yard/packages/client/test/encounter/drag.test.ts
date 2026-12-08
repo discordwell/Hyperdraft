@@ -42,7 +42,7 @@ describe("dragging a card", () => {
     const { store } = cellar();
     const m = encounterModel(store.getSnapshot(), frameAt(1024, 768), store.game.content)!;
     const jab = uidOf(store, "Jab");
-    expect(m.playsOf(jab).length).toBe(6);
+    expect(m.playsOf(jab).length).toBe(4);
     expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("aim");
     expect(store.getSnapshot().aiming).toBe(jab);
     expect(store.getSnapshot().status).toBe("Pick a target.");

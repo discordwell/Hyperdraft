@@ -6,6 +6,7 @@ import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED } from "../flags.ts";
 import { TUESDAY } from "../people.ts";
+import { eliteTake } from "../act1/cases.ts";
 import { FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { COLUMN_PULLED, HYMN_BROKEN, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, OCTOBER_STRUCK, TENANTS_OUT } from "./flags.ts";
@@ -71,7 +72,11 @@ export const lamplightersRound: CaseDef = {
   opening: { who: { by: "enemy", enemy: MASKED_GUEST, cast: "the gentleman" }, says: "Forty-two lamps tonight. You'll want to stand clear, sir." },
   people: [],
   enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "the gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([slot(LAMPLIGHTER), cast(USHER, "the gentleman's man"), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
+  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
+  // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
+  // measures it.
+  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), cast(USHER, "the gentleman's man"), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
   scene: { name: "The New Lamp", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "Dark", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
@@ -120,7 +125,11 @@ export const ashworthsMirrors: CaseDef = {
   place: ashworthsGate,
   opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Forty mirrors, Mr. Sloane. Abe Sorkin never asked why." },
   people: [],
-  enemies: [cast(LAMPLIGHTER, "the Hill's lamplighter"), cast(MASKED_GUEST, "the League's brother")],
+  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
+  // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2
+  // wave is Ashworth's own entrance): the first three turns stay in lint 8's band (they fell to 11.3 of 16). The
+  // whole-run tune measures it.
+  enemies: [cast(LAMPLIGHTER, "the Hill's lamplighter"), slot(LAMPLIGHTER), cast(MASKED_GUEST, "the League's brother")],
   waves: [wave([slot(ASHWORTH)], 2, undefined, { waits: { x: 0.5, lift: 0.12 } }), wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.elite)],
   scene: { name: "Crown Hill", pattern: null },
   beats: [
@@ -135,7 +144,7 @@ export const ashworthsMirrors: CaseDef = {
     },
     together(step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })),
   ],
-  optional: null, rival: null, onClose: [setFlag(MIRROR_BROKEN)], followUps: [],
+  optional: null, rival: null, onClose: [setFlag(MIRROR_BROKEN), eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -167,7 +176,7 @@ export const athenaeumChoir: CaseDef = {
       step("defeat_honoria_vail", "Defeat Honoria Vail", [defeat(VAIL)], { at: 0.38, pose: "boot" }),
     ),
   ],
-  optional: null, rival: null, onClose: [setFlag(HYMN_BROKEN)], followUps: [],
+  optional: null, rival: null, onClose: [setFlag(HYMN_BROKEN), eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -194,7 +203,7 @@ export const everyDeath: CaseDef = {
   ],
   optional: null,
   rival: { name: "The office lamps", meter: 2, advancedBy: [LAMPLIGHTER], result: [{ op: "summon", enemy: GUEST_FROM_BELOW, count: 1, upTo: 1 }] },
-  onClose: [setFlag(OCTOBER_STRUCK)], followUps: [],
+  onClose: [setFlag(OCTOBER_STRUCK), eliteTake], followUps: [],
 };
 
 export const act3VariantCases: readonly CaseDef[] = [manInTheRain, lamplightersRound, stopPress, ashworthsMirrors, athenaeumChoir, everyDeath];

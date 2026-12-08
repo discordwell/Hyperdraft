@@ -65,6 +65,7 @@ export function encounterState(): GameState {
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
       justIn: false,
+      exposedFresh: false,
     })),
     arrived: ["s0", "s1"] as never[],
     defeated: [],
@@ -83,7 +84,7 @@ export function encounterState(): GameState {
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 1,
+    shuffles: 1, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
@@ -94,7 +95,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 11,
+    schema: 12,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -129,7 +130,7 @@ export function copy<T>(x: T): T {
 }
 
 function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
-  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", cost, symbols, upgraded: false, text, upgrade: null };
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, text, upgrade: null };
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
@@ -158,6 +159,7 @@ export function encounterObservation(): Observation {
       act: 1,
       day: 1,
       difficulty: "regular",
+      tuning: null,
       hp: 68,
       maxHp: 70,
       gold: 99,
@@ -195,6 +197,7 @@ export function encounterObservation(): Observation {
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
         intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)] } : bite,
         justIn: false,
+        exposedFresh: false,
       })),
       scene: {
         name: "The Cellar",

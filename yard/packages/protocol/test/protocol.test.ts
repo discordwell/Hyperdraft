@@ -51,7 +51,7 @@ describe("action names", () => {
             routes: ["the docks", "the house"],
             lastDay: 5,
             reward: "15 gold and a card",
-            pays: [{ gold: 15, relic: false, card: true }],
+            pays: [{ gold: 15, relic: false, card: true, takes: [] }],
             cold: "the letter burns",
             goesCold: { cold: "consequence", says: "the letter burns", cases: [] },
             redPencil: false,
@@ -203,7 +203,7 @@ describe("the Ashworth Study screen", () => {
   const lines = renderObservation(observe(noir, state)).split("\n");
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
-    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
     expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 

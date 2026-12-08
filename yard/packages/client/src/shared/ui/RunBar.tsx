@@ -9,6 +9,8 @@
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { SymbolName } from "../theme/symbols.ts";
+import { variantsOf } from "@yard/core";
+import { BUILD_COMMIT } from "../../run/variant.ts";
 import { Art } from "./Art.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
@@ -37,6 +39,25 @@ function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string
     <button type="button" {...tip} {...data} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" }}>
       {body}
     </button>
+  );
+}
+
+/**
+ * The variant the run plays, when it is not the game's default (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play
+ * both the loose and the extra loose ones"): its title beside HARD; on the fight screen a mark, its title the tooltip's,
+ * so the fight's words at rest do not grow. The tooltip names the build's commit.
+ */
+function VariantMark(props: { readonly fight: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
+  const about = v === null ? undefined : variantsOf(store.pageGame).find((x) => x.name === v.name)?.about;
+  const tip = useTip({ title: v?.title ?? "", line: `${about ?? ""}${BUILD_COMMIT === null ? "" : ` Build ${BUILD_COMMIT}.`}` });
+  if (v === null || v.isDefault) return null;
+  return (
+    <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
+      {props.fight ? <Sym name="plus" size={16} /> : v.title.toUpperCase()}
+    </span>
   );
 }
 
@@ -78,6 +99,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
         {props.fight !== true && <span className="spot"> {actName.toUpperCase()}</span>}
       </span>
       {run.difficulty === "hard" && <span data-hard="true">HARD</span>}
+      <VariantMark fight={props.fight === true} />
       <Days day={run.day} />
       {props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} data={{ hp }} />}
       <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent at the Fence." }} data={{ gold }} />

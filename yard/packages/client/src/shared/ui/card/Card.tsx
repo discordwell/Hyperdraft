@@ -30,7 +30,7 @@ import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 import { usePeek } from "../Peek.tsx";
-import { RarityCorner, rarityCornerRoom, rarityFrame, rarityOf } from "./rarity.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
 
@@ -48,6 +48,13 @@ export type CardProps = {
   readonly onSpend?: (() => void) | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
+  /**
+   * The type's word on the face (default on). Off in the hand, where the name bar's colour (skin B) or the outline (skin
+   * A) says the type and the word is the tooltip's: a hand of seven to ten of the retune's cards passed the fight
+   * screen's 30 words at rest on its types alone (the late notes, 2026-12-07, item 3; the owner, BRIEF 5.4: "I want the
+   * combat to be visual. I don't want to read a bunch of language if I don't have to.").
+   */
+  readonly typeWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
   /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
@@ -305,7 +312,8 @@ export function Card(props: CardProps) {
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
-  const rarity = rarityOf(store.game.content, f.card);
+  // The face says its rarity (CardFaceView.rarity): a variant may move it (extra loose: Bad Temper is uncommon).
+  const rarity = f.rarity;
   const junk = f.type === "junk";
   // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
   const bar = skin.parts.cardFrame === "bar";
@@ -324,9 +332,10 @@ export function Card(props: CardProps) {
   const dead = marks !== undefined && marks.dead.length > 0;
   const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
+  const typeWord = props.typeWord !== false;
   const typeTag = (
     <>
-      <span>{f.type}</span>
+      {typeWord && <span>{f.type}</span>}
       {props.temporary === true && <span data-temporary="true">{bar ? " · TEMPORARY" : "TEMPORARY"}</span>}
     </>
   );
@@ -416,7 +425,7 @@ export function Card(props: CardProps) {
             <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw marked it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
-          {bar && (
+          {bar && (typeWord || props.temporary === true) && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
             <span className="display enc-type-tag" style={BAR[f.type]}>
               {typeTag}

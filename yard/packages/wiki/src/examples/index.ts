@@ -25,7 +25,7 @@ const card = (label: string, id: typeof JAB) => ({ label, card: id, upgraded: fa
 const endTurn = (...spend: string[]) => ({ act: { do: "endTurn", spend, optionalFirst: false } }) as const;
 const play = (c: string, target: string | null = null) => ({ act: { do: "play", card: c, target } }) as const;
 
-/** Grit adds to each hit, Shaken takes a quarter off after it, and the shown intent says so before the enemy acts. */
+/** Grit adds to each hit, Shaken takes a third off after it, and the shown intent says so before the enemy acts. */
 const gritAndShaken: Example = {
   id: "grit-and-shaken",
   title: "Grit, Shaken and the number an intent shows",
@@ -67,13 +67,13 @@ const gritAndShaken: Example = {
         { check: "incoming", is: 5 },
       ],
     },
-    // Shaken takes a quarter off after the Grit: 5 x 0.75 = 3.75, rounded down (rule 75).
+    // Shaken takes a third off after the Grit: 5 x 2/3 = 3.33, rounded down (rule 75).
     play("SweetTalk", "Mugger"),
     { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" }, { check: "incoming", is: 3 }] },
     endTurn(),
     { afterEnemyTurn: [{ check: "hp", is: 64 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
-    // His Grit is 4 now: 7 x 0.75 = 5.25, rounded down.
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" }] },
+    // His Grit is 4 now: 7 x 2/3 = 4.67, rounded down.
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 4 damage and gains 2 Grit" }] },
   ],
 };
 
@@ -176,7 +176,7 @@ const hunchAndFloor: Example = {
     { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 8 damage to you" }, { check: "incoming", is: 8 }] },
     // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
     endTurn("Jab", "CrossRef"),
-    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 60 }, { check: "gold", is: 114 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 62 }, { check: "gold", is: 114 }] },
   ],
 };
 

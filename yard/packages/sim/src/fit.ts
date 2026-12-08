@@ -423,7 +423,7 @@ export type CensusSums = {
   loss: Record<string, number[]>;
 };
 
-function newSums(): CensusSums {
+export function newSums(): CensusSums {
   return { encounters: 0, turns: 0, plays: 0, hooks: {}, counts: {}, cond: {}, reach: [], loss: {} };
 }
 
@@ -439,7 +439,7 @@ function hasOp(effect: readonly { op: string; then?: unknown; else?: unknown; ef
 }
 
 /** Every count a card can read, on the state a play is made from (the played card out of the hand, its energy paid). */
-function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUid | null, sums: CensusSums): void {
+export function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUid | null, sums: CensusSums): void {
   const es = simIn(game, state);
   const enc = es.enc;
   const face = faceOf(game, state.run, card);
@@ -455,6 +455,9 @@ function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUi
   mean(sums.counts, "playedThisTurn.drink", enc.turnState.drinksPlayed);
   mean(sums.counts, "pairedInHand", enc.piles.hand.filter((h) => h.paired && h.uid !== card).length);
   mean(sums.counts, "exhausted", enc.piles.exhausted.length);
+  // tune-cards (2026-12-06): Paper Trail's count. Read at every play, as the others are, so a card no census has seen
+  // played is priced by what the count is, not by the default 1 (it read 1 for every scry deck before).
+  mean(sums.counts, "scriedThisEncounter", enc.scried);
   mean(sums.counts, "filledSteps", progressSteps(enc.progress).filter((s) => s.filled).length);
   const others = enc.piles.hand.filter((h) => h.uid !== card).map((h) => h.uid);
   const kinds = (uids: readonly CardUid[]) => {

@@ -3,9 +3,11 @@
 // and never a guess, and the sentences the old screens printed are gone from
 // rest (each is a tooltip or a click away). Rendered to markup in Node.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { legalActions, newRun, relicId, seed, step } from "@yard/core";
+import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
 import { A1_2, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -15,6 +17,8 @@ import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { salSpendGame } from "../encounter/sal-game.ts";
 import type { Store } from "../../src/shared/app/store.ts";
+import { LeadCard } from "../../src/run/LeadCard.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
 
 function at(example: string, when: (o: Observation) => boolean) {
   for (let i = 0; i < 80; i++) {
@@ -56,6 +60,9 @@ describe("between cases", () => {
       for (const p of l.pays) expect(one, l.lead).toContain(`data-pay-gold="${p.gold}"`);
       expect(one.includes("data-pay-card"), `${l.lead} pays a card`).toBe(l.pays.some((p) => p.card));
       expect(one.includes("data-pay-relic"), `${l.lead} pays a relic`).toBe(l.pays.some((p) => p.relic));
+      // Teeth (gameplay-client-asks.md): an elite's take, one more card a choice of rares (LeadView.pays[].takes).
+      expect([...one.matchAll(/data-pay-take="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s takes`).toEqual(l.pays.flatMap((p) => p.takes));
+
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
@@ -65,6 +72,31 @@ describe("between cases", () => {
     }
     // The old card's labels and the calendar's words are gone.
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
+  });
+
+  it("draws an elite's take on its lead: one more card a choice of rares, with the rare corner (teeth)", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    const l = obs.screen.leads[0]!;
+    const lead = { ...l, pays: [{ gold: 30, relic: true, card: true, takes: ["rare" as const] }] };
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} })));
+    expect(tagsWith(markup, { "data-pay-take": "rare" })).toHaveLength(1);
+    expect(markup).toContain('data-rarity-mark="rare"');
+    expect(unescape(markup)).toContain("A choice of 3 rares when the case closes.");
+  });
+
+  // Trunk check B, defect 1: on extra loose the take offers a Habit first, whatever its rarity (the maintainer's ruling,
+  // 2026-12-07), and the lead's tooltip still promised 3 rares.
+  it("draws extra loose's take as a Habit and 2 rares, never as 3 rares", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    const lead = { ...obs.screen.leads[0]!, pays: [{ gold: 30, relic: true, card: true, takes: ["power" as const] }] };
+    const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
+    expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
+    expect(markup).toContain("A Habit and 2 rares to choose from when the case closes.");
+    expect(markup).not.toContain("A choice of 3 rares");
   });
 
   it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {
@@ -188,6 +220,39 @@ describe("an elite's reward", () => {
       expect(tile.slice(0, tile.indexOf("</button>")), opt.name).toContain(`data-action-key="${key.replace(/"/g, "&quot;")}"`);
     }
     expect(markup).not.toContain(">SKIP<");
+  });
+
+  // Trunk check B: the take's name was tested only as the engine's field (sim/test/elite-take.test.ts) once the
+  // client's test went (deeff1a3); this reads it on the screen.
+  it("names its take on the take's own screen, after the relic and the card", async () => {
+    await assets();
+    const { game, states } = salSpendGame();
+    const read = states.find((x) => x.screen.screen === "encounter" && x.screen.enc.progress.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled)));
+    let s = structuredClone(read!);
+    if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+    s.screen.enc.enemies = s.screen.enc.enemies.filter((e) => e.enemy === BIG_SAL);
+    s.screen.enc.enemies[0]!.hp = 1;
+    s.screen.enc.enemies[0]!.block = 0;
+    const blow = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target !== null)!;
+    // The blow closes the case; then take the first relic and skip the ordinary card until the take is offered.
+    for (let next: typeof blow | undefined = blow, n = 0; next !== undefined && n < 6; n++) {
+      const r = step(game, s, next.action);
+      if (!r.ok) throw new Error("refused");
+      s = r.state;
+      const o = observe(game, s);
+      if (o.screen.view === "reward" && o.screen.choice.choice === "card" && o.screen.choice.take !== null) break;
+      next = legalActions(game, s).find((l) => l.action.t === "takeRelic" || l.action.t === "skipCard");
+    }
+    const t = testStore();
+    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    t.store.timeline.finish();
+    const o = t.store.getSnapshot().obs!;
+    if (o.screen.view !== "reward" || o.screen.choice.choice !== "card" || o.screen.choice.take === null) throw new Error(`not the take: ${o.screen.view}`);
+    const markup = unescape(render(t.store));
+    const title = markup.slice(markup.indexOf('data-region="take"'));
+    expect(title.slice(title.indexOf(">") + 1, title.indexOf("<"))).toBe(o.screen.choice.take.toUpperCase());
+    expect(o.screen.choice.take).toMatch(/take$/);
   });
 });
 

@@ -3,14 +3,14 @@
 // the lead's words say and what the engine then does (rules 100, 115, 118, 120).
 
 import { describe, expect, it } from "vitest";
-import type { BoardView, GameState, LeadId, LeadView } from "@yard/core";
-import { newRun, observe, relicId, seed, step } from "@yard/core";
+import type { BoardView, Game, GameState, LeadId, LeadView } from "@yard/core";
+import { newRun, observe, relicId, seed, step, withNamedTuning } from "@yard/core";
 import { A1_2, A1_7, A1_9, A1_MIDPOINT, THE_JUNGLE_UNDER_THE_VIADUCT, noir } from "../src/index.ts";
 
 const G = noir;
 
-function board(day: number, leads: readonly { readonly lead: LeadId; readonly lastDay: number; readonly soured?: boolean }[], relics: readonly string[] = []): GameState {
-  const s = newRun(G, { seed: seed(11), difficulty: "regular", forced: {} });
+function board(day: number, leads: readonly { readonly lead: LeadId; readonly lastDay: number; readonly soured?: boolean }[], relics: readonly string[] = [], game: Game = G): GameState {
+  const s = newRun(game, { seed: seed(11), difficulty: "regular", forced: {} });
   s.screen = { screen: "board" };
   s.run.day = day;
   s.run.leads = leads.map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured ?? false }));
@@ -21,8 +21,8 @@ function board(day: number, leads: readonly { readonly lead: LeadId; readonly la
   return s;
 }
 
-const shown = (s: GameState, lead: LeadId): LeadView => {
-  const v = (observe(G, s).screen as BoardView).leads.find((l) => l.lead === lead);
+const shown = (s: GameState, lead: LeadId, game: Game = G): LeadView => {
+  const v = (observe(game, s).screen as BoardView).leads.find((l) => l.lead === lead);
   if (v === undefined) throw new Error(`${lead} is not on the board`);
   return v;
 };
@@ -31,7 +31,7 @@ const shown = (s: GameState, lead: LeadId): LeadView => {
 const inWords = (v: LeadView): string =>
   v.pays
     .map((p) => {
-      const parts = [`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : [])];
+      const parts = [`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...p.takes.map((t) => (t === "power" ? "a power or a rare card" : "a rare card"))];
       return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
     })
     .join(" or ");
@@ -46,10 +46,26 @@ describe("a lead's pays", () => {
     }
   });
 
-  it("an elite pays gold, a relic and a card; soured, still the relic but no card", () => {
+  // teeth (2026-12-07): and its take, a choice of rares, soured or not (rule 100).
+  it("an elite pays gold, a relic, a card and its take of rares; soured, still the relic and the take but no card", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
-    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true }]);
-    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false }]);
+    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true, takes: ["rare"] }]);
+    expect(fresh.reward).toBe("30 gold, a relic, a card and a rare card");
+    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: ["rare"] }]);
+  });
+
+  // Trunk check B, defect 1: on extra loose the take offers a power first, whatever its rarity (the maintainer's ruling,
+  // 2026-12-07, teeth-check), and the lead still called it a rare card.
+  it("on extra loose, every elite's take is a power or a rare card, in its data and its words", () => {
+    const XL = withNamedTuning(G, "extra-loose");
+    const elites = Object.values(XL.content.leads).filter((l) => l.kind === "elite");
+    expect(elites.length).toBeGreaterThan(0);
+    for (const lead of elites) {
+      const v = shown(board(3, [{ lead: lead.id, lastDay: 5 }], [], XL), lead.id, XL);
+      expect(v.pays.flatMap((p) => p.takes), lead.id).toEqual(["power"]);
+      expect(v.reward, lead.id).toContain("a power or a rare card");
+      expect(inWords(v), lead.id).toBe(v.reward);
+    }
   });
 
   it("a split lead whose routes pay alike shows one pay", () => {

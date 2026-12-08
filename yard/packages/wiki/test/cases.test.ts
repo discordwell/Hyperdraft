@@ -30,7 +30,8 @@ describe("Scene sentences", () => {
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
-    expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%)."]);
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13): the drain keeps up to 4 rats, was 6.
+    expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 50%)."]);
     // The Jungle's Scene as it stood before batch B2: a second Buzzard on turn 1, sent away by "Not a bull".
     const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
     const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
@@ -45,8 +46,8 @@ describe("Scene sentences", () => {
     const [one, two] = pattern.then.options;
     const notTwice = { ...pattern, then: { kind: "pick" as const, options: [one!, { ...two!, notTwice: true }] as const } };
     expect(describeScene(noir, notTwice).sentences.map(plainSentence)).toEqual([
-      "Turn 1, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%).",
-      "From turn 2 on, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 35%).",
+      "Turn 1, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 50%).",
+      "From turn 2 on, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 35%).",
       "It never does Rats twice in a row.",
     ]);
   });
@@ -62,7 +63,7 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
     // Rule 185 (tune-attrition, 2026-12-05): Haller's men from days 5 and 9, by their day.
-    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 6 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
+    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 4 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
       "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
@@ -156,10 +157,14 @@ describe("what a case pays", () => {
     }
   });
 
-  it("is gold, the heal and a card for any other case, and an elite's choice of relics", () => {
-    const elite = facts.find((c) => c.def.tier === "elite")!;
+  // Rule 100's take (teeth, 2026-12-07): every elite case of every act adds a choice of 3 rares (the maintainer's ruling,
+  // 2026-12-07, teeth-check: Act 1's three alone had it).
+  it("is gold, the heal and a card for any other case, an elite's choice of relics, and its take", () => {
+    const elites = facts.filter((c) => c.def.tier === "elite");
+    expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    expect(elite.pays).toBe(`${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip (rules 96 and 100)`);
+    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 3 rare cards (rules 96 and 100)`);
     expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 });

@@ -1,3 +1,4 @@
 # pnpm game:frames writes these (loops/frames.ts); neither is source.
 frames.jsonl
+frames.*.jsonl
 .cache/

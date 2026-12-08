@@ -14,6 +14,7 @@
 //     on reached the server without its start, and the reader could not read it.)
 
 import type { Game, GameState } from "@yard/core";
+import { gameForRun } from "@yard/core";
 import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
 import { RunRecorder } from "@yard/protocol";
 import type { KeyValueStore } from "./save.ts";
@@ -295,7 +296,14 @@ export class RunLogBox {
   abandonSaved(game: Game): void {
     const env = readJson<{ readonly state?: GameState; readonly rec?: RecorderState } | null>(this.storage, SAVE_KEY, null);
     if (env?.rec === undefined || env.state === undefined) return;
-    const rec = RunRecorder.resume(game, env.rec);
+    // The saved run's own variant (BUILD.md V1): its summary is read on the game it played.
+    let played: Game;
+    try {
+      played = gameForRun(game, env.state.run);
+    } catch {
+      played = game;
+    }
+    const rec = RunRecorder.resume(played, env.rec);
     if (rec.finished) return;
     try {
       rec.finish(env.state, this.iso());

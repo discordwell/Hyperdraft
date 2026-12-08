@@ -187,7 +187,8 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);
     expect(enc(s).enemies.at(-1)!.cursor.taken).toBe(1);
-    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
+    // Up to 2 since tune-summons (2026-12-06; the owner's BRIEF 5.13): with his three guards up it brings none.
+    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
   });
 
   it("put the guards down first and he comes down at once to no shields, and his Open the Ledger brings one", () => {
@@ -246,8 +247,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     // Four Ducks [key] fill the chute's 4 of boot or key.
     s = spendAll(s, [1, 2, 3, 4]);
     expect(open(s)).toEqual(["The furnace"]);
-    // Rule 139: the shown intent of the old action changes at once; the new one does nothing.
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 139: the shown intent of the old action changes at once; the new one does nothing, and rule 49 shows it by
+    // name (teeth, 2026-12-07: a Scene shows an intent every turn).
+    expect(screen(s).scene.intent).toMatchObject({ text: "Scratching", parts: [], nothing: null });
     const rats = enc(s).enemies.length;
     s = end(noir, s, []);
     expect(enc(s).enemies.length).toBe(rats);
@@ -280,7 +282,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent?.text).toBe("A Round: adds a temporary Sneaky Pete to your hand");
     s = end(noir, s, []);
     expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card)).toContain("sneaky_pete");
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 49 (teeth, 2026-12-07): the crowd's turn of bets does nothing and shows by name.
+    expect(screen(s).scene.intent).toMatchObject({ text: "Bets", parts: [], nothing: null });
   });
 
   it("The Paddy Wagon: the drifter's line, the drifter out of the fight at Augie's left, Augie turned to him; the wagon's men climb down by its back door", () => {

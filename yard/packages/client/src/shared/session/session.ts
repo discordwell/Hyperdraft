@@ -7,15 +7,15 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, step, waitingPattern } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, step, waitingPattern } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { previewAction, restHeal } from "../preview/preview.ts";
+import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { afterRunEnded } from "./profile.ts";
@@ -98,6 +98,7 @@ function chunkEnds(entries: readonly LogEntry[]): boolean {
 }
 
 export class Session {
+  /** The game the run plays: the page's game under the variant the run's state names (core gameForRun; BUILD.md V1). */
   readonly game: Game;
   readonly mode: SessionMode;
   private state: GameState;
@@ -122,7 +123,9 @@ export class Session {
   private recorder: RunRecorder | null = null;
 
   constructor(game: Game, state: GameState, init: SessionInit) {
-    this.game = game;
+    // The retune's ask (gameplay-client-asks.md, named tunings): every step, observe and legal action of a run is on
+    // the game under its variant, so a run started under extra loose plays extra loose after a reload too.
+    this.game = gameForRun(game, state.run);
     this.state = state;
     this.mode = init.mode;
     this.store = init.store;
@@ -130,10 +133,10 @@ export class Session {
     this.journal = [...(init.journal ?? [])];
     this.receipt = init.receipt ?? null;
     this.guide = init.guide ?? null;
-    this.observation = observe(game, state);
+    this.observation = observe(this.game, state);
     this.toldNow = this.toldOfJournal();
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
-    if (this.box !== null && init.rec != null) this.recorder = RunRecorder.resume(game, init.rec, this.box.now);
+    if (this.box !== null && init.rec != null) this.recorder = RunRecorder.resume(this.game, init.rec, this.box.now);
   }
 
   /** The journal's last telling, or for a save with none (a frame) the day rebuilt from the state. */
@@ -176,8 +179,8 @@ export class Session {
     return i >= 0 && this.journal[i]!.t === "walkBeat";
   }
 
-  /** A new run (§3.3): the state is already inside the cold open, with no events. */
-  static newRun(game: Game, setup: { readonly seed: number; readonly difficulty: Difficulty; readonly coldOpen?: string }, init: SessionInit): Session {
+  /** A new run (§3.3): the state is already inside the cold open, with no events. `tuning` is its variant (default: the game's own). */
+  static newRun(game: Game, setup: { readonly seed: number; readonly difficulty: Difficulty; readonly coldOpen?: string; readonly tuning?: TuningName }, init: SessionInit): Session {
     // The run in the slot this one overwrites is abandoned, and its record kept (BRIEF 5.13).
     if (init.mode === "run") init.runlog?.abandonSaved(game);
     const state = newRun(game, {
@@ -185,6 +188,7 @@ export class Session {
       difficulty: setup.difficulty,
       profile: init.profile,
       ...(setup.coldOpen === undefined ? {} : { coldOpen: setup.coldOpen as GameState["run"]["coldOpen"] }),
+      ...(setup.tuning === undefined ? {} : { tuning: setup.tuning }),
     });
     // Rule 150: a cold open counts as seen once started, so abandoning the run for a new one does not deal it again.
     const seen = init.profile.coldOpensSeen;
@@ -193,14 +197,14 @@ export class Session {
     const box = s.box;
     if (box !== null)
       s.recorder = RunRecorder.start(
-        game,
+        s.game,
         {
           runId: box.newRunId(),
           playerId: box.playerId(),
           who: { kind: "human" },
           commit: box.commit,
           startedAt: box.iso(),
-          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
+          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
           ...(init.client === undefined ? {} : { client: init.client }),
         },
         state,
@@ -463,15 +467,6 @@ export class Session {
     );
   }
 
-  previewRest(): { readonly heal: number; readonly after: number } | null {
-    const legal = this.observation.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
-    if (legal === undefined) return null;
-    return this.cached("rest", () => {
-      const p = previewAction(this.game, this.state, legal.action);
-      return p === null ? null : restHeal(p);
-    });
-  }
-
   /**
    * Study or the Fence as entering would show it, without entering (core's lookOffDuty; the owner, 2026-12-06: "I
    * should be able to back out if I want to check the study to see what I can upgrade before forcing a spend"). Null
@@ -517,12 +512,12 @@ function recorderFromJournal(game: Game, env: Envelope, box: RunLogBox): RunReco
     const r = env.state.run;
     const built = runLogFromActions(
       game,
-      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen } },
+      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
       "save",
       env.journal.map((e) => ({ key: e.key })),
     );
     if (!built.ok || stateHash(built.state) !== stateHash(env.state)) return null;
-    return RunRecorder.resume(game, built.recorder.snapshot(), box.now);
+    return RunRecorder.resume(gameForRun(game, env.state.run), built.recorder.snapshot(), box.now);
   } catch {
     return null;
   }

@@ -35,6 +35,7 @@ const NO_LONGER_APPLY: Readonly<Record<string, string>> = {
   "scry-and-the-window": "3169ccba one-panel scry (rules 86 to 89): the tag's answer placed one card at a time",
   "scry-stacks": "3169ccba one-panel scry (rules 86 to 89): the tag's answer placed one card at a time",
   "empty-piles": "3169ccba short-pile shuffle (rule 90): a scry with no unseen card now shuffles the discard pile in",
+  "grit-and-shaken": "d67b7e99 Shaken a third (rule 75, the retune): the Shaken Mugger's Swing reads 4, not 5",
 };
 
 describe("the tag's examples on the trunk's engine", () => {

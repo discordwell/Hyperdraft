@@ -44,10 +44,11 @@ const showYouOut = action("show_you_out", "Show You Out", [attack(9), apply("gri
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
   { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 34, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
-  // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another.
+  // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another. Up to 1 Lamplighter, was 2
+  // (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand").
   {
     id: MASKED_GUEST, name: "Masked Guest", acts: [3], role: "support", hp: 32,
-    pattern: cycle([], [action("ring_for_the_staff", "Ring for the Staff", [summon(LAMPLIGHTER, 1, 2)]), action("shield", "Shield", [{ op: "gainBlock", amount: 12, target: { sel: "leftOfSelf" } }])]),
+    pattern: cycle([], [action("ring_for_the_staff", "Ring for the Staff", [summon(LAMPLIGHTER, 1, 1)]), action("shield", "Shield", [{ op: "gainBlock", amount: 12, target: { sel: "leftOfSelf" } }])]),
     triggers: [],
   },
   // Grows: 1 Grit a swing. He swings first, so a case that opens with him hits on turn 1; Hush is always his second action.

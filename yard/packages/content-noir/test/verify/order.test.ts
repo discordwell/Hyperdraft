@@ -231,10 +231,10 @@ describe("rule 65: number, + Grit, x1.5 Exposed, x0.75 Shaken, round down once, 
     s = edit(s, (c) => { const e = enc(c); e.enemies[0]!.statuses.grit = 1; e.player.statuses.exposed = 2; });
     expect(hp(end(g, s, []))).toBe(64);
   });
-  it("rounding happens once: 9 x 1.5 x 0.75 = 10.125 -> 10, not (13) x 0.75 -> 9", () => {
+  it("rounding happens once: 9 x 1.5 x 2/3 = 9, not (13) x 2/3 -> 8", () => {
     let s = start(g, { case: "o_hit9", deck: DUCKS });
     s = edit(s, (c) => { const e = enc(c); e.enemies[0]!.statuses.shaken = 1; e.player.statuses.exposed = 2; });
-    expect(hp(end(g, s, []))).toBe(60);
+    expect(hp(end(g, s, []))).toBe(61);
   });
   it("Block absorbs the rounded hit", () => {
     let s = start(g, { case: "o_hit9", deck: DUCKS });
@@ -307,7 +307,7 @@ describe("rule 96: heal, gold, relic, card choice, then follow-up leads join", (
     let w = start(noir, { case: "wine_cellar", deck: ["sweet_talk", ...DUCKS.slice(1)], hp: 60 });
     w = edit(w, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; });
     const r = act(noir, w, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
-    expect(r.state.run.hp).toBe(63);
+    expect(r.state.run.hp).toBe(65);
     expect(r.state.run.gold).toBe(114);
     expect(r.state.screen.screen).toBe("reward");
     expect(r.state.run.leads.map((l) => l.lead)).not.toContain(leadId("a1_2_employers_letter"));

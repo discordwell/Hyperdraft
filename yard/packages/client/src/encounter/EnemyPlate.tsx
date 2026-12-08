@@ -19,7 +19,8 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip } from "./chips.ts";
+import { aimChip, clearedFlags } from "./chips.ts";
+import { Sym } from "../shared/ui/Sym.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
@@ -55,6 +56,12 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   return (
     <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
       <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
+      {/* act1-tuned: the blow passes the case and sets a flag (IfClearedView.text); the clue beside it, the chip's tooltip says it. */}
+      {clearedFlags(props.then).length > 0 && (
+        <span data-clear-flag="true" style={{ display: "inline-flex", alignSelf: "center", color: "var(--on-plate)" }}>
+          <Sym name="clue" size={20 * u} />
+        </span>
+      )}
     </span>
   );
 }
@@ -127,7 +134,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         </HpNumbers>
         <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
       </span>
-      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} />
+      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} />
     </span>
   );
   const clears = props.clears.get(uid);

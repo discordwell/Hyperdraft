@@ -4,7 +4,7 @@
 // recorder would have written, less what only a live recorder sees (times, undos, look-ups) unless given.
 
 import type { Game, GameState } from "@yard/core";
-import { contentHash, legalAction, newRun, step } from "@yard/core";
+import { contentHash, gameForRun, legalAction, newRun, step } from "@yard/core";
 import type { Look, RunLog, RunLogAction, RunLogHeader, RunLogLine } from "./format.ts";
 import { assembleLog } from "./format.ts";
 import { stateHash } from "./hash.ts";
@@ -27,9 +27,13 @@ export type BuildEnd = {
   readonly endedAt?: string | null;
 };
 
-/** Replays `actions` from `init.setup` and writes them as a log; the footer when the run is over or `end.abandoned`. */
-export function runLogFromActions(game: Game, init: RecorderStart, source: RunLogHeader["source"], actions: readonly KeptAction[], end: BuildEnd = {}): Built {
-  let state = newRun(game, setupOf(init.setup));
+/**
+ * Replays `actions` from `init.setup` and writes them as a log; the footer when the run is over or `end.abandoned`.
+ * The run plays `base` under the tuning the setup names (core gameForRun).
+ */
+export function runLogFromActions(base: Game, init: RecorderStart, source: RunLogHeader["source"], actions: readonly KeptAction[], end: BuildEnd = {}): Built {
+  let state = newRun(base, setupOf(init.setup));
+  const game = gameForRun(base, state.run);
   const rec = RunRecorder.start(game, { ...init, source }, state, null);
   for (const [i, a] of actions.entries()) {
     const legal = legalAction(game, state, a.key);
@@ -75,8 +79,9 @@ export type FromSave =
  * does not have is refused before that. A rebuilt run that is not over gets no footer, or an "abandoned" one with
  * `end.abandoned`.
  */
-export function runLogFromSave(game: Game, save: SavedRun, ids: Pick<RecorderStart, "runId" | "playerId" | "commit">, end: BuildEnd = {}): FromSave {
+export function runLogFromSave(base: Game, save: SavedRun, ids: Pick<RecorderStart, "runId" | "playerId" | "commit">, end: BuildEnd = {}): FromSave {
   const run = save.state.run;
+  const game = gameForRun(base, run);
   const have = contentHash(game.content);
   if (save.state.contentHash !== have) return { ok: false, reason: `the save's content hash is ${save.state.contentHash}, this build's is ${have}`, at: null };
   if (save.rec !== undefined) {
@@ -95,7 +100,7 @@ export function runLogFromSave(game: Game, save: SavedRun, ids: Pick<RecorderSta
     ...ids,
     who: { kind: "human" },
     startedAt: null,
-    setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen },
+    setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen, ...(run.tuning === undefined ? {} : { tuning: run.tuning }) },
   };
   const built = runLogFromActions(game, init, "save", save.journal.map((e) => ({ key: e.key })), end);
   if (!built.ok) return { ok: false, reason: built.reason, at: built.at };

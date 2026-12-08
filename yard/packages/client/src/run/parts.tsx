@@ -182,3 +182,22 @@ export function Rain(props: { readonly width: number; readonly height: number; r
     </svg>
   );
 }
+
+/**
+ * A card face's scale on a screen whose layout steps at 1280 wide (run/style.ts's 1279 px rules), ramped over the 100 px
+ * below the step so the size never pops (the owner, 2026-12-06, BRIEF 5.13: resizing "just kind of awkwardly pops in";
+ * the late notes' screen.resize-sweep fault: a reward option went from 200x273 to 241x331 and a Study card from 208x286
+ * to 170x233 in one frame at 1280). `narrow` at 1180 and below, `wide` at 1280 and above, the window's CSS width `w`.
+ */
+export function faceScaleAt(w: number, narrow: number, wide: number): number {
+  const t = Math.min(1, Math.max(0, (w - FACE_RAMP_FROM) / (FACE_RAMP_TO - FACE_RAMP_FROM)));
+  return Math.round((narrow + (wide - narrow) * t) * 1000) / 1000;
+}
+
+/** Where faceScaleAt's ramp starts and ends: it ends at the layout's step, so 1280 and wider draw as before. */
+export const FACE_RAMP_FROM = 1180;
+export const FACE_RAMP_TO = 1280;
+
+/** The card reward's offers, and Study's cards: their scale below and above the ramp. */
+export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
+export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;

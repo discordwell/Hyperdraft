@@ -104,7 +104,7 @@ for (let n = Number(fromS); n < Number(fromS) + Number(countS); n++) {
     namedCold: narration.some((l) => /^“.+” goes cold/.test(l)),
     discardShuffle: narration.some((l) => l.startsWith("The discard pile is shuffled")),
     twoSwings: all.includes("intends Two Swings 5x2\n"),
-    study: screens.find((x) => x.includes("Study: 1 upgrade left"))?.includes("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.") === true,
+    study: screens.find((x) => x.includes("Study: 2 upgrades left"))?.includes("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.") === true,
     bothLine: all.includes("Spent at the end of the turn (Both): "),
     noSymbolStep: all.includes("No open step takes symbols: symbols spent now are lost"),
   };

@@ -56,7 +56,9 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("thermos"), name: "Thermos", rarity: "rare",
-    passives: { triggers: [], statics: [{ mod: "energyCarry", cap: 3 }] },
+    // 2026-12-06, BRIEF 5.10 (no cap kept only for safety): 10, the printed top a meter needs (rules 18, 81), not 3. Banked
+    // energy dies with the fight, and banking is skipping plays while the room hits you.
+    passives: { triggers: [], statics: [{ mod: "energyCarry", cap: 10 }] },
   },
   {
     id: relicId("typewriter"), name: "Typewriter", rarity: "rare",

@@ -1,4 +1,4 @@
-// A run to Act 2's cold open (seed 16, Regular, verify-4a/hand-run-seed16.txt) replayed through
+// A run to Act 2's cold open (seed 1, Regular, verify-4a/hand-run-seed1.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -12,7 +12,10 @@
 // again, and seed 1 was the first that did; the retuning's regulars and rule
 // 185 (2026-12-05) moved them again, and seed 16 was the first that did; the elites and the boss resized (tune-fights,
 // 2026-12-06) moved them again, and seed 19 was the first that did; the trunk (2026-12-07), with the one-panel scry
-// (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does.
+// (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does; the card rework
+// (tune-cards, 2026-12-06), joined to the trunk (2026-12-07), moved them again, and seed 1 is the first that does; teeth
+// (2026-12-07: the elite's take, the boss's interest and the bots' won-encounter evaluation), joined, moved them again,
+// and seed 1 still does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -21,10 +24,10 @@ import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-const file = new URL("../../content-noir/test/verify-4a/hand-run-seed16.txt", import.meta.url);
+const file = new URL("../../content-noir/test/verify-4a/hand-run-seed1.txt", import.meta.url);
 
 function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(16), difficulty: "regular" });
+  let state = newRun(noir, { seed: seed(1), difficulty: "regular" });
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
@@ -41,7 +44,7 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
   return { narration, screens, state };
 }
 
-describe("the seed 16 run, replayed", () => {
+describe("the seed 1 run, replayed", () => {
   const { narration, screens, state } = replay();
 
   it("closes Act 1 after a boss relic choice (D3), and Act 2's card and cold open follow (run-whole.md R8)", () => {
@@ -77,7 +80,7 @@ describe("the seed 16 run, replayed", () => {
     expect(screens.join("\n")).not.toContain("Open until day 12");
   });
   it("Study prints each upgrade's text", () => {
-    const study = screens.find((s) => s.includes("Study: 1 upgrade left"))!;
+    const study = screens.find((s) => s.includes("Study: 2 upgrades left"))!;
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {

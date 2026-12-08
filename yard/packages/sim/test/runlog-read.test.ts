@@ -8,11 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { newRun, seed } from "@yard/core";
-import type { RunLog } from "@yard/protocol";
-import { assembleLog, runLogText } from "@yard/protocol";
-import type { LoadedLog } from "../src/index.ts";
-import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
+import { gameForRun, legalActions, newRun, seed, step } from "@yard/core";
+import type { RecorderStart, RunLog } from "@yard/protocol";
+import { assembleLog, runLogFromActions, runLogText } from "@yard/protocol";
+import type { Corpus, LoadedLog } from "../src/index.ts";
+import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
 
 /** A greedy bot's run, recorded: G1 is fast and plays to the Fence, rewards and days off. */
 function greedyLog(runSeed: number, cap: number): RunLog {
@@ -102,9 +102,39 @@ describe("refusals and inputs", () => {
       if (!r.ok) throw new Error(r.refusal.reason);
       return digestOf(r.run, runAccount(r.run), null);
     });
-    const c = corpusOf(noir, digests);
-    expect(c.runs).toBe(2);
-    expect(Object.keys(c.byWho).sort()).toEqual(["bot:greedy", "human"]);
+    const [c, ...more] = corpusOf(noir, digests);
+    expect(more).toEqual([]);
+    expect(c!.runs).toBe(2);
+    expect(Object.keys(c!.byWho).sort()).toEqual(["bot:greedy", "human"]);
+  });
+
+  // Trunk check B, defect 4: a run's report did not name its tuning, and summary.md pooled loose's and extra loose's
+  // picks and win rates, whose cards differ in numbers and rarity.
+  it("names each run's tuning in its report, and keeps each tuning's runs in a corpus of their own", () => {
+    const state = newRun(noir, { seed: seed(5), difficulty: "regular", tuning: "extra-loose" });
+    const game = gameForRun(noir, state.run);
+    const keys: string[] = [];
+    for (let s = state, i = 0; i < 12 && s.screen.screen !== "over"; i++) {
+      const a = legalActions(game, s)[0]!;
+      keys.push(a.key);
+      const r = step(game, s, a.action);
+      if (!r.ok) throw new Error("refused");
+      s = r.state;
+    }
+    const init: RecorderStart = { runId: "run-tuned-5", playerId: "player-test-0001", who: { kind: "bot", name: "random" }, commit: "test0003", startedAt: null, setup: { seed: 5, difficulty: "regular", coldOpen: state.run.coldOpen, tuning: "extra-loose" } };
+    const built = runLogFromActions(noir, init, "live", keys.map((key) => ({ key })));
+    if (!built.ok) throw new Error(built.reason);
+    const runs = [loaded, { file: "tuned.jsonl", log: built.log, converted: false }].map((l) => {
+      const r = readRun(noir, l, null);
+      if (!r.ok) throw new Error(r.refusal.reason);
+      return r.run;
+    });
+    const [loose, extra] = runs.map((x) => runReport(x, runAccount(x), null).split("\n").find((l) => l.startsWith("Run "))!);
+    expect(loose).toContain("· regular · tuning loose · seed 1000003");
+    expect(extra).toContain("· regular · tuning extra-loose · seed 5");
+    const corpora = corpusOf(noir, runs.map((x) => digestOf(x, runAccount(x), null)));
+    expect(corpora.map((c) => [c.tuning, c.runs])).toEqual([["loose", 1], ["extra-loose", 1]]);
+    expect(corpusReport(noir, corpora[1]!, null)).toMatch(/^# 1 run · tuning extra-loose\n/);
   });
 
   // Regression (ux look, 2026-12-06, defects 2 and 4): a log whose chunks arrived last first was skipped as "not a run
@@ -139,11 +169,11 @@ describe("refusals and inputs", () => {
     const acc = runAccount(r.run);
     const d = digestOf(r.run, acc, null);
     const card = acc.offers.find((o) => o.kind === "card" && o.taken.length > 0)!.taken[0]!;
-    const c = corpusOf(noir, [
+    const [c] = corpusOf(noir, [
       { ...d, runId: "r-won", result: "won" },
       { ...d, runId: "r-left", result: "abandoned" },
       { ...d, runId: "r-open", result: "unfinished" },
-    ]);
+    ]) as [Corpus];
     const pick = c.picks.find((p) => p.card === card)!;
     expect([pick.runsTaken, pick.wonTaken]).toEqual([1, 1]);
     expect(c.builds[0]).toMatchObject({ runs: 3, ended: 1, won: 1 });

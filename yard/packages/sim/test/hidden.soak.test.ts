@@ -11,7 +11,7 @@ import type { GameState } from "@yard/core";
 import { cloneState, enemyDef, legalAction, newRun, observe, relicId, seed, shuffled, step } from "@yard/core";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
 import type { RngKey } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { Bot } from "../src/index.ts";
 import {
   BOT_DEFAULTS,
@@ -22,11 +22,15 @@ import {
   RandomBot,
   SearchBot,
   encounterState,
+  gameFromEnv,
   publicModel,
   rand,
   randomEncounterSetup,
   runKind,
 } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 function twin(state: GameState, k: number): GameState {
   const s = cloneState(state);

@@ -1,6 +1,7 @@
 // Bible part 1 section 3.1. Unit: noir content (U6).
 
 import type { Economy, Tuning } from "@yard/core";
+import { cardId } from "@yard/core";
 
 export const economy: Economy = {
   maxHp: 70,
@@ -9,14 +10,14 @@ export const economy: Economy = {
   handCap: 10,
   // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // tune-economy (2026-12-06; act1-rulings item 4, "health lost in a bad fight is still mostly missing at the next one,
-  // and Rest has a job", the rulings' 2 or 3 against a mean cost near 5): 5 and 3 healed what the expert's ordinary case
-  // cost (mean 4.4), so its health never fell and Rest had no job. 3, not 2: with Study at 1 the expert still Rests on
-  // about one day off in five, and mid survives 7.0 [1.1, 12.9] points more (dev). Provisional: final with Acts 2 and 3.
-  healAfterCase: { regular: 3, hard: 2 },
-  // tune-economy (2026-12-06; act1-rulings item 4, "some of a good act carries into Act 2"): at 75% a quarter of the
-  // gap between the expert and mid after the boss fight survived (21 HP -> 5); at 50% half of it does. Provisional.
-  bossHealMissing: { regular: 5000, hard: 2500 },
+  // 2026-12-06, the owner (BRIEF 5.11), asked why the economy step had cut healing: "heal after a case was strong
+  // because the rest power was kind of weak in comparison." The cuts are withdrawn to what the owner played (5 and 75%,
+  // Hard 3 and 50%); healing is then set on Hard, and if Rest is too weak beside it, Rest is what grows.
+  healAfterCase: { regular: 5, hard: 3 },
+  // 2026-12-06, BRIEF 5.14 (the owner: "instead of going from a force battle to a force battle, you heal and you should
+  // just heal fully or near-fully in between acts"): all of it on Regular, 90% on Hard, so HP carried into the next act is
+  // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
+  bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
@@ -30,6 +31,9 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+  // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: on extra loose the
+  // elite's take always offers one of them first; variants/extra-loose.ts sets the takes' tier to "power").
+  powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case")],
   // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
   eliteRelicOffer: 2,
   daysPerAct: 12,
@@ -39,12 +43,10 @@ export const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  // tune-economy (2026-12-06): the owner's own words for the off-duty action (BRIEF 1.4, 2026-12-02): "Upgrade a card,
-  // regain health, or shop." Study had upgraded 2, which no ruling asked for: measured at heal 2, two upgrades a day off
-  // beat Rest at every health the expert held and beat an elite's relic, so the expert never needed Rest and the risky
-  // route left no better build. At 1 the expert Rests on a quarter of its days off, and every elite leaves a better build
-  // (+5.0 [1.7, 8.4] a bench fight) for 4.3 points of survival. Provisional: final with Acts 2 and 3.
-  studyUpgrades: 1,
+  // 2026-12-06, the owner (BRIEF 5.11): "Yes, 2 cards upgraded is powerful. Fence sometimes beats Study if you have a lot
+  // of cash ... Rest is something that you do when you have to." Study upgrades 2, the usual pick; the days off are fine
+  // unequal.
+  studyUpgrades: 2,
   hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 

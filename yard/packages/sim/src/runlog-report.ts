@@ -2,7 +2,7 @@
 // words; card, case and relic names from the content.
 
 import type { Game } from "@yard/core";
-import { legalAction, observe } from "@yard/core";
+import { legalAction, observe, tuningOf } from "@yard/core";
 import { nameActions, narrate } from "@yard/protocol";
 import type { C0Reading, Claim, CompareRow, DeckDiffRow, LabReading } from "./runlog-compare.ts";
 import { agreementOf, daysOffOf, deckAgainst } from "./runlog-compare.ts";
@@ -51,6 +51,12 @@ function table(head: readonly string[], rows: readonly (readonly (string | numbe
 
 const at = (x: { readonly act: number; readonly day: number }) => `${x.act}.${x.day}`;
 
+/** " · tuning extra-loose": the tuning a run played, its game's own when the log names none; nothing for a game without tunings. */
+const tuningPart = (g: Game): string => {
+  const t = tuningOf(g);
+  return t === null ? "" : ` · tuning ${t}`;
+};
+
 /** One run's report: what happened, the deck as it grew, the offers, each card's life, the fights, the days off, the time, and the bot's view. */
 export function runReport(run: ReadRun, acc: RunAccount, compare: { readonly bot: string; readonly rows: readonly CompareRow[] } | null): string {
   const g = run.game;
@@ -63,7 +69,7 @@ export function runReport(run: ReadRun, acc: RunAccount, compare: { readonly bot
   out.push(`# ${s.result.toUpperCase()} · act ${s.act} day ${s.day} · ${whoName(run.log)}`);
   out.push("");
   out.push(
-    `Run ${h.runId} · ${h.setup.difficulty} · seed ${h.setup.seed} · ${run.steps.length} actions${totalMs > 0 ? ` · ${duration(totalMs)}` : ""} · build ${h.build.commit ?? "?"} (content ${h.build.contentHash})${run.converted ? " · from a save (no times, undos or looks)" : ""}`,
+    `Run ${h.runId} · ${h.setup.difficulty}${tuningPart(g)} · seed ${h.setup.seed} · ${run.steps.length} actions${totalMs > 0 ? ` · ${duration(totalMs)}` : ""} · build ${h.build.commit ?? "?"} (content ${h.build.contentHash})${run.converted ? " · from a save (no times, undos or looks)" : ""}`,
   );
   out.push("");
   if (h.client !== undefined) {
@@ -185,6 +191,8 @@ function outcome(r: CompareRow): string {
 
 export type RunDigest = {
   readonly runId: string;
+  /** The tuning the run played (its game's own when the log names none); null for a game without tunings. */
+  readonly tuning: string | null;
   readonly who: string;
   readonly kind: "human" | "bot" | "model";
   readonly result: string;
@@ -201,6 +209,7 @@ export type RunDigest = {
 export function digestOf(run: ReadRun, acc: RunAccount, compare: readonly CompareRow[] | null): RunDigest {
   return {
     runId: run.log.header.runId,
+    tuning: tuningOf(run.game),
     who: whoName(run.log),
     kind: run.log.header.who.kind,
     result: run.summary.result,
@@ -217,11 +226,13 @@ export function digestOf(run: ReadRun, acc: RunAccount, compare: readonly Compar
 }
 
 /**
- * Over many runs. Win rates count only runs that ended, won or lost: an abandoned run or one still in play says
- * nothing of whether a pick wins (ux look, 2026-12-06, defect 7: they counted as losses). `runsTaken`, `runsNot` and a
- * build's `ended` are such runs.
+ * Over many runs of one tuning. Win rates count only runs that ended, won or lost: an abandoned run or one still in
+ * play says nothing of whether a pick wins (ux look, 2026-12-06, defect 7: they counted as losses). `runsTaken`,
+ * `runsNot` and a build's `ended` are such runs.
  */
 export type Corpus = {
+  /** The tuning every run of it played; null for a game without tunings. */
+  readonly tuning: string | null;
   readonly runs: number;
   readonly byWho: Record<string, { runs: number; won: number; lost: number; abandoned: number; unfinished: number }>;
   readonly ends: { readonly act: number; readonly where: string; readonly lost: number; readonly abandoned: number }[];
@@ -232,8 +243,18 @@ export type Corpus = {
   readonly agreement: { readonly kind: DecisionKind; readonly n: number; readonly agree: number }[];
 };
 
-/** Over many runs: who won, where runs end, pick rates and their win rates, builds, the time per decision, the agreement. */
-export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
+/**
+ * Over many runs, one corpus per tuning in the order first read: the tunings' cards differ in numbers and rarity, so
+ * their picks and win rates are never pooled (trunk check B, defect 4: summary.md pooled loose and extra loose).
+ */
+export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus[] {
+  const by = new Map<string | null, RunDigest[]>();
+  for (const d of ds) by.set(d.tuning, [...(by.get(d.tuning) ?? []), d]);
+  return [...by].map(([tuning, xs]) => corpusOfTuning(game, tuning, xs));
+}
+
+/** Over one tuning's runs: who won, where runs end, pick rates and their win rates, builds, the time per decision, the agreement. */
+function corpusOfTuning(game: Game, tuning: string | null, ds: readonly RunDigest[]): Corpus {
   const byWho: Corpus["byWho"] = {};
   const ends = new Map<string, { act: number; where: string; lost: number; abandoned: number }>();
   const picks = new Map<string, { card: string; offered: number; taken: number; wonTaken: number; runsTaken: number; wonNot: number; runsNot: number }>();
@@ -308,6 +329,7 @@ export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
     }
   }
   return {
+    tuning,
     runs: ds.length,
     byWho,
     ends: [...ends.values()].sort((a, b) => a.act - b.act || b.lost + b.abandoned - (a.lost + a.abandoned)),
@@ -465,7 +487,7 @@ export function humanRunsReport(game: Game, r: HumanRunsRead): string {
 
 export function corpusReport(game: Game, c: Corpus, bot: string | null): string {
   const out: string[] = [];
-  out.push(`# ${c.runs} run${c.runs === 1 ? "" : "s"}`);
+  out.push(`# ${c.runs} run${c.runs === 1 ? "" : "s"}${c.tuning === null ? "" : ` · tuning ${c.tuning}`}`);
   out.push("");
   out.push("Win rates count only runs that ended, won or lost.\n");
   out.push(table(["who", "runs", "won", "lost", "abandoned", "in play", "win rate"], Object.entries(c.byWho).map(([w, x]) => [w, x.runs, x.won, x.lost, x.abandoned, x.unfinished, pct(x.won, x.won + x.lost)])));

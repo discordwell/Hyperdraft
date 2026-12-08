@@ -20,6 +20,16 @@ import { act, caseOf, encounterOf, enemy, flat, gameWith, noir, rand, randomActi
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 80);
 
+/** Every event in order, with the list it sits in and whether it is inside the enemy turn. */
+type Placed = { readonly e: GameEvent; readonly parent: readonly LogEntry[]; readonly inEnemyTurn: boolean };
+function placedEvents(entries: readonly LogEntry[], inEnemyTurn = false, out: Placed[] = []): Placed[] {
+  for (const e of entries) {
+    if ("block" in e) placedEvents(e.children, inEnemyTurn || e.block === "enemyTurn", out);
+    else out.push({ e, parent: entries, inEnemyTurn });
+  }
+  return out;
+}
+
 /** Every hit on you in the enemy turn, in order, and the HP you lost there. */
 function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; readonly lost: number } {
   const hits: number[] = [];
@@ -149,17 +159,24 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst)!;
             const real = step(noir, s, l.action);
             if (!real.ok) throw new Error("rejected");
-            const events = flat(real.events);
+            const events = placedEvents(real.events);
             const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
-            const w = events.findIndex((e) => e.e === "waveIn" && e.wave === tell.wave);
+            const w = events.findIndex((x) => x.e.e === "waveIn" && x.e.wave === tell.wave);
             const inNow = plan.actors.some((a) => a.arrival !== null && a.arrival.wave === tell.wave);
             if (plan.closes && w >= 0) bad.push(`${at}: the plan closes the case, and the told wave came`);
             if (w < 0) continue;
-            const why = (events[w] as { why: string }).why;
-            if (inNow !== (why !== "turn")) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
+            const why = (events[w]!.e as { why: string }).why;
+            // A wave that comes during the enemy turn (on its turn, or a room the enemy turn cleared: Bleeding ticking out
+            // the last man, 2026-12-06's The Long Con) comes before your next turn either way; only one your spend brings
+            // in comes now, before the enemy turn.
+            const now = !events[w]!.inEnemyTurn && why !== "turn";
+            if (inNow !== now) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
             told++;
             const came: string[] = [];
-            for (let k = w + 1; events[k]?.e === "arrived" || events[k]?.e === "intent"; k++) if (events[k]!.e === "arrived") came.push((events[k] as { def: string }).def);
+            // The wave's own arrivals: the ones beside its waveIn, not a Scene's summon that follows in a block of its own.
+            for (let k = w + 1; events[k]?.parent === events[w]!.parent && (events[k]!.e.e === "arrived" || events[k]!.e.e === "intent"); k++) {
+              if (events[k]!.e.e === "arrived") came.push((events[k]!.e as { def: string }).def);
+            }
             if (sorted(came) === sorted(said)) continue;
             const over = came.some((e) => came.filter((x) => x === e).length > said.filter((x) => x === e).length);
             if (tell.upTo === null || over) bad.push(`${at}: the tell says ${said.join(",")}${tell.upTo === null ? "" : ` up to ${tell.upTo}`}, came ${came.join(",")}`);

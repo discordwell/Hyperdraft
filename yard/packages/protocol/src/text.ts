@@ -47,8 +47,8 @@ export function shownCardTexts(obs: Observation): string[] {
  */
 const STATUS_NOTES: Readonly<Record<StatusId, string>> = {
   grit: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
-  exposed: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).",
-  shaken: "Shaken makes its owner deal 25% less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
+  exposed: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).",
+  shaken: "Shaken makes its owner deal a third less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
   bleeding: "Bleeding makes its owner lose HP equal to its stacks as its turn starts, and then loses 1 stack (rule 77).",
 };
 
@@ -70,9 +70,10 @@ function capital(s: string): string {
   return s.length === 0 ? s : s[0]!.toUpperCase() + s.slice(1);
 }
 
-function statusText(s: Statuses): string {
+/** "Exposed 2, Shaken 1"; an enemy's Exposed you put on this turn says it keeps it through the enemy turn (rule 76). */
+function statusText(s: Statuses, exposedFresh = false): string {
   return STATUSES.filter((id) => s[id] > 0)
-    .map((id) => `${capital(id)} ${s[id]}`)
+    .map((id) => `${capital(id)} ${s[id]}${id === "exposed" && exposedFresh ? " (none lost this enemy turn, rule 76)" : ""}`)
     .join(", ");
 }
 
@@ -190,7 +191,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
-    const st = statusText(e.statuses);
+    const st = statusText(e.statuses, e.exposedFresh);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     const shown = intent(e.intent, v.intentsHidden);
@@ -272,7 +273,10 @@ function board(v: BoardView): string[] {
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
     const pushed = l.pushedOutNext ? " Tomorrow's new lead pushes it off the board if the board is still full then (rule 116)." : "";
-    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)} Cold: ${sentence(l.cold)}`);
+    // Rules 120 and 132 (act1-tuned, 2026-12-07; break-bleed met them only on the forced morning): the board says from the
+    // first day that a lead that never goes cold must be followed on its last day, as the client's lead card does.
+    const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed (rule ${l.redPencil ? 132 : 120}).` : ` Cold: ${sentence(l.cold)}`;
+    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same case as ${l.sameCase.join(" and ")}, and a case is played only once (rule 122).`);
@@ -280,15 +284,24 @@ function board(v: BoardView): string[] {
   return lines;
 }
 
+/**
+ * A card's rarity where it is offered, as the screen marks it (the maintainer's late notes, 2026-12-07, teeth-check: the
+ * text game showed no card's rarity anywhere, and the model players read it): common, uncommon or rare.
+ */
+function rarityOf(c: CardFaceView): string {
+  return c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare" ? `, ${c.rarity}` : "";
+}
+
 function reward(v: RewardView): string[] {
-  if (v.choice.choice === "card") return ["Choose a card:", ...v.choice.options.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+  // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:".
+  if (v.choice.choice === "card") return [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)];
   return ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
 }
 
 function fence(v: FenceView): string[] {
   return [
     "The Fence:",
-    ...v.cards.map((c) => `  ${cardHead(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
+    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} gold`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} gold`}`,
   ];
@@ -303,7 +316,8 @@ function fence(v: FenceView): string[] {
 export function renderObservation(obs: Observation, opts: RenderOptions = {}): string {
   const r = obs.run;
   const relics = r.relics.length === 0 ? "" : `, relics: ${r.relics.map((x) => x.name).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
+  const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
   switch (s.view) {
     case "encounter":

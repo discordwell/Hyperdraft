@@ -13,8 +13,8 @@
 //   <run id>.turns.md   what happened, turn by turn: each action and the game's own log of it, by day and case
 //   compare.jsonl       each decision against the bot (SKILL, default expert): its choice, agreement, and for the
 //                       measured disagreements a rollout of each side over N futures (default 3), the cost their mean
-//   summary.md, .json   over every run: results by who, where runs end, pick rates and win rates by pick and build,
-//                       time per decision, agreement by kind
+//   summary.md, .json   over every run of each tuning (never pooled across tunings): results by who, where runs end,
+//                       pick rates and win rates by pick and build, time per decision, agreement by kind
 //   refused.txt         the logs and saves this build cannot rebuild, and why
 
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
@@ -97,9 +97,9 @@ for (const [i, l] of logs.entries()) {
 
 writeFileSync(join(outDir, "decisions.jsonl"), decisions.map((d) => `${d}\n`).join(""));
 if (spec !== null) writeFileSync(join(outDir, "compare.jsonl"), compares.map((d) => `${d}\n`).join(""));
-const corpus = corpusOf(game, digests);
-writeFileSync(join(outDir, "summary.md"), corpusReport(game, corpus, args.bot));
-writeFileSync(join(outDir, "summary.json"), JSON.stringify(corpus, null, 1));
+const corpora = corpusOf(game, digests);
+writeFileSync(join(outDir, "summary.md"), corpora.length === 0 ? "# 0 runs\n" : corpora.map((c) => corpusReport(game, c, args.bot)).join("\n"));
+writeFileSync(join(outDir, "summary.json"), JSON.stringify(corpora, null, 1));
 if (refused.length > 0) writeFileSync(join(outDir, "refused.txt"), refused.map((x) => `${x}\n`).join(""));
 
 console.log(`${digests.length} run${digests.length === 1 ? "" : "s"} read, ${decisions.length} decisions, ${refused.length} refused, ${skipped.filter((x) => x.reason.startsWith("not ")).length} other files skipped; ${((performance.now() - t0) / 1000).toFixed(1)} s`);

@@ -1,0 +1,1201 @@
+config	seed	result	act	day	act1_boss_hp_in	act2_boss_hp_in	act3_boss_hp_in	death_case	death_tier	death_act	final_boss	final_hp_left	final_boss_hp_left
+expert-hard	1000003	lost	2	12	35	24		sluice_gate_nine	boss	2			
+expert-hard	1000010	lost	2	11	47			union_hall_thursday_night	normal	2			
+expert-hard	1000017	lost	2	12	12	5		sluice_gate_nine	boss	2			
+expert-hard	1000024	lost	2	9	40			glass_plates	normal	2			
+expert-hard	1000031	lost	2	9	27			the_hill_account	normal	2			
+expert-hard	1000038	lost	2	6	36			crates_off_the_molly_b	normal	2			
+expert-hard	1000045	lost	2	10	32			the_deacons_furnace	elite	2			
+expert-hard	1000052	lost	1	12	4			the_ledger_cage	boss	1			
+expert-hard	1000059	lost	2	2	53			crates_off_the_molly_b	normal	2			
+expert-hard	1000066	lost	1	12	22			sorkins_vault	boss	1			
+expert-hard	1000073	lost	1	12	4			the_ledger_cage	boss	1			
+expert-hard	1000080	lost	3	6	46	31		two_drunks_swinging_act3	normal	3			
+expert-hard	1000087	lost	1	12	25			the_ledger_cage	boss	1			
+expert-hard	1000094	lost	2	4	47			rosa_hears_things	normal	2			
+expert-hard	1000101	lost	1	11				ninth_street_shakedown	normal	1			
+expert-hard	1000108	lost	2	10	38			the_deacons_furnace	elite	2			
+expert-hard	1000115	lost	2	2	40			crates_off_the_molly_b	normal	2			
+expert-hard	1000122	lost	2	6	45			union_hall_thursday_night	normal	2			
+expert-hard	1000129	lost	2	8	28			union_hall_thursday_night	normal	2			
+expert-hard	1000136	lost	3	9	23	44		rats_in_the_coal_cellar_act3	normal	3			
+expert-hard	1000143	lost	3	8	38	31		two_drunks_swinging_act3	normal	3			
+expert-hard	1000150	lost	2	10	47			the_deacons_furnace	elite	2			
+expert-hard	1000157	lost	2	10	63			the_deacons_furnace	elite	2			
+expert-hard	1000164	lost	1	12	26			the_ledger_cage	boss	1			
+expert-hard	1000171	lost	1	11				sorkin_writes_everything_down	normal	1			
+expert-hard	1000178	lost	2	4	39			rosa_hears_things	normal	2			
+expert-hard	1000185	lost	1	12	4			sorkins_vault	boss	1			
+expert-hard	1000192	lost	1	6				twelve_dollars_and_a_watch	elite	1			
+expert-hard	1000199	lost	1	12	37			the_ledger_cage	boss	1			
+expert-hard	1000206	lost	2	12	55	11		sluice_gate_nine	boss	2			
+expert-hard	1000213	lost	1	12	51			sorkins_vault	boss	1			
+expert-hard	1000220	lost	2	12	48	4		sluice_gate_nine	boss	2			
+expert-hard	1000227	lost	1	12	17			the_ledger_cage	boss	1			
+expert-hard	1000234	lost	2	8	42			coffee_on_the_picket_line_act2	normal	2			
+expert-hard	1000241	lost	2	4	51			rosa_hears_things	normal	2			
+expert-hard	1000248	lost	3	6	48	56		the_dead_cart_act3	normal	3			
+expert-hard	1000255	lost	2	10	54			the_deacons_furnace	elite	2			
+expert-hard	1000262	lost	2	10	29			the_deacons_furnace	elite	2			
+expert-hard	1000269	lost	2	6	31			union_hall_thursday_night	normal	2			
+expert-hard	1000276	lost	2	10	50			the_deacons_furnace	elite	2			
+expert-hard	1000283	lost	1	12	30			sorkins_vault	boss	1			
+expert-hard	1000290	lost	2	6	40			union_hall_thursday_night	normal	2			
+expert-hard	1000297	lost	2	10	47			the_deacons_furnace	elite	2			
+expert-hard	1000304	lost	2	6	44			crates_off_the_molly_b	normal	2			
+expert-hard	1000311	lost	1	8				twelve_dollars_and_a_watch	elite	1			
+expert-hard	1000318	lost	2	10	44			the_deacons_furnace	elite	2			
+expert-hard	1000325	lost	2	11	26			crates_off_the_molly_b	normal	2			
+expert-hard	1000332	lost	2	2	54			crates_off_the_molly_b	normal	2			
+expert-hard	1000339	lost	2	10	31			the_deacons_furnace	elite	2			
+expert-hard	1000346	lost	2	12	32	28		sluice_gate_nine	boss	2			
+expert-hard	1000353	lost	3	11	55	53		the_reading_room	normal	3			
+expert-hard	1000360	lost	2	12	63	19		sluice_gate_nine	boss	2			
+expert-hard	1000367	lost	1	12	23			the_ledger_cage	boss	1			
+expert-hard	1000374	lost	2	6	27			rosa_hears_things	normal	2			
+expert-hard	1000381	lost	3	8	62	57		the_last_car_up_the_hill_act3	normal	3			
+expert-hard	1000388	lost	1	12	26			sorkins_vault	boss	1			
+expert-hard	1000395	lost	2	12	57	15		sluice_gate_nine	boss	2			
+expert-hard	1000402	lost	2	2	51			section_four	normal	2			
+expert-hard	1000409	lost	1	12	36			the_ledger_cage	boss	1			
+expert-hard	1000416	lost	2	4	33			crates_off_the_molly_b	normal	2			
+expert-hard	1000423	lost	1	12	46			sorkins_vault	boss	1			
+expert-hard	1000430	lost	3	8	65	36		the_reading_room	normal	3			
+expert-hard	1000437	lost	1	11				ninth_street_shakedown	normal	1			
+expert-hard	1000444	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+expert-hard	1000451	won	3	12	18	37	35				won	19	
+expert-hard	1000458	lost	3	6	49	57		stop_press	normal	3			
+expert-hard	1000465	lost	2	6	41			union_hall_thursday_night	normal	2			
+expert-hard	1000472	lost	1	12	21			the_ledger_cage	boss	1			
+expert-hard	1000479	lost	1	12	15			sorkins_vault	boss	1			
+expert-hard	1000486	lost	2	6	41			crates_off_the_molly_b	normal	2			
+expert-hard	1000493	lost	3	6	52	67		the_man_in_the_rain	normal	3			
+expert-hard	1000500	lost	2	10	47			the_deacons_furnace	elite	2			
+expert-hard	1000507	lost	2	2	27			crates_off_the_molly_b	normal	2			
+expert-hard	1000514	lost	2	10	13			the_deacons_furnace	elite	2			
+expert-hard	1000521	lost	2	10	70			the_deacons_furnace	elite	2			
+expert-hard	1000528	won	3	12	51	61	35				won	13	
+expert-hard	1000535	lost	2	6	67			union_hall_thursday_night	normal	2			
+expert-hard	1000542	lost	1	6				ninth_street_shakedown	normal	1			
+expert-hard	1000549	lost	2	8	32			glass_plates	normal	2			
+expert-hard	1000556	lost	1	12	15			the_roofs	boss	1			
+expert-hard	1000563	lost	2	4	37			crates_off_the_molly_b	normal	2			
+expert-hard	1000570	lost	2	6	28			union_hall_thursday_night	normal	2			
+expert-hard	1000577	lost	2	11	44			crates_off_the_molly_b	normal	2			
+expert-hard	1000584	lost	2	11	47			bennys_envelope	elite	2			
+expert-hard	1000591	lost	2	8	25			union_hall_thursday_night	normal	2			
+expert-hard	1000598	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000605	lost	2	10	41			the_deacons_furnace	elite	2			
+expert-hard	1000612	lost	2	11	67			rosa_hears_things	normal	2			
+expert-hard	1000619	lost	3	4	47	55		the_lamplighters_round	normal	3			
+expert-hard	1000626	lost	2	10	49			the_deacons_furnace	elite	2			
+expert-hard	1000633	lost	1	12	12			the_roofs	boss	1			
+expert-hard	1000640	lost	2	12	53	8		sluice_gate_nine	boss	2			
+expert-hard	1000647	lost	2	9	58			glass_plates	normal	2			
+expert-hard	1000654	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+expert-hard	1000661	lost	1	12	35			the_ledger_cage	boss	1			
+expert-hard	1000668	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+expert-hard	1000675	lost	3	9	64	31		rats_in_the_coal_cellar_act3	normal	3			
+expert-hard	1000682	lost	2	10	43			the_deacons_furnace	elite	2			
+expert-hard	1000689	lost	3	12	65	45	22	the_spur	boss	3	lost	0	0
+expert-hard	1000696	lost	2	6	41			crates_off_the_molly_b	normal	2			
+expert-hard	1000703	lost	2	8	34			glass_plates	normal	2			
+expert-hard	1000710	lost	2	6	42			glass_plates	normal	2			
+expert-hard	1000717	lost	1	12	5			sorkins_vault	boss	1			
+expert-hard	1000724	lost	2	6	35			crates_off_the_molly_b	normal	2			
+expert-hard	1000731	lost	2	4	15			crates_off_the_molly_b	normal	2			
+expert-hard	1000738	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000745	lost	2	6	55			crates_off_the_molly_b	normal	2			
+expert-hard	1000752	lost	1	12	36			sorkins_vault	boss	1			
+expert-hard	1000759	lost	3	9	42	42		two_drunks_swinging_act3	normal	3			
+expert-hard	1000766	lost	2	11	33			union_hall_thursday_night	normal	2			
+expert-hard	1000773	lost	2	4	50			crates_off_the_molly_b	normal	2			
+expert-hard	1000780	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000787	lost	2	6	35			crates_off_the_molly_b	normal	2			
+expert-hard	1000794	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000801	lost	2	1	55			last_call_at_the_gilded_bell	normal	2			
+expert-hard	1000808	lost	2	11	58			the_tunnel_mouth_act2	normal	2			
+expert-hard	1000815	lost	2	11	51			rosa_hears_things	normal	2			
+expert-hard	1000822	lost	3	11	57	48		the_reading_room	normal	3			
+expert-hard	1000829	lost	2	10	60			the_deacons_furnace	elite	2			
+expert-hard	1000836	lost	1	12	7			sorkins_vault	boss	1			
+expert-hard	1000843	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000850	lost	2	6	47			crates_off_the_molly_b	normal	2			
+expert-hard	1000857	lost	2	6	24			union_hall_thursday_night	normal	2			
+expert-hard	1000864	lost	2	4	60			crates_off_the_molly_b	normal	2			
+expert-hard	1000871	lost	2	10	38			the_deacons_furnace	elite	2			
+expert-hard	1000878	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+expert-hard	1000885	lost	1	11				wine_cellar	normal	1			
+expert-hard	1000892	lost	2	4	27			crates_off_the_molly_b	normal	2			
+expert-hard	1000899	lost	2	6	36			section_four	normal	2			
+expert-hard	1000906	lost	2	11	45			union_hall_thursday_night	normal	2			
+expert-hard	1000913	lost	2	4	7			crates_off_the_molly_b	normal	2			
+expert-hard	1000920	lost	2	10	14			the_deacons_furnace	elite	2			
+expert-hard	1000927	lost	2	11	24			the_steward_in_the_footing	normal	2			
+expert-hard	1000934	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000941	lost	2	6	51			pour_night	elite	2			
+expert-hard	1000948	lost	2	6	38			glass_plates	normal	2			
+expert-hard	1000955	lost	1	6				big_sals_back_office	elite	1			
+expert-hard	1000962	lost	1	12	14			the_ledger_cage	boss	1			
+expert-hard	1000969	lost	2	6	41			crates_off_the_molly_b	normal	2			
+expert-hard	1000976	lost	1	6				ninth_street_shakedown	normal	1			
+expert-hard	1000983	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1000990	lost	1	12	37			the_ledger_cage	boss	1			
+expert-hard	1000997	lost	2	6	40			crates_off_the_molly_b	normal	2			
+expert-hard	1001004	lost	1	12	49			sorkins_vault	boss	1			
+expert-hard	1001011	lost	2	12	57	8		sluice_gate_nine	boss	2			
+expert-hard	1001018	lost	1	12	16			the_ledger_cage	boss	1			
+expert-hard	1001025	lost	2	6	30			section_four	normal	2			
+expert-hard	1001032	lost	2	8	59			glass_plates	normal	2			
+expert-hard	1001039	won	3	12	35	52	51				won	26	
+expert-hard	1001046	lost	2	6	27			union_hall_thursday_night	normal	2			
+expert-hard	1001053	lost	3	4	45	67		the_reading_room	normal	3			
+expert-hard	1001060	lost	2	11	57			union_hall_thursday_night	normal	2			
+expert-hard	1001067	lost	1	12	4			the_ledger_cage	boss	1			
+expert-hard	1001074	lost	2	10	36			the_deacons_furnace	elite	2			
+expert-hard	1001081	lost	1	11				the_school_on_cable_street	elite	1			
+expert-hard	1001088	lost	2	8	38			bennys_envelope	elite	2			
+expert-hard	1001095	lost	2	6	50			union_hall_thursday_night	normal	2			
+expert-hard	1001102	lost	2	10	56			the_deacons_furnace	elite	2			
+expert-hard	1001109	lost	2	10	42			the_deacons_furnace	elite	2			
+expert-hard	1001116	lost	2	8	9			rosa_hears_things	normal	2			
+expert-hard	1001123	lost	1	12	7			the_ledger_cage	boss	1			
+expert-hard	1001130	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001137	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001144	lost	2	4	46			union_hall_thursday_night	normal	2			
+expert-hard	1001151	lost	3	8	35	51		the_athenaeum_choir	elite	3			
+expert-hard	1001158	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001165	lost	2	11	28			union_hall_thursday_night	normal	2			
+expert-hard	1001172	lost	2	6	5			coffee_on_the_picket_line_act2	normal	2			
+expert-hard	1001179	lost	2	10	16			the_deacons_furnace	elite	2			
+expert-hard	1001186	lost	2	12	66	21		sluice_gate_nine	boss	2			
+expert-hard	1001193	lost	1	12	22			the_ledger_cage	boss	1			
+expert-hard	1001200	lost	2	11	52			glass_plates	normal	2			
+expert-hard	1001207	lost	2	10	54			the_deacons_furnace	elite	2			
+expert-hard	1001214	lost	2	4	49			crates_off_the_molly_b	normal	2			
+expert-hard	1001221	lost	2	12	44	17		sluice_gate_nine	boss	2			
+expert-hard	1001228	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001235	lost	2	4	37			crates_off_the_molly_b	normal	2			
+expert-hard	1001242	lost	1	12	14			the_ledger_cage	boss	1			
+expert-hard	1001249	lost	2	1	26			last_call_at_the_gilded_bell	normal	2			
+expert-hard	1001256	lost	2	2	64			crates_off_the_molly_b	normal	2			
+expert-hard	1001263	lost	1	12	12			the_ledger_cage	boss	1			
+expert-hard	1001270	lost	1	12	26			the_ledger_cage	boss	1			
+expert-hard	1001277	lost	2	10	51			the_deacons_furnace	elite	2			
+expert-hard	1001284	lost	2	12	46	9		sluice_gate_nine	boss	2			
+expert-hard	1001291	lost	1	12	9			the_ledger_cage	boss	1			
+expert-hard	1001298	lost	2	10	65			the_deacons_furnace	elite	2			
+expert-hard	1001305	lost	2	6	25			union_hall_thursday_night	normal	2			
+expert-hard	1001312	lost	2	11	40			the_hill_account	normal	2			
+expert-hard	1001319	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001326	lost	2	2	25			crates_off_the_molly_b	normal	2			
+expert-hard	1001333	lost	2	12	66	14		sluice_gate_nine	boss	2			
+expert-hard	1001340	lost	2	10	19			union_hall_thursday_night	normal	2			
+expert-hard	1001347	lost	2	8	45			crates_off_the_molly_b	normal	2			
+expert-hard	1001354	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001361	lost	3	4	70	40		the_reading_room	normal	3			
+expert-hard	1001368	lost	2	10	44			the_deacons_furnace	elite	2			
+expert-hard	1001375	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001382	lost	2	6	65			union_hall_thursday_night	normal	2			
+expert-hard	1001389	lost	1	12	11			the_ledger_cage	boss	1			
+expert-hard	1001396	lost	2	4	23			crates_off_the_molly_b	normal	2			
+expert-hard	1001403	lost	2	12	61	14		sluice_gate_nine	boss	2			
+expert-hard	1001410	lost	1	12	7			the_ledger_cage	boss	1			
+expert-hard	1001417	lost	2	11	70			the_policy_writer_act2	normal	2			
+expert-hard	1001424	lost	2	6	44			the_steward_in_the_footing	normal	2			
+expert-hard	1001431	lost	2	6	22			union_hall_thursday_night	normal	2			
+expert-hard	1001438	lost	2	11	26			rosa_hears_things	normal	2			
+expert-hard	1001445	lost	2	9	40			glass_plates	normal	2			
+expert-hard	1001452	lost	2	2	19			the_tunnel_mouth_act2	normal	2			
+expert-hard	1001459	lost	1	12	46			the_roofs	boss	1			
+expert-hard	1001466	lost	2	12	67	34		sluice_gate_nine	boss	2			
+expert-hard	1001473	lost	2	6	52			the_steward_in_the_footing	normal	2			
+expert-hard	1001480	lost	2	8	39			union_hall_thursday_night	normal	2			
+expert-hard	1001487	lost	2	10	47			the_deacons_furnace	elite	2			
+expert-hard	1001494	lost	3	12	54	55	32	the_spur	boss	3	lost	0	213
+expert-hard	1001501	lost	2	10	63			the_deacons_furnace	elite	2			
+expert-hard	1001508	lost	2	10	53			the_deacons_furnace	elite	2			
+expert-hard	1001515	lost	2	12	59	18		sluice_gate_nine	boss	2			
+expert-hard	1001522	lost	1	12	8			sorkins_vault	boss	1			
+expert-hard	1001529	lost	1	12	12			the_ledger_cage	boss	1			
+expert-hard	1001536	lost	2	8	47			union_hall_thursday_night	normal	2			
+expert-hard	1001543	lost	2	4	30			rosa_hears_things	normal	2			
+expert-hard	1001550	lost	2	4	6			union_hall_thursday_night	normal	2			
+expert-hard	1001557	lost	2	6	13			union_hall_thursday_night	normal	2			
+expert-hard	1001564	lost	2	10	44			the_deacons_furnace	elite	2			
+expert-hard	1001571	lost	2	6	53			union_hall_thursday_night	normal	2			
+expert-hard	1001578	lost	2	11	65			glass_plates	normal	2			
+expert-hard	1001585	lost	2	11	41			union_hall_thursday_night	normal	2			
+expert-hard	1001592	lost	2	6	49			crates_off_the_molly_b	normal	2			
+expert-hard	1001599	lost	2	6	55			crates_off_the_molly_b	normal	2			
+expert-hard	1001606	lost	2	6	60			union_hall_thursday_night	normal	2			
+expert-hard	1001613	lost	1	11				wine_cellar	normal	1			
+expert-hard	1001620	lost	2	11	69			union_hall_thursday_night	normal	2			
+expert-hard	1001627	won	3	12	25	53	42				won	13	
+expert-hard	1001634	lost	2	8	40			union_hall_thursday_night	normal	2			
+expert-hard	1001641	lost	2	10	47			the_deacons_furnace	elite	2			
+expert-hard	1001648	lost	1	12	43			the_ledger_cage	boss	1			
+expert-hard	1001655	lost	2	10	67			the_deacons_furnace	elite	2			
+expert-hard	1001662	lost	1	12	44			sorkins_vault	boss	1			
+expert-hard	1001669	lost	2	10	29			the_deacons_furnace	elite	2			
+expert-hard	1001676	lost	2	6	46			union_hall_thursday_night	normal	2			
+expert-hard	1001683	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001690	lost	2	6	18			union_hall_thursday_night	normal	2			
+expert-hard	1001697	lost	2	2	35			crates_off_the_molly_b	normal	2			
+expert-hard	1001704	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001711	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001718	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001725	lost	2	10	34			the_deacons_furnace	elite	2			
+expert-hard	1001732	lost	2	11	39			union_hall_thursday_night	normal	2			
+expert-hard	1001739	lost	2	11	47			rosa_hears_things	normal	2			
+expert-hard	1001746	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+expert-hard	1001753	lost	2	8	53			rosa_hears_things	normal	2			
+expert-hard	1001760	lost	2	12	58	19		sluice_gate_nine	boss	2			
+expert-hard	1001767	lost	2	4	42			rosa_hears_things	normal	2			
+expert-hard	1001774	lost	1	12	14			the_ledger_cage	boss	1			
+expert-hard	1001781	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+expert-hard	1001788	lost	1	11				wine_cellar	normal	1			
+expert-hard	1001795	lost	1	12	12			the_ledger_cage	boss	1			
+expert-hard	1001802	lost	1	12	27			sorkins_vault	boss	1			
+expert-hard	1001809	lost	2	10	33			the_deacons_furnace	elite	2			
+expert-hard	1001816	lost	2	10	44			the_deacons_furnace	elite	2			
+expert-hard	1001823	lost	2	6	47			union_hall_thursday_night	normal	2			
+expert-hard	1001830	lost	1	12	16			the_ledger_cage	boss	1			
+expert-hard	1001837	lost	2	12	37	29		sluice_gate_nine	boss	2			
+expert-hard	1001844	lost	2	12	35	18		sluice_gate_nine	boss	2			
+expert-hard	1001851	won	3	12	62	62	61				won	1	
+expert-hard	1001858	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+expert-hard	1001865	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001872	lost	1	12	27			the_ledger_cage	boss	1			
+expert-hard	1001879	lost	2	4	25			the_steward_in_the_footing	normal	2			
+expert-hard	1001886	lost	1	12	38			the_ledger_cage	boss	1			
+expert-hard	1001893	lost	3	9	48	44		the_last_car_up_the_hill_act3	normal	3			
+expert-hard	1001900	lost	1	12	53			sorkins_vault	boss	1			
+expert-hard	1001907	lost	2	6	49			union_hall_thursday_night	normal	2			
+expert-hard	1001914	lost	2	12	64	47		sluice_gate_nine	boss	2			
+expert-hard	1001921	lost	2	6	33			glass_plates	normal	2			
+expert-hard	1001928	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001935	lost	1	12	24			the_ledger_cage	boss	1			
+expert-hard	1001942	lost	2	2	5			crates_off_the_molly_b	normal	2			
+expert-hard	1001949	lost	2	6	49			union_hall_thursday_night	normal	2			
+expert-hard	1001956	lost	2	11	29			rosa_hears_things	normal	2			
+expert-hard	1001963	lost	1	12	4			sorkins_vault	boss	1			
+expert-hard	1001970	lost	1	11				sorkin_writes_everything_down	normal	1			
+expert-hard	1001977	lost	1	10				big_sals_back_office	elite	1			
+expert-hard	1001984	lost	2	12	57	14		sluice_gate_nine	boss	2			
+expert-hard	1001991	lost	2	6	16			union_hall_thursday_night	normal	2			
+expert-hard	1001998	lost	3	8	31	8		two_drunks_swinging_act3	normal	3			
+expert-hard	1002005	lost	2	9	59			rosa_hears_things	normal	2			
+expert-hard	1002012	lost	2	6	61			glass_plates	normal	2			
+expert-hard	1002019	lost	2	12	48	30		sluice_gate_nine	boss	2			
+expert-hard	1002026	lost	2	11	50			glass_plates	normal	2			
+expert-hard	1002033	lost	3	12	38	58	38	the_long_stair	boss	3	lost	0	38
+expert-hard	1002040	lost	2	8	64			union_hall_thursday_night	normal	2			
+expert-hard	1002047	lost	2	12	50	28		sluice_gate_nine	boss	2			
+expert-hard	1002054	lost	1	11				sorkin_writes_everything_down	normal	1			
+expert-hard	1002061	lost	2	11	62			union_hall_thursday_night	normal	2			
+expert-hard	1002068	lost	1	12	5			the_ledger_cage	boss	1			
+expert-hard	1002075	lost	2	12	63	14		sluice_gate_nine	boss	2			
+expert-hard	1002082	lost	2	8	52			the_hill_account	normal	2			
+expert-hard	1002089	lost	1	12	10			the_ledger_cage	boss	1			
+expert-hard	1002096	lost	1	12	9			the_roofs	boss	1			
+mid-hard	1000003	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000010	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000017	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000024	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000031	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000038	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000045	lost	1	8				wine_cellar	normal	1			
+mid-hard	1000052	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000059	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1000066	lost	1	11				wine_cellar	normal	1			
+mid-hard	1000073	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000080	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000087	lost	1	6				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000094	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1000101	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000108	lost	1	6				chalk_on_the_water_tower	normal	1			
+mid-hard	1000115	lost	1	12	20			the_ledger_cage	boss	1			
+mid-hard	1000122	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000129	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000136	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1000143	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1000150	lost	2	10	52			the_deacons_furnace	elite	2			
+mid-hard	1000157	lost	1	11				the_gray_homburg	normal	1			
+mid-hard	1000164	lost	1	12	10			the_ledger_cage	boss	1			
+mid-hard	1000171	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000178	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000185	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000192	lost	1	6				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1000199	lost	1	12	6			the_ledger_cage	boss	1			
+mid-hard	1000206	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000213	lost	1	12	27			sorkins_vault	boss	1			
+mid-hard	1000220	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000227	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000234	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000241	lost	1	12	25			the_roofs	boss	1			
+mid-hard	1000248	lost	2	8	46			the_hill_account	normal	2			
+mid-hard	1000255	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000262	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000269	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1000276	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1000283	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000290	lost	1	11				the_gray_homburg	normal	1			
+mid-hard	1000297	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000304	lost	1	12	4			the_ledger_cage	boss	1			
+mid-hard	1000311	lost	1	6				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000318	lost	1	12	15			the_ledger_cage	boss	1			
+mid-hard	1000325	lost	1	11				wine_cellar	normal	1			
+mid-hard	1000332	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000339	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000346	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000353	lost	1	12	11			the_ledger_cage	boss	1			
+mid-hard	1000360	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000367	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000374	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000381	lost	1	12	7			the_ledger_cage	boss	1			
+mid-hard	1000388	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000395	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000402	lost	1	8				ninth_street_shakedown	normal	1			
+mid-hard	1000409	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000416	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1000423	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000430	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000437	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000444	lost	1	6				ninth_street_shakedown	normal	1			
+mid-hard	1000451	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000458	lost	2	11	45			bennys_envelope	elite	2			
+mid-hard	1000465	lost	1	8				ninth_street_shakedown	normal	1			
+mid-hard	1000472	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000479	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1000486	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000493	lost	1	12	44			the_ledger_cage	boss	1			
+mid-hard	1000500	lost	1	12	62			sorkins_vault	boss	1			
+mid-hard	1000507	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1000514	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000521	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000528	lost	1	12	13			the_ledger_cage	boss	1			
+mid-hard	1000535	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1000542	lost	1	6				ninth_street_shakedown	normal	1			
+mid-hard	1000549	lost	1	12	9			the_roofs	boss	1			
+mid-hard	1000556	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000563	lost	1	12	21			the_ledger_cage	boss	1			
+mid-hard	1000570	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000577	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000584	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000591	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000598	lost	1	8				sorkin_writes_everything_down	normal	1			
+mid-hard	1000605	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000612	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000619	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000626	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000633	lost	1	6				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000640	lost	2	4	63			crates_off_the_molly_b	normal	2			
+mid-hard	1000647	lost	2	8	56			crates_off_the_molly_b	normal	2			
+mid-hard	1000654	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000661	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000668	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000675	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000682	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000689	lost	2	12	31	13		sluice_gate_nine	boss	2			
+mid-hard	1000696	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000703	lost	1	11				wine_cellar	normal	1			
+mid-hard	1000710	lost	1	12	7			the_ledger_cage	boss	1			
+mid-hard	1000717	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000724	lost	1	11				the_school_on_cable_street	elite	1			
+mid-hard	1000731	lost	1	8				chalk_on_the_water_tower	normal	1			
+mid-hard	1000738	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000745	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000752	lost	1	12	22			sorkins_vault	boss	1			
+mid-hard	1000759	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1000766	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000773	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000780	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000787	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000794	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000801	lost	1	12	30			sorkins_vault	boss	1			
+mid-hard	1000808	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000815	lost	2	8	42			union_hall_thursday_night	normal	2			
+mid-hard	1000822	lost	2	6	26			union_hall_thursday_night	normal	2			
+mid-hard	1000829	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000836	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1000843	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000850	lost	1	12	15			the_ledger_cage	boss	1			
+mid-hard	1000857	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000864	lost	1	12	5			the_ledger_cage	boss	1			
+mid-hard	1000871	lost	1	12	18			sorkins_vault	boss	1			
+mid-hard	1000878	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000885	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000892	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000899	lost	1	12	27			sorkins_vault	boss	1			
+mid-hard	1000906	lost	1	8				sorkin_writes_everything_down	normal	1			
+mid-hard	1000913	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000920	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1000927	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000934	lost	1	8				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1000941	lost	1	12	17			sorkins_vault	boss	1			
+mid-hard	1000948	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000955	lost	1	6				big_sals_back_office	elite	1			
+mid-hard	1000962	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1000969	lost	1	12	9			sorkins_vault	boss	1			
+mid-hard	1000976	lost	1	6				ninth_street_shakedown	normal	1			
+mid-hard	1000983	lost	1	12	21			the_ledger_cage	boss	1			
+mid-hard	1000990	lost	1	12	8			the_ledger_cage	boss	1			
+mid-hard	1000997	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001004	lost	1	12	44			sorkins_vault	boss	1			
+mid-hard	1001011	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001018	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001025	lost	1	12	24			sorkins_vault	boss	1			
+mid-hard	1001032	lost	2	4	32			rosa_hears_things	normal	2			
+mid-hard	1001039	lost	1	12	11			the_ledger_cage	boss	1			
+mid-hard	1001046	lost	1	12	20			the_ledger_cage	boss	1			
+mid-hard	1001053	lost	2	10	47			the_deacons_furnace	elite	2			
+mid-hard	1001060	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001067	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001074	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1001081	lost	1	11				the_school_on_cable_street	elite	1			
+mid-hard	1001088	lost	2	6	50			crates_off_the_molly_b	normal	2			
+mid-hard	1001095	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001102	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001109	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001116	lost	1	11				the_school_on_cable_street	elite	1			
+mid-hard	1001123	lost	1	8				chalk_on_the_water_tower	normal	1			
+mid-hard	1001130	lost	1	8				ninth_street_shakedown	normal	1			
+mid-hard	1001137	lost	1	6				chalk_on_the_water_tower	normal	1			
+mid-hard	1001144	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001151	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001158	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001165	lost	1	12	9			sorkins_vault	boss	1			
+mid-hard	1001172	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1001179	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001186	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001193	lost	1	12	7			the_ledger_cage	boss	1			
+mid-hard	1001200	lost	2	4	28			rosa_hears_things	normal	2			
+mid-hard	1001207	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001214	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001221	lost	1	8				the_gray_homburg	normal	1			
+mid-hard	1001228	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001235	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001242	lost	1	8				chalk_on_the_water_tower	normal	1			
+mid-hard	1001249	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001256	lost	1	12	5			the_ledger_cage	boss	1			
+mid-hard	1001263	lost	1	6				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001270	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1001277	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001284	lost	2	8	47			rosa_hears_things	normal	2			
+mid-hard	1001291	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001298	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001305	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001312	lost	1	12	32			the_ledger_cage	boss	1			
+mid-hard	1001319	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001326	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001333	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001340	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001347	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1001354	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001361	lost	2	11	70			union_hall_thursday_night	normal	2			
+mid-hard	1001368	lost	1	12	11			the_ledger_cage	boss	1			
+mid-hard	1001375	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001382	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1001389	lost	1	12	5			the_ledger_cage	boss	1			
+mid-hard	1001396	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1001403	lost	1	12	6			the_ledger_cage	boss	1			
+mid-hard	1001410	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001417	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001424	lost	1	12	22			the_ledger_cage	boss	1			
+mid-hard	1001431	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001438	lost	1	6				wine_cellar	normal	1			
+mid-hard	1001445	lost	1	12	6			sorkins_vault	boss	1			
+mid-hard	1001452	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001459	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001466	lost	2	9	35			the_steward_in_the_footing	normal	2			
+mid-hard	1001473	lost	1	8				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1001480	lost	1	12	19			the_ledger_cage	boss	1			
+mid-hard	1001487	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001494	lost	1	8				wine_cellar	normal	1			
+mid-hard	1001501	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001508	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1001515	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001522	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001529	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001536	lost	1	12	36			the_ledger_cage	boss	1			
+mid-hard	1001543	lost	1	8				ninth_street_shakedown	normal	1			
+mid-hard	1001550	lost	1	12	7			the_roofs	boss	1			
+mid-hard	1001557	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001564	lost	1	12	21			the_roofs	boss	1			
+mid-hard	1001571	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001578	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001585	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001592	lost	2	1	32			last_call_at_the_gilded_bell	normal	2			
+mid-hard	1001599	lost	2	6	37			crates_off_the_molly_b	normal	2			
+mid-hard	1001606	lost	2	2	36			crates_off_the_molly_b	normal	2			
+mid-hard	1001613	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001620	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001627	lost	1	12	10			the_ledger_cage	boss	1			
+mid-hard	1001634	lost	1	8				sorkin_writes_everything_down	normal	1			
+mid-hard	1001641	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001648	lost	1	12	10			the_ledger_cage	boss	1			
+mid-hard	1001655	lost	1	8				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001662	lost	1	8				sorkin_writes_everything_down	normal	1			
+mid-hard	1001669	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1001676	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001683	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001690	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001697	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001704	lost	1	11				wine_cellar	normal	1			
+mid-hard	1001711	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001718	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001725	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001732	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-hard	1001739	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001746	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001753	lost	2	2	25			crates_off_the_molly_b	normal	2			
+mid-hard	1001760	lost	1	12	41			the_ledger_cage	boss	1			
+mid-hard	1001767	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001774	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001781	lost	1	6				ninth_street_shakedown	normal	1			
+mid-hard	1001788	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001795	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001802	lost	1	12	22			sorkins_vault	boss	1			
+mid-hard	1001809	lost	1	11				dips_on_the_trolley_act1	normal	1			
+mid-hard	1001816	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1001823	lost	2	1	21			last_call_at_the_gilded_bell	normal	2			
+mid-hard	1001830	lost	1	11				wine_cellar	normal	1			
+mid-hard	1001837	lost	1	12	49			the_ledger_cage	boss	1			
+mid-hard	1001844	lost	1	12	18			the_ledger_cage	boss	1			
+mid-hard	1001851	lost	1	12	21			the_ledger_cage	boss	1			
+mid-hard	1001858	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001865	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001872	lost	1	11				ninth_street_shakedown	normal	1			
+mid-hard	1001879	lost	1	11				the_gray_homburg	normal	1			
+mid-hard	1001886	lost	1	12	15			the_ledger_cage	boss	1			
+mid-hard	1001893	lost	1	12	12			the_ledger_cage	boss	1			
+mid-hard	1001900	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001907	lost	2	2	13			the_tunnel_mouth_act2	normal	2			
+mid-hard	1001914	lost	1	12	26			the_ledger_cage	boss	1			
+mid-hard	1001921	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001928	lost	1	6				ninth_street_shakedown	normal	1			
+mid-hard	1001935	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001942	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001949	lost	1	12	22			the_ledger_cage	boss	1			
+mid-hard	1001956	lost	1	12	9			the_ledger_cage	boss	1			
+mid-hard	1001963	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001970	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1001977	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001984	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001991	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1001998	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002005	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002012	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002019	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002026	lost	1	11				chalk_on_the_water_tower	normal	1			
+mid-hard	1002033	lost	2	4	19			crates_off_the_molly_b	normal	2			
+mid-hard	1002040	lost	1	11				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1002047	lost	1	12	21			the_ledger_cage	boss	1			
+mid-hard	1002054	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002061	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-hard	1002068	lost	1	12	8			the_ledger_cage	boss	1			
+mid-hard	1002075	lost	1	10				big_sals_back_office	elite	1			
+mid-hard	1002082	lost	1	12	6			the_ledger_cage	boss	1			
+mid-hard	1002089	lost	1	6				the_jungle_under_the_viaduct	normal	1			
+mid-hard	1002096	lost	1	10				big_sals_back_office	elite	1			
+expert-regular	1000003	lost	3	12	57	51	16	the_long_stair	boss	3	lost	0	238
+expert-regular	1000010	lost	2	12	58	27		sluice_gate_nine	boss	2			
+expert-regular	1000017	lost	3	6	70	69		ashworths_mirrors	elite	3			
+expert-regular	1000024	lost	3	2	67	23		the_lamplighters_round	normal	3			
+expert-regular	1000031	lost	2	12	63	19		sluice_gate_nine	boss	2			
+expert-regular	1000038	lost	3	12	70	48	31	the_spur	boss	3	lost	0	14
+expert-regular	1000045	lost	3	12	64	70	31	the_spur	boss	3	lost	0	78
+expert-regular	1000052	lost	3	6	45	51		ashworths_mirrors	elite	3			
+expert-regular	1000059	lost	3	8	70	57		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000066	lost	3	6	53	45		ashworths_mirrors	elite	3			
+expert-regular	1000073	lost	3	4	70	45		the_man_in_the_rain	normal	3			
+expert-regular	1000080	lost	3	10	67	65		the_man_in_the_rain	normal	3			
+expert-regular	1000087	lost	3	12	69	57	1	the_spur	boss	3	lost	0	0
+expert-regular	1000094	lost	3	9	56	61		the_paddy_wagon_act3	normal	3			
+expert-regular	1000101	lost	2	10	46			coffee_on_the_picket_line_act2	normal	2			
+expert-regular	1000108	lost	3	12	62	56	29	the_spur	boss	3	lost	0	0
+expert-regular	1000115	lost	3	12	62	55	9	the_spur	boss	3	lost	0	0
+expert-regular	1000122	lost	3	9	69	68		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000129	won	3	12	63	43	49				won	1	
+expert-regular	1000136	lost	3	12	70	38	26	the_spur	boss	3	lost	0	227
+expert-regular	1000143	lost	3	11	65	68		the_athenaeum_choir	elite	3			
+expert-regular	1000150	lost	3	12	70	70	61	the_spur	boss	3	lost	0	68
+expert-regular	1000157	lost	3	9	70	6		the_man_in_the_rain	normal	3			
+expert-regular	1000164	lost	3	12	67	63	7	the_spur	boss	3	lost	0	0
+expert-regular	1000171	lost	2	12	63	40		sluice_gate_nine	boss	2			
+expert-regular	1000178	lost	3	12	52	66	39	the_spur	boss	3	lost	0	136
+expert-regular	1000185	lost	3	12	55	55	23	the_long_stair	boss	3	lost	0	158
+expert-regular	1000192	lost	3	12	70	55	24	the_spur	boss	3	lost	0	250
+expert-regular	1000199	lost	2	9	65			crates_off_the_molly_b	normal	2			
+expert-regular	1000206	lost	3	12	70	41	10	the_spur	boss	3	lost	0	0
+expert-regular	1000213	lost	3	11	57	49		two_drunks_swinging_act3	normal	3			
+expert-regular	1000220	lost	3	9	50	70		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000227	lost	3	8	57	70		the_shell_game_act3	normal	3			
+expert-regular	1000234	lost	2	12	70	12		sluice_gate_nine	boss	2			
+expert-regular	1000241	lost	2	12	63	51		sluice_gate_nine	boss	2			
+expert-regular	1000248	won	3	12	70	66	53				won	38	
+expert-regular	1000255	lost	3	6	66	70		the_man_in_the_rain	normal	3			
+expert-regular	1000262	lost	3	11	66	50		the_reading_room	normal	3			
+expert-regular	1000269	won	3	12	64	70	68				won	41	
+expert-regular	1000276	lost	3	12	67	70	34	the_spur	boss	3	lost	0	116
+expert-regular	1000283	lost	2	12	67	52		sluice_gate_nine	boss	2			
+expert-regular	1000290	lost	3	12	68	63	62	the_spur	boss	3	lost	0	112
+expert-regular	1000297	lost	3	4	70	59		the_man_in_the_rain	normal	3			
+expert-regular	1000304	lost	3	6	53	57		ashworths_mirrors	elite	3			
+expert-regular	1000311	lost	2	12	67	8		sluice_gate_nine	boss	2			
+expert-regular	1000318	lost	3	12	62	65	9	the_long_stair	boss	3	lost	0	250
+expert-regular	1000325	lost	3	12	70	63	60	the_spur	boss	3	lost	0	66
+expert-regular	1000332	lost	3	12	70	35	24	the_spur	boss	3	lost	0	166
+expert-regular	1000339	lost	3	6	70	64		stop_press	normal	3			
+expert-regular	1000346	lost	3	12	70	63	67	the_spur	boss	3	lost	0	47
+expert-regular	1000353	lost	3	12	60	61	40	the_long_stair	boss	3	lost	0	109
+expert-regular	1000360	lost	3	10	54	63		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000367	lost	3	12	63	70	18	the_long_stair	boss	3	lost	0	223
+expert-regular	1000374	lost	3	12	67	66	39	the_long_stair	boss	3	lost	0	70
+expert-regular	1000381	lost	3	9	56	68		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000388	lost	3	10	70	70		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000395	lost	3	12	70	52	22	the_spur	boss	3	lost	0	0
+expert-regular	1000402	lost	2	11	69			union_hall_thursday_night	normal	2			
+expert-regular	1000409	lost	3	11	38	64		the_reading_room	normal	3			
+expert-regular	1000416	lost	3	11	59	55		the_reading_room	normal	3			
+expert-regular	1000423	lost	3	12	68	68	61	the_long_stair	boss	3	lost	0	56
+expert-regular	1000430	lost	3	12	63	57	52	the_spur	boss	3	lost	0	238
+expert-regular	1000437	won	3	12	55	43	46				won	20	
+expert-regular	1000444	lost	3	12	69	70	56	the_spur	boss	3	lost	0	68
+expert-regular	1000451	won	3	12	55	70	56				won	37	
+expert-regular	1000458	lost	3	10	70	70		the_shell_game_act3	normal	3			
+expert-regular	1000465	lost	3	8	66	51		coffee_in_the_jungle_act3	normal	3			
+expert-regular	1000472	lost	3	10	62	68		the_shell_game_act3	normal	3			
+expert-regular	1000479	lost	3	12	63	60	22	the_spur	boss	3	lost	0	0
+expert-regular	1000486	lost	3	11	65	68		the_reading_room	normal	3			
+expert-regular	1000493	lost	3	6	63	67		the_reading_room	normal	3			
+expert-regular	1000500	lost	3	11	70	65		the_reading_room	normal	3			
+expert-regular	1000507	lost	3	8	47	47		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000514	lost	3	11	70	55		the_reading_room	normal	3			
+expert-regular	1000521	lost	3	12	54	58	43	the_spur	boss	3	lost	0	104
+expert-regular	1000528	lost	3	12	64	63	12	the_long_stair	boss	3	lost	0	150
+expert-regular	1000535	lost	3	11	52	68		the_reading_room	normal	3			
+expert-regular	1000542	lost	2	12	64	52		sluice_gate_nine	boss	2			
+expert-regular	1000549	lost	3	12	61	70	16	the_spur	boss	3	lost	0	238
+expert-regular	1000556	lost	3	12	70	70	54	the_spur	boss	3	lost	0	58
+expert-regular	1000563	lost	2	11	65			glass_plates	normal	2			
+expert-regular	1000570	lost	3	4	64	51		the_reading_room	normal	3			
+expert-regular	1000577	won	3	12	68	55	70				won	56	
+expert-regular	1000584	lost	3	12	69	70	57	the_spur	boss	3	lost	0	145
+expert-regular	1000591	lost	3	12	48	70	41	the_spur	boss	3	lost	0	188
+expert-regular	1000598	lost	3	12	70	59	53	the_spur	boss	3	lost	0	197
+expert-regular	1000605	lost	3	12	66	57	52	the_spur	boss	3	lost	0	213
+expert-regular	1000612	lost	2	11	70			rye_on_the_trolley_act2	normal	2			
+expert-regular	1000619	lost	3	9	70	55		two_drunks_swinging_act3	normal	3			
+expert-regular	1000626	lost	3	9	70	67		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000633	lost	2	12	66	39		sluice_gate_nine	boss	2			
+expert-regular	1000640	lost	3	8	70	44		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000647	lost	3	12	67	68	21	the_spur	boss	3	lost	0	65
+expert-regular	1000654	lost	3	8	70	44		the_shell_game_act3	normal	3			
+expert-regular	1000661	won	3	12	70	70	37				won	19	
+expert-regular	1000668	lost	3	6	70	65		the_athenaeum_choir	elite	3			
+expert-regular	1000675	lost	2	12	70	38		sluice_gate_nine	boss	2			
+expert-regular	1000682	won	3	12	70	70	57				won	44	
+expert-regular	1000689	won	3	12	69	64	51				won	17	
+expert-regular	1000696	lost	3	4	66	70		stop_press	normal	3			
+expert-regular	1000703	lost	3	12	67	56	46	the_spur	boss	3	lost	0	74
+expert-regular	1000710	lost	2	12	69	39		sluice_gate_nine	boss	2			
+expert-regular	1000717	lost	2	12	62	9		sluice_gate_nine	boss	2			
+expert-regular	1000724	lost	2	12	63	15		sluice_gate_nine	boss	2			
+expert-regular	1000731	lost	2	12	70	58		sluice_gate_nine	boss	2			
+expert-regular	1000738	lost	3	6	70	58		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1000745	won	3	12	70	65	34				won	2	
+expert-regular	1000752	lost	3	12	69	70	28	the_spur	boss	3	lost	0	207
+expert-regular	1000759	lost	3	12	67	60	39	the_spur	boss	3	lost	0	15
+expert-regular	1000766	lost	3	9	53	32		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000773	lost	3	8	65	55		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1000780	lost	3	10	70	45		the_shell_game_act3	normal	3			
+expert-regular	1000787	lost	3	4	70	35		ashworths_mirrors	elite	3			
+expert-regular	1000794	lost	3	12	56	37	8	the_spur	boss	3	lost	0	0
+expert-regular	1000801	lost	2	12	69	41		sluice_gate_nine	boss	2			
+expert-regular	1000808	lost	3	11	64	70		the_reading_room	normal	3			
+expert-regular	1000815	lost	3	12	63	70	42	the_long_stair	boss	3	lost	0	41
+expert-regular	1000822	won	3	12	70	70	32				won	6	
+expert-regular	1000829	lost	3	12	63	66	46	the_long_stair	boss	3	lost	0	198
+expert-regular	1000836	lost	2	12	55	10		sluice_gate_nine	boss	2			
+expert-regular	1000843	lost	2	12	63	34		sluice_gate_nine	boss	2			
+expert-regular	1000850	lost	3	8	70	60		coffee_in_the_jungle_act3	normal	3			
+expert-regular	1000857	lost	3	4	62	62		ashworths_mirrors	elite	3			
+expert-regular	1000864	lost	2	12	70	30		sluice_gate_nine	boss	2			
+expert-regular	1000871	lost	2	12	69	43		sluice_gate_nine	boss	2			
+expert-regular	1000878	lost	3	6	68	52		the_reading_room	normal	3			
+expert-regular	1000885	lost	3	11	70	70		the_reading_room	normal	3			
+expert-regular	1000892	lost	3	12	66	62	41	the_spur	boss	3	lost	0	106
+expert-regular	1000899	lost	3	12	57	69	40	the_spur	boss	3	lost	0	0
+expert-regular	1000906	lost	3	11	61	58		the_reading_room	normal	3			
+expert-regular	1000913	lost	2	12	66	23		sluice_gate_nine	boss	2			
+expert-regular	1000920	lost	3	6	65	46		the_reading_room	normal	3			
+expert-regular	1000927	won	3	12	70	69	65				won	39	
+expert-regular	1000934	lost	3	11	70	45		the_reading_room	normal	3			
+expert-regular	1000941	lost	3	2	67	70		ashworths_mirrors	elite	3			
+expert-regular	1000948	lost	2	12	66	44		sluice_gate_nine	boss	2			
+expert-regular	1000955	lost	2	12	67	33		sluice_gate_nine	boss	2			
+expert-regular	1000962	won	3	12	66	36	49				won	18	
+expert-regular	1000969	lost	2	11	70			glass_plates	normal	2			
+expert-regular	1000976	lost	3	1	58	45		the_civic_improvement_ball	normal	3			
+expert-regular	1000983	won	3	12	70	43	67				won	56	
+expert-regular	1000990	won	3	12	70	70	47				won	7	
+expert-regular	1000997	lost	3	11	66	50		the_reading_room	normal	3			
+expert-regular	1001004	lost	2	12	70	38		sluice_gate_nine	boss	2			
+expert-regular	1001011	lost	3	12	68	30	1	the_spur	boss	3	lost	0	250
+expert-regular	1001018	lost	2	12	57	26		sluice_gate_nine	boss	2			
+expert-regular	1001025	lost	3	12	59	70	9	the_spur	boss	3	lost	0	0
+expert-regular	1001032	lost	2	12	70	64		sluice_gate_nine	boss	2			
+expert-regular	1001039	won	3	12	68	70	43				won	5	
+expert-regular	1001046	lost	3	12	69	61	6	the_spur	boss	3	lost	0	250
+expert-regular	1001053	lost	3	11	70	65		the_reading_room	normal	3			
+expert-regular	1001060	lost	3	9	66	41		coffee_in_the_jungle_act3	normal	3			
+expert-regular	1001067	lost	3	11	70	70		two_drunks_swinging_act3	normal	3			
+expert-regular	1001074	lost	3	12	69	55	54	the_long_stair	boss	3	lost	0	206
+expert-regular	1001081	lost	2	12	69	44		sluice_gate_nine	boss	2			
+expert-regular	1001088	lost	2	12	66	43		sluice_gate_nine	boss	2			
+expert-regular	1001095	lost	3	11	70	47		the_reading_room	normal	3			
+expert-regular	1001102	lost	3	12	70	70	46	the_long_stair	boss	3	lost	0	109
+expert-regular	1001109	lost	3	12	68	70	24	the_spur	boss	3	lost	0	193
+expert-regular	1001116	won	3	12	51	70	30				won	1	
+expert-regular	1001123	lost	3	11	70	58		the_reading_room	normal	3			
+expert-regular	1001130	lost	3	12	70	70	13	the_spur	boss	3	lost	0	0
+expert-regular	1001137	lost	3	6	70	49		the_paddy_wagon_act3	normal	3			
+expert-regular	1001144	lost	3	11	62	33		the_reading_room	normal	3			
+expert-regular	1001151	lost	3	4	65	55		ashworths_mirrors	elite	3			
+expert-regular	1001158	lost	2	12	60	18		sluice_gate_nine	boss	2			
+expert-regular	1001165	lost	3	12	70	70	28	the_spur	boss	3	lost	0	0
+expert-regular	1001172	lost	3	11	69	51		the_reading_room	normal	3			
+expert-regular	1001179	lost	3	11	69	45		the_reading_room	normal	3			
+expert-regular	1001186	lost	3	2	70	70		the_lamplighters_round	normal	3			
+expert-regular	1001193	lost	2	11	70			union_hall_thursday_night	normal	2			
+expert-regular	1001200	won	3	12	66	62	52				won	19	
+expert-regular	1001207	lost	3	6	30	56		the_man_in_the_rain	normal	3			
+expert-regular	1001214	lost	3	11	69	40		the_reading_room	normal	3			
+expert-regular	1001221	lost	3	12	67	59	40	the_spur	boss	3	lost	0	25
+expert-regular	1001228	won	3	12	67	61	49				won	9	
+expert-regular	1001235	lost	2	12	65	35		sluice_gate_nine	boss	2			
+expert-regular	1001242	lost	2	12	59	14		sluice_gate_nine	boss	2			
+expert-regular	1001249	lost	2	12	65	28		sluice_gate_nine	boss	2			
+expert-regular	1001256	lost	3	2	65	49		the_lamplighters_round	normal	3			
+expert-regular	1001263	lost	3	12	62	53	12	the_spur	boss	3	lost	0	0
+expert-regular	1001270	won	3	12	58	67	28				won	2	
+expert-regular	1001277	lost	3	6	70	46		the_man_in_the_rain	normal	3			
+expert-regular	1001284	lost	3	12	62	52	37	the_long_stair	boss	3	lost	0	183
+expert-regular	1001291	lost	2	12	54	18		sluice_gate_nine	boss	2			
+expert-regular	1001298	lost	2	12	70	47		sluice_gate_nine	boss	2			
+expert-regular	1001305	lost	3	6	70	51		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1001312	lost	3	11	70	50		the_paddy_wagon_act3	normal	3			
+expert-regular	1001319	lost	3	12	66	47	51	the_spur	boss	3	lost	0	80
+expert-regular	1001326	lost	2	12	70	55		sluice_gate_nine	boss	2			
+expert-regular	1001333	lost	3	12	68	56	45	the_spur	boss	3	lost	0	90
+expert-regular	1001340	won	3	12	70	70	64				won	50	
+expert-regular	1001347	lost	3	12	60	70	19	the_spur	boss	3	lost	0	0
+expert-regular	1001354	lost	3	1	57	52		the_civic_improvement_ball	normal	3			
+expert-regular	1001361	lost	2	12	70	54		sluice_gate_nine	boss	2			
+expert-regular	1001368	lost	3	12	70	43	33	the_spur	boss	3	lost	0	151
+expert-regular	1001375	lost	3	12	53	61	70	the_long_stair	boss	3	lost	0	39
+expert-regular	1001382	lost	3	12	70	70	70	the_spur	boss	3	lost	0	63
+expert-regular	1001389	lost	3	12	66	60	39	the_spur	boss	3	lost	0	250
+expert-regular	1001396	lost	3	1	70	58		the_civic_improvement_ball	normal	3			
+expert-regular	1001403	lost	3	12	69	58	28	the_long_stair	boss	3	lost	0	34
+expert-regular	1001410	lost	2	12	51	55		sluice_gate_nine	boss	2			
+expert-regular	1001417	lost	3	12	70	70	10	the_spur	boss	3	lost	0	0
+expert-regular	1001424	lost	2	12	56	26		sluice_gate_nine	boss	2			
+expert-regular	1001431	lost	3	4	69	54		the_lamplighters_round	normal	3			
+expert-regular	1001438	lost	3	11	69	56		the_reading_room	normal	3			
+expert-regular	1001445	lost	2	12	69	47		sluice_gate_nine	boss	2			
+expert-regular	1001452	lost	2	12	63	9		sluice_gate_nine	boss	2			
+expert-regular	1001459	lost	3	12	69	69	57	the_spur	boss	3	lost	0	72
+expert-regular	1001466	lost	3	4	25	52		ashworths_mirrors	elite	3			
+expert-regular	1001473	lost	3	6	28	34		the_man_in_the_rain	normal	3			
+expert-regular	1001480	lost	3	11	58	54		the_reading_room	normal	3			
+expert-regular	1001487	lost	2	12	63	41		sluice_gate_nine	boss	2			
+expert-regular	1001494	lost	3	6	67	52		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1001501	lost	3	1	70	56		the_civic_improvement_ball	normal	3			
+expert-regular	1001508	lost	3	6	64	42		the_paddy_wagon_act3	normal	3			
+expert-regular	1001515	lost	3	11	70	38		the_reading_room	normal	3			
+expert-regular	1001522	lost	3	6	67	59		the_reading_room	normal	3			
+expert-regular	1001529	won	3	12	67	34	43				won	11	
+expert-regular	1001536	lost	3	10	69	68		a_truck_off_pier_nine_act3	normal	3			
+expert-regular	1001543	lost	2	12	70	31		sluice_gate_nine	boss	2			
+expert-regular	1001550	lost	2	12	53	27		sluice_gate_nine	boss	2			
+expert-regular	1001557	lost	3	11	70	64		the_reading_room	normal	3			
+expert-regular	1001564	lost	3	12	70	56	32	the_long_stair	boss	3	lost	0	186
+expert-regular	1001571	lost	3	6	60	34		the_man_in_the_rain	normal	3			
+expert-regular	1001578	lost	3	11	70	50		the_reading_room	normal	3			
+expert-regular	1001585	lost	2	11	68			union_hall_thursday_night	normal	2			
+expert-regular	1001592	lost	2	9	63			union_hall_thursday_night	normal	2			
+expert-regular	1001599	lost	2	10	64			rosa_hears_things	normal	2			
+expert-regular	1001606	lost	3	12	64	43	38	the_spur	boss	3	lost	0	180
+expert-regular	1001613	lost	2	12	44	34		sluice_gate_nine	boss	2			
+expert-regular	1001620	lost	3	6	70	70		two_drunks_swinging_act3	normal	3			
+expert-regular	1001627	won	3	12	70	50	34				won	18	
+expert-regular	1001634	lost	3	12	66	36	49	the_spur	boss	3	lost	0	81
+expert-regular	1001641	lost	3	12	70	70	12	the_spur	boss	3	lost	0	0
+expert-regular	1001648	lost	3	11	70	35		the_reading_room	normal	3			
+expert-regular	1001655	lost	3	2	56	67		ashworths_mirrors	elite	3			
+expert-regular	1001662	lost	2	12	70	65		sluice_gate_nine	boss	2			
+expert-regular	1001669	lost	3	10	70	70		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1001676	lost	3	12	55	39	34	the_spur	boss	3	lost	0	0
+expert-regular	1001683	lost	3	6	66	58		ashworths_mirrors	elite	3			
+expert-regular	1001690	lost	3	4	57	65		stop_press	normal	3			
+expert-regular	1001697	lost	3	12	70	70	55	the_spur	boss	3	lost	0	250
+expert-regular	1001704	lost	3	12	66	68	23	the_spur	boss	3	lost	0	250
+expert-regular	1001711	lost	2	12	69	9		sluice_gate_nine	boss	2			
+expert-regular	1001718	lost	3	4	70	54		ashworths_mirrors	elite	3			
+expert-regular	1001725	lost	3	12	69	70	27	the_spur	boss	3	lost	0	201
+expert-regular	1001732	lost	2	12	70	34		sluice_gate_nine	boss	2			
+expert-regular	1001739	lost	3	11	70	70		the_athenaeum_choir	elite	3			
+expert-regular	1001746	lost	3	9	69	52		the_shell_game_act3	normal	3			
+expert-regular	1001753	lost	2	12	63	39		sluice_gate_nine	boss	2			
+expert-regular	1001760	lost	3	12	70	48	7	the_spur	boss	3	lost	0	0
+expert-regular	1001767	lost	3	6	63	54		stop_press	normal	3			
+expert-regular	1001774	lost	2	8	48			glass_plates	normal	2			
+expert-regular	1001781	lost	3	6	70	64		a_truck_off_pier_nine_act3	normal	3			
+expert-regular	1001788	lost	3	11	60	52		the_reading_room	normal	3			
+expert-regular	1001795	lost	3	4	70	70		ashworths_mirrors	elite	3			
+expert-regular	1001802	lost	3	10	70	69		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1001809	lost	3	10	64	70		two_drunks_swinging_act3	normal	3			
+expert-regular	1001816	won	3	12	69	68	68				won	41	
+expert-regular	1001823	lost	3	8	67	38		the_last_car_up_the_hill_act3	normal	3			
+expert-regular	1001830	lost	2	11	59			the_tunnel_mouth_act2	normal	2			
+expert-regular	1001837	lost	3	10	64	70		rats_in_the_coal_cellar_act3	normal	3			
+expert-regular	1001844	lost	3	12	64	53	70	the_spur	boss	3	lost	0	128
+expert-regular	1001851	lost	3	11	70	70		the_reading_room	normal	3			
+expert-regular	1001858	lost	2	11	60			union_hall_thursday_night	normal	2			
+expert-regular	1001865	lost	3	6	52	53		the_reading_room	normal	3			
+expert-regular	1001872	lost	2	12	64	26		sluice_gate_nine	boss	2			
+expert-regular	1001879	lost	2	12	53	41		sluice_gate_nine	boss	2			
+expert-regular	1001886	lost	3	12	64	61	16	the_spur	boss	3	lost	0	0
+expert-regular	1001893	lost	3	12	55	50	15	the_spur	boss	3	lost	0	0
+expert-regular	1001900	lost	3	6	64	70		the_reading_room	normal	3			
+expert-regular	1001907	lost	2	12	62	18		sluice_gate_nine	boss	2			
+expert-regular	1001914	lost	3	8	68	47		ashworths_mirrors	elite	3			
+expert-regular	1001921	lost	2	12	70	33		sluice_gate_nine	boss	2			
+expert-regular	1001928	lost	2	12	58	24		sluice_gate_nine	boss	2			
+expert-regular	1001935	lost	3	12	70	58	59	the_spur	boss	3	lost	0	87
+expert-regular	1001942	lost	3	11	67	58		the_reading_room	normal	3			
+expert-regular	1001949	lost	2	12	60	19		sluice_gate_nine	boss	2			
+expert-regular	1001956	lost	3	4	70	52		the_lamplighters_round	normal	3			
+expert-regular	1001963	lost	2	12	70	30		sluice_gate_nine	boss	2			
+expert-regular	1001970	lost	3	2	66	69		the_lamplighters_round	normal	3			
+expert-regular	1001977	lost	3	6	67	66		the_man_in_the_rain	normal	3			
+expert-regular	1001984	lost	3	2	70	70		ashworths_mirrors	elite	3			
+expert-regular	1001991	lost	3	12	66	40	46	the_spur	boss	3	lost	0	239
+expert-regular	1001998	lost	3	12	70	66	23	the_spur	boss	3	lost	0	233
+expert-regular	1002005	lost	3	12	69	70	17	the_spur	boss	3	lost	0	0
+expert-regular	1002012	lost	2	12	69	40		sluice_gate_nine	boss	2			
+expert-regular	1002019	lost	2	12	61	34		sluice_gate_nine	boss	2			
+expert-regular	1002026	lost	3	12	59	70	64	the_spur	boss	3	lost	0	2
+expert-regular	1002033	won	3	12	56	70	70				won	25	
+expert-regular	1002040	lost	3	11	62	65		the_reading_room	normal	3			
+expert-regular	1002047	lost	3	12	67	69	47	the_spur	boss	3	lost	0	92
+expert-regular	1002054	lost	3	12	70	55	12	the_spur	boss	3	lost	0	0
+expert-regular	1002061	lost	3	12	66	57	41	the_spur	boss	3	lost	0	109
+expert-regular	1002068	lost	2	12	59	38		sluice_gate_nine	boss	2			
+expert-regular	1002075	lost	3	4	70	70		ashworths_mirrors	elite	3			
+expert-regular	1002082	lost	3	12	66	62	43	the_spur	boss	3	lost	0	11
+expert-regular	1002089	lost	2	12	67	44		sluice_gate_nine	boss	2			
+expert-regular	1002096	lost	3	4	67	70		the_reading_room	normal	3			
+mid-regular	1000003	lost	2	12	49	50		sluice_gate_nine	boss	2			
+mid-regular	1000010	lost	2	12	52	29		sluice_gate_nine	boss	2			
+mid-regular	1000017	lost	2	12	70	64		sluice_gate_nine	boss	2			
+mid-regular	1000024	lost	2	12	53	32		sluice_gate_nine	boss	2			
+mid-regular	1000031	lost	2	11	36			pour_night	elite	2			
+mid-regular	1000038	lost	2	12	54	14		sluice_gate_nine	boss	2			
+mid-regular	1000045	lost	3	12	44	33	18	the_spur	boss	3	lost	0	205
+mid-regular	1000052	lost	2	8	40			crates_off_the_molly_b	normal	2			
+mid-regular	1000059	lost	2	12	53	23		sluice_gate_nine	boss	2			
+mid-regular	1000066	lost	2	10	40			the_raid_wagon_act2	normal	2			
+mid-regular	1000073	lost	2	12	66	31		sluice_gate_nine	boss	2			
+mid-regular	1000080	lost	2	12	38	41		sluice_gate_nine	boss	2			
+mid-regular	1000087	lost	2	12	60	35		sluice_gate_nine	boss	2			
+mid-regular	1000094	lost	2	12	64	8		sluice_gate_nine	boss	2			
+mid-regular	1000101	lost	1	11				ninth_street_shakedown	normal	1			
+mid-regular	1000108	lost	2	12	49	46		sluice_gate_nine	boss	2			
+mid-regular	1000115	lost	2	12	47	33		sluice_gate_nine	boss	2			
+mid-regular	1000122	lost	2	11	41			the_raid_wagon_act2	normal	2			
+mid-regular	1000129	lost	1	12	6			the_ledger_cage	boss	1			
+mid-regular	1000136	lost	2	12	62	36		sluice_gate_nine	boss	2			
+mid-regular	1000143	lost	1	12	37			the_ledger_cage	boss	1			
+mid-regular	1000150	lost	2	12	66	53		sluice_gate_nine	boss	2			
+mid-regular	1000157	lost	3	2	68	18		a_truck_off_pier_nine_act3	normal	3			
+mid-regular	1000164	lost	3	6	62	70		ashworths_mirrors	elite	3			
+mid-regular	1000171	lost	2	11	44			glass_plates	normal	2			
+mid-regular	1000178	lost	2	12	47	23		sluice_gate_nine	boss	2			
+mid-regular	1000185	lost	2	12	12	11		sluice_gate_nine	boss	2			
+mid-regular	1000192	lost	2	12	64	7		sluice_gate_nine	boss	2			
+mid-regular	1000199	lost	2	9	63			crates_off_the_molly_b	normal	2			
+mid-regular	1000206	lost	2	11	43			rosa_hears_things	normal	2			
+mid-regular	1000213	lost	2	12	51	44		sluice_gate_nine	boss	2			
+mid-regular	1000220	lost	1	10				wine_cellar	normal	1			
+mid-regular	1000227	lost	2	12	48	46		sluice_gate_nine	boss	2			
+mid-regular	1000234	lost	2	10	66			the_policy_writer_act2	normal	2			
+mid-regular	1000241	lost	1	12	26			sorkins_vault	boss	1			
+mid-regular	1000248	lost	3	12	65	47	42	the_long_stair	boss	3	lost	0	91
+mid-regular	1000255	lost	3	6	60	33		the_man_in_the_rain	normal	3			
+mid-regular	1000262	lost	2	12	60	47		sluice_gate_nine	boss	2			
+mid-regular	1000269	lost	3	11	38	61		the_reading_room	normal	3			
+mid-regular	1000276	lost	2	12	56	39		sluice_gate_nine	boss	2			
+mid-regular	1000283	lost	1	12	37			the_ledger_cage	boss	1			
+mid-regular	1000290	lost	2	12	55	51		sluice_gate_nine	boss	2			
+mid-regular	1000297	lost	2	12	62	18		sluice_gate_nine	boss	2			
+mid-regular	1000304	lost	2	12	65	21		sluice_gate_nine	boss	2			
+mid-regular	1000311	lost	2	12	66	6		sluice_gate_nine	boss	2			
+mid-regular	1000318	lost	3	12	63	56	14	the_long_stair	boss	3	lost	0	223
+mid-regular	1000325	lost	2	12	64	40		sluice_gate_nine	boss	2			
+mid-regular	1000332	lost	2	6	59			the_policy_writer_act2	normal	2			
+mid-regular	1000339	lost	3	1	70	51		the_civic_improvement_ball	normal	3			
+mid-regular	1000346	lost	3	12	70	52	70	the_spur	boss	3	lost	0	163
+mid-regular	1000353	lost	3	6	65	54		two_drunks_swinging_act3	normal	3			
+mid-regular	1000360	lost	2	12	39	15		sluice_gate_nine	boss	2			
+mid-regular	1000367	lost	3	2	45	68		the_lamplighters_round	normal	3			
+mid-regular	1000374	lost	2	12	54	28		sluice_gate_nine	boss	2			
+mid-regular	1000381	lost	3	8	52	57		rats_in_the_coal_cellar_act3	normal	3			
+mid-regular	1000388	lost	2	12	66	33		sluice_gate_nine	boss	2			
+mid-regular	1000395	lost	3	10	52	53		the_man_in_the_rain	normal	3			
+mid-regular	1000402	lost	2	12	48	12		sluice_gate_nine	boss	2			
+mid-regular	1000409	lost	3	8	27	65		the_shell_game_act3	normal	3			
+mid-regular	1000416	lost	2	6	63			the_policy_writer_act2	normal	2			
+mid-regular	1000423	lost	3	4	69	57		ashworths_mirrors	elite	3			
+mid-regular	1000430	lost	2	12	66	18		sluice_gate_nine	boss	2			
+mid-regular	1000437	lost	2	12	54	26		sluice_gate_nine	boss	2			
+mid-regular	1000444	lost	3	11	52	70		the_reading_room	normal	3			
+mid-regular	1000451	lost	1	12	35			the_ledger_cage	boss	1			
+mid-regular	1000458	lost	3	11	70	70		the_shell_game_act3	normal	3			
+mid-regular	1000465	lost	2	12	55	23		sluice_gate_nine	boss	2			
+mid-regular	1000472	lost	1	12	20			the_ledger_cage	boss	1			
+mid-regular	1000479	lost	3	4	58	50		two_drunks_swinging_act3	normal	3			
+mid-regular	1000486	lost	3	10	64	53		the_shell_game_act3	normal	3			
+mid-regular	1000493	lost	2	12	66	34		sluice_gate_nine	boss	2			
+mid-regular	1000500	lost	2	12	62	52		sluice_gate_nine	boss	2			
+mid-regular	1000507	lost	1	11				sorkin_writes_everything_down	normal	1			
+mid-regular	1000514	lost	2	12	60	23		sluice_gate_nine	boss	2			
+mid-regular	1000521	lost	2	12	49	36		sluice_gate_nine	boss	2			
+mid-regular	1000528	lost	2	12	47	39		sluice_gate_nine	boss	2			
+mid-regular	1000535	lost	1	12	23			the_ledger_cage	boss	1			
+mid-regular	1000542	lost	1	12	22			the_ledger_cage	boss	1			
+mid-regular	1000549	lost	2	12	52	42		sluice_gate_nine	boss	2			
+mid-regular	1000556	lost	3	9	63	59		the_shell_game_act3	normal	3			
+mid-regular	1000563	lost	2	4	54			crates_off_the_molly_b	normal	2			
+mid-regular	1000570	lost	2	4	46			the_tunnel_mouth_act2	normal	2			
+mid-regular	1000577	lost	2	11	50			coffee_on_the_picket_line_act2	normal	2			
+mid-regular	1000584	lost	3	12	69	70	24	the_spur	boss	3	lost	0	216
+mid-regular	1000591	lost	2	6	47			the_tunnel_mouth_act2	normal	2			
+mid-regular	1000598	lost	3	10	59	56		the_last_car_up_the_hill_act3	normal	3			
+mid-regular	1000605	lost	2	12	63	39		sluice_gate_nine	boss	2			
+mid-regular	1000612	lost	2	10	45			the_bag_man_act2	normal	2			
+mid-regular	1000619	lost	1	8				coffee_in_the_jungle_act1	normal	1			
+mid-regular	1000626	lost	3	9	52	36		the_last_car_up_the_hill_act3	normal	3			
+mid-regular	1000633	lost	2	6	58			crates_off_the_molly_b	normal	2			
+mid-regular	1000640	lost	2	12	61	41		sluice_gate_nine	boss	2			
+mid-regular	1000647	lost	3	10	59	61		the_last_car_up_the_hill_act3	normal	3			
+mid-regular	1000654	lost	2	8	66			pour_night	elite	2			
+mid-regular	1000661	lost	3	11	69	56		the_reading_room	normal	3			
+mid-regular	1000668	lost	3	2	66	66		coffee_in_the_jungle_act3	normal	3			
+mid-regular	1000675	lost	2	11	66			union_hall_thursday_night	normal	2			
+mid-regular	1000682	lost	2	12	45	45		sluice_gate_nine	boss	2			
+mid-regular	1000689	won	3	12	54	60	56				won	1	
+mid-regular	1000696	lost	2	6	46			crates_off_the_molly_b	normal	2			
+mid-regular	1000703	lost	2	12	48	50		sluice_gate_nine	boss	2			
+mid-regular	1000710	lost	2	6	70			glass_plates	normal	2			
+mid-regular	1000717	lost	2	11	57			glass_plates	normal	2			
+mid-regular	1000724	lost	2	10	52			the_steward_in_the_footing	normal	2			
+mid-regular	1000731	lost	2	6	70			rosa_hears_things	normal	2			
+mid-regular	1000738	lost	2	12	70	59		sluice_gate_nine	boss	2			
+mid-regular	1000745	lost	3	12	63	61	13	the_spur	boss	3	lost	0	0
+mid-regular	1000752	lost	2	12	59	63		sluice_gate_nine	boss	2			
+mid-regular	1000759	lost	2	11	31			the_policy_writer_act2	normal	2			
+mid-regular	1000766	lost	1	12	32			the_ledger_cage	boss	1			
+mid-regular	1000773	lost	1	12	25			the_ledger_cage	boss	1			
+mid-regular	1000780	lost	2	12	46	34		sluice_gate_nine	boss	2			
+mid-regular	1000787	lost	2	6	63			crates_off_the_molly_b	normal	2			
+mid-regular	1000794	lost	1	12	40			sorkins_vault	boss	1			
+mid-regular	1000801	lost	2	11	60			the_policy_writer_act2	normal	2			
+mid-regular	1000808	lost	3	6	48	51		the_man_in_the_rain	normal	3			
+mid-regular	1000815	lost	2	8	59			rosa_hears_things	normal	2			
+mid-regular	1000822	lost	1	12	50			sorkins_vault	boss	1			
+mid-regular	1000829	lost	2	12	62	42		sluice_gate_nine	boss	2			
+mid-regular	1000836	lost	2	12	43	8		sluice_gate_nine	boss	2			
+mid-regular	1000843	lost	2	11	34			crates_off_the_molly_b	normal	2			
+mid-regular	1000850	lost	2	12	57	6		sluice_gate_nine	boss	2			
+mid-regular	1000857	lost	3	10	42	68		the_man_in_the_rain	normal	3			
+mid-regular	1000864	lost	2	12	60	20		sluice_gate_nine	boss	2			
+mid-regular	1000871	lost	2	12	66	51		sluice_gate_nine	boss	2			
+mid-regular	1000878	lost	3	6	62	64		the_reading_room	normal	3			
+mid-regular	1000885	lost	2	11	63			the_tunnel_mouth_act2	normal	2			
+mid-regular	1000892	lost	2	12	58	18		sluice_gate_nine	boss	2			
+mid-regular	1000899	lost	3	11	54	33		the_reading_room	normal	3			
+mid-regular	1000906	lost	2	12	53	40		sluice_gate_nine	boss	2			
+mid-regular	1000913	lost	2	12	56	27		sluice_gate_nine	boss	2			
+mid-regular	1000920	lost	2	10	48			the_steward_in_the_footing	normal	2			
+mid-regular	1000927	lost	3	10	62	57		the_last_car_up_the_hill_act3	normal	3			
+mid-regular	1000934	lost	2	12	58	28		sluice_gate_nine	boss	2			
+mid-regular	1000941	lost	2	10	50			crates_off_the_molly_b	normal	2			
+mid-regular	1000948	lost	2	12	36	47		sluice_gate_nine	boss	2			
+mid-regular	1000955	lost	2	12	57	22		sluice_gate_nine	boss	2			
+mid-regular	1000962	lost	2	10	50			the_tunnel_mouth_act2	normal	2			
+mid-regular	1000969	lost	2	10	70			the_steward_in_the_footing	normal	2			
+mid-regular	1000976	lost	2	12	54	24		sluice_gate_nine	boss	2			
+mid-regular	1000983	lost	2	12	62	24		sluice_gate_nine	boss	2			
+mid-regular	1000990	lost	3	12	63	70	15	the_spur	boss	3	lost	0	171
+mid-regular	1000997	lost	2	11	49			the_hill_account	normal	2			
+mid-regular	1001004	lost	2	12	68	21		sluice_gate_nine	boss	2			
+mid-regular	1001011	lost	2	11	46			union_hall_thursday_night	normal	2			
+mid-regular	1001018	lost	2	12	52	11		sluice_gate_nine	boss	2			
+mid-regular	1001025	lost	2	11	57			glass_plates	normal	2			
+mid-regular	1001032	lost	2	12	30	54		sluice_gate_nine	boss	2			
+mid-regular	1001039	lost	3	12	51	69	14	the_long_stair	boss	3	lost	0	209
+mid-regular	1001046	lost	2	12	70	32		sluice_gate_nine	boss	2			
+mid-regular	1001053	lost	3	11	70	61		the_reading_room	normal	3			
+mid-regular	1001060	lost	2	2	49			crates_off_the_molly_b	normal	2			
+mid-regular	1001067	lost	2	6	41			crates_off_the_molly_b	normal	2			
+mid-regular	1001074	lost	2	12	69	55		sluice_gate_nine	boss	2			
+mid-regular	1001081	lost	2	10	67			coffee_on_the_picket_line_act2	normal	2			
+mid-regular	1001088	lost	2	4	64			glass_plates	normal	2			
+mid-regular	1001095	lost	2	6	69			the_hill_account	normal	2			
+mid-regular	1001102	lost	2	12	67	70		sluice_gate_nine	boss	2			
+mid-regular	1001109	lost	1	12	37			the_ledger_cage	boss	1			
+mid-regular	1001116	lost	2	12	62	23		sluice_gate_nine	boss	2			
+mid-regular	1001123	lost	2	8	62			pour_night	elite	2			
+mid-regular	1001130	lost	3	11	68	70		the_paddy_wagon_act3	normal	3			
+mid-regular	1001137	lost	2	12	56	10		sluice_gate_nine	boss	2			
+mid-regular	1001144	lost	2	12	65	25		sluice_gate_nine	boss	2			
+mid-regular	1001151	lost	2	10	50			pour_night	elite	2			
+mid-regular	1001158	lost	2	4	46			crates_off_the_molly_b	normal	2			
+mid-regular	1001165	lost	2	11	43			the_tunnel_mouth_act2	normal	2			
+mid-regular	1001172	lost	2	2	68			crates_off_the_molly_b	normal	2			
+mid-regular	1001179	lost	2	8	32			crates_off_the_molly_b	normal	2			
+mid-regular	1001186	lost	2	12	67	54		sluice_gate_nine	boss	2			
+mid-regular	1001193	lost	2	6	68			glass_plates	normal	2			
+mid-regular	1001200	lost	3	8	59	34		the_man_in_the_rain	normal	3			
+mid-regular	1001207	lost	1	11				twelve_dollars_and_a_watch	elite	1			
+mid-regular	1001214	lost	2	12	47	9		sluice_gate_nine	boss	2			
+mid-regular	1001221	lost	3	6	57	47		a_truck_off_pier_nine_act3	normal	3			
+mid-regular	1001228	lost	2	12	43	7		sluice_gate_nine	boss	2			
+mid-regular	1001235	lost	2	10	32			coffee_on_the_picket_line_act2	normal	2			
+mid-regular	1001242	lost	1	12	37			the_ledger_cage	boss	1			
+mid-regular	1001249	lost	2	11	47			union_hall_thursday_night	normal	2			
+mid-regular	1001256	lost	1	12	31			the_ledger_cage	boss	1			
+mid-regular	1001263	lost	2	9	54			the_hill_account	normal	2			
+mid-regular	1001270	lost	2	12	58	13		sluice_gate_nine	boss	2			
+mid-regular	1001277	lost	2	11	55			the_raid_wagon_act2	normal	2			
+mid-regular	1001284	lost	1	12	19			the_ledger_cage	boss	1			
+mid-regular	1001291	lost	1	12	29			the_ledger_cage	boss	1			
+mid-regular	1001298	lost	2	11	66			pour_night	elite	2			
+mid-regular	1001305	lost	2	12	60	39		sluice_gate_nine	boss	2			
+mid-regular	1001312	lost	2	12	60	16		sluice_gate_nine	boss	2			
+mid-regular	1001319	lost	2	12	55	12		sluice_gate_nine	boss	2			
+mid-regular	1001326	lost	1	12	24			the_ledger_cage	boss	1			
+mid-regular	1001333	lost	2	11	60			the_policy_writer_act2	normal	2			
+mid-regular	1001340	lost	3	12	67	70	46	the_spur	boss	3	lost	0	101
+mid-regular	1001347	lost	2	12	60	50		sluice_gate_nine	boss	2			
+mid-regular	1001354	lost	2	12	36	35		sluice_gate_nine	boss	2			
+mid-regular	1001361	lost	2	12	67	49		sluice_gate_nine	boss	2			
+mid-regular	1001368	lost	1	12	42			sorkins_vault	boss	1			
+mid-regular	1001375	lost	3	6	40	39		rats_in_the_coal_cellar_act3	normal	3			
+mid-regular	1001382	lost	3	12	70	68	17	the_spur	boss	3	lost	0	208
+mid-regular	1001389	lost	2	12	63	54		sluice_gate_nine	boss	2			
+mid-regular	1001396	lost	2	10	70			pour_night	elite	2			
+mid-regular	1001403	lost	3	12	61	69	8	the_long_stair	boss	3	lost	0	235
+mid-regular	1001410	lost	1	12	55			the_ledger_cage	boss	1			
+mid-regular	1001417	lost	2	12	68	54		sluice_gate_nine	boss	2			
+mid-regular	1001424	lost	1	12	46			the_ledger_cage	boss	1			
+mid-regular	1001431	lost	2	4	62			crates_off_the_molly_b	normal	2			
+mid-regular	1001438	lost	2	12	62	6		sluice_gate_nine	boss	2			
+mid-regular	1001445	lost	2	8	69			pour_night	elite	2			
+mid-regular	1001452	lost	1	12	16			the_ledger_cage	boss	1			
+mid-regular	1001459	lost	2	12	53	47		sluice_gate_nine	boss	2			
+mid-regular	1001466	lost	1	11				wine_cellar	normal	1			
+mid-regular	1001473	lost	2	11	60			union_hall_thursday_night	normal	2			
+mid-regular	1001480	lost	3	6	64	46		the_man_in_the_rain	normal	3			
+mid-regular	1001487	lost	1	12	21			the_ledger_cage	boss	1			
+mid-regular	1001494	lost	3	6	61	39		rats_in_the_coal_cellar_act3	normal	3			
+mid-regular	1001501	lost	2	12	64	57		sluice_gate_nine	boss	2			
+mid-regular	1001508	lost	2	11	58			glass_plates	normal	2			
+mid-regular	1001515	lost	2	12	61	8		sluice_gate_nine	boss	2			
+mid-regular	1001522	lost	2	12	55	48		sluice_gate_nine	boss	2			
+mid-regular	1001529	lost	2	12	56	11		sluice_gate_nine	boss	2			
+mid-regular	1001536	lost	2	12	52	21		sluice_gate_nine	boss	2			
+mid-regular	1001543	lost	2	12	69	17		sluice_gate_nine	boss	2			
+mid-regular	1001550	lost	2	2	57			crates_off_the_molly_b	normal	2			
+mid-regular	1001557	lost	2	12	70	51		sluice_gate_nine	boss	2			
+mid-regular	1001564	lost	2	12	63	53		sluice_gate_nine	boss	2			
+mid-regular	1001571	lost	2	10	41			pour_night	elite	2			
+mid-regular	1001578	lost	2	12	53	31		sluice_gate_nine	boss	2			
+mid-regular	1001585	lost	2	6	60			the_hill_account	normal	2			
+mid-regular	1001592	lost	2	9	52			union_hall_thursday_night	normal	2			
+mid-regular	1001599	lost	2	8	64			glass_plates	normal	2			
+mid-regular	1001606	lost	2	12	35	26		sluice_gate_nine	boss	2			
+mid-regular	1001613	lost	1	10				wine_cellar	normal	1			
+mid-regular	1001620	lost	2	12	70	21		sluice_gate_nine	boss	2			
+mid-regular	1001627	lost	3	2	68	49		ashworths_mirrors	elite	3			
+mid-regular	1001634	lost	2	12	70	28		sluice_gate_nine	boss	2			
+mid-regular	1001641	lost	3	4	42	54		the_lamplighters_round	normal	3			
+mid-regular	1001648	lost	2	12	69	10		sluice_gate_nine	boss	2			
+mid-regular	1001655	lost	3	2	51	70		the_lamplighters_round	normal	3			
+mid-regular	1001662	lost	2	12	61	48		sluice_gate_nine	boss	2			
+mid-regular	1001669	lost	2	12	44	45		sluice_gate_nine	boss	2			
+mid-regular	1001676	lost	2	12	42	45		sluice_gate_nine	boss	2			
+mid-regular	1001683	lost	2	12	67	27		sluice_gate_nine	boss	2			
+mid-regular	1001690	lost	2	11	44			union_hall_thursday_night	normal	2			
+mid-regular	1001697	lost	3	10	56	64		the_dead_cart_act3	normal	3			
+mid-regular	1001704	lost	3	11	42	60		the_reading_room	normal	3			
+mid-regular	1001711	lost	2	12	25	7		sluice_gate_nine	boss	2			
+mid-regular	1001718	lost	2	12	70	49		sluice_gate_nine	boss	2			
+mid-regular	1001725	lost	2	12	70	13		sluice_gate_nine	boss	2			
+mid-regular	1001732	lost	2	12	63	35		sluice_gate_nine	boss	2			
+mid-regular	1001739	lost	3	6	70	63		the_man_in_the_rain	normal	3			
+mid-regular	1001746	lost	2	12	64	44		sluice_gate_nine	boss	2			
+mid-regular	1001753	lost	2	12	56	25		sluice_gate_nine	boss	2			
+mid-regular	1001760	lost	2	11	69			glass_plates	normal	2			
+mid-regular	1001767	lost	1	12	54			the_ledger_cage	boss	1			
+mid-regular	1001774	lost	1	12	25			the_ledger_cage	boss	1			
+mid-regular	1001781	lost	3	4	57	60		the_lamplighters_round	normal	3			
+mid-regular	1001788	lost	2	12	54	27		sluice_gate_nine	boss	2			
+mid-regular	1001795	lost	2	2	69			the_hill_account	normal	2			
+mid-regular	1001802	lost	2	12	55	43		sluice_gate_nine	boss	2			
+mid-regular	1001809	lost	1	12	30			the_ledger_cage	boss	1			
+mid-regular	1001816	lost	2	11	37			rosa_hears_things	normal	2			
+mid-regular	1001823	lost	2	12	61	27		sluice_gate_nine	boss	2			
+mid-regular	1001830	lost	2	6	55			crates_off_the_molly_b	normal	2			
+mid-regular	1001837	lost	2	12	58	34		sluice_gate_nine	boss	2			
+mid-regular	1001844	lost	3	12	61	50	34	the_spur	boss	3	lost	0	0
+mid-regular	1001851	lost	3	6	70	70		the_man_in_the_rain	normal	3			
+mid-regular	1001858	lost	2	4	66			the_steward_in_the_footing	normal	2			
+mid-regular	1001865	lost	3	4	67	45		the_shell_game_act3	normal	3			
+mid-regular	1001872	lost	2	6	43			union_hall_thursday_night	normal	2			
+mid-regular	1001879	lost	2	12	53	9		sluice_gate_nine	boss	2			
+mid-regular	1001886	lost	3	11	50	53		the_reading_room	normal	3			
+mid-regular	1001893	lost	2	12	51	27		sluice_gate_nine	boss	2			
+mid-regular	1001900	lost	3	10	66	70		rats_in_the_coal_cellar_act3	normal	3			
+mid-regular	1001907	lost	2	2	53			the_tunnel_mouth_act2	normal	2			
+mid-regular	1001914	lost	2	12	63	36		sluice_gate_nine	boss	2			
+mid-regular	1001921	lost	2	10	61			crates_off_the_molly_b	normal	2			
+mid-regular	1001928	lost	2	4	32			union_hall_thursday_night	normal	2			
+mid-regular	1001935	lost	3	9	65	70		the_athenaeum_choir	elite	3			
+mid-regular	1001942	lost	2	4	65			crates_off_the_molly_b	normal	2			
+mid-regular	1001949	lost	2	10	48			rye_on_the_trolley_act2	normal	2			
+mid-regular	1001956	lost	2	12	64	50		sluice_gate_nine	boss	2			
+mid-regular	1001963	lost	2	12	63	37		sluice_gate_nine	boss	2			
+mid-regular	1001970	lost	2	9	49			the_policy_writer_act2	normal	2			
+mid-regular	1001977	lost	2	12	60	52		sluice_gate_nine	boss	2			
+mid-regular	1001984	lost	3	11	67	70		the_reading_room	normal	3			
+mid-regular	1001991	lost	2	12	49	34		sluice_gate_nine	boss	2			
+mid-regular	1001998	lost	2	12	61	57		sluice_gate_nine	boss	2			
+mid-regular	1002005	lost	1	12	37			the_ledger_cage	boss	1			
+mid-regular	1002012	lost	2	12	69	17		sluice_gate_nine	boss	2			
+mid-regular	1002019	lost	2	12	67	29		sluice_gate_nine	boss	2			
+mid-regular	1002026	lost	3	6	40	55		the_man_in_the_rain	normal	3			
+mid-regular	1002033	lost	3	12	46	70	13	the_spur	boss	3	lost	0	0
+mid-regular	1002040	lost	3	6	70	68		the_man_in_the_rain	normal	3			
+mid-regular	1002047	lost	2	12	55	51		sluice_gate_nine	boss	2			
+mid-regular	1002054	lost	2	11	54			the_hill_account	normal	2			
+mid-regular	1002061	lost	2	12	48	39		sluice_gate_nine	boss	2			
+mid-regular	1002068	lost	2	12	62	57		sluice_gate_nine	boss	2			
+mid-regular	1002075	lost	3	4	48	70		the_man_in_the_rain	normal	3			
+mid-regular	1002082	lost	3	10	52	65		the_shell_game_act3	normal	3			
+mid-regular	1002089	lost	2	12	38	7		sluice_gate_nine	boss	2			
+mid-regular	1002096	lost	2	10	57			crates_off_the_molly_b	normal	2			

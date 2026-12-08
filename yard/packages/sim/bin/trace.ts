@@ -3,25 +3,34 @@
 // game or the bots are meant to change, never for a speed-up). The recorded lines are the file the game's manifest
 // names as its `trace`; a game whose manifest names none has no gate, and this says so and plays nothing.
 //
-//   node packages/sim/bin/trace.ts [--write] [--workers N] [--game ID]
+//   node packages/sim/bin/trace.ts [--write] [--workers N] [--game ID] [--tuning NAME]
+//
+// --tuning (or YARD_TUNING) plays the game under a named tuning against that tuning's own record (BRIEF 5.11): the
+// manifest's file with the tuning's name before its extension (digest.extra-loose.txt).
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { defaultTuning } from "@yard/core";
 import { gameArg, needPart, pathIn } from "../../core/node/manifest.ts";
-import { defaultWorkers, gameRefOf, manifestOf, runJobs, traceItems, traceLabel, traceLines } from "../src/index.ts";
+import { defaultWorkers, gameRefOf, loadGame, manifestOf, runJobs, traceItems, traceLabel, traceLines, tuningFromEnv } from "../src/index.ts";
 
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const wi = args.indexOf("--workers");
 const workers = wi < 0 ? defaultWorkers() : Number(args[wi + 1]);
 const manifest = manifestOf(gameArg(args));
-const file = pathIn(manifest, needPart(manifest, "trace", "the trace gate"));
+const ref = gameRefOf(manifest);
+const ti = args.indexOf("--tuning");
+const base = await loadGame(ref);
+const named = ti < 0 ? tuningFromEnv(base) : args[ti + 1] === defaultTuning(base) ? undefined : args[ti + 1];
+const own = pathIn(manifest, needPart(manifest, "trace", "the trace gate"));
+const file = named === undefined ? own : own.replace(/\.txt$/, `.${named}.txt`);
 
 const t0 = performance.now();
 const items = traceItems();
-const got = (await runJobs("trace", items.map((it) => ({ game: gameRefOf(manifest), items: [it] })), workers)).flatMap((r) => r ?? []);
+const got = (await runJobs("trace", items.map((it) => ({ game: named === undefined ? ref : { ...ref, tuning: named }, items: [it] })), workers)).flatMap((r) => r ?? []);
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (write) {
-  writeFileSync(file, `# The trace gate (packages/sim/src/trace.ts), recorded by bin/trace.ts --write. Never re-record for a speed-up.\n${got.join("\n")}\n`);
+  writeFileSync(file, `# The trace gate (packages/sim/src/trace.ts), recorded by bin/trace.ts --write${named === undefined ? "" : ` --tuning ${named}`}. Never re-record for a speed-up.\n${got.join("\n")}\n`);
   console.log(`trace gate: ${got.length} items recorded to ${file} in ${secs} s on ${workers} workers`);
   process.exit(0);
 }

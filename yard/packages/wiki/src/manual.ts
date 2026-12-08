@@ -152,15 +152,14 @@ export function buildManual(model: Model): Manual {
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). Play cards for their text, paying their cost (rule 15). As your turn ends you may spend up to ${tuning.spendLimit} cards left in your hand: a spent card puts its symbols on the case instead (rules 10, 22). Every encounter has a case, steps in beats filled one after another; it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do, then act after your turn (rules 46, 49, 51). Your HP carries from case to case; at 0 the run is lost (rules 98, 99).`,
         },
         {
           kind: "terms",
           items: [
             ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
-            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words).
-            ["Your hand", `At most ${eco.handCap} cards (rule 18).`],
-            ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
+            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words); the hand's
+            // cap and the act's days are rules 18, 106 and 109, quoted in their sections (the join, 2026-12-07, likewise).
             ...buildActs,
           ],
         },
@@ -230,11 +229,19 @@ export function buildManual(model: Model): Manual {
   });
 
   // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2 pilot 1, missing information 12).
-  const scenes = model.cases
+  const rows = model.cases
     .filter((c) => c.def.act === 1)
     .map(sceneRow)
     .filter((r): r is string[] => r !== null)
     .sort((a, b) => a[0]!.localeCompare(b[0]!) || a[1]!.localeCompare(b[1]!));
+  // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft in
+  // his three cases), so the manual stays under 12,000 words.
+  const scenes: string[][] = [];
+  for (const r of rows) {
+    const same = scenes.find((x) => x[0] === r[0] && x[2] === r[2]);
+    if (same === undefined) scenes.push([...r]);
+    else same[1] = `${same[1]}, ${r[1]}`;
+  }
   sections.push({
     id: "scenes-act-1",
     title: "Act 1 Scenes",
@@ -253,7 +260,8 @@ export function buildManual(model: Model): Manual {
         kind: "terms",
         items: [...model.terms]
           .sort((a, b) => a.name.localeCompare(b.name))
-          .map((t) => [t.name, `${t.short}${t.familiar === null ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
+          // A term familiar under its own name (Block, Draw) says nothing more (the join, 2026-12-07: under 12,000 words).
+          .map((t) => [t.name, `${t.short}${t.familiar === null || t.familiar.name === t.name ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
       },
     ],
   });

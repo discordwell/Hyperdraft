@@ -177,6 +177,11 @@ belong to its owner.
   a case's beat or a whole fight has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one
   whole run instead, every K-th state and the last, to `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or
   `--out PATH`.
+- **Tunings** (BRIEF 5.11): the game has two named tunings, loose (the default) and extra loose. `pnpm game` checks
+  the default; `pnpm game:soak --tuning extra-loose` plays the slow tests under extra loose (YARD_TUNING), the census
+  under it, and the trace gate against `test/trace/digest.extra-loose.txt` (`node packages/sim/bin/trace.ts --tuning
+  extra-loose [--write]`); `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`, so the
+  graphics loop can draw either.
 - **After a change**: `pnpm game`; before calling a step done, `pnpm game:soak`, and `pnpm game:frames` when the game
   changed, so the graphics side draws the game as it now is. A change to the game changes which states the frames
   hold and their ids; the graphics side reads the new ones on its next run.
@@ -192,8 +197,9 @@ name every legal action, and take a number from the list or the action's name.
 - **`pnpm play:session <verb> --dir D`**: a run folder, one process a batch, which a model player uses one shell
   call at a time: `new --dir D --seed N` starts the run; `act --dir D "c1; c2; ..."` applies commands in order (a
   batch stops when the screen changes under it, a fight ending or a choice opening, and says which commands it did
-  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON) and `check` (the player's
-  report) read it.
+  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON), `check` (the player's
+  report) and `turns` (the run as game state, a block a turn: the status, the options, what was done, what followed;
+  `--fights elite,boss` keeps those fights' turns) read it.
 
 `packages/players/test/text-game.soak.test.ts` plays a whole Act 1 run to its end through each door with the
 expert's choices (in the slow tier).

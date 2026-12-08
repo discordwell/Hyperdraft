@@ -1,7 +1,8 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID]   start a run in D (the game by its manifest, default four-dollars)
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]   start a run in D (the game by its manifest, default
+//                                       four-dollars; NAME: one of the game's tunings, default its own)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -9,15 +10,17 @@
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
 //   summary --dir D                     the result so far, as JSON, from a replay
 //   check   --dir D                     validate D/report.json against the schema and the log
+//   turns   --dir D [--fights T,T]      the run as game state, a block a turn: status, options, what was done, what followed
+//                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
 //
-// Every command after `new` plays the game the run's meta names. The story between cases is the pack's, where its
-// manifest names one; a game with none plays without it and says so.
+// Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
+// the pack's, where its manifest names one; a game with none plays without it and says so.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
@@ -45,6 +48,7 @@ import {
   storyText,
   stateHash,
   summarize,
+  turnRecord,
   where,
   writeShown,
 } from "../src/index.ts";
@@ -76,30 +80,36 @@ async function played(name: string): Promise<Played> {
 }
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
   session replay  --dir D [--to LINE]
   session replay  --dir D --keys
   session summary --dir D
-  session check   --dir D`;
+  session check   --dir D
+  session turns   --dir D [--fights elite,boss]`;
 
 class UsageError extends Error {}
 
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check"];
+// The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
+// verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns"] as const;
+type Verb = (typeof VERBS)[number];
+const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
-type Args = { readonly verb: string; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
+type Args = { readonly verb: Verb; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
 
 function parseArgs(argv: readonly string[]): Args {
   const [verb, ...tail] = argv;
   if (verb === undefined) throw new UsageError("no command given");
+  if (!isVerb(verb)) throw new UsageError(`unknown command "${verb}"`);
   const flags = new Set<string>();
   const values = new Map<string, string>();
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -118,6 +128,11 @@ function integer(s: string | undefined, what: string, max: number): number {
   return n;
 }
 
+/** The game a session plays: the run's game under the run's tuning (BRIEF 5.11). */
+function gameOf(p: Played, meta: Pick<SessionMeta, "tuning">): Game {
+  return meta.tuning === undefined ? p.game : withNamedTuning(p.game, meta.tuning);
+}
+
 const out = (s: string) => process.stdout.write(`${s}\n`);
 // A reader that stops early (`| head`) is not an error.
 process.stdout.on("error", (e: NodeJS.ErrnoException) => {
@@ -133,19 +148,21 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
 
 function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
-  const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular");
+  const tuning = a.values.get("--tuning");
+  const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
   createStore(a.dir, meta, state);
-  out(`New run: seed ${runSeed}, ${meta.difficulty}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  const game = gameOf(p, meta);
+  out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   if (p.story === null) out(`(No story between cases: yard/games/${p.id}/game.json names none.)`);
   out("");
-  printScreen(p.game, a.dir, state, 0, false);
+  printScreen(game, a.dir, state, 0, false);
 }
 
 function cmdAct(a: Args, p: Played): void {
   const commands = splitCommands(a.rest.join(";"));
   if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "play Jab #2 -> Ragpicker 1; end turn"');
   const meta = readMeta(a.dir);
-  const game = p.game;
+  const game = gameOf(p, meta);
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   const first = loaded.lines.length + 1;
@@ -183,7 +200,7 @@ function cmdStory(a: Args): void {
 }
 
 function cmdShow(a: Args, p: Played): void {
-  const game = p.game;
+  const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"));
@@ -203,7 +220,7 @@ function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[])
 
 function cmdReplay(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  const game = p.game;
+  const game = gameOf(p, meta);
   const lines = readLog(a.dir);
   if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
@@ -219,9 +236,18 @@ function cmdReplay(a: Args, p: Played): void {
   out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
 }
 
+function cmdTurns(a: Args, p: Played): void {
+  const meta = readMeta(a.dir);
+  const fights = a.values.get("--fights");
+  const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
+  const lines = readLog(a.dir);
+  out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
+  for (const l of turnRecord(p.game, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
+}
+
 function cmdSummary(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  out(JSON.stringify(summarize(p.game, meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+  out(JSON.stringify(summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
 }
 
 function cmdCheck(a: Args, p: Played): boolean {
@@ -245,7 +271,7 @@ function cmdCheck(a: Args, p: Played): boolean {
     for (const e of parsed.errors) out(`  - ${e}`);
     return false;
   }
-  const truth = summarize(p.game, meta, lines, 0).result;
+  const truth = summarize(gameOf(p, meta), meta, lines, 0).result;
   const said = parsed.value.result.outcome;
   if ((truth === "in progress" ? "unfinished" : truth) !== said) {
     out(`${path}: result.outcome is "${said}", but the log shows the run ${truth === "in progress" ? "unfinished" : truth}.`);
@@ -259,7 +285,6 @@ function cmdCheck(a: Args, p: Played): boolean {
 async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv);
-    if (!VERBS.includes(a.verb)) throw new UsageError(`unknown command "${a.verb}"`);
     if (a.verb === "story") {
       cmdStory(a);
       return 0;
@@ -267,7 +292,8 @@ async function main(argv: readonly string[]): Promise<number> {
     if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
     // A new run plays the game --game names; every later command, the game its meta names.
     const p = await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game);
-    switch (a.verb) {
+    const verb = a.verb;
+    switch (verb) {
       case "new":
         cmdNew(a, p);
         return 0;
@@ -285,8 +311,13 @@ async function main(argv: readonly string[]): Promise<number> {
         return 0;
       case "check":
         return cmdCheck(a, p) ? 0 : 1;
-      default:
-        throw new UsageError(`unknown command "${a.verb}"`);
+      case "turns":
+        cmdTurns(a, p);
+        return 0;
+      default: {
+        const unanswered: never = verb;
+        throw new Error(`no case for the verb "${String(unanswered)}"`);
+      }
     }
   } catch (e) {
     if (e instanceof ManifestError) {

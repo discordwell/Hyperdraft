@@ -23,6 +23,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
 import { MarkChip, StatusChip, SymChip } from "../shared/ui/Sym.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import type { Chip } from "./chips.ts";
@@ -125,7 +126,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const over = `${props.slot.x},${props.slot.foot},${props.slot.w}`;
   const [aside, setAside] = useState<string | null>(null);
   const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
-  const key = `${justIn ? "just-in|" : ""}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}`;
+  // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
+  const fonts = useFontsIn();
+  const key = `${justIn ? "just-in|" : ""}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;

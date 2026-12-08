@@ -23,7 +23,7 @@
 import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
-import { statusGroupText } from "../ops/applyStatus.ts";
+import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
 
@@ -157,7 +157,7 @@ function groups(effect: Effect): Group[] {
   effect.forEach((op, at) => {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
-      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target)) {
+      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !doubles(op) && !doubles(last.ops[0]!)) {
         out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
         out.push({ kind: "statuses", ops: [op], at });

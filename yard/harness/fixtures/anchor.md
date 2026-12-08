@@ -34,7 +34,8 @@ rules, and they are taken whole.
 
 The trunk holds every engine commit since the tag (`git log
 yard-anchor..HEAD -- yard/packages/core/src yard/packages/mechanics/src`).
-`mechanics/src` has not changed. Three commits change play.
+`mechanics/src` has not changed. Three commits change play, and the retune joined
+to the trunk (yard-core2 at d4c8900f, 2026-12-07) adds one more, d67b7e99.
 
 | Commit | Rule | At the tag | On the trunk | The tag's examples it breaks |
 |---|---|---|---|---|
@@ -42,14 +43,29 @@ yard-anchor..HEAD -- yard/packages/core/src yard/packages/mechanics/src`).
 | 3169ccba | 85 to 89, the one-panel scry | Reveal the next N unseen cards one at a time, and put each in your window or the discard pile. | Reveal them at once, then order them and the window's cards as one answer, discarding any for good. A later scry can move or discard what an earlier one kept. | `scry-and-the-window` and `scry-stacks`: their answers place one card at a time, which the trunk cannot take. |
 | 3169ccba | 90, the short-pile shuffle | A scry short of unseen cards reveals what is there and does not shuffle. | It shuffles the discard pile, less its own discards, in below its cards and reveals on. | `empty-piles`: the discard pile is shuffled in, where the tag left it. |
 | 097dcbb1 | 90, last clause | A scry of 0 or less does nothing. | A scry that turns up nothing still shows the window to order or discard; with no window it does nothing. | None. |
+| d67b7e99 | 75, Shaken | A Shaken attacker's hits are cut by a quarter. | Cut by a third (the owner, BRIEF 5.8: "Weaken ... should probably do a little bit more"). | `grit-and-shaken`: the Shaken Mugger's Swing of 5 plus 2 Grit reads 4, not 5. |
+| d67b7e99 | 76, kept Exposed | An enemy's Exposed loses a stack at every drop. | An enemy keeps the Exposed you put on it through the first drop after (the owner, BRIEF 5.8: "Expose, that ends after the turn ends, is fairly weak"). | None. |
+| d67b7e99 | 68, one target | A part aimed at one target reads its numbers from the card's target. | It reads them from the one it is aimed at, as the many-target path does. | None. |
 
 The other engine commits since the tag change no play. 0ac03cde changes which
 name rule 146 rolls, and its trace held the same outcome and action count in
 all 101 items. a315c531, aa9109cf, 0e571a36 and d6a2301e change what a view or
-a text says. The rest are the wiki's.
+a text says. The rest are the wiki's. Of the retune's other engine commits,
+e999d9f6 added an enemy call that 5b18dbed took out again; 2c7d6248 adds probe
+numbers the content does not state; 12f621b0 and 2f4acd3c add named tunings,
+which the anchor does not have; 1dfe25a3 and c3a796d4 add a card's rarity and
+a room's flag to the views. None changes play. Joined later (2026-12-07):
+teeth's f8dc0d88 makes a scry with nothing to show count as a scry (rule 90, as
+the join carried it to the one-panel scry), which moves play for a "whenever
+you scry" card on an empty pile, and names a Scene's empty action (a view);
+cb672c66 and dcb2e6ea change what a lead and a step's text say; 175837cc (the
+trunk's, and f45d26fa, the same line) stops `cloneState` sharing `bothDead`, so
+a bot's search no longer writes into the state it searches from. No example
+breaks on any of them. Teeth's `underTheWin` in the expert's evaluation (a won
+fight outranks every open state of it) is the player's, not the engine's.
 
-53 of the tag's 58 examples pass on the trunk as written: the content's own
-wine cellar and 52 of the wiki's. The five above fail, each for its named
+52 of the tag's 58 examples pass on the joined trunk as written: the content's
+own wine cellar and 51 of the wiki's. The six above fail, each for its named
 change. The test lists them and checks that each still fails, so the list
 cannot outlive its reason.
 

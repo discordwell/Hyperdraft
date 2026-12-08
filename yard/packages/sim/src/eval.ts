@@ -739,5 +739,21 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.junk * junk;
   v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
-  return v;
+  return underTheWin(v, w.win + w.hp * hp);
+}
+
+/** How far under a win's value an open state's value starts to bend (underTheWin). */
+const OPEN_BEND = 50;
+
+/**
+ * A won encounter outranks every state of it that has not ended, with no more HP (teeth, 2026-12-07: the fight tool's
+ * expert farmed the Ledger Cage's returning Ragpickers with Lead Pipe to Grit 228 on turn 32 instead of spending the
+ * key that closed it, because an open state's Grit, 2 a stack, outgrew the win's 150). An open state's value is kept as
+ * it is up to OPEN_BEND under `win` (winning with its HP), then bends toward `win` without reaching it, so open states
+ * keep their order and never pass the win.
+ */
+export function underTheWin(v: number, win: number): number {
+  const bend = win - OPEN_BEND;
+  // Toward win - 1, so no rounding ever ties an open state with the win.
+  return v <= bend ? v : win - 1 - (OPEN_BEND - 1) * Math.exp(-(v - bend) / (OPEN_BEND - 1));
 }

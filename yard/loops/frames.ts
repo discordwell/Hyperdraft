@@ -14,7 +14,8 @@
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
 // unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
 //
-//   pnpm game:frames [--workers N] [--force] [--game ID]
+//   pnpm game:frames [--workers N] [--force] [--game ID] [--tuning NAME]
+//       --tuning plays the game under one of its named tunings (BRIEF 5.11) and writes loops/frames.<NAME>.jsonl
 //   pnpm game:frames --seed N --every K [--skill expert] [--hard] [--out PATH]
 //       one whole run, every K-th state and the last, to draw whatever real play reaches (written to --out, by
 //       default loops/.cache/run-<skill>-<seed>-every-<K>.jsonl)
@@ -24,16 +25,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pathIn } from "../packages/core/node/manifest.ts";
+import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
 // The places between cases are the client's city, which is the first game's (steps.ts needClient).
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
 import { loopGame, needClient, workersOf } from "./steps.ts";
-
-const YARD = fileURLToPath(new URL("..", import.meta.url));
-const CACHE = join(YARD, "loops/.cache");
-const OUT = join(YARD, "loops/frames.jsonl");
-const CACHE_KEEP = 5;
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -42,8 +39,16 @@ const flag = (name: string): string | undefined => {
 };
 const manifest = loopGame(argv);
 needClient(manifest, "pnpm game:frames");
-const ref = gameRefOf(manifest);
-const game = await loadGame(ref);
+const asWritten = await loadGame(gameRefOf(manifest));
+const tuningFlag = flag("--tuning");
+const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;
+const game = named === undefined ? asWritten : withNamedTuning(asWritten, named);
+const ref = named === undefined ? gameRefOf(manifest) : { ...gameRefOf(manifest), tuning: named };
+
+const YARD = fileURLToPath(new URL("..", import.meta.url));
+const CACHE = join(YARD, "loops/.cache");
+const OUT = join(YARD, named === undefined ? "loops/frames.jsonl" : `loops/frames.${named}.jsonl`);
+const CACHE_KEEP = 5;
 const workers = workersOf(argv);
 const t0 = performance.now();
 const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
@@ -61,6 +66,7 @@ function gameHash(): string {
   const pack = relative(YARD, dirname(pathIn(manifest, manifest.pack.module)));
   for (const d of ["packages/core/src", "packages/mechanics/src", pack, "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
   h.update(readFileSync(fileURLToPath(import.meta.url)));
+  h.update(`tuning ${named ?? "default"}\n`);
   return h.digest("hex").slice(0, 16);
 }
 
@@ -82,7 +88,7 @@ if (every !== undefined) {
   if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
   const difficulty = argv.includes("--hard") ? "hard" : "regular";
   const frames = everyFrames(game, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
-  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
+  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}${named === undefined ? "" : `-${named}`}.jsonl`);
   writeFrames(out, frames);
   console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
   process.exit(0);
@@ -157,7 +163,8 @@ for (const when of ["early", "middle", "late"] as const) targets.push({ name: `c
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
 // round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
-const ROUNDS = 5;
+// 10 (was 5) since tune-cards (2026-12-06): with the refit table and Black Coffee greedy reaches Drunk 10 less often.
+const ROUNDS = 10;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;

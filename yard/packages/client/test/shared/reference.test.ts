@@ -99,9 +99,10 @@ describe("the reference states", () => {
     expect(brings?.unknown).toEqual([]);
   });
 
-  it("v2-cellar: six rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
+  // Tune-summons (2026-12-06): the drain keeps up to 4 rats (was 6).
+  it("v2-cellar: four rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
     const e = enc("v2-cellar");
-    expect(e.enemies.length).toBe(6);
+    expect(e.enemies.length).toBe(4);
     expect(e.scene.intent?.nothing).toBe("noEffect");
     expect(e.stage.people.map((p) => p.who)).toEqual(["bridget"]);
   });

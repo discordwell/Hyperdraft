@@ -35,6 +35,8 @@ export * from "./fight-table.ts";
 export * from "./players.ts";
 export * from "./bench.ts";
 export * from "./case-bench.ts";
+export * from "./damage-census.ts";
+export * from "./damage-table.ts";
 export * from "./trace.ts";
 export * from "./frames.ts";
 export * from "./runlog.ts";
