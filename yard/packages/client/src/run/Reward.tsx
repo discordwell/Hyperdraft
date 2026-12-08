@@ -19,6 +19,7 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 
@@ -44,6 +45,22 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       })}
     </div>
   );
+}
+
+/** The gap between two card offers. */
+const OFFER_GAP = 28;
+
+/**
+ * The card offers' scale: OFFER_K's, but never wider than the row holds `n` faces. Rule 100 (the one tuning,
+ * 2026-12-08, BRIEF 5.19): an elite's card choice is five, the take's power and rare beside its own three; at OFFER_K's
+ * scale five faces made the row 1317 px at 1440 and 1112 at 1024, wider than the screen. From 1280 the row is the middle
+ * column (the receipt's column at least 190 beside it); below, the screen's width.
+ */
+export function rewardFaceScale(boxWidth: number, n: number): number {
+  const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide);
+  if (n <= 0) return k;
+  const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
+  return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 
 /** A card offered: the button that takes it. */
@@ -102,8 +119,8 @@ export function Reward(props: { readonly frame: Frame }) {
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
-  // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt).
-  const faceK = faceScaleAt(props.frame.size.w, OFFER_K.narrow, OFFER_K.wide);
+  // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
+  const faceK = rewardFaceScale(props.frame.size.w, choice.choice === "card" ? choice.options.length : 0);
   // An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11), named by its case
   // (RewardView: "Big Sal's take"): its relic, its card, then the take, a choice of rares (on extra loose a power first).
   const take = choice.choice === "card" ? choice.take : null;
@@ -117,7 +134,7 @@ export function Reward(props: { readonly frame: Frame }) {
               {take.toUpperCase()}
             </div>
           )}
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
