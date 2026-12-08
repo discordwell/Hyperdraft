@@ -646,10 +646,11 @@ A gate refused by a fault of the harness's own (a guard that misread a file,
 a loop timed on a trunk a harness unit was fixing) is read again once the
 harness is fixed: `pnpm yard advance --game <id> --regate <stage> --why "<what
 was fixed>"` puts the stage back at its failed round's gate, withdraws the fix
-round that failure opened before it launches and gives its count back, and
-gates it as `advance` does, at the current trunk. It is a `by hand` row. It is
-refused once the fix round is launched, and when the lane changed since that
-round's checkpoint.
+round that failure opened before it launches and gives its count back, merges
+the current trunk into the lane, since a lane's gate runs the lane's own
+checks, and gates it as `advance` does. It is a `by hand` row. It is refused
+once the fix round is launched, when the lane changed since that round's
+checkpoint, and when the trunk does not merge into the lane.
 
 ### 2.7 The degraded mode
 
@@ -1571,7 +1572,10 @@ the style stage writes beside its packet, read in the checkout the check runs
 in, so a stage's gate in its lane reads what the stage just wrote. The
 harness's `tools/art/check/references/<id>.json` keeps a game's research
 measures only as the fallback before a style is picked, and there vibrancy
-and busyness read undecided. A batch holding a picture whose name the check
+and busyness read undecided. Every stage these checks gate keeps a style, so
+at a gate references that record no picked style fail vibrancy (`art.no-pick`)
+instead of leaving the band undecided, which would end the stage listed with
+its floor never read. A batch holding a picture whose name the check
 cannot place fails, with each such file named, and so does a part that
 decides and read nothing: a check that looked at too little has not passed.
 Coverage asks each enemy for every pose the game's pose plan paints
