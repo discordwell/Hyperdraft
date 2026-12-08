@@ -1,0 +1,238 @@
+{
+ "fight.fell.1440x900": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    326,
+    284,
+    452,
+    590
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stone.idle",
+   "box": [
+    784,
+    216,
+    944,
+    540
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stone.idle",
+   "box": [
+    1108,
+    207,
+    1224,
+    441
+   ],
+   "dim": true
+  }
+ ],
+ "fight.salt.1440x900": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    326,
+    284,
+    452,
+    590
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.eel.idle",
+   "box": [
+    795,
+    252,
+    933,
+    540
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.eel.idle",
+   "box": [
+    1096,
+    225,
+    1208,
+    459
+   ],
+   "dim": false
+  }
+ ],
+ "fight.hall.1440x900": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    326,
+    284,
+    452,
+    590
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.tender.idle",
+   "box": [
+    780,
+    261,
+    862,
+    531
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stowe.idle",
+   "box": [
+    1052,
+    117,
+    1223,
+    495
+   ],
+   "dim": false
+  }
+ ],
+ "run.fell.1440x900": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    975,
+    570,
+    1009,
+    652
+   ]
+  }
+ ],
+ "home.1440x900": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    530,
+    377,
+    624,
+    602
+   ]
+  }
+ ],
+ "fight.fell.1024x768": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    222,
+    242,
+    330,
+    503
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stone.idle",
+   "box": [
+    546,
+    184,
+    682,
+    460
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stone.idle",
+   "box": [
+    780,
+    176,
+    878,
+    376
+   ],
+   "dim": true
+  }
+ ],
+ "fight.salt.1024x768": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    222,
+    242,
+    330,
+    503
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.eel.idle",
+   "box": [
+    556,
+    214,
+    673,
+    460
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.eel.idle",
+   "box": [
+    771,
+    192,
+    866,
+    392
+   ],
+   "dim": false
+  }
+ ],
+ "fight.hall.1024x768": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    222,
+    242,
+    330,
+    503
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.tender.idle",
+   "box": [
+    548,
+    222,
+    618,
+    453
+   ],
+   "dim": false
+  },
+  {
+   "name": "char.stowe.idle",
+   "box": [
+    736,
+    100,
+    882,
+    422
+   ],
+   "dim": false
+  }
+ ],
+ "run.fell.1024x768": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    703,
+    490,
+    732,
+    560
+   ]
+  }
+ ],
+ "home.1024x768": [
+  {
+   "name": "char.wren.idle",
+   "box": [
+    358,
+    322,
+    438,
+    514
+   ]
+  }
+ ]
+}

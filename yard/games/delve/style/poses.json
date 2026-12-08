@@ -1,0 +1,8 @@
+{
+  "painted": ["idle", "attack", "hit"],
+  "roles": {},
+  "enemies": {
+    "villain": ["contact"]
+  },
+  "code": ["recover", "defeat"]
+}
