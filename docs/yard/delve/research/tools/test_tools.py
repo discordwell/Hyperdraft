@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""tags.py and refs.py run on a planted research folder: a clean one lists nothing, and each planted fault is listed.
+
+  python3 tools/test_tools.py
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+
+RESEARCH = """# Research
+
+Not scanned: the preamble.
+
+## The gate
+
+1. **Every claim tagged.** Not scanned either.
+
+## 1. Findings
+
+Strongest first [judged: the A5 lab settles it; A<n> is an id only after "added"].
+
+**1. A headline that restates its bullets.**
+- The reader read it [read: genre R1]. A wrapped line can start with a number (rule
+  113) and is still the bullet's.
+- Two readers, a range, and the added reading [read: genre R1 to R2; look R1; added A1].
+- A repository row [read: genre I1].
+
+Shares are of all pixels [counted: the table].
+
+| Game | Share |
+|---|---|
+| One | 4% |
+
+## 9. Not one of sections 1 to 8
+
+- An untagged line here is not listed.
+
+## References
+
+**Outside sources**
+
+1. Minecraft. https://en.wikipedia.org/wiki/Minecraft. Used for: Sales. [genre R1]
+2. Dig rules. dig.example.org/rules. Used for: Rules. [genre R2]
+3. Light. light.example.org/meter. Used for: Light. [look R1]
+
+**This repository's documents and code**
+
+4. The brief. docs/yard/BRIEF.md. Used for: Rulings. [genre I1]
+
+**Added after the check**
+
+5. Ghost. spelunky.example.org/wiki/Ghost_(HD). Used for: The ghost. [added A1]
+
+## Belongs to one game
+
+| Not ours | Use instead |
+|---|---|
+| Creeper | a creature |
+"""
+
+GENRE = """# Genre
+
+A reader file is scanned from its first line [judged].
+
+## 1. Games
+
+- A game [read, R1]; every story quoted in R2 is genre's [counted, every story quoted in R2].
+- An ordered list inside a bullet [inferred]:
+  1. Its first item [judged].
+     - A child of the first item [judged].
+  2. Its second item, after the child [judged].
+
+| Game | Kind |
+|---|---|
+| Minecraft | founder |
+
+[counted: one row per game]
+
+## 2. Tables in sections
+
+Caption for every table in this section: kinds [read R1].
+
+### 2.1 One
+
+| Game | Kind |
+|---|---|
+| Terraria | side-on |
+
+```
+- fenced code is not read
+```
+
+## References
+
+| # | Title | Where | Used for |
+|---|---|---|---|
+| R1 | Minecraft | en.wikipedia.org/wiki/Minecraft | Sales |
+| R2 | Dig rules | https://www.dig.example.org/rules/ | Rules |
+
+The repository's rows, in a second table.
+
+| # | Title | Where | Used for |
+|---|---|---|---|
+| I1 | YARD brief | docs/yard/BRIEF.md (5.4) | Rulings |
+
+## Belongs to one game
+
+- An untagged line here is not listed.
+"""
+
+LOOK = """# Look
+
+Measured [counted].
+
+## References
+
+| # | Title | Where | Used for |
+|---|---|---|---|
+| R1 | Light | `light.example.org/meter` | Light |
+"""
+
+
+class Folder:
+    """A planted research folder: research.md, genre.md, look.md and the other six readers, empty."""
+
+    def __init__(self, tmp: str):
+        self.root = Path(tmp)
+        files = {"research.md": RESEARCH, "genre.md": GENRE, "look.md": LOOK}
+        for name in ("deckbuilders", "craft-build-dig", "siege-and-space", "story-sources", "what-binds", "engine-costs"):
+            files[f"{name}.md"] = f"# {name}\n\nNothing [judged].\n\n## References\n\n| # | Title | Where | Used for |\n|---|---|---|---|\n"
+        for name, text in files.items():
+            (self.root / name).write_text(text, encoding="utf-8")
+
+    def edit(self, name: str, old: str, new: str) -> None:
+        p = self.root / name
+        text = p.read_text(encoding="utf-8")
+        assert old in text, old
+        p.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def line_of(self, name: str, text: str) -> int:
+        return next(k for k, l in enumerate((self.root / name).read_text().splitlines(), 1) if text in l)
+
+    def tags(self, *names: str) -> subprocess.CompletedProcess:
+        return run("tags.py", *(str(self.root / n) for n in names))
+
+    def refs(self, command: str) -> subprocess.CompletedProcess:
+        return run("refs.py", command, "--dir", str(self.root))
+
+
+def run(tool: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(TOOLS / tool), *args], capture_output=True, text=True)
+
+
+ROW = "| R1 | Minecraft | en.wikipedia.org/wiki/Minecraft | Sales |\n"
+
+
+class Tools(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.f = Folder(self.tmp.name)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_a_clean_folder_lists_nothing(self) -> None:
+        r = self.f.tags("research.md", "genre.md", "look.md")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stdout + r.stderr)
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stdout + r.stderr)
+        r = self.f.refs("new")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def test_a_planted_untagged_bullet_is_listed(self) -> None:
+        self.f.edit("genre.md", "[counted, every story quoted in R2].\n", "[counted, every story quoted in R2].\n- Planted in a list.\n")
+        self.f.edit("genre.md", "## 2. Tables", "- Planted below a table's caption.\n\n## 2. Tables")
+        r = self.f.tags("genre.md")
+        self.assertEqual(r.returncode, 1)
+        g = self.f.root / "genre.md"
+        self.assertEqual(
+            r.stdout,
+            f"{g}:{self.f.line_of('genre.md', 'Planted in')}: untagged: - Planted in a list.\n"
+            f"{g}:{self.f.line_of('genre.md', 'Planted below')}: untagged: - Planted below a table's caption.\n",
+        )
+
+    def test_a_table_under_a_tagged_caption_is_not_listed_and_one_without_is(self) -> None:
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "Shares are of all pixels [counted: the table].", "Shares are of all pixels.")
+        out = self.f.tags("research.md").stdout.splitlines()
+        self.assertEqual([l.split(": ", 2)[1:] for l in out], [["untagged", "Shares are of all pixels."], ["untagged", "| One | 4% |"]])
+
+    def test_a_headline_with_no_tagged_block_under_it_is_listed(self) -> None:
+        self.f.edit("research.md", "[read: genre R1]. A wrapped", "A wrapped")
+        self.f.edit("research.md", "[read: genre R1 to R2; look R1; added A1]", "")
+        self.f.edit("research.md", "[read: genre I1]", "")
+        kinds = [l.split(": ", 2)[2][:8] for l in self.f.tags("research.md").stdout.splitlines()]
+        self.assertEqual(kinds, ["**1. A h", "- The re", "- Two re", "- A repo"])
+
+    def test_an_ordered_item_after_a_nested_child_is_its_own_block(self) -> None:
+        self.f.edit("genre.md", "after the child [judged]", "after the child")
+        r = self.f.tags("genre.md")
+        self.assertEqual(r.stdout.split(": ", 1)[1], "untagged: 2. Its second item, after the child.\n")
+
+    def test_a_citation_to_a_missing_row_is_unresolved(self) -> None:
+        self.f.edit("research.md", "[read: genre I1]", "[read: genre R9; added A7]")
+        self.f.edit("genre.md", "A game [read, R1]", "A game [read, R8]")
+        lines = self.f.tags("research.md", "genre.md").stdout.splitlines()
+        self.assertEqual([l.split(": ", 1)[1] for l in lines], ["unresolved: genre R9", "unresolved: added A7", "unresolved: genre R8"])
+        self.assertIn(f"research.md:{self.f.line_of('research.md', 'genre R9')}:", lines[0])
+        self.assertEqual(self.f.refs("check").stdout.count("unresolved"), 2)
+
+    def test_a_new_address_gets_the_next_number(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | Wurm | https://wurm.example.org/page/ | The wurm |\n")
+        r = self.f.refs("new")
+        self.assertEqual(r.stdout, "6. Wurm. https://wurm.example.org/page/. Used for: The wurm. [genre R3]\n")
+        self.assertIn("1 new entries (1 outside, 0 repository), numbered 6 to 6", r.stderr)
+
+    def test_two_rows_with_one_normalised_address_give_one_entry(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | Wurm | https://www.wurm.example.org/page/ | The wurm |\n")
+        self.f.edit("look.md", "| R1 | Light |", "| R2 | Wurm page | wurm.example.org/page (api.php wikitext) | Its colour |\n| R1 | Light |")
+        r = self.f.refs("new")
+        self.assertEqual(r.stdout, "6. Wurm. https://www.wurm.example.org/page/. Used for: The wurm; Its colour. [genre R3, look R2]\n")
+
+    def test_an_address_already_in_the_list_gives_no_new_entry(self) -> None:
+        self.f.edit("look.md", "| R1 | Light |", "| R2 | Ghost | spelunky.example.org/wiki/Ghost_(HD) | The ghost |\n| R1 | Light |")
+        r = self.f.refs("new")
+        self.assertEqual(r.stdout, "")
+        self.assertIn('entry 5 holds spelunky.example.org/wiki/Ghost_(HD): add "look R2" to its bracket', r.stderr)
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (1, f"look.md:{self.f.line_of('look.md', '| R2 |')}: look R2 is named by no entry\n"))
+
+    def test_bare_site_names_merge_with_nothing(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | Wurm | Wikipedia | The wurm |\n| R4 | Rift | Wikipedia | The rift |\n")
+        self.assertEqual(len(self.f.refs("new").stdout.splitlines()), 2)
+
+    def test_outside_sources_come_before_repository_documents(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | Plan | `docs/yard/plan.md` | Plan |\n| R4 | Wurm | wurm.example.org | Wurm |\n")
+        self.assertEqual([l[:7] for l in self.f.refs("new").stdout.splitlines()], ["6. Wurm", "7. Plan"])
+
+    def test_a_reader_row_removed_fails_the_check(self) -> None:
+        self.f.edit("genre.md", "| R2 | Dig rules | https://www.dig.example.org/rules/ | Rules |\n", "")
+        r = self.f.refs("check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"research.md:{self.f.line_of('research.md', '2. Dig rules')}: entry 2 names genre R2; genre.md has no such row", r.stdout)
+
+    def test_parity_md_cites_genre_md_by_bare_id(self) -> None:
+        (self.f.root / "parity.md").write_text("# Parity\n\n- A screen [read R2]; another [read R9].\n", encoding="utf-8")
+        self.assertEqual(self.f.tags("parity.md").stdout.split(": ", 1)[1], "unresolved: genre R9\n")
+
+    def test_an_added_id_named_twice_fails_the_check(self) -> None:
+        self.f.edit("research.md", "[added A1]\n", "[added A1]\n6. Ghost again. ghost.example.org. Used for: The ghost. [added A1]\n")
+        self.assertEqual(self.f.refs("check").stdout.count("added A1 is named by more than one entry"), 2)
+
+    def test_entries_out_of_sequence_fail_the_check(self) -> None:
+        self.f.edit("research.md", "4. The brief.", "6. The brief.")
+        self.assertIn("entry 6 where 4 belongs", self.f.refs("check").stdout)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
