@@ -23,7 +23,7 @@ export function isRunlogPath(pathname: string): boolean {
  * reached the client as a reset connection instead of the 413, which it read as offline and sent again for ever (ux
  * look, 2026-12-06, defect 9).
  */
-function readBody(req: IncomingMessage, max: number): Promise<string | null> {
+export function readBody(req: IncomingMessage, max: number): Promise<string | null> {
   return new Promise((done, fail) => {
     const parts: Buffer[] = [];
     let size = 0;

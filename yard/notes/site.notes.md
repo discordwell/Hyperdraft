@@ -27,3 +27,6 @@ Goal: join yard-trunk into yard-site; study the site as it is; write docs/yard/s
 - Decisions: release pins (harness DESIGN 2.4) drive build-yard; per-game `shelf:build` in pinned workspace; games.json written by build; node service in app image (bundled handler) behind a Python forward route; refuse new runs at disk cap (no prune); reader = `pnpm yard runs` over digests made on the writing build; replay-verified numbers only.
 - Next: write docs/yard/site/DESIGN.md, commit, push.
 - DESIGN.md written (docs/yard/site/DESIGN.md, ~3,900 words with tables). Committed + pushed with these notes.
+
+## Build (S1-S5)
+- 2026-12-08: build started. origin/yard-trunk still 8fe59168 (no re-join needed). main at c5e570a0 (docs only).
