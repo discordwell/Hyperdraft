@@ -154,6 +154,15 @@ export type ShellHooks = {
   legal(): readonly { readonly key: string; readonly name: string }[];
   /** How a player makes a legal action now, by the game's gestures (game.ts `Gestures`), or null when it is not legal. */
   gesture(key: string): Gesture | null;
+  /**
+   * Each legal action as it would end, taken from here, without taking it: the kind of page it leads to, a fingerprint
+   * of what the player would see then (`state`, equal for equal observations), and whether it commits (no legal action
+   * from there leads back here: a place and a lift undo each other, a card played does not). What a policy that must
+   * reach an ending reads (gfx/input/policy.ts).
+   */
+  ahead(): readonly { readonly key: string; readonly page: PageKind; readonly state: string; readonly commits: boolean }[];
+  /** The fingerprint of what the player sees now (as `ahead`'s `state`), or null with no run. */
+  here(): string | null;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */

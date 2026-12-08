@@ -16,6 +16,8 @@ import { TipLayer } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
+import { levelOf } from "../stage/level.ts";
+import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
@@ -79,6 +81,8 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
+  // A stage that goes says nothing more of who stands where.
+  useEffect(() => () => store.setPresent(null), [store]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
@@ -97,6 +101,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         onApi={(api) => {
           store.stageApi = api;
         }}
+        onPresent={(ids) => store.setPresent(ids)}
       />
     </div>
   );
@@ -131,9 +136,13 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
 }
 
+/** No figure stands in its place yet. */
+const NONE: ReadonlySet<string> = new Set();
+
 export function App() {
   const store = useStore();
   const snap = useSnap();
+  const { Stage } = useParts();
   const fit = useBox();
   const swallowClick = useRef(false);
   const box = useRef<HTMLDivElement>(null);
@@ -199,11 +208,16 @@ export function App() {
   const f = fit.box;
   const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
   const send = sendOf(store);
+  // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
+  // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
+  const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
   const layers: ReactNode = (
     <>
       {scene !== null && <StageLayer box={f} scene={scene} />}
       <div style={{ position: "absolute", inset: 0 }}>
-        <Page box={f} />
+        <PresenceContext.Provider value={present}>
+          <Page box={f} />
+        </PresenceContext.Provider>
       </div>
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
       {s.screen === "game" && (

@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
@@ -85,6 +85,8 @@ export class Store<G extends GameShape> {
   stageApi: StageApi | null = null;
   /** The effects over the page (cards flying, numbers, stamps), laid from the replay's cues. */
   readonly fx: Effects;
+  /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
+  private present: ReadonlySet<FigureId> | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -352,6 +354,20 @@ export class Store<G extends GameShape> {
     if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
     this.drawer = this.drawer === name ? null : name;
     this.emit();
+  }
+
+  /** The stage's word on who stands in their place; null when it goes. */
+  setPresent(ids: readonly FigureId[] | null): void {
+    const next = ids === null ? null : new Set(ids);
+    const same = next === null ? this.present === null : this.present !== null && next.size === this.present.size && [...next].every((x) => this.present!.has(x));
+    if (same) return;
+    this.present = next;
+    this.emit();
+  }
+
+  /** Who the stage says stands in their place, or null with no stage drawing. */
+  stagePresent(): ReadonlySet<FigureId> | null {
+    return this.present;
   }
 
   setStatus(line: string | null): void {

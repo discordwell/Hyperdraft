@@ -152,18 +152,20 @@ export class Effects {
     return this.active().some((it) => it.kind === "card" && it.uid === uid);
   }
 
-  /** A card waiting for its place to be drawn takes off once it is: from the pile's zone, the card's size there. */
-  private resolve(): boolean {
-    let changed = false;
+  /**
+   * A card waiting for its place to be drawn takes off once it is, from the pile's zone at the card's size there: from
+   * now, if its cue has started, so it is first seen in the pile, never halfway.
+   */
+  private resolve(): void {
+    const now = this.now();
     this.items = this.items.map((it) => {
       if (it.kind !== "card" || it.wait === null) return it;
       const to = this.locate(it.wait.at);
       if (to === null) return it;
-      changed = true;
       const w = it.wait;
-      return { ...it, keys: [{ t: w.t0, r: landIn(to, w.from) }, { t: w.t0 + w.dur, r: to }], clone: this.capture(w.at), wait: null };
+      const t0 = Math.max(w.t0, now ?? w.t0);
+      return { ...it, keys: [{ t: t0, r: landIn(to, w.from) }, { t: t0 + w.dur, r: to }], clone: this.capture(w.at), wait: null, until: t0 + w.dur };
     });
-    return changed;
   }
 
   dispose(): void {

@@ -86,7 +86,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * folds and a drawn card comes in when its draw folds, as the first game's client draws them. A card is faced from the
  * newest observation, else the page's, else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number; readonly discard: number } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -101,6 +101,8 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
+  // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
+  if (v !== null && v.turn === 0) return { hand, draw: null, discard: null };
   return { hand, draw: v?.unseen.length ?? page.unseenCount, discard: v?.discard.length ?? page.discard.length };
 }
 

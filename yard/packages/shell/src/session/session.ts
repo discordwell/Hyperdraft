@@ -155,6 +155,24 @@ export class Session<G extends GameShape> {
     return { ok: true, committed, expected: this.engine.present(r.state), kind: this.engine.own(r.action) ? "own" : "other" };
   }
 
+  /**
+   * Each legal action taken from here without taking it (the test hooks' `ahead`): the observation after it, and
+   * whether it commits (no legal action from there leads back to what is seen now). The state is untouched.
+   */
+  ahead(): { readonly key: ActionKey; readonly after: ObsOf<G>; readonly view: ViewOf<G>; readonly commits: boolean }[] {
+    const here = stateHash(this.observation);
+    return this.legal().flatMap((l) => {
+      const r = this.engine.step(this.state, l.key);
+      if (!r.ok) return [];
+      const after = this.engine.observe(r.state);
+      const back = this.engine.legal(after).some((m) => {
+        const b = this.engine.step(r.state, m.key);
+        return b.ok && stateHash(this.engine.observe(b.state)) === here;
+      });
+      return [{ key: l.key, after, view: this.engine.present(r.state), commits: !back }];
+    });
+  }
+
   /** How many steps UNDO can take back (§6.9). */
   undoDepth(): number {
     return this.undoStack.length;

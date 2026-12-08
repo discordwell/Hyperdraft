@@ -522,6 +522,11 @@ export type StageProps = {
   readonly frozen: boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
+  /**
+   * Told who stands in their place, whenever that changes: a figure counts once it has come in (a fight's start walks
+   * each in) and until it is gone. A figure's plate, intent and statuses wait for it (ui/presence.ts).
+   */
+  readonly onPresent: (ids: readonly FigureId[]) => void;
 };
 
 // ---------------------------------------------------------------------------
