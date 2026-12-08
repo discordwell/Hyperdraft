@@ -3,7 +3,7 @@
 // what it was worth (BRIEF 5.10, 5.11); this is the list a pilot like that lands on.
 
 import { describe, expect, it } from "vitest";
-import { estimate, wrongWay } from "../src/index.ts";
+import { estimate, wrongWay, wrongWayLine } from "../src/index.ts";
 import type { Est, ModeRow } from "../src/index.ts";
 
 const big: Est = estimate([8, 7, 9, 8, 6, 9]);
@@ -29,5 +29,12 @@ describe("used the wrong way", () => {
   it("leaves out a card whose best use is not clear of its others", () => {
     expect(wrongWay([row("close", { play: small, marks: estimate([2, 2, 3, 2, 1, 2]), played: 0.1, spentShare: 0.9 })])).toEqual([]);
     expect(wrongWay([row("unsure", { spent: open, play: small, played: 0.9, spentShare: 0.1 })])).toEqual([]);
+  });
+});
+
+describe("the lab report's line under a mode table", () => {
+  it("names each card used the wrong way, and says none when the list is empty", () => {
+    expect(wrongWayLine([row("grit_card", { spent: big, played: 0.7, spentShare: 0.2 })])).toBe("Used the wrong way: grit_card (best spent text +7.8 [6.6, 9.1]; the pilot plays it 70% of draws against 20%).");
+    expect(wrongWayLine([row("grit_card", { spent: big, played: 0.2, spentShare: 0.7 })])).toBe("Used the wrong way: none.");
   });
 });

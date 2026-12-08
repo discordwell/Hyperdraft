@@ -4,6 +4,7 @@ import { describe } from "./arms.ts";
 import type { Finding, Report } from "./discover.ts";
 import type { ArmEst } from "./runs.ts";
 import type { Est } from "./stats.ts";
+import { wrongWay } from "./pilot.ts";
 import type { ModeRow } from "./stages.ts";
 import { COPIES, bestUse } from "./stages.ts";
 
@@ -13,6 +14,12 @@ const pct = (x: number): string => `${Math.round(100 * x)}%`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]): string => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 const arm = (a: ArmEst | null): string[] => (a === null ? ["", "", ""] : [est(a.survive), est(a.hp), est(a.later)]);
 const use = (m: ModeRow | null): string => (m === null ? "" : bestUse(m).use);
+
+/** The line under a mode table: its "used the wrong way" list (DESIGN.md 4.1, a gate at zero; pilot.ts wrongWay). */
+export function wrongWayLine(rows: readonly ModeRow[]): string {
+  const w = wrongWay(rows);
+  return `Used the wrong way: ${w.length === 0 ? "none" : w.map((x) => `${x.card} (best ${x.best} ${est(x.est)}; the pilot ${x.taken === "play" ? "plays" : "spends"} it ${pct(x.share)} of draws against ${pct(x.bestShare)})`).join("; ")}.`;
+}
 
 function findingLine(f: Finding): string {
   const bar = f.bar === null ? "" : `${f1(f.bar)}${f.kind === "upgrade" ? " a copy" : ""}`;
@@ -124,7 +131,7 @@ export function renderReport(r: Report): string {
     ),
   );
   out.push("");
-  const modeTable = (rows: readonly ModeRow[]): string => table(["card", "play", "spent text", "marks", "best use", "played", "spent"], rows.map((m) => [m.card, est(m.play), est(m.spent), est(m.marks), use(m), pct(m.played), pct(m.spentShare)]));
+  const modeTable = (rows: readonly ModeRow[]): string => `${table(["card", "play", "spent text", "marks", "best use", "played", "spent"], rows.map((m) => [m.card, est(m.play), est(m.spent), est(m.marks), use(m), pct(m.played), pct(m.spentShare)]))}\n\n${wrongWayLine(rows)}`;
   if (r.best.modes.length > 0) {
     out.push("Uses inside the best build:");
     out.push("");

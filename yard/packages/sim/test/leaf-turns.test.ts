@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, EnemyDef, Game, GameState } from "@yard/core";
-import { legalAction, observe, seed, step } from "@yard/core";
+import { legalAction, observe, seed, statusTableOf, step } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
 import { BOT_DEFAULTS, EVAL_WEIGHTS, LEAF_AT_THE_TAG, SearchBot, T2_DEFAULTS, evaluate, publicModel, simIn, stackTurns, withNumbers } from "../src/index.ts";
@@ -121,5 +121,33 @@ describe("the leaf reads statuses from the game's table, by what they do", () =>
     const tagWorth = at(1, TAG) - at(0, TAG);
     expect(tagWorth).toBeCloseTo(2, 6);
     expect(at(1, EVAL_WEIGHTS) - at(0, EVAL_WEIGHTS)).toBeGreaterThan(3 * tagWorth);
+  });
+
+  // Wave 4b's plant: the leaf read a status only under its classic id (a game's fifth status, and the four under its
+  // own ids, worth nothing), and every test above stayed green, since Four Dollars keeps the classic ids.
+  const game = longFight(260, 6);
+  const s = start(game, { case: "q4a_long_fight", deck: [...HAND, ...REST] });
+  const worth = (g: Game, who: "player" | "enemy", id: string, n: number): number => {
+    const set = edit(s, (c) => {
+      const e = enc(c);
+      const statuses = (who === "player" ? e.player.statuses : e.enemies[0]!.statuses) as unknown as Record<string, number>;
+      statuses[id] = n;
+    });
+    return evaluate(simIn(g, set), EVAL_WEIGHTS) - evaluate(simIn(g, s), EVAL_WEIGHTS);
+  };
+
+  it("prices a fifth status of the game's own, a bonus to hits that fades each turn, above nothing and below the lasting one", () => {
+    const withRush: Game = { ...game, statuses: [...statusTableOf(game), { id: "rush", behaviour: "hitBonus", ticks: "sideEnd", cap: 9, name: "Rush" }] };
+    const rush = worth(withRush, "player", "rush", 3);
+    expect(rush).toBeGreaterThan(0);
+    expect(rush).toBeLessThan(worth(withRush, "player", "grit", 3));
+  });
+
+  it("prices a status under the game's own id as the classic one of the same behaviour, on the player and on an enemy", () => {
+    const renamed: Game = { ...game, statuses: statusTableOf(game).map((d) => (d.behaviour === "hitBonus" ? { ...d, id: "might" } : d)) };
+    expect(worth(game, "player", "grit", 2)).toBeGreaterThan(0);
+    expect(worth(renamed, "player", "might", 2)).toBeCloseTo(worth(game, "player", "grit", 2), 6);
+    expect(worth(game, "enemy", "grit", 2)).toBeLessThan(0);
+    expect(worth(renamed, "enemy", "might", 2)).toBeCloseTo(worth(game, "enemy", "grit", 2), 6);
   });
 });
