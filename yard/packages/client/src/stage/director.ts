@@ -372,6 +372,11 @@ export class Director {
   private named = 0;
   /** When the act about to start lands its first blow (stage/driver.ts reads it off the timeline), or null for its class's lead. */
   blowAt: number | null = null;
+  /** The enemies' row scale as drawn (layout/encounter.ts `rowFit` where the row ends), easing with the row's moves. */
+  private readonly row = new Channel(1);
+  /** Whether the row's scale has been measured, and whether a new size makes the next measure land at once. */
+  private rowKnown = false;
+  private rowJump = false;
 
   constructor(env: DirectorEnv) {
     this.env = env;
@@ -433,6 +438,7 @@ export class Director {
    * with the picture. Placing the scene after this finds nobody moved.
    */
   private relayout(scene: StageScene): void {
+    this.rowJump = true;
     const was = this.picture;
     const now = scene.picture;
     const kx = now.w / Math.max(1, was.w);
@@ -642,6 +648,22 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, skin.stage.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lampOn, this.lamp === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * The row's fit where it ends, `k`, as app.ts measures it this frame; returns the scale to draw it at. While the row
+   * moves (a wave walking in, a gap closing after a death) the drawn scale eases to a new end with the slides; a first
+   * measure, a load, a new size, a skip and the off level land at once (motion look, defects 1 and 10: a fit read from
+   * figures mid-move shrank the row to nothing and back for 1.7 s, and kept the row creeping after input opened).
+   */
+  fitRow(k: number, t: number): number {
+    if (Math.abs(this.row.final() - k) > 1e-4) {
+      if (!this.rowKnown || this.rowJump || this.reduced || this.snapped || !this.moving(t)) this.row.place(k);
+      else this.row.to(t, beat.slide, k, ease.inOut);
+    }
+    this.rowKnown = true;
+    this.rowJump = false;
+    return this.row.at(t);
   }
 
   // ---------------------------------------------------------------------------
@@ -1282,6 +1304,7 @@ export class Director {
     if (this.cut !== null && t >= this.cut.t1) this.cut = null;
     if (this.punches.length > 0) this.punches = this.punches.filter((p) => t < p.t0 + PUNCH_MS);
     if (this.pauses.length > 0) this.pauses = this.pauses.filter((p) => t < p.t1);
+    this.row.prune(t);
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
       for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) c.prune(t);
@@ -1302,6 +1325,7 @@ export class Director {
     if (this.cut !== null && t < this.cut.t1) return true;
     if (this.fx.some((f) => t < f.t1)) return true;
     if (this.punches.some((p) => t < p.t0 + PUNCH_MS)) return true;
+    if (!this.row.still(t)) return true;
     for (const r of this.rigs.values()) {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1)) return true;
       if (r.pose.lastAt() > t || r.ink.lastAt() > t) return true;
@@ -1322,6 +1346,7 @@ export class Director {
     this.cut = null;
     this.punches = [];
     this.pauses = [];
+    this.row.place(this.row.final());
     this.fx = this.fx.filter((f) => f.kind === "iris");
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null) {

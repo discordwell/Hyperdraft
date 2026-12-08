@@ -19,7 +19,7 @@ import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
-import { ActorView } from "./actors.ts";
+import { ActorView, inRow } from "./actors.ts";
 import type { DirectorEnv, Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
@@ -455,13 +455,16 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       for (const p of v.load(r.id, r.role, scene.act)) void this.track(p);
-      const f = r.who === "augie" || r.kind !== "fighter" || r.leaveAt !== null ? null : v.rowFigure(r, t);
+      const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }
-    // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower.
-    const rowK = rowFit(row);
+    // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower: fitted where
+    // the row ends, drawn easing to it as the row moves, and told to the page at its end, so the chips and plates stand
+    // where the figures end and move once, not with every frame of a slide (motion look, defects 1 and 10).
+    const end = rowFit(row);
+    const rowK = d.fitRow(end, t);
     this.rowK = rowK;
-    this.deps.onRowFit?.(rowK);
+    this.deps.onRowFit?.(end);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;

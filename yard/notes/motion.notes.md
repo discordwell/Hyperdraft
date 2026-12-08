@@ -216,3 +216,12 @@ Deliverable: yard/notes/motion-design.md.
 - Built and tested; strips made. Open: the paintings to ask for (design 4.12) are still asks; the shadow's 15% widening
   toward a lunge and the 60% pause of each blow before a burst's last are not built (the first is barely visible, the
   second is the timeline's and would change the hit windows).
+
+## 2026-12-07, fix stage (notes/motion-look.md's defects)
+
+Plan, worst first: (1)+(10) the row fit read at every fighter's final slot, its drawn scale eased in the director, the
+page told the end; (2) bigger hits and attacks at light, a real step at lively, the star readable on the flash, a punch
+you can see; (3) Augie's approach timed to his blow, a wind-up he does not stand in; (4) a raise shown only before the
+blow, and the -5 on Hale that drew no flinch; (5) heavy and boss wind-ups that never hold; (6) the named beats only when
+motion is on; (7) the cut back to rest; (8) breaths seeded from when a figure is first drawn; (9) the same move twice,
+and Augie flicking between rat bites; (11) the bystander's idle.

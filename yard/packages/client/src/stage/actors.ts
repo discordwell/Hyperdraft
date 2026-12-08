@@ -201,9 +201,9 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
   return out;
 }
 
-/** Where a fighter stands for the row's fit: one walking in counts at its slot already, so it never shrinks the row it walks through. */
-export function rowX(r: Rig, t: number): number {
-  return r.walk !== null && r.kind === "fighter" && t < r.walk.t1 ? r.slot.final() : r.slot.at(t);
+/** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */
+export function inRow(r: Rig): boolean {
+  return r.who !== "augie" && r.kind === "fighter" && r.leaveAt === null;
 }
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
@@ -285,15 +285,18 @@ export class ActorView {
   }
 
   /**
-   * The figure's place on the enemies' row at its own scale at stage time `t` (its slot's x, sliding when the row
-   * changes, and its idle's reach), or null until loaded.
+   * The figure's place on the enemies' row at its own scale: where its slot's move ends, and its idle's reach; null
+   * until loaded. A row in motion (one walking in, a wave crossing the row, the others sliding to make room) passes
+   * through moments where two figures share an x, and a fit read there shrank the whole row to nothing and back, over
+   * and over while a wave walked in (motion look, defects 1 and 10). The fit is the row's where it ends; the director
+   * eases the drawn scale to it (director.ts `fitRow`).
    */
-  rowFigure(r: Rig, t: number): RowFigure | null {
+  rowFigure(r: Rig): RowFigure | null {
     const idle = this.idle;
     const k = this.naturalScale(r);
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
-    return { x: rowX(r, t), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+    return { x: r.slot.final(), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
   }
 
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */

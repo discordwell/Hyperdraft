@@ -14,7 +14,7 @@ import type { Weight } from "../../src/shared/theme/weight.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "../../src/shared/theme/weight.ts";
 import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
-import { ActorView, MESH, meshPositions, rowX } from "../../src/stage/actors.ts";
+import { ActorView, MESH, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
 import { CLASS, Director, beat } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
@@ -521,23 +521,83 @@ describe("a hit taken", () => {
   });
 });
 
+/** A test art box for a figure: 180 px wide at 340 px tall, its feet in the middle, so a row of six at 127 px apart must shrink. */
+const ROW_ART: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, width: 180, height: 340, mask: null, placed: null, poseScale: 1, status: "real" };
+
+/** The row's fit as app.ts reads it each frame: every figure in the row by its view, fitted, and eased by the director. */
+function rowReader(d: Director): (t: number) => { readonly end: number; readonly k: number } {
+  const views = new Map<Who, ActorView>();
+  return (t) => {
+    const row = [];
+    for (const r of d.rigs.values()) {
+      if (!inRow(r)) continue;
+      let v = views.get(r.who);
+      if (v === undefined) {
+        v = new ActorView();
+        (v as unknown as { idle: PoseArt }).idle = ROW_ART;
+        views.set(r.who, v);
+      }
+      const f = v.rowFigure(r);
+      if (f !== null) row.push(f);
+    }
+    const end = rowFit(row);
+    return { end, k: d.fitRow(end, t) };
+  };
+}
+
 describe("defects", () => {
   // Regression (notes/motion-design.md defect 1, BRIEF 5.13 "awkwardly pops in"): Big Sal walked from behind his desk to
   // his slot through the Goon, the row fit read both at one x, and the whole row shrank to 5% and back over 200 ms.
   it("never shrinks the row for an arrival walking through it", () => {
     const d = stage([{ uid: 1, id: "goon", x: 893 }]);
+    const read = rowReader(d);
+    const start = read(0).k;
     d.arrive(2, { x: 0.3, lift: 0 } as never, 0);
     d.place(scene([{ uid: 1, id: "goon", x: 893 }, { uid: 2, id: "big_sal", role: "elite", x: 1109, height: 388 }]), 0);
     const sal = rig(d, 2);
-    const goon = rig(d, 1);
     expect(sal.walk).not.toBeNull();
-    const fitAt = (t: number) =>
-      rowFit([
-        { x: rowX(goon, t), left: 80, right: 80 },
-        { x: rowX(sal, t), left: 90, right: 90 },
-      ]);
-    const ends = Math.min(fitAt(0), fitAt(sal.walk!.t1 + 10));
-    for (let t = 0; t <= sal.walk!.t1; t += 16) expect(fitAt(t), String(t)).toBeGreaterThanOrEqual(ends);
+    const ks: number[] = [];
+    for (let t = 0; t <= sal.walk!.t1 + 400; t += 16) ks.push(read(t).k);
+    const end = ks[ks.length - 1]!;
+    for (const k of ks) expect(k).toBeGreaterThanOrEqual(Math.min(start, end) - 1e-9);
+  });
+
+  // Regression (motion look, defects 1 and 10): a wave of three walked in from behind Augie across the row while the
+  // three already there slid left to make room. Every enemy shrank to 17 px, swelled back and shrank again for 1.7 s,
+  // the intents fell to the floor line and climbed back, and the row kept creeping for seconds after input opened. The
+  // fit now reads where the row ends, the drawn scale eases to it once, and the page is told the end alone.
+  it("shrinks the row once, smoothly, when a wave walks in across it, and tells the page only where it ends", () => {
+    const three: Cast[] = [{ uid: 1, id: "mugger", x: 760 }, { uid: 2, id: "pickpocket", x: 960 }, { uid: 3, id: "goon", x: 1160 }];
+    const waiting = [0, 1, 2].map((i) => ({ key: `w:1:${i}`, wave: 1, id: "goon", role: "minion", name: "Goon", cast: null, feet: { x: 120 + 80 * i, y: 560 }, height: 220, due: true, clip: null, face: null }));
+    const d = new Director(env());
+    d.place({ ...scene(three), waiting }, 0);
+    const read = rowReader(d);
+    const start = read(0);
+    expect(start.k).toBe(1);
+    // The enemy turn ends: the wave comes in, its three walk to the row's right end, the three there slide left.
+    const t0 = 1000;
+    d.waveIn(1, t0);
+    for (const uid of [4, 5, 6]) d.arrive(uid, null, t0);
+    const xs = [0.48, 0.568, 0.656, 0.744, 0.832, 0.92].map((u) => u * 1440);
+    d.place({ ...scene([1, 2, 3, 4, 5, 6].map((uid, i) => ({ uid, id: "goon", x: xs[i]! }))), waiting }, t0);
+    expect(rig(d, 4).walk).not.toBeNull();
+    const told = new Set<number>();
+    const ks: number[] = [];
+    for (let t = t0; t <= t0 + 2000; t += 16) {
+      const r = read(t);
+      told.add(r.end);
+      ks.push(r.k);
+    }
+    const end = ks[ks.length - 1]!;
+    expect(end).toBeLessThan(0.95);
+    // Never under where it ends, never shrinking and swelling: one move from the start to the end.
+    for (let i = 0; i < ks.length; i++) {
+      expect(ks[i], String(t0 + 16 * i)).toBeGreaterThanOrEqual(end - 1e-9);
+      if (i > 0) expect(ks[i]!, String(t0 + 16 * i)).toBeLessThanOrEqual(ks[i - 1]! + 1e-9);
+    }
+    // At its end within the slide's length, and the page told one scale for the whole walk.
+    expect(ks[Math.ceil(beat.slide / 16) + 1]).toBeCloseTo(end, 6);
+    expect([...told]).toEqual([end]);
   });
 
   it("clears every move, mark, punch and pause on a skip, and the idle carries on without a jump", () => {
