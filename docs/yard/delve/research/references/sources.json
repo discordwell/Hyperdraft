@@ -1,0 +1,1919 @@
+{
+ "written": "2026-12-08",
+ "refs": [
+  {
+   "id": "terraria",
+   "name": "Terraria",
+   "family": "block and voxel",
+   "directions": [
+    "C",
+    "E"
+   ],
+   "cite": "R13",
+   "population": "the store's first six of its 19 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 0,
+     "file": "ss_8c03886f214d2108cafca13845533eaa3d87d83f"
+    },
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 1,
+     "file": "ss_ae168a00ab08104ba266dc30232654d4b3c919e5"
+    },
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 2,
+     "file": "ss_9edd98caaf9357c2f40758f354475a56e356e8b0"
+    },
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 3,
+     "file": "ss_75ea9a7e39eb34b40efa1e6dfd2536098dc4734b"
+    },
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 4,
+     "file": "ss_782374517c1792debd74d24856203b876eba3a5d"
+    },
+    {
+     "kind": "steam",
+     "appid": 105600,
+     "id": 5,
+     "file": "ss_04dd9f0a5773b686a452ba480b951f83b3ed5061"
+    }
+   ]
+  },
+  {
+   "id": "dragon-quest-builders-2",
+   "name": "Dragon Quest Builders 2",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R14",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 0,
+     "file": "ss_47cc0703debbb8c0ed66b96fea2e164af5c548a7"
+    },
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 1,
+     "file": "ss_d52a284f0afb2f56d88051870e8fc75aa31b12de"
+    },
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 2,
+     "file": "ss_1007a35a45f4109046398fe4d39bce2a5a7885c7"
+    },
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 3,
+     "file": "ss_317716627f3dfed40bcb1628274919527b2da0c0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 4,
+     "file": "ss_ecb633121e7451cd354b0cb7b29edf48da51cfc3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1072420,
+     "id": 5,
+     "file": "ss_b280692f08886dc01dacd7fe71661aeb5646c791"
+    }
+   ]
+  },
+  {
+   "id": "teardown",
+   "name": "Teardown",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R15",
+   "population": "the store's first six of its 11 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 0,
+     "file": "ss_b140eeaf8e489dfa4451411ae23c28a0ecb26729"
+    },
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 1,
+     "file": "ss_f266c2457a6b183a89abce8659bac7419fdfc5f0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 2,
+     "file": "ss_560d42a1125ebee850a1740f92f31da84c4c88e5"
+    },
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 3,
+     "file": "ss_9a48b92d7144b7f4a27c0b5bc7dac1e687698f5b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 4,
+     "file": "ss_9fd3e8de605efc42e29ba98f72432cb78a15d7ac"
+    },
+    {
+     "kind": "steam",
+     "appid": 1167630,
+     "id": 5,
+     "file": "ss_123496e2e880b88162a8b79f5e620fd85beb744a"
+    }
+   ]
+  },
+  {
+   "id": "cube-world",
+   "name": "Cube World",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R16",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 0,
+     "file": "ss_452f10f60d51b30a736daf98680e45da4fe2f872"
+    },
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 1,
+     "file": "ss_98156101d5ea52e62420a3567505d3405db29429"
+    },
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 2,
+     "file": "ss_b4ab5328b2ab7b7d09451fee1b273f36bfc9a788"
+    },
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 3,
+     "file": "ss_7b04259be0c93fb71cd7c3875b221613c4a0f07b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 4,
+     "file": "ss_28d16fa23b675a55baa61a28ecc2fbbacb142f19"
+    },
+    {
+     "kind": "steam",
+     "appid": 1128000,
+     "id": 5,
+     "file": "ss_b07d08398d84109918ba6384b80a17e3533a25a6"
+    }
+   ]
+  },
+  {
+   "id": "trove",
+   "name": "Trove",
+   "family": "block and voxel",
+   "directions": [
+    "C"
+   ],
+   "cite": "R17",
+   "population": "the store's first six of its 11 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 0,
+     "file": "ss_58c0f25b023d15d56b9782b1d374b6ac3b5cf5ee"
+    },
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 1,
+     "file": "ss_518fb4ea0c748cf9b25537c8d686cfe874d79566"
+    },
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 2,
+     "file": "ss_d3281d2f6d4afe5d89c04d44cad3b475e145551a"
+    },
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 3,
+     "file": "ss_aaeceb5d727c11ab49b124b8055f413aa372c477"
+    },
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 4,
+     "file": "ss_441520e804edad74ac721fef41da8e4b2ef7bbbf"
+    },
+    {
+     "kind": "steam",
+     "appid": 304050,
+     "id": 5,
+     "file": "ss_b7c893fefa8b64e4fa8bd488f797696c5e5c9a6f"
+    }
+   ]
+  },
+  {
+   "id": "cloudpunk",
+   "name": "Cloudpunk",
+   "family": "block and voxel",
+   "directions": [
+    "C"
+   ],
+   "cite": "R32",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 0,
+     "file": "ss_a9eb3100c970170f9b5526fdc88ffd8a3c9b6d11"
+    },
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 1,
+     "file": "ss_8cf1fbcf2ef97ded1d32516ac15d294d0e8586c5"
+    },
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 2,
+     "file": "ss_6af058fb639863704c91d4f1b35e62636689c7b5"
+    },
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 3,
+     "file": "ss_3518c119a27a5c76ace47280a3ab2ba6578e5251"
+    },
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 4,
+     "file": "ss_e53f8bf54919a03172a9d80d1839b2ab05f7a6ef"
+    },
+    {
+     "kind": "steam",
+     "appid": 746850,
+     "id": 5,
+     "file": "ss_ef1c5c801b74a8881d4511ce5a74bc6f3ad0af87"
+    }
+   ]
+  },
+  {
+   "id": "lego-builders-journey",
+   "name": "LEGO Builder's Journey",
+   "family": "block and voxel",
+   "directions": [
+    "A"
+   ],
+   "cite": "R26",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 0,
+     "file": "ss_d2d18046c32a1c8c3b6cdf0a3a5da0ce6ddc5d77"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 1,
+     "file": "ss_c0ae405bdb3e3b63a696f5be32915923312b187e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 2,
+     "file": "ss_4b0fe94ef8fbe8702233de695e0f844d37e7ec19"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 3,
+     "file": "ss_d677cdc1c17f414ff88586a818d743b5084ce28c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 4,
+     "file": "ss_18de4a74b39dd01da4e68630bd6255ba81c90879"
+    },
+    {
+     "kind": "steam",
+     "appid": 1544360,
+     "id": 5,
+     "file": "ss_2951c77f46e4f23d95c154990eccd4b3bb706e7b"
+    }
+   ]
+  },
+  {
+   "id": "core-keeper",
+   "name": "Core Keeper",
+   "family": "dig and night",
+   "directions": [
+    "C"
+   ],
+   "cite": "R18",
+   "population": "the store's first six of its 16 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 0,
+     "file": "ss_632a42b91e005b2d2daf99fee946732c95a9737c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 1,
+     "file": "ss_bca1feb5ec1bf64543f80c74effdcaed4216033c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 2,
+     "file": "ss_804585b7772d3ae5c7d56fc80401469d5bf6fd27"
+    },
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 3,
+     "file": "ss_1e162c49418038f8042c92810fe3c753449e204b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 4,
+     "file": "ss_2a6cdb26200932593b4edd5ab3d1cc2da5bc15ee"
+    },
+    {
+     "kind": "steam",
+     "appid": 1621690,
+     "id": 5,
+     "file": "ss_8f3fd22bc5c385450d36309755323ca18efda4be"
+    }
+   ]
+  },
+  {
+   "id": "dome-keeper",
+   "name": "Dome Keeper",
+   "family": "dig and night",
+   "directions": [
+    "C",
+    "E"
+   ],
+   "cite": "R19",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 0,
+     "file": "ss_f2a52537a6dc3458eadd0cfc40b3916b4eb70bae"
+    },
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 1,
+     "file": "ss_b3718daa8a5e9bc8deddf5057a4723f36d73c83f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 2,
+     "file": "ss_cc245dc6bc04cce2d3f2b3bd757eb32e84a894f0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 3,
+     "file": "ss_d3d7194b248504bf0c1698752d2f6335900e777e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 4,
+     "file": "ss_7e8e99ca62ac48386cfa23b846c413ce311ce6c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1637320,
+     "id": 5,
+     "file": "ss_15b56378019c177ec3fd26f11b2631e81c5db2de"
+    }
+   ]
+  },
+  {
+   "id": "dont-starve-together",
+   "name": "Don't Starve Together",
+   "family": "dig and night",
+   "directions": [],
+   "cite": "R20",
+   "population": "the store's first six of its 14 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 0,
+     "file": "ss_d053a7220a03ab689da9312c6d15fe8211401f55"
+    },
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 1,
+     "file": "ss_37e30c4cf8c945f1958890c8fa7346af6bea547d"
+    },
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 2,
+     "file": "ss_f863729856b94b3485ee80e6fd11289595f6634c"
+    },
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 3,
+     "file": "ss_92f4145bd510f66d63028e1cdf27eb30bd44cea1"
+    },
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 4,
+     "file": "ss_9a7730946f2e060457b5c19ac2d870a78ab0f20b"
+    },
+    {
+     "kind": "steam",
+     "appid": 322330,
+     "id": 5,
+     "file": "ss_7f2ad9be835040a8995cd3653cd521553ef776cf"
+    }
+   ]
+  },
+  {
+   "id": "astroneer",
+   "name": "Astroneer",
+   "family": "dig and night",
+   "directions": [
+    "C"
+   ],
+   "cite": "R25",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 0,
+     "file": "ss_539bc5211ccdad2bc6cc70e4af40194d74eb0256"
+    },
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 1,
+     "file": "ss_858b8bece04b753a6b35a009776a4de9dd6e0df7"
+    },
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 2,
+     "file": "ss_436f3ea0934a6ecd3fdd2f260ef535d80b8c185d"
+    },
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 3,
+     "file": "ss_13682f989b3f0d68afb92d5d50185b0258dd4767"
+    },
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 4,
+     "file": "ss_c7c54244add5ac921f2ae5b28f6f3efbc8470823"
+    },
+    {
+     "kind": "steam",
+     "appid": 361420,
+     "id": 5,
+     "file": "ss_63402300a9d8f1eff80a3034b872995db03158ab"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-dungeons",
+   "name": "Minecraft Dungeons",
+   "family": "the founder",
+   "directions": [],
+   "cite": "R33",
+   "population": "the store's five screenshots, all it lists (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1672970,
+     "id": 0,
+     "file": "ss_46ee31494b5d144d5ef6670cb5a1564abbc26fab"
+    },
+    {
+     "kind": "steam",
+     "appid": 1672970,
+     "id": 1,
+     "file": "ss_73b488e696e3ae45f5d0a5750de524c231dab8a2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1672970,
+     "id": 2,
+     "file": "ss_9cb3efba6636610ec78eddd550147ed5ee7be3a0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1672970,
+     "id": 3,
+     "file": "ss_52883e4263c8f8bca14236118ab62c0f70f2c8d0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1672970,
+     "id": 4,
+     "file": "ss_65f1edd2c869ba7bb98da64f263ec1a8b591d645"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-legends",
+   "name": "Minecraft Legends",
+   "family": "the founder",
+   "directions": [],
+   "cite": "R34",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 0,
+     "file": "ss_65720eb73a2dd8fc993172cfbfcdc8fe40ec44c2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 1,
+     "file": "ss_87b5f26fd65475c2605013fae8f17c5085cbd024"
+    },
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 2,
+     "file": "ss_4dba4e59eabcf5c3631e5c28b52ffcae46d3bad8"
+    },
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 3,
+     "file": "ss_edc777c7f4d3e0ecfdf26d0cd975017a0f98cb8f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 4,
+     "file": "ss_07751f1c6d097298907a6be7df2cf21ad795acc4"
+    },
+    {
+     "kind": "steam",
+     "appid": 1928870,
+     "id": 5,
+     "file": "ss_9b4657308ab301629ed9f96afa11447d669507b5"
+    }
+   ]
+  },
+  {
+   "id": "townscaper",
+   "name": "Townscaper",
+   "family": "dioramas, toys, low-poly",
+   "directions": [
+    "A"
+   ],
+   "cite": "R22",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 0,
+     "file": "ss_989ff1808d9416c7b22da3e16ee54874697b1cea"
+    },
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 1,
+     "file": "ss_fcd697b91c82dfd151954070ce20bda18fcb6475"
+    },
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 2,
+     "file": "ss_07f2bedd6f510cb08bf5a0708e3a2e8ed299fbbd"
+    },
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 3,
+     "file": "ss_b059439bad0f695551cb3ecaf66f94c53c0380b3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 4,
+     "file": "ss_62b79af5ca542ddc946df86d1ee8c1abbe9bfc97"
+    },
+    {
+     "kind": "steam",
+     "appid": 1291340,
+     "id": 5,
+     "file": "ss_ef8284a0132ff40e34d4a87c4c122070458091c8"
+    }
+   ]
+  },
+  {
+   "id": "dorfromantik",
+   "name": "Dorfromantik",
+   "family": "dioramas, toys, low-poly",
+   "directions": [
+    "A"
+   ],
+   "cite": "R23",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 0,
+     "file": "ss_a49e5fcc5301e8a05a1da7ce233a5377cf680e98"
+    },
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 1,
+     "file": "ss_5388583373f0895184a83c4db492e6f6dff5af2d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 2,
+     "file": "ss_2232950021d44e7fab5ca387470d4dd909548080"
+    },
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 3,
+     "file": "ss_7ea026a23427e733f6aa3b88bd1f06c1ad465852"
+    },
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 4,
+     "file": "ss_137bc5e9ff3d2e08bed463e8ea2d09d8f255fe2e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1455840,
+     "id": 5,
+     "file": "ss_7e3751efef33d4ceb3563b28d9f1f1f19612e0b6"
+    }
+   ]
+  },
+  {
+   "id": "islanders",
+   "name": "Islanders",
+   "family": "dioramas, toys, low-poly",
+   "directions": [
+    "A"
+   ],
+   "cite": "R24",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 0,
+     "file": "ss_8c62b14de6d60916ff35a50000596bff79fadd71"
+    },
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 1,
+     "file": "ss_e0d7d61fffc5c216a044bc44775bf5a05252bfd9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 2,
+     "file": "ss_0c343e4041966c8bf1584297b7c29b3cc0af7ebb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 3,
+     "file": "ss_d586e1096a9fa1a790066b513286b20e671e681c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 4,
+     "file": "ss_73aae5ab3ff80d30c01bbf84ad1829831a92c8d1"
+    },
+    {
+     "kind": "steam",
+     "appid": 1046030,
+     "id": 5,
+     "file": "ss_780c4ec90749ebdcadfb0c445fc7fb97d165c115"
+    }
+   ]
+  },
+  {
+   "id": "tiny-glade",
+   "name": "Tiny Glade",
+   "family": "dioramas, toys, low-poly",
+   "directions": [
+    "A"
+   ],
+   "cite": "R31",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 0,
+     "file": "ss_1a98b0d5e8111f100b3ececda8f682333337e3cb"
+    },
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 1,
+     "file": "ss_6a8c7a510715796a659bd9fd828cc02cf73e11de"
+    },
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 2,
+     "file": "ss_c9086858afd32f9c2bd49c164ddc2494af1e7f31"
+    },
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 3,
+     "file": "ss_83248b45f1431127f94ab7bcfc246e5efb26848e"
+    },
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 4,
+     "file": "ss_ed5a338f98da1acd76d232e581e7ca0c2e088958"
+    },
+    {
+     "kind": "steam",
+     "appid": 2198150,
+     "id": 5,
+     "file": "ss_533b0699cd1d6692cfa332f234ce03a36c547480"
+    }
+   ]
+  },
+  {
+   "id": "monument-valley",
+   "name": "Monument Valley",
+   "family": "dioramas, toys, low-poly",
+   "directions": [
+    "B"
+   ],
+   "cite": "R21",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 0,
+     "file": "ss_319b7a1b2d7f915948b39f5a3a122ac7511215b5"
+    },
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 1,
+     "file": "ss_0474efd930abd8f71baca1dd9536102c6d81df70"
+    },
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 2,
+     "file": "ss_c3c31892e894f72d70f2d3ad02018678ba817093"
+    },
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 3,
+     "file": "ss_ec78324ecc18d1cce20735d686aa0f5625211a20"
+    },
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 4,
+     "file": "ss_747754e9b8f75a23edaef78ac878ef484e80e0a0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1927720,
+     "id": 5,
+     "file": "ss_e65bb12ed5a23d5ef5289bec6b852a88d50b2c2e"
+    }
+   ]
+  },
+  {
+   "id": "a-short-hike",
+   "name": "A Short Hike",
+   "family": "dioramas, toys, low-poly",
+   "directions": [],
+   "cite": "R39",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 0,
+     "file": "ss_f2123fea859e299736a3e99d130238c784d53e75"
+    },
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 1,
+     "file": "ss_0e864bf975bb71f238de6861fc8fd3d6ed6e4ce8"
+    },
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 2,
+     "file": "ss_a22817e259c4220cad0c25db315f417b6d3641b8"
+    },
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 3,
+     "file": "ss_c9c8a8e6062511c5ae9259c68c66754cd09ae971"
+    },
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 4,
+     "file": "ss_4c7c9650606ac7b451f8d2e5b71b503649e43edc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1055540,
+     "id": 5,
+     "file": "ss_783252636e3a44ff5ba636d817c462358933ba89"
+    }
+   ]
+  },
+  {
+   "id": "tilt-shift",
+   "name": "Tilt-shift photographs",
+   "family": "dioramas, toys, low-poly",
+   "medium": "photographs",
+   "directions": [
+    "A"
+   ],
+   "cite": "R43",
+   "population": "the 6 Wikimedia Commons files look.md names for this set, fetched 1920 px wide (the original where smaller) on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:A photo of Fukuoka Freight Terminal Station using application with fake tilt-shift effects.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Boat miniature fake (tilt-shift) (6568594193).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Fake tilt-shift DVP.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Oregon State Beavers Tilt-Shift Miniature Greg Keene.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:People - Tilt-shift Miniature Fake (3211610297).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Yacht Haven - Tilt-shift Miniature Fake (3210741016).jpg"
+    }
+   ]
+  },
+  {
+   "id": "brick-toy-layouts",
+   "name": "Brick-toy layouts",
+   "family": "dioramas, toys, low-poly",
+   "medium": "photographs",
+   "directions": [],
+   "cite": "R46",
+   "population": "the 4 Wikimedia Commons files look.md names for this set, fetched 1920 px wide (the original where smaller) on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:2022 Maastricht, CC, Boven het Spoor (16).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lego Terrassa 2015 - 05.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lego contemporary town and train - Brighton Modelworld 2009.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Виставка у RLUG UkrBricks музеї мініаютюри Miniland 2025-2026 - 4.jpg"
+    }
+   ]
+  },
+  {
+   "id": "papetura",
+   "name": "Papetura",
+   "family": "paper, print, wood",
+   "directions": [
+    "D"
+   ],
+   "cite": "R37",
+   "population": "the store's six screenshots, all it lists (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 0,
+     "file": "ss_1da4605df1fa4143f3864c0b0a0bf0b0fb591414"
+    },
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 1,
+     "file": "ss_f8cbfc2fa5f9d9f4255a0e61f69eb6cca8731e3c"
+    },
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 2,
+     "file": "ss_fa3f13b56c3012de3690967a6b74fcfb717715cc"
+    },
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 3,
+     "file": "ss_d025dd00f08d0a0aea2072432479dcc307ef36ea"
+    },
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 4,
+     "file": "ss_6320909e50b1a993d12029c5e9bef341c8f7f974"
+    },
+    {
+     "kind": "steam",
+     "appid": 593640,
+     "id": 5,
+     "file": "ss_c41248cf7d313b2f0957164efdbc8b30ec7bf79e"
+    }
+   ]
+  },
+  {
+   "id": "lil-gator-game",
+   "name": "Lil Gator Game",
+   "family": "paper, print, wood",
+   "directions": [
+    "D"
+   ],
+   "cite": "R36",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 0,
+     "file": "ss_d3ee72455db9006d13b564f3811f21c03bc99cc2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 1,
+     "file": "ss_1d59c0b307971f6d839c6659784b799d0264910c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 2,
+     "file": "ss_8511e680642260895622b386b02ce8979c04af2d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 3,
+     "file": "ss_f08de3f83f02e4eb0bc0c6d716d3cbe90df85498"
+    },
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 4,
+     "file": "ss_a648c97ed7b9020012fc7172353be5de79eb8e2a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1586800,
+     "id": 5,
+     "file": "ss_40671a37a41382edcec0cd11bc4d87a9f3ef11ce"
+    }
+   ]
+  },
+  {
+   "id": "okami-hd",
+   "name": "Okami HD",
+   "family": "paper, print, wood",
+   "directions": [
+    "B"
+   ],
+   "cite": "R38",
+   "population": "the store's five screenshots, all it lists (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 587620,
+     "id": 0,
+     "file": "ss_3da8f9bf08227a90ecf03819f391a49ba18d521a"
+    },
+    {
+     "kind": "steam",
+     "appid": 587620,
+     "id": 1,
+     "file": "ss_21797469f5b8a59e5013944931b111b39af37401"
+    },
+    {
+     "kind": "steam",
+     "appid": 587620,
+     "id": 2,
+     "file": "ss_71f6af1f989df2aa6bc4e07a9ae407609c264b2e"
+    },
+    {
+     "kind": "steam",
+     "appid": 587620,
+     "id": 3,
+     "file": "ss_cd53a4f4e19997789b43d4ffbfae495a338da93e"
+    },
+    {
+     "kind": "steam",
+     "appid": 587620,
+     "id": 4,
+     "file": "ss_710d81600bb11d79bb0f9335a408f5c242183ec2"
+    }
+   ]
+  },
+  {
+   "id": "hokusai",
+   "name": "Hokusai prints",
+   "family": "paper, print, wood",
+   "medium": "prints",
+   "directions": [
+    "B"
+   ],
+   "cite": "R44",
+   "population": "the 6 Wikimedia Commons files look.md names for this set, fetched 1920 px wide (the original where smaller) on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Great Wave off Kanagawa2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Great Wave unrestored.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Katsushika Hokusai, published by Nishimuraya Yohachi (Eijudō) - Fine Wind, Clear Weather (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views o... - Google Art Project - Cropped.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Katsushika Hokusai - Thirty-Six Views of Mount Fuji- The Great Wave Off the Coast of Kanagawa - Google Art Project.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Red Fuji southern wind clear morning.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Tsunami by hokusai 19th century.jpg"
+    }
+   ]
+  },
+  {
+   "id": "hiroshige",
+   "name": "Hiroshige prints",
+   "family": "paper, print, wood",
+   "medium": "prints",
+   "directions": [
+    "B"
+   ],
+   "cite": "R45",
+   "population": "the 6 Wikimedia Commons files look.md names for this set, fetched 1920 px wide (the original where smaller) on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Ōhashi Atake no yūdachi-名所江戸百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP123602.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:「名所江戸百景 よし原 日本堤」-“Nihon Embankment at Yoshiwara,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Yoshiwara, Nihonzutsumi) MET DP121473.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:「名所江戸百景 深川洲崎十万坪」-“Jūmantsubo Plain at Fukagawa Susaki,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Fukagawa Susaki Jūmantsubo) MET DP121668.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:「名所江戸百景 蓑輪 金杉 三河しま」-“Minowa, Kanasugi at Mikawashima,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Minowa Kanasugi, Mikawashima) MET DP121662.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:名所江戶百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP121526.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:歌川広重画 「名所江戸百景 駒形堂吾嬬橋」-“Azuma Bridge from Komagatadō Temple,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Komagatadō Azumabashi) MET DP121530.jpg"
+    }
+   ]
+  },
+  {
+   "id": "wooden-toy-blocks",
+   "name": "Wooden toy blocks",
+   "family": "paper, print, wood",
+   "medium": "photographs",
+   "directions": [],
+   "cite": "R47",
+   "population": "the 6 Wikimedia Commons files look.md names for this set, fetched 1920 px wide (the original where smaller) on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:A pile of alphabet wooden blocks.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Child engaged in creative play with wooden building blocks on a pink play mat in a cozy indoor space.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Wooden Block Letters Vision.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Wooden Block Love.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Wooden Block screwed in.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Wooden blocks on a Concrete shelf the Yale School of Architecture, 2018.jpg"
+    }
+   ]
+  },
+  {
+   "id": "slay-the-spire",
+   "name": "Slay the Spire",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R40",
+   "population": "the store's six screenshots, all it lists (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 0,
+     "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 1,
+     "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 2,
+     "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 3,
+     "file": "ss_1299d7fe55771cf564848c5046fbef7936178440"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 4,
+     "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 5,
+     "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c"
+    }
+   ]
+  },
+  {
+   "id": "inscryption",
+   "name": "Inscryption",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R28",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 0,
+     "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 1,
+     "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 2,
+     "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 3,
+     "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 4,
+     "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 5,
+     "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169"
+    }
+   ]
+  },
+  {
+   "id": "monster-train",
+   "name": "Monster Train",
+   "family": "card and tactics",
+   "directions": [
+    "E"
+   ],
+   "cite": "R42",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 0,
+     "file": "ss_edce778e9006c559cc347542ba2a61ed1461c945"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 1,
+     "file": "ss_de1c1453ce68155196cf15143047a615f28aee34"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 2,
+     "file": "ss_622feb3c33c2c6cd07dc8bab01809183e0b9dce0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 3,
+     "file": "ss_cd1c375e15c677f1d79a5dcd59692f918b19ebde"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 4,
+     "file": "ss_f8d8e271f4e51ec75660cacb70364005c7352ff1"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 5,
+     "file": "ss_e8c89175e27943e0b55b6e6155e23bdb7d2e1247"
+    }
+   ]
+  },
+  {
+   "id": "loop-hero",
+   "name": "Loop Hero",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R41",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 0,
+     "file": "ss_500e7212653fa6586f7a84c89b4c60be4e425fbb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 1,
+     "file": "ss_455789884ed94fd20410ac5a139e8c3bb8f6f369"
+    },
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 2,
+     "file": "ss_d6cf090e7c644756cc66443c0740f5497e6afbba"
+    },
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 3,
+     "file": "ss_6a416c70c8f1bc80c84a02a0627d2050061b0e39"
+    },
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 4,
+     "file": "ss_d03a4b7460d5da83d7a208c7500d73861922664b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1282730,
+     "id": 5,
+     "file": "ss_58039fc526fe3f2006826a8ea11ca64c145b7a24"
+    }
+   ]
+  },
+  {
+   "id": "shogun-showdown",
+   "name": "Shogun Showdown",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R35",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 0,
+     "file": "ss_ec4eeff34e8af1a067e7fa2ab93c8977d1bb349e"
+    },
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 1,
+     "file": "ss_f0052eab3b377e81a34a2748ec00a4a6dae22d39"
+    },
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 2,
+     "file": "ss_d20d060b0ebff406783f494446d3fff2f406f3c8"
+    },
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 3,
+     "file": "ss_2134f8b15dbfa792360cbe34f56ca80952b7b504"
+    },
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 4,
+     "file": "ss_dd1207280a798033738c18ac0dc54bce059263be"
+    },
+    {
+     "kind": "steam",
+     "appid": 2084000,
+     "id": 5,
+     "file": "ss_402237528840d6c3c102e2ae941697292219293c"
+    }
+   ]
+  },
+  {
+   "id": "into-the-breach",
+   "name": "Into the Breach",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R27",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 0,
+     "file": "ss_6113590509c195f98fa64cd738df534762e0c358"
+    },
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 1,
+     "file": "ss_edc919f964fd053441967b89592bc930a65f4171"
+    },
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 2,
+     "file": "ss_82cfc5241c4a093091fbd7d2e124a52a57930527"
+    },
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 3,
+     "file": "ss_4b985c7747c1ff0b7fbbf3eaf8ca5a1272f0dadb"
+    },
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 4,
+     "file": "ss_1ac6f8ce8e81bc1b3fe9cb23f58c477cbda04a04"
+    },
+    {
+     "kind": "steam",
+     "appid": 590380,
+     "id": 5,
+     "file": "ss_567488bb66f15710b4fd40eb57446e5d652717f5"
+    }
+   ]
+  },
+  {
+   "id": "wildfrost",
+   "name": "Wildfrost",
+   "family": "card and tactics",
+   "directions": [],
+   "cite": "R29",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 0,
+     "file": "ss_d7ed2146d858a0abd02a8256befe264328595537"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 1,
+     "file": "ss_81c4f6108af5679782590dfbce1a3f948069d27b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 2,
+     "file": "ss_099d1276c899b5d6813bb2fd354fe1f0c9dbe789"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 3,
+     "file": "ss_b749d8c76c55e060e44b7db56dfedc615333035f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 4,
+     "file": "ss_e398f9145d22a6afa92676dde13e32cff418f91d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 5,
+     "file": "ss_d9f7f1d4fc074ac1db54295677f415010d12bbed"
+    }
+   ]
+  },
+  {
+   "id": "stacklands",
+   "name": "Stacklands",
+   "family": "card and tactics",
+   "directions": [
+    "D"
+   ],
+   "cite": "R30",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 0,
+     "file": "ss_8a4eae84cdc5e8996a33d66c22f1537568654aaf"
+    },
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 1,
+     "file": "ss_962b1fd0961f54cd3b7c3f7a5181ef9f260ff1af"
+    },
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 2,
+     "file": "ss_bd3af9ad2dc489246661bb4fe0488a4ccacf7d3f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 3,
+     "file": "ss_4a2a44468bec65a6beb57138cdac779154fc4529"
+    },
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 4,
+     "file": "ss_c3d850ba32dc7ed66d5691966cef7e5724f6dfbc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1948280,
+     "id": 5,
+     "file": "ss_47047d138a4296b482fd1a5b8259b59792399348"
+    }
+   ]
+  },
+  {
+   "id": "hytale",
+   "name": "Hytale",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R69",
+   "added": true,
+   "population": "the official site's media page, the first six of the twelve pictures in its Screenshots gallery, as listed on 2026-12-08; their file ids date them 2020-03-25, from a build before the 2026 early-access release",
+   "pictures": [
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9e9b50cbcd001176c5ad_1___zone_1_shadows.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9ea050cbcd001176c5af_2___graphics_update_example_3.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9ea850cbcd001176c5b1_3___helipack_cruising.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9eab50cbcd001176c5b3_4___fight_with_skeleton_archer.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9ead50cbcd001176c5b5_5___zone_3_exploration.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "hytale.com",
+     "page": "https://hytale.com/media",
+     "image": "https://cdn.hytale.com/5e7b9eb050cbcd001176c5b7_6___watering_corn.png"
+    }
+   ]
+  },
+  {
+   "id": "vintage-story",
+   "name": "Vintage Story",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R70",
+   "added": true,
+   "population": "the official site's media page, the first six of its 15 screenshots, as listed on 2026-12-08; their file names date them 2022-12-29 to 2024-12-04",
+   "pictures": [
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2023-01-25_17-01-33.jpg.270f9566d6b08fecaa8838d3c8c258fb.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2023-01-25_12-20-26.jpg.71ce8cb3a51a70580291dfcc640b65fc.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2023-01-03_21-22-25.jpg.21f4fa68025165c144797c8ee42e96a1.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2022-12-29_21-16-00.jpg.2891475dc036dbf5190cd09cc9812402.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2024-12-04_18-33-17.jpg.1d9a95995179fbf21292b3184ca44f63.jpg"
+    },
+    {
+     "kind": "page",
+     "site": "vintagestory.at",
+     "page": "https://www.vintagestory.at/media.html/",
+     "image": "https://media.vintagestory.at/monthly_2024_12/2024-12-04_18-26-09.jpg.0440281e3449f9d7c338dbba0c189725.jpg"
+    }
+   ]
+  },
+  {
+   "id": "veloren",
+   "name": "Veloren",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R71",
+   "added": true,
+   "population": "six in-world screenshots from Wikimedia Commons' Category:Screenshots of Veloren, newest upload first (version 0.17's three of 2025, a 2024 savannah, the first two in-world shots of 2023-02-09); the character-select and welcome screens left out; fetched 1920 px wide on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Veloren-0.17-screenshot-horizon.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Veloren-0.17-screenshot-nightfly.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Veloren-0.17-screenshot-sunset.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Veloren Savannah Screenshot.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Veloren Screenshot 2023.02.09 - 16.11.00.50.png"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Veloren Screenshot 2023.02.09 - 16.11.15.18.png"
+    }
+   ]
+  },
+  {
+   "id": "luanti",
+   "name": "Luanti (Minetest 5.3.0)",
+   "family": "block and voxel",
+   "directions": [],
+   "cite": "R72",
+   "added": true,
+   "population": "the six in-world screenshots of Minetest 5.3.0 (2020; Minetest is Luanti's name before 2024) on Wikimedia Commons in its default textures, some with mods; the two texture-pack comparisons of the same set left out; fetched 1920 px wide on 2026-12-08",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-animals.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-caverealms-mod.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-dry-green-jungle-biomes.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-home-decor-mod.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-snow-ice-biomes.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Minetest-5.3.0-texture-default.jpg"
+    }
+   ]
+  },
+  {
+   "id": "paper-mario-ttyd",
+   "name": "Paper Mario: The Thousand-Year Door",
+   "family": "paper, print, wood",
+   "directions": [],
+   "cite": "R73",
+   "added": true,
+   "population": "the Nintendo store's product gallery for the 2024 Switch release, its six images after the four videos, as listed on 2026-12-08; 1280 x 720, so plate edges are read upscaled",
+   "pictures": [
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/a99700700483e5f8b14cbff4693843503c7d007c8332d574a4cc76a037aa4843"
+    },
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/003a7c28435db6efe0a3fa83a900f36ce7b494e811b73844c6f5923aedf6cd98"
+    },
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/1270d1fc2312cd1fdeeff4845cb812531ab9f3a06e0ae9f1f7cac26a58c706c0"
+    },
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/60ac2e24dd6bb93adee264161f259d4ced43711ad6c365febd99d49451d54721"
+    },
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/c24881011ba3bbb6f6c78a4bb1b7e04a457594b462cfaddcdc2faa85bacf0c36"
+    },
+    {
+     "kind": "page",
+     "site": "nintendo.com",
+     "page": "https://www.nintendo.com/us/store/products/paper-mario-the-thousand-year-door-switch/",
+     "image": "https://assets.nintendo.com/image/upload/store/software/switch/70010000072957/9f5e069de49fa3644732f1c7073dea13a059a86e433da60e042d4f0f35b165bb"
+    }
+   ]
+  },
+  {
+   "id": "steamworld-dig-2",
+   "name": "SteamWorld Dig 2",
+   "family": "dig and night",
+   "directions": [],
+   "cite": "R74",
+   "added": true,
+   "population": "the store's first six of its 13 screenshots (appdetails, full size), as listed on 2026-12-08; the substitute for Tearaway, whose store lists no screenshots",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 0,
+     "file": "ss_7072c34bfa84ab8894da321f9d991eab8f4dfef8"
+    },
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 1,
+     "file": "ss_26b9325c7e66c42ae586e499bd92da3de7995525"
+    },
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 2,
+     "file": "ss_e1b87e496208b2f111e57f178052492351849501"
+    },
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 3,
+     "file": "ss_91135f5607a8d361aa8b980c9c0345be3532c2ad"
+    },
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 4,
+     "file": "ss_55ba00ab6ff370fe68ce82fb5c213a68046101d2"
+    },
+    {
+     "kind": "steam",
+     "appid": 571310,
+     "id": 5,
+     "file": "ss_4ddbc40397860fa4c915841ff525117d38df08f3"
+    }
+   ]
+  },
+  {
+   "id": "minecraft",
+   "name": "Minecraft (the founder's base game)",
+   "family": "the founder",
+   "directions": [],
+   "cite": "R75",
+   "added": true,
+   "population": "the Microsoft Store listing of Minecraft for Windows (product 9NBLGGH2JHXJ), all five screenshots it lists, as listed on 2026-12-08 through its public catalogue API; 3840 x 2160, the publisher's captions describe each",
+   "pictures": [
+    {
+     "kind": "page",
+     "site": "apps.microsoft.com",
+     "page": "https://apps.microsoft.com/detail/9NBLGGH2JHXJ",
+     "image": "https://store-images.s-microsoft.com/image/apps.40856.13510798885735219.85bdba62-631e-4ad9-9829-189064a9ffee.4eefc6c0-8a38-4a23-b219-547fcc435d17"
+    },
+    {
+     "kind": "page",
+     "site": "apps.microsoft.com",
+     "page": "https://apps.microsoft.com/detail/9NBLGGH2JHXJ",
+     "image": "https://store-images.s-microsoft.com/image/apps.2227.13510798885735219.85bdba62-631e-4ad9-9829-189064a9ffee.da22b613-aa6a-4418-8540-970ae02e11d6"
+    },
+    {
+     "kind": "page",
+     "site": "apps.microsoft.com",
+     "page": "https://apps.microsoft.com/detail/9NBLGGH2JHXJ",
+     "image": "https://store-images.s-microsoft.com/image/apps.26021.13510798885735219.b1dc1d11-ab4b-4d8d-832b-53c9622207e3.60aac159-6c05-47b2-92de-c7dc3a2233ac"
+    },
+    {
+     "kind": "page",
+     "site": "apps.microsoft.com",
+     "page": "https://apps.microsoft.com/detail/9NBLGGH2JHXJ",
+     "image": "https://store-images.s-microsoft.com/image/apps.53164.13510798885735219.b1dc1d11-ab4b-4d8d-832b-53c9622207e3.4455a6e6-3043-410a-aff8-4c71db5dc39b"
+    },
+    {
+     "kind": "page",
+     "site": "apps.microsoft.com",
+     "page": "https://apps.microsoft.com/detail/9NBLGGH2JHXJ",
+     "image": "https://store-images.s-microsoft.com/image/apps.47244.13510798885735219.b1dc1d11-ab4b-4d8d-832b-53c9622207e3.742c4e8c-a009-4234-a2d5-89b613234d95"
+    }
+   ]
+  },
+  {
+   "id": "papercraft",
+   "name": "Paper models",
+   "family": "paper, print, wood",
+   "medium": "photographs",
+   "directions": [
+    "D"
+   ],
+   "cite": "R76",
+   "population": "the first six photographs of built paper models that Wikimedia Commons' file search for \"papercraft\" returned on 2026-12-08, a logo and a flat print template left out; fetched 1920 px wide (the original where smaller)",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Tomis ndport.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Model kartonowy CZ Klasa 163 Przewozów Regionalnych sklejony w Poznaniu - sierpień 2026.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Himeji Castle paper model 20061121.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Paper Yacht model.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:TKS paper model.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:6mm wargaming paper models 1-300scale.jpg"
+    }
+   ],
+   "added": true
+  }
+ ]
+}

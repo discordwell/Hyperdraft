@@ -1,6 +1,6 @@
 # What binds a second YARD game
 
-Stage T1, research, for the second game (working id `delve`). 2026-12-07.
+Stage T1, research, for the second game (working id `delve`). 2026-12-08.
 Subject: everything already decided that binds a second YARD game, read from
 the repository only. No web.
 
@@ -16,30 +16,32 @@ the repository only. No web.
 A table's caption gives the tag for every cell in it, unless a cell carries its
 own.
 
-**What "today" means.** The harness trunk worktree at head `de8dadf0`
-(2026-12-07 15:24) plus its uncommitted files [read LOG, ST]. Units landed by
-commit there: U0 (in part), H1, H2, R1, E1, E2, S1, Q1, N1, S2, M1, N2, N3,
-N4a, N5, N6, X2, Q5 [read LOG]. D2 (story checks) exists as uncommitted files
-[read ST, D2N]. Not built: E3, V1, Q2, X1, Q3, Q4a, K0, D1, Q4b, Q6, Z1, N4b,
-X3, Z2, X5, M2, K1, Y1, X4 [inferred: from LOG against the unit list in BU 1].
+**What "today" means.** The harness trunk at head `90876505` (2026-12-07
+20:17), where `yard new` started delve: `de8dadf0` with X1, Y1, D2 and L1
+merged [read LOG, WN]. Units landed: U0 (in part), H1, H2, R1, E1, E2, S1, Q1,
+N1, S2, M1, N2, N3, N4a, N5, N6, X2, Q5, X1, Y1, D2, L1 [read LOG, WN]. Not
+built: E3, V1, Q2, Q3, Q4a, K0, D1, Q4b, Q6, Z1, N4b, X3, Z2, X5, M2, K1, X4
+[inferred: from LOG against the unit list in BU 1]. The ledger was read row by
+row in OL and in R at that head, and `yard ledger check` was run there [read
+LCK].
 
 ## Findings in brief
 
-1. 116 of the ledger's 197 rows hold for every game; 81 are Four Dollars'
-   [counted: `scope` field of R]. Of the 116, 4 are held today by a
-   registered check, 8 by an edge of the stage graph, 3 by story checks
-   written but not merged, 24 by a default in place (23 whose file exists,
-   and L94's workflow set to manual start), 5 by a part of the stop page, 9
-   by prose or nothing, and 63 wait on units not built
-   [counted: the holder of each row against the check files and LOG; table 1].
-2. Most Four Dollars rows still reach a second game: 60 of 81 are carried as
-   chassis defaults a theme may change with a reason, or as checks that run on
-   any game (D 6.3, 6.5, 7.3, 7.4). 21 stay with Four Dollars [counted: table
-   2a against 2b].
-3. Of the theme stages, only T6 (2 art bands), T7 (6 screen checks) and T8 (1
-   advisory) have registered checks today. T2's 13 story checks are not
-   merged. T3, T4 and T5 have no registered check [counted: `stages` field of
-   all 29 check files].
+1. 116 of the ledger's 202 rows hold for every game; 81 are Four Dollars'
+   and 5 are delve's [counted: `scope` field of R]. Of the 116, 7 are held
+   today by a registered check, 8 by an edge of the stage graph, 27 by a
+   default in place (26 whose file exists, and L94's workflow set to manual
+   start), 5 by a part of the stop page, 11 by prose or nothing, and 58 wait
+   on units not built [counted: the holder of each row against the check
+   files and LOG; table 1].
+2. Most Four Dollars rows still reach a second game: 61 of 81 are carried as
+   chassis defaults a theme may change with a reason, as checks that run on
+   any game (D 6.3, 6.5, 7.3, 7.4), or by a clause for a new game in their own
+   holder (L130). 20 stay with Four Dollars [counted: table 2a against 2b].
+3. Of the theme stages, T2 (13 story checks: 3 gates, 10 advisory), T6 (2
+   art bands), T7 (6 screen checks) and T8 (1 advisory) have registered checks
+   today. T3, T4 and T5 have none [counted: `stages` and class of the 29
+   registered checks, RGL].
 4. Delve's T3 is where the mechanic contract (`mechanic.ts`, unit X4) gets
    built: the build plan fits it "at the rehearsal's T3", and B 5.16 puts this
    run in the rehearsal's place [inferred: from BU 6 and B 5.16; `mechanic.ts`
@@ -53,9 +55,13 @@ X3, Z2, X5, M2, K1, Y1, X4 [inferred: from LOG against the unit list in BU 1].
 7. The theme's "nights to survive" meets the no-clock default. DESIGN names
    this exact case and asks for both variants, logged [read TB, D 1.5, D
    6.3].
-8. B 5.16, the second game's own instruction, has no ledger row yet (0 rows
-   dated 2026-12-07), so `ledger check` and T0's reading cannot hold it
-   [counted: `date` field of R].
+8. B 5.16 entered the ledger at T0 as five delve rows, LN1 to LN5, dated
+   2026-12-08 [counted: `scope` and `date` fields of R]. LN1 waits on T0, LN2
+   and LN3 on T3, LN4 on T1, each for a check not yet written; LN5 is held by
+   the direction default [read R]. LN5 is scoped to delve, but its rule and
+   the owner's words are about Four Dollars' figures ("the detective game")
+   [read R LN5]. The maintainer's rows LN6 to LN10 are the run's late notes,
+   not ledger rows [read RN].
 
 ## 1. Owner rulings that hold for any game
 
@@ -66,11 +72,11 @@ OL); the ruling as the ledger states it; its mark and binding; and whether
 something enforces it today.
 
 "Enforced today" reads: **yes** for a registered check or a graph edge that
-`ledger check` reads; **written, not merged** for D2's story checks;
-**default (file exists)** where the holder's file exists (I did not check that
-the file does what the example says); **stop page part** for a part `yard
-stop` renders (N5 landed); **brief line (prose)** for a sentence in a brief
-with no check; **no** where the holder waits on a unit not built.
+`ledger check` reads; **default (file exists)** where the holder's file
+exists (I did not check that the file does what the example says); **stop
+page part** for a part `yard stop` renders (N5 landed); **brief line (prose)**
+for a sentence in a brief with no check; **no** where the holder waits on a
+unit not built.
 
 Caption for every table in this section: ruling, mark and binding [read R];
 source [read OL, B]; enforced today [read the check files, graph.ts and the
@@ -85,7 +91,7 @@ holder's path; LOG for what landed].
 | L140 | 12-06 Q, B 5.12 | No control is ever clipped. | complaint, kept | yes: gate `screen.clipping`, registered |
 | B5.13-resize | B 5.13 | Resizing the window never pops, jumps or blanks the screen. | complaint, kept | yes: gate `screen.resize-sweep`, registered |
 | B5.15-patterns | B 5.15 | Every enemy shows its attack pattern on hover and in the wiki, not only some. | complaint, kept | no: gate `content.affordance-census` waits on unit D1 |
-| L8 | B 1.2 | Whether enemies play cards or pick from a set of actions is the design stage's call, and telegraphed intents are the default. | question, loose | no: default waits on unit Y1 |
+| L8 | B 1.2 | Whether enemies play cards or pick from a set of actions is the design stage's call, and telegraphed intents are the default. | question, loose | no: default waits on unit Y1, which landed without this default's example [read WN] |
 | L7 | B 1.2 | Health persists between fights, and one unlucky ordinary fight does not end a healthy run. | instruction, kept | no: advisory `balance.healthy-run-death` waits on unit Z2 |
 
 ### 1.2 Words
@@ -94,14 +100,14 @@ holder's path; LOG for what landed].
 |---|---|---|---|---|
 | L52 | B 1.7, B 3 | What the text says is what the game does. | instruction, kept | no: gate `engine.text-from-data` waits on unit D1 |
 | L102 | 12-06 Q, S | Player-facing text says what is true now, precisely and concisely, and never how it came to be. | instruction, kept | no: gate `engine.player-text-words` waits on unit D1 |
-| B5.14-optional-words | B 5.14 | No text tells the player that an optional step has no effect. | complaint, kept | written, not merged: gate `story.no-text-says-no-effect` (unit D2 in progress) |
+| B5.14-optional-words | B 5.14 | No text tells the player that an optional step has no effect. | complaint, kept | yes: gate `story.no-text-says-no-effect`, registered at A4 and F1 |
 
 ### 1.3 Power and tuning
 
 | Row | Source | Ruling | Mark, binding | Enforced today |
 |---|---|---|---|---|
 | L9 | B 1.2 | A game gives several complementary ways to grow in power, such as the deck, card upgrades and relics. | instruction, kept | no: advisory `content.growth-systems` waits on unit D1 |
-| L50 | B 5 | A game may have ascension-style difficulty, and two settings are enough. | example, loose | no: default waits on unit Y1 |
+| L50 | B 5 | A game may have ascension-style difficulty, and two settings are enough. | example, loose | no: default waits on unit Y1, which landed without this default's example [read WN] |
 | L35 | B 1.4 (card design) | Cards differ in what they do, and a mechanic has cards that work with it without naming it. | instruction, kept | no: advisory `content.sameness` waits on unit D1 |
 | L34 | B 1.4 (card design) | Imbalance is fine, and cards that are always picked whatever the deck are few. | instruction, kept | no: advisory `balance.always-picks` waits on unit Z2 |
 | L124 | 12-06 M, B 5.10 | Each deck has something that pops off and makes its power spike, with no narrow condition. | philosophy, kept | no: band `bold.spike-proved` waits on unit Z2 |
@@ -136,16 +142,16 @@ holder's path; LOG for what landed].
 | Row | Source | Ruling | Mark, binding | Enforced today |
 |---|---|---|---|---|
 | L13-story | B 1.3 | The story's outline exists before the mechanic is designed. | instruction, kept | yes: edge T2>T3 in graph.ts, read by `ledger check` |
-| L14 | B 1.3 | The story's essential beats are few, encounters carry the texture, and some encounters link. | instruction, kept | no: brief waits on unit D2 |
-| L15 | B 1.3 | Each act has an authored main story, with a small pool of one-off variants around it. | instruction, kept | no: brief waits on unit D2 |
-| B5.14-pieces | B 5.14 | A story is written so that whatever pieces a run shows read as intended. | instruction, kept | written, not merged: gate `story.pieces-read-as-intended` (unit D2 in progress) |
-| B5.14-skin | B 5.14 | Every enemy and person has a picture of their own. | instruction, kept | written, not merged: gate `story.one-face-one-person` (unit D2 in progress) |
+| L14 | B 1.3 | The story's essential beats are few, encounters carry the texture, and some encounters link. | instruction, kept | brief line, observed in `story.spine-must`'s and `story.pieces-read-as-intended`'s evidence |
+| L15 | B 1.3 | Each act has an authored main story, with a small pool of one-off variants around it. | instruction, kept | brief line, observed in `story.pieces-read-as-intended`'s evidence |
+| B5.14-pieces | B 5.14 | A story is written so that whatever pieces a run shows read as intended. | instruction, kept | yes: gate `story.pieces-read-as-intended`, registered at T2 |
+| B5.14-skin | B 5.14 | Every enemy and person has a picture of their own. | instruction, kept | yes: gate `story.one-face-one-person`, registered at G1, G3 and F1 |
 
 ### 1.5 Rewards
 
 | Row | Source | Ruling | Mark, binding | Enforced today |
 |---|---|---|---|---|
-| B5.14-rarity-boss | B 5.14 | A boss offers only rare cards, and the chance of a rare rises until one is seen, or something like it. | guideline, loose | no: default waits on unit Y1 |
+| B5.14-rarity-boss | B 5.14 | A boss offers only rare cards, and the chance of a rare rises until one is seen, or something like it. | guideline, loose | no: default waits on unit Y1, which landed without this default's example [read WN] |
 | B5.14-rarity | B 5.14 | Rares are generally the strongest and swingiest cards with an identity of their own, and uncommons sit between. | guideline, loose | no: advisory `content.rarity-identity` waits on unit D1 |
 | B5.14-rarity-guidelines | B 5.14 | The rarity rules are guidelines, and a rare that is simply always welcome is a good rare. | guideline, loose | no: advisory `content.rarity-identity` waits on unit D1 |
 
@@ -184,9 +190,9 @@ holder's path; LOG for what landed].
 | L92 | 12-06 M | The whole run exists in rough form before any act is finely tuned. | instruction, kept | yes: edge A4>A6 in graph.ts, read by `ledger check` |
 | L2 | B 1.1 | Nothing in the old engine binds, and a rebuild is right where it gives a better project. | instruction, kept | brief line (prose) |
 | L3 | B 1.1 | Quality comes first, and token cost is never a reason to skip a stage. | instruction, kept | default (`harness/run/bill.ts` exists) |
-| L4 | B 1.2 | The product is the harness, and a game is data plus a theme. | instruction, kept | no: default waits on unit Y1 |
-| L12 | B 1.2 | One game is made first, and its making then becomes a repeatable motion. | instruction, kept | no: default waits on unit Y1 |
-| L137 | 12-06 M, B 5.11 | A game has three default stops (the theme, Act 1, the finished game) and a mode with none. | instruction, kept | no: default waits on unit Y1 |
+| L4 | B 1.2 | The product is the harness, and a game is data plus a theme. | instruction, kept | default (`harness/scaffold/scaffold.ts` exists) |
+| L12 | B 1.2 | One game is made first, and its making then becomes a repeatable motion. | instruction, kept | default (`harness/cmd/new.ts` exists; it started delve) |
+| L137 | 12-06 M, B 5.11 | A game has three default stops (the theme, Act 1, the finished game) and a mode with none. | instruction, kept | default (`harness/cmd/new.ts` exists; delve's `run.json` holds stops 1, 2, 3) |
 | L5 | B 1.2 | Slay the Spire is the main reference, other deckbuilders are read too, and one card pool is enough. | instruction, kept | brief line; R1 landed (a73326c6), row still pending |
 | L80 | 12-04 M, B 5.4 | A reference game is read for why its makers chose as they did, and a figure quoted from memory is a direction. | instruction, kept | brief line; R1 landed (a73326c6), row still pending |
 | L10 | B 1.2 | Design choices are settled by measured play, so the players are part of the harness and must be efficient. | instruction, kept | default (`harness/run/state.ts` exists) |
@@ -232,16 +238,19 @@ holder's path; LOG for what landed].
 | P17 | saved lesson 05-02 | A reply does not end with an offer of follow-up automation. | instruction, kept | brief line (prose) |
 | P18 | global rule | A workflow survives an outage: dead agents are revived from their transcripts, never restarted fresh. | instruction, kept | default (`harness/brief/shapes.ts` exists) |
 
-### Rulings with no ledger row yet
+### The second game's own rows, and rulings with no row
 
-Caption: [read B] unless marked.
+B 5.16 entered the ledger at T0 as LN1 to LN5. Caption: rulings [read B];
+rows and holders [read R]; enforced today [read the check files, LCK].
 
 | Source | Ruling | Reach | Enforced today |
 |---|---|---|---|
-| B 5.16 | The second game is a three-act roguelike built with the harness's tools, through its stages and default stops. | delve | no row, no check [counted: 0 rows dated 2026-12-07 in R] |
-| B 5.16 | It plays differently from Slay the Spire and from Four Dollars, is not a basic clone, and does not use Four Dollars' symbol mechanic. | delve | no row. The nearest holder is tripwire 18: "the mechanic judged against every earlier game's glossary at T3" [read D 10] |
-| B 5.16 (maintainer's reading) | It is an original block-world game and takes none of Minecraft's name, creatures, characters, textures or music. | delve | no row, no check |
-| B 5.16 | Every figure in a Four Dollars fight idles lightly, reacts when hit and moves when it attacks, the player's figure included. | Four Dollars; a default for later games by D 1.5's scope rule [inferred: from D 1.5] | no: "Motion and sound: Not measured in the first build" [read D 7.4] |
+| B 5.16, row LN1 | The second game is a three-act roguelike built with the harness's tools, through its stages and default stops. | delve | no: gate `content.three-acts-by-harness` waits on T0; no such check is written |
+| B 5.16, row LN2 | A turn plays differently from a turn of Slay the Spire, and is not a clone under new names. | delve | no: advisory `content.plays-unlike-the-reference-census` waits on T3. Tripwire 18 also judges the mechanic against every earlier game's glossary at T3 [read D 10] |
+| B 5.16, row LN3 | The defining mechanic is not Four Dollars' symbols filling the steps of a case. | delve | no: gate `content.no-symbol-mechanic` waits on T3 |
+| B 5.16, row LN4 | The theme is a block world of Minecraft's kind: digging, crafting, building and surviving. | delve | no: advisory `words.theme-block-world-census` waits on T1, and no T1 unit writes checks [read the architect's split, TB] |
+| B 5.16 (the maintainer's reading, late note LN7) | It is an original block-world game and takes none of Minecraft's name, creatures, characters, textures or music. | delve | no row, no check; a late note every naming stage reads [read RN] |
+| B 5.16, row LN5 | Every figure in a Four Dollars fight idles lightly, reacts when hit and moves when it attacks, the player's figure included. | Four Dollars by its words; scoped `game:delve` in R [read R LN5]. A default for later games by D 1.5's scope rule, and the kickoff's "fully illustrated and animated games" (L13) names every game [inferred: from D 1.5; read OL L13] | default `harness/cmd/direction.ts` (the asked step and one beyond); no measure: "Motion and sound: Not measured in the first build" [read D 7.4] |
 | B 1.2 | The premise of the genre: a world map, movement through it, encounters, and a card reward after encounters. | every game [judged: it is in "What to build", not the first game's section] | only the reward has a row (L6, scoped to Four Dollars) [counted: no row's quote holds "world map"] |
 | B 1.2 | A game that resets health each fight uses hearts or candles as the persistent resource. | every game | no row; L7 holds the main case |
 
@@ -301,6 +310,7 @@ Caption: ruling, mark, binding [read R]; source [read OL, B]; "carried by"
 | L119 | 12-06 Q, B 5.9 | A scarce action can be opened, read and left without spending it. | instruction, kept | 6.3 default; 7.4 input gate |
 | L121 | 12-06 M, B 5.10 | Hard's overall difficulty on the anchor build is right, and later changes keep it. | verdict, kept | 5.2: carried as an advisory centre on a new game |
 | L122 | 12-06 M, B 5.10 | Bleed was too thin to be a plan, and scaling comes from several systems that combine. | complaint, kept | 5.5 "systems that multiply", every game |
+| L130 | 12-06 M, B 5.11 | The owner's winning deck was draw, strength gain, multi-hit and big blocks, and the harness must be able to find it. | verdict, kept | Its own holder's clause for a new game: the top build uses at least three systems, and a model player told nothing reports finding it [read OL L130]. The Four Dollars part is C2's, as L120 [read D 4.4] |
 | L126 | 12-06 M, B 5.10 | Crowds stay and summons are counted by calls per action and heads in a room, and the fix the owner later named is kept in B5.13-summons. | complaint, loose | 5.5 census, every game |
 | L135 | 12-06 M, B 5.11 | Healing after a case looked strong because Rest was weak, so the weak option is made stronger. | complaint, kept | 5.4 proposal gate, easing ledger |
 | L141 | 12-06 Q, B 5.12 | A choice among several cards shows them all at once. | instruction, kept | 6.3 default |
@@ -341,7 +351,6 @@ Caption: ruling, mark, binding [read R]; source [read OL, B]; "why it stays"
 | L75-turn | 12-04 M, B 5.4 | More or harder enemies arrive around the fifth turn as the owner's example, and no turn count is built as a rule. | example, loose | An example of fight pressure. The every-game part is L75, no clock, a default. |
 | L115 | 12-06 M, B 5.8 | Cracking the case may be the easier way through, and tuning does not try to make the two ways equal. | verdict, kept | Cracking the case as the easier way: a property of a mechanic that declares `secondWay`. |
 | L120 | 12-06 M, B 5.10 | The card spent for Grit is very strong, and the harness's own play must rank it so. | verdict, kept | C2 tests the harness's player on the anchor, "On: The harness" [read D 4.4]. |
-| L130 | 12-06 M, B 5.11 | The owner's winning deck was draw, strength gain, multi-hit and big blocks, and the harness must be able to find it. | verdict, kept | C2, as L120 [read D 4.4]. |
 | B5.9-shop-rest | B 5.9 | Open: the shop and Rest back out freely as built, or they commit once their offer has been seen. | question, loose | An open question on Four Dollars' shop and Rest. |
 | B5.13-weak-caller | B 5.13 | Calling in one person is fine, and a weak caller who brings a hard person is a good fight. | guideline, loose | About Four Dollars' summoners. The summons census carries (D 5.5). |
 | B5.14-beats-act1 | B 5.14 | Act 1's beats: the Ragman's notebook holds names and occult symbols, and children given for debts are trained as pickpockets. | example, loose | Noir plot example. |
@@ -387,7 +396,10 @@ field of the 29 files under `harness/checks`].
     small benefit from all of them", and the maintainer wrote "An optional
     step always pays something small" [read B 5.14]. D 6.2's default 10
     still allows "a step that does nothing and does not say so"; that
-    contradicts B 5.14 and is D's to fix [read D 6.2; judged]. The owner
+    contradicts B 5.14 and is D's to fix [read D 6.2; judged]. D 6.2's own
+    source agrees with B 5.14: rule 10 of the Four Dollars rewrite is "An
+    objective always pays. An optional step pays something at once" [read
+    FH]. The owner
     called a step left to the player an aesthetic choice, and an objective
     something that must pay [inferred: B 5.14]. Corrected after the
     independent check (`check.md` §3.3).
@@ -397,10 +409,19 @@ field of the 29 files under `harness/checks`].
   - The judges' owner table has no "contradicted" row [read D 2.2].
   - Shape: two drafts, three judges. On failure: revise twice, then new
     drafts once [read D 2.2, G].
-- **Registered today.** None merged. D2's uncommitted files register 13 story
-  checks at T2: 3 gates (`pieces-read-as-intended`, `spine-must`,
-  `dates-agree`) and 10 advisory [counted: `stages` of the 15 story check
-  files; class by rule kind, read `checks/story/run.ts`].
+- **Registered today.** 13 story checks at T2, merged in `d2e69ebd`: 3 gates
+  (`pieces-read-as-intended`, `spine-must`, `dates-agree`) and 10 advisory
+  [counted: stages and class of the registered checks, RGL]. Two more story
+  checks run later: `no-text-says-no-effect` at A4 and F1,
+  `one-face-one-person` at G1, G3 and F1 [read RGL].
+- **Missing for delve.** The story checks read a game's bible
+  (`games/<id>/bible/story.ts`) and its content as built. The telling between
+  cases and the folders of words a player reads come from a table in
+  `checks/story/run.ts` that lists only four-dollars and anchor, and the
+  telling module's export is read by the name `noirStory` [read SR, lines 26
+  to 29 and 116]. On delve the gates therefore read no telling and scan no
+  player-facing words until the harness gives delve a row [inferred: from SR];
+  asked of the harness (`T1-story-table`).
 
 ### T6 style
 
@@ -422,8 +443,12 @@ field of the 29 files under `harness/checks`].
   `record.ts` and holding the style the owner named "in the owner's words",
   the picked style's floor, the screens the owner accepted and the discarded
   palettes [read AR]. Only `four-dollars.json` exists [counted: ls of
-  `tools/art/check/references`]. For delve the last three have no value until
-  the owner has seen a screen [inferred: from AR and B 5.16].
+  `tools/art/check/references`], and `record.ts` measures only the first
+  game's references [read AG]. For delve the last three have no value until
+  the owner has seen a screen [inferred: from AR and B 5.16]. The art check's
+  list of pictures for a game whose art table is its content asks one
+  picture an enemy, its idle pose; the first game's catalog has three, idle,
+  attack and hit [read AG, EP].
 
 ### T3 mechanic
 
@@ -441,10 +466,13 @@ field of the 29 files under `harness/checks`].
   Three drafts, each with a worked encounter [read D 2.2]. Tripwire 18: the
   mechanic is judged against every earlier game's glossary here, and a second
   game that is the first renamed goes back to T3 [read D 10].
-- **Registered today.** None [counted].
+- **Registered today.** None [counted: RGL].
 - **Missing for delve.** `packages/core/src/mechanic.ts` does not exist [read
   ls]. "Three or more" is an `invented` target classed advisory, and the
   registry refuses a gate on an invented target [read T, H2 note 1, REG].
+  Two delve rows wait on T3 for checks not yet written: LN2's advisory
+  `content.plays-unlike-the-reference-census` and LN3's gate
+  `content.no-symbol-mechanic` [read R].
 
 ### T4 mechanic in text
 
@@ -452,10 +480,10 @@ field of the 29 files under `harness/checks`].
   draft numbers, examples" [read D 2.2].
 - **Gate.** "pnpm game; tier 0; an example for every promise; every deliberate
   break caught" [read G]. On failure, back to T3 once [read G].
-- **Registered today.** None [counted].
-- **Missing for delve.** `--game` on every command is unit X1; the
-  promise-example gate `engine.promise-examples` waits on D1 [read BU 4, R
-  L26]. Neither is built [read LOG].
+- **Registered today.** None [counted: RGL].
+- **Missing for delve.** `--game` on every command (X1) is built, and `pnpm
+  game --game delve` passed at T0 [read WN, T0R]. The promise-example gate
+  `engine.promise-examples` waits on D1, not built [read BU 4, R L26, LOG].
 
 ### T5 probes
 
@@ -481,6 +509,9 @@ field of the 29 files under `harness/checks`].
   `screen.words-at-rest` [read the check files, T].
 - **Missing for delve.** The client shell that a second game can use is X5;
   the mechanic panel and its gesture table come with X4 [read BU 4, BU 6].
+  The client's input tests that hold L100, L118, L119, L140 to L144,
+  B5.13-resize and B5.15-patterns run on the first game's recorded frames
+  [read IN].
 
 ### T8 page, and what follows
 
@@ -587,19 +618,26 @@ Each item gives the conflict and the reading I would take. The readings are
     and carries Hard's centre to a new game as advisory [read R, D 5.2].
     *Reading:* D's. The floor binds delve; the centre waits for a person's
     verdict on delve.
-11. **B 5.16 is not in the ledger.** No row is dated 2026-12-07 [counted:
-    `date` field of R]. T0 reads the theme against every-game rows [read D
-    1.5], so it cannot see the second game's own instruction or the motion
-    ask. *Reading:* intake adds two rows. A delve instruction, kept: "plays
-    differently from Slay the Spire and from Four Dollars, and does not use
-    the symbol mechanic", held at T3 by tripwire 18 and at T5 by a named
-    measure of what decides a turn. A Four Dollars instruction for motion.
+11. **B 5.16's rows: one is scoped to the wrong game.** T0's intake wrote
+    LN1 to LN5, all scoped `game:delve` [counted: `scope` and `date` fields of
+    R]. LN5's rule is "In Four Dollars, figures idle lightly, react when hit
+    and move when they attack", from the owner's "better animations for the
+    detective game" [read R LN5]. *Reading:* LN5 is a Four Dollars direction
+    and a default for later games (item 12); its scope belongs to the
+    harness's ledger, asked of the harness (`T1-ln5-scope`). The rows that are
+    delve's, LN2 and LN3, wait on T3 for checks not yet written; tripwire 18
+    holds them meanwhile [read R, D 10].
 12. **Motion has no check.** B 5.16 asks for idle, hit and attack motion; D
     7.4 says "Motion and sound: Not measured in the first build"; D 11 lists
     "the motion measures" among what the second game teaches; L39 keeps paper
-    dolls with a few poses [read B 5.16, D 7.4, D 11, R]. *Reading:* delve's
-    pose list has idle, hit and attack from the start, and the page says
-    "motion: not judged" until a measure exists.
+    dolls with a few poses [read B 5.16, D 7.4, D 11, R]. The kickoff already
+    asked for "fully illustrated and animated games", in the plural, though
+    the rows split from it (L13-story, L13-style) keep only the order [read OL
+    L13, R]. The first game's catalog gives each enemy idle, attack and hit
+    poses, but the art check counts only an idle for a game whose art table is
+    its content [read EP, AG]. *Reading:* delve's pose list has idle, hit and
+    attack from the start, the art check's list for delve counts all three,
+    and the page says "motion: not judged" until a measure exists.
 13. **The genre premise has no row.** B 1.2's "a world map, movement through
     it" has no every-game row [counted: no row's quote holds "world map"]. DG
     A.6 calls the lead board "the owner's own ask for the genre", but that ask
@@ -618,10 +656,12 @@ Each item gives the conflict and the reading I would take. The readings are
     line, has not landed [read LOG]. *Reading:* plan delve's theme phase
     freely and treat its Act 1 as blocked on Q4b.
 16. **Holders lag the code.** R1 landed in `a73326c6`, yet L5 and L80 are
-    pending on R1; U0's step 4 landed in `87683cfe`, yet L94 is pending on U0;
-    D2's story checks exist as files while 15 rows are pending on D2 [read
-    LOG, R, D2N]. *Reading:* table 1 reports the code; the rows are rebound
-    when D2 merges.
+    pending on R1; U0's step 4 landed in `87683cfe`, yet L94 is pending on U0
+    [read LOG, R]. Y1 landed, and nine rows stay pending on it because the
+    scaffold has no example for their defaults (one enemy, no rare, no
+    introduction): L8, L24, L42, L50, L109, B5.14-office, B5.14-rarity-boss,
+    B5.15-shuffle-marks, and L16 [read WN]. D2's rows were rebound when it
+    merged [read WN, R]. *Reading:* table 1 reports the code.
 17. **Enemy decks against the glyph gate.** L8 leaves enemy decks to the
     design stage [read R]. `screen.glyphs` requires every intent to be a glyph
     and a number [read the check file]. *Reading:* compatible. An enemy that
@@ -650,7 +690,9 @@ Each item gives the conflict and the reading I would take. The readings are
   binding reading (section 5, item 1). It marks all 15 parity screens, with the map,
   the merchant's potions and the rest site needing real reasons if absent. It
   names the home (upgrade and rest), the place of the shop, and the world's
-  places for coverage. [inferred: from sections 3 and 5]
+  places for coverage. Its gates read delve's bible as written; they read the
+  telling between cases only once the harness lists delve in the story
+  checks' table. [inferred: from sections 3 and 5]
 - **T6** needs T1's 40 references measured for hue, chroma and edge, recorded
   as `references/delve.json`. It shows treatments that differ in dominant hue
   and prints each one's red-plus-orange share. It logs where its busyness line
@@ -660,8 +702,15 @@ Each item gives the conflict and the reading I would take. The readings are
   separately, the damage channels that multiply. It states `secondWay` or not,
   and a risk module or none. Tripwire 18 compares delve's glossary with Four
   Dollars'. [inferred: from section 3, T3, and section 5, items 3, 4 and 14]
-- **T4, T5, T7** run by hand today: X1, D1, Q6, X5 and N4b are not built. Each
-  hand-run stage is logged as such, as B 5.16 asks. [inferred: from section 3]
+- **T4, T5, T7** run by hand today: D1, Q6, X5 and N4b are not built; X1 and
+  Y1 are. Each hand-run stage is logged as such, as B 5.16 asks. [inferred:
+  from section 3]
+- **Bold by default against the first game's lint 22.** Its authoring lints
+  are tests in its own package, and lint 22 refuses any card or relic that
+  grows the player without limit inside an encounter, while L125, every game,
+  removes a cap kept only for safety, by a default pending on E3 [read LNT, R
+  L125]. *Reading:* E3 does not carry lint 22 into delve's lints as it
+  stands. [judged]
 - **Act 1** waits on the go line. Until Q4b lands, the time is better spent on
   probes and the slice. [inferred: from section 5, item 15]
 - **Bold by default holds from the first card.** A spike in every deck, no cap
@@ -716,58 +765,67 @@ Each item gives the conflict and the reading I would take. The readings are
 
 ## Not reached
 
+What this file left unread or unrun [read: this unit's notes,
+`yard/runs/delve/notes/T1-r1p0-unit-7-engine.md`]:
+
 - No web reading; the subject was the repository only.
-- `noir/story-v2/for-the-harness.md` (the twelve story rules) was not read; D
-  6.2's account of it was used.
-- `owner-ledger.md` was read for its source marks and the structure of its
-  rows, not row by row.
 - For "default (file exists)" I checked the file exists, not that it does what
   the row's example says.
-- `yard ledger check` and `yard check` were not run, because this stage builds
-  nothing.
+- `yard check` was not run: it writes `run/verdicts/`, which is the
+  harness's. `yard ledger check` was run, and wrote nothing.
 - The 2.8 grade's text was read only where D 5.2 and D 4.4 quote it.
 
 ## References
 
-Paths under `yard-trunk/` are in the harness trunk worktree; the rest are in
-this worktree.
+Paths are from the repository's root. A path marked (yard-trunk) was read on
+the harness trunk; the rest were read in this worktree.
 
 | # | Code | Title | Where | Used for |
 |---|---|---|---|---|
 | 1 | B | The YARD brief | `docs/yard/BRIEF.md`, 1.1 to 6 | Every owner ruling, the maintainer's readings, B 5.16 |
-| 2 | D | The harness design | `yard-trunk/docs/yard/harness/DESIGN.md`, 0.3, 0.4, 1.1 to 1.5, 2.2, 4.4, 5.2, 5.5, 5.6, 6.1 to 6.7, 7.1 to 7.6, 10, 11 | Marks and scope, stage gates, bold, chassis defaults, story rules, art and screen checks, tripwires |
-| 3 | BU | The build plan | `yard-trunk/docs/yard/harness/BUILD.md`, 0 to 6 | Units, waves, the rehearsal, X4 |
-| 4 | DG | The generic design | `yard-trunk/docs/yard/harness/design-generic.md`, A.1, A.2, A.6 | The mechanic contract, what stays tied to the first game |
-| 5 | CL | The design checked against the ledger | `yard-trunk/docs/yard/harness/DESIGN-check-ledger.md`, findings 6 and 7, section 4 and 5 tables | The first game's shape gated on every game; the 30-word anchor |
-| 6 | OL | The owner's ledger | `yard-trunk/docs/yard/harness/owner-ledger.md` | Source marks of each row |
-| 7 | G | The stage graph | `yard-trunk/yard/harness/graph.ts` | Stage order, gates, edges, fail paths |
-| 8 | R | The ledger as data | `yard-trunk/yard/harness/ledger/rows.json` | Every row's mark, binding, scope, holder |
-| 9 | SC | The row type | `yard-trunk/yard/harness/ledger/schema.ts` | Holder kinds, marks |
-| 10 | LC | The ledger check | `yard-trunk/yard/harness/ledger/check.ts` | How pending rows are read |
-| 11 | H2 | H2's notes | `yard-trunk/yard/harness/ledger/H2.notes.md` | The growth-systems refusal, the hard-centre split |
-| 12 | T | Targets | `yard-trunk/yard/harness/targets.ts` | Source class of each target; growth systems, reward size, word budget |
-| 13 | REG | The check registry | `yard-trunk/yard/harness/checks/registry.ts` | What a gate may rest on |
-| 14 | CF | The guarded list | `yard-trunk/yard/harness/check-files.txt` | Which files hold checks |
-| 15 | SR | The story check runner | `yard-trunk/yard/harness/checks/story/run.ts` | Gate or advisory by rule kind |
-| 16 | SM | The spine check | `yard-trunk/yard/harness/checks/story/spine-must.check.ts` | Rule 2's row and stages |
-| 17 | WF | The fight-screen word check | `yard-trunk/yard/harness/checks/screen/words-at-rest-fight.check.ts` | The 30-word gate on any game |
-| 18 | VB | The vibrancy and busyness check | `yard-trunk/yard/harness/checks/art/vibrancy-and-busyness.check.ts` | The T6 band and its anchors |
-| 19 | CK | All check files | `yard-trunk/yard/harness/checks/**` (29 files) | Ids, classes, stages, rows |
-| 20 | PL | All plant files | `yard-trunk/yard/harness/plants/**` | Which checks have plants |
-| 21 | AR | Art check rules | `yard-trunk/yard/tools/art/check/rules.ts` | The fields of a game's references file |
-| 22 | RF | Art references folder | `yard-trunk/yard/tools/art/check/references/` | Only Four Dollars has a file |
-| 23 | PJ | The parity data | `yard-trunk/yard/harness/reference/parity.json` | 15 screens to mark at T2 |
+| 2 | D | The harness design | `docs/yard/harness/DESIGN.md` (yard-trunk), 0.3, 0.4, 1.1 to 1.5, 2.2, 4.4, 5.2, 5.5, 5.6, 6.1 to 6.7, 7.1 to 7.6, 10, 11 | Marks and scope, stage gates, bold, chassis defaults, story rules, art and screen checks, tripwires |
+| 3 | BU | The build plan | `docs/yard/harness/BUILD.md` (yard-trunk), 0 to 6 | Units, waves, the rehearsal, X4 |
+| 4 | DG | The generic design | `docs/yard/harness/design-generic.md` (yard-trunk), A.1, A.2, A.6 | The mechanic contract, what stays tied to the first game |
+| 5 | CL | The design checked against the ledger | `docs/yard/harness/DESIGN-check-ledger.md` (yard-trunk), findings 6 and 7, section 4 and 5 tables | The first game's shape gated on every game; the 30-word anchor |
+| 6 | OL | The owner's ledger | `docs/yard/harness/owner-ledger.md` (yard-trunk) | Source marks of each row; each row's words and holder, read row by row |
+| 7 | G | The stage graph | `yard/harness/graph.ts` (yard-trunk) | Stage order, gates, edges, fail paths |
+| 8 | R | The ledger as data | `yard/harness/ledger/rows.json` (yard-trunk) | Every row's mark, binding, scope, holder |
+| 9 | SC | The row type | `yard/harness/ledger/schema.ts` (yard-trunk) | Holder kinds, marks |
+| 10 | LC | The ledger check | `yard/harness/ledger/check.ts` (yard-trunk) | How pending rows are read |
+| 11 | H2 | H2's notes | `yard/harness/ledger/H2.notes.md` (yard-trunk) | The growth-systems refusal, the hard-centre split |
+| 12 | T | Targets | `yard/harness/targets.ts` (yard-trunk) | Source class of each target; growth systems, reward size, word budget |
+| 13 | REG | The check registry | `yard/harness/checks/registry.ts` (yard-trunk) | What a gate may rest on |
+| 14 | CF | The guarded list | `yard/harness/check-files.txt` (yard-trunk) | Which files hold checks |
+| 15 | SR | The story check runner | `yard/harness/checks/story/run.ts` (yard-trunk) | Gate or advisory by rule kind |
+| 16 | SM | The spine check | `yard/harness/checks/story/spine-must.check.ts` (yard-trunk) | Rule 2's row and stages |
+| 17 | WF | The fight-screen word check | `yard/harness/checks/screen/words-at-rest-fight.check.ts` (yard-trunk) | The 30-word gate on any game |
+| 18 | VB | The vibrancy and busyness check | `yard/harness/checks/art/vibrancy-and-busyness.check.ts` (yard-trunk) | The T6 band and its anchors |
+| 19 | CK | All check files | `yard/harness/checks/**` (yard-trunk) (29 files) | Ids, classes, stages, rows |
+| 20 | PL | All plant files | `yard/harness/plants/**` (yard-trunk) | Which checks have plants |
+| 21 | AR | Art check rules | `yard/tools/art/check/rules.ts` (yard-trunk) | The fields of a game's references file |
+| 22 | RF | Art references folder | `yard/tools/art/check/references/` (yard-trunk) | Only Four Dollars has a file |
+| 23 | PJ | The parity data | `yard/harness/reference/parity.json` (yard-trunk) | 15 screens to mark at T2 |
 | 24 | RP | The parity table | `docs/yard/research/reference-parity.md`, section 5 | The reference's screens: map, merchant, potions |
 | 25 | NB | Four Dollars' mechanics bible | `docs/yard/noir/bible/01-mechanics.md`, 1, 2.8 to 2.14, 3.1, 3.2 | Four Dollars' structures |
-| 26 | WK | The genre glossary | `yard-trunk/yard/packages/core/src/wiki.ts` | Familiar names; the only "potion" in source |
-| 27 | D2N | D2's notes | `yard-trunk/yard/notes/harness-D2.notes.md` | The story checks' state and split |
+| 26 | WK | The genre glossary | `yard/packages/core/src/wiki.ts` (yard-trunk) | Familiar names; the only "potion" in source |
+| 27 | D2N | D2's notes | `yard/notes/harness-D2.notes.md` (yard-trunk) | The story checks' state and split |
 | 28 | LOG | Trunk history | `git log` of the trunk worktree at `de8dadf0` | Which units landed |
 | 29 | ST | Trunk status | `git status` of the trunk worktree | D2's uncommitted files |
-| 30 | LS1 | Missing files | `yard-trunk/yard/harness/cmd/` and `yard-trunk/yard/packages/core/src/` listings | No `new.ts`, no `mechanic.ts` |
-| 31 | GP | Source search | `yard-trunk/yard/packages/core/src` and `content-noir/src`, searched for "potion" and "consumable" | Four Dollars has no consumables |
+| 30 | LS1 | Missing files | `yard/harness/cmd/` (yard-trunk) and `yard/packages/core/src/` listings | No `new.ts`, no `mechanic.ts` |
+| 31 | GP | Source search | `yard/packages/core/src` (yard-trunk) and `content-noir/src`, searched for "potion" and "consumable" | Four Dollars has no consumables |
 | 32 | TB | This stage's brief | Given to stage T1 by the workflow, not a repository file | The maintainer's binding reading of B 5.16 and its list of what binds any game |
+| 33 | FH | Writing a roguelike's story so it survives the next game | `docs/yard/noir/story-v2/for-the-harness.md` | The twelve story rules and their checks; rule 10, an objective always pays |
+| 34 | WN | The new wave's integration record | `yard/notes/harness-wave-new.md` (yard-trunk) | X1, Y1, D2 and L1 merged; rows rebound; nine rows still pending on Y1 |
+| 35 | LCK | The ledger check, run | `pnpm yard ledger check` in `yard` (yard-trunk) at 90876505 | 202 rows; holders and pending units; it writes nothing |
+| 36 | RGL | The registered checks | `yard/harness/checks/registry.ts` (yard-trunk), read through `openHarness` at 90876505 | Each check's class and stages, T2 to T8 |
+| 37 | RN | The run's late notes | `yard/runs/delve/late-notes.md` (yard-trunk) | LN6 to LN10, the maintainer's rows |
+| 38 | AG | The art check's games | `yard/tools/art/check/game.ts` (yard-trunk), `check/record.ts` | One idle an enemy for a content game; only the first game's references recorded |
+| 39 | EP | The client's art catalog | `yard/packages/client/src/shared/assets/catalog.ts` (yard-trunk) | Idle, attack and hit poses for each enemy |
+| 40 | IN | The client's input specs | `yard/packages/client/gfx/input/` (yard-trunk) | The rows the browser tests hold, on the first game's frames |
+| 41 | LNT | The first game's lints | `yard/packages/content-noir/test/lints.test.ts` (yard-trunk) | Lint 22 |
+| 42 | T0R | T0's result for delve | `yard/runs/delve/results/T0/r1/p0.json` (yard-trunk) | The pack's proofs; the rows intake wrote |
 
-Reference count: 32 [counted: rows of this table].
+Reference count: 42 [counted: rows of this table].
 
 ## Belongs to one game
 

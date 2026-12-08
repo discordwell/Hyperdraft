@@ -5,7 +5,7 @@ Subject: roguelike deckbuilders whose turn decision differs from Slay the
 Spire's. Eighteen games are read in section 2, seven more for the theme in
 section 4. This page maps the ground. It does not pick delve's mechanic.
 
-Tags. **read**: a source says it; the reference number follows (R1 to R59 are
+Tags. **read**: a source says it; the reference number follows (R1 to R84 are
 outside sources, I1 and I2 are this repository's). **counted**: counted here,
 with the method and population stated. **inferred**: follows from the named
 claims. **judged**: my opinion.
@@ -46,7 +46,14 @@ scales and how a run goes off, how long things take, and what reviewers say.
   R5].
 - **Length.** 8 battles, major bosses at 3, 6 and 8; optional trials give more
   reward for a harder fight [read, R2]. A run takes about an hour [read, R3].
-  The turn before the last wave sends no enemies [read, R2].
+  Enemies enter at the start of each turn, and in a minor-boss battle the turn
+  before the last wave sends no enemies, a grace turn [read, R2]. A Ring 1
+  battle has four waves at every Covenant rank: two of enemies, the empty turn,
+  then the boss [read, R64]. So a battle lasts at least as many turns as it
+  has waves, and goes on until the boss dies [inferred, from R2 and R64]. The
+  reason for the empty turn: it is the planned moment to prepare for the boss,
+  and the major bosses, which come without it, are the harder fights [inferred,
+  from R2].
 - **Reviews.** "So similar to Slay the Spire" in relics and difficulty ladder,
   yet "plenty of ways" different in the fight [read, R4]. A run whose champion
   is not offered the right upgrade path is one the reviewer would abandon
@@ -67,7 +74,11 @@ scales and how a run goes off, how long things take, and what reviewers say.
   Ouroboros returns to hand +1/+1 each time it dies, for good [read, R10].
 - **Length.** Act 1 is four maps; losing twice on a map, or once to a boss,
   ends the run [read, R6]. Kaycee's Mod makes Act 1 a repeatable roguelike
-  with challenge levels [read, R8]. No run length found.
+  with challenge levels [read, R8]. Its run crosses three regions in random
+  order, each ending at its boss, and then the final boss [read, R8, R74].
+  A battle has no turn count: it ends when the scale tips 5 [read, R6]. The
+  number of ordinary battles in a region was not found; the fastest runs are
+  in 3.4.
 - **Reviews.** The scale is "a compelling twist" that lets a player claw back
   from near-losses [read, R6]. Some reviewers found the later acts weaker than
   the first [read, R6].
@@ -88,29 +99,40 @@ scales and how a run goes off, how long things take, and what reviewers say.
   to reroll the shop [read, R14].
 - **Length.** A round allows 4 hands and 3 discards from an 8-card hand [read,
   R13, R14]. A run wins at ante 8, three rounds an ante, small and big rounds
-  skippable [read, R11, R12]. No run length found.
+  skippable [read, R11, R12]. So a won run plays 8 to 24 rounds [counted: 8
+  antes, 1 to 3 rounds each]. Runs typically take 20 to 30 minutes (TechRadar,
+  played on PC, 2024-02-28) [read, R75]. Missing one target ends the run
+  [read, R76]. The reason a round is so short: it has no enemy, so the hands
+  are its whole clock, and the scarce thing is plays [inferred, from R12, R14].
 - **Reviews.** Runs "surprisingly fresh" (GameSpot) and "remarkably
   approachable" (IGN) [read, R11]. Whatever you invest in, "you're always
   neglecting something" [read, R14]. Some boss rounds feel unfair, with
-  sudden score spikes [read, R14]. Over 5 million sold by January 2025 [read,
+  sudden score spikes [read, R14]. Luck plays a part in every run, though the
+  reviewer still found each win earned (Softpedia) [read, R77]. Over 5 million sold by January 2025 [read,
   R11].
 
 ### 2.4 Wildfrost (the counter-and-companion game)
 
-- **Turn.** Play one card [read, R17, R19]. Rearranging units is free [read,
-  R19]. A bell redraws the hand; rung early, it also ticks the counters [read,
-  R18].
+- **Turn.** Play one card from a hand of 6 [read, R17, R19, R60]. Rearranging
+  units is free [read, R19]. A bell redraws the hand; rung early, it also
+  ticks the counters [read, R18]. A redraw costs the turn, unless the bell has
+  gone unused for 4 turns [read, R60].
 - **Mechanic.** Every unit, ally and enemy, has a counter that drops by one
   each turn; at zero it acts and resets [read, R16]. Units sit in two lanes of
   three; attacks hit a set point in the lane, so order matters [read, R19].
 - **Scaling.** Charms modify cards; Snow stops a counter from moving [read,
   R16, R18]. The leader dies, the run ends; surviving companions can be found
   again later [read, R15].
-- **Length.** The reviewer saw most of the game in about 12 hours [read, R19].
-  No run length found.
+- **Length.** A run is 9 fights: bosses end fights 3 and 6, and fights 8 and 9
+  are the final pair [read, R61]. Between fights the player picks one of two
+  short paths and cannot look ahead [read, R63]. The first fight sends three
+  waves, the last with its miniboss, and a bell beside the field counts the
+  turns to the next wave [read, R60, R62]. The reviewer saw most of the game
+  in about 12 hours [read, R19].
 - **Reviews.** Clean, glanceable presentation; "a breath of fresh (cold) air"
-  [read, R19]. Luck sometimes plays too large a role (Rock Paper Shotgun)
-  [read, R15]. Not enough variety to last as long as its peers [read, R19].
+  [read, R19]. Luck sometimes plays too large a role: three random leaders to
+  choose from, no way to turn down cards that bloat the deck (Rock Paper
+  Shotgun) [read, R15, R63]. Not enough variety to last as long as its peers [read, R19].
   The difficulty may put players off [read, R18].
 
 ### 2.5 Cobalt Core (the ship with positions)
@@ -137,22 +159,35 @@ scales and how a run goes off, how long things take, and what reviewers say.
 - **Mechanic.** Equipment cards take dice [read, R25, R26]. The dice work as
   the turn's energy, and a die's value decides where it fits [inferred, from
   R25]. Enemies use the same slot equipment [read, R25].
-- **Scaling.** A level adds health and a die [read, R25]. Episodes add rules
-  [read, R25].
-- **Length.** Not found.
+- **Scaling.** A level adds health and a die [read, R25]: the Warrior's levels
+  1 to 6 raise maximum health from 24 to 44 and dice from 2 to 5 [read, R79].
+  Episodes add rules [read, R25].
+- **Length.** The Warrior's first episode has 6 floors: floors 1 to 5 hold 2,
+  3, 3, 3 and 4 enemies, and floor 6 the boss [read, R78]. So a run is at most
+  15 fights [counted: the floor list on R78]. Fight length in turns was not
+  found.
 - **Reviews.** It puts the dice "under a spotlight" instead of hiding the
   luck [read, R26]. Bosses offer surprisingly little challenge [read, R26].
 
 ### 2.7 Slice & Dice (dice as a party)
 
 - **Turn.** Roll five heroes' dice, choose which to reroll, then use the faces
-  [read, R27].
+  [read, R27]. Enemies roll first and target the heroes, so before the player
+  acts the game shows which enemy will hit which hero, and with what [read,
+  R65, R66]. Rerolls are limited to a few a turn, so that "a small mistake"
+  does not ruin a run [read, R84].
 - **Mechanic.** Each hero is a die whose faces are its actions [read, R27].
-  "Each turn is like a mini-puzzle" [read, R27].
+  "Each turn is like a mini-puzzle" [read, R27]. A back-row enemy can be hit
+  only by a ranged side, or once the others are dead [read, R67].
+- **What this changes.** The turn shows its intents as Spire's does; what
+  differs is that the resource is the rolled faces, not energy [inferred, from
+  R27, R65].
 - **Scaling.** 473 items and 128 hero classes [read, R27].
 - **Length.** 20 fights and a final boss; one lost fight ends the run [read,
-  R27].
-- **Reviews.** 96% of 1,985 English Steam reviews positive [read, R27].
+  R27, R66]. Fight length in turns was not found.
+- **Reviews.** 96% of 1,985 English Steam reviews positive [read, R27]. Luck
+  can make some situations impossible to plan around, and some attacks and
+  enemies are too strong too early in a run (Thinky Games) [read, R65].
 
 ### 2.8 Backpack Hero and Backpack Battles (the inventory-grid games)
 
@@ -164,8 +199,34 @@ scales and how a run goes off, how long things take, and what reviewers say.
 - **Scaling.** Combos come from adjacency chains, such as a ring fed by a line
   of magic stones [read, R31]. One character instead draws carvings like
   cards and places them on the bag to play them [read, R30].
+- **Adjacency.** No page states one rule; each item's text names its own
+  reach, in a small vocabulary: "adjacent" items, "adjacent/diagonal" items,
+  empty spaces to the right or in the direction an arrow points, the item's
+  column [read, R69]. Duct Tape passes any effect aimed at its space on to the
+  items adjacent to it, and tapes chain [read, R69]. One hero counts each
+  group of connected spaces as a separate pocket, and his hammers reach two
+  spaces away [read, R68].
+- **Energy.** 3 energy a turn [read, R31]. Each item states its energy cost a
+  use, and some can be used once a turn [read, R69]. Reorganizing the bag
+  during a fight also costs energy [read, R69]. Mouse Wood pays 1 energy for
+  every 5 empty spaces [read, R69], so empty space can itself be a resource
+  [inferred, from R69]. The robot hero instead fires a 3-energy charge from a
+  core; the charge travels in a straight line, uses each item it passes, and
+  loses that item's cost until it runs out [read, R68].
+- **Growth.** Experience levels the bag up [read, R68]. Two heroes add
+  four-square pieces anywhere in a 5 by 11 area instead of single spaces
+  [read, R68].
+  A challenge mode caps the bag at 7 spaces wide [read, R70].
 - **Backpack Battles** is the autobattler form: buy items, place them, then
-  fight other players' saved builds [read, R32].
+  fight other players' saved builds [read, R32]. The grid has 63 tiles; each
+  class starts with 12 to 14 and buys bags to open more [read, R71]. An
+  item's tooltip marks, with stars or diamonds, the cells around it that
+  count, and an item usually fills only one star of another [read, R71].
+  Fights run in real time on cooldowns. From the 17th second both sides take
+  fatigue damage that grows every second, "intended to prevent the battles
+  from going on indefinitely" [read, R72]. Gold and health rise each round,
+  through round 18 in the wiki's table, and after 10 wins a player may go on
+  into a survival mode [read, R71, R73].
 - **Reviews.** Seeing the whole deck makes combos simpler and more intuitive
   [read, R31]. Destructoid praised the inventory but found the combat "bland
   and repetitive" [read, R28].
@@ -179,7 +240,11 @@ scales and how a run goes off, how long things take, and what reviewers say.
   pays for special moves [read, R34].
 - **Scaling.** Money from bonus objectives buys cards, upgrades, removal and
   health [read, R33, R34].
-- **Length.** Not found. A failed encounter ends the run [read, R33].
+- **Length.** A run has five sections; the last is a final mission of four
+  rooms, and by then five bosses are beaten [read, R80]. A mission names its
+  objective: carry a case, keep an informant alive, kill the boss, or survive
+  [read, R81]. Fights per section and turns per fight were not found. A failed
+  encounter ends the run [read, R33].
 - **Reviews.** Bond, Bourne and John Wick filtered through Slay the Spire
   [read, R33]. Bonus objectives late in a run lean on luck of the draw [read,
   R34].
@@ -329,12 +394,94 @@ timing 2, assignment 2.
 - **Targets grow steeply.** Balatro's base target grows about 167 times over
   eight antes [counted, R12]. Spire's enemies grow by act [read, I1 5.10].
 - **Common complaints** [counted, over section 2's review bullets]: luck
-  gating 3 (Wildfrost R15, Fights in Tight Spaces R34, Monster Train R4);
-  repetition or shallow late game 5 (Monster Train R3, Wildfrost R19,
-  Ratropolis R38, Loop Hero R46, Backpack Hero R28); unfair spikes 2
-  (Balatro R14, Griftlands R42); a placement error that dooms the run 1
-  (Isle of Arrows R40); boss fights 2 (too easy in Dicey Dungeons R26, too
-  fixed in Cobalt Core R20).
+  gating 4 (Wildfrost R15 and R63, Fights in Tight Spaces R34, Monster Train
+  R4, Slice & Dice R65); repetition or shallow late game 5 (Monster Train R3,
+  Wildfrost R19, Ratropolis R38, Loop Hero R46, Backpack Hero R28); unfair
+  spikes 3 (Balatro R14, Griftlands R42, Slice & Dice R65); a placement error
+  that dooms the run 1 (Isle of Arrows R40); boss fights 2 (too easy in Dicey
+  Dungeons R26, too fixed in Cobalt Core R20).
+
+### 3.4 How long fights and runs are
+
+Each cell is a rule-set length as its source states it, read 2026-12-08, or a
+count from that rule set [read and counted: the sources in the last column].
+"Fastest runs" is the median verified time on speedrun.com's leaderboard for
+the category, read through its API on 2026-12-08, all subcategories and
+platforms together [read, R82]: Balatro "Random Seed", 868 runs dated
+2023-09-25 to 2026-11-19; Inscryption "Kaycee's Mod", 138 runs, 2022-03-26 to
+2026-11-27; Wildfrost "Any%", 11 runs, 2023-04-16 to 2025-09-06; Dicey
+Dungeons Warrior Episode 1, 67 runs, 2019-08-19 to 2025-05-30; Fights in
+Tight Spaces "Any%", from a new save to the end screen, 7 runs, 2021-03-03 to
+2024-07-10. These are the fastest players with every speed setting on, so the
+medians are a floor, not a typical run.
+
+| Game | A fight | A run, in fights | A run, in minutes | Sources |
+|---|---|---|---|---|
+| Slay the Spire (the turn to avoid) | Act 1 hallway fight: median 3 turns; 4 to 5 in later acts | not read here | not read here | I1 5.2 |
+| Monster Train | at least as many turns as waves: 4 in a Ring 1 battle | 8 battles | about 60 | R2, R3, R64 |
+| Balatro | at most 4 hands, with 3 discards | 8 to 24 rounds | 20 to 30 typical; fastest runs median 5 | R12, R13, R75, R82 |
+| Inscryption, Kaycee's Mod | until the scale tips 5; no turn count | 3 regions and a final boss; battles a region not found | fastest runs median 14 | R6, R8, R74, R82 |
+| Wildfrost | 3 waves in the first fight; turns between waves not found | 9 | fastest runs median 11 | R60, R61, R62, R82 |
+| Dicey Dungeons, Warrior episode 1 | not found | at most 15 | fastest runs median 7 | R78, R82 |
+| Fights in Tight Spaces | not found | five sections, the last of 4 rooms | fastest runs median 29 | R80, R82 |
+| Slice & Dice | not found | 20 and a final boss | not found | R27 |
+| Shogun Showdown | not found | not found | 30 or less for a good run | R36 |
+| Cobalt Core | not found | not found | about 60 | R24 |
+| Backpack Battles | real time; fatigue from the 17th second | up to 18 rounds in the wiki's table | not found | R71, R72 |
+
+- **Where a game fixes a fight's length, it fixes it small,** and where it
+  does not, the fight ends on a goal: a scale tipped (Inscryption), a boss
+  killed (Monster Train, Wildfrost) [inferred, from the table]. Balatro's
+  rounds are short because they have no enemy, so the hands are the clock
+  [inferred, from R12, R14]. Backpack Battles has no turns at all, and still
+  ends every fight with growing damage "to prevent the battles from going on
+  indefinitely" [read, R72].
+- **The runs that state a count run 8 to 24 fights** [counted: the table's
+  third column]. The fastest players finish them in 5 to 29 minutes; the one
+  typical figure, Balatro's, is 20 to 30 [read, R75, R82].
+
+### 3.5 How many players reviewed them
+
+English-language user reviews as each game's Steam store page showed them on
+2026-12-08, in its "All Reviews" line; where the page did not mark the count
+as English (Isle of Arrows, As We Descend, Into the Restless Ruins), it is the
+page's count "for this game", all languages [read, R83]. Steam's review
+endpoint, asked with every filter set to "all", still redirected to the
+store's front page, so the counts come from the pages.
+
+| Game | Reviews | Positive |
+|---|---|---|
+| Balatro | 106,322 | 98% |
+| Slay the Spire 2 | 85,750 | 93% |
+| Slay the Spire | 77,742 | 97% |
+| Inscryption | 77,448 | 96% |
+| Loop Hero | 16,164 | 91% |
+| Monster Train | 12,285 | 96% |
+| Stacklands | 12,092 | 95% |
+| Dome Keeper | 12,060 | 93% |
+| Dicey Dungeons | 6,334 | 89% |
+| Backpack Battles | 5,673 | 92% |
+| Wildfrost | 5,384 | 91% |
+| Griftlands | 5,305 | 93% |
+| Monster Train 2 | 5,193 | 95% |
+| Backpack Hero | 4,138 | 87% |
+| Shogun Showdown | 3,582 | 97% |
+| Cobalt Core | 3,495 | 96% |
+| Fights in Tight Spaces | 2,481 | 91% |
+| Slice & Dice | 1,985 | 96% |
+| Shroom and Gloom | 1,856 | 95% |
+| Ratropolis | 1,726 | 85% |
+| Trials of Fire | 1,608 | 88% |
+| As We Descend | 1,427 | 86% |
+| Vault of the Void | 1,421 | 93% |
+| Isle of Arrows | 943 | 80% |
+| Drill Core | 863 | 84% |
+| Card Survival: Tropical Island | 719 | 94% |
+| Into the Restless Ruins | 111 | 81% |
+
+- Every game read here sits at 80% positive or above, so the reviews do not
+  separate a turn that worked from one that did not; the complaints of 3.3 do
+  that better [inferred, from the table and 3.3].
 
 ## 4. What a digging, crafting and building theme makes natural
 
@@ -353,7 +500,7 @@ R55), Into the Restless Ruins (R56, R57), Shroom and Gloom (R58, R59).
 | Timing | Partly. Night creatures that act on counters. | Wildfrost [read, R16] | Luck and thin long-term variety [read, R15, R19]. |
 | Assignment | Partly. Workers or materials to stations. | Drill Core's crew [read, R51]; Dicey Dungeons [read, R25] | Drill Core's players lack direct control of the crew [read, R51]. |
 
-Three findings carry the most weight for the theme:
+Three findings carry the most weight for the theme [judged]:
 
 - **A crafting recipe is close to Four Dollars' symbols.** "Make this tool
   from two of this and one of that" is filling slots with named kinds of
@@ -389,9 +536,26 @@ Three findings carry the most weight for the theme:
   multiplies two systems (3.3). A built piece that scales with what is next
   to it, times a deck that feeds it, is the shape the read games show
   [inferred, from R4, R31, R46].
+- **T3, the bench (LN10).** Backpack Hero is the read game nearest the bench:
+  position decides power, each item's text names its reach in a small
+  vocabulary (adjacent, diagonal, to the right, in its column), and the robot
+  hero's charge runs through placed items in a line, using each and paying its
+  cost [read, R68, R69]. So "the row fires left to right" and "the next card
+  fires twice" have a near model there, and the bench's copy check (research.md
+  section 2) must run against Backpack Hero as well as Spire and Four Dollars
+  [inferred, from R68, R69 and LN10]. Mouse Wood pays energy for empty spaces
+  [read, R69]: an empty slot can be worth something, which a bench of few
+  slots could use [inferred]. Backpack Battles' fatigue shows that a fight
+  which resolves by itself still needs an end [read, R72]; the owner's end for
+  Four Dollars is a last, hard wave, not a timer [read, I1 5.4].
+- **T3 and A6, lengths.** Fights that fix their length fix it small, and runs
+  that state a count run 8 to 24 fights (3.4) [counted, from 3.4]. The reason
+  to carry is Balatro's: a short fight with a known budget makes the budget the
+  scarce thing [inferred, from R12, R14].
 - **T5 (probes).** Probe the pitfalls the near games show: death spiral after
   one bad placement (R40), passivity once the board does the work (R46, R57),
-  and repetition of a dig-then-defend loop (R50, R51).
+  and repetition of a dig-then-defend loop (R50, R51) [inferred, from R40,
+  R46, R50, R51, R57].
 - **A5 (get good).** Position and building multiply the search space a bot
   must cover, against Spire's hand-only state [inferred]. The ablation should
   remove the board, not a card.
@@ -404,6 +568,9 @@ Three findings carry the most weight for the theme:
   all read by eye [judged].
 
 ## 6. Forks
+
+Each fork is my reading of sections 2 to 4, and each test that would settle it
+is a proposal [judged].
 
 1. **Is the main decision about place, or about time?** Position and building
    (Monster Train, Isle of Arrows) against clock and timing (Wildfrost, Dome
@@ -437,31 +604,48 @@ Three findings carry the most weight for the theme:
 
 ## 7. Could not reach
 
-- Rock Paper Shotgun (fetch refused), Thinky Games, God is a Geek, Softpedia
-  and the Epic Games Store news page (403).
-- Wildfrost's wiki.gg API (not authorised); its standalone wiki had the
-  counter page but not the redraw bell.
-- A Wikipedia article for Slice & Dice or Card Survival (none); Automaton's
-  and GamesRadar's pages came back without the article body.
-- Steam's review-count endpoint (redirected), so review counts are only those
-  the store pages showed.
-- Run lengths for Balatro, Inscryption, Wildfrost, Dicey Dungeons and Fights
-  in Tight Spaces; fight lengths in turns for any of the games.
-- Whether Slice & Dice shows enemy targets, and Backpack Hero's adjacency
-  rules: search snippets mention both, no source was read.
+Each line says what is still missing and what was tried, in order: the page,
+the site's API or the Wayback Machine, then the browser [read: each site's
+reply on 2026-12-07 and 2026-12-08].
+
+- Fight length in turns, as played: no source gives a count or spread of turns
+  a fight for any game read. Only rule-set lengths were found (3.4). Wildfrost's
+  turns between waves: its wiki's API has no wave-bell page; its wiki.gg wiki
+  answered 401 to the API and to the browser.
+- Typical run time for Inscryption, Wildfrost, Dicey Dungeons and Fights in
+  Tight Spaces: no review read gives one; only the fastest runs were measured
+  (3.4). The number of ordinary battles in an Inscryption region: its wiki's
+  Act I and Kaycee's Mod pages, read through the API, do not give it.
+  Fights per section of Fights in Tight Spaces: its fandom wiki's API returns
+  no pages; the speedrun guide, refused as a page and absent from the Wayback
+  Machine, opened in the browser but does not give it.
+- Whether Slice & Dice's enemies pick targets by a rule or at random: two
+  reviews, Automaton's article (R84) and the wiki's API say only that the
+  targets are shown.
+- Backpack Hero's base energy a turn is read only in a review (R31); the
+  wiki's API has no rules page, so the adjacency vocabulary comes from item
+  pages.
+- Steam's review endpoint, asked with explicit parameters, redirected again;
+  the store pages gave the counts (3.5).
+- GamesRadar's page: round 0 kept neither its address nor its subject, and a
+  search for its pieces on Slice & Dice and Card Survival finds none. Automaton's
+  Slice & Dice article, which round 0 may have meant, is read through the
+  site's WordPress API (R84). Which Epic Games Store page round 0 meant is
+  not recorded; the store's Fights in Tight Spaces feature is read in
+  `siege-and-space.md` (its R97).
 
 ## References
 
 | # | Title | Where | Used for |
 |---|---|---|---|
 | R1 | Monster Train | https://en.wikipedia.org/wiki/Monster_Train | four floors, release dates, Monster Train 2 |
-| R2 | Battle | https://monster-train.fandom.com/wiki/Battle (api.php wikitext) | floors, climbing, Pyre, 8 battles, trials |
+| R2 | Battle | https://monster-train.fandom.com/wiki/Battle (api.php wikitext) | floors, climbing, Pyre, 8 battles, trials, a wave a turn, the grace turn |
 | R3 | Monster Train review | https://www.rpgfan.com/review/monster-train/ | capacity, run about an hour, repetition |
 | R4 | Monster Train review (2020-06-03) | https://www.pcgamer.com/monster-train-review/ | Spire comparison, combo shape, lean decks, abandoned runs |
 | R5 | Monster Train 2 review | https://www.gameinformer.com/review/monster-train-2/engine-ingenuity | equipment and room cards |
 | R6 | Inscryption | https://en.wikipedia.org/wiki/Inscryption | lanes, scale, Act 1 structure, reviews |
 | R7 | Blood | https://inscryption.fandom.com/wiki/Blood (api.php) | sacrifice cost, bones |
-| R8 | Kaycee's Mod | https://inscryption.fandom.com/wiki/Kaycee%27s_Mod (api.php) | repeatable roguelike mode |
+| R8 | Kaycee's Mod | https://inscryption.fandom.com/wiki/Kaycee%27s_Mod (api.php) | repeatable roguelike mode; three regions in random order |
 | R9 | Campfire | https://inscryption.fandom.com/wiki/Campfire (api.php) | buff and loss odds |
 | R10 | Ouroboros | https://inscryption.fandom.com/wiki/Ouroboros (api.php) | permanent growth |
 | R11 | Balatro | https://en.wikipedia.org/wiki/Balatro | structure, scaling, reviews, sales |
@@ -513,10 +697,35 @@ Three findings carry the most weight for the theme:
 | R57 | Into the Restless Ruins review | https://www.pushsquare.com/reviews/ps5/into-the-restless-ruins | layout decision, auto-combat criticism |
 | R58 | Shroom and Gloom | https://store.steampowered.com/app/3271280/Shroom_and_Gloom/ (store API) | combat and explore decks |
 | R59 | These 5 upcoming roguelike deckbuilders (2025-05-14) | https://www.pcgamer.com/games/roguelike/these-5-upcoming-roguelike-deckbuilders-caught-my-eye-because-they-have-big-twists-on-the-usual-formula | "samey" layout; twists of Restless Ruins, As We Descend, Shroom and Gloom |
-| I1 | YARD brief | docs/yard/BRIEF.md (1.4, 5.4, 5.10, 5.11, 5.14, 5.16) | the two turns to avoid; owner rules |
+| R60 | Wildfrost Wiki: Getting Started | https://wildfrostwiki.com/Getting_Started (api.php) | hand of 6, one card a turn, redraw after 4 turns, wave bell, act order |
+| R61 | Wildfrost Wiki: Map | https://wildfrostwiki.com/Map (api.php) | 9 fights, bosses at 3, 6, 8 and 9 |
+| R62 | Wildfrost Wiki: The Snowbo Squad | https://wildfrostwiki.com/The_Snowbo_Squad (api.php) | three waves, miniboss last |
+| R63 | Wildfrost review (Ruth Cassidy, Rock Paper Shotgun, 2023-03-30) | https://www.rockpapershotgun.com/wildfrost-review (Wayback snapshot 2026-06-19) | luck, random leaders, two short paths, no look-ahead |
+| R64 | Monster Train Wiki: The First Defense | https://monster-train.fandom.com/wiki/The_First_Defense (api.php wikitext) | four waves, the empty third, the boss fourth |
+| R65 | Slice and Dice - You'll just keep rollin' (Matt Fuller, Thinky Games, 2022-06-04) | https://thinkygames.com/reviews/slice-and-dice-youll-just-keep-rollin/ (Wayback snapshot 2026-08-31) | enemies roll first and target; luck; early spikes |
+| R66 | Slice & Dice (buriedtreasure, 2021-07-13) | https://buried-treasure.org/2021/07/slice-dice/ | who attacks whom shown before the round; 20 levels |
+| R67 | Slice & Dice Wiki: Back-row | https://slice-and-dice.fandom.com/wiki/Back-row (api.php) | back-row enemies |
+| R68 | Backpack Hero Wiki: Satchel, CR-8, Bestiary | https://backpackhero.wiki.gg/wiki/Satchel (api.php; CR-8 and Bestiary under the same path) | levels grow the bag; four-square pieces in 5 by 11; pockets; reach of two; energy charges |
+| R69 | Backpack Hero Wiki: item pages | https://backpackhero.wiki.gg/wiki/Duct_Tape (api.php; Scimitar, Fish Sword, Ethereal Arrow, Archer's Wand, Mouse Wood, Organized List, Meal, Steak under the same path) | reach vocabulary, energy a use, reorganize cost, energy from empty space |
+| R70 | Backpack Hero Wiki: Game Modes | https://backpackhero.wiki.gg/wiki/Game_Modes (api.php) | 7-wide cap, difficulty modes |
+| R71 | Backpack Battles Wiki: Game Mechanics | https://backpackbattles.wiki.gg/wiki/Game_Mechanics (api.php) | 63 tiles, 12 to 14 at start, stars and diamonds, rounds |
+| R72 | Backpack Battles Wiki: Fatigue | https://backpackbattles.wiki.gg/wiki/Fatigue (api.php) | fatigue from 17 s, its reason |
+| R73 | Backpack Battles Wiki: Patch 0.3.5 | https://backpackbattles.wiki.gg/wiki/Patch_0.3.5 (api.php) | survival after 10 wins |
+| R74 | Inscryption Wiki: Act I | https://inscryption.fandom.com/wiki/Act_I (api.php) | regions and their bosses |
+| R75 | Balatro review (Rhys Wood, TechRadar, 2024-02-28) | https://www.techradar.com/gaming/balatro-review | runs of 20 to 30 minutes |
+| R76 | Balatro review (God is a Geek, 2024-03-18) | https://godisageek.com/reviews/balatro-review/ (Wayback snapshot 2026-11-06) | one missed target ends the run |
+| R77 | Balatro review (Softpedia) | https://www.softpedia.com/reviews/games/pc/balatro-review-537494.shtml (Wayback snapshot 2025-09-23) | luck in every run |
+| R78 | Dicey Dungeons Wiki: The Warrior's Welcome | https://diceydungeons.fandom.com/wiki/The_Warrior%27s_Welcome (api.php) | floors, enemies a floor, the boss |
+| R79 | Dicey Dungeons Wiki: The Elimination Round: Warrior | https://diceydungeons.fandom.com/wiki/The_Elimination_Round:_Warrior (api.php) | health and dice by level |
+| R80 | Beginner's Guide to Fights in Tight Spaces (iwantpie, Big Boss Battle, 2022-01-04) | https://bigbossbattle.com/?p=75250 | five sections, four rooms, five bosses |
+| R81 | How to Successfully Fight in Tight Spaces (Hapaxed, speedrun.com, updated 2021-04-14) | https://www.speedrun.com/fights_in_tight_spaces/guides/s4j6e (read in the browser) | mission objectives |
+| R82 | speedrun.com leaderboards, through its API | https://www.speedrun.com/api/v1/leaderboards | fastest verified run times |
+| R83 | Steam store pages, review summaries | https://store.steampowered.com/app/ (one page a game, by app id) | review counts and shares |
+| R84 | Slice & Dice: strategic monster-battling roguelike with tons of variety (Verity Townsend, Automaton, 2024-03-26) | https://automaton-media.com/en/news/slice-dice-strategic-monster-battling-roguelike-with-tons-of-variety/ (read through the site's WordPress API) | rerolls a turn, and why |
+| I1 | YARD brief | docs/yard/BRIEF.md (1.4, 5.2, 5.4, 5.10, 5.11, 5.14, 5.16) | the two turns to avoid; owner rules; Spire's fight length |
 | I2 | Spire economy | docs/yard/research/spire-economy.md | Spire and Monster Train energy and draw |
 
-59 outside references (R1 to R59) and 2 in this repository.
+84 outside references (R1 to R84) and 2 in this repository.
 
 ## Belongs to one game
 
@@ -527,12 +736,14 @@ None appears in delve. The generic word is beside each.
 |---|---|---|
 | Pyre, Ember, Covenant, Clan, Champion, Boneshaker, Hellhorned, Umbra | Monster Train | the hearth, fuel, difficulty level, faction, leader |
 | Leshy, P03, Grimora, Magnificus, Sigil, teeth on a scale, Ouroboros, Kaycee | Inscryption | the opponent, keyword, tally, reborn creature |
+| The Prospector, the Angler, the Trapper, the Trader as region bosses; the Woodlands, the Wetlands, the Snow Line | Inscryption | (own boss names; a prospector is too close for a mining game) |
 | Blood and Bones as the cost pair | Inscryption | upkeep, salvage |
 | Joker, Blind, Ante, Chips × Mult, Planet card, Tarot card, Jimbo, Stake | Balatro | charm, round, tier, score and multiplier, level-up, modifier |
-| Redraw Bell, Snow (as a counter freeze), Snowdwell, Frost Guardian, Charm, Clunker | Wildfrost | redraw, freeze, home village, final boss, enchantment, construct |
+| Redraw Bell, Wave Bell, Snow (as a counter freeze), Snowdwell, Frost Guardian, Charm, Clunker, Eye of the Storm, Heart of the Storm | Wildfrost | redraw, arrival marker, freeze, home village, final boss, enchantment, construct, last fights |
 | Evade (as a move currency), Heat and overheat, Overdrive, Powerdrive, Midrow, Artemis | Cobalt Core | moves, strain, damage bonus, middle row, ship |
 | Lady Luck, the game-show frame | Dicey Dungeons | host |
-| Purse, Tote, Pochette, Satchel, CR-8, carvings | Backpack Hero | the hero, tokens |
+| Purse, Tote, Pochette, Satchel, CR-8, carvings, Mouse Wood, the Core and its energy charges | Backpack Hero | the hero, tokens, (own item names), a pulse |
+| Goobert, Fatigue at nightfall, star and diamond marks | Backpack Battles | (own names), late-fight damage, link marks |
 | Momentum (as a combat meter) | Fights in Tight Spaces | flow |
 | Glimour, the Harvest Maiden, the Warden | Into the Restless Ruins | essence, patron, final boss |
 | Resolve, Composure, Mettle, Sal, Rook, Smith | Griftlands | will, guard, upgrade points |

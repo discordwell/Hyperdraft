@@ -2,7 +2,7 @@
 // generator writes one brief a seat. A seat's name is its label in the workflow's journal, so names are unique in a
 // round and never end like a retry (`-try2`), which `wf_revive.py` would read as another attempt.
 //
-// The sizes and lenses a stage asks for are DESIGN 2.2's (T2: two drafts and three judges; T3: three drafts; A3:
+// The sizes and lenses a stage asks for are DESIGN 2.2's (T2: five drafts and three judges, raised from two on 2026-12-08 after the owner called the first game's hook weak: the story is the one thing everything else is built on; T3: three drafts; A3:
 // three set designs and the critics' lenses; T5: four model players and two first-timers; A7: challengers,
 // breakers, first-timers). Every other stage takes its shape's default.
 
@@ -81,7 +81,7 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
 /** What DESIGN 2.2 asks of a stage beyond its shape's default. */
 type Over = { drafts?: number; judges?: readonly (readonly [string, string])[]; players?: readonly (readonly [string, string])[]; contract?: boolean; authors?: readonly string[] };
 const STAGE: Readonly<Record<StageId, Over>> = {
-  T2: { drafts: 2 },
+  T2: { drafts: 5 },
   T3: { drafts: 3 },
   A3: {
     drafts: 3,
