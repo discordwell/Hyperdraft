@@ -221,8 +221,12 @@ export class FxLayer {
           const y = sp.feetY - sp.height * f.high;
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
-          L.arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
-          L.arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          // From the arc's own start: an arc goes on from the last point drawn, and after a striker's speed lines it
+          // drew an ink line across the stage from the striker to the guard (the fix stage, Hale's blow on a Block).
+          const sx = x + Math.cos(a0) * r;
+          const sy = y + Math.sin(a0) * r;
+          L.moveTo(sx, sy).arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
+          L.moveTo(sx, sy).arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
           break;
         }
         case "muzzle": {

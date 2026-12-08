@@ -34,4 +34,19 @@ describe("skin B's marks on the stage", () => {
     fx.draw(1000, [], new Map<"augie" | number, Spot>([["augie", spot], [1, { ...spot, x: 460, front: 420, side: -1 }]]), { width: 1440, height: 900 }, true);
     expect(fx.marks()).toEqual([]);
   });
+
+  // Regression (the motion fix stage, Hale's blow on a Block): a guard's arc went on from the last point drawn, so after
+  // the striker's speed lines an ink line ran across the stage from the striker to the guard.
+  it("draws a guard's arc from its own start, never joined to a mark drawn before it", () => {
+    const fx = new FxLayer();
+    const augie: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1 };
+    const hale: Spot = { ...augie, x: 900, front: 830, side: -1 };
+    fx.draw(10, [{ kind: "smear", who: 1, t0: 0, t1: 70 }, { kind: "guard", who: "augie", t0: 0, t1: 160, high: 0.62, toward: -1 }], new Map<"augie" | number, Spot>([["augie", augie], [1, hale]]), { width: 1440, height: 900 }, false);
+    const strokes = (fx as unknown as { lines: { context: { instructions: { action: string; data: { path: { bounds: { minX: number; maxX: number } } } }[] } } }).lines.context.instructions.filter((i) => i.action === "stroke");
+    const guard = strokes.slice(-2);
+    for (const g of guard) {
+      expect(g.data.path.bounds.minX).toBeGreaterThan(augie.front - 60);
+      expect(g.data.path.bounds.maxX).toBeLessThan(augie.front + 60);
+    }
+  });
 });
