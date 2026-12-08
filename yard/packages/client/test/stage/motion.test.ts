@@ -396,6 +396,17 @@ describe("an attack", () => {
     expect(look(dunne.d, 1, dunne.t).pose).toBe("attack2");
   });
 
+  // The motion merge, 2026-12-08: Hale's Shadow wore Hale's raised gavel, so it was a raise painter; the trunk draws it
+  // in its own figure (art top-up 4), whose first attack reaches out at full stretch. As a raise it showed that reach
+  // through the wind-up, drawn back and leaning away. It blows as the Ragman does: its idle through the wind-up.
+  it("winds Hale's Shadow up in its idle and shows its attack painting on the blow, as the Ragman", () => {
+    for (const id of ["hales_shadow", "ragman"]) {
+      const { d, t } = blow({ uid: 1, id, role: "boss" }, { how: "club" });
+      expect(look(d, 1, t - 41).pose, id).toBe("idle");
+      expect(look(d, 1, t).pose, id).toBe("attack1");
+    }
+  });
+
   // Regression (motion look, defect 4): Hale's act opened on a Bleeding tick, so his blow came 600 ms in; he showed his
   // raised gavel the whole 600 ms and the -5 drew no flinch. The tick now flinches him in his hurt painting, he stands in
   // his idle until his wind-up, and the raise shows for its last 220 ms at most.

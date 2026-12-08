@@ -165,8 +165,11 @@ export const RAISE_MS = 220;
 /** A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut back. */
 export const HOLD_GAP = 320;
 
-/** Who paints the attack as a raise, the weapon still up (4.6): it shows from the wind-up, and the contact is a chop. */
-const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale", "hales_shadow"]);
+/**
+ * Who paints the attack as a raise, the weapon still up (4.6): it shows from the wind-up, and the contact is a chop.
+ * Not Hale's Shadow since it has its own figure (art top-up 4): its attacks reach out, so it blows as the Ragman does.
+ */
+const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale"]);
 /** Who carries a long rigid prop (a pole, a pick, a staff): no coat hem lags on them (4.3). */
 const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman", "dunne", "sandhog", "yard_bull", "benny", "benny_lusk", "flatfoot", "professor"]);
 

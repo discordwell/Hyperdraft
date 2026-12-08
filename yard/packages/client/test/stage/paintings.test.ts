@@ -64,7 +64,7 @@ const POSES: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * The manifest and status sync-art.ts writes, less `drop` from the manifest's list (`listed`) or from the disk (`file`):
- * from the painting the figure is drawn as (Benny Lusk is Benny's, catalog.ts ART_OF).
+ * from the painting the figure is drawn as (catalog.ts ART_OF; every figure its own since art top-up 4).
  */
 async function art(drop: { readonly id: string; readonly pose: string; readonly from: "listed" | "file" } | null = null): Promise<void> {
   const char = (id: string, poses: readonly string[]) => ({ height: 0.42, canvas: [600, 800], baseline: 796, anchor: 300, facing: id === "augie" ? "right" : "left", poses });
