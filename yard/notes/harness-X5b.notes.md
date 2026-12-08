@@ -43,3 +43,8 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
   arrived, fade 160 ms. StageUnder draws backdrop inline (and figures at off) under the canvas until ready(). Template
   energy/piles blank at turn 0. Hooks ahead()/here(). gfx/input/start.spec.ts (6 size x level + flow) green on stub.
   Plants (scratchpad plants/run.py): parts-wait, backdrop, hero-entry, zero, no-overlay each RED on the spec.
+- Item 4 done (7b9e39a6, 95a06fb7): gfx/input/policy.ts (progress rule), hooks ahead() gains `options`;
+  play.spec uses it. Bench fixture games/bench -> packages/shell/test/bench (own tsconfig; shell tsconfig excludes it;
+  pnpm typecheck adds it); its non-fight pages are the template's via asTemplate adapter. Fixed a fold mismatch in the
+  copied scratch engine (unfired bench cards left without events). play.spec green on bench (54 s) and stub (1.0 m).
+- Next: item 5 (overlap screen check), then gfx/gfx:input/yard check on stub and bench, docs, merge trunk, first game.
