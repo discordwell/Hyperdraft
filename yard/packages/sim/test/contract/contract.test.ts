@@ -10,7 +10,7 @@ import { actionNames, narrate, parseCommand, renderObservation } from "@yard/pro
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { DUMMY, ECHO_STEP, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { DUMMY, ECHO_STEP, LOBBER, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -77,6 +77,16 @@ describe("ask 1: a step before Block where a module takes the hit, with flags on
     const before = observe(fixture, s0);
     const { state, events } = act(s0, "endTurn:");
     expect(narrate(events, before, observe(fixture, state)).join("\n")).toContain("3 taken before Block");
+  });
+
+  it("a module may send a hit past Block: a `dark` lob meets no Block while the shove meets it", () => {
+    const lob = fixture.content.enemies[LOBBER]!;
+    const dark = { ...lob, pattern: { ...lob.pattern, actions: lob.pattern.actions.map((x) => ({ ...x, effect: [{ op: "attack" as const, amount: 3, times: 1, flags: ["dark"] }] })) } };
+    const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [LOBBER]: dark } } };
+    const s = edit(fight("flags", undefined, 7, game), (es) => void (es.enc.player.block = 10));
+    const { state } = act(s, "endTurn:", game);
+    // The shove's 4 goes into Block; the dark lob's 3 goes past it to HP.
+    expect(s.run.hp - state.run.hp).toBe(3);
   });
 
   it("with no module step the same hit is taken whole (the planted absence)", () => {
@@ -149,6 +159,25 @@ describe("ask 3: the turn's draw set by a module", () => {
     const es = read(s, noDraw);
     startPlayerTurn(es);
     expect(es.enc.piles.hand.length).toBe(5);
+  });
+});
+
+describe("ask 3's first hand (delve round 2's opening): no engine path, the defining module's init runs after the first shuffle", () => {
+  it("an init that puts two guards on top of the draw pile opens the fight with both in hand", () => {
+    const opening: Mechanic = {
+      ...cairn,
+      init: (es, run) => {
+        const guards = es.enc.piles.unseen.filter((u) => es.run.deck[u]!.card === GUARD).slice(0, 2);
+        es.enc.piles.unseen = [...guards, ...es.enc.piles.unseen.filter((u) => !guards.includes(u))];
+        return cairn.init!(es, run);
+      },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: opening, risk: echo } } };
+    const deck = [STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, GUARD, GUARD];
+    for (const runSeed of [1, 2, 3]) {
+      const s = fight("first", deck, runSeed, game);
+      expect(hand(s).filter((u) => cardOf(s, u) === GUARD)).toHaveLength(2);
+    }
   });
 });
 

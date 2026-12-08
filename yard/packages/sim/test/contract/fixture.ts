@@ -5,7 +5,7 @@
 // first, and the stack is worked once. A stone weighs its place in the stack times one more than its tier. An attack
 // card strikes the front enemy for three times its weight; any other card raises the cairn by its weight. The cairn
 // stands for the fight and takes hits on you before Block: a hit flagged `topple` strikes it twice as hard, one flagged
-// `over` passes it. While it stands 5 or taller you draw one more card; while it stands under 4, the last of two or
+// `over` passes it, and one flagged `dark` meets no Block. While it stands 5 or taller you draw one more card; while it stands under 4, the last of two or
 // more enemies hides its intent behind it. Each fight's stones are carried in the run, and the cairn pays its height in
 // gold as the fight closes.
 //
@@ -118,13 +118,15 @@ export const cairn: Mechanic = {
   },
   beforeBlock: (es, s, hit) => {
     const c = cairnState(s);
-    if (c.height <= 0 || hit.flags.includes("over")) return hit.amount;
+    // A hit out of the dark meets no Block, cairn or none.
+    const block = !hit.flags.includes("dark");
+    if (c.height <= 0 || hit.flags.includes("over")) return { pass: hit.amount, block };
     const twice = hit.flags.includes("topple");
     const strike = twice ? 2 * hit.amount : hit.amount;
     const took = Math.min(c.height, strike);
     c.height -= took;
     emitMech(es, "cairn", "took", took);
-    return hit.amount - (twice ? Math.ceil(took / 2) : took);
+    return { pass: hit.amount - (twice ? Math.ceil(took / 2) : took), block };
   },
   draw: (_es, s, chassis) => (cairnState(s).height >= 5 ? chassis + 1 : chassis),
   intentHidden: (es, s, enemy) => {

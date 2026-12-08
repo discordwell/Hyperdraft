@@ -95,7 +95,8 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
- * with the attack's `flags`; Block absorbs the rest (rule 72); HP lost, events
+ * with the attack's `flags`, or send it past Block; Block absorbs the rest
+ * (rule 72); HP lost, events
  * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost.
  */
 export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, flags: readonly string[] = []): number {
@@ -105,9 +106,10 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
-  const passed = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : amount;
+  const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
+  const passed = answer.pass;
   const block = e === null ? es.enc.player.block : e.block;
-  const absorbed = Math.min(block, passed);
+  const absorbed = answer.block ? Math.min(block, passed) : 0;
   es.log.emit(passed === amount ? { e: "hit", target, amount, attack, absorbed } : { e: "hit", target, amount, attack, absorbed, taken: amount - passed });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;

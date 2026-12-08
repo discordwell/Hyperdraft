@@ -27,6 +27,9 @@ export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
+/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
+export type HitAnswer = { readonly pass: number; readonly block: boolean };
+
 /** What a module's `turnEnd` is given: the turn's payload, and the defining module's public events of this turn end (the risk module's to hear). */
 export type TurnEnd = { readonly payload: string; readonly heard: readonly MechEvent[] };
 
@@ -83,8 +86,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
-  /** Ask 1: takes what it takes of a hit on the player before Block; returns what passes on. */
-  readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => number;
+  /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
+  readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /** Ask 6: whether this enemy's intent is hidden now. */
@@ -204,15 +207,18 @@ export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string |
   return null;
 }
 
-/** Ask 1: what passes on to Block of a hit on the player, after each module's step. */
-export function runBeforeBlock(es: EncSim, hit: IncomingHit): number {
-  let amount = hit.amount;
+/** Ask 1: what of a hit on the player passes each module's step, and whether Block still meets it (every module must agree). */
+export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
+  let pass = hit.amount;
+  let block = true;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
-    if (step === undefined || amount <= 0) continue;
-    amount = Math.max(0, Math.min(amount, guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount }))));
+    if (step === undefined || pass <= 0) continue;
+    const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
+    pass = Math.max(0, Math.min(pass, a.pass));
+    block &&= a.block;
   }
-  return amount;
+  return { pass, block };
 }
 
 /** Ask 3: the turn's draw after each module's say. */
