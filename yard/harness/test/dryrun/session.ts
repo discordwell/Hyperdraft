@@ -27,7 +27,11 @@ import { Worker } from "node:worker_threads";
 import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
 import { scriptedHarness } from "./registry.ts";
 
-export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number };
+/**
+ * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
+ * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
+ */
+export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string };
 
 /** What one part of one round returns, and how long it takes on the clock. */
 export type WorkSpec = {

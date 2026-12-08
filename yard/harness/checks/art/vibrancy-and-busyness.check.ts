@@ -13,7 +13,7 @@ const check: Check = {
   cls: "band",
   stages: ["T6", "G1", "G3", "F1"],
   target: "art.vibrancy",
-  plants: ["art.discarded-dull", "art.busy-original"],
+  plants: ["art.discarded-dull", "art.busy-original", "art.partial-read"],
   least: (plan) => plan.counts["enemies"] ?? 1,
   run: (game, ctx) => runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, game, ctx),
 };

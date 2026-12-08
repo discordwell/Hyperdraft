@@ -4,7 +4,7 @@
 // repository's root, and a sparse worktree may not hold it. `YARD_ART_RUNS` names the folder when it is elsewhere.
 // Each game's manifest, `yard/games/<id>/game.json`, names its art run as its `art`; a game with none has no entry.
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Game } from "../../../packages/core/src/index.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
@@ -18,7 +18,11 @@ export type GameArt = {
   readonly runs: string;
   /** The kept style: its finals are `final/<style>`, its raw pictures `raw/<style>`. */
   readonly style: string;
-  /** The references and anchors file in `references/`, or null for a game with none recorded yet. */
+  /**
+   * The game's references and anchors, the ones its style stage picked: a path from the repository's root (the style
+   * stage writes `<docs>/style/references.json`), or a bare file name in this folder's `references/` (the first game's,
+   * recorded before a game kept its own). Null for a game with no picked style.
+   */
   readonly references: string | null;
   /** Where the list of pictures comes from: the first game's client catalog, or the content alone. */
   readonly table: "noir-client" | "content";
@@ -40,7 +44,88 @@ export function artRuns(gameId: string): string | null {
   return existsSync(dir) ? dir : null;
 }
 
+/** A file in the harness's own `references/` folder. */
 export const referencesPath = (file: string): string => join(import.meta.dirname, "references", file);
+
+/**
+ * Where a game's references are read from: the file, as a page shows it, and how it was found: `game` the game's own
+ * file its manifest names by path, `harness` a bare name the manifest gives in the harness's folder, `fallback` the
+ * harness's `<id>.json` for a game whose manifest names none.
+ */
+export type RefsAt = { readonly file: string; readonly shown: string; readonly from: "game" | "harness" | "fallback" };
+
+/**
+ * A game's references are the game's: the file its manifest's art names, resolved in the checkout this check runs in,
+ * so a stage's gate run in its lane reads what that stage wrote. A game with no picked style (no art, or references
+ * null) reads the harness's own `references/<id>.json`, which its research's measures fill (record.ts), and whose
+ * vibrancy and busyness read undecided.
+ */
+export function referencesAt(gameId: string, art: GameArt | undefined = GAME_ART[gameId], root: string = REPO): RefsAt {
+  const named = art?.references ?? null;
+  if (named === null) return { file: referencesPath(`${gameId}.json`), shown: `yard/tools/art/check/references/${gameId}.json`, from: "fallback" };
+  if (named.includes("/")) return { file: join(root, named), shown: named, from: "game" };
+  return { file: referencesPath(named), shown: `yard/tools/art/check/references/${named}`, from: "harness" };
+}
+
+/** The line a page prints for where the references came from. */
+export const refsLine = (at: RefsAt): string =>
+  `references: ${at.shown} (${at.from === "game" ? "the game's, named by its manifest's art" : at.from === "harness" ? "in the harness's folder, named by the manifest's art" : "the harness's fallback: the game's manifest names no references, so no style is picked"})`;
+
+// ---- the pose plan ------------------------------------------------------------------------------------------------
+
+/**
+ * A game's pose plan: the poses painted for every enemy, the more a role or a named enemy needs (a figure with a weapon
+ * has its contact frame), and the moves the client makes in code, which no picture is asked for. The style stage
+ * writes it beside the packet's motion section, `yard/games/<id>/style/poses.json`:
+ *
+ *   { "painted": ["idle", "attack", "hit"], "roles": { "boss": ["contact"] }, "enemies": { "stowe": ["contact"] },
+ *     "code": ["recover", "defeat"] }
+ *
+ * A game with no plan is asked for the first game's three (its catalog's ENEMY_POSES): an enemy idles, attacks and is
+ * hit in every game (L13, "fully illustrated and animated"; LN5).
+ */
+export type PosePlan = {
+  readonly painted: readonly string[];
+  readonly roles: Readonly<Record<string, readonly string[]>>;
+  readonly enemies: Readonly<Record<string, readonly string[]>>;
+  readonly code: readonly string[];
+  /** Where it was read, or why the default stands. */
+  readonly from: string;
+};
+
+export const DEFAULT_POSES: readonly string[] = ["idle", "attack", "hit"];
+
+const POSE = /^[a-z][a-z0-9_]*$/;
+
+/** A pose plan read at the boundary. Throws, naming the file, for anything that is not one. */
+export function parsePosePlan(raw: unknown, from: string): PosePlan {
+  const bad = (why: string): never => {
+    throw new Error(`${from}: ${why}`);
+  };
+  const o = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : bad("is not an object");
+  const poses = (v: unknown, what: string): readonly string[] => (Array.isArray(v) && v.every((x) => typeof x === "string" && POSE.test(x)) ? (v as string[]) : bad(`${what} must be a list of pose names (lower-case words)`));
+  const table = (v: unknown, what: string): Readonly<Record<string, readonly string[]>> =>
+    v === undefined ? {} : typeof v === "object" && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, poses(x, `${what}.${k}`)])) : bad(`${what} must map a name to its poses`);
+  const painted = poses(o["painted"], "painted");
+  if (!painted.includes("idle")) bad("painted must hold idle: every enemy stands on the stage before it moves");
+  const code = o["code"] === undefined ? [] : poses(o["code"], "code");
+  const roles = table(o["roles"], "roles");
+  const enemies = table(o["enemies"], "enemies");
+  const both = [...painted, ...Object.values(roles).flat(), ...Object.values(enemies).flat()].filter((p) => code.includes(p));
+  if (both.length > 0) bad(`${[...new Set(both)].join(", ")} is both painted and made in code`);
+  return { painted, roles, enemies, code, from };
+}
+
+/** The pose plan of a game: its `style/poses.json`, or the default when it has none. */
+export function posePlanOf(gameId: string, root: string = REPO): PosePlan {
+  const shown = `yard/games/${gameId}/style/poses.json`;
+  const f = join(root, shown);
+  if (!existsSync(f)) return { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], from: `the default (${shown} does not exist)` };
+  return parsePosePlan(JSON.parse(readFileSync(f, "utf8")), shown);
+}
+
+/** The poses one enemy is painted in, by the plan: every enemy's, then its role's, then its own, once each. */
+export const posesOf = (plan: PosePlan, id: string, role: string): readonly string[] => [...new Set([...plan.painted, ...(plan.roles[role] ?? []), ...(plan.enemies[id] ?? [])])];
 
 /** What a content key needs a picture for. */
 export type Need = "enemy" | "person" | "card" | "relic" | "place" | "panel";
@@ -58,14 +143,22 @@ export type Wanted = {
   readonly standin: string | null;
   /** The way a figure must face (enemies left, the detective right), where the table says. */
   readonly facing: "left" | "right" | null;
+  /** An enemy's pose, where the game asks for each pose its plan paints; null where one picture stands for the key. */
+  readonly pose?: string | null;
 };
 
-/** The pictures a game's content asks for, from the content alone: every enemy, person, card, relic and case. */
-export function wantedFromContent(game: Game): readonly Wanted[] {
+/**
+ * The pictures a game's content asks for, from the content and the game's pose plan: every enemy in each pose the
+ * plan paints for it (T1-art-poses, T6-poses: one idle an enemy was asked for where the game paints three), every
+ * person, card, relic and case.
+ */
+export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], from: "the default" }): readonly Wanted[] {
   const c = game.content;
   const w = (need: Need, id: string, own: readonly string[]): Wanted => ({ need, id, own, borrows: null, standin: null, facing: need === "enemy" ? "left" : null });
   return [
-    ...Object.keys(c.enemies).sort().map((id) => w("enemy", id, [`char.${id}.idle`])),
+    ...Object.values(c.enemies)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .flatMap((e) => posesOf(plan, e.id, e.role).map((pose): Wanted => ({ ...w("enemy", e.id, [`char.${e.id}.${pose}`]), pose }))),
     ...Object.keys(c.people).sort().map((id) => w("person", id, [`person.${id}`, `bust.${id}`])),
     ...Object.keys(c.cards).sort().map((id) => w("card", id, [`card.${id}`])),
     ...Object.keys(c.relics).sort().map((id) => w("relic", id, [`relic.${id}`])),
@@ -106,7 +199,7 @@ export async function wantedFromNoirCatalog(game: Game): Promise<readonly Wanted
 }
 
 export async function wantedFor(gameId: string, game: Game): Promise<readonly Wanted[]> {
-  return GAME_ART[gameId]?.table === "noir-client" ? wantedFromNoirCatalog(game) : wantedFromContent(game);
+  return GAME_ART[gameId]?.table === "noir-client" ? wantedFromNoirCatalog(game) : wantedFromContent(game, posePlanOf(gameId));
 }
 
 /** The file names a batch holds. */

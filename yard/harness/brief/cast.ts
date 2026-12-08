@@ -37,9 +37,20 @@ export const ORDER: Readonly<Record<Shape, readonly string[]>> = {
   "art-batch": ["pilot", "batch", "looker", "finals"],
 };
 
-/** The model a premise attack runs on (DESIGN 2.5: "one agent on the strongest model"). Every other seat runs on
- * the session's model. */
+/** The model a premise attack runs on (DESIGN 2.5: "one agent on the strongest model"), and the judgment seats of the
+ * judgment stages (JUDGMENT). Every other seat runs on the session's model. */
 export const STRONGEST = "fable";
+
+/**
+ * L139: "the coordinating session and judgment stages run on the strongest model". The stages whose result is a
+ * judgment (the story, the style, the mechanic) and the seats in them that judge: the judges, the synthesis (and the
+ * revise that takes its place in a fix round) and the referee. Both of T6's referees found these seats on the
+ * session's model (ask T6-strongest). The drafts stay blind and varied on their own models.
+ */
+export const JUDGMENT: { readonly stages: ReadonlySet<StageId>; readonly roles: ReadonlySet<string> } = {
+  stages: new Set(["T2", "T6", "T3"]),
+  roles: new Set(["judge", "synthesis", "referee"]),
+};
 
 const seat = (role: string, name: string, duty = role, over: Partial<Seat> = {}): Seat => ({ role, name, brief: name, duty, ...over });
 const lensed = (role: string, duty: string, lenses: readonly (readonly [string, string])[]): Seat[] => lenses.map(([word, lens]) => seat(role, `${role}-${word}`, duty, { lens }));
@@ -82,7 +93,9 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
 type Over = { drafts?: number; judges?: readonly (readonly [string, string])[]; players?: readonly (readonly [string, string])[]; contract?: boolean; authors?: readonly string[] };
 const STAGE: Readonly<Record<StageId, Over>> = {
   T2: { drafts: 5 },
-  T3: { drafts: 3 },
+  // Five, raised from three on 2026-12-08 (the maintainer): the mechanic is the game, and three blind drafts from one
+  // brief converge; a late note may give each seat a different scarce thing to start from.
+  T3: { drafts: 5 },
   A3: {
     drafts: 3,
     judges: [
@@ -145,6 +158,12 @@ function full(id: StageId, shape: Shape): Record<string, Seat[]> {
 
 /** The seats of one round. `role` is the round's role in state.json: "first", "fix", "premise", "redo", ... */
 export function castOf(id: StageId, shape: Shape, role: string): Cast {
+  const cast = seatsFor(id, shape, role);
+  if (!JUDGMENT.stages.has(id)) return cast;
+  return Object.fromEntries(Object.entries(cast).map(([r, seats]) => [r, seats.map((s) => (JUDGMENT.roles.has(s.role) ? { ...s, model: STRONGEST } : s))]));
+}
+
+function seatsFor(id: StageId, shape: Shape, role: string): Cast {
   const all = full(id, shape);
   if (role === "premise") return { solo: [seat("solo", "premise", "premise", { model: STRONGEST })] };
   if (shape === "art-batch" && role === "redo") return { batch: [seat("batch", "redo", "redo")], looker: all["looker"]!, finals: all["finals"]! };

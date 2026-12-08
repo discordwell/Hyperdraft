@@ -1,0 +1,99 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T6"
+  },
+  "at": "2026-12-08T09:50:32.927Z",
+  "machine": {
+    "mechanicsHash": "5189ed50f4ece745",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "3fcf73ede31d",
+    "load": 29.85
+  },
+  "plan": {
+    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "art.hue-spread": "band",
+    "art.vibrancy-and-busyness": "band"
+  },
+  "verdicts": [
+    {
+      "check": "art.hue-spread",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "5189ed50f4ece745",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "3fcf73ede31d",
+        "load": 29.85
+      },
+      "faults": [
+        {
+          "code": "art.no-batch",
+          "path": "",
+          "message": "delve has no art run on disk (set YARD_ART_RUNS to its folder)",
+          "row": null,
+          "fix": "pull the art run (git lfs pull) or set YARD_ART_RUNS"
+        },
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 1 (the plan: counts derived from the content (games/delve/plan.ts does not exist)); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "delve has no art run on disk (set YARD_ART_RUNS to its folder)"
+    },
+    {
+      "check": "art.vibrancy-and-busyness",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "5189ed50f4ece745",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "3fcf73ede31d",
+        "load": 29.85
+      },
+      "faults": [
+        {
+          "code": "art.no-batch",
+          "path": "",
+          "message": "delve has no art run on disk (set YARD_ART_RUNS to its folder)",
+          "row": null,
+          "fix": "pull the art run (git lfs pull) or set YARD_ART_RUNS"
+        },
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 1 (the plan: counts derived from the content (games/delve/plan.ts does not exist)); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "delve has no art run on disk (set YARD_ART_RUNS to its folder)"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

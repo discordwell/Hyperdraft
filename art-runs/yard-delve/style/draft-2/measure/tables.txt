@@ -1,0 +1,161 @@
+| Set | n | red + orange | near-black | dominant hue | cyan + azure | chroma | strong colour | edge share, figure band |
+|---|---|---|---|---|---|---|---|---|
+| cast, as made | 16 | 1.9% | 0.0% | blue 4.0% | 0.8% | 10.4 | 10.7% | — |
+| cast, graded | 16 | 2.1% | 0.0% | azure 13.8% | 17.3% | 17.1 | 37.5% | — |
+| vivid trial | 2 | 3.1% | 0.2% | cyan 9.1% | 12.0% | 12.4 | 21.8% | — |
+| relic | 2 | 2.1% | 0.0% | green 10.2% | 1.7% | 16.4 | 22.9% | — |
+| card | 4 | 0.5% | 0.1% | blue 20.7% | 20.3% | 19.0 | 48.7% | — |
+| panel | 2 | 0.0% | 0.0% | azure 36.8% | 36.9% | 17.3 | 39.0% | — |
+| screen | 10 | 0.2% | 0.0% | azure 32.5% | 42.7% | 22.7 | 57.0% | 5.8% |
+| plate | 6 | 0.0% | 0.0% | azure 21.0% | 41.2% | 24.3 | 61.0% | 2.4% |
+| direction A's references | 36 | 17.5% | 7.8% | orange 14.1% | 12.8% | 25.0 (p10 16.6, p90 35.6) | 51.1% | 13.3% |
+| all 43 reference sets | 43 | 15.7% | 31.0% | — | — | 20.6 (p10 11.0, p90 28.7) | 37.5% | 14.1% |
+
+| Reference set | red + orange | near-black | dominant | chroma | edge share, figure band |
+|---|---|---|---|---|---|
+| lego-builders-journey | 15.9% | 3.6% | orange | 25.2 | 4.1% |
+| townscaper | 14.8% | 5.0% | red | 21.2 | 27.4% |
+| dorfromantik | 31.4% | 5.7% | orange | 22.8 | 19.6% |
+| islanders | 11.5% | 4.1% | cyan | 31.3 | 6.7% |
+| tiny-glade | 10.6% | 19.3% | blue | 27.1 | 8.8% |
+| tilt-shift | 20.9% | 8.9% | orange | 22.3 | 13.0% |
+
+| Picture | kind | red + orange | near-black | dominant | chroma | strong colour | edges |
+|---|---|---|---|---|---|---|---|
+| sheet.stowe | cast, as made | 0.4% | 0.0% | yellow 8.7% | 6.8 | 9.0% | — |
+| sheet.wren | cast, as made | 3.3% | 0.1% | orange 3.3% | 6.8 | 3.4% | — |
+| char.eel.attack | cast, as made | 0.0% | 0.0% | yellow 0.1% | 7.2 | 0.1% | 12.7% |
+| char.eel.hit | cast, as made | 0.0% | 0.0% | red 0.0% | 6.3 | 0.0% | 11.6% |
+| char.eel.idle | cast, as made | 0.0% | 0.0% | red 0.0% | 5.5 | 0.0% | 8.1% |
+| char.keld.idle | cast, as made | 11.8% | 0.0% | azure 11.7% | 15.8 | 23.8% | 18.4% |
+| char.stone.attack | cast, as made | 0.2% | 0.0% | azure 0.4% | 12.0 | 0.5% | 10.6% |
+| char.stone.hit | cast, as made | 0.1% | 0.0% | azure 0.3% | 11.5 | 0.3% | 10.1% |
+| char.stone.idle | cast, as made | 0.0% | 0.0% | azure 0.2% | 12.0 | 0.2% | 10.0% |
+| char.stowe.idle | cast, as made | 2.2% | 0.0% | yellow 7.3% | 7.5 | 9.6% | 18.6% |
+| char.tender.attack | cast, as made | 1.1% | 0.1% | blue 32.5% | 17.9 | 38.6% | 21.7% |
+| char.tender.hit | cast, as made | 1.1% | 0.1% | violet 22.4% | 17.2 | 37.6% | 26.3% |
+| char.tender.idle | cast, as made | 1.2% | 0.1% | blue 19.6% | 17.6 | 38.6% | 27.9% |
+| char.wren.attack | cast, as made | 1.9% | 0.0% | orange 1.8% | 7.2 | 1.9% | 19.7% |
+| char.wren.hit | cast, as made | 3.6% | 0.1% | orange 3.5% | 7.1 | 3.6% | 25.1% |
+| char.wren.idle | cast, as made | 3.8% | 0.1% | orange 3.6% | 7.8 | 3.8% | 27.9% |
+| sheet.stowe (graded) | cast, graded | 0.6% | 0.0% | yellow 10.4% | 9.8 | 11.0% | — |
+| sheet.wren (graded) | cast, graded | 3.6% | 0.1% | orange 3.5% | 10.4 | 5.4% | — |
+| char.eel.attack (graded) | cast, graded | 0.5% | 0.0% | blue 9.7% | 12.1 | 21.7% | 12.9% |
+| char.eel.hit (graded) | cast, graded | 0.7% | 0.0% | blue 6.6% | 10.8 | 9.1% | 11.7% |
+| char.eel.idle (graded) | cast, graded | 0.1% | 0.0% | blue 0.8% | 9.3 | 1.6% | 8.2% |
+| char.keld.idle (graded) | cast, graded | 11.9% | 0.0% | azure 44.6% | 24.6 | 65.5% | 18.8% |
+| char.stone.attack (graded) | cast, graded | 0.2% | 0.0% | azure 51.6% | 20.4 | 67.3% | 11.0% |
+| char.stone.hit (graded) | cast, graded | 0.3% | 0.0% | azure 40.6% | 19.6 | 59.5% | 10.4% |
+| char.stone.idle (graded) | cast, graded | 0.2% | 0.0% | azure 48.3% | 20.5 | 66.1% | 10.5% |
+| char.stowe.idle (graded) | cast, graded | 1.6% | 0.0% | yellow 10.1% | 10.9 | 11.7% | 18.5% |
+| char.tender.attack (graded) | cast, graded | 1.1% | 0.1% | blue 40.2% | 30.4 | 84.4% | 21.7% |
+| char.tender.hit (graded) | cast, graded | 1.1% | 0.0% | blue 34.4% | 29.2 | 83.8% | 26.3% |
+| char.tender.idle (graded) | cast, graded | 1.2% | 0.1% | blue 40.2% | 29.8 | 88.1% | 27.8% |
+| char.wren.attack (graded) | cast, graded | 2.5% | 0.0% | blue 3.2% | 11.6 | 7.0% | 19.9% |
+| char.wren.hit (graded) | cast, graded | 4.1% | 0.1% | orange 4.0% | 11.2 | 6.5% | 25.3% |
+| char.wren.idle (graded) | cast, graded | 4.2% | 0.1% | orange 4.1% | 12.3 | 12.0% | 28.1% |
+| trial.vivid.eel.idle | vivid trial | 1.7% | 0.0% | cyan 18.3% | 14.0 | 37.5% | 15.3% |
+| trial.vivid.wren.idle | vivid trial | 4.5% | 0.4% | orange 4.5% | 10.8 | 6.0% | 31.6% |
+| relic.bell | relic | 4.3% | 0.0% | red 2.6% | 12.6 | 4.4% | 11.5% |
+| relic.lamp | relic | 0.0% | 0.0% | green 20.4% | 20.2 | 41.5% | 12.2% |
+| card.colour.r2 | card | 0.5% | 0.0% | blue 36.0% | 24.6 | 64.2% | 14.6% |
+| card.knocker | card | 0.0% | 0.0% | cyan 10.7% | 14.2 | 19.9% | 9.1% |
+| card.lampstone | card | 1.5% | 0.1% | azure 45.7% | 16.5 | 47.6% | 16.1% |
+| card.wall | card | 0.0% | 0.2% | blue 45.9% | 20.7 | 63.3% | 14.1% |
+| panel.call.stowe | panel | 0.0% | 0.0% | azure 43.9% | 18.0 | 47.6% | 28.9% |
+| panel.intro.well | panel | 0.0% | 0.0% | azure 29.8% | 16.6 | 30.4% | 28.1% |
+| fight.fell.1024x768 | screen | 0.1% | 0.0% | azure 54.7% | 22.3 | 63.6% | 5.5% |
+| fight.fell.1440x900 | screen | 0.1% | 0.0% | azure 52.6% | 22.2 | 62.1% | 7.4% |
+| fight.hall.1024x768 | screen | 0.2% | 0.0% | violet 31.8% | 27.5 | 66.0% | 4.7% |
+| fight.hall.1440x900 | screen | 0.2% | 0.0% | violet 31.8% | 26.9 | 64.5% | 6.8% |
+| fight.salt.1024x768 | screen | 0.1% | 0.0% | cyan 25.8% | 17.8 | 29.6% | 4.0% |
+| fight.salt.1440x900 | screen | 0.1% | 0.0% | cyan 24.6% | 17.8 | 29.2% | 5.8% |
+| home.1024x768 | screen | 0.3% | 0.0% | azure 52.9% | 24.1 | 65.7% | 8.2% |
+| home.1440x900 | screen | 0.2% | 0.0% | azure 53.5% | 23.8 | 65.5% | 7.9% |
+| plate.fell.1024x768 | plate | 0.0% | 0.0% | azure 62.7% | 23.4 | 71.2% | 2.4% |
+| plate.fell.1440x900 | plate | 0.0% | 0.0% | azure 63.0% | 23.3 | 70.6% | 4.1% |
+| plate.hall.1024x768 | plate | 0.0% | 0.0% | violet 36.5% | 30.5 | 75.8% | 1.5% |
+| plate.hall.1440x900 | plate | 0.0% | 0.0% | violet 37.1% | 30.6 | 76.0% | 3.1% |
+| plate.salt.1024x768 | plate | 0.0% | 0.0% | cyan 35.5% | 19.1 | 36.4% | 1.0% |
+| plate.salt.1440x900 | plate | 0.0% | 0.0% | cyan 35.2% | 19.1 | 36.0% | 2.1% |
+| run.fell.1024x768 | screen | 0.2% | 0.0% | azure 52.7% | 22.0 | 60.5% | 3.5% |
+| run.fell.1440x900 | screen | 0.2% | 0.0% | azure 55.5% | 22.6 | 63.4% | 3.9% |
+
+| Screen | figure | median ΔE across its edge | share of edge under ΔE 10 |
+|---|---|---|---|
+| fight.fell.1440x900 | char.wren.idle | 20.2 | 6.8% |
+| fight.fell.1440x900 | char.stone.idle | 17.3 | 14.2% |
+| fight.fell.1440x900 | char.stone.idle (at the light’s edge) | 19.9 | 7.0% |
+| fight.salt.1440x900 | char.wren.idle | 19.1 | 14.9% |
+| fight.salt.1440x900 | char.eel.idle | 16.9 | 15.9% |
+| fight.salt.1440x900 | char.eel.idle | 20.0 | 1.6% |
+| fight.hall.1440x900 | char.wren.idle | 32.2 | 0.0% |
+| fight.hall.1440x900 | char.tender.idle | 26.7 | 0.7% |
+| fight.hall.1440x900 | char.stowe.idle | 39.0 | 0.4% |
+| run.fell.1440x900 | char.wren.idle | 26.0 | 3.6% |
+| home.1440x900 | char.wren.idle | 25.8 | 2.5% |
+| fight.fell.1024x768 | char.wren.idle | 20.9 | 4.2% |
+| fight.fell.1024x768 | char.stone.idle | 16.9 | 13.8% |
+| fight.fell.1024x768 | char.stone.idle (at the light’s edge) | 18.8 | 13.1% |
+| fight.salt.1024x768 | char.wren.idle | 19.9 | 13.8% |
+| fight.salt.1024x768 | char.eel.idle | 16.5 | 17.2% |
+| fight.salt.1024x768 | char.eel.idle | 19.3 | 2.3% |
+| fight.hall.1024x768 | char.wren.idle | 34.0 | 0.0% |
+| fight.hall.1024x768 | char.tender.idle | 24.4 | 0.1% |
+| fight.hall.1024x768 | char.stowe.idle | 37.5 | 0.5% |
+| run.fell.1024x768 | char.wren.idle | 24.5 | 5.6% |
+| home.1024x768 | char.wren.idle | 26.0 | 2.8% |
+
+- not led by orange: pass (every set's dominant hue)
+- red plus orange at most the references': pass (cast 2.1% against 17.5%)
+- not led by near-black: pass (most near-black of any set 0.2%)
+- cast chroma inside the references' spread: pass (17.1 against 16.6 to 35.6)
+- every figure keeps its outline (median edge dE at least 12): pass (lowest 16.5 (char.eel.idle))
+- every plate's figure band no busier than the first game's accepted screens: pass (busiest plate 4.1% against 6.6%)
+
+faces found: {'wren.sheet': True, 'wren.idle': True, 'wren.attack': True, 'wren.hit': True, 'wren.card.lampstone': True, 'wren.card.colour': True, 'wren.panel.well': True, 'stowe.sheet': True, 'stowe.idle': True, 'stowe.panel.call': False, 'keld.idle': True}
+| wren.attack | wren.idle | 0.615 |
+| wren.card.colour | wren.card.lampstone | 0.598 |
+| wren.card.lampstone | wren.sheet | 0.565 |
+| wren.card.lampstone | wren.panel.well | 0.547 |
+| wren.card.colour | wren.sheet | 0.528 |
+| wren.card.colour | wren.panel.well | 0.495 |
+| wren.idle | wren.panel.well | 0.488 |
+| wren.panel.well | wren.sheet | 0.436 |
+| stowe.idle | wren.attack | 0.409 |
+| wren.hit | wren.idle | 0.388 |
+| stowe.idle | stowe.sheet | 0.380 |
+| wren.attack | wren.panel.well | 0.379 |
+| keld.idle | stowe.idle | 0.365 |
+| stowe.idle | wren.panel.well | 0.344 |
+| stowe.idle | wren.card.colour | 0.344 |
+| stowe.idle | wren.card.lampstone | 0.342 |
+| stowe.idle | wren.sheet | 0.335 |
+| wren.card.lampstone | wren.idle | 0.335 |
+| stowe.sheet | wren.panel.well | 0.327 |
+| wren.card.colour | wren.hit | 0.317 |
+| wren.hit | wren.sheet | 0.310 |
+| stowe.sheet | wren.card.colour | 0.297 |
+| stowe.idle | wren.idle | 0.288 |
+| wren.card.colour | wren.idle | 0.286 |
+| wren.attack | wren.hit | 0.284 |
+| stowe.sheet | wren.sheet | 0.258 |
+| stowe.sheet | wren.attack | 0.256 |
+| wren.hit | wren.panel.well | 0.255 |
+| wren.card.lampstone | wren.hit | 0.248 |
+| stowe.sheet | wren.card.lampstone | 0.242 |
+| keld.idle | wren.hit | 0.233 |
+| keld.idle | wren.card.colour | 0.220 |
+| stowe.sheet | wren.hit | 0.217 |
+| wren.idle | wren.sheet | 0.207 |
+| keld.idle | wren.card.lampstone | 0.202 |
+| stowe.sheet | wren.idle | 0.201 |
+| keld.idle | wren.attack | 0.201 |
+| keld.idle | wren.sheet | 0.200 |
+| keld.idle | wren.idle | 0.194 |
+| keld.idle | stowe.sheet | 0.192 |
+| wren.attack | wren.card.lampstone | 0.181 |
+| keld.idle | wren.panel.well | 0.177 |
+| stowe.idle | wren.hit | 0.157 |
+| wren.attack | wren.card.colour | 0.155 |
+| wren.attack | wren.sheet | 0.138 |

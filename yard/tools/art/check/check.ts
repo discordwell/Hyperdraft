@@ -4,14 +4,16 @@
 // register its parts.
 
 import { existsSync, readFileSync } from "node:fs";
+import { extname } from "node:path";
 import type { Batch, Picture } from "./batch.ts";
 import { GROUP, MEASURE_KIND } from "./batch.ts";
-import type { Wanted } from "./game.ts";
-import { GAME_ART, filesOf, referencesPath } from "./game.ts";
+import type { RefsAt, Wanted } from "./game.ts";
+import { filesOf, referencesAt } from "./game.ts";
 import type { Band, Colour, Measure } from "./pixels.ts";
 import { likeness, measure, method } from "./pixels.ts";
-import type { AcceptedPair, FigureFacts, Part, Reading, References } from "./rules.ts";
-import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, vibrancy, weather } from "./rules.ts";
+import type { AcceptedPair, BatchVerdict, FigureFacts, Part, Reading, References } from "./rules.ts";
+import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, refsName, vibrancy, weather } from "./rules.ts";
+import { parseReferences } from "./references.ts";
 
 export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness"];
 
@@ -19,12 +21,15 @@ export type ArtCheckInput = {
   readonly batch: Batch;
   /** The game's references and anchors; without them the colour and busyness parts are not read. */
   readonly refs: References | null;
+  /** Where they were read from, as a line a page prints (game.ts `refsLine`), or null when not said. */
+  readonly refsFrom?: string | null;
   /** The hue margin, `art.hue-margin` in targets.ts (a † number: it is printed and decides nothing). */
   readonly margin: number;
   /** The pictures the game asks for; null when no game is named (a style's batch), and coverage is not read. */
   readonly wanted: readonly Wanted[] | null;
   /** Pairs a reader accepted as two people. */
   readonly accepted?: readonly AcceptedPair[];
+  /** The parts to read; by default every part, coverage only when a game is named. */
   readonly parts?: readonly Part[];
   readonly workers?: number;
 };
@@ -32,12 +37,18 @@ export type ArtCheckInput = {
 export type ArtReport = {
   readonly batch: string;
   readonly dir: string;
-  readonly verdict: "pass" | "fail";
+  readonly verdict: BatchVerdict;
   readonly parts: Readonly<Partial<Record<Part, Reading>>>;
   /** The cast's red-plus-orange share and dominant hue, printed for every style (L58). */
   readonly cast: { readonly n: number; readonly redOrange: number; readonly dominant: Band } | null;
+  /** How many pictures the batch holds. */
+  readonly pictures: number;
   /** Pictures measure.py could not read. */
   readonly unreadable: readonly string[];
+  /** Pictures whose names the check cannot place, by file: no part read them, and the batch fails. */
+  readonly unnamed: readonly string[];
+  /** Where the references were read from (a line), or null when not said. */
+  readonly refs: string | null;
   /** Set when the references were measured by another version of measure.py than this reading's. */
   readonly stale: string | null;
 };
@@ -52,7 +63,7 @@ const likenessPictures = (ps: readonly Picture[]): readonly Picture[] => ps.filt
 
 export function artCheck(input: ArtCheckInput): ArtReport {
   const { batch, refs } = input;
-  const want = new Set<Part>(input.parts ?? PARTS);
+  const want = new Set<Part>(input.parts ?? PARTS.filter((p) => p !== "coverage" || input.wanted !== null));
   const workers = input.workers ?? 2;
   const cast = batch.pictures.filter((p) => GROUP[p.kind] === "cast");
   const plates = batch.pictures.filter((p) => p.kind === "plate");
@@ -69,7 +80,7 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     return m === undefined || m.colour.pixels === 0 ? [] : [m.colour];
   });
   const parts: Partial<Record<Part, Reading>> = {};
-  const noRefs = (part: string): Reading => ({ state: "not read", examined: 0, line: `${part}: the game has no references recorded`, printed: [], faults: [] });
+  const noRefs = (part: string): Reading => ({ state: "not read", examined: 0, line: `${part}: the game has no references recorded${input.refsFrom ? ` (${input.refsFrom})` : ""}`, printed: [], faults: [] });
   if (want.has("hue")) parts.hue = refs === null ? noRefs("hue spread") : hueSpread(colours, refs, input.margin);
   if (want.has("vibrancy")) parts.vibrancy = refs === null ? noRefs("vibrancy") : vibrancy(colours, refs);
   if (want.has("busyness")) {
@@ -96,40 +107,40 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     parts.likeness = likenessList(likeness(lp.map((p) => ({ id: p.kind === "char" ? `char/${p.id}` : p.key, path: p.path, head: p.kind !== "bust" }))), personOf, input.accepted ?? []);
   }
   const bands = colours.length === 0 ? null : meanBands(colours);
+  const unnamed = batch.pictures.filter((p) => p.kind === "other").map((p) => `${p.file}${extname(p.path)}`);
   return {
     batch: batch.name,
     dir: batch.dir,
-    verdict: batchVerdict(parts, unreadable.length),
+    verdict: batchVerdict(parts, unreadable.length, unnamed.length),
     parts,
     cast: bands === null ? null : { n: colours.length, redOrange: bands.red + bands.orange, dominant: dominant(bands) },
+    pictures: batch.pictures.length,
     unreadable,
+    unnamed,
+    refs: input.refsFrom ?? null,
     stale: refs === null || refs.method === method() ? null : `the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`,
   };
 }
 
 export function readReferences(file: string): References {
-  return JSON.parse(readFileSync(file, "utf8")) as References;
+  return parseReferences(JSON.parse(readFileSync(file, "utf8")), file);
 }
 
-/** A game's references, or null when it has none recorded. */
-export function referencesFor(gameId: string): References | null {
-  const name = GAME_ART[gameId]?.references ?? null;
-  if (name === null) return null;
-  const f = referencesPath(name);
-  return existsSync(f) ? readReferences(f) : null;
+/** A game's references (game.ts `referencesAt`: the manifest's file, else the harness's fallback), or null when none is on disk. */
+export function referencesFor(gameId: string, at: RefsAt = referencesAt(gameId)): References | null {
+  return existsSync(at.file) ? readReferences(at.file) : null;
 }
 
-/** A game's accepted likeness pairs (`references/<game>.accepted.json`, written by a reader), or none. */
-export function acceptedFor(gameId: string): readonly AcceptedPair[] {
-  const name = GAME_ART[gameId]?.references ?? null;
-  if (name === null) return [];
-  const f = referencesPath(name.replace(/\.json$/, ".accepted.json"));
+/** A game's accepted likeness pairs (`<references>.accepted.json` beside its references, written by a reader), or none. */
+export function acceptedFor(gameId: string, at: RefsAt = referencesAt(gameId)): readonly AcceptedPair[] {
+  const f = at.file.replace(/\.json$/, ".accepted.json");
   return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as AcceptedPair[]) : [];
 }
 
 /** The lines a page prints for one batch. */
 export function formatReport(r: ArtReport): string[] {
-  const out = [`art check: ${r.batch} (${r.dir}): ${r.verdict.toUpperCase()}`];
+  const out = [`art check: ${r.batch} (${r.dir}): ${r.verdict.toUpperCase()}`, `  pictures: ${r.pictures} in the batch${r.unnamed.length ? `, ${r.unnamed.length} of them with a name the check cannot place` : ""}`];
+  if (r.refs !== null) out.push(`  ${r.refs}`);
   if (r.cast !== null) out.push(`  the cast: ${r.cast.n} pictures, red plus orange ${pct(r.cast.redOrange)}, dominant hue ${r.cast.dominant}`);
   for (const p of PARTS) {
     const x = r.parts[p];
@@ -140,7 +151,7 @@ export function formatReport(r: ArtReport): string[] {
     if (x.faults.length > 12) out.push(`    ... and ${x.faults.length - 12} more faults`);
   }
   if (r.unreadable.length > 0) out.push(`  unreadable: ${r.unreadable.length} (${r.unreadable.slice(0, 4).join("; ")})`);
-  for (const l of batchWhy(r.parts, r.unreadable.length)) out.push(`  FAULT ${l}`);
+  for (const l of batchWhy(r.parts, r.unreadable.length, r.unnamed)) out.push(`  ${l}`);
   if (r.stale !== null) out.push(`  STALE: ${r.stale}`);
   return out;
 }
@@ -153,7 +164,7 @@ export function compareStyles(reports: readonly ArtReport[], refs: References | 
   const out: string[] = ["each style's red plus orange, beside the discarded palettes:"];
   for (const r of reports) out.push(`  ${r.batch.padEnd(16)} ${r.cast === null ? "no cast" : `${pct(r.cast.redOrange).padStart(6)}  dominant ${r.cast.dominant}`}`);
   for (const d of refs?.discarded ?? []) out.push(`  ${`${d.style} (discarded)`.padEnd(16)} ${pct(d.redOrange).padStart(6)}  dominant ${d.top}: ${d.why}`);
-  if (refs !== null) out.push(`  ${"references".padEnd(16)} ${pct(refs.summary.redOrange.mean).padStart(6)}  (${refs.summary.n} ${refs.named.style})`);
+  if (refs !== null) out.push(`  ${"references".padEnd(16)} ${pct(refs.summary.redOrange.mean).padStart(6)}  (${refs.summary.n} ${refsName(refs)})`);
   const tops = reports.flatMap((r) => (r.cast === null ? [] : [r.cast.dominant]));
   if (tops.length >= 2) out.push(`the candidate styles' dominant hues: ${tops.join(", ")}: ${new Set(tops).size === tops.length ? "they differ" : "they do not all differ"}`);
   return out;

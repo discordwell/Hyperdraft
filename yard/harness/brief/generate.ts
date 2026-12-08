@@ -14,6 +14,7 @@ import type { LedgerRow } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { readLateNotes } from "./late-notes.ts";
 import { carries } from "../intake/carry.ts";
+import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { gameDocsDir, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
@@ -242,8 +243,23 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
   if (part > 0) out.push(`- This round's earlier parts: their results and reports in ${code(`run/results/${id}/r${round}/`)}.`);
   if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}, and the stage's last gate in ${code(`run/verdicts/${id}.json`)}.`);
-  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined.`);
+  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Only those this stage must close (below) block its end.`);
   return out;
+}
+
+/**
+ * The open asks this stage must close, by id (`yard ask --assign` named it): each blocks its end until answered or
+ * declined. Their own words hold numbers, so the brief names the ids and the file, never the text.
+ */
+function asksToClose(input: BriefInput): string[] {
+  const mine = asksOf(readAsks(input.dir), input.id);
+  if (mine.length === 0) return [];
+  return [
+    "## Asks this stage must close",
+    "",
+    `Each of these open asks names this stage as the one to close it, and blocks its end until it is answered or declined: ${mine.map((a) => `${code(a.id)} (to ${a.to})`).join(", ")}. Read each line in ${code("run/asks.jsonl")} by its id. When your work answers one, run, in the ${code("yard/")} folder of the checkout you started in, ${code(`pnpm yard ask --game ${input.game} --answer <id> --by <your name> --how "<what you did, and where>"`)}; when it is not this stage's to do, ${code("--decline")} it the same way and say who takes it.`,
+    "",
+  ];
 }
 
 function task(input: BriefInput, seat: Seat): string[] {
@@ -330,6 +346,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "",
     late.length ? `${late.map((r) => code(r.id)).join(", ")} ${late.length === 1 ? "is" : "are"} in \`run/late-notes.md\` now. Read them, and every row added while you work.` : "`run/late-notes.md` holds no row yet. Read it anyway: a row can arrive while you work.",
     "",
+    ...asksToClose(input),
     "## Inputs",
     "",
     ...inputs(input, cast, seat),

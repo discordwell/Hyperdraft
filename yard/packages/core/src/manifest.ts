@@ -17,7 +17,11 @@ export type ArtPart = {
   readonly run: string;
   /** The kept style: its finals are `final/<style>`, its raw pictures `raw/<style>`. */
   readonly style: string;
-  /** The references and anchors file in tools/art/check/references/, or null for a game with none recorded yet. */
+  /**
+   * The game's references and anchors: a path from the repository's root (the style stage's
+   * `<docs>/style/references.json`), or a bare file name in tools/art/check/references/ (the first game's); null for a
+   * game with no picked style (tools/art/check/game.ts `referencesAt`).
+   */
   readonly references: string | null;
   /** Where the list of pictures comes from: the first game's client catalog, or the content alone. */
   readonly table: "noir-client" | "content";

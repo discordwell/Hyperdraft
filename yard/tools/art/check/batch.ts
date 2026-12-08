@@ -7,7 +7,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { MeasureKind } from "./pixels.ts";
 
-export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "other";
+/**
+ * `other`: a name the check cannot place (none the catalog uses). No part reads such a picture, so a batch that holds
+ * one has not been read whole: the check names it and the batch fails (T6-partial).
+ */
+export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "overlay" | "other";
 
 /** What part of the game a picture is: the cast (people and enemies), a place, or a thing (cards, relics, panels). */
 export type Group = "cast" | "place" | "thing";
@@ -43,18 +47,19 @@ export type Batch = {
 
 const IMAGE = /\.(png|webp|jpe?g)$/i;
 
+/** Each catalog kind's file head (packages/client/src/shared/assets/catalog.ts `AssetKind`). */
 const KIND: Readonly<Record<string, Kind>> = {
   sheet: "sheet", char: "char", bust: "bust", person: "person", bg: "plate", card: "card", relic: "relic", panel: "panel",
-  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub",
+  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", fx: "overlay", scene: "overlay",
 };
 
 export const GROUP: Readonly<Record<Kind, Group>> = {
-  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", other: "thing",
+  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", overlay: "thing", other: "thing",
 };
 
 /** How measure.py reads each kind of picture. */
 export const MEASURE_KIND: Readonly<Record<Kind, MeasureKind>> = {
-  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", other: "picture",
+  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", overlay: "picture", other: "picture",
 };
 
 /** The style probes' names (`style/<X>/raw`): `bg_alley`, `card_rye`, `detective_sheet`, `hoodlum_idle`. */
@@ -114,6 +119,8 @@ export type BatchOptions = {
   readonly manifest?: BatchManifest | null;
   /** Pictures read from another file in place of the folder's own, by file name: a plant puts a reject back this way. */
   readonly replace?: Readonly<Record<string, string>>;
+  /** Pictures read under another name, by file name (without extension), as if saved under it: a plant misnames them this way. */
+  readonly rename?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -128,15 +135,17 @@ export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
   const byFile = new Map<string, string>();
   for (const f of readdirSync(at).sort()) {
     if (!IMAGE.test(f)) continue;
-    const name = f.replace(IMAGE, "");
-    if (drop.has(name)) continue;
+    const saved = f.replace(IMAGE, "");
+    if (drop.has(saved)) continue;
+    const name = opts.rename?.[saved] ?? saved;
     const prior = byFile.get(name);
     if (prior === undefined || f.endsWith(".webp")) byFile.set(name, f);
   }
   const pictures: Picture[] = [];
   for (const [name, f] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) {
     const p = parseName(name);
-    const matted = matte !== null && (p.kind === "char" || p.kind === "bust" || p.kind === "person" || p.kind === "relic") ? join(matte, `${name}.png`) : null;
+    const saved = f.replace(IMAGE, "");
+    const matted = matte !== null && (p.kind === "char" || p.kind === "bust" || p.kind === "person" || p.kind === "relic") ? join(matte, `${saved}.png`) : null;
     const instead = opts.replace?.[name];
     pictures.push({ ...p, path: instead !== undefined ? resolve(instead) : matted !== null && existsSync(matted) ? matted : join(at, f) });
   }

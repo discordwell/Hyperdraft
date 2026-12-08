@@ -1,0 +1,286 @@
+{
+ "eel.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/eel.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/eel.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5865,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 3,
+  "edge_ring_shares": [
+   1.0,
+   0.672,
+   0.599
+  ]
+ },
+ "eel.idle.full.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/eel.idle.full.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/eel.idle.full.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5464,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   0.998,
+   0.539,
+   0.3
+  ]
+ },
+ "hungry.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/hungry.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/hungry.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5869,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 2,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   1.0,
+   0.559,
+   0.442
+  ]
+ },
+ "hungry.idle.full.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/hungry.idle.full.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/hungry.idle.full.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5999,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   1.0,
+   0.506,
+   0.408
+  ]
+ },
+ "keld.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/keld.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/keld.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5945,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   1.0,
+   0.732,
+   0.433
+  ]
+ },
+ "sheet.stowe.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/sheet.stowe.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/sheet.stowe.calm.png",
+  "alpha": "keyed",
+  "key": "#bdbcbc",
+  "tol": 16,
+  "holes": 64,
+  "contract": 1,
+  "border_within6": 1.0,
+  "holes_keyed_px": 4575,
+  "enclosed_key_px": 935,
+  "background_share": 0.4992,
+  "components": 3,
+  "largest_share": 0.377,
+  "specks_dropped_px": 0,
+  "fringe_px": 0,
+  "edge_ring_shares": [
+   0.002,
+   0.0,
+   0.0
+  ]
+ },
+ "sheet.wren.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/sheet.wren.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/sheet.wren.calm.png",
+  "alpha": "keyed",
+  "key": "#bbbbbb",
+  "tol": 16,
+  "holes": 64,
+  "contract": 1,
+  "border_within6": 1.0,
+  "holes_keyed_px": 13604,
+  "enclosed_key_px": 1211,
+  "background_share": 0.6588,
+  "components": 3,
+  "largest_share": 0.375,
+  "specks_dropped_px": 0,
+  "fringe_px": 0,
+  "edge_ring_shares": [
+   0.012,
+   0.004,
+   0.004
+  ]
+ },
+ "stone.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stone.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stone.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.6311,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 1,
+  "edge_ring_shares": [
+   0.998,
+   0.496,
+   0.247
+  ]
+ },
+ "stone.idle.full.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stone.idle.full.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stone.idle.full.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.6306,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 1,
+  "edge_ring_shares": [
+   0.986,
+   0.412,
+   0.183
+  ]
+ },
+ "stowe.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stowe.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stowe.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.6893,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 3,
+  "edge_ring_shares": [
+   1.0,
+   0.763,
+   0.546
+  ]
+ },
+ "stowe.idle.full.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stowe.idle.full.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stowe.idle.full.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.6785,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 1,
+  "edge_ring_shares": [
+   0.994,
+   0.452,
+   0.136
+  ]
+ },
+ "stowe.idle.plain.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stowe.idle.plain.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stowe.idle.plain.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.5481,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 3,
+  "edge_ring_shares": [
+   1.0,
+   0.782,
+   0.531
+  ]
+ },
+ "stowe.idle.recut.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/stowe.idle.recut.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/stowe.idle.recut.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.717,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   0.999,
+   0.647,
+   0.382
+  ]
+ },
+ "wren.idle.calm.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/wren.idle.calm.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/wren.idle.calm.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.7871,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 1,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   0.996,
+   0.55,
+   0.334
+  ]
+ },
+ "wren.idle.full.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/wren.idle.full.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/wren.idle.full.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.7667,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 1,
+  "edge_ring_shares": [
+   0.985,
+   0.384,
+   0.158
+  ]
+ },
+ "wren.idle.plain.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/wren.idle.plain.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/wren.idle.plain.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.721,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 2,
+  "edge_ring_shares": [
+   1.0,
+   0.823,
+   0.494
+  ]
+ },
+ "wren.idle.recut.png": {
+  "src": "art-runs/yard-delve/style/packet/pulls/raw/wren.idle.recut.png",
+  "dst": "art-runs/yard-delve/style/packet/pulls/sprites/wren.idle.recut.png",
+  "alpha": "real",
+  "alpha_floor": 16,
+  "background_share": 0.7725,
+  "components": 1,
+  "largest_share": 1.0,
+  "specks_dropped_px": 0,
+  "fringe_px": 1,
+  "edge_ring_shares": [
+   0.989,
+   0.42,
+   0.191
+  ]
+ }
+}

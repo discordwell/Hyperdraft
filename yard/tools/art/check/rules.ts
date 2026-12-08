@@ -10,18 +10,36 @@ import type { Wanted } from "./game.ts";
 
 export type Spread = { readonly mean: number; readonly p10: number; readonly median: number; readonly p90: number };
 
-/** `references/<game>.json`: written by `record.ts`, never by hand. */
+/**
+ * Where one reference picture comes from, by name and never by address (the repository is public): a Wikimedia Commons
+ * file by its title, a store's screenshot by the app's id, its place in the store's list when it was read and the
+ * picture's own file name, or a picture on a reference's own page by the reference's name. `ref` names the reference a
+ * picture belongs to, where one reference holds several pictures.
+ */
+export type Source = { readonly file: string; readonly ref?: string; readonly title?: string; readonly year?: number } & (
+  | { readonly commons: string }
+  | { readonly store: { readonly appid: number; readonly id: number } }
+  | { readonly page: string }
+);
+
+/**
+ * `references/<game>.json`: written by `record.ts`, never by hand. A game's research measures its references before
+ * any style is picked; the parts only the style stage and the owner can give (the style named, the picked style's
+ * floor, the screens the owner accepted, the palettes set aside) stay empty until then, and each check that needs one
+ * reads undecided and says why.
+ */
 export type References = {
   readonly game: string;
   /** measure.py's hash when these were measured (pixels.ts `method`); a reading on another method says so. */
   readonly method: string;
-  /** The style the owner named, in the owner's words. */
-  readonly named: { readonly style: string; readonly quote: string };
-  /** The real pictures of that style: a source list and their measures. The images are not committed. */
+  /** The style the owner named, in the owner's words; null until a style is named. */
+  readonly named: { readonly style: string; readonly quote: string } | null;
+  /** The real pictures: a source list and their measures. The images are not committed. */
   readonly covers: {
     readonly what: string;
-    readonly crop: readonly [number, number, number, number];
-    readonly sources: readonly { readonly file: string; readonly title: string; readonly year: number; readonly commons: string }[];
+    /** The part of each picture measured (rows from, to, columns from, to), or null for the whole picture. */
+    readonly crop: readonly [number, number, number, number] | null;
+    readonly sources: readonly Source[];
     readonly measures: readonly { readonly file: string; readonly colour: Colour }[];
   };
   readonly summary: {
@@ -30,14 +48,19 @@ export type References = {
     readonly redOrange: Spread;
     readonly chroma: Spread;
     readonly saturated: Spread;
+    /** The near-black share, where it was measured: printed beside the hue band, deciding nothing. */
+    readonly black?: Spread;
   };
-  /** The picked style's measure on its own cast (the vibrancy floor, L57): "I love the vibrancy of B". */
-  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number };
-  /** The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band. */
-  readonly accepted: { readonly what: string; readonly plates: readonly { readonly batch: string; readonly file: string; readonly edgeBand: number }[]; readonly edgeBandMax: number };
-  /** The two palettes the owner discarded, measured on their cast as every style is (L58). */
+  /** The picked style's measure on its own cast (the vibrancy floor, L57): "I love the vibrancy of B". Null until a style is picked. */
+  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number } | null;
+  /** The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band. Null until the owner accepts one. */
+  readonly accepted: { readonly what: string; readonly plates: readonly { readonly batch: string; readonly file: string; readonly edgeBand: number }[]; readonly edgeBandMax: number } | null;
+  /** The palettes the owner discarded, measured on their cast as every style is (L58); none before a style is shown. */
   readonly discarded: readonly { readonly style: string; readonly why: string; readonly n: number; readonly redOrange: number; readonly top: Band }[];
 };
+
+/** What the references are of, in a few words a line can carry: the style named, or the pictures' own description. */
+export const refsName = (refs: References): string => refs.named?.style ?? "references";
 
 // ---- small numbers ----------------------------------------------------------------------------------------------
 
@@ -69,7 +92,12 @@ export const dominant = (bands: Readonly<Record<Band, number>>): Band => BANDS.r
 
 // ---- readings ---------------------------------------------------------------------------------------------------
 
-export type ReadingState = "pass" | "fail" | "not read";
+/**
+ * `not read`: the batch holds nothing this part reads (no plates, no cast). `undecided`: it holds what the part reads,
+ * and the game's references lack the line it is held to (no picked style, no accepted screens yet); the line says
+ * which, and the batch is not passed on it.
+ */
+export type ReadingState = "pass" | "fail" | "not read" | "undecided";
 
 export type Reading = {
   readonly state: ReadingState;
@@ -103,13 +131,15 @@ export function hueSpread(cast: readonly Colour[], refs: References, margin: num
   const line = refs.summary.redOrange.mean;
   const over = BANDS.filter((b) => bands[b] > refs.summary.bands[b].mean + margin);
   const state: ReadingState = ro <= line ? "pass" : "fail";
+  const black = mean(cast.map((c) => c.black));
   return {
     state,
     examined: cast.length,
     value: ro,
-    line: `hue spread: red plus orange ${pct(ro)} of the cast's pixels, against the references' ${pct(line)} (${refs.summary.n} ${refs.named.style}): ${state}`,
+    line: `hue spread: red plus orange ${pct(ro)} of the cast's pixels, against the references' ${pct(line)} (${refs.summary.n} ${refsName(refs)}): ${state}`,
     printed: [
       `dominant hue: ${dominant(bands)} (${pct(bands[dominant(bands)])}); bands over 1%: ${BANDS.filter((b) => bands[b] >= 0.01).map((b) => `${b} ${pct(bands[b])}`).join(", ")}`,
+      `near-black ${pct(black)} of the cast's pixels${refs.summary.black === undefined ? "" : `, the references' ${pct(refs.summary.black.mean)}`} (printed, deciding nothing)`,
       `every band against the references' mean plus ${(margin * 100).toFixed(0)} points† (advisory): ${over.length === 0 ? "none over" : over.map((b) => `${b} ${pct(bands[b])} > ${pct(refs.summary.bands[b].mean + margin)}`).join(", ")}`,
       ...(refs.discarded.length === 0 ? [] : [`red plus orange ${pct(ro)}, beside the discarded palettes: ${refs.discarded.map((d) => `${d.style} ${pct(d.redOrange)}`).join(", ")}`]),
     ],
@@ -119,7 +149,8 @@ export function hueSpread(cast: readonly Colour[], refs: References, margin: num
 
 /**
  * Vibrancy (L57): the cast's mean chroma inside the references' spread (p10 to p90), and its share of strongly
- * coloured pixels at least the floor recorded on the picked style (its mean less two standard errors).
+ * coloured pixels at least the floor recorded on the picked style (its mean less two standard errors). Before a style
+ * is picked there is no floor: a chroma outside the spread still fails, and otherwise the reading is undecided.
  */
 export function vibrancy(cast: readonly Colour[], refs: References): Reading {
   if (cast.length === 0) return notRead("vibrancy: no cast pictures in the batch");
@@ -127,27 +158,40 @@ export function vibrancy(cast: readonly Colour[], refs: References): Reading {
   const sat = mean(cast.map((c) => c.saturated));
   const lo = refs.summary.chroma.p10;
   const hi = refs.summary.chroma.p90;
-  const floor = refs.picked.saturated.floor;
   const faults: { path: string; message: string }[] = [];
   if (chroma < lo || chroma > hi) faults.push({ path: "cast", message: `mean chroma ${chroma.toFixed(1)} is outside the references' ${lo.toFixed(1)} to ${hi.toFixed(1)}` });
-  if (sat < floor) faults.push({ path: "cast", message: `strong colour ${pct(sat)} of the cast's pixels is under the floor of ${pct(floor)}, the picked style's (${refs.picked.style})` });
-  const state: ReadingState = faults.length === 0 ? "pass" : "fail";
+  const picked = refs.picked;
+  if (picked !== null && sat < picked.saturated.floor) faults.push({ path: "cast", message: `strong colour ${pct(sat)} of the cast's pixels is under the floor of ${pct(picked.saturated.floor)}, the picked style's (${picked.style})` });
+  const state: ReadingState = faults.length > 0 ? "fail" : picked === null ? "undecided" : "pass";
+  const floor = picked === null ? `no floor: ${refs.game} has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage` : `floor ${pct(picked.saturated.floor)}, style ${picked.style}`;
   return {
     state,
     examined: cast.length,
     value: chroma,
-    line: `vibrancy: chroma ${chroma.toFixed(1)} (references ${lo.toFixed(1)} to ${hi.toFixed(1)}), strong colour ${pct(sat)} (floor ${pct(floor)}, style ${refs.picked.style}): ${state}`,
+    line: `vibrancy: chroma ${chroma.toFixed(1)} (references ${lo.toFixed(1)} to ${hi.toFixed(1)}), strong colour ${pct(sat)} (${floor}): ${state}`,
     printed: [],
     faults,
   };
 }
 
-/** Busyness (L57): every plate's edge share in the band where figures stand is at most the accepted screens' most. */
+/**
+ * Busyness (L57): every plate's edge share in the band where figures stand is at most the accepted screens' most.
+ * Before the owner has accepted a screen of the game there is no line, and the reading is undecided.
+ */
 export function busyness(plates: readonly { readonly file: string; readonly edgeBand: number }[], refs: References): Reading {
   if (plates.length === 0) return notRead("busyness: no plates in the batch");
+  const most = plates.reduce((a, b) => (b.edgeBand > a.edgeBand ? b : a));
+  if (refs.accepted === null)
+    return {
+      state: "undecided",
+      examined: plates.length,
+      value: most.edgeBand,
+      line: `busyness: the busiest plate's band ${pct(most.edgeBand)} (${most.file}); no line: ${refs.game} has no screens the owner accepted recorded yet, which are recorded after a stop: undecided`,
+      printed: [],
+      faults: [],
+    };
   const line = refs.accepted.edgeBandMax;
   const over = plates.filter((p) => p.edgeBand > line);
-  const most = plates.reduce((a, b) => (b.edgeBand > a.edgeBand ? b : a));
   const state: ReadingState = over.length === 0 ? "pass" : "fail";
   return {
     state,
@@ -172,18 +216,19 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
     const borrowed = w.borrows !== null && files.has(w.borrows) ? w.borrows : null;
     if (w.need === "enemy" || w.need === "person") {
       faults.push({
-        path: `${w.need}/${w.id}`,
+        path: `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
         message: borrowed !== null ? `has no picture of its own: it is shown with ${borrowed}, another's painting` : `has no picture: the client draws a stand-in${w.standin === null ? "" : ` (${w.standin})`} in code`,
       });
     } else if (w.need === "card" || w.need === "relic") drawn.push(`${w.need}/${w.id}`);
     else if (borrowed === null) faults.push({ path: w.id, message: `has no picture${w.borrows === null ? "" : `, and the plate it is staged on (${w.borrows}) is missing too`}` });
   }
   const state: ReadingState = faults.length === 0 ? "pass" : "fail";
-  const count = (n: Wanted["need"]) => wanted.filter((w) => w.need === n).length;
+  const count = (n: Wanted["need"]) => new Set(wanted.filter((w) => w.need === n).map((w) => w.id)).size;
+  const poses = wanted.filter((w) => w.need === "enemy" && w.pose).length;
   return {
     state,
     examined: wanted.length,
-    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
+    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
     printed: drawn.length === 0 ? [] : [`drawn in code and listed: ${drawn.length} (${drawn.slice(0, 8).join(", ")}${drawn.length > 8 ? ", ..." : ""})`],
     faults,
     entries: drawn,
@@ -313,22 +358,28 @@ export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" 
 /** Which parts decide the batch's verdict. Weather and likeness are lists: they never fail it. */
 export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false };
 
+export type BatchVerdict = "pass" | "fail" | "undecided";
+
 /**
- * The batch fails when a part that decides fails, when a picture it measured could not be read, or when it was asked
- * for parts that decide and read none of them: a check that looked at nothing has not passed (DESIGN 2.6). A part that
- * was not read is printed as not read, never as a pass.
+ * The batch fails when a part that decides fails, when a picture it measured could not be read, when it holds a picture
+ * whose name the check cannot place (no part read it), or when a part that decides was asked for and read nothing: a
+ * check that looked at too little has not passed (DESIGN 2.6; T6 round 1's referee found a style's batch passed on 2 of
+ * its 28 pictures, its busyness on no plate at all). Otherwise a part that decides and could not be held to its line
+ * (the references lack it) leaves the batch undecided.
  */
-export function batchVerdict(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable = 0): "pass" | "fail" {
+export function batchVerdict(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable = 0, unnamed = 0): BatchVerdict {
   const deciding = (Object.entries(parts) as [Part, Reading][]).filter(([p]) => DECIDES[p]).map(([, r]) => r);
-  if (deciding.some((r) => r.state === "fail") || unreadable > 0) return "fail";
-  return deciding.length > 0 && deciding.every((r) => r.state === "not read") ? "fail" : "pass";
+  if (deciding.some((r) => r.state === "fail" || r.state === "not read") || unreadable > 0 || unnamed > 0) return "fail";
+  return deciding.some((r) => r.state === "undecided") ? "undecided" : "pass";
 }
 
-/** Why a batch failed besides a part's faults, one line each, or none. */
-export function batchWhy(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable: number): string[] {
-  const deciding = (Object.entries(parts) as [Part, Reading][]).filter(([p]) => DECIDES[p]).map(([, r]) => r);
+/** Why a batch failed or is undecided besides a part's faults, one line each with its word first, or none. `unnamed`: the files whose names the check cannot place. */
+export function batchWhy(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable: number, unnamed: readonly string[] = []): string[] {
+  const deciding = (Object.entries(parts) as [Part, Reading][]).filter(([p]) => DECIDES[p]);
   return [
-    ...(unreadable > 0 ? [`${unreadable} of its pictures could not be read (a picture the art store never filled is a 130-byte pointer): the batch fails`] : []),
-    ...(deciding.length > 0 && deciding.every((r) => r.state === "not read") ? ["no part that decides was read: a batch that looked at nothing has not passed"] : []),
+    ...(unreadable > 0 ? [`FAULT ${unreadable} of its pictures could not be read (a picture the art store never filled is a 130-byte pointer): the batch fails`] : []),
+    ...(unnamed.length > 0 ? [`FAULT ${unnamed.length} of its pictures have a name the check cannot place, so no part read them: ${unnamed.join(", ")}. Name each as the catalog does (char.<id>.<pose>, bg.<place>.<name>, card.<id>, ...): the batch fails`] : []),
+    ...deciding.filter(([, r]) => r.state === "not read").map(([p, r]) => `FAULT ${p} read nothing (${r.line}): a part that read nothing has not passed`),
+    ...deciding.filter(([, r]) => r.state === "undecided").map(([p]) => `UNDECIDED ${p}: the game's references lack its line, so the batch is not passed on it`),
   ];
 }

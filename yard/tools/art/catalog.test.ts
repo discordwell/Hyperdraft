@@ -275,7 +275,8 @@ describe("delve, a game at its scaffold", () => {
     expect(plan.budget).toBe(0);
     const text = formatPlan(plan);
     expect(text).toContain("the content is the scaffold's stand-in");
-    expect(text).toContain("no art run yet");
+    // Before its style stage the plan says "no art run yet"; after it, it names the run (ask T6-pinned-tests).
+    expect(text).toMatch(/no art run yet|art run art-runs\//);
     expect(text).not.toMatch(FIRST_GAME);
   });
 
@@ -288,8 +289,11 @@ describe("delve, a game at its scaffold", () => {
     expect(plan.status).toBe(0);
     expect(plan.stdout).toContain("budget: 0 pictures");
     const jobs = run([]);
+    // No jobs either way while the content is the scaffold's: before a pick it is refused for the missing style,
+    // after a pick it says what the style still lacks or writes none (ask T6-pinned-tests).
     expect(jobs.status).toBe(2);
-    expect(jobs.stderr).toContain("delve's manifest names no art.style");
+    expect(jobs.stderr).toMatch(/delve's manifest names no art\.style|delve has no style packet for /);
+    expect(jobs.stdout + jobs.stderr).not.toMatch(FIRST_GAME);
   });
 });
 

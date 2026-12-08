@@ -163,7 +163,8 @@ function result(extra) {
     round: A.round,
     part: A.part,
     role: A.role,
-    agents: GOT.map(({ agent, value }) => ({ role: agent.role, name: agent.name, ...value })),
+    // Each seat's model, as the launch line gave it: "session" when it ran on the session's (L139, T6-strongest).
+    agents: GOT.map(({ agent, value }) => ({ role: agent.role, name: agent.name, model: agent.model || 'session', ...value })),
     late_notes: Object.values(notes),
     open: [],
     tests: all('tests'),

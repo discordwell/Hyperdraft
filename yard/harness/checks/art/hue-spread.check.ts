@@ -12,7 +12,7 @@ const check: Check = {
   cls: "band",
   stages: ["T6", "G1", "G3", "F1"],
   target: "art.hue-spread",
-  plants: ["art.discarded-orange"],
+  plants: ["art.discarded-orange", "art.partial-read"],
   // At least one cast picture an enemy: a batch that shows fewer has not shown the cast.
   least: (plan) => plan.counts["enemies"] ?? 1,
   run: (game, ctx) => runParts("art.hue-spread", ["hue"], { hue: "L58" }, game, ctx),

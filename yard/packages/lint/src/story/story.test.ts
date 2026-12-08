@@ -77,3 +77,16 @@ describe("what an optional step pays", () => {
     expect(paysOf([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "heal", amount: 4 }, { op: "setFlag", flag: "x" }] as never)).toEqual({ pays: [{ kind: "gold", amount: 10 }, { kind: "heal", amount: 4 }], sets: ["x"] });
   });
 });
+
+// T2-chronology (HA, 2026-12-08): the Bible type allows a story with no chronology, and the dates gate crashed on one
+// ("Cannot read properties of null") where it must answer yes or no.
+describe("rule 12's facts on a story that keeps no chronology", () => {
+  it("reads it without throwing: nothing dated agrees, and a line that dates something is a finding", () => {
+    const plain = fromBible(toy([scene("a", { lines: [{ by: "ann", text: "It was cold." }] })]));
+    const r = ruleById("dates-agree").read(plain);
+    expect(r.read && { found: r.found, examined: r.examined }).toEqual({ found: [], examined: 0 });
+    const dated = fromBible(toy([scene("a", { lines: [{ by: "ann", text: "The flood came in '21.", dates: [{ event: "flood", year: 1921 }] }] })]));
+    const d = ruleById("dates-agree").read(dated);
+    expect(d.read && d.found.map((f) => `${f.code} ${f.path}`)).toEqual(["story.no-chronology a/line 2"]); // line 1 is the opening
+  });
+});

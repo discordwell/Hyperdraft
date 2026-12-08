@@ -1,0 +1,314 @@
+{
+ "fight_fell.1440x900.png": {
+  "words_at_rest": 14,
+  "words": [
+   "The",
+   "Fell",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 288,
+    "feet": 598,
+    "h": 300,
+    "w": 103
+   },
+   {
+    "who": "stone.idle",
+    "cx": 893,
+    "feet": 598,
+    "h": 370,
+    "w": 188
+   },
+   {
+    "who": "stone.idle",
+    "cx": 1238,
+    "feet": 598,
+    "h": 330,
+    "w": 167
+   }
+  ]
+ },
+ "fight_salt.1440x900.png": {
+  "words_at_rest": 14,
+  "words": [
+   "The",
+   "Salt",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 288,
+    "feet": 598,
+    "h": 300,
+    "w": 103
+   },
+   {
+    "who": "eel.idle",
+    "cx": 950,
+    "feet": 598,
+    "h": 330,
+    "w": 297
+   }
+  ]
+ },
+ "fight_noon.1440x900.png": {
+  "words_at_rest": 15,
+  "words": [
+   "The",
+   "Noon",
+   "Hall",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 259,
+    "feet": 598,
+    "h": 300,
+    "w": 103
+   },
+   {
+    "who": "hungry.idle",
+    "cx": 677,
+    "feet": 598,
+    "h": 210,
+    "w": 540
+   },
+   {
+    "who": "stowe.idle",
+    "cx": 1037,
+    "feet": 598,
+    "h": 345,
+    "w": 147
+   }
+  ]
+ },
+ "cross_section.1440x900.png": {
+  "words_at_rest": 7,
+  "words": [
+   "midpoint",
+   "late",
+   "The",
+   "Fell",
+   "depth",
+   "Go",
+   "home"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cell": [
+     4,
+     3
+    ]
+   }
+  ]
+ },
+ "home.1440x900.png": {
+  "words_at_rest": 9,
+  "words": [
+   "Rest",
+   "Trade",
+   "Forge",
+   "Raise",
+   "The",
+   "Hanging",
+   "House",
+   "depth",
+   "Dig"
+  ],
+  "placed": []
+ },
+ "fight_fell.1024x768.png": {
+  "words_at_rest": 14,
+  "words": [
+   "The",
+   "Fell",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 205,
+    "feet": 510,
+    "h": 256,
+    "w": 88
+   },
+   {
+    "who": "stone.idle",
+    "cx": 635,
+    "feet": 510,
+    "h": 316,
+    "w": 160
+   },
+   {
+    "who": "stone.idle",
+    "cx": 881,
+    "feet": 510,
+    "h": 282,
+    "w": 143
+   }
+  ]
+ },
+ "fight_salt.1024x768.png": {
+  "words_at_rest": 14,
+  "words": [
+   "The",
+   "Salt",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 205,
+    "feet": 510,
+    "h": 256,
+    "w": 88
+   },
+   {
+    "who": "eel.idle",
+    "cx": 676,
+    "feet": 510,
+    "h": 282,
+    "w": 254
+   }
+  ]
+ },
+ "fight_noon.1024x768.png": {
+  "words_at_rest": 15,
+  "words": [
+   "The",
+   "Noon",
+   "Hall",
+   "depth",
+   "Lampstone",
+   "Bluesilver",
+   "Pick",
+   "Slate",
+   "Prop",
+   "Salt",
+   "Wall",
+   "Roots",
+   "Edge",
+   "End",
+   "turn"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cx": 184,
+    "feet": 510,
+    "h": 256,
+    "w": 88
+   },
+   {
+    "who": "hungry.idle",
+    "cx": 481,
+    "feet": 510,
+    "h": 179,
+    "w": 460
+   },
+   {
+    "who": "stowe.idle",
+    "cx": 737,
+    "feet": 510,
+    "h": 294,
+    "w": 125
+   }
+  ]
+ },
+ "cross_section.1024x768.png": {
+  "words_at_rest": 7,
+  "words": [
+   "midpoint",
+   "late",
+   "The",
+   "Fell",
+   "depth",
+   "Go",
+   "home"
+  ],
+  "placed": [
+   {
+    "who": "wren.idle",
+    "cell": [
+     4,
+     3
+    ]
+   }
+  ]
+ },
+ "home.1024x768.png": {
+  "words_at_rest": 9,
+  "words": [
+   "Rest",
+   "Trade",
+   "Forge",
+   "Raise",
+   "The",
+   "Hanging",
+   "House",
+   "depth",
+   "Dig"
+  ],
+  "placed": []
+ }
+}
