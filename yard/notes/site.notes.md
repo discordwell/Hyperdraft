@@ -20,3 +20,10 @@ Goal: join yard-trunk into yard-site; study the site as it is; write docs/yard/s
 - handler.ts: MAX_BODY 1 MiB; parseChunk; per-run serialized append of unseen lineIds to <dir>/<runId>.jsonl; torn-line repair. No caps on runs/day/disk, no rate limit, no playerId pattern check, no who check.
 - Harness DESIGN 2.4 plans games/<id>/release.json (release pin) read by the shelf build; F7 moves it. None exist yet.
 - Manifests: four-dollars has client; delve has hook, no client; anchor/probe neither. parseManifest refuses unknown keys.
+- PROTOTYPE (endpoint fork): handler.ts + 4-line http entry bundled by the workspace's rolldown 1.3.4 (--platform node --transform.target node20) = 8.4 kB, imports only node:fs/promises, node:http, node:path. Ran in node:20-alpine (v20.20.2): chunk0 200 appended 40, chunk1 200 appended 100, chunk1 resent appended 0, junk 400, GET 405, file 140 lines. Container and image removed.
+- Verified: POST /roguelike/four-dollars/runlog -> 405 (TestClient on mount_roguelikes). buildCommit in a git-archive copy -> null ("not a git repository").
+- Story v3 BUILD S3 plans hand edits of shelf.ts/build-yard.sh/Dockerfile/compose/roguelike.py/deploy.sh/Makefile for the rename and says no redirect needed ("path has not shipped") - wrong, it shipped 2026-12-06. N2: save keys untouched (yard.noir.*).
+- sim already has digest/corpus (runlog-report.ts: RunDigest, corpusOf: picks offered/taken/win rates, ends, builds, time, agreement). on-build.ts hardcodes owner-runs -> generalize to a named command.
+- Decisions: release pins (harness DESIGN 2.4) drive build-yard; per-game `shelf:build` in pinned workspace; games.json written by build; node service in app image (bundled handler) behind a Python forward route; refuse new runs at disk cap (no prune); reader = `pnpm yard runs` over digests made on the writing build; replay-verified numbers only.
+- Next: write docs/yard/site/DESIGN.md, commit, push.
+- DESIGN.md written (docs/yard/site/DESIGN.md, ~3,900 words with tables). Committed + pushed with these notes.
