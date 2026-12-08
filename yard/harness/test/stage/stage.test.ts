@@ -69,8 +69,10 @@ const kill = async (pid: number | undefined) => {
 };
 
 // The repository these tests run from: they must leave its worktrees, its `yard/` branches and its remotes as they were.
+// A worktree is its path and its branch, not its HEAD: other sessions commit in their own worktrees while these tests
+// run (wave 4b: a commit in another worktree failed this check with every test passing).
 const here = () => ({
-  worktrees: run(HERE, ["worktree", "list", "--porcelain"]),
+  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => !l.startsWith("HEAD ")).join("\n"),
   branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]),
   remotes: run(HERE, ["remote", "-v"]),
 });
