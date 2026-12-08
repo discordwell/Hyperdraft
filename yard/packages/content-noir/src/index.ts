@@ -66,7 +66,7 @@ const retired: readonly RetiredTuning[] = [
  * The noir game. It has one tuning, its content as written (the owner, 2026-12-08, BRIEF 5.19: "we shouldn't have two
  * selectors for 'sort of more powerful' and 'even more powerful' ... use the extra overtuned as a base and then dial it
  * slightly down"): extra loose folded in and dialled, so it names no tunings and the new-run screen offers none. A save
- * of the two tunings it had before continues on this one (`retired`, below).
+ * of the two tunings it had before continues on this one (`retired`, above).
  */
 export const noir: Game = { content, rules, retired, statuses: noirStatuses, words: noirWords };
 
