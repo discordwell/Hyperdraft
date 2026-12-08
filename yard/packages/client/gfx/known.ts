@@ -273,6 +273,72 @@ export const KNOWN: readonly Known[] = [
     owner: "staging",
     why: "Rats in the Coal Cellar in Act 3 with five in the row and the tell up: the told Pale Crawler and Usher wait behind the rats, and the third rat's chip stands over the Usher's face (the class of the told rats at the coal heap).",
   },
+
+  // The frames recorded again on the rulings' content (2026-12-07: every elite gives its take, so the runs after the
+  // first elite play anew and each frame's id moved). Each finding is a class already listed above, at its new id.
+  {
+    check: "marks",
+    match: /^a by-then mark is 1[2-7]\.\d px tall$/,
+    where: /^run\/careless\/regular\/1056017\/171@/,
+    owner: "screen",
+    why: "The wine cellar with eight or nine in the row (the class above, at the re-recorded frame's id): the by-then marks shrink to 12.6 to 15.9 px.",
+  },
+  {
+    check: "small",
+    match: /^exposed \d+\.\d px$/,
+    where: /^run\/careless\/regular\/1056017\/171@1024x768$/,
+    owner: "screen",
+    why: "The same crowded row at 1024 by 768: a rider's Exposed draws 8.4 to 10.6 px (the rider class above).",
+  },
+  {
+    check: "faces",
+    match: /^the chips of 2 covers \d+% of bouncer's face$|^a pour chip covers \d+% of bouncer's face$|^3 covers \d+% of w:1:1's face$/,
+    where: /^run\/expert\/regular\/1056003\/214@/,
+    owner: "staging",
+    why: "The Bag Man's Bouncer behind the Bootlegger (the class above, at the re-recorded frame's id).",
+  },
+  {
+    check: "off-line",
+    match: /^"2 Sewer Rats come in" reaches over a fighter's chips at their height$/,
+    where: /^run\/expert\/regular\/1056031\/350@1280x720$/,
+    owner: "screen",
+    why: "Coffee in the Jungle in Act 3 at 1280 by 720 with the tell up (the class above, at the re-recorded frame's id).",
+  },
+  {
+    check: "faces",
+    match: /^the band covers \d+% of hale's face$/,
+    where: /^run\/expert\/regular\/1056010\/693@/,
+    owner: "staging",
+    why: "The Spur, beat 2 with the tell up: Hale under the band (the class above, at the re-recorded frame's id).",
+  },
+  {
+    check: "faces",
+    match: /^t:1:2 covers 100% of 3's face$|^(the chips of 3|a bite chip) covers \d+% of usher's face$/,
+    where: /^run\/expert\/regular\/1056003\/335@/,
+    owner: "staging",
+    why: "Rats in the Coal Cellar in Act 3 with five in the row and the tell up (the class above, at the re-recorded frame's id).",
+  },
+  {
+    check: "room",
+    match: /^the room's chips reach over an enemy's chips at their height$/,
+    where: /^run\/(expert\/regular\/1056031\/493|greedy\/regular\/1056598\/754)@/,
+    owner: "staging",
+    why: "Under Crown Hill: the Landlord acts from the mirror among the Tenants' chips (the class above, at the re-recorded frames' ids).",
+  },
+  {
+    check: "off-line",
+    match: /^"The Landlord: /,
+    where: /^run\/(expert\/regular\/1056031\/493|greedy\/regular\/1056598\/754)@/,
+    owner: "staging",
+    why: "The same: the Landlord's line among the Tenants' chips.",
+  },
+  {
+    check: "contrast",
+    match: /^"(Sacramental Wine|9)" at 2\.9\d to 1 against what is behind it$/,
+    where: /^run\/greedy\/regular\/1056227\/559@(1280x720|1024x768)$/,
+    owner: "screen",
+    why: "A hand of nine at 1280 by 720 and 1024 by 768: a card half under the next one, its name and cost read 2.94 to 2.95 to 1 against the edge of the card over it (the class the type ribbon was before the hand dropped it).",
+  },
 ];
 
 export function knownOf(check: string, problem: string, where = ""): Known | null {
