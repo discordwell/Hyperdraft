@@ -11,6 +11,7 @@
     "vitest.config.ts"
   ],
   "exclude": [
-    "packages/client/**"
+    "packages/client/**",
+    "packages/shell/**"
   ]
 }

@@ -1,0 +1,171 @@
+// The page's side of the shell's contract (docs/yard/harness/X5-shell.md): what a page drawn on the shell shows the
+// frames runner, the facts walker and the screen checks. The shell's components write these attributes and hooks; the
+// loops and the harness read them. It imports nothing, so Node reads it with no DOM and no React.
+//
+// A walker reads only what is written here, never a game's observation: whatever the game, a fight page says it is a
+// fight, a card says its zone, and a number says which of the engine's values it shows.
+
+export type Point = { readonly x: number; readonly y: number };
+export type Size = { readonly w: number; readonly h: number };
+export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+/** The kinds of page the shell routes to. A panel pressed anywhere to go on is drawn over a page, not a kind of its own. */
+export const PAGE_KINDS = ["title", "newRun", "run", "fight", "reward", "service", "rest", "ending"] as const;
+export type PageKind = (typeof PAGE_KINDS)[number];
+
+export const isPageKind = (s: string): s is PageKind => (PAGE_KINDS as readonly string[]).includes(s);
+
+/** Where a run of words counts (the word counter of DESIGN 7.4): `[data-words=<kind>]`, a tooltip, a card, or the page. */
+export const WORD_KINDS = ["screen", "cards", "rules", "line", "tooltip", "prompt", "story"] as const;
+export type WordKind = (typeof WORD_KINDS)[number];
+
+/** The attributes a shell page writes. A name here is the whole contract: no reader looks for another. */
+export const ATTR = {
+  /** On `<body>`: the PageKind of the page drawn now. */
+  pageKind: "data-page-kind",
+  /**
+   * On `<body>`: what is drawn over the page, so the page under it is not at rest: a panel pressed anywhere to go on, by
+   * the game's name for it, or an open drawer, as `drawer:<name>`; absent with none.
+   */
+  pageOver: "data-page-over",
+  /** On `<body>`: the pending choice, by the game's name for it; absent with none. */
+  pending: "data-pending",
+  /** On `<body>`: "true" while a replay plays, and "true" for the moment after one the player did not start. */
+  busy: "data-busy",
+  inert: "data-inert",
+  /** A named part of the page: `app` is the design box, `stage` the fight's stage, `landscape` the ask to turn. */
+  region: "data-region",
+  /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
+  control: "data-control",
+  actionKey: "data-action-key",
+  moveOn: "data-move-on",
+  /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
+  cardUid: "data-card-uid",
+  cardZone: "data-card-zone",
+  /** The element a zone's cards are drawn in, by the zone's name: where a card's flight starts or lands. */
+  zone: "data-zone",
+  /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
+  dragGhost: "data-drag-ghost",
+  drop: "data-drop",
+  /** Dims cards on purpose during a choice: what stands under it is not covered. */
+  veil: "data-veil",
+  /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */
+  valueOf: "data-value-of",
+  /** The plate under a figure, by the figure's id: its statuses are drawn under it. */
+  plateOf: "data-plate-of",
+  /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
+  intentOf: "data-intent-of",
+  chipGlyph: "data-chip-glyph",
+  chipN: "data-chip-n",
+  chipTimes: "data-chip-times",
+  /** A status chip, by its owner's figure id and its glyph; its count is its text. */
+  statusOf: "data-status-of",
+  status: "data-status",
+  /** Where a run of words counts (WordKind); `[role=tooltip]` counts as `tooltip`, anything in `[data-card]` as `cards`. */
+  words: "data-words",
+  card: "data-card",
+  /** An element whose tooltip opens on hover, focus or a long press, by the tooltip's key. */
+  tip: "data-tip",
+  /** Never written: a turn number on screen is a clock (the owner, BRIEF 5.4). The checks fail any element that has it. */
+  turn: "data-turn",
+} as const;
+
+/** A CSS selector for an attribute with a value, the value quoted. */
+export function attrIs(name: string, value: string): string {
+  return `[${name}="${value.replace(/["\\]/g, (c) => `\\${c}`)}"]`;
+}
+
+/** Selectors a gesture names (game.ts Gesture): a control that takes an action, a card, a drop target, a named control. */
+export const sel = {
+  action: (key: string): string => attrIs(ATTR.actionKey, key),
+  card: (uid: number): string => attrIs(ATTR.cardUid, String(uid)),
+  drop: (target: string): string => attrIs(ATTR.drop, target),
+  control: (name: string): string => attrIs(ATTR.control, name),
+} as const;
+
+/** How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. */
+export type Gesture =
+  | { readonly kind: "click"; readonly at: string }
+  | { readonly kind: "drag"; readonly from: string; readonly to: string }
+  | { readonly kind: "key"; readonly key: string };
+
+/**
+ * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads
+ * it; a null save is the page as it opens, before any run (the title), which its tags may move (`page:newRun`).
+ */
+export type FrameRecord = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
+
+/**
+ * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
+ * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
+ * number the screen may show, by field, as the engine says it.
+ */
+export type GamePageFacts = {
+  readonly budget: number | null;
+  readonly reach: readonly string[];
+  readonly truth: Readonly<Record<string, number>>;
+};
+
+/** What the stage shows now, for the motion tests (the stage's own `probe`): figures, poses, where each is drawn. */
+export type StageProbe = {
+  /** Stage time now, in ms. */
+  readonly t: number;
+  /** Who stands in the light: the figure acting, or null. */
+  readonly acting: string | null;
+  readonly figures: readonly {
+    readonly id: string;
+    readonly pose: string;
+    /** Where its feet are drawn now, on the canvas, and its lean and turn in radians. */
+    readonly x: number;
+    readonly y: number;
+    readonly skew: number;
+    readonly rotation: number;
+    /** How far its breath lifts its chest now, in px: idle motion. */
+    readonly rise: number;
+    readonly flash: boolean;
+    readonly alpha: number;
+    /** Its box as drawn now, or null until its drawing loads. */
+    readonly box: Rect | null;
+  }[];
+  /** Whether a move other than the idles is under way. */
+  readonly moving: boolean;
+  readonly renders: number;
+};
+
+/**
+ * `window.__yard` on a shell page opened with `?hooks=1` (with `&frozen=1`, time held until a test moves it). Version 2:
+ * the first game's own client keeps version 1. Every hook returns public data only, never the engine's state.
+ */
+export type ShellHooks = {
+  readonly version: 2;
+  /** The manifest's id of the game the page draws. */
+  readonly gameId: string;
+  /** Resolves once the fonts and the first page are drawn and nothing plays. */
+  ready(): Promise<void>;
+  /** The game's scripted frames (game.ts FrameSource): the graphics loop asks the page, so no game module runs in Node. */
+  frames(): readonly FrameRecord[];
+  /** Opens a frame's save as a fixture with every cue landed (null: the title, no run); errors are counted from here. */
+  loadSave(save: unknown): Promise<void>;
+  /** Moves the page to a frame's moment past its save (a drawer open, a cursor), as its tags say. */
+  place(tags: readonly string[]): Promise<void>;
+  /** Resolves once the fonts, the page's images and the stage's drawings have landed and the frame after them is drawn. */
+  settled(): Promise<void>;
+  facts(): GamePageFacts;
+  legal(): readonly { readonly key: string; readonly name: string }[];
+  /** How a player makes a legal action now, by the game's gestures (game.ts `Gestures`), or null when it is not legal. */
+  gesture(key: string): Gesture | null;
+  act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
+  idle(): boolean;
+  /** Plays what is playing to its end at once. */
+  settle(): Promise<void>;
+  setSpeed(speed: "normal" | "fast" | "instant"): void;
+  readonly clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void };
+  /** Every `[data-region]`'s box. */
+  layout(): Readonly<Record<string, Rect>>;
+  /** Console errors, uncaught errors, refused folds and art that would not load, since the last `loadSave`. */
+  errors(): readonly string[];
+  /** What the stage shows now, or null with no stage on the page. */
+  stage(): StageProbe | null;
+  /** The game's own hooks (game.ts GameHooks), apart so they never shadow the shell's. */
+  readonly game: Readonly<Record<string, unknown>>;
+};

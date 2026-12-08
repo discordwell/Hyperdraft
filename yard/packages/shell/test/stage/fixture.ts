@@ -1,0 +1,164 @@
+// A fixture for the stage's tests: no game's, the shell's own. Two figure kinds on one stage table: a `duelist`, with a
+// picture of every pose the stage knows (idle, attack, a second attack, contact, hit, recover, guard, stagger, defeat),
+// and a `blob`, drawn as one stand-in with an idle alone, which must still idle, flinch and lunge. A tiny log of events
+// whose cue table maps each to the shell's beats, an engine's fold and differ over a view of who stands and their
+// health, and a scene a game's `views.stage` would hand the shell.
+
+import type { ArtTable, Beat, Cue, CueTable, DefeatLook, Engine, FigureId, GameShape, HitLook, Log, StageFigure, StageScene, StageTable, Swing, Weight } from "../../src/game.ts";
+
+export const DUELIST_POSES = ["idle", "attack", "attack2", "contact", "hit", "recover", "guard", "stagger", "defeat"] as const;
+
+/**
+ * The fixture's stage table: `duelist` with a picture of every pose, `blob` an idle stand-in; a test may give an art
+ * other poses or other looks.
+ */
+export function fixtureTable(o: { readonly looks?: Readonly<Record<string, { readonly hit: HitLook; readonly defeat: DefeatLook }>>; readonly poses?: Readonly<Record<string, readonly string[]>> } = {}): StageTable {
+  return {
+    poses: (art) => o.poses?.[art] ?? (art === "duelist" ? DUELIST_POSES : ["idle"]),
+    looks: (art) => o.looks?.[art] ?? (art === "duelist" ? { hit: "flash", defeat: "ink" } : { hit: "flash", defeat: "split" }),
+    backdrop: (key) => (key === "picture" ? { picture: "bg/picture" } : { drawn: blocks }),
+    pool: "rings",
+  };
+}
+
+/** A grid of blocks for a box of any size: the drawn backdrop the tests and the fallback read. */
+export function blocks(size: { readonly w: number; readonly h: number }): string {
+  const cell = Math.max(8, Math.round(size.h / 12));
+  const rows: string[] = [];
+  for (let y = 0; y < size.h; y += cell) for (let x = 0; x < size.w; x += cell) rows.push(`<rect x="${x}" y="${y}" width="${cell - 1}" height="${cell - 1}" fill="#556070"/>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}">${rows.join("")}</svg>`;
+}
+
+/** The fixture's art table: a picture for every duelist pose, none for the blob (its stand-in draws). */
+export const fixtureArt: ArtTable = {
+  picture: (key) => (key === "bg/picture" ? "data:image/png;base64,iVBORw0KGgo=" : null),
+  figure: (art, pose) => (art === "duelist" ? `data:image/svg+xml,duelist-${pose}` : null),
+  standIn: () => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><ellipse cx="${size.w / 2}" cy="${size.h / 2}" rx="${size.w / 2}" ry="${size.h / 2}" fill="#808080"/></svg>`,
+};
+
+/** The director's reads of the table (DirectorEnv's game half). */
+export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fixtureArt) {
+  return { poses: table.poses, looks: table.looks, pictured: (a: string, pose: string) => art.figure(a, pose) !== null };
+}
+
+/** One figure of the fixture's cast. */
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean };
+
+/** The hero of the fixture: a duelist at 400, facing right. */
+export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
+
+/** A scene at 1440 by 900 (scaled by `width`), the floor at 590, a hero and the cast facing it from the right. */
+export function scene(cast: readonly Cast[], o: { readonly width?: number; readonly hero?: boolean; readonly acting?: FigureId | null; readonly backdrop?: string } = {}): StageScene {
+  const k = (o.width ?? 1440) / 1440;
+  const all = o.hero === false ? cast : [HERO, ...cast];
+  return {
+    rect: { x: 0, y: 0, w: 1440 * k, h: 900 * k },
+    backdrop: o.backdrop ?? "blocks",
+    figures: all.map(
+      (c): StageFigure => ({
+        id: c.id,
+        art: c.art ?? "duelist",
+        faces: c.faces ?? "left",
+        feet: { x: (c.x ?? 900 + 160 * cast.indexOf(c)) * k, y: (c.y ?? 590) * k },
+        height: (c.height ?? 340) * k,
+        weight: c.weight ?? "medium",
+        kind: c.kind ?? "fighter",
+        dark: c.dark ?? false,
+      }),
+    ),
+    acting: o.acting === undefined ? (o.hero === false ? null : "hero") : o.acting,
+    bandTop: 654 * k,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A game's log, its view and its cue table, for the replay's tests.
+
+export type FxEvent =
+  | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing }
+  | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean }
+  /** A number that changes with the cue before it, which nothing on the stage shows. */
+  | { readonly e: "hp"; readonly who: FigureId; readonly hp: number }
+  | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
+  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
+  | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
+  | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
+  | { readonly e: "play"; readonly who: FigureId; readonly pose: string }
+  | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
+
+/** Who stands, their health and weight, and who acts: what the fixture's views draw from. */
+export type FxView = { readonly hp: Readonly<Record<FigureId, number>>; readonly weight: Readonly<Record<FigureId, Weight>>; readonly gone: readonly FigureId[]; readonly turn: FigureId | null };
+
+export type FxShape = GameShape & { readonly event: FxEvent; readonly view: FxView; readonly obs: FxView; readonly state: FxView };
+
+export function view(cast: readonly Cast[], hero = true): FxView {
+  const all = hero ? [HERO, ...cast] : cast;
+  return { hp: Object.fromEntries(all.map((c) => [c.id, 20])), weight: Object.fromEntries(all.map((c) => [c.id, c.weight ?? "medium"])), gone: [], turn: null };
+}
+
+export function fold(v: FxView, e: FxEvent): FxView {
+  switch (e.e) {
+    case "hp":
+      return { ...v, hp: { ...v.hp, [e.who]: e.hp } };
+    case "fall":
+      return { ...v, gone: [...v.gone, e.who] };
+    case "enter":
+      return { ...v, hp: { ...v.hp, [e.who]: 20 }, gone: v.gone.filter((g) => g !== e.who) };
+    default:
+      return v;
+  }
+}
+
+export const fixtureEngine: Pick<Engine<FxShape>, "fold" | "differ"> = {
+  fold,
+  differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} != ${JSON.stringify(b)}`),
+};
+
+/** The fixture's cue table: an `act:<who>` block turns the light to who acts; each event is the beat it names. */
+export const fixtureCues: CueTable<FxShape> = {
+  beats(cue: Cue<FxEvent>, at): readonly Beat[] {
+    if (cue.t === "block") return cue.edge === "start" && cue.block.block === "act" ? [{ beat: "turn", who: cue.block.label }] : [];
+    if (cue.t === "panel") return cue.edge === "start" ? [{ beat: "hold", ms: 1000 }] : [];
+    const e = cue.event;
+    const w = (who: FigureId): Weight => at.view.weight[who] ?? "medium";
+    switch (e.e) {
+      case "strike":
+        return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who) }];
+      case "hurt":
+        return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
+      case "hp":
+        return [];
+      case "fall":
+        return [{ beat: "defeat", who: e.who, how: e.how, weight: w(e.who) }];
+      case "enter":
+        return [{ beat: "arrive", who: e.who, from: e.from }];
+      case "brace":
+        return [{ beat: "guard", who: e.who, amount: e.n }];
+      case "mark":
+        return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n }];
+      case "play":
+        return [{ beat: "pose", who: e.who, pose: e.pose }];
+      case "move":
+        return [{ beat: "card", uid: e.uid, from: e.from, to: e.to }];
+    }
+  },
+  panels: () => [],
+};
+
+/** An act: `who`'s block, its blow on `at` with `hits` hits of `amount`, and the health each leaves. */
+export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; readonly amount?: number; readonly swing?: Swing; readonly blocked?: boolean } = {}): Log<FxEvent> {
+  const hits = o.hits ?? 1;
+  const amount = o.amount ?? 6;
+  const children: FxEvent[] = [{ e: "strike", who, at: [at], hits, swing: o.swing ?? "blow" }];
+  for (let i = 0; i < hits; i++) children.push({ e: "hurt", who: at, amount, ...(o.blocked === true ? { blocked: true } : {}) }, { e: "hp", who: at, hp: 20 - (o.blocked === true ? 0 : amount * (i + 1)) });
+  return [{ block: "act", label: who, children }];
+}
+
+/** The scene a fixture view draws: the cast minus who is gone. */
+export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number } = {}): StageScene {
+  const s = scene(
+    cast.filter((c) => !v.gone.includes(c.id)),
+    { ...o, acting: v.turn ?? "hero" },
+  );
+  return s;
+}

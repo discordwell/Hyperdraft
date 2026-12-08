@@ -1,0 +1,10 @@
+{
+  "id": "stub",
+  "title": "Stub",
+  "hook": "The shell's proof: the scaffold's pack, drawn.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/harness/scaffold/client/index.tsx"
+}

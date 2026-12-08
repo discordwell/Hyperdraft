@@ -1,0 +1,176 @@
+// Dragging a card (SPEC §6.1 item 3, §6.3): pick a card up (`data-card-uid`) and every drop target on the page
+// (`data-drop`, by the game's name for it) can take it. Dropping asks the game's view what the drop means (`onDrop`),
+// which sends the action whose key it reads from its model, through the one input path; a drop nothing takes springs
+// the card back. A press that never moves 6 px is a click and goes to the element under it.
+//
+// Positions are in design pixels: the design box is scaled to the window, so a pointer's client position is divided
+// back by the box's scale.
+
+import type { Rect } from "../game.ts";
+
+/** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
+export type DropTarget = { readonly name: string; readonly rect: Rect };
+
+export type DragState = {
+  readonly uid: number;
+  /** The zone it was picked up from (page.ts `data-card-zone`). */
+  readonly from: string;
+  /** The pointer, in design pixels. */
+  readonly x: number;
+  readonly y: number;
+  /** Where on the card it was grabbed, so the card does not jump to the pointer. */
+  readonly grab: { readonly x: number; readonly y: number };
+  /** The drop target under the pointer, or null. */
+  readonly over: string | null;
+};
+
+/** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
+export const SLOP = 24;
+const THRESHOLD = 6;
+
+function inside(r: Rect, x: number, y: number, slop: number): boolean {
+  return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
+}
+
+/**
+ * The target a point drops on: one it is inside first (the last drawn wins, as it is on top), else the nearest whose
+ * edge it is within `slop` of. Pure.
+ */
+export function dropUnder(targets: readonly DropTarget[], x: number, y: number, slop = SLOP): string | null {
+  for (let i = targets.length - 1; i >= 0; i--) if (inside(targets[i]!.rect, x, y, 0)) return targets[i]!.name;
+  let best: { readonly name: string; readonly d: number } | null = null;
+  for (const t of targets) {
+    if (!inside(t.rect, x, y, slop)) continue;
+    const dx = Math.max(t.rect.x - x, 0, x - (t.rect.x + t.rect.w));
+    const dy = Math.max(t.rect.y - y, 0, y - (t.rect.y + t.rect.h));
+    const d = Math.hypot(dx, dy);
+    if (best === null || d < best.d) best = { name: t.name, d };
+  }
+  return best?.name ?? null;
+}
+
+/** The design box element and its scale on the window. */
+function appBox(): { readonly left: number; readonly top: number; readonly scale: number } | null {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-region=app]");
+  if (app === null) return null;
+  const a = app.getBoundingClientRect();
+  return { left: a.left, top: a.top, scale: app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth };
+}
+
+/** The pointer's position in design pixels. */
+export function designPoint(clientX: number, clientY: number): { readonly x: number; readonly y: number } {
+  const b = appBox();
+  return b === null ? { x: clientX, y: clientY } : { x: (clientX - b.left) / b.scale, y: (clientY - b.top) / b.scale };
+}
+
+/** Every `data-drop` element on the page, where it stands in design pixels. */
+export function targetsOnPage(): DropTarget[] {
+  if (typeof document === "undefined") return [];
+  const b = appBox() ?? { left: 0, top: 0, scale: 1 };
+  return [...document.querySelectorAll<HTMLElement>("[data-drop]")].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { name: el.dataset["drop"]!, rect: { x: (r.left - b.left) / b.scale, y: (r.top - b.top) / b.scale, w: r.width / b.scale, h: r.height / b.scale } };
+  });
+}
+
+/** A card dropped where nothing takes it, flying back from where it was let go. */
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly id: number };
+
+/** How long a card takes to spring back. */
+export const BACK_MS = 180;
+
+/** The drag in progress, as a tiny store React reads (DragLayer.tsx draws it). */
+export class DragStore {
+  private state: DragState | null = null;
+  private back: DragBack | null = null;
+  private backs = 0;
+  private readonly listeners = new Set<() => void>();
+  /** A press that turned into a drag must not also click. */
+  swallowClick = false;
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  get = (): DragState | null => this.state;
+
+  getBack = (): DragBack | null => this.back;
+
+  set(s: DragState | null): void {
+    this.state = s;
+    for (const fn of [...this.listeners]) fn();
+  }
+
+  /** The card let go at `s` springs back to its place, and is gone when it lands. */
+  springBack(s: DragState): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs };
+    this.back = back;
+    for (const fn of [...this.listeners]) fn();
+    setTimeout(() => {
+      if (this.back?.id !== back.id) return;
+      this.back = null;
+      for (const fn of [...this.listeners]) fn();
+    }, BACK_MS + 40);
+  }
+}
+
+/** The page's one drag. */
+export const drags = new DragStore();
+
+/** What a drop did: the view took it (it sent an action or changed its local state), or nothing took it. */
+export type DropResult = "taken" | "none";
+
+/**
+ * Starts watching a press on a card; it becomes a drag once it moves past the threshold. `blocked` says whether the
+ * press is a skip now (a replay the player did not start), when nothing is picked up.
+ */
+export function startDrag(opts: {
+  readonly uid: number;
+  readonly from: string;
+  readonly event: PointerEvent;
+  /** The card's box in design pixels. */
+  readonly card: Rect;
+  readonly blocked: () => boolean;
+  /** What the drop means: the view sends the action whose key its model holds for this card on this target. */
+  readonly onDrop: (uid: number, target: string | null) => DropResult;
+  readonly store?: DragStore;
+}): void {
+  const e = opts.event;
+  const store = opts.store ?? drags;
+  if (e.button !== 0 || opts.blocked()) return;
+  const start = designPoint(e.clientX, e.clientY);
+  const grab = { x: start.x - opts.card.x, y: start.y - opts.card.y };
+  let dragging = false;
+  let targets: DropTarget[] = [];
+  const move = (ev: PointerEvent) => {
+    const p = designPoint(ev.clientX, ev.clientY);
+    if (!dragging) {
+      if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
+      dragging = true;
+      targets = targetsOnPage();
+    }
+    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, over: dropUnder(targets, p.x, p.y) });
+  };
+  const stop = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+  };
+  const up = () => {
+    stop();
+    const s = store.get();
+    store.set(null);
+    if (!dragging || s === null) return;
+    store.swallowClick = true;
+    setTimeout(() => (store.swallowClick = false), 0);
+    if (opts.onDrop(s.uid, s.over) === "none") store.springBack(s);
+  };
+  const cancel = () => {
+    stop();
+    store.set(null);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", cancel);
+}

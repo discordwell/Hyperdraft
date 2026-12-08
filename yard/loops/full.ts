@@ -7,15 +7,18 @@
 // the whole Act 1 runs and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list
 // (acceptance.spec), sound following a played run (audio.spec), and a lost run's account (run-screens, screens). Its
 // arguments and environment pass through (YARD_ART_OUT, YARD_E2E_PORT, YARD_E2E_SKIN, a spec's name), but for --game ID
-// (default four-dollars; only a game the client draws, steps.ts needClient).
+// (default four-dollars; a game whose client has its own build, steps.ts needClient).
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { withoutGame } from "../packages/core/node/manifest.ts";
+import { ManifestError, withoutGame } from "../packages/core/node/manifest.ts";
 import { loopGame, needClient } from "./steps.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
-needClient(loopGame(process.argv.slice(2)), "pnpm full");
+const game = loopGame(process.argv.slice(2));
+// The whole runs clicked through a page are the first game's own client's (its e2e/); a game the shell draws has no
+// lockstep e2e until its gesture table is filled (X4), so it is refused, never played as another game.
+if (needClient(game, "pnpm full").kind === "shell") throw new ManifestError(`${game.id} is drawn by the shell, which has no whole runs clicked through a page yet (the lockstep e2e waits for its gesture table, X4), so pnpm full cannot play ${game.id}`);
 // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played actions with
 // the sim's players (save and resume, undo, the replay of whole runs, the guided cellar left at each action, the run's
 // account, the cue table over four runs), which `pnpm gfx` leaves out because it never plays.

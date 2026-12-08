@@ -2,7 +2,7 @@
 // choice): on an exhaust choice at 1440 by 900, a tray laid over every hand card, as the walker records one.
 
 import type { Hit } from "../../../packages/client/src/shared/facts.ts";
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

@@ -1,0 +1,52 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// The client template (docs/yard/harness/X5-shell.md section 3): a game drawn by the shell, on the harness's chassis,
+// with the game's pack (../content/index.ts). A game's T7 copies this folder to yard/games/<id>/client/ and names
+// `yard/games/<id>/client/index.tsx` as its manifest's `client`; every path here reaches the same files from there.
+// The shell's build reaches this module as `virtual:yard-game`. Its id, title and hook are the manifest's, which the
+// build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
+
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { art, stage } from "./art.tsx";
+import { cues } from "./beats.tsx";
+import type { Shape } from "./engine.tsx";
+import { engine } from "./engine.tsx";
+import { facts, frames } from "./facts.tsx";
+import { endTurnKey } from "./fight.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { skins } from "./skin.tsx";
+import { slice } from "./slice.tsx";
+import { views } from "./views.tsx";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+/** The game the build is of; a test outside a build reads the template's own name. */
+const id = env["VITE_YARD_GAME"] ?? "scaffold";
+
+export default defineGame<Shape>({
+  id,
+  ns: namespaceOf(id),
+  words: {
+    title: env["VITE_YARD_TITLE"] ?? "Scaffold",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    drawers: { deck: "Deck" },
+    keywords: { Block: "Taken off a hit before health.", Exposed: "Takes more from each hit.", Grit: "Adds to each hit it makes.", Shaken: "Deals less with each hit.", Bleeding: "Loses health each turn." },
+  },
+  engine,
+  skin: skins,
+  art,
+  glyphs,
+  views,
+  slice,
+  cues,
+  stage,
+  // A card with one play is clicked; a card with a target is dragged onto it; END TURN and every other action clicked.
+  gestures: (l, obs) => {
+    const a = l.action;
+    if (a.t === "play" && a.target !== null && obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length > 1) return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="e${a.target}"]` };
+    if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+  },
+  frames,
+  facts,
+  audio: null,
+  hooks: null,
+});
