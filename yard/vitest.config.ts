@@ -19,11 +19,10 @@ const GAMEPLAY = ["core", "mechanics", "content-noir", "content-anchor", "conten
 const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
 
-// Slow files that keep a fast name. fight-log.test.ts plays 9 whole T2 runs (40 s), so it is the slow tier's; the
-// fight log's fast sample is players.test.ts and run-policy.test.ts, which book whole greedy runs through it. The retune
-// (yard-core2) edits the file, so it keeps its name until that merges; then rename it `fight-log-runs.soak.test.ts` and
-// empty this list.
-const SLOW_BY_NAME = ["packages/sim/test/fight-log.test.ts"];
+// Slow files that keep a fast name: none. fight-log.test.ts, which plays 9 whole T2 runs (40 s), was one until the
+// retune merged; it is `fight-log-runs.soak.test.ts` now (L2, 2026-12-08). The fight log's fast sample is
+// players.test.ts and run-policy.test.ts, which book whole greedy runs through it.
+const SLOW_BY_NAME: string[] = [];
 
 // Without isolation a worker evaluates the engine, the content and the sim once for all its files, where an isolated
 // file evaluates them again. A file that mocks a module (vi.mock) cannot share them: the module it mocks is already
@@ -33,7 +32,9 @@ const fastFiles = globSync(FAST, { cwd: YARD }).filter((f) => !f.endsWith(".soak
 const MOCKS = fastFiles.filter((f) => /\bvi\.(?:do)?[mM]ock\(/.test(read(f))).sort();
 
 // A sweep is one test of a fast file that checks the whole content or many runs, where the file's other tests are its
-// fast sample: lints.test.ts' fast fills over every case version. It carries the `sweep` tag; `pnpm game` skips it
+// fast sample: lints.test.ts' fast fills over every case version, content.test.ts' lint 6 over the whole content's run
+// model. A test can also run twice in its file, on the whole input as a sweep and on a small one as its sample (L2,
+// 2026-12-08: damage-census, behaviour-digest, spread, elite-take). It carries the `sweep` tag; `pnpm game` skips it
 // (`--tags-filter '!sweep'`) and `pnpm game:soak` runs it (`sweeps`, with `--tags-filter sweep`). Its work must be
 // inside the test: a tag cannot skip a describe body.
 const SWEEPS = fastFiles.filter((f) => /tags: \[[^\]]*"sweep"/.test(read(f))).sort();
