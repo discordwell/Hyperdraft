@@ -258,8 +258,11 @@ const AUGIE_POSE: Readonly<Record<string, string>> = {
   // Top-up 4 (2026-12-07; yard-anim motion-design.md §4.12): a guard (forearms up, braced) and a heavy-hit stagger (a knee down).
   guard: "guarding against a blow coming from screen-right, braced: both forearms raised in front of his face and chest with the elbows tucked in, his fists up by his hat brim, the taped left forearm and the bare right forearm side by side like a wall, his chin tucked down behind them, his knees bent and his weight braced forward on his front foot",
   stagger: "knocked down to one knee by a heavy blow from screen-right: one knee on the floor and the other foot planted, his bare right hand flat on the floor to hold himself up, his taped left arm hugged across his middle, his head hanging, his face screwed up in pain, his hat still on, with no blood, cuts or wounds",
-  // Top-up 5 (2026-12-07; yard-anim motion-look.md defect 7): the frame between the hurt pose and rest.
-  recover: "straightening up again after being doubled over by a blow to the stomach from screen-right, halfway back to standing ready: his back half straightened and his head coming up, his knees still bent a little, his weight coming back over both feet, his taped left forearm still pressed across his middle, his bare right fist coming back up in front of his chest, his face tight with pain, his hat still on, with no blood, cuts or wounds",
+  // Top-up 5 (2026-12-07; yard-anim motion-look.md defect 7): the frame between the hurt pose and rest. Try 1, "halfway back to
+  // standing ready ... his back half straightened", drew him nearly at rest (head 0.81 of the way, topup5tools/halfway.py);
+  // try 2, "half doubled over ... his head pushed forward", the hurt pose again (head -0.36). Try 3 names the angle and
+  // both ends.
+  recover: "coming up out of a blow to the stomach from screen-right, caught halfway between doubled over and standing ready: his upper body bent forward from the hips about thirty degrees from upright, plainly more upright than a man doubled over and plainly more bent than a man standing, his head up and his eyes on screen-right, his weight back over both feet, his knees a little bent, his taped left forearm still pressed across his middle, his bare right hand off his knee and rising toward his chest, his face tight with pain, his hat still on, with no blood, cuts or wounds",
 };
 
 /** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */

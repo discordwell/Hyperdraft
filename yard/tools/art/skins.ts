@@ -40,6 +40,13 @@ const MOTION = "motion-design.md §4.12: its attack painting raises the weapon, 
  */
 const RECOVER = (what: string): string =>
   `recovering from a hard blow that came from screen-left, halfway between reeling back and standing ready again: the body coming upright and the weight coming back over both feet, the head coming forward again and the eyes open, ${what}, with no blood, cuts or wounds, ${LEFT}`;
+/**
+ * Top-up 5's redo (2026-12-07, try 2): "halfway between reeling back and standing ready ... coming upright" drew the Goon
+ * and the Mugger back at rest (head 1.15 and 0.76 of the way from hit to idle, catalog/B/topup5tools/halfway.py), so the
+ * cut from the hit painting stayed as big. These name the lean that is left: half the hit's, still off balance.
+ */
+const RECOVER_HALF = (what: string): string =>
+  `caught halfway through recovering from a hard blow that came from screen-left: the body still leaning back toward screen-right and off balance, but only half as far as at the moment the blow landed, the weight still on the back foot and starting to come forward, the head still tipped back a little and coming forward, the eyes open, ${what}, with no blood, cuts or wounds, ${LEFT}`;
 const RECOVERS = "motion-look.md defect 7: the cut from its hit painting back to rest jumps; the frame between (a figure the player hits most)";
 const FALLS = "motion-design.md §4.12 and §4.2: a heavy that drains in its hit painting at the kill; the frame a boss falls in";
 
@@ -141,13 +148,13 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   // beside their contacts above).
   mugger: {
     recover: {
-      words: RECOVER("the lead pipe coming back up to the height of his head in the hand that holds it, his other hand coming back in front of him, his jaw set, sore and angry"),
+      words: RECOVER_HALF("the lead pipe still held up high in the hand that holds it, his other arm coming down from where it was flung out wide, his jaw set, sore and angry"),
       why: RECOVERS,
     },
   },
   goon: {
     recover: {
-      words: RECOVER("shaking the blow off, his chest coming out again, one big fist coming back to his hip and the other hand rubbing his jaw"),
+      words: RECOVER_HALF("catching himself on his back foot, one big arm still out to the side for balance and coming down, the other hand going to his jaw"),
       why: RECOVERS,
     },
   },
@@ -177,7 +184,9 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   },
   penhallow: {
     contact: {
-      words: `${STRIKES}: the long white quill stabbed home like a dagger, his arm thrust straight out ahead of him toward screen-left at the height of his own shoulder, the quill held point foremost in his fist and its sharp point struck home at someone at screen-left at the height of the other man's chest, lunging forward under the weight of the desk on his back, his weight on his front foot, ${LEFT}`,
+      // Top-up 5's redo (try 2): "at the height of his own shoulder" landed at 0.48 of his idle (reach.py): bent double, his
+      // shoulder is low, so his fist now goes higher than his head.
+      words: `${STRIKES}: the long white quill stabbed home like a dagger, his arm thrust out and up ahead of him toward screen-left with his fist higher than his own head, the quill held point foremost in his fist and its sharp point struck home at someone at screen-left at the height of the other man's face, rising and lunging forward under the weight of the desk on his back, his weight on his front foot, ${LEFT}`,
       why: `${MOTION} quill (at his face)`,
     },
     defeat: {
@@ -187,7 +196,8 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   },
   dunne: {
     contact: {
-      words: `${STRIKES}: the long iron valve key swung round in both hands like a club and stopped where it struck, the bar held level out ahead of him toward screen-left at the height of his own chest, its T-handle end foremost and struck home at someone at screen-left at the height of the other man's chest, his whole weight thrown forward behind it onto his front foot, his face red, ${LEFT}`,
+      // Top-up 5's redo (try 2): "at the height of his own chest" held the bar at his belt, 0.51 of his idle (reach.py).
+      words: `${STRIKES}: the long iron valve key swung round in both hands like a club and stopped where it struck, his arms raised so the bar is level out ahead of him toward screen-left at the height of his own shoulders, its T-handle end foremost and struck home at someone at screen-left at the height of the other man's jaw, his whole weight thrown forward behind it onto his front foot, his face red, ${LEFT}`,
       why: `${MOTION} valve key in attack1 (attack2 turns a valve at the floor)`,
     },
   },

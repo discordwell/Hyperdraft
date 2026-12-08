@@ -102,7 +102,8 @@ describe("a character's poses share one canvas", () => {
         expect(d.raw).toMatch(/^[0-9a-f]{12,64}$/);
         expect(d.ratio).toBeGreaterThan(0.5);
         expect(d.ratio).toBeLessThan(2);
-        expect(Math.abs(d.ratio - 1)).toBeGreaterThanOrEqual(0.15);
+        // A jump of exactly 15% is listed (the rule's "15% or more"); 1.15 - 1 is 0.1499... in floating point.
+        expect(Math.abs(d.ratio - 1)).toBeGreaterThanOrEqual(0.15 - 1e-9);
         expect(d.why.length).toBeGreaterThan(20);
       }
     }

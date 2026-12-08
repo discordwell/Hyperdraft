@@ -158,6 +158,8 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     "char/gus/hit": { ratio: 0.85, raw: "9050e1acec32", why: "the stagger is drawn smaller than the idle: his head and the hod plainly smaller beside the attack; fit 0.846 on 66 matches, range 0.82 to 0.85" },
     // Top-up 4's look redo (2026-12-07): measured on the finals made without this entry; head crops at canvas scale agree.
     "char/yard_bull/contact": { ratio: 0.81, raw: "94ce843ec3a0", why: "the club thrust out is drawn a fifth smaller than the idle: cap 85 px against 107, face 60 against 75; fit 0.814 on 29 matches, range 0.76 to 0.83" },
+    // Top-up 5 (2026-12-07): measured on the finals made without this entry; head crops at canvas scale agree (looks/topup5/overlay/bouncer_heads.png).
+    "char/bouncer/defeat": { ratio: 1.15, raw: "27b0e94e5f7c", why: "kneeling, he is drawn larger than his idle: bald head 145 px wide against 118, the bow tie plainly bigger; fit 1.150 on 22 matches, range 1.145 to 1.156" },
   },
 };
 

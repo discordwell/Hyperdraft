@@ -675,7 +675,8 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
     for (const id of recovers) {
       const j = job(`char/${id}/recover`);
       expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/sheet\\.${id}\\.png$`))]);
-      expect(poseLine(j), id).toMatch(id === "augie" ? /halfway back to standing.*facing screen-right\.$/ : /halfway between reeling back and standing ready.*facing screen-left\.$/);
+      // A recover is the frame between: half the hit's lean is left (try 2's words, after try 1 came back at rest).
+      expect(poseLine(j), id).toMatch(id === "augie" ? /caught halfway between doubled over and standing ready.*facing screen-right\.$/ : /halfway (between reeling back and standing ready|through recovering).*facing screen-left\.$/);
       expect(poseLine(j), id).toContain("with no blood, cuts or wounds");
     }
     // Every contact strikes high: at the other man's chin, jaw, face, head or chest, or (top-up 4's first pass) at a man's shoulder.
