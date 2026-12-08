@@ -1,0 +1,140 @@
+# One tuning: notes (measure, then design the dial)
+
+Stage: measure and design only; no game code changes. Deliverable: yard/notes/one-tuning-design.md.
+
+## Progress
+
+- 2026-12-08: started. Read worker.md, BRIEF 5.9-5.11, 5.19, variants (loose, extra-loose).
+- 12:00 lab scripts in notes/one-tuning-lab/: cards.ts (both tunings' faces), read-runs.ts (replays run logs: each
+  fight's damage, hits, Grit, Block and HP taken by turn, Grit by source, deck and relics at act ends, picks),
+  owner_fights.py (prints one run). The owner's run (r-5dd89281, Hard, extra loose, won 53/70) replays on this tree
+  (content 585e444188bcfbd9 matches), so it is read here, not on a scratch build.
+- Owner's run, measured (read-runs): Grit came from Dead to Rights+ (2 a scry) in every fight from day 8 of Act 1 on;
+  Method+ (3 a Hunch) from Act 2; Dutch Courage+ (doubling) in 5 Act 3 fights (8->16->32 at the Civic Ball, 31->62 at
+  the last boss); Mean Drunk+ late. Grit peaks: Act 1 boss 14, Act 2 boss 28, Act 3 boss 79. Biggest turns 199 / 385 /
+  315. Fights over in 2 turns: 9 of 26, two of them elites (Benny's Envelope 40 then 269; Pour Night 63 then 165).
+  Where he was hurt: the School on Cable Street (elite, day 6, 14 turns, -33, no Grit yet, Block 0-10 a turn), the
+  Deacon's Furnace (-14), Sluice Gate (-20, 19 on turn 4), the Civic Ball (-15 in one turn 1), the Reading Room (-19,
+  25 in one turn), Every Death in Harrow (-18), the Athenaeum Choir (21 -> 5). Took every elite (3 an act).
+- Background: sim:runlog --bot expert on the owner's run (compare.jsonl), started 12:05; expert x extra loose x Hard
+  x 300 dev runs with run logs (3 workers), started 12:06 (waiting on the worker lock, 8 of 8 held by other runs).
+- 12:40 the owner's choices against the expert's run policy on the same states (owner-picks.ts; no rollouts):
+  agreement between fights 24 of 97. The policy would have skipped Dead to Rights at 1.6 (it scores -41, under a
+  skip's 0), would have avoided every optional elite (Big Sal -105, the School -129, the Deacon's Furnace -143),
+  prefers the Fence to Study on most days (194-318 against 188-192), and takes every power but Dead to Rights
+  (The Long Con 348-397, Bad Temper 388, Airtight Case 218-225). So the expert does not find the owner's line:
+  Dead to Rights x scry draws, Method, Dutch Courage, every elite.
+- The machine: the worker lock is full (8 of 8; 4 other runs' frame scans and census runs); my jobs get 1-2 slots.
+  An expert run takes 40-60 s of a thread under this load (23 s idle). Sizes cut to 100-150 runs a line.
+- lab-runs.ts (own run loop, own worker pool on the lock, partial output per job): the elites' five reward forms
+  (two, one, rarer = the take alone, wider = five shown from both screens ranked by the run policy, upgrade = own
+  reward plus one Study-chosen upgrade), any dial of games.ts, any skill plus forced flags (--extra).
+- greedy (G1), extra loose, Hard, dev[0..100): won 10.0% [5.5, 17.4]; Dead to Rights held at the end 0 of 100 (the
+  run policy never takes it); every elite in Act 1 2 of 58.
+- 12:41 started: the expert (dev[0..150)) and the owner's line (expert + prefer Dead to Rights, Long Way Round, Method,
+  Dutch Courage; dev[0..100)), both extra loose Hard.
+- 12:27 the owner's line, first try: --prefer on the nine elite leads makes the player follow an elite on day 3 with
+  the starter deck and die (5 of 8 first runs lost in Act 1). Replaced by a route in the loop (--route every): every
+  elite, the first from Act 1's day 6 (his was day 6), at half HP or more; the four cards still preferred.
+- Lab modules: games.ts (a dial = extra loose's paths with some dropped or set, applied as a variant file is;
+  elite content "one"; the Grit study's lab relics lab_grit_t1/t3/t6, 3 Grit at the start of turn 1/3/6, lab only),
+  games-export.ts (named exports for the lab's workers), lab-cards.ts (each card added to real decks at the point it
+  is offered: shells = the expert's decks as act N's first elite starts, nearest the median size, one a build;
+  fights = act N's three elites and boss at 55 HP; HP left, damage a turn, HP kept a turn, paired; resumable cache).
+  Lab fight cost measured: 0.7 s a fight on one thread with T2 (48 fights, 33 s).
+- The owner's Grit share of his damage (read-runs, an upper bound: the turn's highest Grit times its hits): Act 1
+  about 20% (49% at the boss), Act 2 about 50%, Act 3 about 50-67% (the last boss past 100%: Grit 79, overkill).
+- 12:40 first readings (partial, n 9 each; whole three-act runs, extra loose, Hard): the expert won 4 of 9; the
+  owner's line (his four cards preferred, every elite from day 6) 1 of 9, its Act 1 elites cost 17.9 HP each against
+  the expert's 6.8, and it reached the Act 1 boss with 20 HP (median 10): no sim line rests (teeth-check's finding).
+  So the harness's players are far below the owner on this mode, whole runs being much harder for them than Act 1
+  (tune-extra-loose's 96% was Act 1 alone). The expert stacks powers: 3 to 8 copies of the five by Act 3's end
+  (3 Bad Tempers and 2 Long Cons; 3 Long Cons and 2 Airtight Cases), its Grit at the Act 3 boss median 167.
+- Bug in my loop (fixed 12:39): a lost fight ends the run with no encounterEnded, so the death fight was not kept.
+  The jobs started before 12:39 (expert, owner's line, rarer) lack each run's death fight; deaths by act are right.
+- Fixed in the loop: "wider" ranks the five with the line's preferred cards (the owner's line's prefers), else the
+  owner's line could never take Dead to Rights from the wider screen.
+- 12:42 started: forms rarer and wider on the owner's line (dev[0..60)); the card lab, Act 2, every reward card's base
+  face (3 shells from the expert's first 9 runs, 3 shuffles); the Grit lab (3 Grit on turn 1, 3 or 6, and Brass
+  Knuckles, acts 1 to 3).
+- 12:45-13:03 the Grit lab (3 Grit gained on turn 1, 3 or 6 by a lab relic; Brass Knuckles' 2 at the start; shells
+  of the expert's decks at the act's first elite; that act's elites and boss at 55 HP; 36 fights an arm, T2 pilot):
+  Act 1: t1 +4.0 HP [0.7, 7.3], +3.6 damage a turn; t3 +4.1, +3.1; t6 +2.6, +0.7; Brass Knuckles +3.8. Act 2: t1 +3.5
+  [-0.4, 7.4], +4.2 a turn; t3 +1.7, +2.7; t6 +0.6, +0.1; Brass Knuckles +2.9. A point of Grit on turn 1 is worth
+  about 1.2 HP a fight and 1.2-1.4 damage a turn; by turn 6 nearly nothing (the fights are over).
+- Grit read off whole runs (grit.py, the expert's first 21 runs): a point gained by turn 1 meets 3.6 / 13.5 / 19.1
+  hits in Act 1's ordinary / elite / boss fights, 7.9 / 15.2 / 17.6 in Act 2, 11.4 / 23.7 / 86 in Act 3. Grit's share of
+  the damage (upper bound): Act 1 6-22%, Act 2 19-29%, Act 3 46-80%. The owner's line: Act 2 39-62%, Act 3 56-100%.
+  Act 3's damage is mostly Grit for every line.
+- The expert's growth by act (first 21 runs): every run holds a power by Act 2; by Act 3, 3 to 8 copies of the five.
+- 13:05 card sweep, Act 2, greedy pilot (fast; T2 confirms the outliers later), 3 shells (2 bruisers, a grifter: the
+  expert's decks at Act 2's first elite, 28 cards), 48 fights an arm, every reward card, both faces: medians HP left
+  common -1.2, uncommon -1.1, rare -2.5 (a card added to a 28-card deck mostly dilutes it). Outliers: Dutch Courage
+  +5.7 [0.9, 10.5] HP, +3.2 a turn (rare, robust z +14 on HP, +3.6 on damage); Dutch Courage+ +9.0 [4.5, 13.5], +4.9 a
+  turn (z +4.8, +6.1); Everybody Freeze +3.5 (z +10, the rares' spread is narrow); Jimmy +4.1 (common, z +3.4); Theory
+  +3.8 (z +3.7); Airtight Case+ +4.1 a turn (z +4.1); The Long Con+ +4.4 HP, +2.7 a turn. Dead to Rights -4.1 and Long
+  Way Round -3.9 in these decks (build-arounds: a median deck does not scry enough).
+- 13:15 started: Dutch Courage's three dials in the lab (gain back to 1; cost 1 on both faces; both), acts 2, 3, 1.
+- 13:20-13:35 readings:
+  - The expert, extra loose, Hard, whole runs (dev[0..21) and dev[150..162), n 33): won 54.5% [38.0, 70.2]; deaths in
+    Act 3 11, Act 2 4. Act 3's elites take 16.8 turns and its boss 34 (arrivals; enemy HP met 3,700 at the boss), for
+    5-6 HP. Every run holds a power by its end (Bad Temper 28 of 33, The Long Con 30, Airtight Case 23, On the
+    Payroll 15, Dead to Rights 0). Biggest turn at the bosses: median 79 / 110 / 183, P90 121 / 161 / 261, max 385.
+    Grit at Act 3's boss median 66 (P90 173). Every elite in an act: Act 1 0 of 33, Act 2 6 of 29, Act 3 14 of 18.
+    Deck at the end 42 cards. A run takes 138 s of a thread (Act 3's long fights).
+  - mid (T2 at fallible 10), extra loose, Hard, n 39: won 10.3% [4.1, 23.6]. greedy 10.0% (n 100).
+  - The expert's Study: by Act 1's day 10 every run has upgraded the same five starters (Case File, both Ducks,
+    Gumshoe, Rough Up): the run policy's highest upgrade scores (1080) are the starters' doubled faces.
+  - Card sweep, Act 1 (greedy pilot, the expert's decks at the first elite, 18 cards): Dutch Courage again the top
+    outlier (+17.6 HP, +4.6 a turn, z +3.7 / +11.0 among rares; Dutch Courage+ +19.5, +6.9, z +3.3 / +12.7). Jimmy
+    (common) +12.1 HP, +2.6 a turn (z +3.0 / +3.8), Jimmy+ z +2.1 / +4.3; with Act 2's z +3.4 / +2.9, a common over its
+    spread in both acts. The powers (uncommon on extra loose) sit at z +1.6 to +2.3 on HP and +2.6 to +4.5 on damage
+    among the uncommons. The Fix Is In (rare, unchanged from loose) z +3.0 / +5.9 in Act 1, not in Act 2's top.
+  - The lab's T2 pilot is too slow on built decks under this load (the owner's Act 3 deck: about 30 s a fight); the
+    dial study on whole decks runs on the greedy pilot (dials-g1: the owner's two act-end decks and four expert decks,
+    8 shuffles, every candidate dial), T2 to confirm the chosen dial on fewer fights.
+- 13:36 started: the expert on Regular (dev[0..60)).
+- 13:40-14:00 readings:
+  - Dutch Courage's dials (greedy lab, the expert's decks): Act 2 extra loose +5.7 / +9.0 (base / upgraded HP left),
+    gain back to 1: +2.6 / +4.5, cost 1: -0.5 / +4.9, both: -1.8 / -0.7 (rares' median -2.5); Act 3 gain 1: +2.1 /
+    +4.1, cost 1: +0.8 / +1.9. Only both together bring both faces into the rares' spread.
+  - The starters' upgrades on extra loose, worth of one (T2, Act 1 shells; an upgraded copy taken back): Case File+
+    10.3 HP a fight [5.5, 15.1], Rough Up+ 4.7, Gumshoe+ 4.2, Duck+ 1.1; a copy upgraded: Jab+ 4.0 [1.3, 6.7], Sweet
+    Talk+ 1.2, Snoop+ 0.4. (Under the plain step: running.)
+  - The powers' second copies (T2, Act 2 shells): Bad Temper -0.6 one, -1.7 two; The Long Con -1.8 and -1.8; Dead
+    to Rights -0.5 and -2.3; Airtight Case -2.6 and -5.0 HP (+2.2 and +3.8 a turn); On the Payroll -0.5 and +1.3. No
+    second copy adds HP in these fights. Act 3 not measured (T2 too slow on Act 3 fights under this load).
+  - Dials on whole decks (greedy, 8 shuffles of the act's elites and boss): the owner's deck leaving Act 1 (the
+    first reading lacked the boss's card, re-run as dials-g2): the starters' plain step -3.5 HP [-6.1, -0.8], -5.4 a
+    turn; Dead to Rights 1 a scry -3.5, -4.8 a turn, his biggest turn -15 of 87; Dead to Rights costing 2 -1.9,
+    -3.3. The expert's deck at Act 2 (holds Dutch Courage): plain step -1.6, Dutch gain 1 -0.6, Dutch both -1.8 (its
+    biggest turn -8.8 of 62); plain + Dutch both + Jimmy 3: -4.2 HP, -2.1 a turn, biggest -11.
+  - The elites' forms, replayed on the expert's 51 elites (dev[150..161), each pick valued by the Act 2 greedy sweep):
+    HP a fight per elite: two +1.3, the take alone +1.5, five shown +0.4 to +1.3 (the rare shown: the take's lower or
+    higher scored; mean about +0.85), own reward and an upgrade +0.5, own reward alone -0.2. Powers taken a run: two
+    3.36, take alone 3.18, five shown 3.0 to 3.36, own alone 0.18. The value of an elite's cards is in its take; its own
+    reward's pick adds about nothing on average (a card added to a 28-card deck mostly dilutes it).
+- 14:00 chosen to validate: v3 = the starters' plain step + Dutch Courage costing 1 with its gain back to 1 + Jimmy
+  back to 3 (4), with the elites' five-shown form. Started: v3 / wider / expert / Hard on dev[0..60), paired with the
+  baseline. Stopped to free slots: the power copies on Act 3, the second expert baseline (11 runs kept), dials-g1's
+  last expert decks.
+- 14:05 the first v3 runs (the shipped expert, Hard, dev[0..8)): 0 of 8 won, 3 dead in Act 1 (baseline on the same
+  seeds: 3 won, none dead in Act 1). Read: under the plain step the run policy stops upgrading Case File and Rough Up
+  (its fitted weights read loose's faces as small: it Studies Shot of Rye, Haymaker, Index Cards instead), though the
+  lab measures Case File+ (cost 0, draw 2) as the best upgrade in Act 1 under either step (11.5 HP a fight). So
+  the shipped expert's drop is its Study misjudging the plain faces, not the game's power (BRIEF 5.11: "none found
+  what an upgrade is worth"). Restarted v3 with --upgrade-first case_file and rough_up (what every baseline run
+  upgraded by day 10), so the pair differs in the faces only. The 8 runs are kept (v3-...-policy).
+- 14:10-14:27 the starters' step, measured on the expert's own Act 1 decks (T2, 16 fights a deck, the same cards and
+  upgrades, only the faces changed): loose's plain step -4.8, -3.1, -3.6, -20.9 HP a fight (mean -8.1; the slow
+  fixer deck loses 12% of its fights); a middle step (Jab+ 10, Duck+ 9, Rough Up+ 13 / 2, Snoop+ 5 / 1, Sweet Talk+ 3,
+  Case File+ 0 / 2, Gumshoe+ 7 / 6) -3.3, -2.5, -2.3, -13.0 (mean -5.3). The greedy line under v3 (plain step + Dutch +
+  Jimmy + five shown, Study as the baseline's): 4.0% against 10.0% (-6.0 [-11.4, -0.6]), Act 1 deaths 72 against 42.
+  So loose's plain step takes far more than "slightly" from Act 1, where the expert's decks are mostly starters.
+- Reading the owner's words again: "making the starting card upgrades double their effects". Doubled or more on extra
+  loose: Jab 6 to 12, Duck 5 to 10, Gumshoe's damage 4 to 8, Snoop's draw 1 to 2, Sweet Talk 2 to 5, Rough Up's Exposed
+  1 to 3. Not doubled: Rough Up's 14 (from 9), Gumshoe's Block 7, Snoop's Scry 5, Case File+ (cost 0, draw 3 from 2).
+  The least move that stops the doubling: "nodouble" (Jab+ 11, Duck+ 9, Gumshoe+ 7 / 7, Snoop+ Scry 5 draw 1, Sweet
+  Talk+ 3, Rough Up+ 14 and 2 Exposed, Case File+ as extra loose). v5 = nodouble + Dutch both + Jimmy 3, with five shown.
+- 14:27 started: v5 / wider / expert on Hard (dev[0..60)) and Regular (dev[0..60)); nodouble on the Act 1 decks.
+  Stopped: v3 with upgrade-first (8 Hard, 9 Regular runs kept), dials-g2 (its Act 3 owner deck not reached).
