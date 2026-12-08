@@ -10,6 +10,8 @@ export type Hooks = {
   observation(): Observation;
   setSpeed(s: "normal" | "fast" | "instant"): void;
   settle(): Promise<void>;
+  /** Resolves once the fonts, the page's images and the stage's art have landed (test-hooks.ts `settled`). */
+  settled(): Promise<void>;
   driveTo(view: string, max?: number): Promise<boolean>;
   foldOk(): boolean;
   errors(): readonly string[];

@@ -8,6 +8,7 @@ import { noirStory } from "@yard/content-noir";
 import type { Prologue as PrologueState } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
+import { SetWords } from "../SetWords.tsx";
 import { StoryLine, useHold } from "./parts.tsx";
 
 /** How long each beat of the opening holds (§1.4). */
@@ -40,8 +41,10 @@ export function Prologue(props: { readonly p: PrologueState }) {
       )}
       {panel !== undefined && (
         <>
-          <div className="panel-pic" style={{ width: "min(1100px, 80%)", aspectRatio: "1672 / 941" }}>
+          <div className="panel-pic" data-panel-pic={panel.panel} style={{ position: "relative", width: "min(1100px, 80%)", aspectRatio: "1672 / 941" }}>
             <Art assetKey={panel.panel} act={act} fit="cover" />
+            {/* The words the painting leaves blank: the carbon's band, the stove's X and WITNESS (BUILD.md K10). */}
+            <SetWords picture={panel.panel} fit="cover" />
           </div>
           <div className="panel-line" data-words="story">
             {panel.line}

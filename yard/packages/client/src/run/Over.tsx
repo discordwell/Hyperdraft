@@ -24,6 +24,7 @@ import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
 import { OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
+import { SetWords } from "./SetWords.tsx";
 
 /** run-whole R9: the stenographer's last line on a won run, the count of tellings the profile holds. */
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] as const;
@@ -87,6 +88,7 @@ function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly
         <div style={{ position: "relative", width: "min(88%, calc((100vh - 160px) * 16 / 9))", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
           <Art assetKey={p.panel.replace(".", "/")} act={props.act} fit="fill" />
           {p.panel === "panel.ledger" && <LedgerType />}
+          <SetWords picture={p.panel.replace(".", "/")} fit="fill" />
         </div>
         {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). */}
         {p.lines.length > 0 && (
