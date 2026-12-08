@@ -114,3 +114,27 @@ session continues from the last line.
   drawn, it was a word past the fight's 30 at rest.
 - A JSON variant file (`readVariant` on parsed JSON) is supported by core, but the sim and the text game take a
   variant by name only; a variant that is not in the game's folder is not a flag yet.
+
+## The late notes of 20:45 (owner-late-notes.md, the teeth's independent check)
+
+- 22:20 Merged yard-core2's head (dbcf30b5, teeth-check.md) and origin/yard-trunk (422bc2dd: X1, Y1, delve's scaffold,
+  not edited). Seven conflicts, every one the retune's `--tuning` (and V1's `--variant`) beside X1's `--game`: the sim's
+  flags, the trace gate (a tuning's record is the manifest's file with the tuning's name before `.txt`), the census,
+  game:frames, game:soak, the text game and the session driver (its run plays its game under its meta's tuning).
+  `sim/bin/damage.ts` came from the retune after X1 and still named the first game (game-arg.test found it): it now
+  plays `--game`'s, and reads the late-act flags by id where the content has them.
+- Ruling 2 (every elite case gives the take): Acts 2 and 3's six elites close with `eliteTake` too. The elite-take
+  test reads the elites from the content (9, all three acts) and plays each on both tunings. The wiki's case page says
+  each pays its take.
+- Ruling 1 (extra loose's take offers a power): `economy.powers` lists the five decks' powers; a card grant's tier
+  `power` offers one of them first, whatever its rarity, then rares; extra loose sets the nine takes' tier to `power`
+  (word for word, so a tuning). Leads count it as the take. Measured as teeth-check did (whole Act 1 runs on Hard, the
+  expert, confirm[500..600), 100 runs a tuning, power played in any fight before or in the Act 1 boss's): loose 29.0%
+  before the boss and 48.0% by it (teeth-check, on confirm[500..800): 27% and 49%); extra loose 67.0% and 88.0%
+  (teeth-check before this ruling: 36% and 46%). Extra loose leads. Script: the scratchpad's measure/power-by-boss.ts.
+- Ruling 3 (the text game): the reward view names the take (`RewardView.choice.take`, "Big Sal's take", from the
+  case's opening speaker, else "<case>: the take"); the text game prints "Big Sal's take: choose a card:" and each
+  offered card's rarity (reward and Fence: ", uncommon", ", rare"). The client's take title now reads the same field
+  (its journal reading is gone).
+- Ruling 4: the teeth's client asks were already in this unit's list and done (the loft's countdown and interest,
+  the elite's lead and its take screen); rule 90's sentence was done by the merge.
