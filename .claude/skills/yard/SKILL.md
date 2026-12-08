@@ -17,10 +17,11 @@ Everything the run knows is on disk in `yard/runs/<id>/`; nothing is kept only i
 
 1. Choose an id: lower-case words joined by dashes, not one in `yard/games/`.
 2. If the owner said more than the sentence, save the whole message to a file outside the repository.
-3. Run `pnpm yard new "<sentence>" --game <id>`, adding `--stops none` (or `--stops done`) when asked,
-   `--message <file>` from step 2, and `--pictures N` when the owner sized the game in pictures (the disk plan
-   otherwise counts the first game's). Its first line says where the player stands. It writes nothing yet: intake
-   needs your reading of the message, and it says where the judge's instructions are.
+3. Run `pnpm yard new "<the theme>" --game <id>`: the theme is the owner's words after the colon. Add
+   `--stops none` (or `--stops done`) when asked, `--message <file>` from step 2, and `--pictures N` when the owner
+   sized the game in pictures (the disk plan otherwise counts the first game's). Its first line says where the player
+   stands. It writes nothing yet: intake needs your reading of the message, and it says where the judge's
+   instructions are.
 4. Read those instructions, write the JSON reading they ask for to a file outside the repository, and run the same
    command again with `--reading <file>`.
 5. It makes the game's folder, its run, intake's rows, the art lines, the proofs and T0's result, commits them on

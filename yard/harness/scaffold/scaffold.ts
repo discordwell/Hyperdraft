@@ -47,7 +47,7 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
     "",
     ...theme.split("\n").map((l) => `> ${l}`.trimEnd()),
     "",
-    `Stops: ${stopsText(stops)}. The run is \`yard/runs/${id}/\`; \`pnpm yard status --game ${id}\` reads it, and \`pnpm yard advance --game ${id}\` moves it.`,
+    `Stops: ${stopsText(stops)}. The run is \`yard/runs/${id}/\`: its \`STATUS.md\` says where it stands, and \`pnpm yard advance --game ${id}\` moves it.`,
     "",
     "## This folder",
     "",

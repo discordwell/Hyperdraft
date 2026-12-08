@@ -42,3 +42,9 @@
   the whole tracked tree with LFS smudged: 7.8 GiB by git's count (not made: four would be 31 GiB on a volume with
   about 16 GiB free).
 - 19:03 Fresh session (claude -p, opus, only the skill, scratch y2) started on a beekeeper theme.
+- 19:10 A reading that does not parse now writes nothing (the judge reads before the run is made); test. Only the
+  graphics lane holds the new game's art run (the disk plan counts it in one lane).
+- 19:12 delve's disk plan on this machine (`yard reap disk --game delve`): 13.0 GiB (458 pictures, the first game's
+  count) and the 5 GiB floor need 18.0 GiB; 13.9 GiB free: refused, 4.1 GiB short. The plan counts four lanes'
+  modules whole (1.2 GiB), though pnpm clones them.
+- Stages with no registered check, so judged by the session: T0 T1 T2 T3 T4 T5 A1 A2 A3 A4 A6 A7 G5 W1 F3 F4 F7.
