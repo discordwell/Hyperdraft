@@ -49,22 +49,25 @@ import { fileURLToPath } from "node:url";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import type { Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
+import { readManifest } from "../../packages/core/node/manifest.ts";
 import { artPaths } from "./catalog.ts";
 import { SIZE } from "./jobs.ts";
-import type { SkinId } from "./packets.ts";
-import { SKINS } from "./packets.ts";
-import { ACT_FIGURES } from "./acts.ts";
-import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
-import { PEOPLE } from "./people.ts";
-import type { ArtKind, ArtRow } from "./rows.ts";
-import { artRows } from "./rows.ts";
-import type { Scene } from "./scenes.ts";
-import { PLATE_SCENES } from "./scenes.ts";
+// The finals are still the first game's (M2, 2026-12-07, moved its tables to its own folder and left this tool on them).
+import type { StyleId } from "../../games/four-dollars/art/packets.ts";
+import { STYLES } from "../../games/four-dollars/art/packets.ts";
+import { ACT_FIGURES } from "../../games/four-dollars/art/acts.ts";
+import { DEBTOR_FIGURES, debtorCasts } from "../../games/four-dollars/art/debtors.ts";
+import { ENEMY_NAMES, OWN_SKINS } from "../../games/four-dollars/art/skins.ts";
+import { PEOPLE } from "../../games/four-dollars/art/people.ts";
+import type { ArtKind, ArtRow } from "../../games/four-dollars/art/rows.ts";
+import { artRows } from "../../games/four-dollars/art/rows.ts";
+import type { Scene } from "../../games/four-dollars/art/scenes.ts";
+import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
 import type { Polygon, StageCut } from "./cuts.ts";
 import { STAGE_CUTS } from "./cuts.ts";
-import { HUB, OFFICE_SIZE } from "./hub.ts";
-import type { HubSpots } from "./hubspots.ts";
-import { HUB_SPOTS, readDesign } from "./hubspots.ts";
+import { HUB, OFFICE_SIZE } from "../../games/four-dollars/art/hub.ts";
+import type { HubSpots } from "../../games/four-dollars/art/hubspots.ts";
+import { HUB_SPOTS, readDesign } from "../../games/four-dollars/art/hubspots.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -130,6 +133,8 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   ...Object.fromEntries(Object.entries(DEBTOR_FIGURES).map(([id, d]) => [id, { share: d.share, why: d.why }])),
   // Acts 2 and 3 (art-acts, 2026-12-05): each enemy at its own size (acts.ts).
   ...Object.fromEntries(Object.entries(ACT_FIGURES).map(([id, f]) => [id, { share: f.share, why: f.why, ...(f.anchor === undefined ? {} : { anchor: f.anchor }) }])),
+  // Top-up 4 (2026-12-07): an enemy painted a figure of its own (skins.ts), at its own size, over the share of the sprite it wore.
+  ...Object.fromEntries(Object.entries(OWN_SKINS).map(([id, f]) => [id, { share: f.share, why: f.why, ...(f.anchor === undefined ? {} : { anchor: f.anchor }) }])),
 };
 
 /**
@@ -153,6 +158,10 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     // Art-acts (2026-12-05): measured on finals made without these entries; checked by eye on the pose rows (sheets/acts-art-B).
     "char/dunne/defeat": { ratio: 1.28, raw: "8eeb9e0cc777", why: "kneeling, he is drawn over a quarter larger than his idle: his head plainly bigger beside the standing poses; fit 1.282 on 42 matches, range 1.25 to 1.30" },
     "char/gus/hit": { ratio: 0.85, raw: "9050e1acec32", why: "the stagger is drawn smaller than the idle: his head and the hod plainly smaller beside the attack; fit 0.846 on 66 matches, range 0.82 to 0.85" },
+    // Top-up 4's look redo (2026-12-07): measured on the finals made without this entry; head crops at canvas scale agree.
+    "char/yard_bull/contact": { ratio: 0.81, raw: "94ce843ec3a0", why: "the club thrust out is drawn a fifth smaller than the idle: cap 85 px against 107, face 60 against 75; fit 0.814 on 29 matches, range 0.76 to 0.83" },
+    // Top-up 5 (2026-12-07): measured on the finals made without this entry; head crops at canvas scale agree (looks/topup5/overlay/bouncer_heads.png).
+    "char/bouncer/defeat": { ratio: 1.15, raw: "27b0e94e5f7c", why: "kneeling, he is drawn larger than his idle: bald head 145 px wide against 118, the bow tie plainly bigger; fit 1.150 on 22 matches, range 1.145 to 1.156" },
   },
 };
 
@@ -498,11 +507,17 @@ export function makeFinals(o: {
         continue;
       }
       const lay = layoutCharacter(h.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT, figures);
+      // An enemy painted under this person's id (skins.ts ENEMY_NAMES) gets the same files under its own name.
+      const enemies = Object.keys(ENEMY_NAMES).filter((e) => ENEMY_NAMES[e] === id);
       for (const r of list) {
-        const p = lay.poses.get(r.pose ?? "idle");
-        if (p !== undefined) push(r, p);
+        const pose = r.pose ?? "idle";
+        const p = lay.poses.get(pose);
+        if (p === undefined) continue;
+        push(r, p);
+        for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
       characters[id] = { height: round4(h.share * DETECTIVE_HEIGHT), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()] };
+      for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (story §10: the Debtor on the Mugger) gets that one's entry.
     for (const r of rows) {
@@ -654,16 +669,16 @@ function inAct1(r: ArtRow): boolean {
 }
 
 function main(argv: readonly string[]): number {
-  const style = argv[0] as SkinId | undefined;
+  const style = argv[0] as StyleId | undefined;
   const flag = (name: string): string | undefined => {
     const i = argv.indexOf(name);
     return i < 0 ? undefined : argv[i + 1];
   };
-  if (style === undefined || !SKINS.includes(style)) {
-    console.error(`usage: pnpm art:finals <${SKINS.join("|")}> [--from <raw dir>] [--out <dir>] [-j N]`);
+  if (style === undefined || !STYLES.includes(style)) {
+    console.error(`usage: pnpm art:finals <${STYLES.join("|")}> [--from <raw dir>] [--out <dir>] [-j N]`);
     return 2;
   }
-  const paths = artPaths(style);
+  const paths = artPaths(readManifest("four-dollars"), style);
   const from = resolve(flag("--from") ?? paths.rawDir);
   const out = resolve(flag("--out") ?? paths.finalDir);
   if (!existsSync(from) || !statSync(from).isDirectory()) {

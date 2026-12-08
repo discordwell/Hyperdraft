@@ -88,9 +88,9 @@ export const STAGE_CUTS: Readonly<Record<string, Readonly<Record<string, StageCu
       why: "The small iron coal door low in the left wall, frame and leaf; the case shows this plate reversed, so its spot 0.93 is 0.07 here.",
     },
     "bg/district/flats": {
-      raw: "97eb9dbd7b80",
+      raw: "f616be571fd2",
       ways: { cellar_door: [[0.022, 0.535], [0.129, 0.535], [0.129, 0.848], [0.022, 0.848]] },
-      why: "The cellar doorway at the foot of the brick wall, painted in top-up 2 for the School on Cable Street (the Professor comes in by it, 0.08), its open door inside the frame.",
+      why: "The cellar doorway at the foot of the brick wall, painted in top-up 2 for the School on Cable Street (the Professor comes in by it, 0.08), its open door inside the frame. Top-up 4 painted the plate again to its bottom edge; measured again on a 2x grid crop (looks/topup4/cuts/flats_cellar.png): the doorway stands where it stood, the same polygon.",
     },
     "bg/case/rats_in_the_coal_cellar_act1": {
       raw: "b85642e86ded",
