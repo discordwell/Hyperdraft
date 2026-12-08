@@ -3,6 +3,7 @@
 // the screen reads at a glance. The answer is graded against what the engine knows of the frame, never against
 // another reader.
 
+import { screenOf } from "../checks/screen/screen.ts";
 import type { Answer, FrameFacts, Grade, Question } from "./types.ts";
 
 /** The choices a fight can leave pending (packages/core/src/state.ts, the encounter's pending choice), in words. */
@@ -12,7 +13,10 @@ export const CHOICES: Readonly<Record<string, string>> = {
   exhaustFromHand: "remove cards from the hand for the rest of the fight",
 };
 
-const pendingInFight = (f: FrameFacts): boolean => f.engine.pending !== null && f.engine.view === "encounter" && f.page.screen === "encounter" && f.page.over === null;
+const pendingInFight = (f: FrameFacts): boolean => {
+  const s = screenOf(f);
+  return s.pending !== null && s.fight;
+};
 
 export const FIRST_LOOK: Question = {
   id: "first-look",
@@ -28,8 +32,9 @@ export const FIRST_LOOK: Question = {
   applies: pendingInFight,
   grade(a: Answer, f: FrameFacts): Grade {
     const wrong: string[] = [];
-    if (a["turn"] !== "yours") wrong.push(`it reads as "${a["turn"] ?? "no answer"}" for whose turn, during the player's ${f.engine.pending} choice`);
-    if (a["asked"] !== f.engine.pending) wrong.push(`it reads as asking "${a["asked"] ?? "no answer"}", the engine asks ${f.engine.pending}`);
+    const pending = screenOf(f).pending;
+    if (a["turn"] !== "yours") wrong.push(`it reads as "${a["turn"] ?? "no answer"}" for whose turn, during the player's ${pending} choice`);
+    if (a["asked"] !== pending) wrong.push(`it reads as asking "${a["asked"] ?? "no answer"}", the engine asks ${pending}`);
     if (a["hand"] !== "seen") wrong.push("the hand reads as hidden");
     if (a["glance"] !== "clear") wrong.push("it reads as crowded");
     return { reads: wrong.length === 0, why: wrong.length === 0 ? "reads" : wrong.join("; ") };

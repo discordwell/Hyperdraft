@@ -1,7 +1,7 @@
 // A wall of words on the fight screen (DESIGN 7.4's planted frames: "a wall of text"; the owner, 2026-12-04, BRIEF
 // 5.4: "there are way too many words"): on a turn's start at 1440 by 900, a paragraph of 40 words drawn at rest.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

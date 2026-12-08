@@ -1,21 +1,27 @@
-// `node harness/plants/screen/make-sweep-base.ts`: copies the fight screen's sweep and the live plants out of the record
-// `node loops/resize.ts` wrote into sweep-base.json.gz, for the plants of `screen.resize-sweep`. Each live plant's sweep
+// `node harness/plants/screen/make-sweep-base.ts [--game ID] [--from FILE] [--v2]`: copies the fight screen's sweep and
+// the live plants out of the record `node loops/resize.ts --game ID` wrote (`loops/.cache/<id>/resize/record.json`, or
+// the file `--from` names) into sweep-base.json.gz, or with --v2 (a shell page's record) sweep-base-v2.json.gz, for the
+// plants of `screen.resize-sweep`. Each live plant's sweep
 // is cut to the frames that show its fault (its blank frames with their boxes dropped; its stops; the two frames of
 // its first jump with the box that jumped), so the base stays small and still fails nothing but each plant's own test.
 // Rerun it when the record's shape changes (SWEEP_VERSION in harness/checks/screen/sweep.ts).
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
+import { DEFAULT_GAME } from "../../../packages/core/node/manifest.ts";
 import type { LivePlant, SweepRecord, SweepScreen } from "../../checks/screen/sweep.ts";
-import { RECORD_SUBPATH, caught, failedTests, jumps } from "../../checks/screen/sweep.ts";
-import { SWEEP_BASE_FILE } from "./base.ts";
+import { caught, failedTests, jumps, recordSubpath } from "../../checks/screen/sweep.ts";
+import { SWEEP_BASE_FILE, SWEEP_BASE_V2_FILE } from "./base.ts";
 
 const YARD = fileURLToPath(new URL("../../../", import.meta.url));
-const record = JSON.parse(readFileSync(join(YARD, RECORD_SUBPATH), "utf8")) as SweepRecord;
+const { values } = parseArgs({ options: { game: { type: "string", default: DEFAULT_GAME }, from: { type: "string" }, v2: { type: "boolean", default: false } } });
+const record = JSON.parse(readFileSync(values.from === undefined ? join(YARD, recordSubpath(values.game)) : resolve(values.from), "utf8")) as SweepRecord;
+const target = values.v2 ? SWEEP_BASE_V2_FILE : SWEEP_BASE_FILE;
 const fight = record.screens.find((s) => s.name === "fight");
-if (fight === undefined || fight.error !== null || failedTests(fight).length > 0) throw new Error("make-sweep-base: the record has no clean sweep of the fight screen; run `node loops/resize.ts --screen fight`");
+if (fight === undefined || fight.error !== null || failedTests(fight).length > 0) throw new Error("make-sweep-base: the record has no clean sweep of the fight screen; run `node loops/resize.ts --game <id> --screen fight`");
 
 function cut(p: LivePlant): LivePlant {
   if (!caught(p)) throw new Error(`make-sweep-base: the live plant ${p.plant} was not caught`);
@@ -36,5 +42,5 @@ function cut(p: LivePlant): LivePlant {
 
 const base: SweepRecord = { ...record, screens: [fight], plants: record.plants.map(cut) };
 const out = gzipSync(JSON.stringify(base), { level: 9 });
-writeFileSync(SWEEP_BASE_FILE, out);
-console.log(`make-sweep-base: the fight screen (${fight.samples.length} frames) and ${base.plants.length} plants from build ${record.build}, ${Math.round(out.length / 1024)} KB: ${fileURLToPath(SWEEP_BASE_FILE)}`);
+writeFileSync(target, out);
+console.log(`make-sweep-base: the fight screen (${fight.samples.length} frames) and ${base.plants.length} plants from build ${record.build}, ${Math.round(out.length / 1024)} KB: ${fileURLToPath(target)}`);

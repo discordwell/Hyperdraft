@@ -1,0 +1,8 @@
+# Built pages, one folder a game (vite.config.ts): never committed.
+dist/
+# Playwright output; the graphics loop's frames, photographs, sheets and report (gfx/run.ts).
+test-results/
+playwright-report/
+gfx/out/
+# Run logs a dev server took.
+.runlog/

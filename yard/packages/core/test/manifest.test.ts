@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../src/index.ts";
-import { DEFAULT_GAME, ManifestError, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, clientOf, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
 
 const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => parseManifest(raw, "toy", "yard/games/toy/game.json", "/repo", exists);
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
@@ -78,6 +78,33 @@ describe("parseManifest", () => {
     expect(() => parse({ ...toy, docs: "/srv/docs" })).toThrow(/docs .* must be a path from the repository's root/);
     expect(() => parse({ ...toy, trace: "yard/../../trace.txt" })).toThrow(/trace .* must be a path/);
     expect(() => parse({ ...toy, lanes: { gameplay: ["/tmp/**"] } })).toThrow(/lanes.gameplay\[0\]/);
+  });
+});
+
+describe("clientOf", () => {
+  it("reads the first game's client as a client with its own build, writing where it always wrote", () => {
+    expect(clientOf(readManifest("four-dollars"))).toEqual({ kind: "app", dir: "yard/packages/client", dist: "yard/packages/client/dist" });
+  });
+
+  it("reads a module as a client the shell draws, built into the shell's folder for that game alone", () => {
+    expect(clientOf(parse({ ...toy, client: "yard/games/toy/client/index.ts" }))).toEqual({ kind: "shell", module: "yard/games/toy/client/index.ts", dist: "yard/packages/shell/dist/toy" });
+    expect(clientOf(parse({ ...toy, client: "yard/games/toy/client/index.tsx" }))?.kind).toBe("shell");
+  });
+
+  it("is null for a game with no client", () => {
+    expect(clientOf(parse(toy))).toBeNull();
+    expect(clientOf(readManifest("anchor"))).toBeNull();
+  });
+
+  // Regression (2026-12-08, the X5 check): a manifest naming a client that is not on disk was read as a game with one.
+  it("refuses a client that is not there, as it refuses a pack that is not there", () => {
+    const only = (p: string) => p !== "yard/games/toy/client/index.tsx";
+    expect(() => parse({ ...toy, client: "yard/games/toy/client/index.tsx" }, only)).toThrow("its client yard/games/toy/client/index.tsx does not exist");
+    expect(clientOf(parse({ ...toy, client: "yard/games/toy/client/index.ts" }, only))?.kind).toBe("shell");
+  });
+
+  it("refuses a client that is neither a folder nor a TypeScript module", () => {
+    expect(() => parse({ ...toy, client: "yard/games/toy/client.json" })).toThrow("client (yard/games/toy/client.json) must be a client's folder, or the .ts or .tsx module of a client the shell draws");
   });
 });
 

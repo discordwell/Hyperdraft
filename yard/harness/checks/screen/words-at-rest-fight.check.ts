@@ -5,7 +5,7 @@
 
 import type { Check, Fault } from "../types.ts";
 import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
-import { counterAgrees, fightBudget, fightProblems, isFight } from "./words.ts";
+import { counterAgrees, fightBudget, fightProblems, fightWords, isFight } from "./words.ts";
 
 const check: Check = {
   id: "screen.words-at-rest-fight",
@@ -14,7 +14,7 @@ const check: Check = {
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F5", "F6"],
   target: "screen.words-at-rest-fight",
-  plants: ["screen.words-wall"],
+  plants: ["screen.words-wall", "screen.v2-words-wall"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);
@@ -29,7 +29,7 @@ const check: Check = {
       if (!isFight(page.facts)) continue;
       fights++;
       for (const p of fightProblems(page.facts, budget)) faults.push(pageFault("screen.words-at-rest", page, p, "L108", "put the words behind a hover or turn them into a glyph and a number"));
-      most = Math.max(most, page.facts.text.filter((r) => r.kind === "screen" || r.kind === "cards").reduce((n, r) => n + r.tokens.length, 0));
+      most = Math.max(most, fightWords(page.facts).length);
     }
     return gateVerdict(check.id, ctx, got.set, faults, [`${fights} fight pages, the most words at rest ${most} against ${budget}`]);
   },

@@ -1,0 +1,70 @@
+// A card's rarity on its face (the owner, 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication.
+// Some sort of visual indication"). Chosen by looking at three treatments drawn as real cards: the printed corner won.
+// A starter, a common and a card given (special) keep the plain frame; an uncommon's frame is in its rarity's ink with a
+// small corner on its top right and a diamond in it; a rare's a large corner and a star. So the three differ by shape
+// as well as colour, the frame carries it where a hand's overlap hides the corner, and the marks sit clear of the cost.
+// A game may draw its own mark in the frame's rarity slot (game.ts `CardSlots.rarity`); this is the shell's.
+
+import type { Rarity } from "../../game.ts";
+import { useTip } from "../Tip.tsx";
+
+/** The rarities a face marks. */
+export type Marked = "uncommon" | "rare";
+
+export function marked(r: Rarity): Marked | null {
+  return r === "uncommon" || r === "rare" ? r : null;
+}
+
+/** The frame's ink for a rarity, or null to keep the card's own frame. */
+export function rarityFrame(r: Rarity): string | null {
+  return marked(r) === null ? null : `var(--rarity-${r})`;
+}
+
+/** A diamond and a five-pointed star, each in a 10 by 10 box. */
+const GLYPH: { readonly [M in Marked]: string } = {
+  uncommon: "M5 0.7L9.3 5L5 9.3L0.7 5Z",
+  rare: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z",
+};
+
+/** The corner's leg as a share of the card's width, and its least, in px: an uncommon's small, a rare's large. */
+const LEG: { readonly [M in Marked]: { readonly share: number; readonly min: number } } = {
+  uncommon: { share: 0.17, min: 22 },
+  rare: { share: 0.23, min: 28 },
+};
+
+function leg(m: Marked, w: number): number {
+  return Math.round(Math.max(LEG[m].min, w * LEG[m].share));
+}
+
+/** How much of the title bar's right end the corner covers, so the title stops short of it. */
+export function rarityCornerRoom(r: Rarity, w: number): number {
+  const m = marked(r);
+  return m === null ? 0 : Math.round(leg(m, w) * 0.55);
+}
+
+/** What a mark's tooltip says: the legend, where a player points. */
+export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
+  uncommon: { title: "Uncommon", line: "A small corner and a diamond. Rarer than a common." },
+  rare: { title: "Rare", line: "A large corner and a star. Seldom offered." },
+};
+
+/**
+ * The printed corner on a face's top right: a right triangle in the rarity's ink, its long side ruled in the frame's
+ * ink, its glyph knocked out in the card's ink, cut by the frame's round corner (`radius`).
+ */
+export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number }) {
+  const m = marked(props.rarity);
+  const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
+  if (m === null) return null;
+  const L = leg(m, props.w);
+  const g = L * 0.42;
+  return (
+    <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}>
+      <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block" }} aria-hidden="true">
+        <path d={`M0 0H${L}V${L}Z`} style={{ fill: `var(--rarity-${m})` }} />
+        <path d={`M0 0L${L} ${L}`} style={{ stroke: "var(--card-frame)", strokeWidth: 1.5 }} />
+        <path d={GLYPH[m]} transform={`translate(${L - g - L * 0.12} ${L * 0.12}) scale(${g / 10})`} style={{ fill: "var(--card)" }} />
+      </svg>
+    </span>
+  );
+}

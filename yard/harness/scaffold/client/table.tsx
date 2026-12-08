@@ -1,0 +1,181 @@
+// What the views and the stage read off the model: the fight's figures by id ("hero", "e<uid>"), where each stands in
+// the design box, its plate (health, Block, statuses) and its intent as chips, and a card's face. One layout for the
+// stage and the table, so a plate always stands under its figure.
+
+import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+
+export const HERO: FigureId = "hero";
+export const enemyId = (uid: number): FigureId => `e${uid}`;
+
+/** The figures' feet, height and the plates' places, in the design box. */
+export type Placed = { readonly id: FigureId; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point };
+
+export type Layout = {
+  readonly bar: Rect;
+  readonly stage: Rect;
+  /** Where the hand's band starts. */
+  readonly bandTop: number;
+  readonly hand: Rect;
+  /** The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn). */
+  slots(n: number): readonly Rect[];
+  readonly figures: readonly Placed[];
+};
+
+/** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
+export const HAND_X = 150;
+export const END_COLUMN = 236;
+
+/** The slots the table always shows, and a slot's size: a card's. */
+export const SLOTS = 5;
+export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+
+const PLATE_W = 230;
+/** Between two enemies' plates, and between the last and the box's edge. */
+const GAP = 12;
+const EDGE = 16;
+
+/** The fight's layout for a box and the enemies standing now, left to right. */
+export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
+  const { w, h } = box.size;
+  const bar: Rect = { x: 0, y: 0, w, h: 36 };
+  const bandTop = h - 214;
+  const stage: Rect = { x: 0, y: bar.h, w, h: bandTop - bar.h - 96 };
+  const ground = stage.y + stage.h - 8;
+  const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
+    id,
+    feet: { x, y: ground },
+    height,
+    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 76 },
+    intent: { x, y: ground - height - 12 },
+  });
+  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box.
+  const n = Math.max(1, enemies.length);
+  const from = w * 0.42;
+  const to = w - EDGE;
+  const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
+  const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
+  return {
+    bar,
+    stage,
+    bandTop,
+    hand: { x: HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    slots: (count) => {
+      const k = Math.max(SLOTS, count);
+      const room = w - HAND_X - END_COLUMN;
+      // A hand wider than the table overlaps its slots, as a fan does, so every card stays on the table.
+      const step = Math.min(SLOT.w + SLOT.gap, (room - SLOT.w) / Math.max(1, k - 1));
+      const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);
+      return Array.from({ length: k }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: SLOT.w, h: SLOT.h }));
+    },
+    figures: [place(HERO, w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
+  };
+}
+
+/** The encounter the page draws: the presented observation's. */
+export function encounterOf(o: Observation | null): EncounterView | null {
+  return o !== null && o.screen.view === "encounter" ? o.screen : null;
+}
+
+/** A card in the hand as the page draws it: its face, and whether it can be played now. */
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+
+/**
+ * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
+ * folds and a drawn card comes in when its draw folds, as the first game's client draws them. A card is faced from the
+ * newest observation, else the page's, else the deck; it can be played only as the newest observation says.
+ */
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number; readonly discard: number } | null {
+  const page = encounterOf(m.shown ?? m.obs);
+  if (page === null) return null;
+  const newest = encounterOf(m.obs);
+  const v = m.view?.encounter ?? null;
+  const faces = new Map<number, CardFaceView & { readonly uid: number }>();
+  for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
+  for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
+  const uids = v === null ? page.hand.map((h) => h.uid as unknown as number) : v.hand.map((h) => h.uid as unknown as number);
+  const hand = uids.flatMap((uid) => {
+    const f = faces.get(uid);
+    return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
+  });
+  return { hand, draw: v?.unseen.length ?? page.unseenCount, discard: v?.discard.length ?? page.discard.length };
+}
+
+/** How heavy an enemy moves, by its role. */
+export function weightOf(def: string): Weight {
+  const role = game.content.enemies[def as keyof typeof game.content.enemies]?.role;
+  return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
+}
+
+/** A status's words for its tooltip, by its behaviour in the game's table. */
+const STATUS_LINE: Readonly<Record<string, string>> = {
+  hitBonus: "Adds to each hit it makes.",
+  takesMore: "Takes more from each hit.",
+  dealsLess: "Deals less with each hit.",
+  overTime: "Loses health each turn.",
+};
+
+export function statusChips(s: Statuses): StatusChip[] {
+  const table = game.statuses ?? [];
+  return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
+    const n = s[k];
+    if (n <= 0) return [];
+    const def = table.find((d) => d.id === k);
+    return [{ glyph: k, n, tip: def === undefined ? k : (STATUS_LINE[def.behaviour] ?? def.name) }];
+  });
+}
+
+function chipOf(p: PartView, tip: string): IntentChip {
+  switch (p.part) {
+    case "hit":
+      return { glyph: "hit", n: p.perHit, times: p.hits, tip };
+    case "block":
+      return { glyph: "guard", n: p.amount, times: 1, tip };
+    case "status":
+      return { glyph: p.status, n: p.stacks, times: 1, tip };
+    case "arrives":
+    case "call":
+      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip };
+    case "flees":
+      return { glyph: "flee", n: null, times: 1, tip };
+    default:
+      return { glyph: "act", n: null, times: 1, tip };
+  }
+}
+
+/** An enemy's intent as chips, each with the engine's sentence as its tooltip; the unread stamp when intents are hidden. */
+export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+  if (hidden) return { chips: [], unread: true };
+  if (i === null) return null;
+  return { chips: i.parts.map((p) => chipOf(p, i.text)), unread: false };
+}
+
+/** The presented numbers of a figure, else the observation's. */
+type Presented = NonNullable<View["encounter"]>;
+
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number): PlateModel {
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
+}
+
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): PlateModel {
+  const p = v?.enemies.find((x) => x.uid === e.uid);
+  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
+}
+
+/** A card's face as the shell's frame draws it; an offered card (no uid) takes the one given. */
+export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
+  return {
+    uid,
+    title: c.name,
+    text: c.text,
+    kind: c.type,
+    rarity: c.rarity,
+    art: null,
+    glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
+    cost: c.cost,
+    upgraded: c.upgraded,
+  };
+}

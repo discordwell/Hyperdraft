@@ -1,7 +1,7 @@
 // A disabled control with no visible cause (L100, the owner 2026-12-06: "One energy cost and then my turn is over."):
 // on a turn's start at 1280 by 720, with no choice pending, END TURN disabled and its reason only in its tooltip.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

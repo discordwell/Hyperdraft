@@ -4,7 +4,7 @@
 // every frame the question applies to, and writes the answers to a cache keyed by the frame's hash. A loop's check
 // reads that cache and fails a frame with no verdict; two of three trusted readers decide.
 
-import type { FrameFacts } from "../../packages/client/src/shared/facts.ts";
+import type { FrameFacts } from "../checks/screen/facts.ts";
 import type { RowId } from "../checks/types.ts";
 
 export type { FrameFacts };

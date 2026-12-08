@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Check, Ctx, Game, Plant, Verdict } from "../../types.ts";
 import type { BaseFrame } from "../../../plants/screen/base.ts";
+import type { FrameFacts } from "../facts.ts";
 import { plantRoot } from "../../../plants/screen/base.ts";
 
 export const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -27,7 +28,7 @@ export async function onPlant(check: Check, plant: Plant, ctx: Ctx): Promise<Ver
 }
 
 /** The check run on frames of the base, as they are. */
-export function onFrames(check: Check, ctx: Ctx, frames: readonly BaseFrame[], name = "unplanted"): Promise<Verdict> {
+export function onFrames(check: Check, ctx: Ctx, frames: readonly BaseFrame<FrameFacts>[], name = "unplanted"): Promise<Verdict> {
   return check.run(NO_GAME, plantRoot(ctx, name, frames));
 }
 
