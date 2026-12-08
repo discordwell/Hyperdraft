@@ -18,7 +18,8 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { CountPips, Fact, RunScreen } from "./parts.tsx";
+import { CountPips, Fact, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
+import type { Frame } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
@@ -60,7 +61,7 @@ function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonl
  * `look`: Study as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for DONE, and the
  * first card pressed takes the day off and upgrades it (run/hub/dayoff.tsx's DayOffLook routes the press).
  */
-export function Study(props: { readonly look?: Observation } = {}) {
+export function Study(props: { readonly look?: Observation; readonly frame: Frame }) {
   const snap = useSnap();
   const look = props.look !== undefined;
   const obs = props.look ?? snap.shown;
@@ -98,7 +99,7 @@ export function Study(props: { readonly look?: Observation } = {}) {
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div className="study-grid" ref={grid} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {slots.map(({ uid, up }) => {
               const now = deck.get(uid);
               if (now === undefined) return null;

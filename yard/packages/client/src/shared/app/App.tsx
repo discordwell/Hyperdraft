@@ -73,11 +73,11 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "board":
       return <Hub frame={frame} />;
     case "reward":
-      return <Reward />;
+      return <Reward frame={frame} />;
     case "fence":
       return <Fence frame={frame} />;
     case "study":
-      return <Study />;
+      return <Study frame={frame} />;
     case "room9":
       return <Room9 />;
     case "over":

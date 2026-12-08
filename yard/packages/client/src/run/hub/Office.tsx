@@ -20,7 +20,7 @@ import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { Calendar } from "../Calendar.tsx";
-import { LeadCard } from "../LeadCard.tsx";
+import { LeadCard, MustFollowLine } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { Backdrop, CHANNEL_THING, Picture, SpeakerFace, StoryLines, useEscape } from "./parts.tsx";
@@ -172,8 +172,9 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const must = props.board.mustFollow?.lead ?? null;
   return (
     <div data-region="case-file" role="dialog" aria-label="The case file" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
-      <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)" }}>
+      <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
         <Fact sym="folder" tone="paper" size={22} tip={{ title: "The case file", line: "Today's leads. Follow one, or go out to the map." }} />
+        {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
         {props.board.leads.map((lead, i) => (
@@ -183,6 +184,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             obs={props.obs}
             content={store.game.content}
             must={must === lead.lead}
+            {...(must !== null ? { followWhy: "file-must-follow" } : {})}
             arrived={arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}

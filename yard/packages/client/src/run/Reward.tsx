@@ -20,7 +20,8 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { DeckStrip, Fact, RunScreen } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
+import type { Frame } from "../shared/layout/screens.ts";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -108,7 +109,7 @@ export function takeTitle(content: Content, closed: CaseId | null, journal: read
   return name === null ? `${def.name}: the take` : `${name}'s take`;
 }
 
-export function Reward() {
+export function Reward(props: { readonly frame: Frame }) {
   const store = useStore();
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
@@ -120,6 +121,8 @@ export function Reward() {
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt).
+  const faceK = faceScaleAt(props.frame.size.w, OFFER_K.narrow, OFFER_K.wide);
   const followed = store.currentSession()?.followed() ?? null;
   const soured = followed !== null && followed.pays.every((p) => !p.card);
   const take = choice.choice === "card" ? takeTitle(store.game.content, snap.encounter?.case.id ?? null, snap.journal, soured) : null;
@@ -133,7 +136,7 @@ export function Reward() {
               {take.toUpperCase()}
             </div>
           )}
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).

@@ -22,6 +22,7 @@ import { trackInput } from "./shared/app/input.ts";
 import { skin } from "./shared/theme/skin.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
+import { loadFaces } from "./shared/ui/fonts.ts";
 
 installSkin(skin);
 trackInput();
@@ -84,7 +85,8 @@ if (runlog !== null) {
 
 installAudio(store, { hooks: params.has("hooks") });
 
-const ready = Promise.all([initAssets(noir.content), document.fonts.ready]).then(() => undefined);
+// Every face loaded before the first layout (fonts.ts loadFaces): a layout measured on a fallback face moved chips.
+const ready = Promise.all([initAssets(noir.content), loadFaces(document.fonts)]).then(() => undefined);
 if (params.has("hooks")) installHooks(store, clock, ready);
 
 const root = document.getElementById("root");

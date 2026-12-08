@@ -180,7 +180,6 @@ button.ware-remove { color: var(--paper); }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
-.study-grid { --face-k: 1.3; }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
 .plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
@@ -210,7 +209,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.offer-face { --face-k: 1.6; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-shelves { gap: 18px; justify-content: center; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
@@ -230,8 +228,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; clip-path: none; }
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
-  .offer-face { --face-k: 1.3; }
-  .study-grid { --face-k: 1.05; }
   .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }

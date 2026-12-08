@@ -197,7 +197,7 @@ function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Fr
     return { isLegal: (k) => names.has(k), nameOf: (k) => names.get(k) ?? k, press: (k) => void store.takeDayOff(k), closed: null };
   }, [look, closed, store]);
   if (look === null || route === null) return null;
-  return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
+  return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} frame={props.frame} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
 }
 
 /**

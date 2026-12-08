@@ -41,7 +41,22 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
   /** Starts turned over to the whole text (the gallery's measure, `__yard.gallery`). */
   readonly opened?: boolean;
+  /** The id of the line drawn beside the cards that says why FOLLOW is closed today (MustFollowLine), when one is. */
+  readonly followWhy?: string;
 };
+
+/**
+ * Why FOLLOW is closed on every lead but one today (rules 120, 132), drawn at rest once beside the leads, the must lead
+ * ringed (the late notes, 2026-12-07: on the case file a lead's FOLLOW was disabled with its reason only in a tooltip;
+ * the owner reads by eye, and found the same class before, a disabled control with no visible cause).
+ */
+export function MustFollowLine(props: { readonly id: string; readonly style?: CSSProperties }) {
+  return (
+    <span id={props.id} data-region="must-follow" className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", color: "var(--paper)", ...props.style }}>
+      Follow the ringed lead today.
+    </span>
+  );
+}
 
 /** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
 export const PENCIL_PAD = 10;
@@ -283,7 +298,7 @@ export function LeadCard(props: LeadCardProps) {
         <Facts lead={l} day={obs.run.day} />
         <div className="lead-go" data-split={split ? "true" : undefined}>
           {!split ? (
-            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."}>
+            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."} whyId={props.must ? undefined : props.followWhy}>
               FOLLOW
             </ActionButton>
           ) : (
