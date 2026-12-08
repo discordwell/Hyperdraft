@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, loopFor, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -591,5 +591,26 @@ describe("globs", () => {
     expect(globRe("a/*.ts").test("a/b/c.ts")).toBe(false);
     expect(globRe("a/**/c.ts").test("a/c.ts")).toBe(true);
     expect(globRe("a/**/c.ts").test("a/b/d/c.ts")).toBe(true);
+  });
+});
+
+describe("the loop a stage's end runs is its own game's", () => {
+  // The second game's style stage was refused twice at its end (2026-12-08): the graphics loop drew the first game, in a
+  // lane that held neither that game's pictures nor its recorded frames.
+  const gfx = { cmd: ["pnpm", "gfx"], budget: 360, what: "pnpm gfx" };
+  const game = { cmd: ["pnpm", "game"], budget: 90, what: "pnpm game" };
+
+  it("gives both loops the stage's game", () => {
+    expect(loopFor(game, "second", false)).toEqual({ cmd: ["pnpm", "game", "--game", "second"] });
+    expect(loopFor(gfx, "second", true)).toEqual({ cmd: ["pnpm", "gfx", "--game", "second"] });
+  });
+
+  it("does not run the graphics loop for a game with no client, and says why", () => {
+    const r = loopFor(gfx, "second", false);
+    expect(r).toEqual({ skip: expect.stringMatching(/second names no client yet/) });
+  });
+
+  it("leaves a loop a test or a config names alone", () => {
+    expect(loopFor({ cmd: ["sh", "-c", "true"], budget: 5, what: "a test's loop" }, "second", false)).toEqual({ cmd: ["sh", "-c", "true"] });
   });
 });
