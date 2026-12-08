@@ -70,4 +70,17 @@ describe("the client template", () => {
     expect(store.errors).toEqual([]);
     expect(store.replayer.errors).toEqual([]);
   });
+
+  // Regression (2026-12-08, screen.clipping on the stub at 1024 by 768): the last of two enemies stood at 90% of the
+  // box with a plate 230 wide, so its plate ran 13 px past the right edge; three plates overlapped.
+  it("stands every figure's plate whole inside the box and apart from the others, with one to four enemies", async () => {
+    const { layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900]] as const)
+      for (let n = 1; n <= 4; n++) {
+        const l = layoutOf({ size: { w, h }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, Array.from({ length: n }, (_, i) => i + 1));
+        const plates = l.figures.map((f) => f.plate);
+        for (const p of plates) expect(p.x >= 0 && p.x + p.w <= w && p.y + p.h <= l.bandTop, `${n} at ${w}x${h}: ${JSON.stringify(p)}`).toBe(true);
+        for (let i = 1; i < plates.length; i++) expect(plates[i]!.x, `${n} at ${w}x${h}: plate ${i} overlaps the one before`).toBeGreaterThanOrEqual(plates[i - 1]!.x + plates[i - 1]!.w);
+      }
+  });
 });

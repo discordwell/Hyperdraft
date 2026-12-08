@@ -28,6 +28,9 @@ export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 
 const PLATE_W = 230;
+/** Between two enemies' plates, and between the last and the box's edge. */
+const GAP = 12;
+const EDGE = 16;
 
 /** The fight's layout for a box and the enemies standing now, left to right. */
 export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
@@ -36,17 +39,19 @@ export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
   const bandTop = h - 214;
   const stage: Rect = { x: 0, y: bar.h, w, h: bandTop - bar.h - 96 };
   const ground = stage.y + stage.h - 8;
-  const place = (id: FigureId, x: number, height: number): Placed => ({
+  const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
     height,
-    plate: { x: Math.round(x - PLATE_W / 2), y: ground + 10, w: PLATE_W, h: 76 },
+    plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: 76 },
     intent: { x, y: ground - height - 12 },
   });
+  // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box.
   const n = Math.max(1, enemies.length);
-  const left = w * 0.52;
-  const right = w * 0.9;
-  const step = n === 1 ? 0 : (right - left) / (n - 1);
+  const from = w * 0.42;
+  const to = w - EDGE;
+  const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
+  const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
   return {
     bar,
     stage,
@@ -60,7 +65,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
       const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);
       return Array.from({ length: k }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: SLOT.w, h: SLOT.h }));
     },
-    figures: [place(HERO, w * 0.2, Math.min(300, stage.h * 0.8)), ...enemies.map((uid, i) => place(enemyId(uid), n === 1 ? (left + right) / 2 : left + i * step, Math.min(280, stage.h * 0.72)))],
+    figures: [place(HERO, w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
 
