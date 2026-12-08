@@ -93,7 +93,9 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
 type Over = { drafts?: number; judges?: readonly (readonly [string, string])[]; players?: readonly (readonly [string, string])[]; contract?: boolean; authors?: readonly string[] };
 const STAGE: Readonly<Record<StageId, Over>> = {
   T2: { drafts: 5 },
-  T3: { drafts: 3 },
+  // Five, raised from three on 2026-12-08 (the maintainer): the mechanic is the game, and three blind drafts from one
+  // brief converge; a late note may give each seat a different scarce thing to start from.
+  T3: { drafts: 5 },
   A3: {
     drafts: 3,
     judges: [

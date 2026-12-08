@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-delve/style/packet/pulls/raw/eel.idle.full.png",
+ "prompt": "A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing left. Swaying in place, raised in its S-curve, head low and watchful, mouth closed. A salt-eel: a long eel of a sea that dried before the first hill rose, white as salt and as thick as a man's waist, its body raised in a loose S-curve with its tail coiled beneath it. A blunt rounded head with a wide underslung mouth of fine pale teeth and small milky eyes, a frill of translucent sea-glass green fin along its back, crusts of salt crystal flaking off its skin with lilac shadows, and a faintly cyan belly. A bold flat organic silhouette. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are printed solid and at their full strength, each a clear strong colour. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4). Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. One strong ink on each large part, small parts plain: few cut-lines, no hatching and no small marks inside a shape. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "f1b75cce2e5a6139d470ff75e31aa6d977726d0fa87abf5f305488721b951736",
+ "generation_id": "0b9cc4f6-0b66-4502-b296-a6147b0f4c4f",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T11-02-44-01a2569b-8b9a-7e02-96b6-1bfeb5e122ca.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2569b-8b9a-7e02-96b6-1bfeb5e122ca/exec-3d9b4ca5-801a-4414-891b-dda63bbec47f.png",
+ "wall_seconds": 52.1,
+ "tool_seconds": 32.1
+}

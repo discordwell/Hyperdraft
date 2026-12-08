@@ -535,6 +535,27 @@ function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promis
 
 const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
 
+/** Whether the game's manifest, as the worktree holds it, names a client. */
+function hasClient(wt: string, game: string): boolean {
+  const f = join(wt, "yard", "games", game, "game.json");
+  if (!existsSync(f)) return false;
+  const m = JSON.parse(readFileSync(f, "utf8")) as { client?: unknown };
+  return m.client !== undefined && m.client !== null;
+}
+
+/**
+ * A loop as a stage's end runs it: on the stage's own game. `pnpm game` typechecks the pack of the game it is given
+ * (Y1). `pnpm gfx` draws a game through its client, so a stage of a game with no client yet has nothing of its own for
+ * that loop to draw, and the loop is not run: the second game's style stage was refused twice at its end because the
+ * loop drew the first game instead, in a lane that held neither its pictures nor its recorded frames (2026-12-08).
+ */
+export function loopFor(loop: L.LoopSpec, game: string, client: boolean): { readonly cmd: readonly string[] } | { readonly skip: string } {
+  const name = loop.cmd.join(" ");
+  if (name === "pnpm game") return { cmd: [...loop.cmd, "--game", game] };
+  if (name === "pnpm gfx") return client ? { cmd: [...loop.cmd, "--game", game] } : { skip: `${game} names no client yet, so the graphics loop has nothing of this game to draw; its pictures are read by the art checks at the gate` };
+  return { cmd: loop.cmd };
+}
+
 /** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
 async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
   const cwd = join(wt, "yard");
@@ -542,9 +563,12 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     const reading = await benchBefore(a, c, runs);
     lines.push(...reading.lines.map((l) => `${loop.what}: ${l}`));
     const budget = L.scaledBudget(loop.budget, reading.scale);
-    // Each loop on the stage's own game: `pnpm game` typechecks the pack of the game it is given (Y1); `pnpm gfx` draws
-    // the client its manifest names (X5), so with no --game it would draw the default game.
-    const cmd = ["pnpm game", "pnpm gfx"].includes(loop.cmd.join(" ")) ? [...loop.cmd, "--game", a.game] : loop.cmd;
+    const run = loopFor(loop, a.game, hasClient(wt, a.game));
+    if ("skip" in run) {
+      lines.push(`${loop.what}: not run: ${run.skip}`);
+      continue;
+    }
+    const cmd = run.cmd;
     const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
     if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };
