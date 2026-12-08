@@ -5,8 +5,7 @@ The shelf is ``roguelike/games.json`` at the project root, written by
 game, each built into ``roguelike/<id>/``; docs/yard/site/DESIGN.md 3). The
 server serves exactly the games the list names and the list itself, at
 ``/roguelike/games.json``, which the shelf page and the front door read. A
-folder the list does not name is not served, and a listed game whose folder
-holds no build is neither served nor listed. Each id a game was formerly
+folder the list does not name is not served. Each id a game was formerly
 served under answers 308 to its new address, subpath kept.
 
 A build is a static site whose engine runs in the page, so serving it is
@@ -176,14 +175,13 @@ def mount_roguelikes(app: FastAPI, root: Path, art_root: Path | None = None, run
     is the run log service's base URL.
     """
     games = read_games(root)
-    served: list[str] = []
 
     async def listed() -> JSONResponse:
-        # Only the games served: a row for a build that is missing would send the visitor's Play to a blank page.
-        return JSONResponse({"games": [g for g in games if g["id"] in served]}, headers=NO_CACHE)
+        return JSONResponse({"games": games}, headers=NO_CACHE)
 
     app.add_api_route("/roguelike/games.json", listed, methods=["GET", "HEAD"], include_in_schema=False)
     mount_runlog(app, runlog_service)
+    served = []
     for g in games:
         game = root / g["id"]
         if not (game / "index.html").is_file():

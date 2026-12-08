@@ -108,13 +108,13 @@ def test_serves_exactly_the_listed_games_and_the_list(tmp_path):
     # A build the list does not name (an old deploy's folder, a game without a pin) is not served.
     (tmp_path / "unpinned").mkdir()
     (tmp_path / "unpinned" / "index.html").write_text("unfinished")
-    # A listed game whose build is missing is not served, and not listed: its row's Play would open a blank page.
+    # A listed game whose build is missing is not served either.
     _list(tmp_path, ENTRY, {**ENTRY, "id": "lost"})
     client = _app(tmp_path)
 
     listed = client.get("/roguelike/games.json")
     assert listed.headers["cache-control"] == "no-cache"
-    assert [g["id"] for g in listed.json()["games"]] == ["four-dollars"]
+    assert [g["id"] for g in listed.json()["games"]] == ["four-dollars", "lost"]
     assert client.get("/roguelike/four-dollars/").status_code == 200
     assert client.get("/roguelike/unpinned/").text == "spa"
     assert client.get("/roguelike/lost/").text == "spa"
