@@ -82,4 +82,28 @@ describe("two blows in a row", () => {
     for (let u = t; u < t + 400; u += 16) expect(r.lunge.at(u), String(u - t)).toBeCloseTo(out, 6);
     expect(r.homing).toBe(Number.NEGATIVE_INFINITY);
   });
+
+  it("clears a step out and a walk home on a skip: every figure stands in its slot", () => {
+    const m = mount();
+    m.store.setSettings({ motion: "full" });
+    m.store.load(referenceSession("v2-crowd5"));
+    m.run(400);
+    const d = m.driver()!.director;
+    endTurnEmpty(m);
+    // Into the second Goon's step out, while the first walks home.
+    for (let f = 0; f < 600 && !(d.rigs.get(2)!.approach > 0 && d.rigs.get(2)!.lunge.at(m.now()) > 20); f++) m.run(16);
+    expect(d.rigs.get(2)!.lunge.at(m.now())).toBeGreaterThan(20);
+    m.store.skip();
+    m.store.skip();
+    m.run(16);
+    const t = m.now();
+    for (const r of d.rigs.values()) {
+      if (r.kind !== "fighter") continue;
+      expect(r.lunge.at(t), String(r.who)).toBe(0);
+      expect(r.approach, String(r.who)).toBe(0);
+      expect(r.walk, String(r.who)).toBeNull();
+      expect(r.homing, String(r.who)).toBe(Number.NEGATIVE_INFINITY);
+    }
+  });
 });
+
