@@ -16,7 +16,7 @@ Four changes, each from extra loose, each the least move that fixes the fault na
 
 | # | What | Extra loose now | After the dial | The measurement that names it |
 |---|---|---|---|---|
-| 1 | The starters' upgrades stop doubling | Jab+ 12, Duck+ 10, Gumshoe+ 8 damage, Snoop+ draws 2, Sweet Talk+ 5, Rough Up+ 3 Exposed | Jab+ 11, Duck+ 9, Gumshoe+ 7 damage, Snoop+ draws 1, Sweet Talk+ 3, Rough Up+ 2 Exposed. Unchanged because they do not double: Rough Up+ 14, Gumshoe+ 7 Block, Snoop+ Scry 5, Case File+ (costs 0, draws 3) | The owner's ask. Every expert run spends its first Study upgrades on the starters (all 33 by Act 1's day 10); the doubled faces feed the long engine turn (Snoop+'s second card). Loose's plain step instead costs the expert's own Act 1 decks 8.1 HP a fight (mean of four; one deck 20.9) and the greedy line 6.0 points of wins: far more than slight. This least move costs them 2.0 (section 3.3) |
+| 1 | The starters' upgrades stop doubling | Jab+ 12, Duck+ 10, Gumshoe+ 8 damage, Snoop+ draws 2, Sweet Talk+ 5, Rough Up+ 3 Exposed | Jab+ 11, Duck+ 9, Gumshoe+ 7 damage, Snoop+ draws 1, Sweet Talk+ 3, Rough Up+ 2 Exposed. Unchanged because they do not double: Rough Up+ 14, Gumshoe+ 7 Block, Snoop+ Scry 5, Case File+ (costs 0, draws 3) | The owner's ask. Every expert run spends its first Study upgrades on the starters (all 33 by Act 1's day 10); the doubled faces feed the long engine turn (Snoop+'s second card). Loose's plain step instead costs the expert's own Act 1 decks 8.1 HP a fight (mean of four; one deck 20.9), and with items 2 to 4 it cost the greedy line 6.0 points of wins: far more than slight. This least move costs those decks 2.0, and the greedy line 1.0 with items 2 to 4 (section 3.3, 4.2) |
 | 2 | Dutch Courage, the card that doubles Grit | costs 0; gain 2 (3 upgraded) plus 1 a Drunk, then double your Grit | costs 1 on both faces (the upgrade's "gain 1 energy" pays it back); gain 1 plus 1 a Drunk, then double | The largest outlier of the card sweep in every act: Act 1 +17.6 / +19.5 HP a fight (base / upgraded; robust z +3.7 / +3.3 on HP, +11.0 / +12.7 on damage a turn), Act 2 +5.7 / +9.0 where rares sit at -2.5 (z +14 / +4.8), Act 3 +3.1 / +3.8 (top rare). Only both changes together bring both faces into the rares' spread (Act 2 -1.8 / -0.7, Act 3 -0.1 / +0.7). The doubling itself stays |
 | 3 | Jimmy (common) | 4 a hit (5 upgraded) | 3 a hit (4 upgraded), loose's | The one common over its rarity's spread in Acts 1 and 2 (z +3.0 / +3.8 and +3.4 / +2.9 on HP / damage a turn); inside it in Act 3 |
 | 4 | The elites' card rewards: one screen | two screens: the elite's own (3 at elite odds), then its take (a power first, 2 rares) | one screen of five, one taken: a power, a rare and 3 at elite odds | Replayed on the expert's 51 elites, the cards an elite gives are worth +2.6 HP a fight with two screens, +2.8 with the take alone, about +2.25 with five shown, +0.6 with its own reward and an upgrade, -0.2 with its own reward alone. Five shown is the one form that dials elites down (about a seventh overall, two fifths in Act 2) and keeps a power on offer at every elite (section 3.5) |
@@ -24,7 +24,10 @@ Four changes, each from extra loose, each the least move that fixes the fault na
 Not dialled: the enemies (the owner: a run short of Block was punished, and that is right; nothing here says a fight
 is wrong), Dead to Rights' 2 Grit a scry, and the powers' numbers (section 4.3 gives why and the next lever for each).
 
-What the dial does (section 4.2): PENDING v5 whole runs.
+What the dial does (section 4.2): the expert on Hard 54.5% to 51.7% (paired -4.5 [-24.8, +15.8] points; n 33 and
+29), its biggest boss turn's P90 198 to 165 and its largest 385 to 215, its decks 42 cards to 36; the owner's own decks
+lose 2.3 and 6.0 HP a fight and about a tenth of their biggest turn and still win; mid 16.7% to 13.3%, greedy 10.0% to
+9.0%. Watch item: the expert's Act 1 boss deaths, 0 of 33 to 3 of 29 (section 4.4).
 
 ## 1. The owner's run, read
 
@@ -106,7 +109,8 @@ scripts read it here, not on a scratch build (measured: 0 refused, 1,092 decisio
   - Act 3 (53 HP; 43): adds Black Coffee, a second Con Artist, a second Dead to Rights, Dutch Courage+, Fire Escape+,
     Flurry+, Inside Job+, Loose Thread+, Mean Drunk+, Needle Beer+, Spit on Your Hands+, a second The Long Con+;
     Sweet Talk removed at the Fence. Relics add Swizzle Stick, Press Card, Flashlight, Reading Glasses, Bellboy's Tip.
-- **Taken and passed**: 35 card screens, 32 cards taken. Every take offered a power first (9 of 9); he took the power
+- **Taken and passed** (every screen, offered and taken, is in `one-tuning-lab/out/owner-run.report.md`, "Offered and
+  taken"): 35 card screens, 32 cards taken. Every take offered a power first (9 of 9); he took the power
   4 times (Dead to Rights, The Long Con twice, Airtight Case) and a rare 4 times (Smoking Gun, Mind Palace, Double
   Shift, Con Artist), and passed Bad Temper+ at 3.8. Skipped: Haymaker, Sleeve Card and Squeeze (2.6); Bluff, Coffee
   Royale and Walk It Off (2.8).
@@ -198,7 +202,7 @@ Over it, by robust z (from the median and MAD of the card's rarity), HP left (z)
 | The Fix Is In | rare | +13.7 (+3.0) / +2.0 (+5.9) | -4.8 / -0.7 | -6.8 / -2.7 | Act 1 only (unchanged from loose): not dialled |
 | Con Artist | rare | +5.3 / +1.5 (+4.8) | -3.0 / +0.8 | -5.7 / +1.9 | damage only: not dialled |
 | Everybody Freeze | rare | +3.0 / -0.3 | +3.5 [-1.5, 8.5] (+10; a narrow spread) / -0.1 | +0.9 / -1.1 | interval across zero: not dialled |
-| Dead to Rights | uncommon | -5.2 / 0.0 | -4.1 / -1.2 | -1.1 / -1.4 | under the spread in a median deck (a build-around) |
+| Dead to Rights | uncommon | -5.2 (-0.1) / 0.0 | -4.1 (-2.3) / -1.2 | -1.1 (-0.2) / -1.4 | at or under its rarity's median in a median deck (a build-around) |
 
 ### 3.2 The powers
 
@@ -326,22 +330,64 @@ value is about the mean.
    "power"` with a size, or an elite tier that rolls five with a power and a rare first). No new system: the same
    reward screen with five cards.
 
+In the code, each item carries a dated comment (2026-12-08) quoting the owner's words that asked for it (BRIEF 5.19),
+never in player text.
+
 ### 4.2 What it does
 
-PENDING the v5 whole runs (the expert on Hard and Regular, the greedy line, paired with the baseline on the same seeds)
-and the owner's decks under v5.
+Measured with the dial as `games.ts` builds it (v5: extra loose's file with items 1 to 3 applied, as a variant file is)
+and the elites' five-shown screen played by the run loop (`lab-runs.ts --form wider`: the player's run policy ranks the
+elite's own three, the take's power and one of its rares, and takes the best or skips).
+
+**The owner's own decks** (greedy, the act's three elites and boss, 8 shuffles each, 32 fights a deck, paired):
+
+| deck | HP left a fight | damage a turn | biggest turn | fights won |
+|---|---|---|---|---|
+| leaving Act 1 (23 cards; no Dutch Courage or Jimmy yet) | -2.3 [-4.7, 0.1] | -0.9 | 81 to 74 | 100% to 100% |
+| leaving Act 2 (33 cards; Dutch Courage, Jimmy) | -6.0 [-11.8, -0.1] | -1.7 | 143 to 127 | 100% to 94% |
+
+His decks stay winning decks and lose about a tenth of their biggest turn. (The greedy pilot plays his decks slower
+than he did, 4.6 to 5.2 turns a fight against his 2 to 4, so these read the dial, not his pace.)
+
+**Whole runs** (dev seeds; "paired" is the difference on the seeds both played):
+
+| player | extra loose | the dial | paired |
+|---|---|---|---|
+| expert, Hard | 54.5% [38.0, 70.2] (n 33) | 51.7% [34.4, 68.6] (n 29) | -4.5 [-24.8, +15.8] points (22 seeds) |
+| expert, Regular | 44% (4 of 9) | 58.8% [36.0, 78.4] (n 17) | +11.1 [-28.1, +50.4] (9) |
+| mid, Hard | 16.7% [9.3, 28.0] (n 60) | 13.3% [6.9, 24.2] (n 60) | -3.3 [-11.4, +4.7] (60) |
+| greedy, Hard | 10.0% [5.5, 17.4] (n 100) | 9.0% [4.8, 16.2] (n 100) | -1.0 [-6.9, +4.9] (100) |
+
+The expert on Hard under the dial, against extra loose:
+
+- **Biggest turns**: at the Act 1 / 2 / 3 boss (median) 79 / 110 / 183 to 64 / 111 / 144; over every boss fight P90 198
+  to 165 and the largest 385 to 215; elites P90 124 to 116, largest 215 to 160; ordinary fights P90 93 to 101. The top
+  of the range comes down by a fifth to a half; the middle barely moves.
+- **Grit**: at the Act 3 boss, median of each fight's highest 52.5 to 39. Dutch Courage played in 15 of 33 runs to 5
+  of 29 (it costs a card's energy now, and the run policy plays it less).
+- **Decks**: 42 cards at the end to 36 (one card an elite, not two). Every run still holds a power at the end (26 of
+  29): Bad Temper 23, The Long Con 24, Airtight Case 19. Act 3's boss: 24 turns to kill against 34.
+- **Where it is hurt**: the Act 1 boss killed 3 runs of 29 (extra loose: 0 of 33), at 8.0 turns and 16.3 HP against
+  7.1 and 11.9. The lab on the expert's own Act 1 decks puts item 1 at -2.0 HP a fight, the greedy line's Act 1 boss HP
+  rose (+1.5 on 36 seeds) and mid's (+1.7 on 23), so it is read as a small sample until more seeds say otherwise
+  (inferred); section 4.4 says what is checked before the dial ships, and what moves if it holds.
+- **Regular's step under the dial**: Regular against Hard on the same 17 seeds, +23.5 [+2.7, +44.3] points (Act 1 boss
+  HP +22): a larger step than the owner's "small step" (section 4.4). Regular is derived by the rules (its heals, two
+  elites an act, Hard's later waves and larger steps), not by this dial; extra loose's own Regular step was not
+  measured well enough here to compare (9 runs).
 
 ### 4.3 What is not dialled, and why
 
 1. **The enemies.** The owner: a run short of Block was punished, and that is right. His hurt fights were single big
    turns into a deck with 0-11 Block a turn; the players' deaths are attrition with no rests, spread over Act 3's cases
    with no one fight standing out. No measurement here says a fight is wrong.
-2. **Dead to Rights' 2 Grit a scry.** It made 62% of the owner's Grit, but alone it sits under its rarity's spread in
-   every act (-5.2, -4.1, -1.1 HP a fight): a build-around whose cost is the build, and the strength the owner's own
-   winning line was made of. The rules: trim the piece over its rarity's spread, never the best line for variety, and a
-   strong thing keeps its strength where it carries a cost. What fed his engine is dialled instead: Snoop+'s second
-   card (item 1) and the doubler (item 2). The next lever if he still finds Grit too strong: 1 Grit a scry (his Act 2
-   deck: -2.8 HP a fight, -3 of its biggest turn's 81, greedy) or a cost of 2 (+0.4, -6).
+2. **Dead to Rights' 2 Grit a scry.** It made 62% of the owner's Grit, but alone it sits at or under the uncommons'
+   median in every act (-5.2, -4.1, -1.1 HP a fight; robust z -0.1, -2.3, -0.2): a build-around whose cost is the
+   build, and the strength the owner's own winning line was made of. The rules: trim the piece over its rarity's
+   spread, never the best line for variety, and a strong thing keeps its strength where it carries a cost. What fed his
+   engine is dialled instead: Snoop+'s second card (item 1) and the doubler (item 2). The next lever if he still finds
+   Grit too strong: 1 Grit a scry (his deck leaving Act 1: -2.8 HP a fight, its biggest turn 81 to 78, greedy) or a
+   cost of 2, 1 upgraded (+0.4, 81 to 75).
 3. **The powers' numbers** (Bad Temper 3, The Long Con 4, Airtight Case 3 and 3, On the Payroll's cost 1, Dead to
    Rights 2). They are the decks' Demon Forms, built to spike (BRIEF 5.10); alone they sit within about two robust
    deviations of the uncommons on HP, and a second copy adds nothing measurable in Act 2. Fewer reach a deck under the
@@ -351,7 +397,20 @@ and the owner's decks under v5.
 
 ### 4.4 Targets after the dial
 
-PENDING (the expert on Hard, the spread between rungs, Regular's step).
+The players are a floor, not optimal play (section 2), so the targets are set on them as checks the dial must pass,
+and on the owner's decks as the reading of "slightly":
+
+| target | number | measured under the dial |
+|---|---|---|
+| The expert on Hard, whole runs | 45-55% (extra loose 54.5% [38, 70]): a slight step down, not a cliff | 51.7% [34.4, 68.6] (n 29); paired -4.5 [-24.8, +15.8] |
+| The expert's Act 1 | Act 1 deaths in at most 5% of runs (extra loose 0 of 33) | 3 of 29 (10%): read again on 100 seeds before the dial ships; if it holds, Duck+ goes back to 10 first (the Block face the slow decks lean on, deck 4 in section 3.3) |
+| The spread between rungs | expert − mid ≥ 25 points; mid and greedy at or above 5% | 51.7 − 13.3 = 38 points (extra loose 38); mid 13.3%, greedy 9.0% |
+| Regular's step | Regular − Hard for the expert, paired: +5 to +15 points (BRIEF 5.11: a small step) | +23.5 [+2.7, +44.3] (17 seeds): above the band on a small sample; the rules' derived Regular is its own question (Open) |
+| The owner's decks | lose 2-6 HP a fight and about a tenth of their biggest turn; still win | -2.3 / -6.0 HP, biggest turn -9% / -11%, 100% / 94% of fights won |
+| Biggest turns | a built deck still breaks the game a little (BRIEF 5.10): over every boss fight, P90 ≥ 150 | 165 (extra loose 198) |
+
+Before the dial ships, the implementing stage plays the expert on Hard and Regular on 100 dev seeds each with the dial
+in the content (not the lab's run loop), and the confirm seeds once.
 
 ### 4.5 What moves in the wiki, and which records are re-recorded
 
@@ -378,3 +437,18 @@ extra loose stays readable on the build that wrote it (`yard owner-runs` reads a
   `owner-runs`; the client's `run/variants` test and the gfx specs `drawn/screens` and `input/variants`.
 - **Not re-fitted here**: the run policy (fitted on loose). It misreads the starters' faces (section 3.3) and never
   takes Dead to Rights; a refit on the one tuning is Open.
+
+## 5. Open
+
+1. **The expert's Act 1 boss under the dial**: 3 deaths in 29 runs against 0 in 33. Read again on 100 dev seeds with
+   the dial in the content; if it holds, Duck+ goes back to 10 first.
+2. **Regular's step**: +23.5 points on 17 seeds under the dial, above a small step. Regular is derived by the rules;
+   measuring it on 100 seeds, and extra loose's own step beside it, comes first.
+3. **The run policy** was fitted on loose: it never takes Dead to Rights, avoids optional elites, never rests, and
+   misreads the starters' faces under loose's step. Its numbers here are a floor; a refit on the one tuning is the way
+   to a stronger reference.
+4. **Not reached under this machine's load**: the powers' second copies in Act 3 (T2 ran about 30 s a fight there),
+   55 of the 100 reward cards in Act 3's sweep, and the expert's in-fight agreement with the owner with rollouts.
+5. **The five-shown screen in the engine**: the lab played it in its own run loop (the take's power and one of its
+   rares beside the elite's own three, ranked by the run policy). The engine's version rolls the five in one offer;
+   the implementing stage checks that its numbers match the loop's (elites' cards taken, powers a run).

@@ -154,3 +154,7 @@ Stage: measure and design only; no game code changes. Deliverable: yard/notes/on
   8.4 turns and 16.9 HP (baseline 7.1, 11.9). Biggest turn at the bosses (median) 51 / 82 / 144 against 79 / 110 /
   183. Its Study is the baseline's (Case File, both Ducks, Gumshoe, Rough Up) on every seed.
 - The design doc is written through section 4.1; 4.2 and 4.4 wait on the v5 runs.
+- 15:05 greedy under v5, Hard, dev[0..100): 9.0% [4.8, 16.2] against extra loose's 10.0% (-1.0 [-6.9, +4.9]); Act 1
+  boss HP +1.5 (v3's plain step had cost it 6.0 points and 30 more Act 1 deaths). The owner's decks under v5 (greedy,
+  32 fights each): leaving Act 1 -2.3 HP a fight [-4.7, 0.1], biggest turn 74 against 81; leaving Act 2 -6.0
+  [-11.8, -0.1], biggest turn 127 against 143, still 94% of fights won. Started: mid under v5 (Hard, dev[0..60)).
