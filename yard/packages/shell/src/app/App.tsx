@@ -15,6 +15,7 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
+import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
@@ -204,6 +205,12 @@ export function App() {
       <div style={{ position: "absolute", inset: 0 }}>
         <Page box={f} />
       </div>
+      {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
+      {s.screen === "game" && (
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} />
+        </div>
+      )}
       {Over !== undefined && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />

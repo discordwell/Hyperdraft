@@ -11,6 +11,8 @@ import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { Effects } from "../stage/fx/fx.ts";
+import { levelOf } from "../stage/level.ts";
 import { onLook } from "./looks.ts";
 
 /** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
@@ -81,6 +83,8 @@ export class Store<G extends GameShape> {
   private variantChoice: string | null;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
+  /** The effects over the page (cards flying, numbers, stamps), laid from the replay's cues. */
+  readonly fx: Effects;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -102,6 +106,8 @@ export class Store<G extends GameShape> {
     this.replayer.setSpeed(this.settings.speed);
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
+    // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion) });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();

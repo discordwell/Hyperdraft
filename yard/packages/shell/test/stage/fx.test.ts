@@ -1,39 +1,46 @@
 // The effects over the page, from beats on a real replayer: a card flies from where it is drawn to the zone it goes to,
-// a blow's number pops from its victim's plate, a status's stamp lands on the plate; all of it on the replay's clock,
-// so nothing is drawn at Instant, a skip to the end clears it, and nothing stays once the replay has ended.
+// and a card drawn from a pile flies from the pile to its place once its place is drawn; a blow's number pops from its
+// victim's plate, a status's stamp lands on the plate; all of it on the replay's clock, so nothing is drawn at Instant,
+// a skip to the end clears it, and nothing stays once the replay has ended. At motion off nothing flies and a number is
+// a mark that stands still.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Log, Rect } from "../../src/game.ts";
+import type { Log, MotionLevel, Rect } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import type { Locate } from "../../src/stage/fx/fx.ts";
 import { Effects, poseAt } from "../../src/stage/fx/fx.ts";
-import { popText } from "../../src/stage/fx/FxLayer.tsx";
+import { FxLayer, popText } from "../../src/stage/fx/FxLayer.tsx";
 import { createReplayer } from "../../src/stage/timeline.ts";
 import type { FxEvent, FxShape } from "./fixture.ts";
 import { act, fixtureCues, fixtureEngine, fold, view } from "./fixture.ts";
 
 const V = view([{ id: "e1" }]);
 
-/** The page as the overlay finds it: a card in the hand, the discard pile, and a plate under each figure. */
+/** The page as the overlay finds it: a card in the hand, the piles, and a plate under each figure. */
 const PAGE: Readonly<Record<string, Rect>> = {
   '[data-card-uid="7"][data-card-zone="hand"]': { x: 400, y: 700, w: 120, h: 180 },
   '[data-zone="discard"]': { x: 1300, y: 780, w: 60, h: 90 },
+  '[data-zone="draw"]': { x: 20, y: 780, w: 60, h: 90 },
   '[data-plate-of="hero"]': { x: 330, y: 610, w: 140, h: 24 },
   '[data-plate-of="e1"]': { x: 830, y: 610, w: 140, h: 24 },
 };
-const locate: Locate = (s) => PAGE[s] ?? null;
 
-function make(speed: "normal" | "instant" = "normal") {
+function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "light") {
   const clock = new ManualClock();
-  const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => "full", strict: true });
+  const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => (level === "off" ? "reduced" : "full"), strict: true });
   r.reset(V);
   r.setSpeed(speed);
-  const fx = new Effects(r, clock, locate);
+  // The page as it stands now: a test draws a card's place after its cue, as the page draws it after the fold.
+  const page = new Map(Object.entries(PAGE));
+  const locate: Locate = (s) => page.get(s) ?? null;
+  const fx = new Effects(r, clock, { locate, capture: (s) => (page.has(s) ? ({ copyOf: s } as unknown as Element) : null), level: () => level });
   const play = (log: Log<FxEvent>) => {
     const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
     r.play({ shown: log, expected: flat(log).reduce(fold, r.view()), kind: "other", panels: [] });
   };
-  return { clock, r, fx, play };
+  return { clock, r, fx, play, page };
 }
 
 describe("the effects layer", () => {
@@ -41,13 +48,62 @@ describe("the effects layer", () => {
     const { clock, fx, play } = make();
     play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);
     const card = fx.active().find((it) => it.kind === "card");
-    if (card?.kind !== "card") throw new Error("no card in flight");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("no card in flight");
     expect(poseAt(card.keys, 0)).toEqual(PAGE['[data-card-uid="7"][data-card-zone="hand"]']);
+    expect(card.clone).toEqual({ copyOf: '[data-card-uid="7"][data-card-zone="hand"]' });
+    expect(fx.flying(7)).toBe(true);
     const end = poseAt(card.keys, card.until);
     expect(end.w).toBeLessThanOrEqual(60);
     expect(end.x + end.w / 2).toBeCloseTo(1330, 6);
     clock.advance(card.until + 1);
     expect(fx.active().some((it) => it.kind === "card")).toBe(false);
+  });
+
+  // The X5 check, 2026-12-08: a card drawn from the pile appeared in the hand with no flight (and the overlay was drawn
+  // nowhere). It waits for its place in the hand to be drawn, then flies there from the pile, hidden in place till it lands.
+  it("flies a card drawn from the pile to its place in the hand, once its place is drawn", () => {
+    const { clock, fx, play, page } = make();
+    play([{ e: "move", uid: 9, from: "draw", to: "hand" }, { e: "hurt", who: "e1", amount: 1 }]);
+    const waiting = fx.active().find((it) => it.kind === "card");
+    expect(waiting).toMatchObject({ uid: 9, keys: null });
+    expect(fx.flying(9)).toBe(true);
+    // The page draws the step: the card's place in the hand.
+    const place = { x: 560, y: 700, w: 120, h: 180 };
+    page.set('[data-card-uid="9"][data-card-zone="hand"]', place);
+    clock.advance(16);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("the card did not take off");
+    const from = poseAt(card.keys, card.keys[0]!.t);
+    expect(from.x + from.w / 2).toBeCloseTo(50, 6);
+    expect(from.w).toBeLessThanOrEqual(60);
+    expect(poseAt(card.keys, card.until)).toEqual(place);
+    expect(card.clone).toEqual({ copyOf: '[data-card-uid="9"][data-card-zone="hand"]' });
+    clock.advance(card.until + 1);
+    expect(fx.flying(9)).toBe(false);
+  });
+
+  it("at motion off flies nothing, and a blow's number is a mark that does not move while it stands", () => {
+    const at = (level: MotionLevel) => {
+      const m = make("normal", level);
+      m.play([{ e: "move", uid: 7, from: "hand", to: "discard" }, ...act("e1", "hero", { amount: 6 })]);
+      const cards = m.fx.active().filter((it) => it.kind === "card").length;
+      const tops: string[] = [];
+      for (let i = 0; i < 80; i++) {
+        m.clock.advance(16);
+        const markup = renderToStaticMarkup(createElement(FxLayer, { fx: m.fx, glyphs: {} }));
+        const pop = /<div data-fx="pop"[^>]*style="([^"]*)"/.exec(markup);
+        if (pop !== null) tops.push(pop[1]!);
+      }
+      return { cards, tops };
+    };
+    const off = at("off");
+    expect(off.cards).toBe(0);
+    expect(off.tops.length).toBeGreaterThan(1);
+    expect(new Set(off.tops).size, "the mark at off neither moves nor fades").toBe(1);
+    const light = at("light");
+    expect(light.cards).toBe(1);
+    expect(light.tops.length).toBeGreaterThan(1);
+    expect(new Set(light.tops).size, "the number pops at light").toBeGreaterThan(1);
   });
 
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {

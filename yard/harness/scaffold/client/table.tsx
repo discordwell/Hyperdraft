@@ -128,29 +128,45 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-function chipOf(p: PartView, tip: string): IntentChip {
+/** A status's name for a tooltip. */
+const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
+
+/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
+function chipOf(p: PartView, i: IntentView): IntentChip {
+  const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit":
-      return { glyph: "hit", n: p.perHit, times: p.hits, tip };
+      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
     case "block":
-      return { glyph: "guard", n: p.amount, times: 1, tip };
+      return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the enemy on its left`) };
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every enemy"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip };
+      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
     case "flees":
-      return { glyph: "flee", n: null, times: 1, tip };
+      return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
+    case "heal":
+      return { glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
+    case "junk":
+      return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
+    case "card":
+      return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     default:
-      return { glyph: "act", n: null, times: 1, tip };
+      // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
+      return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-/** An enemy's intent as chips, each with the engine's sentence as its tooltip; the unread stamp when intents are hidden. */
+/**
+ * An enemy's intent as chips, each with its own part's words as its tooltip (the X5 check, 2026-12-08: every chip said
+ * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
+ * are hidden.
+ */
 export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i.text)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 
 /** The presented numbers of a figure, else the observation's. */

@@ -9,7 +9,7 @@ import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/ga
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designPoint, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -81,13 +81,11 @@ export function Fight(props: Props) {
     else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const p = designPoint(r.left, r.top);
     startDrag({
       uid,
       from: "hand",
       event: e.nativeEvent,
-      card: { x: p.x, y: p.y, w: CARD.w, h: CARD.h },
+      card: designRect(e.currentTarget),
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
         const plays = playsOf(m.legal, card);
@@ -175,7 +173,7 @@ export function Fight(props: Props) {
       <DragLayer faceOf={(uid) => {
         const h = held.hand.find((x) => x.uid === uid);
         return h === undefined ? null : faceOf(h);
-      }} w={CARD.w} h={CARD.h} />
+      }} />
     </div>
   );
 }

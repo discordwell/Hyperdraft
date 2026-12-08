@@ -135,4 +135,14 @@ describe("the client template", () => {
       for (const n of [3, 5, 8]) for (const r of l.slots(n)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
     }
   });
+
+  // Regression (the X5 check, 2026-12-08): every chip of an intent had the whole intent's sentence as its tooltip, so
+  // the Block chip said "Brace: 3 damage and gains 4 Block". Each chip says its own part.
+  it("gives each chip of an intent its own words", async () => {
+    const { intentOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    const i = intentOf({ action: "brace", name: "Brace", text: "3 damage and gains 4 Block", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [] }, { part: "block", amount: 4, to: "self" }] } as never, false)!;
+    const tips = i.chips.map((c) => c.tip);
+    expect(tips).toEqual(["Brace: 3 damage.", "Brace: gains 4 Block."]);
+    expect(new Set(tips).size).toBe(i.chips.length);
+  });
 });
