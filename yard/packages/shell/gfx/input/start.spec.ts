@@ -222,13 +222,15 @@ test("the first turn's cards flow: drawn from the pile to the hand, discarded to
       continue;
     }
     type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-    const centre = (p: { readonly x: number; readonly w: number }) => p.x + p.w / 2;
-    const inside = (p: { readonly x: number; readonly w: number }, z: Box | null) => z !== null && centre(p) >= z.x - 4 && centre(p) <= z.x + z.w + 4;
+    type Pose = { readonly x: number; readonly y: number; readonly w: number };
+    const inside = (p: Pose, z: Box | null) => z !== null && p.x + p.w / 2 >= z.x - 4 && p.x + p.w / 2 <= z.x + z.w + 4;
+    /** How far a pose's middle stands from a zone's middle. */
+    const off = (p: Pose, z: Box) => Math.hypot(p.x + p.w / 2 - (z.x + z.w / 2), p.y - (z.y + z.h / 2));
     const all = [...flights.values()];
-    expect(zones.draw !== null && zones.hand !== null && zones.draw.x + zones.draw.w <= zones.hand.x, "the stub's draw pile stands left of its hand").toBe(true);
-    // A card drawn is first seen at the draw pile, left of the hand, and lands in the hand; a card discarded starts in
-    // the hand and lands in its pile.
-    expect(all.some((fl) => centre(fl[0]!) < zones.hand!.x && centre(fl[0]!) < zones.draw!.x + zones.draw!.w + fl[0]!.w && inside(fl[fl.length - 1]!, zones.hand)), "a card flies from the draw pile to the hand").toBe(true);
+    expect(zones.draw !== null && zones.hand !== null && zones.discard !== null, "the fight draws its draw pile, hand and discard pile as zones").toBe(true);
+    // A card drawn is first seen at the draw pile (within a card's width of it, the first frame drawn) and lands in the
+    // hand; a card discarded starts in the hand and lands in its pile.
+    expect(all.some((fl) => off(fl[0]!, zones.draw!) <= fl[0]!.w + zones.draw!.w && off(fl[0]!, zones.draw!) < off(fl[fl.length - 1]!, zones.draw!) && inside(fl[fl.length - 1]!, zones.hand)), "a card flies from the draw pile to the hand").toBe(true);
     expect(all.some((fl) => inside(fl[0]!, zones.hand) && inside(fl[fl.length - 1]!, zones.discard)), "a card flies from the hand to the discard pile").toBe(true);
     expect(pops.length, "a blow's number").toBeGreaterThan(0);
     expect(new Set(pops.map((p) => p.top)).size, "LIGHT: the number pops").toBeGreaterThan(1);
