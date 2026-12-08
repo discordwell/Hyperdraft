@@ -219,7 +219,7 @@ export async function newGame(o: NewOptions): Promise<number> {
       ...(loop ? [] : [{ item: "pnpm game passes", ok: null, evidence: `not run (--skip-loop): run \`pnpm game --game ${id}\` before judging T0` }]),
       { item: "the disk plan fits", ok: fit.ok, evidence: fit.lines.join("; ") },
       { item: "a test picture is an LFS pointer", ok: pointer.ok, evidence: pointer.lines.join("; ") },
-      { item: "the theme read against every-game rows", ok: true, evidence: `intake read the message against the ledger's every-game rows: rows ${intakeEntry.rows.join(", ")}; ${(intakeEntry.conflicts ?? []).length} conflicts, each in decisions.tsv` },
+      { item: "the theme read against every-game rows", ok: true, evidence: `intake read the message against the ledger's every-game rows: rows ${intakeEntry.rows.join(", ")}; ${(intakeEntry.conflicts ?? []).length === 0 ? "no conflict" : `${(intakeEntry.conflicts ?? []).length} conflicts, each in decisions.tsv`}` },
     ];
     mkdirSync(dirname(resultFile), { recursive: true });
     const result = { by: "yard new", agentHours: 0, modelRuns: 0, stopped: [], open: [], decisions: [], gate };

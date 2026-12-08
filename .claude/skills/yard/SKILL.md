@@ -20,14 +20,16 @@ in `yard/runs/<id>/`; nothing is kept only in your memory.
 2. If the owner said more than the sentence, save the whole message to a file outside the repository.
 3. Run `pnpm yard new "<the theme>" --game <id>`: the theme is the owner's words after the colon. Add
    `--stops none` (or `--stops done`) when asked, `--message <file>` from step 2, and `--pictures N` when the owner
-   sized the game in pictures (the disk plan otherwise counts the first game's). Its first line says where the player
-   stands. It writes nothing yet: intake needs your reading of the message, and it says where the judge's
-   instructions are.
+   sized the game in pictures (the disk plan otherwise counts the first game's). Its first line after pnpm's banner
+   says where the player stands: tell the owner when you report the start; it never stops the run. This first call
+   exits 2 and writes nothing: intake needs your reading of the message, and it says where the judge's instructions
+   are.
 4. Read those instructions, write the JSON reading they ask for to a file outside the repository, and run the same
-   command again with `--reading <file>`.
+   command again with `--reading <file>`. Give it a timeout of 15 minutes: it runs `pnpm game` on the new game.
 5. It makes the game's folder, its run, intake's rows, the art lines, the proofs and T0's result, commits them on
-   the trunk, and makes the four lanes if this machine has none. Run again, it changes nothing. A refusal (disk, a
-   proof, not on the trunk) says why: fix that and run it again.
+   the trunk, and makes the four lanes beside the checkout (`--lanes <folder>` puts them elsewhere) if this machine
+   has none. Run again, it changes nothing. A refusal (disk, a proof, not on the trunk) says why: fix that and run
+   it again.
 
 ## The loop: advance, launch, record, advance
 
@@ -43,10 +45,11 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | `message to the owner: ...` | Send it, then `--sent '<key>'`. |
 | `at stop N` | Publish the stop page it names and wait. The owner plays first and reads second. `pnpm yard go --game <id>` leaves the stop. |
 | `halted: ...` | Tell the owner what halted. Their answer goes in with `--resume "<what they said>"`. |
-| `advance: waiting` | Something is out. Run advance again when a workflow or job returns. |
+| `advance: waiting` | A `judge` line above waits on you, or something is out: run advance again when it returns. |
 | `advance: finished` | The third page is written. It is the one thing the owner must read. |
 
-When anything returns, run advance again. Between stops, that and note intake are your whole job.
+When anything returns, run advance again. Between stops, that and note intake are your whole job. Advance keeps
+`yard/runs/<id>/` up to date; leave the files it writes as it leaves them.
 
 ## What the owner says during a run
 
