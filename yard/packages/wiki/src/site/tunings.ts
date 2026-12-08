@@ -2,8 +2,8 @@
 // tuning the wiki's numbers are for, and every number another tuning changes, cards and relics shown in the text each
 // tuning prints. Read from the game's tunings (core tunings.ts), so nothing here names a card.
 
-import type { CardDef, Game, NamedTuning, RelicDef, TextCtx } from "@yard/core";
-import { cardText, contentAt, enemyDef, namedTuningOf, relicText, withNamedTuning } from "@yard/core";
+import type { CardDef, CaseDef, Game, NamedTuning, PatternDef, RelicDef, TextCtx } from "@yard/core";
+import { actionText, cardText, contentAt, enemyDef, namedTuningOf, relicText, withNamedTuning } from "@yard/core";
 import type { Model } from "../model.ts";
 import { esc, page, table } from "./html.ts";
 
@@ -17,13 +17,47 @@ export function tuningNote(game: Game): string {
 
 type Row = readonly [string, string, string];
 
+const tc = (g: Game): TextCtx => ({ game: g, combat: null });
+
+/**
+ * The changed actions of a pattern as the game prints them ("Interest: the Ragman gains 2 Grit"), read from the set
+ * paths under `prefix` (`<prefix>.pattern.actions.<n>.…`); any other path under it as itself. teeth-check
+ * (2026-12-07): the loft's interest and the Ragman's Grit read as content paths here, not as what they do.
+ */
+function patternRead(g: Game, pattern: PatternDef | null, prefix: string, sets: readonly string[], actor: "enemy" | "scene"): string[] {
+  const parts: string[] = [];
+  const done = new Set<number>();
+  for (const p of sets) {
+    const m = new RegExp(`^${prefix.replace(/\./g, "\\.")}\\.pattern\\.actions\\.(\\d+)\\.`).exec(p);
+    const action = m === null || pattern === null ? undefined : pattern.actions[Number(m[1])];
+    if (action === undefined) parts.push(`${p.slice(prefix.length + 1)} ${JSON.stringify(contentAt(g.content, p))}`);
+    else if (!done.has(Number(m![1]))) {
+      done.add(Number(m![1]));
+      parts.push(actionText(tc(g), action, actor));
+    }
+  }
+  return parts;
+}
+
 /** What a tuning changes, a row a thing: its name, and how it reads in `from` and in `to`. */
 function changes(from: Game, to: Game, t: NamedTuning): Row[] {
-  const tc = (g: Game): TextCtx => ({ game: g, combat: null });
   const rows: Row[] = [];
   const seen = new Set<string>();
+  const scenes = new Map<string, { scene: string; cases: string[]; from: string; to: string }>();
   for (const path of Object.keys(t.sets)) {
-    const [kind, id] = path.split(".");
+    const [kind, id, part] = path.split(".");
+    if (kind === "cases" && part === "scene") {
+      // A Scene that one tuning changes alike in several cases is one row (the loft in its three boss cases).
+      const sets = Object.keys(t.sets).filter((p) => p.startsWith(`cases.${id}.scene.`));
+      const read = (g: Game) => patternRead(g, g.content.cases[id as CaseDef["id"]]!.scene.pattern, `cases.${id}.scene`, sets, "scene").join("; ");
+      const c = from.content.cases[id as CaseDef["id"]]!;
+      const row = { from: read(from), to: read(to) };
+      const k = `${c.scene.name}|${row.from}|${row.to}`;
+      const had = scenes.get(k);
+      if (had === undefined) scenes.set(k, { scene: c.scene.name, cases: [c.name], ...row });
+      else if (!had.cases.includes(c.name)) had.cases.push(c.name);
+      continue;
+    }
     const key = kind === "cards" || kind === "relics" || kind === "enemies" ? `${kind}.${id}` : path;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -39,11 +73,12 @@ function changes(from: Game, to: Game, t: NamedTuning): Row[] {
     } else if (kind === "enemies") {
       const a = enemyDef(from.content, id as Parameters<typeof enemyDef>[1]);
       const b = enemyDef(to.content, id as Parameters<typeof enemyDef>[1]);
-      const sets = Object.keys(t.sets).filter((p) => p.startsWith(`enemies.${id}.`));
-      const read = (g: Game) => sets.map((p) => `${p.slice(`enemies.${id}.`.length)} ${JSON.stringify(contentAt(g.content, p))}`).join("; ");
-      rows.push([`Enemy: ${a.name}`, `HP ${a.hp}. ${read(from)}`, `HP ${b.hp}. ${read(to)}`]);
+      const sets = Object.keys(t.sets).filter((p) => p.startsWith(`enemies.${id}.`) && p !== `enemies.${id}.hp`);
+      const read = (g: Game, d: typeof a) => [`HP ${d.hp}.`, patternRead(g, d.pattern, `enemies.${id}`, sets, "enemy").join("; ")].join(" ").trim();
+      rows.push([`Enemy: ${a.name}`, read(from, a), read(to, b)]);
     } else rows.push([path, JSON.stringify(contentAt(from.content, path)), JSON.stringify(contentAt(to.content, path))]);
   }
+  for (const s of scenes.values()) rows.push([`Scene: ${s.scene} (${s.cases.join(", ")})`, s.from, s.to]);
   return rows;
 }
 

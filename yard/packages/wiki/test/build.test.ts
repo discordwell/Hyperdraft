@@ -38,6 +38,16 @@ describe("wiki build", () => {
     expect(result.files.get("cards/rough-up.html")).toContain("Deal 9 damage. Apply 1 <a");
   });
 
+  // Regression (teeth-check, 2026-12-07): the Tunings page showed the loft's interest and the elites' and the Ragman's
+  // Grit as content paths ("cases.the_ledger_cage.scene.pattern.actions.5.effect.0.stacks 1 2"), not as what they do.
+  it("shows each tuning's changed actions as the game prints them, never as a content path", () => {
+    const page = result.files.get("tunings.html")!;
+    expect(page).toContain("Scene: The Ragman's Loft (The Ledger Cage, Sorkin's Vault, The Roofs)");
+    expect(page).toContain("Interest: the Ragman gains 2 Grit");
+    expect(page).toContain("Count It Twice: 7 damage twice and gains 2 Grit");
+    expect(page).not.toMatch(/pattern\.actions\.\d/);
+  });
+
   it("uses only relative links, so it works from any path", () => {
     for (const [path, html] of result.files) {
       if (!path.endsWith(".html")) continue;
