@@ -6,7 +6,7 @@
 
 import { hitOf } from "../encounter/intent.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, CardId } from "@yard/core";
+import type { CardFaceView, CardId, EnemyId } from "@yard/core";
 import { needsTarget } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
@@ -17,7 +17,9 @@ import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { stageReach } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
+import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -44,10 +46,29 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
     playTarget(card): number | null {
       return store.replayTarget(card);
     },
-    attacks(uid): boolean | null {
+    guards(card): boolean {
+      const face = faceOf(store, card);
+      const def = face === null ? undefined : store.game.content.cards[face.card as CardId];
+      if (def === undefined || def.type === "attack" || def.type === "junk") return false;
+      // A Block card: Block is the first thing it does, or the first thing either way of a Paired choice (Duck, Bolt Hole).
+      const first = (face?.upgraded === true ? def.upgraded : def.base).effect[0];
+      return first !== undefined && (first.op === "block" || (first.op === "if" && [...first.then, ...first.else].some((op) => op.op === "block")));
+    },
+    attackOf(uid) {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;
-      return hitOf(intent) !== null && !intent.hesitate && intent.nothing === null;
+      const hit = hitOf(intent);
+      if (hit === null || intent.hesitate || intent.nothing !== null) return null;
+      // How the hit is done (core's `how`), so a gunman stays at its slot and a bottle flies (notes/motion-design.md 4.6).
+      const how = intent.parts.find((p) => p.part === "hit")?.how ?? null;
+      return { how, hits: hit.hits };
+    },
+    howOf(uid) {
+      // Every action that hits has its `how` and no other does (content lint): one kind of `how` is how the kind hits.
+      const id = store.getSnapshot().knownEnemies.get(uid)?.enemy;
+      const def = id === undefined ? undefined : store.game.content.enemies[id as EnemyId];
+      const hows = new Set((def?.pattern.actions ?? []).flatMap((a) => (a.how === undefined ? [] : [a.how])));
+      return hows.size === 1 ? [...hows][0]! : null;
     },
   };
 }
@@ -61,6 +82,11 @@ const hooks = globalThis as { __yardStage?: { readonly session: number; readonly
 /** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+}
+
+/** Whether the system asks for reduced motion (the setting's "system" follows it). */
+function systemReduced(): boolean {
+  return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
@@ -85,7 +111,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage() }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -95,6 +121,9 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
+      // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them
+      // (stage/reach.ts).
+      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
@@ -106,6 +135,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current?.destroy();
       app.current = null;
       stageFit(store).set(1);
+      stageReach(store).set(null);
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.

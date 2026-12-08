@@ -21,13 +21,14 @@ type Spec = { readonly id: string; readonly cls: "gate" | "band" | "advisory"; r
 
 function source(s: Spec): string {
   const fields = { id: s.id, rows: ["D1"], level: "data", cls: s.cls, stages: s.stages, plants: [s.id], ...(s.cls === "band" ? { target: "dry.line" } : {}) };
-  return `import { readFileSync } from "node:fs";
+  return `import { existsSync, readFileSync } from "node:fs";
 const STAGE = ${JSON.stringify(s.stage)};
 export default { ...${JSON.stringify(fields)}, async run(game, ctx) {
   const state = JSON.parse(readFileSync(process.env.YARD_DRYRUN_STATE, "utf8"));
   const round = STAGE === null ? 0 : state.stages[STAGE].round;
   const script = JSON.parse(readFileSync(process.env.YARD_DRYRUN_SCRIPT, "utf8"))[${JSON.stringify(s.id)}] || {};
-  const v = script[String(round)] || script["*"] || { state: "pass" };
+  const given = script[String(round)] || script["*"] || { state: "pass" };
+  const v = given.needs && !existsSync(given.needs) ? { state: "fail", evidence: "this copy of the code lacks " + given.needs } : given;
   if (v.sleepMs) await new Promise((done) => setTimeout(done, v.sleepMs));
   const evidence = v.evidence || ("scripted " + v.state + " at round " + round);
   return { check: ${JSON.stringify(s.id)}, state: v.state, ...(v.value === undefined ? {} : { value: v.value }), ...(v.interval ? { interval: v.interval } : {}),

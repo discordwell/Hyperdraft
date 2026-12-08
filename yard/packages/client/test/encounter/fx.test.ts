@@ -83,6 +83,26 @@ describe("the effects layer", () => {
     expect(fx.active()).toEqual([]);
   });
 
+  // The join's look (defect 3): Augie now goes into the gap the play point hangs in to strike, and the Jab hung over his
+  // face as he drew back for his blow. A played Attack hangs behind his back, where he stood; any other card as before.
+  it("hangs a played Attack behind Augie's back, and any other card at the play point", async () => {
+    await assets();
+    const point = { x: 400, y: 300, w: 152, h: 212 };
+    const behind = { x: 60, y: 300, w: 152, h: 212 };
+    const hangs = (name: string): Rect | null => {
+      const { store } = s1("normal");
+      const fx = new EncounterFx(store, fakePage().locate);
+      fx.setScene(enc(store), (uid) => store.getSnapshot().obs?.run.deck.find((c) => c.uid === uid) ?? null, point, behind);
+      const uid = uidOf(store, name);
+      const play = legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === uid)!;
+      store.press(play.key);
+      const card = fx.active().find((it) => it.kind === "card");
+      return card?.kind === "card" ? card.keys[card.keys.length - 1]!.r : null;
+    };
+    expect(hangs("Jab")).toEqual(behind);
+    expect(hangs("Case File")).toEqual(point);
+  });
+
   it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {
     expect([...acceptsOf("Defeat the Ragpicker, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
     // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.

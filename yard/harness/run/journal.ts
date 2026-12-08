@@ -36,7 +36,8 @@ export type JournalEvent =
   | "message" // one message to the owner
   | "halt"
   | "resume"
-  | "finished";
+  | "finished"
+  | "ask"; // an ask across lanes given the stage that must close it, answered or declined (`yard ask`)
 
 export type JournalRow = {
   readonly at: string;

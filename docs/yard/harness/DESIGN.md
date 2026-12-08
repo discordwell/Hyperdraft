@@ -417,7 +417,7 @@ can launch a workflow, so this stays by hand, and it stays one command.
 | `late-notes.md` | Section 1.4. |
 | `verdicts/<stage>.json` | The check records of the stage's last gate. |
 | `briefs/`, `results/`, `notes/` | Generated briefs. Each agent's result object. One notes file per long agent, appended as it works and read first when it exists (P15). |
-| `asks.jsonl` | Requests across lanes. A stage's gate fails while an ask addressed to its lane is neither closed nor declined. |
+| `asks.jsonl` | Requests across lanes. An open ask blocks a stage's end only when it is addressed to one of the stage's lanes and names that stage as the one to close it (`yard ask --assign`); that stage's briefs and launch line list it. `yard ask --answer` or `--decline` closes it, a journal row each. An ask to the harness never blocks a game's stage: STATUS.md lists the open ones, with those no stage owns yet. |
 | `stops/<n>/` | The stop pages. |
 | `STATUS.md` | Each stage, its age, its last notes line, what it waits on, the harness's own load, the expected time of the next stop. |
 
@@ -433,11 +433,16 @@ starts with the standard prefix of the `revive-workflow-agents` skill, calls
 prompt is two lines: read `worker.md`, then do the brief at
 `yard/runs/<game>/briefs/<stage>/<role>.md`. Results pass between agents as
 file paths. A stage with no result stops its unit; it is revived from its
-transcript, never retried fresh.
+transcript, never retried fresh. In the judgment stages (T2, T6, T3) the
+judges, the synthesis or revise and the referee run on the strongest model
+(L139), and a shape's result names the model each seat ran on.
 
 **Jobs.** A measuring stage has no agent. `pnpm yard job <stage>` prints its
 bill (3.6), runs under a wall budget, writes seeds in chunks with one result
-file a chunk, and continues from what is there when started again.
+file a chunk, and continues from what is there when started again. A stage's
+job is `harness/jobs/<stage>.job.ts`, which reads what it measures from the
+game's manifest. A job that measures a fixed set (T6: the kept style's
+pictures) says so and claims no seeds and no interval.
 
 ### 2.2 The stage graph
 
@@ -474,7 +479,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T0 intake | The game folder from the scaffold, `brief.md`, `run.json`, the art folder's ignore and LFS lines | The session, `yard new` | `selftest` at data level; the scaffold's pack passes `pnpm game`; the disk plan fits (2.5); a test picture is an LFS pointer; the theme read against every-game rows | A harness fix stage, after which `selftest` and `backtest` run (2.3) |
 | T1 research | The briefs this theme lacks. 40 real references as a source list with their hue, chroma and edge measures. The parity table if the theme names another reference game. Every reference figure carries its population (3.4). | Writers ‖ (at most 8 fetching), a verifier each | Every claim tagged read, counted, inferred or judged. With no stops, fewer than 40 references is a failure. | One round of gap briefs |
 | T2 story, cast and world | `story.ts`: the outline, the spine, the villain, each boss's reason, the cast with wants, the collectible, the seams. The home, the map, the services, the screen list. | `several`: 5 drafts, 3 judges (raised from 2 on 2026-12-08: the hook is what everything is built on) | The outline's story checks (6.2): the gates for any story, and each default of method taken or dropped with a reason. The screen list against the parity table (6.6). The referee's owner table has no "contradicted" row. | Revise twice, then new drafts once |
-| T3 mechanic | `plan.ts`: the defining mechanic, its promises, the forks, the growth systems, the risk resource, the statuses, the archetype tags, and whether the mechanic alone can finish an encounter. Its inputs are T2's outline and T6's pick (L13). | `several`: 3 drafts with a worked encounter | The module's contract fits (6.1). Three or more growth systems (L9). The risk module writes none of the defining module's state and bills at a later turn's start (L62). | As T2 |
+| T3 mechanic | `plan.ts`: the defining mechanic, its promises, the forks, the growth systems, the risk resource, the statuses, the archetype tags, and whether the mechanic alone can finish an encounter. Its inputs are T2's outline and T6's pick (L13). | `several`: 5 drafts with a worked encounter (raised from 3 on 2026-12-08: the mechanic is the game, and blind drafts from one brief converge, so a late note may give each seat a different scarce thing to start from) | The module's contract fits (6.1). Three or more growth systems (L9). The risk module writes none of the defining module's state and bills at a later turn's start (L62). | As T2 |
 | T4 mechanic in text | The module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
 | T5 probes | Each fork settled or kept as a named variant | A job, then `play`: 4 model players with tools, 2 first-timers | Each fork has a named measure and direction, written before measuring, never win rate. At most two forks stay open; the rest take the referee's pick, logged. Use share and surprises are reported from the model players. A fork that changes the module's state must close here. | T3, once. With no stops a second failure starts one fresh draft panel from another model seat. |
 | T6 style | Three or four style packets as composed chassis screens (a fight, a place, a card), the measures, the pick | An agent a treatment ‖, a job, a blind panel | The art checks of 7.3, floors included. The treatments differ in dominant hue. Among those that pass, the panel holding the references ranks them. | Amend the packet |
@@ -641,10 +646,11 @@ A gate refused by a fault of the harness's own (a guard that misread a file,
 a loop timed on a trunk a harness unit was fixing) is read again once the
 harness is fixed: `pnpm yard advance --game <id> --regate <stage> --why "<what
 was fixed>"` puts the stage back at its failed round's gate, withdraws the fix
-round that failure opened before it launches and gives its count back, and
-gates it as `advance` does, at the current trunk. It is a `by hand` row. It is
-refused once the fix round is launched, and when the lane changed since that
-round's checkpoint.
+round that failure opened before it launches and gives its count back, merges
+the current trunk into the lane, since a lane's gate runs the lane's own
+checks, and gates it as `advance` does. It is a `by hand` row. It is refused
+once the fix round is launched, when the lane changed since that round's
+checkpoint, and when the trunk does not merge into the lane.
 
 ### 2.7 The degraded mode
 
@@ -1560,6 +1566,22 @@ or a person is not: a stand-in there fails coverage.
 | Consistency | Facing, scale drift, matte faults, within the finals tool's limits | gate |
 | Weather | Ambient effects are set by flag, and the share of places that have one is printed. No share is a target: "we just don't want rain all the time! Occasionally is good!" | advisory |
 | The pick | Among treatments that pass, a blind panel holding the references ranks them. Never "the best measures". | reader |
+
+A game's references are the game's: the file its manifest's art names, which
+the style stage writes beside its packet, read in the checkout the check runs
+in, so a stage's gate in its lane reads what the stage just wrote. The
+harness's `tools/art/check/references/<id>.json` keeps a game's research
+measures only as the fallback before a style is picked, and there vibrancy
+and busyness read undecided. Every stage these checks gate keeps a style, so
+at a gate references that record no picked style fail vibrancy (`art.no-pick`)
+instead of leaving the band undecided, which would end the stage listed with
+its floor never read. A batch holding a picture whose name the check
+cannot place fails, with each such file named, and so does a part that
+decides and read nothing: a check that looked at too little has not passed.
+Coverage asks each enemy for every pose the game's pose plan paints
+(`games/<id>/style/poses.json`, written by the style stage; idle, attack and
+hit when a game has none). An art plant reads the game's own folder where its
+art run's `plants.json` names one.
 
 ### 7.4 Two loops, one integration, and the standing screen checks
 

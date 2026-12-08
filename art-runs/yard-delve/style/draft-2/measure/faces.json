@@ -1,0 +1,57 @@
+[
+ {
+  "id": "wren.sheet",
+  "path": "art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
+  "head": false
+ },
+ {
+  "id": "wren.idle",
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.idle.png",
+  "head": true
+ },
+ {
+  "id": "wren.attack",
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.attack.png",
+  "head": true
+ },
+ {
+  "id": "wren.hit",
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.hit.png",
+  "head": true
+ },
+ {
+  "id": "wren.card.lampstone",
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.lampstone.png",
+  "head": false
+ },
+ {
+  "id": "wren.card.colour",
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.colour.r2.png",
+  "head": false
+ },
+ {
+  "id": "wren.panel.well",
+  "path": "art-runs/yard-delve/style/draft-2/raw/panel.intro.well.png",
+  "head": false
+ },
+ {
+  "id": "stowe.sheet",
+  "path": "art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
+  "head": false
+ },
+ {
+  "id": "stowe.idle",
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.stowe.idle.png",
+  "head": true
+ },
+ {
+  "id": "stowe.panel.call",
+  "path": "art-runs/yard-delve/style/draft-2/raw/panel.call.stowe.png",
+  "head": false
+ },
+ {
+  "id": "keld.idle",
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.keld.idle.png",
+  "head": true
+ }
+]

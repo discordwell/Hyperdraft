@@ -71,6 +71,11 @@ export type EncounterModel = {
   /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
   readonly playPoint: Rect;
   /**
+   * Where a played Attack hangs instead: as high, behind Augie's back, where he stood, since he goes into the gap to
+   * strike (the join's look, defect 3: the Jab hung over his face as he drew back for his blow); null with no room there.
+   */
+  readonly playBehind: Rect | null;
+  /**
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
    */
@@ -156,6 +161,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
+    playBehind: behind > layout.stage.x + 8 ? { x: behind, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph } : null,
     augie,
     extras: extrasOf(layout, snap, enc, content),
   };

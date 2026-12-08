@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import type { Shape } from "../../graph.ts";
+import { type Shape, stageOf } from "../../graph.ts";
 import { parseResult } from "../../run/state.ts";
 import { agentsOf, castOf, STRONGEST } from "../cast.ts";
 import { commonText, partsOf, prefixText, SHAPES, shapeFaults, shapeFile, skillPrefix } from "../shapes.ts";
@@ -118,6 +118,25 @@ describe("each shape with stub agents", () => {
   it("several, a revise round: the synthesis revises and the referee reads it; no new drafts", async () => {
     const { ran } = await runShape("several", "T2", stub(), "revise");
     expect(ran.labels.map(nameOf)).toEqual(["revise", "referee"]);
+  });
+
+  // Regression (L139; ask T6-strongest, both of T6's referees): the judgment stages' judges, synthesis and referee ran
+  // on the session's model, and the record did not say which model ran a seat.
+  it("the story, style and mechanic run their judges, synthesis, revise and referee on the strongest model, and say so", async () => {
+    for (const stage of ["T2", "T6", "T3"]) {
+      const { ran } = await runShape("several", stage, stub());
+      const model = (r: string) => [...new Set(ran.calls.filter((c) => roleOf(c) === r).map((c) => c.opts["model"] ?? "session"))];
+      expect([model("draft"), model("judge"), model("synthesis"), model("referee")]).toEqual([["session"], [STRONGEST], [STRONGEST], [STRONGEST]]);
+      const agents = ran.result!["agents"] as { name: string; model: string }[];
+      expect(agents.find((a) => a.name === "referee")?.model).toBe(STRONGEST);
+      expect(agents.find((a) => a.name === "draft-1")?.model).toBe("session");
+      // A fix round's revise (T6's fix role is amend-packet), in a run of its own.
+      const revise = await runShape("several", stage, stub(), stageOf(stage).fix[0]!, 1);
+      expect(revise.ran.calls.filter((c) => ["revise", "referee"].includes(nameOf(c))).map((c) => [nameOf(c), c.opts["model"]])).toEqual([["revise", STRONGEST], ["referee", STRONGEST]]);
+    }
+    // A stage that is not a judgment stage keeps the session's model at its judges.
+    const { ran } = await runShape("several", "A3", stub());
+    expect(ran.calls.filter((c) => roleOf(c) === "judge").every((c) => c.opts["model"] === undefined)).toBe(true);
   });
 
   it("build: the architect's split fans out one unit an agent; a clean verifier sends nothing to the fixer", async () => {

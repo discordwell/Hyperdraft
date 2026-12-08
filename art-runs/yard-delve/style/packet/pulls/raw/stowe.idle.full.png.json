@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-delve/style/packet/pulls/raw/stowe.idle.full.png",
+ "prompt": "The reference image is a character model sheet showing one old man from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference. A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing LEFT: he looks toward the left edge of the picture, his beard and the toes of his boots pointing left, his tied-back hair behind him to the right. Standing tall and patient, the pail of daylight held a little forward in his bandaged left hand, the long pick upright at his right side like a staff, his face gentle and certain. Aldous Stowe, a man of seventy, the old master digger: tall, broad-shouldered and a little stooped, with a long gentle face, deep-set pale eyes under heavy white brows, a short white beard and long white hair tied back. He wears a long digger's coat of dusky grey-violet wool down to his shins, patched at both elbows in lilac, over a lilac waistcoat, a wide belt hung with small chisels, and tall slate-blue boots. His LEFT hand is wrapped in a pale bandage where the splinter burned it, and holds by its handle a lidded tin pail with white daylight showing round the rim of its lid. His RIGHT hand holds a long-handled master's pick, its head worn bright. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are printed solid and at their full strength, each a clear strong colour. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4). Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. One strong ink on each large part, small parts plain: few cut-lines, no hatching and no small marks inside a shape. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-delve/style/packet/pulls/raw/sheet.stowe.calm.png",
+   "sha256": "e97c41bb217035bceeefe78bf6c50be0ebc0d418a2f9005bcf88c9acf7004efe"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "9a80f7fa360e77cdf0a2323354ae17f74abc92e03983ee1002063b0ffbde7672",
+ "generation_id": "bd7fb967-2a7c-4261-b0e6-405a135a2d5e",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T11-12-14-01a256a4-3ed5-7bb3-a1dd-cbeca53533a3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a256a4-3ed5-7bb3-a1dd-cbeca53533a3/exec-3f2d025b-5163-4a73-b432-ee9dcf4f0119.png",
+ "wall_seconds": 81.0,
+ "tool_seconds": 52.8
+}

@@ -1,0 +1,43 @@
+// T5's measuring job (DESIGN 2.2's T5 row: "a job, then play"): each fork the mechanic left open, measured by its own
+// named measure. The forks and their measures are the game's: T4 builds the module behind the slot and writes, before
+// anything is measured, `yard/games/<id>/bible/forks.json`:
+//
+//   { "forks": [ { "id": "slots-start", "measure": "<what is counted, on whom>", "direction": "<which way is better>" } ],
+//     "job": { <a job spec, harness/cmd/job.ts: what, arms, seeds and interval, chunks, cmd, ...> } }
+//
+// The gate's words are "each fork has a named measure and direction": a fork without both is refused here, before the
+// bill is printed. The harness names no game and no fork.
+
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { JobCtx } from "../cmd/job.ts";
+import { readManifest } from "../../packages/core/node/manifest.ts";
+
+export type Fork = { readonly id: string; readonly measure: string; readonly direction: string };
+
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+
+/** The forks file read at the boundary: each fork named, with its measure and direction; and the job that measures them. */
+export function forksJob(raw: unknown, shown: string): { readonly forks: readonly Fork[]; readonly job: Record<string, unknown> } {
+  const bad = (why: string): never => {
+    throw new Error(`${shown}: ${why}`);
+  };
+  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : bad("is not an object");
+  const list = Array.isArray(o["forks"]) && o["forks"].length > 0 ? (o["forks"] as unknown[]) : bad("'forks' lists the forks T3 left open, at least one");
+  const forks = list.map((f, i): Fork => {
+    const x = (typeof f === "object" && f !== null ? f : {}) as Record<string, unknown>;
+    const id = typeof x["id"] === "string" && ID.test(x["id"]) ? x["id"] : bad(`fork ${i + 1}: 'id' is lower-case words and dashes`);
+    const text = (k: string) => (typeof x[k] === "string" && (x[k] as string).trim() !== "" ? (x[k] as string) : bad(`fork ${id}: '${k}' is written before anything is measured (the gate: each fork has a named measure and direction)`));
+    return { id, measure: text("measure"), direction: text("direction") };
+  });
+  const job = typeof o["job"] === "object" && o["job"] !== null ? (o["job"] as Record<string, unknown>) : bad("'job' is the spec that measures the forks (harness/cmd/job.ts JobSpec)");
+  return { forks, job: { ...job, what: `${typeof job["what"] === "string" ? job["what"] : "the forks"}: ${forks.map((f) => f.id).join(", ")}` } };
+}
+
+export function job(ctx: JobCtx): Record<string, unknown> {
+  const m = readManifest(ctx.game);
+  const shown = `yard/games/${m.id}/bible/forks.json`;
+  const f = join(m.root, shown);
+  if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
+  return forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
+}

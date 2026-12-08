@@ -70,15 +70,17 @@ for (const dir of [locked, join(locked, "recolour")]) {
 
 const finals = finalsDir();
 const real: Record<string, string> = {};
-// Augie's poses painted facing left, where the finals' manifest lists them ("lips.left"): files with no catalog row,
-// drawn only for a step that faces left (resolve.ts leftFacing; screen-core-asks item 7). Nothing is mirrored.
-const leftPoses = (() => {
+// Every pose the finals' manifest lists for a painting the catalog draws, row or not: Augie's poses painted facing left
+// ("lips.left"; resolve.ts leftFacing, screen-core-asks item 7), and the poses art top-up 4 added (a contact frame, Augie's
+// guard and stagger, a fall; resolve.ts morePoses). Each is drawn only where its file is on disk. Nothing is mirrored.
+const listedPoses = (() => {
   const at = finals === null ? null : join(finals, "manifest.json");
   if (at === null || !existsSync(at)) return [];
   const m = parseManifest(JSON.parse(readFileSync(at, "utf8")));
-  return (m?.characters["augie"]?.poses ?? []).filter((p) => p.endsWith(".left")).map((p) => `char.augie.${p}`);
+  const drawn = new Set(rows.filter((r) => r.kind === "char").map((r) => r.file.split(".")[1]!));
+  return [...drawn].flatMap((id) => (m?.characters[id]?.poses ?? []).map((p) => `char.${id}.${p}`));
 })();
-const wanted = new Set([...rows.map((r) => r.file), ...leftPoses]);
+const wanted = new Set([...rows.map((r) => r.file), ...listedPoses]);
 if (finals !== null) {
   for (const f of readdirSync(finals).sort((a, b) => (a.endsWith(".webp") ? -1 : 0) - (b.endsWith(".webp") ? -1 : 0))) {
     const m = IMAGE.exec(f);

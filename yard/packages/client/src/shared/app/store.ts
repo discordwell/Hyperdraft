@@ -25,6 +25,9 @@ import type { CityDistrict, Told } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
+import { weightOf } from "../theme/weight.ts";
+import { motionLevel, systemReduced } from "../../stage/level.ts";
+import { stageReach } from "../../stage/reach.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -210,6 +213,11 @@ export const PROLOGUE_PANELS = 4;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
+
+/** Whether a step's events start a fight (core's `encounterStarted`). */
+function startsFight(entries: readonly LogEntry[]): boolean {
+  return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
+}
 
 function screenOf(s: ScreenView): ScreenKind {
   return s.view;
@@ -758,7 +766,14 @@ export class Store {
   }
 
   private afterCommit(r: Committed): void {
-    this.learnEnemies(r.before, r.after);
+    // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
+    // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
+    // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
+    if (startsFight(r.replay.events)) {
+      this.enemies.clear();
+      this.known = new Map();
+      this.learnEnemies(r.after);
+    } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.after);
     this.before = r.before;
     this.shownObs = r.before;
@@ -780,7 +795,15 @@ export class Store {
     this.removal = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
-    this.timeline.play(r.replay);
+    // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
+    // when the stage moves: with motion off nothing winds up or falls slower, so every enemy is timed as before (motion
+    // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
+    // An enemy that cannot reach Augie from where it stands steps out first, and Augie dashes to a far one, as long as
+    // the stage says (stage/reach.ts).
+    const known = this.known;
+    const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
+    const reach = stageReach(this).get();
+    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 

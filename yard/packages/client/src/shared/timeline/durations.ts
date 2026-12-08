@@ -4,8 +4,10 @@
 // change when the fold happens.
 
 import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
-import { hitStop, skin } from "../theme/skin.ts";
-import type { BeatKind, EventOf, MarkKind } from "./cue.ts";
+import { skin } from "../theme/skin.ts";
+import type { Weight } from "../theme/weight.ts";
+import { ACT_LEAD, defeatMs, windowPause } from "../theme/weight.ts";
+import type { Actor, BeatKind, EventOf, MarkKind } from "./cue.ts";
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
@@ -21,7 +23,17 @@ export type TimingCtx = {
   /** Whether `prev` is a hit or attached to one. */
   readonly afterHit: boolean;
   readonly within: readonly BlockKind[];
+  /** Who acts: the enemy whose act this is, or null. */
+  readonly actor?: Actor;
+  /** An enemy's weight class (theme/weight.ts) by its uid, while it is on the board. */
+  readonly weight?: (uid: number) => Weight | null;
 };
+
+/** Who throws a hit, by class: Augie in his play (a man), the acting enemy in its act, nobody otherwise (a trigger, the room). */
+function attackerWeight(c: TimingCtx): Weight | null {
+  if (c.within.includes("enemyAct")) return typeof c.actor === "number" ? (c.weight?.(c.actor) ?? null) : null;
+  return c.within.includes("play") ? "medium" : null;
+}
 
 type EventTiming<K extends GameEventKind> = (e: EventOf<K>, c: TimingCtx) => Timing;
 
@@ -52,7 +64,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
   cardUpgraded: () => fixed(450),
-  hit: (e) => fixed(220 + hitStop(e.amount)),
+  // A heavy blow holds its pause up to 140 ms (named, notes/motion-design.md 4.10); every other hit as before.
+  hit: (e, c) => fixed(220 + windowPause(e.amount, attackerWeight(c))),
   hp: (e, c) => {
     if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
     if (e.cause === "bleeding") return fixed(250);
@@ -68,7 +81,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // A beat that opens on a wordless panel (the Ball's rupture) holds it 2.5 s (act3-staged §3.1; any press skips).
   beatOpened: (e) => fixed(e.panel === undefined ? 0 : PANEL_MS),
   stepWorked: () => fixed(0),
-  defeated: (e) => fixed(e.how === "killed" ? 400 : 350),
+  // A boss holds its defeat painting before it goes (named, notes/motion-design.md 4.10).
+  defeated: (e, c) => fixed(defeatMs(e.how, c.weight?.(e.enemy) ?? null)),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
   intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),
@@ -158,6 +172,12 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   fence: block(0, 0, 300, null),
   study: block(0, 0, 450, null),
 };
+
+/** A block's timing: an enemy act winds up as long as its actor's class needs (named, notes/motion-design.md 4.10). */
+export function blockTiming(block: BlockKind, actor: Weight | null): BlockTiming {
+  const bt = blockTimings[block];
+  return block === "enemyAct" && actor !== null ? { ...bt, lead: ACT_LEAD[actor] } : bt;
+}
 
 /** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {
