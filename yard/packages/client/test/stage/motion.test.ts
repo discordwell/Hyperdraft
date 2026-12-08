@@ -431,6 +431,20 @@ describe("an attack", () => {
     expect(slot - look(d, 1, 600).x).toBeCloseTo(reachOf(r), 0);
   });
 
+  // Regression (the motion merge, 2026-12-08; paintings.spec on the trunk's frames): the Bookkeeper's Bleeding tick came
+  // 150 ms before his blow, and he went from his hurt painting to a frame of idle to his contact, never raising. A wince
+  // that leaves no time to stand at rest goes on into the raise.
+  it("goes from a tick's wince straight into the raise when its blow follows close behind", () => {
+    const d = stage([{ uid: 1, id: "yard_bull" }], { how: "club" });
+    d.blowAt = 150;
+    d.actStart(1, 0);
+    d.hp(1, "bleeding", 20, 0);
+    d.hit("augie", 12, 0, 1, 150, 300);
+    expect(look(d, 1, 10).pose).toBe("hit");
+    for (let u = 0; u < 150; u += 4) expect(look(d, 1, u).pose, String(u)).not.toBe("idle");
+    expect(look(d, 1, 149).pose).toBe("attack");
+  });
+
   it("strikes several times without going home, landing high and low by turns, the knock building 1, 1.5, 2", () => {
     const d = stage([{ uid: 1, id: "peacoat", role: "elite" }], { hits: 3 });
     d.actStart(1, 0);

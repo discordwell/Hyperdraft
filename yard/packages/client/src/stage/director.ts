@@ -164,6 +164,10 @@ const HAIR_PX = 3;
 export const RAISE_MS = 220;
 /** A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut back. */
 export const HOLD_GAP = 320;
+/** A wince before the figure's own raise returns to rest only when it would stand there this long (ms) first. */
+const REST_MIN = 100;
+/** A wince that goes on into a raise shows its hurt painting at least this long (ms). */
+const WINCE_MIN = 60;
 
 /**
  * Who paints the attack as a raise, the weapon still up (4.6): it shows from the wind-up, and the contact is a chop.
@@ -1490,8 +1494,14 @@ export class Director {
         r.knock.to(t, 90, 8 * k * this.scale(), ease.out).to(t + 90, 240, 0, ease.inOut);
       }
       if (after > 0) {
-        // Back to rest blended, as after a blow (a wince is brief: no recover painting).
-        r.pose.cut(t, hurtPose(r)).cut(t + Math.max(beat.reducedHold, lively ? 180 : 140), r.rest, this.reduced ? undefined : this.blendMs(r, hurtPose(r), r.rest));
+        const back = t + Math.max(beat.reducedHold, lively ? 180 : 140);
+        // Its raise due before it would stand a moment at rest goes on from the wince (the motion merge, 2026-12-08: the
+        // Bookkeeper's tick 150 ms before his blow drew his hurt painting, a frame of idle, then his contact, no raise).
+        const c = r.coil;
+        const raiseAt = c === null || r.throws !== "raise" || this.reduced || c.blow - RAISE_MS >= back + REST_MIN ? null : Math.min(back, Math.max(t + WINCE_MIN, c.blow - RAISE_MS));
+        if (raiseAt !== null && raiseAt < c!.blow) r.pose.cut(t, hurtPose(r)).cut(raiseAt, this.raisePose(r));
+        // Else back to rest blended, as after a blow (a wince is brief: no recover painting).
+        else r.pose.cut(t, hurtPose(r)).cut(back, r.rest, this.reduced ? undefined : this.blendMs(r, hurtPose(r), r.rest));
         if (lively) this.flashAt(r, t);
       }
       this.rewind(r, t + 160);
