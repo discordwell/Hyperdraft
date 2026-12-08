@@ -111,6 +111,17 @@ Deliverable: yard/notes/motion-design.md.
 - Hit pause: kept at today's hitStop for small/medium attackers, since the hit window is 220 + hitStop; only a
   heavy blow (heavy/boss attacker or 15+) goes past it, to 140 ms (named).
 
+- The frozen page is unchanged (frozen-diff.ts, every third of the 217 recorded fights at a turn's start, 1440 by 900):
+  on the GPU browser 63 of 73 pictures are the same; the other 10 differ in 2 to 4709 scattered pixels (most at most
+  29), in the DOM's bottom band, its top bar and a hand card's art; the starting build against itself differs in 7 of
+  73 the same way. Those 10 taken again in software rendering: 10 of 10 the same. No rest pose changed.
+- Frame time (budget.ts, v2-crowd5: three Goons, Big Sal, a Mugger and Tuesday; live clock, GPU, the frozen art): light
+  at rest 54.9 renders a second, tick p95 0.30 ms; its enemy turn p95 0.50 ms, max 0.70. Lively at rest 48.3 renders,
+  p95 0.40; enemy turn p95 0.50, max 0.60. The starting build: at rest 43.9 renders, p95 0.30; enemy turn p95 0.40, max
+  0.50. The mesh costs a tenth of a millisecond at most; no fallback by class.
+- pnpm game: 26 of 27 steps green; `harness tests` fails one test (owner-runs, the bots' order) at the base too, fixed
+  on the join branch after this branch was cut (247c541a).
+
 ## State
 
 - Deliverable written: notes/motion-design.md. Tools: notes/motion-tools/ (capture.ts, measure.py, strip.py,
@@ -175,6 +186,17 @@ Deliverable: yard/notes/motion-design.md.
   captures (the starting commit's build, light, lively; YARD_MOTION_SAME_TICK=0, so the start's row shows its frame of
   lag): idle, enemy-punch, arrival, blocked, augie-jab, kill, multi-hit, bleed-tick, debuffs, buff, boss-blow,
   raise-chop, rat-killed, rat-bite, gun-burst, bottle.
+
+- The frozen page is unchanged (frozen-diff.ts, every third of the 217 recorded fights at a turn's start, 1440 by 900):
+  on the GPU browser 63 of 73 pictures are the same; the other 10 differ in 2 to 4709 scattered pixels (most at most
+  29), in the DOM's bottom band, its top bar and a hand card's art; the starting build against itself differs in 7 of
+  73 the same way. Those 10 taken again in software rendering: 10 of 10 the same. No rest pose changed.
+- Frame time (budget.ts, v2-crowd5: three Goons, Big Sal, a Mugger and Tuesday; live clock, GPU, the frozen art): light
+  at rest 54.9 renders a second, tick p95 0.30 ms; its enemy turn p95 0.50 ms, max 0.70. Lively at rest 48.3 renders,
+  p95 0.40; enemy turn p95 0.50, max 0.60. The starting build: at rest 43.9 renders, p95 0.30; enemy turn p95 0.40, max
+  0.50. The mesh costs a tenth of a millisecond at most; no fallback by class.
+- pnpm game: 26 of 27 steps green; `harness tests` fails one test (owner-runs, the bots' order) at the base too, fixed
+  on the join branch after this branch was cut (247c541a).
 
 ## State
 
