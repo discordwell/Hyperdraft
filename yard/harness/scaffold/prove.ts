@@ -66,6 +66,8 @@ export async function provePlays(yard: string, id: string, seed = 1, cap = 5000)
 export function proveLoop(yard: string, id: string, workers: number): Proof {
   const r = spawnSync("pnpm", ["game", "--game", id, "--workers", String(workers)], { cwd: yard, encoding: "utf8", timeout: 20 * 60_000 });
   const ok = r.status === 0;
-  const last = `${r.stdout ?? ""}`.trim().split("\n").filter((l) => l.startsWith("pnpm game:")).pop() ?? tail(`${r.stdout}${r.stderr}`);
-  return { what: "pnpm game passes", ok, evidence: `pnpm game --game ${id} --workers ${workers}: ${last}` };
+  const lines = `${r.stdout ?? ""}`.trim().split("\n");
+  const last = lines.filter((l) => l.startsWith("pnpm game:")).pop() ?? tail(`${r.stdout}${r.stderr}`);
+  const failed = lines.filter((l) => l.startsWith("FAIL ")).map((l) => l.slice(5).trim());
+  return { what: "pnpm game passes", ok, evidence: `pnpm game --game ${id} --workers ${workers}: ${last}${failed.length ? `; failed: ${failed.join("; ")}` : ""}` };
 }
