@@ -22,7 +22,8 @@ export const reward: OpModule<"reward"> = {
   },
 };
 
-function grantText(g: RewardGrant): string {
+/** A grant in words ("a rare card"); the lead's pay (run/leads.ts rewardText) says a case's take with it too. */
+export function grantText(g: RewardGrant): string {
   switch (g.grant) {
     case "gold":
       return `${g.amount} gold`;

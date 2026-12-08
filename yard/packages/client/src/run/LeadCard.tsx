@@ -17,7 +17,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CaseId, Content, LeadDef, LeadView, Observation, Sym } from "@yard/core";
+import type { CaseId, Content, LeadDef, LeadView, Observation, Sym, TakeTier } from "@yard/core";
 import { leadHooks } from "@yard/content-noir";
 import { keyOf } from "../shared/app/legal.ts";
 import { plateKeyOf } from "../shared/assets/resolve.ts";
@@ -168,6 +168,13 @@ function DayPips(props: { readonly left: number; readonly tip: { readonly title:
   );
 }
 
+/** A take's offer in words: rares, or on extra loose one of the decks' Habits first, whatever its rarity, then rares. */
+function takeLine(take: TakeTier, offerSize: number): string {
+  if (take === "rare") return `A choice of ${offerSize} rares when the case closes.`;
+  const rares = offerSize - 1;
+  return `A Habit and ${rares} rare${rares === 1 ? "" : "s"} to choose from when the case closes.`;
+}
+
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
@@ -197,10 +204,11 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
-                gains more power): an elite's take, one more card a choice of rares, with the rare corner the cards carry. */}
-            {Array.from({ length: p.rares }, (_, k) => (
-              <span key={`rare${k}`} style={{ position: "relative", display: "inline-flex" }}>
-                <Fact sym="gift" tip={{ title: "Its take", line: `A choice of ${offerSize} rares when the case closes.` }} data={{ "pay-rare": "true" }} />
+                gains more power): an elite's take, one more card a choice of rares, with the rare corner the cards carry;
+                on extra loose a Habit first (the maintainer's ruling, 2026-12-07). */}
+            {p.takes.map((take, k) => (
+              <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
+                <Fact sym="gift" tip={{ title: "Its take", line: takeLine(take, offerSize) }} data={{ "pay-take": take }} />
                 <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
               </span>
             ))}
