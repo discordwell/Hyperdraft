@@ -276,7 +276,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Rare pity, upgraded offers | −5, +1 per common; 0/25/50% by act | R: spire-economy §6 |
 | Card rewards per winning run | 23, so each common is offered about 1.2 times, each rare 0.4 | D: 24 cases less the final boss; Spire's measured split (gap F5) |
 | Starting deck | 10 cards, 12 symbols, all five present | R: spire-economy rec 3; dual-use rec 4 |
-| Reward pool | 100: 30 common, 50 uncommon, 20 rare | R: card-craft R2 |
+| Reward pool | 100: 30 common, 55 uncommon, 15 rare (each deck's power uncommon since extra loose, the one tuning, 2026-12-08) | R: card-craft R2 |
 | Symbols per reward card | mean 1.5, 12% wild | R: dual-use rec 4; D from rec 6 |
 | Home-symbol share | 40% | R: dual-use rec 5 |
 | Relic pool | 56: 23 common, 15 uncommon, 8 rare, 10 boss | R: spire-economy rec 9 |
@@ -348,7 +348,7 @@ The hazards multiply to 80/57/55% act survival, one win in four **[R: gap-spire-
 
 ## 4. Archetypes
 
-Five archetypes, one per symbol, each of 13 cards (4 common, 6 uncommon, 3 rare) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
+Five archetypes, one per symbol, each of 13 cards (4 common, 7 uncommon, 2 rare: its power is uncommon, so it is offered before the boss, since extra loose) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
 
 - **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the next turn reads it, and spends a punch marked to miss rather than throw it. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
 - **Legwork (lens).** Builds a long known window, then draws the exact hand the case needs. Enablers: Snoop, Canvass, Pocket Loupe. Payoffs: Paper Trail, and every draw card, because it draws known cards. Bridges: the window sets draw order, building Fixer's pairs and Scholar's four symbols.

@@ -134,7 +134,7 @@ describe("a kill in the middle of a multi-hit", () => {
   });
   it("Bar Brawl's second pass skips the dead enemy and still hits the living one", () => {
     const r = act(g, start(g, { case: "b_dummy_post", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
-    expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
+    expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 188]]);
   });
   it("Double Cross's Paired second hit does nothing to a dead target", () => {
     let s = setHand(start(g, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);

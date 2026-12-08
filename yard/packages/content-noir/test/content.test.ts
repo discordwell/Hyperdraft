@@ -593,7 +593,7 @@ describe("section 6.1 to 6.3 tables", () => {
     ["haymaker", "attack", 2, ["boot"], "common", "bruiser"],
     ["knuckle_up", "skill", 1, ["boot"], "uncommon", "bruiser"],
     ["bar_brawl", "attack", 2, ["boot", "lips"], "uncommon", "bridge"],
-    ["dutch_courage", "skill", 0, ["boot"], "rare", "bruiser"],
+    ["dutch_courage", "skill", 1, ["boot"], "rare", "bruiser"],
     ["canvass", "skill", 1, ["lens", "lips"], "common", "legwork"],
     ["paper_trail", "attack", 1, ["lens", "book"], "uncommon", "legwork"],
     ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
@@ -670,7 +670,7 @@ describe("section 6.4: seven enemies", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
     // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40. Tune-cards (2026-12-06): Big Sal 50.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 50, butler: 18, chorister: 40 });
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 72, butler: 18, chorister: 40 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -704,11 +704,11 @@ describe("section 6.4: seven enemies", () => {
   });
 
   // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
-  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 2 Grit since tune-cards, 2026-12-06), Shakedown", () => {
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 4 Grit on extra loose, the one tuning), Shakedown", () => {
     expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
     expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
     expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 1 }]);
-    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }]);
+    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 4, target: { sel: "self" } }]);
   });
 
   // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.

@@ -252,7 +252,7 @@ describe("rule 68: parts in the order written, several targets left to right", (
     const s = start(gg, { case: "o_two_posts", deck: ["bar_brawl", ...DUCKS.slice(1)] });
     const r = act(gg, s, { t: "play", card: cardUid(1), target: null });
     const targets = flatEvents(r.events).filter((e) => e.e === "hit").map((e) => (e["target"] as { uid: number }).uid);
-    expect(targets).toEqual([1, 2, 1, 2]);
+    expect(targets).toEqual([1, 2, 1, 2, 1, 2]);
   });
   it("Rough Up deals its damage before it applies Exposed (9, not 13)", () => {
     const s = play(g, start(g, { case: "o_post", deck: ["rough_up", ...DUCKS.slice(1)] }), 1, 1);

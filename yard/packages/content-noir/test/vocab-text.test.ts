@@ -188,7 +188,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
     ],
     ["Loaded Dice (V30)", relic([], [{ mod: "floorRule", minSpent: 1 }]), "The Floor needs only 1 spent card."],
-    ["Pawnbroker's Loupe (V32)", relic([], [{ mod: "economy", field: "offerSize", delta: 1 }]), "Card rewards offer 4 cards, not 3."],
+    ["Pawnbroker's Loupe (V32)", relic([], [{ mod: "economy", field: "offerSize", delta: 1 }]), "Card rewards offer 1 more card."],
     ["Forged Library Card (V32)", relic([], [{ mod: "economy", field: "studyUpgrades", delta: 1 }]), "Study upgrades 3 cards, not 2."],
     ["Wanted Poster (V32)", relic([], [{ mod: "economy", field: "leadLifespan", delta: 1 }]), "Leads stay open 1 day longer."],
     ["Smoked Glasses (V34f)", relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "hideIntents" }]), "Gain 1 more energy each turn. You cannot see enemy intents."],
@@ -197,7 +197,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([], [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "drawPerTurn", delta: -1 }]),
       "Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn.",
     ],
-    ["Retainer (V32)", relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offerSize", delta: -1 }]), "Gain 1 more energy each turn. Card rewards offer 2 cards, not 3."],
+    ["Retainer (V32)", relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offerSize", delta: -1 }]), "Gain 1 more energy each turn. Card rewards offer 1 fewer card."],
     [
       "Late Hours (V32)",
       relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offDutyPerAct", delta: -1 }]),
