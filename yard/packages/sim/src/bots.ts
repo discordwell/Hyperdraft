@@ -4,7 +4,7 @@
 // the seed or any hidden state.
 
 import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey, spendAction } from "@yard/core";
+import { actionKey } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import type { RunPolicy } from "./policy.ts";

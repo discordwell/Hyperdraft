@@ -201,7 +201,8 @@ export function emitMech(es: EncSim, by: MechanicId, ev: string, n: number): voi
 /** Why a module refuses this play, or null. */
 export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string | null {
   for (const m of modulesOf(es.game)) {
-    const why = m.canPlay?.(es, mechState(es, m), card, face) ?? null;
+    const canPlay = m.canPlay;
+    const why = canPlay === undefined ? null : guarded(es, m, "canPlay", () => canPlay(es, mechState(es, m), card, face));
     if (why !== null) return why;
   }
   return null;
@@ -224,13 +225,19 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
 /** Ask 3: the turn's draw after each module's say. */
 export function mechDraw(es: EncSim, chassis: number): number {
   let n = chassis;
-  for (const m of modulesOf(es.game)) if (m.draw !== undefined) n = Math.max(0, m.draw(es, mechState(es, m), n));
+  for (const m of modulesOf(es.game)) {
+    const draw = m.draw;
+    if (draw !== undefined) n = Math.max(0, guarded(es, m, "draw", () => draw(es, mechState(es, m), n)));
+  }
   return n;
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */
 export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
-  for (const m of modulesOf(es.game)) if (m.intentHidden?.(es, mechState(es, m), enemy) === true) return true;
+  for (const m of modulesOf(es.game)) {
+    const hides = m.intentHidden;
+    if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
+  }
   return false;
 }
 

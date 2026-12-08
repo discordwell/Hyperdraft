@@ -1344,16 +1344,21 @@ all three acts in rough form. Then Act 1 in full, then the rest. Numbers come
 after the players.
 
 A game is typed content on the shared chassis plus its own mechanic modules
-behind the contract of G A.2 (a new file, `packages/core/src/mechanic.ts`,
-built in X4): `init`, `legal`, `apply`, `hooks`, `won`, `progress`,
-`vocabulary`, `observe`, `narrate`, `features`, `frameTags`, with roles
-`defining` and `risk`, and one declared property, `secondWay`: whether the
-mechanic alone can finish an encounter. Four Dollars' mechanic declares it
-(L18). A new game's need not, and nothing forces it to. A risk
-module writes none of the defining module's state or limits and bills only at
-a later turn's start. That holds L62 by structure. `plan.ts` in the game's
-bible is the part tools read: archetypes, growth systems, the mechanic's id,
-counts, the hub's places, and the promises.
+behind the contract (`packages/core/src/mechanic.ts`, built in X4; the page is
+`docs/yard/harness/X4-contract.md`): `init` and `run` (its state in a fight and
+in the run, plain JSON in the save), `hooks` (`turnStart`, `turnEnd`, in a
+fixed order by role), `canPlay`, `endTurn` (the end-turn payload the turn
+search grows), `beforeBlock`, `draw`, `intentHidden`, `observe`, `narrate`,
+`check`, `rules`, `tuning` and `writes`, with roles `defining` and `risk`, and
+one declared property, `secondWay`: whether the mechanic alone can finish an
+encounter. Four Dollars' mechanic declares it (L18). A new game's need not, and
+nothing forces it to. A risk module writes none of the defining module's state
+or limits and bills only at a later turn's start. That holds L62 by structure,
+by the check of its declared writes, and by the engine's comparison around
+every risk hook. `plan.ts` in the game's bible (`yard/games/<id>/bible/plan.ts`,
+written by T4) is the part tools read: the modules' ids, the growth systems,
+archetypes, counts, the hub's places, and the promises. `mechanic.contract`
+reads it beside the modules (T4's gate).
 
 Content is TypeScript. `checkGame(game)` in `packages/lint` returns faults a
 generator can fix from. Authors loop on it until no gating fault remains.

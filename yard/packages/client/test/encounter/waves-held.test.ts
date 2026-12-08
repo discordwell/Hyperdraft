@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardSymbol, GameState } from "@yard/core";
-import { cardUid, legalActions, parseSpendPayload } from "@yard/core";
+import { legalActions, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
 import { encounterModel } from "../../src/encounter/model.ts";

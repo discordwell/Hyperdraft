@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState } from "@yard/core";
-import { endTurnPlan, legalActions, parseSpendPayload, step } from "@yard/core";
+import { endTurnPlan, legalActions, step } from "@yard/core";
 import { encounterOf, noir, rand, randomAction, randomSetup, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 120);

@@ -5,7 +5,7 @@
 // Every expectation in the tests is written from the card's rendered text
 // (the wiki's text) and the numbered rules, never from the card's data.
 
-import type { Action, CardUid, EventBlock, Game, GameState } from "@yard/core";
+import type { Action, EventBlock, Game, GameState } from "@yard/core";
 import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, parseSpendPayload, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
 import type { EnemyDef } from "@yard/core";
 import { ADVANCER, BITER, caseOf, DUMMY, enc, flatEvents, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";

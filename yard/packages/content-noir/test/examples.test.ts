@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Check, EncounterView, ExampleAction, GameState, Observation } from "@yard/core";
-import { buildExampleState, cardUid, enemyUid, examplePayload, observe, runExample, spendAction, step } from "@yard/core";
+import { buildExampleState, cardUid, enemyUid, examplePayload, observe, runExample, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { wineCellarExample } from "../src/examples/wine-cellar.ts";
 

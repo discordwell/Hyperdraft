@@ -4,7 +4,7 @@
 // every forced roll and the encounter plays on with ordinary rolls.
 
 import type { Action, CardUid, EnemyUid, Example, ExampleAction, ExampleSetup, Game, Observation } from "@yard/core";
-import { actionKey, buildExampleState, examplePayload, parseSpendPayload, spendAction } from "@yard/core";
+import { actionKey, buildExampleState, examplePayload, parseSpendPayload } from "@yard/core";
 import type { Guide } from "../../shared/session/session.ts";
 import { Session } from "../../shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../shared/session/profile.ts";
