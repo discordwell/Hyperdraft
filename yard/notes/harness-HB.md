@@ -37,8 +37,10 @@ builder's log is `harness-HB-runner.notes.md`.
 7. **The plan is `yard/games/<game>/bible/plan.ts`.** T4 writes it from the mechanic's synthesis (its export `plan`,
    a `Plan` of `harness/checks/types.ts`: `counts` is what a check's least reads); T3's synthesis gives the plan a
    section of its own; T5 writes the closed forks back into it. `loadPlan` reads it there and nowhere else.
-8. **The style packet is `docs/yard/<game>/style/packet-<style>.md`**, where the art tool's catalog reads it
-   (`packetPath`). T6's synthesis and revise say so, and T7 keeps it there.
+8. **The style packet is `docs/yard/<game>/style/packet-<style>.md`**, which the art tool names `packetPath`. T6's
+   synthesis and revise write it there, and T7 keeps it there. The catalog's lookup (`packetFile`, the art part of HB)
+   reads the graphics lane's copy in `yard/games/<game>/style/` first, then this file, then a style stage's one
+   `packet.md`.
 9. **The screen list's marks are data**, `yard/games/<game>/bible/screens.json`: `{ "marks": [{ "table", "screen",
    "mark": "ours" | "changed" | "absent", "why" }] }`, one entry a line of each parity table, the screen's text as the
    table spells it. T2's synthesis writes it; a game whose story stage ended before (the second game) has T4 write it
@@ -47,8 +49,8 @@ builder's log is `harness-HB-runner.notes.md`.
 
 ## For the second game now
 
-- Its packet is at `docs/yard/delve/style/packet.md`; the catalog reads `packet-print.md`. T7's text says to keep it
-  there, so its first batch finds it.
+- Its packet is at `docs/yard/delve/style/packet.md`, which the catalog reads as a style stage's one packet; T7's text
+  asks for `packet-print.md`, the name the stage texts give.
 - Its screen marks: T4 writes `bible/screens.json` from section 9 of `docs/yard/delve/story/synthesis.md`. Its marks
   name the founder's table `docs/yard/delve/research/parity.json` (the synthesis names `parity.md`), and Spire's line 4
   is "Top bar (every screen)" in the table.
@@ -61,11 +63,11 @@ builder's log is `harness-HB-runner.notes.md`.
 
 ## Open
 
-- **The art tools' tests.** `tools/art/catalog.test.ts`, `tools/art/check/{check,references,screens}.test.ts` still
-  read the second game; they are the art builder's paths. The lint carries them by name (`NOT_YET` in
-  `harness/test/live-games.test.ts`) and fails once one no longer names a live game, so the list only shrinks. The
-  strict assertions the maintainer's loosening dropped in `catalog.test.ts` and `references.test.ts` go back when they
-  move to fixture games.
+- **One art tools' test still reads the second game.** The art builder moved `tools/art/catalog.test.ts` and
+  `tools/art/check/{check,screens}.test.ts` to fixture games (86e38f25) and took them off the lint's list.
+  `tools/art/check/references.test.ts` reads the second game's research references, which no fixture holds yet; the
+  lint carries it by name (`NOT_YET` in `harness/test/live-games.test.ts`) and fails once it no longer names a live
+  game.
 - **The client build's rewrite, at its cause.** `packages/client/tools/audio/music.ts --ensure` rebuilds every music
   bed missing from `public/audio/` (git ignores the beds, so every fresh lane) and then writes the credits and the
   manifest again, a bed fetched afresh with the day's date. The cause is the graphics lane's: `--ensure` should keep a
