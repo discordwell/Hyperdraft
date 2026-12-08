@@ -56,3 +56,12 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
 - Gates at f00dc8dd: bench pnpm gfx green (19 frames, 35 pictures, 95 pages, 8/8 plants), gfx:input green (resize 8
   kinds 3 plants, 11 specs incl. play + start), yard check T7 7/7 pass (covered advisory pass). Stub: gfx green (18,
   34, 90 pages, 8/8), gfx:input green (11 specs), T7 7/7 pass. Load average 40-90 throughout.
+- Finish at 87e5d5a7 (trunk 36f8b6b8 merged as ee0e569d; the trunk had not moved again): pnpm typecheck clean;
+  shell tests 33 files 211 tests; screen check tests 57; play-server 8. Stub: pnpm gfx green (18 frames, 34 pictures,
+  90 pages, 8/8 plants), gfx:input green (11 specs). Bench: pnpm gfx green (19, 35, 95, 8/8), gfx:input green (11).
+  yard check --stage T7: both 7/7 pass. First game: git diff 7a6a062c and 261e22a7 -- yard/packages/client empty;
+  pnpm game --workers 2 ok in 404.3 s (37 steps; fast tests 196 files 3,528 tests). The first pnpm game run failed only
+  the new play-page test past vitest's 5 s at load 40+ (it passed alone); fixed in 87e5d5a7 and the rerun was green.
+- Open: `yard runs` (main) maps runs by content name, refusing shell runs; screen.covered advisory (first game 371/1750);
+  a picture backdrop on frame 1 is only requested (decoding="sync"); bench fixture has no cost-2 card in the scaffold
+  pack, so a two-slot card is shown only by the fight-bench frame's layout, not in play.
