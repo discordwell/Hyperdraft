@@ -24,6 +24,12 @@ export type ExtraPose = { readonly words: string; readonly why: string };
 const LEFT = "three-quarter view facing screen-left";
 /** The moment a blow lands, said the same way for every contact frame. */
 const LANDS = "the instant the blow lands, the weapon at the end of its swing, not raised";
+/**
+ * Top-up 4's independent look (2026-12-07, failure 3): "brought down" at "a man's shoulder" landed the Yard Bull's club at
+ * 35% of his idle's height, the Sandhog's pick at 43% and Benny's revolver at 44%, where the motion study's impact mark
+ * sits at 55 to 70%. These three now strike level and high, at the other man's chin, jaw or chest (the look's words).
+ */
+const STRIKES = "the instant the blow lands, the weapon struck home high and nearly level, not raised overhead and not swung low";
 const DOWN = (what: string): string => `${what}, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it`;
 const MOTION = "motion-design.md §4.12: its attack painting raises the weapon, so the blow lands on a raised";
 
@@ -37,7 +43,7 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   },
   yard_bull: {
     contact: {
-      words: `${LANDS}: the short dark wooden club brought down overhand at someone at screen-left, his right arm swung down and out in front of him so the club's end is at the height of a man's shoulder ahead of him, his heavy body bent forward behind it and his weight on his front foot, the brass lantern swinging back behind him in his left hand, ${LEFT}`,
+      words: `${STRIKES}: the short dark wooden club driven at someone at screen-left, his right arm thrust straight out ahead of him at shoulder height, the club in his fist held level with his own chest and its end at the height of the other man's chin, his heavy body leaning forward behind it and his weight on his front foot, the brass lantern swinging back behind him in his left hand, ${LEFT}`,
       why: `${MOTION} club (an Act 1 regular)`,
     },
   },
@@ -49,7 +55,7 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   },
   benny: {
     contact: {
-      words: `${LANDS}: the pistol-whip landing, the revolver swung down backhand like a club at someone at screen-left, his left arm swung down and across in front of him so the revolver's butt is at the height of a man's shoulder ahead of him, his body bent forward behind the blow and his weight on his front foot, his teeth bared so the gold tooth shows, ${LEFT}`,
+      words: `${STRIKES}: the pistol-whip landing, the dark steel revolver held flat in his left fist like a club, its butt foremost and striking at someone at screen-left at the height of the other man's jaw, his left arm out ahead of him at shoulder height, the revolver's muzzle pointing back past his own wrist and at no one, his body bent forward behind the blow and his weight on his front foot, his teeth bared so the gold tooth shows, ${LEFT}`,
       why: `${MOTION} revolver (an Act 2 elite; the study's "baton" is his pistol-whip: he carries no stick)`,
     },
   },
@@ -61,7 +67,9 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
   },
   sandhog: {
     contact: {
-      words: `${LANDS}: the pick driven home, brought down overhand in both hands so its steel point has struck at screen-left at the height of a man's chest, the handle slanting down from his hands ahead of him, his body bent forward behind it and his weight on his front foot, his face set, ${LEFT}`,
+      // The look's redo (try 2, 2026-12-07): "his hands at the height of his own chest" put the pick's head at 0.54 of his idle;
+      // his hands now at his shoulders, so the head's lower point strikes at the other man's chest.
+      words: `${STRIKES}: the pick swung in both hands and stopped where it struck, the handle near level ahead of him at the height of his own shoulders, his arms reaching out toward screen-left, the steel head at the handle's far end with its lower point struck home at someone at screen-left at the height of the other man's chest, his body bent forward behind it and his weight on his front foot, his face set, ${LEFT}`,
       why: `${MOTION} pick`,
     },
   },
@@ -104,6 +112,15 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
     },
   },
 };
+
+/**
+ * An enemy whose figure was painted under its person's id, by content's enemy id: the finals write that figure's poses
+ * again under the enemy's own name (`char.<enemy>.<pose>`, the same pixels) with a `characters` entry of its own, so the
+ * enemy has a picture named for it, and keep the person's files beside them while the client still draws the enemy from
+ * them (yard-join ART_OF). Top-up 4's independent look (2026-12-07, failure 2): `char.benny.*` is Benny Lusk himself
+ * (art-acts, from his bust), but the art check reads an enemy's own picture by its id, so `enemy/benny_lusk` had none.
+ */
+export const ENEMY_NAMES: Readonly<Record<string, string>> = { benny_lusk: "benny" };
 
 /** An enemy painted a figure of its own where content still draws it on another's (BRIEF 5.14), as acts.ts paints one. */
 export type OwnSkin = Omit<ActFigure, "act"> & { readonly act: 1 | 2 | 3 };

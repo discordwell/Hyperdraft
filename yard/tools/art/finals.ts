@@ -55,7 +55,7 @@ import type { SkinId } from "./packets.ts";
 import { SKINS } from "./packets.ts";
 import { ACT_FIGURES } from "./acts.ts";
 import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
-import { OWN_SKINS } from "./skins.ts";
+import { ENEMY_NAMES, OWN_SKINS } from "./skins.ts";
 import { PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
 import { artRows } from "./rows.ts";
@@ -156,6 +156,8 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     // Art-acts (2026-12-05): measured on finals made without these entries; checked by eye on the pose rows (sheets/acts-art-B).
     "char/dunne/defeat": { ratio: 1.28, raw: "8eeb9e0cc777", why: "kneeling, he is drawn over a quarter larger than his idle: his head plainly bigger beside the standing poses; fit 1.282 on 42 matches, range 1.25 to 1.30" },
     "char/gus/hit": { ratio: 0.85, raw: "9050e1acec32", why: "the stagger is drawn smaller than the idle: his head and the hod plainly smaller beside the attack; fit 0.846 on 66 matches, range 0.82 to 0.85" },
+    // Top-up 4's look redo (2026-12-07): measured on the finals made without this entry; head crops at canvas scale agree.
+    "char/yard_bull/contact": { ratio: 0.81, raw: "94ce843ec3a0", why: "the club thrust out is drawn a fifth smaller than the idle: cap 85 px against 107, face 60 against 75; fit 0.814 on 29 matches, range 0.76 to 0.83" },
   },
 };
 
@@ -501,11 +503,17 @@ export function makeFinals(o: {
         continue;
       }
       const lay = layoutCharacter(h.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT, figures);
+      // An enemy painted under this person's id (skins.ts ENEMY_NAMES) gets the same files under its own name.
+      const enemies = Object.keys(ENEMY_NAMES).filter((e) => ENEMY_NAMES[e] === id);
       for (const r of list) {
-        const p = lay.poses.get(r.pose ?? "idle");
-        if (p !== undefined) push(r, p);
+        const pose = r.pose ?? "idle";
+        const p = lay.poses.get(pose);
+        if (p === undefined) continue;
+        push(r, p);
+        for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
       characters[id] = { height: round4(h.share * DETECTIVE_HEIGHT), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()] };
+      for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (story §10: the Debtor on the Mugger) gets that one's entry.
     for (const r of rows) {

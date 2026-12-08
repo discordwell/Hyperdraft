@@ -455,7 +455,8 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     // Top-up 2 (2026-12-04): Dot's room gains the doorway the landlady stands in; the truck goes off the end of Pier Nine; the Flats gain the school's cellar door.
     const again = Object.entries(PLATE_SCENES).filter(([, s]) => s.repaint !== undefined);
     // Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the five districts painted to the bottom edge; the Flats and the Cut from their second pictures.
-    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows"]);
+    // Top-up 4's independent look (2026-12-07): Down Number Nine painted again with its chalked doors large enough to see.
+    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/down_number_nine", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows"]);
     for (const [key, s] of again) {
       const j = job(key);
       expect(j.refs, key).toEqual([expect.stringMatching(new RegExp(`/rejected/${s.repaint!.from.replace(/\./g, "\\.")}$`))]);
@@ -651,11 +652,13 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
         expect(poseLine(j), `${id} ${pose}`).toBe(`Pose: ${x.words}.`);
         expect(poseLine(j), `${id} ${pose}`).toMatch(/facing screen-left/);
         expect(j.refs, `${id} ${pose}`).toEqual([expect.stringMatching(ACT_FIGURES[id] !== undefined ? new RegExp(`/char\\.${id}\\.idle\\.png$`) : new RegExp(`/sheet\\.${id}\\.png$`))]);
-        if (pose === "contact") expect(x.words, id).toMatch(/at the end of its swing, not raised|the bottle already gone/);
+        if (pose === "contact") expect(x.words, id).toMatch(/at the end of its swing, not raised|struck home high and nearly level, not raised overhead and not swung low|the bottle already gone/);
         if (pose === "defeat") expect(x.words, id).toContain("with no blood, cuts or wounds");
       }
     }
     expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bootlegger", "deep_shift", "flatfoot", "hale", "picket_captain", "sandhog", "yard_bull"]);
+    // Top-up 4's independent look (2026-12-07): the three that landed lowest strike at the other man's chin, jaw or chest.
+    for (const [id, at] of [["yard_bull", "chin"], ["benny", "jaw"], ["sandhog", "chest"]] as const) expect(EXTRA_POSES[id]!["contact"]!.words, id).toContain(`at the height of the other man's ${at}`);
     for (const pose of ["guard", "stagger"]) {
       expect(job(`char/augie/${pose}`).refs, pose).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
       expect(poseLine(job(`char/augie/${pose}`)), pose).toMatch(/facing screen-right\.$/);

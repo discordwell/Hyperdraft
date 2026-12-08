@@ -427,6 +427,42 @@ describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () =
   });
 });
 
+describe("pnpm art:finals on an enemy painted under its person's id (skins.ts ENEMY_NAMES)", () => {
+  // Top-up 4's independent look (2026-12-07): `char.benny.*` is Benny Lusk himself, but the art check reads an enemy's
+  // own picture by the enemy's id, so `enemy/benny_lusk` counted as wearing another's painting.
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-names-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  py(
+    `
+import json, sys
+from PIL import Image, ImageDraw
+for name in sys.argv[2:]:
+    im = Image.new("RGBA", (300, 450), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((100, 40, 179, 370), fill=(220, 30, 30, 255))
+    d.rectangle((120, 371, 139, 399), fill=(40, 200, 40, 255))
+    im.save(f"{sys.argv[1]}/{name}.png")
+print(json.dumps("ok"))
+`,
+    raw,
+    "char.benny.idle",
+    "char.benny.contact",
+  );
+  const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+
+  it("writes the person's poses again under the enemy's id, the same pixels on the same canvas, and keeps the person's", () => {
+    const files = rep.written.map((w) => w.file);
+    const person = files.filter((f) => f.startsWith("char.benny.")).sort();
+    expect(person.map((f) => f.replace(/\.(webp|png)$/, ""))).toEqual(["char.benny.contact", "char.benny.idle"]);
+    for (const f of person) expect(readFileSync(join(out, f.replace("char.benny.", "char.benny_lusk."))).equals(readFileSync(join(out, f))), f).toBe(true);
+    expect(manifest.characters["benny_lusk"]).toEqual(manifest.characters["benny"]);
+    expect(manifest.characters["benny_lusk"]!.shows).toBeUndefined();
+  });
+});
+
 describe("pnpm art:finals with stage cuts", () => {
   const root = mkdtempSync(join(tmpdir(), "yard-finals-cuts-"));
   const raw = join(root, "raw", "T");

@@ -186,3 +186,78 @@ at a time on the machine (pgrep before each).
     painted again (Dot's one look), `person/{nell,strikers,old_miner,laundry_driver,ashworth,dunne}`, `bust/nell`,
     `char/deep_shift/{idle,attack,hit,contact}`, `char/diver/{idle,attack,hit}`, `bg/case/down_number_nine`,
     `piece/{book,bell,candle,chant,chalk}` (cut-outs, 512 at most).
+
+## The independent look's redos (continued 2026-12-07, evening)
+Look: notes/art-topup-4-look.md, 7 failures; the trunk's art check FAIL on busyness (Crown Hill) and coverage
+(enemy/benny_lusk). Every item of the task's list was reached before (the notes above); this part redoes what failed.
+- Tool (each change dated in its file): skins.ts `STRIKES` and new words for the Yard Bull's, Benny's and the Sandhog's
+  contacts (the look's words: chin, jaw, chest; level, not brought down); skins.ts `ENEMY_NAMES` (benny_lusk -> benny):
+  finals.ts writes the person's poses again as `char.benny_lusk.<pose>` (same pixels, same canvas) with
+  `characters.benny_lusk` equal to `characters.benny`, and keeps `char.benny.*`; scenes.ts Crown Hill (repainted from a1:
+  one plain unlit garden wall 0.40-0.82, flagstones below, no balustrade), Down Number Nine (repaint from its picture,
+  hand-sized pale yellow chalked doors with a stick man on each post's lit face; "figure" is a word the scenes' test bans),
+  a1.hill, a2.home, a3.carbon (the look's words). Tests: a finals test for the enemy name, the three contacts' heights,
+  Down Number Nine among the repaints.
+- `pnpm art:catalog B`: jobs.json differs from jobs.before-topup4b.json in exactly the 8 keys' prompts (and Down Number
+  Nine's refs); sheets.json identical. redo.py reject set the 8 aside with the look's reasons (rejected/B/log.md).
+- Measure for failure 3: catalog/B/topup4tools/reach.py (the leading end's height over the idle's, on finals or raws;
+  raws give the finals' share within 0.5%): before, Yard Bull 0.35, Sandhog 0.39, Benny 0.41. Gate 0.55.
+- t4h (8 jobs) started.
+- t4h (02:11:54Z-02:15:20Z, 3:26): 8 ok.
+  - PASS Crown Hill a4 (from a1): the top as it was; one plain plum garden wall of big dressed blocks from the
+    buildings' feet (0.44) to 0.83, nothing on it; flagstones below; no balustrade. Band edge share (the trunk's
+    measure.py, rows 430-880 of the 1920x1080 cover): 2.35% (a3 10.7, a1 1.97); gate under 6.6, about 3.
+  - PASS the Yard Bull's contact (club thrust level at shoulder height, end at 0.598 of his idle) and Benny's (the
+    revolver held by its cylinder, butt foremost at 0.695, the muzzle back past his wrist; his face, cap and gold teeth
+    as his idle and attack: looks/topup4b/benny_heads.png). REJECT the Sandhog's (try 2): handle level at his chest, the
+    head standing upright at its end, 0.543 by reach.py, under 0.55; now hands at his shoulders.
+  - PASS a1.hill: Ashworth close before the mirror's middle, his back to us, shoulders and homburg across its lower
+    half; the glass only the corridor and the small burning book. PASS Down Number Nine (from a1): a pale yellow chalk
+    door with a stick man on each of four posts at 0.30-0.38, plainly seen; glass face, cage, lamps, track kept (band
+    edge share 0.95%).
+  - REJECT a2.home (try 2): Dot right (left of the doorway, head turned back down to him), but the man wears his fedora
+    and holds a second in his hand. REJECT a3.carbon (try 2): the tweed cuff right, the hand still big and bony with
+    whole nails.
+- t4i (3 jobs: a2.home try 3, a3.carbon try 3, the Sandhog's contact try 2) started.
+- t4i (02:16:02Z-02:17:11Z, 1:09): 3 ok. PASS a2.home a3 (Dot at the left of the doorway, nearer him than her mother,
+  head turned back toward screen-left and down, eyes on him; the man bare-headed, one fedora in his hand; red+orange 29,
+  a1 32). PASS a3.carbon a3 (a slender, smooth young woman's hand, nails bitten short and ragged, a grey herringbone
+  tweed cuff). PASS the Sandhog's contact a3: hands at his shoulders, the pick's head spanning 0.43 to 0.66 of the idle,
+  its middle 0.53 to 0.545 by reach.py. reach.py reads about 3 points under the look's measure (Hale 0.546 where the
+  look read 57% and passed; the Sandhog's a1 0.40 where it read 43), so this is over 0.55 on the look's measure, and
+  against the detective's hurt pose the pick lands at his chest (looks/topup4b/in_place/contacts_on_augie.png).
+- Matte (matte_gate.py on jobs.json, 3 re-matted): the three contacts real alpha, 1 component, edge_px 1; the 15 edge-gate
+  fails are the same 15 as before (throws and falls in pieces).
+- Finals: drawn scale (drawn_some.py, looks/topup4b/drawn_contacts.jsonl): the Yard Bull's contact 0.814 on 29 matches,
+  head crops at canvas scale agree (cap 85 px against 107): DRAWN_SCALE entry 0.81 (finals.ts); Benny 0.93, the
+  Sandhog 0.90, within 15%. After it the club's end is at 0.738 of his idle (Benny 0.697, the Sandhog 0.53). Overlays
+  on the idles (looks/topup4b/overlay_contacts.png): feet on the baseline, anchors shared.
+- `pnpm art:finals B`: 531 finals (527 + char.benny_lusk.{idle,attack,hit,contact}, each byte for byte its char.benny
+  file). Against final_B_before.sha: those 4 added, none removed; changed the 8 redone pictures, the Yard Bull's and the
+  Sandhog's other poses (their canvases re-laid: 780 -> 747 and 607 -> 603 wide, anchors and baselines unchanged) and
+  manifest.json. Warnings as before (the card shapes, the field glasses).
+- In place (looks/topup4b/in_place): six figures at the hub's stations (0.09 to 0.91, feet 0.82) on Crown Hill read on
+  the plain wall; Down Number Nine with Nell, the detective, the Deep Shift, the Sandhog and the Crawler, the doors seen.
+- The trunk's art check (yard-trunk `pnpm yard art check --game four-dollars`, YARD_ART_RUNS here, cache in scratch):
+  PASS. Busyness: the busiest band 6.5% (the Hill Account), 0 of 51 over; coverage 0 without a picture of its own;
+  red+orange 25.0%; chroma 20.6, strong 35.2%. Likeness lists char/benny against char/benny_lusk (1.000, the same file
+  under two names) and bust/benny against char/benny_lusk (0.885): one person, as intended.
+- Hue (hue_one.py): Crown Hill red+orange 1.9 (a3 4.3), Down Number Nine 1.2, a1.hill 1.3, a2.home 29.1, a3.carbon 5.9,
+  the contacts 7.8 to 28.5.
+- qa/B/topup4.json: the 8 verdicts rewritten with each redo's history; generated.json rebuilt (top-up 4 calls 94, 93 ok).
+- Tests: art 98/98, `tsc -p tools/art` 0, client 284/284, `pnpm typecheck` 0.
+- Contact sheets redrawn (contact/topup-4): item1, item4, item5 changed; look_redos.png new (each failed picture beside
+  the one in final/B, the contacts over their idles, benny_lusk's four files).
+- Frozen: final/B copied whole to final/B-frozen-topup4 (none there before), 532 files, sha256 list equal to final/B's
+  (looks/topup4b/final_B_frozen_topup4.sha).
+
+## Result (the look's redos)
+- 8 pictures redone, all passed: Crown Hill (try 2 of this run's painting; a4), the Yard Bull's and Benny's contacts
+  (second paintings), the Sandhog's contact (third), a1.hill (second), a2.home (third: two hats on try 2), a3.carbon
+  (third: still a bony hand on try 2), Down Number Nine (second, from a1). 11 image calls in 2 batches (t4h, t4i), none
+  failed, no usage limit met. Nothing listed as not shipped.
+- Benny Lusk: no painting; `char.benny_lusk.{idle,attack,hit,contact}` written by the finals from char.benny's raws.
+- For the client: `characters.benny_lusk` (same canvas 647x798, baseline 794, anchor 186, poses idle, attack, hit,
+  contact, no `shows`): ART_OF benny_lusk -> benny can go; `char.benny.*` stays until it does. `characters.yard_bull`
+  canvas 747x798 and `characters.sandhog` 603x838 (baselines, anchors unchanged). The rest of the keys are as listed
+  in the first Result above.

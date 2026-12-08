@@ -220,16 +220,19 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The dark roofs and chimneys of mansions stand against the lilac sky on the left, above the band.",
       "The tops of two unlit gas lamps on tall posts stand above the band on the right.",
       // Top-up 4's look (2026-12-07, try 1): "a low stone balustrade" came back along 0.70-0.80 under a flat plum wall from 0.44 to 0.70, the
-      // old band's seam kept; the band is now said to hold the buildings' feet, so no plain wall spans it.
-      "Inside the band the buildings above come down to the plaza, low and dark in the plum shade, so no plain flat wall spans the middle: at the right the club's ground floor with tall arched doorways and broad stone steps coming down to the plaza; in the middle the base of the clock tower with its closed bronze doors; at the left the mansions' garden walls with iron railings and stone gate piers; and in front of them all, along the plaza's far edge, a low stone balustrade with round balusters.",
+      // old band's seam kept. Try 2 brought the buildings' feet down into the band, and the independent look failed it on busyness
+      // (band edge share 10.4% against the accepted screens' 6.6%; railings, gate piers, lit bronze doors and balusters behind the
+      // hub's station figures). Its brief: one plain unlit garden wall from the buildings' feet to 0.82, flagstones below, the
+      // balustrade low or left out. Left out: the plainest band.
+      "Below the buildings' feet, across the whole width of the band from 40% to 82% of the height, runs one long, plain garden wall of dressed stone in the band's plum, unlit, its big blocks laid in with a few broad strokes and its plain coping a straight line just below the buildings' feet; nothing is on it, in it or in front of it: no railings, gates, gate piers, steps, doors, windows or balusters.",
     ],
     ground: "The ground colour is a strong pallid lilac: the dusk sky is a clear, saturated lilac, and the old stone of the tower and the club is a sickly bile chartreuse.",
     band: bruisedPlum,
-    floor: `${STREET_LEVEL(bruisedPlum)} The plaza's paving of big square flagstones runs to the bottom edge, its joints laid in with a few broad strokes.`,
+    floor: "From 82% of the height to the bottom edge, at the foot of the garden wall, the plaza's big square flagstones run to the bottom edge in the band's bruised plum shade, a calm, even floor, their joints laid in with a few broad strokes, with no balustrade, kerb or step.",
     repaint: {
       from: "bg.district.crown_hill.a1.png",
       change:
-        "the flat plum band across the lower half is gone: the buildings now come down into it to the plaza, painted in the same paint with no seam, low and dark in the plum shade (the club's ground floor with tall arched doorways and broad steps down to the plaza at the right, the clock tower's base with its closed bronze doors in the middle, the mansions' garden walls with iron railings and gate piers at the left, a low stone balustrade along the plaza's far edge in front of them), and below them the plaza's big square flagstones to the bottom edge, a calm, even floor from 70% to 88% of the height; the clock tower's top, the club's upper storey and its grotesques, the mansions' roofs, the gas lamps, the lilac sky and every colour above the band stay exactly where and as they are",
+        "the flat plum band from 40% to 82% of the height is now one long, plain garden wall of dressed stone in the same plum, unlit, its big blocks laid in with a few broad strokes and its plain coping just below the buildings' feet, with nothing on it, in it or in front of it (no railings, gates, gate piers, steps, doors, windows or balusters); from 82% to the bottom edge the cobbles are now the plaza's big square flagstones, a calm, even floor; the clock tower, the club's upper storey and its grotesques, the mansions' roofs, the gas lamps, the lilac sky and every colour above the band stay exactly where and as they are",
     },
   },
   "bg/case/somebodys_been_in_her_room": {
@@ -805,12 +808,20 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   },
   // Story v2 (art-list.md A7, 2026-12-07): Act 2's midpoint, Down Number Nine; the black glass face is Act 2's one tease
   // every run sees. The list's words, its "small chalked door" on the timbers kept.
+  // Top-up 4's independent look (2026-12-07, failure 7): no chalked door could be seen at any size, and the chalked door is
+  // the story's sign (the laundry driver's palms, piece.chalk). Painted again from that picture with the doors hand-sized on
+  // the posts' lit faces, the look's words.
   "bg/case/down_number_nine": {
     place: "the deep heading of a coal mine below the third level, under a lake, in 1931, at the shift change",
     light: "A single carbide lamp hung on a timber at the upper left is the one light source, throwing a clear white light across the upper rock and the timbers.",
     focal: "Between 42% and 58% of the width, above the band, the heading's face: not coal but a great wall of glossy black glass, its surface painted as deep indigo-black with long cold highlights of pale lilac, a faint pale shape in it like a reflection that does not match anything in the room; it is the focal point.",
+    repaint: {
+      from: "bg.case.down_number_nine.a1.png",
+      change:
+        "on the lit face of each upright post, above 38% of the height, a chalked door as big as a hand is drawn: a plain pale yellow chalk rectangle with a small chalk stick man drawn inside it, plainly seen; the black glass face, the cage, the lamps, the timbers, the track and every colour stay exactly where and as they are",
+    },
     others: [
-      "Square pit-props and cap timbers frame the heading across the top of the picture, above the band, each marked with a small chalked door.",
+      "Square pit-props and cap timbers frame the heading across the top of the picture, above the band; on the lit face of each upright post, above the band, a chalked door as big as a hand: a plain pale yellow chalk rectangle with a small chalk stick man drawn inside it.",
       `At the far left, the iron cage of the mine's lift stands open, its top above the band. ${darkBelow("The rest of the cage", seaGreen)}`,
       "Small carbide lamps hang dark and unlit on hooks along the right wall, above the band.",
       "A narrow-gauge track runs into the dark at the right, low and dark inside the band.",
@@ -975,16 +986,21 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
     scene:
       "Scene: close on the corner of the same small black pocket book held over a scarred plank floor in 1931. A man's big hand, its knuckles taped, holds a plain brass lighter under the book's corner; the lighter's flame and the fire taking the pages are the one light source and the focal point, painted as flat shapes of white and pale lemon yellow, never orange or amber, never red. The pencilled pages curl and darken first; the pale coiled marks on the last page are the only thing still unburned. The ground is the dark loft, a deep Prussian blue, with the flame's pale light on the hand and the boards.",
   },
+  // Top-up 4's independent look (2026-12-07, failure 5): he stood beside the mirror facing the wall, so the glass would not
+  // hold his reflection anyway and its absence did not read; he now stands in front of its middle (the look's words).
   "a1.hill": {
     act: 1,
     scene:
-      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands with his back to us before a tall gilt mirror in a carved frame; he is the focal point. In the mirror's glass, small and far away, as if at the end of a long dark corridor, a small book is burning with a pale flame, and the man himself is not reflected. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
+      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands close in front of the middle of a tall gilt mirror in a carved frame, his back to us, his shoulders and homburg across the lower half of the glass; he is the focal point. The glass where his reflection should be shows no man at all: only a long dark corridor going far away and, small at its end, a little book burning with a pale flame. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
   },
   // A3: Act 2's seams.
+  // Top-up 4's independent look (2026-12-07, failure 4): she stood at the right of the door glaring off to screen-right, a
+  // cold shoulder; she now stands at the left of the doorway, nearer him, her head turned back to him (the look's words).
+  // Its redo (try 2) put her right but gave him two fedoras, one on his head and one in his hand; he is now bare-headed.
   "a2.home": {
     act: 1,
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, stands half turned on the threshold, looking back over her shoulder at the man below; behind her in the doorway her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan, has one hand on her daughter's arm. On the step below, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his tie a dried-blood red, his dark brown fedora in his other hand, looks down at a small knotted white handkerchief in his open palm; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, stands half turned on the threshold at the left side of the doorway, nearer the man than her mother is, her head turned back toward screen-left and down to the man on the step, her eyes on him; behind her at the right of the doorway her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan, has one hand on her daughter's arm. On the step below at the left, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his tie a dried-blood red, bare-headed, his one dark brown fedora taken off and held low in his other hand, so no hat is on his head, looks down at a small knotted white handkerchief in his open palm; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   "a2.office": {
     act: 2,
@@ -1017,10 +1033,13 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
     scene:
       "Scene: the one-room office of a private detective above a shoe repair, at night in 1931. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, sits on the near corner of a scarred oak desk with a fat law book open on her knee, one finger on its page, talking; she is the focal point. In the chair behind the desk a tall, stooped man of forty-one in shirtsleeves and his tie a lamp gold listens, his fedora on the desk. Through the tall window behind them, a single gas lamp on an iron post burns in the street. The one light is low at the left, the pale cold glow of the desk lamp from below the desk's edge, raking up across her face and the open book, never orange or amber. The ground is the office wallpaper, a strong pallid lilac, going to bruised plum in the shade; the lamp's glass shade is a sickly bile chartreuse.",
   },
+  // Top-up 4's independent look (2026-12-07, failure 6): the hand came long and adult with whole, shaped nails; now the
+  // look's words, which tie it to Dot's one coat. Its redo (try 2) kept the tweed cuff but painted the hand big and bony,
+  // knuckles lined by the stipple and nails whole; try 3 says slender and smooth, painted in simple planes, nails bitten.
   "a3.carbon": {
     act: 3,
     scene:
-      "Scene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a young woman's small hand with bitten nails holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.",
+      "Scene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a small, thin young woman's hand, slender and smooth-skinned, with narrow, tapering fingers no longer than the tin, painted cleanly in simple planes with no wrinkles or knuckle lines, its fingernails bitten down short and ragged, the cuff of a grey tweed sleeve at the wrist, holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.",
   },
   "a3.clerk": {
     act: 3,
