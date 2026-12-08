@@ -26,7 +26,7 @@ import type { DebtorFigure } from "./debtors.ts";
 import type { Layer, Recipe } from "./packets.ts";
 import { BYSTANDER, PEOPLE, VOICES } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
-import { EXTRA_CARDS, artRows } from "./rows.ts";
+import { EXTRA_CARDS, EXTRA_RELICS, RETIRED, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { HubCall, HubLayout } from "./hub.ts";
 import { HUB, HUB_PARTS } from "./hub.ts";
@@ -321,7 +321,8 @@ const PANEL: Readonly<Record<string, { readonly subject: string; readonly anchor
   ending: { subject: "a case file going onto a library shelf in the Athenaeum under a brass lamp", anchors: ["The file goes into the Athenaeum library under a brass lamp"], people: false },
   // Act 3's ending (art-acts, 2026-12-05; act3-staged §3.10): the Ledger, the doorstep both ways, the last image both ways.
   ledger: { subject: "a stack of newspapers on a corner newsstand in the morning", anchors: ["MAYOR HALE DEAD AT 71"], people: false },
-  doorstep_home: { subject: "a girl giving her mother back four dollars on a tenement doorstep", anchors: ["Dot walks home beside Augie"], people: true },
+  // Story v3 (2026-12-08): what she gives back is Ida's carbon, not four dollars.
+  doorstep_home: { subject: "a girl giving her mother back a folded carbon copy on a tenement doorstep", anchors: ["Dot walks home beside Augie"], people: true },
   doorstep_shut: { subject: "a door closing on a girl's back, a man alone on the step", anchors: ["never speaks to him again"], people: true },
   last_image: { subject: "an old hobo handing a harmonica to a man at an oil-drum fire", anchors: ["Old Tuesday hands him a harmonica"], people: true },
   last_image_alone: { subject: "an old hobo alone at an oil-drum fire with a harmonica", anchors: [], people: true },
@@ -564,13 +565,19 @@ function castReference(panel: string): string {
         ? `The reference images show who and what is in this picture: ${named}. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise.`
         : `The reference images show the people in this picture: ${named}. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise.`;
   // Story v2 (A1): a panel painted again from its earlier picture, passed last.
-  const earlier = again === undefined ? "" : ` The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: ${sentence(again.change)}`;
-  return `${people}${earlier} This is a new image, not an edit of the references.`.trim();
+  // Story v3 (2026-12-08): a panel painted again that passes no people has the earlier picture as its one reference.
+  const earlier =
+    again === undefined
+      ? ""
+      : ` ${cast === undefined ? "The reference image" : "The last reference image"} is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: ${sentence(again.change)}`;
+  return `${people}${earlier} This is a new image, not an edit of the ${cast === undefined ? "reference" : "references"}.`.trim();
 }
 
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
 const NO_SCENE = "no scene written for it in scenes.ts, which a packet that clears its pictures needs";
 const NO_BRIEF = "a card content does not have yet, with no brief in subjects/cards.json to paint it from";
+const NO_RELIC_BRIEF = "a relic content does not have yet, with no brief in subjects/relics.json to paint it from";
+const RETIRED_WHY = "retired with the old hook (story v3, Her Mark, 2026-12-08): painted no more, its files kept (rows.ts RETIRED)";
 
 /** Every image the catalog's rows need, as batch jobs: the client's rows and what the art paints ahead of them (rows.ts). */
 export function buildArtCatalog(o: {
@@ -709,6 +716,9 @@ export function buildArtCatalog(o: {
     final !== null && final.kind !== "crop" && final.size[0] > 0 ? final.size : SIZE[h.canvas];
   const hubRaw = (file: string): string => relative(paths.jobsDir, join(paths.rawDir, file));
 
+  // Story v3 (2026-12-08): a client row the art retires (rows.ts RETIRED) is painted no more, and named among the skipped
+  // with why, so every client row is still accounted for; its files stay where they are.
+  for (const r of o.rows) if (RETIRED.has(r.key)) skipped.push({ key: r.key, file: r.file, status: statusOf(r, byKey, paths), why: RETIRED_WHY });
   for (const row of rows) {
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
@@ -867,11 +877,16 @@ export function buildArtCatalog(o: {
         break;
       }
       case "relic": {
-        const def = content.relics[row.contentId as keyof Content["relics"]]!;
+        // A relic the art paints ahead of content (rows.ts EXTRA_RELICS, story v3) has only its brief.
+        const def = content.relics[row.contentId as keyof Content["relics"]];
         // A relic is drawn on a transparent background (PROBE.md recipe 2), so a brief's ground sentence would contradict its last line.
-        const brief = subjects.relic[def.id]?.replace(GROUND_SENTENCE, "");
-        const q = story.quote(def.name);
-        const subject = brief ?? `${def.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`;
+        const brief = subjects.relic[row.contentId]?.replace(GROUND_SENTENCE, "");
+        if (def === undefined && brief === undefined) {
+          skip(NO_RELIC_BRIEF);
+          break;
+        }
+        const q = def === undefined ? null : story.quote(def.name);
+        const subject = brief ?? `${def!.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`;
         const frame = recipe.cleared === null ? ICON_FRAME(subject) : `${recipe.cleared.objectFrame} Object: ${sentence(cap(subject))}`;
         job({ size: SIZE.square, transparent: true, prompt: prompt([frame, ...style("icon", 1, ICON_ACCENT), recipe.objectBackground]) });
         break;
@@ -910,7 +925,7 @@ export function buildArtCatalog(o: {
   for (const [key, a] of Object.entries(amends)) {
     const kind = made.get(key);
     // A card painted ahead of content is skipped when no briefs are given (a catalog built without subjects); its amendment waits for it.
-    if (kind === undefined && skipped.some((s) => s.key === key && s.why === NO_BRIEF)) continue;
+    if (kind === undefined && skipped.some((s) => s.key === key && (s.why === NO_BRIEF || s.why === NO_RELIC_BRIEF))) continue;
     if (kind === undefined) throw new Error(`amendments.json: ${key} is no image this catalog makes`);
     if (a.pose !== undefined && kind !== "char" && kind !== "person") throw new Error(`amendments.json: ${key} amends a pose, but it is a ${kind}`);
     if (a.sheets !== undefined && kind !== "card") throw new Error(`amendments.json: ${key} passes sheets, which only a card takes, but it is a ${kind}`);
@@ -928,6 +943,8 @@ export function buildArtCatalog(o: {
     missing: ids.filter((id) => have[id] === undefined),
     unknown: Object.keys(have).filter((id) => !ids.includes(id)),
   });
-  const briefs = { card: count(subjects.card, cardIds), relic: count(subjects.relic, Object.keys(content.relics)) };
+  // Story v3: the relics content lists, but for a retired one, and those the art paints ahead of it (rows.ts EXTRA_RELICS).
+  const relicIds = [...Object.keys(content.relics).filter((id) => !RETIRED.has(`relic/${id}`)), ...EXTRA_RELICS.filter((id) => content.relics[id as keyof Content["relics"]] === undefined)];
+  const briefs = { card: count(subjects.card, cardIds), relic: count(subjects.relic, relicIds) };
   return { sheets, jobs, skipped, briefs, notes };
 }

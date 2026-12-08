@@ -25,6 +25,8 @@
 //   overlays `fx/mirror_door` and `scene/landlord`, and `bust/<id>` for the voices (people.ts VOICES).
 // - The screens between cases (art-hub, 2026-12-06; hub.ts): `map/<id>`, `office/<id>`, `shop/<id>`, `dayoff/<id>`
 //   and `panel/intro/<id>`, each filed under its key with dots for slashes.
+// - Story v3 (2026-12-08): one `relic/<id>` row per relic in EXTRA_RELICS the client does not list yet, and no row for
+//   a client row in RETIRED.
 
 import type { AssetKind, CatalogRow, Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 import { ACT_FIGURES, ACT_PLATES, OVERLAYS, posesOf } from "./acts.ts";
@@ -84,6 +86,15 @@ export const STORY_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2
 // 2026-12-06): Airtight Case, Dead to Rights, Method, On the Payroll, Rub Salt In, Throw the Book at Him.
 export const EXTRA_CARDS = ["sneaky_pete", "airtight_case", "dead_to_rights", "method", "on_the_payroll", "rub_salt_in", "throw_the_book"] as const;
 
+/**
+ * Story v3 (Her Mark, docs/yard/noir/story-v3/art-list.md, 2026-12-08): the relic content renames from Four Dollars to
+ * The Float, painted ahead of content under its new id (a brief in subjects/relics.json paints it), and the old hook's
+ * client rows the art retires. A retired row leaves the catalog and the finals' rows; its files stay where they are
+ * (finals.ts removes only a file a row names), and it is gone from the client's catalog once content renames it.
+ */
+export const EXTRA_RELICS = ["float"] as const;
+export const RETIRED: ReadonlySet<string> = new Set(["relic/four_dollars"]);
+
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 
 const ahead = (key: string, kind: ArtKind, contentId: string, file: string, facing: Facing, pose: string | null = null, act: number | null = null): ArtRow => ({
@@ -110,7 +121,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   // A background the style paints its own picture of, and (top-up 4) an enemy content draws on another's painting that the
   // art paints a figure of its own (skins.ts OWN_SKINS: the Runner, the Debtor), is shown from its own once it exists.
   const own = (r: CatalogRow): boolean => (BACKGROUND.has(r.kind) || (r.kind === "char" && OWN_SKINS[r.contentId] !== undefined)) && r.parent !== null && ownPicture(r);
-  const out: ArtRow[] = rows.map((r) => (own(r) ? { ...r, parent: null } : r));
+  const out: ArtRow[] = rows.filter((r) => !RETIRED.has(r.key)).map((r) => (own(r) ? { ...r, parent: null } : r));
   const after = (pred: (r: ArtRow) => boolean, add: readonly ArtRow[]): void => {
     const fresh = add.filter((r) => !have.has(r.key));
     const at = out.map(pred).lastIndexOf(true);
@@ -129,6 +140,10 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   after(
     (r) => r.kind === "card",
     EXTRA_CARDS.map((id) => ahead(`card/${id}`, "card", id, `card.${id}`, "right")),
+  );
+  after(
+    (r) => r.kind === "relic",
+    EXTRA_RELICS.map((id) => ahead(`relic/${id}`, "relic", id, `relic.${id}`, "right")),
   );
   after(
     (r) => r.contentId === "debtor" && r.kind === "char",
