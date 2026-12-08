@@ -87,6 +87,8 @@ export type StageProbe = {
     readonly top: number;
     /** The idle's head at rest in its slot (the alpha of its top 15%), on the canvas; null until it loads. */
     readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
+    /** The top of its head as drawn now, whatever the painting, lean or return (actors.ts `crown`); null until it loads. */
+    readonly crown: { readonly x: number; readonly y: number } | null;
   }[];
   readonly fx: readonly string[];
   /** Every mark the stage draws over the figures now, as boxes on the canvas: none at rest (screen look 1, defect 4). */
@@ -535,7 +537,9 @@ export class StageApp {
         const spot = view?.spot(s, r);
         const head = view?.head(r, r.slot.final()) ?? null;
         const box = view?.box(s, r) ?? null;
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
+        const c = view?.crown(s, r) ?? null;
+        const crown = c === null ? null : { x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10 };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

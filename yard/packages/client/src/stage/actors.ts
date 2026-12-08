@@ -582,6 +582,27 @@ export class ActorView {
     return { x: s.x + ((r.side === 1 ? art.right : art.left) - ax) * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
   }
 
+  /**
+   * The top of its head as drawn this frame, on the canvas (the stage punch left out), or null until loaded: the middle of
+   * the painting's head at the alpha's top, with every scale, lean, turn and breath `draw` gives it, and the return into
+   * a painting (`returning`). What the motion's measures follow from frame to frame.
+   */
+  crown(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const back = this.returning(s, art, k);
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    const breath = s.body === null || s.drain > 0 ? 0 : (s.body.rise + s.body.nod) * (art.bottom - art.top);
+    const lx = ((art.headLeft + art.headRight) / 2 - ax) * ks * s.sx;
+    const ly = -(ay - art.top + breath) * ks * s.sy * back.sy;
+    // Pixi's transform with a skew on x: (lx, 0) turns by the rotation, (0, ly) by the rotation less the skew.
+    const kx = -(s.skew + back.lean);
+    return { x: s.x + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+  }
+
   /** The figure's alpha box as drawn this frame, in the canvas's pixels (rotation left out), or null until loaded. */
   box(s: Sample, r: Rig): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
     const art = this.arts.get(s.pose) ?? this.idle;
