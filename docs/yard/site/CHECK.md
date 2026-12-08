@@ -196,7 +196,7 @@ this branch into main has no conflicts.
 | Run | Result |
 |---|---|
 | `pnpm game --workers 2`, after the join | ok: 195 files, 3,517 tests (721 s, mostly waiting for other runs' worker slots) |
-| `pnpm game --workers 2`, at this head | PNPM_GAME_FINAL |
+| `pnpm game --workers 2`, at this head | ok: 195 files, 3,517 tests; play-server 23 tests (2 new); harness 112 tests (1,133 s, mostly waiting for slots) |
 | Frontend `vitest run` | 38 files, 259 tests passed |
 | Frontend `npm run build` (tsc, vite) | ok |
 | Site Python tests (server, build, check, fetch) | 27 passed |

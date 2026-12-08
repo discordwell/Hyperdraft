@@ -34,3 +34,6 @@ Started 2026-12-08. Base head checked: 3ed872e2 (origin/yard-site).
 - ci_quick (full) at 2d091e70: 251 failed / 12,121 passed / 24 skipped (222 s). The 251 ids run on an archive of origin/main's src+tests+data: 250 fail there too; the 251st (test_ygo_ignition bk_modified_mirror) passes alone here 3/3.
 - Tools copied into yard/notes/site-check-tools/ (relative paths): visitor.ts, two.mjs, attack.mjs, cap.mjs, plant.mjs.
 - CHECK.md written (docs/yard/site/CHECK.md). Remaining: pnpm game at head, re-plant the games-json plant, push.
+- pnpm game --workers 2 at 3f369705: ok (195 files / 3517; play-server 23; harness 112), 1,133 s.
+- Re-plant "games-json lists a pin whose build wrote no entry": still MISSED (no test makes a build without entry.json; the toy always writes it). The fault class the fix targets is caught: removing the new index.html check fails test_refuses_a_pinned_game_whose_build_wrote_no_page.
+- Client unit tests (`vitest --project client`, not part of pnpm game): 6 failed / 558 passed; all 6 read yard/loops/frames.jsonl, a generated file this worktree did not have (ENOENT). Generating it with `pnpm game:frames --workers 2`, then rerunning.
