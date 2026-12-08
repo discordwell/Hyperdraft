@@ -163,7 +163,13 @@ function briefLines(input: BriefInput): string[] {
 
 function gate(input: BriefInput): string[] {
   const checks = input.index.checks[input.id] ?? [];
-  if (!checks.length) return ["No check is registered for this stage yet. Its gate fails until one is: a gate that ran nothing has not passed."];
+  if (!checks.length) {
+    const words = stageOf(input.id).gate;
+    const said = numbersIn(words).length ? "they name a number: read them in its `gate`" : `"${words}"`;
+    return [
+      `No check is registered for this stage yet, so the session judges its gate by hand, against the stage graph's words for it in \`yard/harness/graph.ts\`: ${said}. The judgment is a \`by hand\` row, counted on every stop page. Your report is what the session reads: say, for each part of those words, what was done and where it is.`,
+    ];
+  }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
   return [
     `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}.`,
@@ -177,11 +183,55 @@ function gate(input: BriefInput): string[] {
   ];
 }
 
+/** The game's manifest, when the harness's repository holds one: its pack and its documents. */
+function manifestOf(input: BriefInput): { readonly pack: string | null; readonly docs: string | null } | null {
+  const file = join(input.harness ?? HARNESS, "..", "games", input.game, "game.json");
+  if (!existsSync(file)) return null;
+  try {
+    const m = JSON.parse(readFileSync(file, "utf8")) as { pack?: { module?: unknown }; docs?: unknown };
+    return { pack: typeof m.pack?.module === "string" ? m.pack.module : null, docs: typeof m.docs === "string" ? m.docs : null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The game this brief is for: the owner's theme in their words (`run.json`), the game's folder and documents, and
+ * whether its pack is still the scaffold's stand-in. A game with no run folder (the first game's own work) has none.
+ */
+function theGame(input: BriefInput): string[] {
+  const runFile = join(input.dir, "run.json");
+  const theme = existsSync(runFile) ? (JSON.parse(readFileSync(runFile, "utf8")) as { theme?: unknown }).theme : undefined;
+  const m = manifestOf(input);
+  if (typeof theme !== "string" && m === null) return [];
+  const out: string[] = ["## The game", ""];
+  if (typeof theme === "string")
+    out.push(
+      numbersIn(theme).length
+        ? `The owner's theme for \`${input.game}\` is \`theme\` in \`run/run.json\`, in their words. Read it first: it names a number, which stays there.`
+        : `The owner's theme for \`${input.game}\`, in their words (\`theme\` in \`run/run.json\`):`,
+      ...(numbersIn(theme).length ? [] : ["", ...theme.split("\n").map((l) => `> ${l}`.trimEnd())]),
+      "",
+      `What the owner said with it is in the ledger and in \`run/late-notes.md\`, row by row, each with its mark; a stage's rows are listed below.`,
+    );
+  if (m !== null) {
+    const g = `yard/games/${input.game}`;
+    out.push("", `Its folder is \`${g}/\`: the manifest \`game.json\` says where each part is, and \`brief.md\` what goes where.${m.docs ? ` Its documents are in \`${m.docs}/\`.` : ""}`);
+    const pack = m.pack === null ? null : join(input.harness ?? HARNESS, "..", "..", m.pack);
+    if (pack !== null && existsSync(pack) && /^export const scaffold\b/m.test(readFileSync(pack, "utf8")))
+      out.push(`Its pack (\`${m.pack}\`) is still the scaffold's stand-in: five plain cards and one enemy, marked as scaffold, there so the game compiles and plays from its first commit. It is not the game's content and holds none of its design: T4 and A3 replace it.`);
+  }
+  out.push("");
+  return out;
+}
+
 function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   const { id, round, part, shape } = input;
   const g = stageOf(id);
   const here = placeOf(id, round, part).results;
   const out: string[] = [];
+  const m = manifestOf(input);
+  if (m !== null) out.push(`- The game's brief, \`yard/games/${input.game}/brief.md\`${m.docs ? `, and its documents in \`${m.docs}/\`` : ""}.`);
   if (g.needs.length) out.push(`- The results of the stages this one needs: ${g.needs.map((n) => code(`run/results/${n}/`)).join(", ")}.`);
   const before = ORDER[shape].slice(0, ORDER[shape].indexOf(seat.role));
   const earlier = before.flatMap((r) => (cast[r] ?? []).map((s) => (s.fanned ? `${code(`run/${here}/${s.role}-*.md`)} (the ${s.role}s)` : `${code(reportOf(input, s))} (${s.name})`)));
@@ -259,6 +309,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   return [
     head.trimEnd(),
     "",
+    ...theGame(input),
     "## The owner's rows for this stage",
     "",
     ...(rows.length ? rows : ["No ledger row is bound to this stage by a check or an edge. The lines below still hold."]),

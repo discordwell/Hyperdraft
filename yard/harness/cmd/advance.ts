@@ -21,6 +21,12 @@
 //   pnpm yard advance --game <id> --launched T2=<run id>   after launching a workflow (or T5=job, T0=session)
 //   pnpm yard advance --game <id> --resume "<said>"        after the owner answers a halt (a `by hand` row)
 //   pnpm yard advance --game <id> --sent <key>             after sending a message to the owner it printed
+//   pnpm yard advance --game <id> --judged T1=pass --why "<what the session read>"
+//                                                          a gate with no check registered: the session's judgment
+//                                                          (a `by hand` row); =fail sends the stage to a fix round
+//
+// A gate with no check registered for its stage waits for the session's judgment: advance prints a `judge` line
+// with the stage graph's words for the gate, and the stage stays at its gate until the session judges it.
 //
 // --runs <dir>     the runs folder (default yard/runs); the run is <runs>/<game>/
 // --repo <dir>     the repository whose lanes the stages run in (default: the one this harness is in, the trunk's
@@ -124,6 +130,8 @@ export type AdvanceOut = {
   readonly lines: readonly string[];
   /** Late-note rows nobody took in one cycle: red, back to intake (DESIGN 1.4). */
   readonly notes: readonly string[];
+  /** Stages at a gate with no check registered, waiting for the session's judgment (`--judged`). */
+  readonly judge: readonly { readonly stage: StageId; readonly round: number; readonly gate: string; readonly line: string }[];
 };
 
 export type AdvanceOptions = {
@@ -139,7 +147,12 @@ export type AdvanceOptions = {
   readonly resume: string | null;
   /** Keys of owner messages the session has sent. */
   readonly sent?: readonly string[];
+  /** The session's judgment of gates with no check registered. */
+  readonly judged?: readonly Judged[];
 };
+
+/** The session's judgment of a stage's gate where no check is registered: a `by hand` act, counted on every page. */
+export type Judged = { readonly stage: StageId; readonly verdict: "pass" | "fail"; readonly why: string };
 
 // ---- the files a stage's work returns -----------------------------------------------------------------------------
 
@@ -204,6 +217,34 @@ function openAsks(dir: string, lanes: readonly string[]): string[] {
     }
   }
   return open;
+}
+
+// ---- a gate with no check registered: the session judges it ------------------------------------------------------
+
+/** What `--judged` wrote for a stage's round: `judged/<stage>.r<round>.json`. */
+const judgedFile = (dir: string, id: StageId, round: number): string => join(dir, "judged", `${id}.r${round}.json`);
+
+/** The id the session's judgment is recorded under in the verdict file, as a gate of its own. */
+export const JUDGED_CHECK = "session.judged";
+
+/** What STATUS.md says a stage at a gate with no check waits on. */
+const JUDGE_HOLD = "the session's judgment of its gate (no check is registered)";
+
+function readJudged(dir: string, id: StageId, round: number): (Judged & { readonly at: string }) | null {
+  const f = judgedFile(dir, id, round);
+  return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Judged & { at: string }) : null;
+}
+
+/** The verdict file of a gate that ran no check, with the session's judgment as its one gate. */
+function withJudgment(file: VerdictFile, j: Judged, evidence: string): VerdictFile {
+  const stamp = { player: "the session", difficulty: "-", acts: "-", seeds: "-", ...file.machine };
+  const fault = { code: JUDGED_CHECK, path: evidence, message: `the session judged the gate failed: ${j.why}`, row: null, fix: null };
+  const v: Verdict = { check: JUDGED_CHECK, state: j.verdict, examined: 1, stamp, evidence: `judged by the session, by hand: ${j.why}`, ...(j.verdict === "fail" ? { faults: [fault] } : {}) };
+  return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, verdicts: [v], blocking: j.verdict === "fail" ? [JUDGED_CHECK] : [] };
+}
+
+function judgeLine(game: string, id: StageId, round: number): string {
+  return `judge ${id} r${round}: no check is registered for its gate. Read its result (run/results/${id}/r${round}/) against the stage graph's words for the gate: "${stageOf(id).gate}". Then: pnpm yard advance --game ${game} --judged ${id}=pass --why "<what you read>", or =fail for a fix round.`;
 }
 
 // ---- running a check in process -----------------------------------------------------------------------------------
@@ -414,6 +455,20 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     commit(t);
   }
 
+  for (const j of o.judged ?? []) {
+    const st = s.stages[j.stage];
+    if (st === undefined) throw new Error(`--judged ${j.stage}: no such stage`);
+    const file = judgedFile(dir, j.stage, st.round);
+    if (existsSync(file)) continue; // judged already: the session ran this line twice
+    if (st.status !== "gating" || st.hold !== JUDGE_HOLD) throw new Error(`--judged ${j.stage}: ${j.stage} is ${st.status}, not waiting for a judgment at its gate`);
+    mkdirSync(join(dir, "judged"), { recursive: true });
+    writeFileSync(file, `${JSON.stringify({ ...j, at: o.now }, null, 2)}\n`);
+    const t = tx();
+    t.log("by hand", `by-hand|judged|${j.stage}|r${st.round}`, { stage: j.stage, round: st.round, what: `judged ${j.stage}'s gate ${j.verdict}, with no check registered: ${j.why}` });
+    t.decide(j.stage, "runner", `Judged ${j.stage}'s gate ${j.verdict} by hand, with no check registered: ${j.why}`, "a registered check's verdict", relative(dir, file), "register a check for the stage, and reopen the stage", `judged|${j.stage}|r${st.round}`);
+    commit(t);
+  }
+
   for (const [id, runId] of o.launched) {
     const st = s.stages[id];
     if (st === undefined) throw new Error(`--launched ${id}: no such stage`);
@@ -513,9 +568,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       if (st.status !== "gating") continue;
       if (g.id === LAST && owedRows(dir, journal).length > 0) continue;
       const t = tx();
-      await gate(o, dir, run, s, t, g.id, await lineReader());
+      if (await gate(o, dir, run, s, t, g.id, await lineReader())) moved = true;
       commit(t);
-      moved = true;
       if (s.halt !== null) break;
     }
     if (s.halt !== null) break;
@@ -578,11 +632,15 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
   });
+  const judge = STAGES.flatMap((g) => {
+    const st = s.stages[g.id]!;
+    return st.status === "gating" && st.hold === JUDGE_HOLD ? [{ stage: g.id, round: st.round, gate: g.gate, line: judgeLine(o.game, g.id, st.round) }] : [];
+  });
   const notes = [
     ...redLines(dir, journal, o.game),
     ...owed.map((n) => `owed: ${LAST} waits, because late note ${n.row.id} ("${n.row.rule}") has no round left to read it. Back to intake: place it with \`pnpm yard note --game ${o.game} --place ${n.row.id}=<stage, check or path>\`.`),
   ];
-  return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines, notes };
+  return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines, notes, judge };
 }
 
 function reviveLine(game: string, id: StageId, runId: string, stopped: readonly { label: string; why: string }[], failed: number): string {
@@ -611,11 +669,14 @@ function bill(s: RunState, run: RunConfig, journal: readonly JournalRow[], commi
  * its own already), and its checks run by the lane's tree. The reading of 2.6 is taken first on a copy of the state;
  * when it merges the stage, `stage end` merges it into the trunk, and an end that says no adds the blocking gate
  * `run.stage-end` to the verdict file, so the same reading sends its faults to a fix round. A stage with no lane is
- * gated where advance runs, and closes on the trunk as it stands.
+ * gated where advance runs, and closes on the trunk as it stands. A gate that ran no check waits for the session's
+ * judgment (`--judged`), which stands as its one gate. Returns false while it waits: nothing moved.
  */
-async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<void> {
+async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean> {
   const st = s.stages[id]!;
   const g = stageOf(id);
+  // Waiting for the session's judgment, with still no check registered: nothing to run again, so nothing changes.
+  if (st.hold === JUDGE_HOLD && readJudged(dir, id, st.round) === null && ((await briefIndex(o.harness)).checks[id] ?? []).length === 0) return false;
   const roundDir = join(dir, "results", id, `r${st.round}`);
   mkdirSync(roundDir, { recursive: true });
   const scrub = scrubber(o);
@@ -638,6 +699,17 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   }
   writeFileSync(join(roundDir, "gate.log"), `${scrub(r.out)}\n`);
   let file = r.code !== 2 && existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
+  if (file !== null && file.verdicts.length === 0 && file.refused.length === 0) {
+    const j = readJudged(dir, id, st.round);
+    if (j === null) {
+      st.hold = JUDGE_HOLD;
+      t.log("gate", `judge|${id}|r${st.round}`, { stage: id, round: st.round, waits: "the session's judgment", gate: g.gate });
+      return false;
+    }
+    st.hold = null;
+    file = withJudgment(file, j, relative(dir, judgedFile(dir, id, st.round)));
+    writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
+  }
   t.log("load", `load|${id}|r${st.round}`, { stage: id, round: st.round, load: Math.round(loadavg()[0]! * 100) / 100 });
   const results: StageResult[] = st.work.map((_, p) => {
     const f = resultFile(dir, id, st.round, p);
@@ -667,20 +739,20 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     evidence: relative(dir, vfile),
     commit,
   });
-  if (a === null) return afterGate(s, t, input(file, trunkHead(o)));
+  if (a === null) return afterGate(s, t, input(file, trunkHead(o))).then(() => true);
 
   // The reading first, on a copy: only a reading that merges the stage ends it.
   const trial = structuredClone(s);
   await afterGate(trial, new Tx(t.at), input(file, ""));
   const ended = trial.stages[id]!;
-  if (file === null || ended.status !== "done") return afterGate(s, t, input(file, ""));
+  if (file === null || ended.status !== "done") return afterGate(s, t, input(file, "")).then(() => true);
   const e: EndOut = ended.outcome === "dropped" ? dropped(a) : await endInLane({ ...a, runs: o.runs });
   writeFileSync(join(roundDir, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
-  if (e.state === "merged") return afterGate(s, t, input(file, e.merged ?? ""));
+  if (e.state === "merged") return afterGate(s, t, input(file, e.merged ?? "")).then(() => true);
   // The refusal is the stage's last gate: the fix round's brief points at this file.
   file = withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) })!;
   writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
-  return afterGate(s, t, input(file, ""));
+  return afterGate(s, t, input(file, "")).then(() => true);
 }
 
 /** F4's dropped variant (2.2): its lanes are freed and its branch kept under dropped/, read as a stage end. */
@@ -714,6 +786,7 @@ export function printOut(out: AdvanceOut): void {
   for (const l of out.lines) console.log(l);
   for (const n of out.notes) console.log(n);
   for (const r of out.revive) console.log(r.line);
+  for (const j of out.judge) console.log(j.line);
   for (const l of out.launches) console.log(`launch ${l.stage} r${l.round}${l.part ? ` part ${l.part + 1}` : ""} ${l.work} (${l.role}): ${typeof l.line === "string" ? l.line : JSON.stringify(l.line)}\n  then: ${l.then}`);
   for (const m of out.messages) console.log(`message to the owner: ${m.message}\n  then: pnpm yard advance --game ${out.game} --sent '${m.key}'`);
   console.log(`advance: ${out.standing}`);
@@ -727,6 +800,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       launched: { type: "string", multiple: true },
       resume: { type: "string" },
       sent: { type: "string", multiple: true },
+      judged: { type: "string" },
+      why: { type: "string" },
       runs: { type: "string" },
       repo: { type: "string" },
       harness: { type: "string" },
@@ -739,8 +814,10 @@ export async function main(argv: readonly string[]): Promise<number> {
   const launched = (values.launched ?? []).map((x) => x.split("=") as [string, string | undefined]);
   const workers = Number(values.workers);
   const now = values.now ?? new Date().toISOString();
-  if (values.game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(values.game) || launched.some(([, r]) => r === undefined || r === "") || !Number.isInteger(workers) || workers < 1 || Number.isNaN(Date.parse(now))) {
-    console.error("usage: pnpm yard advance --game <id> [--launched <stage>=<run id>]... [--resume <said>] [--runs <dir>] [--repo <dir>] [--harness <dir>] [--claude <dir>] [--now <iso>] [--workers N] [--json]");
+  const judged = values.judged === undefined ? null : /^([A-Z][0-9]+)=(pass|fail)$/.exec(values.judged);
+  const badJudged = values.judged !== undefined && (judged === null || (values.why ?? "").trim() === "");
+  if (values.game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(values.game) || launched.some(([, r]) => r === undefined || r === "") || !Number.isInteger(workers) || workers < 1 || Number.isNaN(Date.parse(now)) || badJudged) {
+    console.error('usage: pnpm yard advance --game <id> [--launched <stage>=<run id>]... [--resume <said>] [--judged <stage>=pass|fail --why "<what the session read>"] [--runs <dir>] [--repo <dir>] [--harness <dir>] [--claude <dir>] [--now <iso>] [--workers N] [--json]');
     return 2;
   }
   try {
@@ -755,6 +832,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       launched: launched.map(([s, r]) => [s, r!] as const),
       resume: values.resume ?? null,
       sent: values.sent ?? [],
+      judged: judged === null ? [] : [{ stage: judged[1]!, verdict: judged[2] as "pass" | "fail", why: values.why!.trim() }],
     });
     if (values.json) console.log(JSON.stringify(out));
     else printOut(out);

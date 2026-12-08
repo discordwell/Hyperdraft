@@ -321,16 +321,29 @@ describe("the degraded mode and the grade", () => {
 describe("what fails a gate besides its checks", () => {
   const check = (fails: string[]) => (ok: boolean, what: string) => void (ok || fails.push(what));
 
-  it("a gate that ran no check has not passed: the stage does not merge", async () => {
+  it("a gate that ran no check has not passed: the stage waits for the session's judgment, a by-hand act, and merges only when it is judged to pass", async () => {
     const run = new DryRun({ ...CLEAN, name: "no checks for T1" }, ["T1"]);
     const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T1" && j.round === round);
+    const merged = () => ofKind(run.journal(), "merge").some((r) => r.stage === "T1");
     try {
-      const out = await drive(run, check(fails), (o) => o.standing === "halted");
+      const waits = await drive(run, check(fails), (o) => judgeOf(o, 1));
       expect(fails).toEqual([]);
-      expect(out.halt).toMatch(/a gate red past its ceiling and its step back at T1/);
-      const gates = ofKind(run.journal(), "gate").filter((r) => r.stage === "T1");
-      expect(gates.every((r) => (r["blocking"] as string[]).includes("yard check"))).toBe(true);
-      expect(ofKind(run.journal(), "merge").some((r) => r.stage === "T1")).toBe(false);
+      expect(waits.standing).toBe("waiting");
+      expect(waits.judge[0]!.line).toContain('--judged T1=pass --why "<what you read>"');
+      expect(merged()).toBe(false);
+      expect(run.state().stages["T1"]!.hold).toMatch(/the session's judgment/);
+      // Judged to fail: a fix round, as a failed gate sends one.
+      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "two claims carry no tag" }] });
+      expect(run.state().stages["T1"]!.round).toBe(2);
+      expect(merged()).toBe(false);
+      await drive(run, check(fails), (o) => judgeOf(o, 2));
+      await run.advance({ judged: [{ stage: "T1", verdict: "pass", why: "every claim is tagged" }] });
+      expect(fails).toEqual([]);
+      expect(merged()).toBe(true);
+      const byHand = ofKind(run.journal(), "by hand").filter((r) => r.stage === "T1");
+      expect(byHand.map((r) => r.round)).toEqual([1, 2]);
+      expect(readFileSync(join(run.dir, "decisions.tsv"), "utf8")).toContain("Judged T1's gate pass by hand");
     } finally {
       run.remove();
     }
