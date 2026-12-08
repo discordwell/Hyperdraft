@@ -90,12 +90,13 @@ const inScope = (r: LedgerRow, game: string) => r.scope === "every-game" || r.sc
 /** A rule or line that holds a number is named by its id only: the number stays in rows.json. */
 const sayRule = (text: string) => (numbersIn(text).length ? "its rule names a number: read it in `yard/harness/ledger/rows.json`." : text);
 
-const LOOP: Readonly<Record<Lane, string>> = {
-  gameplay: "`pnpm game` is the gameplay lane's loop.",
-  graphics: "`pnpm gfx` is the graphics lane's loop, with `pnpm game` for what the client imports.",
-  words: "`pnpm wiki:check` is the words lane's loop.",
-  harness: "`pnpm game` is the harness lane's loop; it runs the ledger check and the harness's own tests.",
-};
+/** Each lane's loop, as `stage end` runs it on the stage's game (harness/run/lanes.ts defaultLoop). */
+const LOOP = (game: string): Readonly<Record<Lane, string>> => ({
+  gameplay: `\`pnpm game --game ${game}\` is the gameplay lane's loop.`,
+  graphics: `\`pnpm gfx\` is the graphics lane's loop, with \`pnpm game --game ${game}\` for what the client imports.`,
+  words: `\`pnpm game --game ${game}\` is the words lane's loop; it runs \`wiki:check\` once the game names a wiki.`,
+  harness: `\`pnpm game --game ${game}\` is the harness lane's loop; it runs the ledger check and the harness's own tests.`,
+});
 
 /** The lanes a stage holds, by name (2.3): a stage of several works in the first and writes the others' paths there. */
 const laneName = (lanes: readonly Lane[]): string =>
@@ -297,7 +298,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     shape: input.shape,
     paths: pathsOf(seat, input.id, input.game),
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
-    loop: g.lanes.length ? g.lanes.map((l) => LOOP[l]).join(" ") : "This stage holds no lane.",
+    loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
     lane_name: laneName(g.lanes),
     where: `pnpm yard stage where ${input.id} --game ${input.game}`,
