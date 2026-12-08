@@ -136,6 +136,12 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
   return [...own[lane], ...(extra[lane] ?? [])];
 }
 
+/**
+ * Every game's run folder, from the repository root (DESIGN 2.1): written in the trunk's checkout and committed there
+ * by `advance` (run-folder.ts). No lane's paths hold it, so no stage commits it and no loop reads it.
+ */
+export const RUNS_DIR = "yard/runs/";
+
 /** A game's documents (DESIGN 8.2): its research, its story's drafts and outline, from the repository root. */
 export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
 

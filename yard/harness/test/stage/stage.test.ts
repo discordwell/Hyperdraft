@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, loopFor, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, loopFor, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -470,6 +470,104 @@ describe("stage end", () => {
     expect(sha(wt, "HEAD")).toBe(head);
     expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
+  });
+});
+
+// Regression (HB, 2026-12-08): a lane held from an earlier round ran the harness it branched with, so a fix on the trunk
+// reached the second game's style stage only by a merge by hand, three times. `advance` now merges the trunk into the
+// lane before each launch and at each gate (cmd/advance.ts), through `trunkIntoHeld`.
+describe("the trunk into a held lane", () => {
+  const trunkCommit = (s: Scratch, path: string, text: string) => {
+    write(s.repo, path, text);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", `the harness: ${path}`]);
+  };
+
+  it("merges a clean lane under the end's own subject, and says it holds the trunk the second time", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    const before = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m).toEqual({ kind: "merged", from: before, to: sha(wt, "HEAD") });
+    expect(readFileSync(join(wt, "yard/harness/fixed.txt"), "utf8")).toBe("the fix\n");
+    expect(run(wt, ["log", "-1", "--format=%s"]).trim()).toBe("merge(demo A3): the trunk into the lane");
+    expect(run(wt, ["rev-parse", "--abbrev-ref", "HEAD"]).trim()).toBe("yard/demo/A3");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+  });
+
+  it("does not touch a lane holding the uncommitted work of a round in flight, and names each file", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/wip.ts", "export const wip = 1;\n");
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    const head = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m).toEqual({ kind: "waits", reasons: ["gameplay:yard/packages/sim/src/wip.ts is not committed"] });
+    expect(sha(wt, "HEAD")).toBe(head);
+    expect(existsSync(join(wt, "yard/harness/fixed.txt"))).toBe(false);
+    expect(readFileSync(join(wt, "yard/packages/sim/src/wip.ts"), "utf8")).toBe("export const wip = 1;\n");
+    expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
+    // Committed by the round's checkpoint, the lane takes the trunk.
+    unit(s, "A3", "wip", ["yard/packages/sim/src/wip.ts"]);
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+  });
+
+  it("undoes a merge that conflicts, names the files, and leaves no half merge", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", readFileSync(join(wt, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 100"));
+    unit(s, "A3", "rule", ["yard/packages/core/src/engine.ts"]);
+    trunkCommit(s, "yard/packages/core/src/engine.ts", readFileSync(join(s.repo, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 7"));
+    const head = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m.kind === "conflict" ? [m.fault.code, m.fault.path] : m).toEqual(["merge.conflict", "yard/packages/core/src/engine.ts"]);
+    expect(sha(wt, "HEAD")).toBe(head);
+    expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+  });
+});
+
+// Regression (HB, 2026-12-08): a loop at a stage's end left a browser working in the lane (a group of its own, which
+// outlived the loop killed at its budget), and the first game's client build rewrote two tracked files there; the next
+// regate was refused for the process, and the next start for the files.
+describe("what a loop at a stage's end leaves", () => {
+  it("is no process and no changed file, whether the loop passes or fails", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
+    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
+    s.loop("litter-fail");
+    const f = await end(s, "A3");
+    expect(codes(f.faults)).toEqual(["loop.failed"]);
+    expect(f.lines.join("\n")).toMatch(/stopped 1 process the loop left in the lane[\s\S]*wrote back 1 tracked file the loop changed, as the merged head holds them \(yard\/packages\/sim\/src\/sim\.ts\)[\s\S]*removed 1 file the loop wrote that git does not ignore \(yard\/loop-out\.txt\)/);
+    expect(processesUnder([wt], [])).toEqual([]);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+    s.loop("litter");
+    const m = await end(s, "A3");
+    expect(m.state, JSON.stringify(m.faults)).toBe("merged");
+    expect(processesUnder([wt], [])).toEqual([]);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+    expect(run(s.repo, ["show", "main:yard/packages/sim/src/sim.ts"])).toBe("export const sim = 1;\n");
+  });
+
+  it("is not run again when the trunk moved only in run folders while it ran", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
+    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
+    const count = join(s.root, "loop-runs");
+    s.loop(`race-runs ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")} ${count}`);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)[\s\S]*the trunk merged since changed only run folders \(yard\/runs\/\), which no loop reads/);
+    expect(readFileSync(count, "utf8").split("\n").filter(Boolean)).toHaveLength(1);
+    expect(run(s.repo, ["cat-file", "-t", "main:yard/runs/other/journal.jsonl"]).trim()).toBe("blob");
+    expect(onlyRunFolders(s.repo, s.first, "main")).toBe(false);
   });
 });
 
