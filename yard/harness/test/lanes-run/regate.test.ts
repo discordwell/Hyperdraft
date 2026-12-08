@@ -76,4 +76,30 @@ describe("a stage refused at its end by a fault of the harness", () => {
     expect(digest(run.dir)).toBe(done);
     expect((await run.advance()).launches.map((l) => l.stage)).toContain("T2");
   });
+
+  // Regression (the HA2 check, 2026-12-08): a lane's gate runs the lane's own checks, and a lane meets the trunk only at
+  // its stage's end, after its gate. So a regate after a fix to a check (the second game's style stage: its art bands
+  // read the harness's references, fixed on the trunk) read the lane's old check again and failed as before. The
+  // regate merges the trunk into the lane first, under the end's own subject.
+  it("reads the gate again on the check the trunk fixed, not the lane's old copy", async () => {
+    const fixed = "harness/fixed-check.txt";
+    const run = new DryRun({ name: "a check fixed on the trunk", stops: [], verdicts: { "dry.t1": { "*": { state: "pass", needs: fixed } } }, work: {} });
+    made.push(run);
+    const fails: string[] = [];
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1"));
+    expect(fails).toEqual([]);
+    expect(ofKind(run.journal(), "gate").find((r) => r.stage === "T1")).toMatchObject({ round: 1, blocking: ["dry.t1"] });
+
+    // The check is fixed on the trunk, after T1's lane branched from it.
+    writeFileSync(join(run.lanes.repo, "yard", fixed), "the fix\n");
+    git(run.lanes.repo, ["add", "-A"]);
+    git(run.lanes.repo, ["commit", "-qm", "the harness: the check fixed"]);
+    git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+
+    const out = await run.advance({ regate: { stage: "T1", why: "the check fixed on the trunk" } });
+    expect(out.lines[0]).toMatch(/^regated T1: round 1's gate read again \(the check fixed on the trunk\); T1 is done \(passed\), with no round spent$/);
+    expect(ofKind(run.journal(), "gate").filter((r) => r.stage === "T1").map((r) => r["blocking"])).toEqual([["dry.t1"], []]);
+    // The lane took the trunk under the end's own subject, which a later regate's check of the lane allows.
+    expect(git(run.lanes.repo, ["log", "--format=%s", "main"])).toContain("merge(probe T1): the trunk into the lane");
+  });
 });

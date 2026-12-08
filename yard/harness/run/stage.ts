@@ -572,6 +572,43 @@ type Step =
   | { readonly kind: "rejected"; readonly message: string }
   | { readonly kind: "fault"; readonly fault: Fault; readonly merged: string | null };
 
+/**
+ * Fetches the remote's trunk, then merges the trunk and the remote's trunk into the lane's worktree `wt`, each under
+ * the end's own subject (`trunkMergeSubject`), so what runs in the lane next runs the harness the trunk holds now.
+ * Returns null, or the conflict as a fault with the merge undone and the lane as it was.
+ */
+async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[]): Promise<Fault | null> {
+  if (c.remote !== null) {
+    const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
+    if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
+  }
+  for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
+    const s = L.sha(wt, rev);
+    if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
+    const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", trunkMergeSubject(a.game, a.stage), s]);
+    if (m.code !== 0) {
+      const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
+      L.gitTry(wt, ["merge", "--abort"]);
+      return { code: "merge.conflict", path: conflicted.join(", ") || rev, message: `merging the trunk into ${a.stage} conflicts; the merge was undone and the lane is as it was` };
+    }
+    lines.push(`merged ${rev === c.trunk ? "the trunk" : "the remote's trunk"} into the lane`);
+  }
+  return null;
+}
+
+/**
+ * Merges the trunk into a held stage's lane before its gate is read again (`advance --regate`): the gate runs the
+ * lane's own checks, and a regate follows a fix to the harness on the trunk, which the lane otherwise meets only at its
+ * stage's end, after the gate. Without it a fix to a check was read again on the lane's old check and failed as before.
+ */
+export async function mergeTrunkForRegate(a: StageArgs): Promise<{ readonly lines: readonly string[]; readonly fault: Fault | null }> {
+  const { c, lanes } = checked(a);
+  const held = heldBy(a, lanes);
+  const lines: string[] = [];
+  const fault = await trunkIntoLane(a, c, c.worktrees[held.primary], c.push?.limit ?? L.PUSH_LIMIT, lines);
+  return { lines, fault };
+}
+
 /** Merges the stage into the trunk. See the head of this file for the four steps. */
 export async function endStage(a: StageArgs & { readonly runs: string | null }): Promise<EndOut> {
   const began = Date.now();
@@ -606,21 +643,8 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   for (let attempt = 1; done === null; attempt++) {
     if (attempt > tries + 2) return out("failed", null, null, [{ code: "trunk.busy", path: c.trunk, message: `the trunk moved under ${a.stage} ${attempt - 1} times while it merged` }]);
     // 2. Fetch; merge the trunk, and the remote's trunk, into the lane; the loop at the merged head.
-    if (c.remote !== null) {
-      const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
-      if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
-    }
-    for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
-      const s = L.sha(wt, rev);
-      if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
-      const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", trunkMergeSubject(a.game, a.stage), s]);
-      if (m.code !== 0) {
-        const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
-        L.gitTry(wt, ["merge", "--abort"]);
-        return out("failed", null, null, [{ code: "merge.conflict", path: conflicted.join(", ") || rev, message: `merging the trunk into ${a.stage} conflicts; the merge was undone and the lane is as it was` }]);
-      }
-      lines.push(`merged ${rev === c.trunk ? "the trunk" : "the remote's trunk"} into the lane`);
-    }
+    const merged = await trunkIntoLane(a, c, wt, limit, lines);
+    if (merged !== null) return out("failed", null, null, [merged]);
     const head = L.sha(wt, "HEAD")!;
     const now1 = L.readRecord(a.repo, lanes[0]!);
     if (!(now1.state === "held" && now1.looped === head)) {

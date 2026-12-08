@@ -84,7 +84,7 @@ import {
 } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
-import { type EndOut, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, parkStage, stagePaths, startStage, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, mergeTrunkForRegate, parkStage, stagePaths, startStage, whereStage, withStageEnd } from "../run/stage.ts";
 import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
@@ -253,9 +253,10 @@ function judgeLine(game: string, id: StageId, round: number): string {
 // its story, by the loop's time on a trunk a harness unit was fixing) would otherwise spend a whole fix round with
 // nothing to fix. Once the harness is fixed on the trunk, `--regate` reads the failed round's gate again: the stage is
 // put back at that round's gate, with the fix round the failure opened withdrawn before it launched and its count
-// given back, and the gate runs as `advance` runs it (the lane's checks, then `stage end` at the current trunk). It
-// is a `by hand` act. It is refused when the lane changed since that round's checkpoint, since then it would read
-// another round's work.
+// given back, and the gate runs as `advance` runs it (the lane's checks, then `stage end`), with the current trunk
+// merged into the lane first, so the lane's checks are the fixed ones. It is a `by hand` act. It is refused when the
+// lane changed since that round's checkpoint, since then it would read another round's work, and when the trunk does
+// not merge into the lane.
 
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
@@ -311,6 +312,10 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (!existsSync(f)) throw new Error(`--regate ${id}: round ${round}'s checkpoint is not recorded (results/${id}/r${round}/checkpoint.json), so the lane cannot be held to it`);
     const changed = changedSince(a, (JSON.parse(readFileSync(f, "utf8")) as { commit: string }).commit);
     if (changed.length > 0) throw new Error(`--regate ${id}: the lane changed since round ${round}'s checkpoint, so its gate would read other work: ${changed.join("; ")}`);
+    // The gate runs the lane's own checks, and the fix is on the trunk: the lane takes the trunk first, as its end
+    // would, or a fix to a check is read again on the lane's old check.
+    const m = await mergeTrunkForRegate(a);
+    if (m.fault !== null) throw new Error(`--regate ${id}: ${m.fault.message} (${m.fault.path})`);
   }
 
   // Back to round `round`'s gate; the fix round its failure opened is withdrawn, and its count given back.
