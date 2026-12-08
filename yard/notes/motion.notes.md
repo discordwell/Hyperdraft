@@ -673,11 +673,12 @@ Peacoat's 105, a rat's bite 214.
 
 ### Loops (2 workers, port 4891, final/B)
 
-- pnpm game: ok in 371.7 s (28 steps).
-- pnpm gfx: green in 409.2 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6 plants;
-  drawn 20 passed. The frozen page moves nothing, so no picture changed.
-- pnpm gfx:input: the resize sweep, then 210 passed (reach.spec's 8 among them); green in 465.4 s. The first run failed
-  motion.spec's four end-of-turn latency checks by exactly the steps out, which the check now names (6cf66905).
+- pnpm game at c370abee: ok in 362.5 s, 28 steps; 189 files, 3,500 tests (1 skipped, the sweep); harness 83.
+- pnpm gfx at c370abee: green in 415.7 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6
+  plants; drawn 20 passed. The frozen page moves nothing, so no picture changed.
+- pnpm gfx:input at 6cf66905 (the code of c370abee): the resize sweep, then 210 passed (reach.spec's 8 among them);
+  green in 465.4 s. The run before failed motion.spec's four end-of-turn latency checks by exactly the steps out, which
+  the check now names.
 
 ### State
 
