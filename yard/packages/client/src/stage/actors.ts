@@ -251,11 +251,13 @@ const SHADOW_WIDEN = 0.25;
  */
 const FALL_STRETCH = 1.5;
 /**
- * A return into a painting starts it leaned at most this far (radians) and stretched or squashed at most this share, to
- * put its head where the one before had its head: 20 degrees and a quarter, wide enough for the Mugger's attack painting
- * back to his idle (19 degrees, 0.81 of his idle's height), where 12 degrees and a fifth left 18 px to jump on the cut.
+ * A return into a painting starts it stretched or squashed at most this share, and leaned at most `RETURN_SHEAR`, to put
+ * its head where the one before had its head; a head further over than that lean takes it starts the painting that much
+ * further over, its feet with it, and slides home over the blend. The Mugger's attack painting back to his idle leaned it
+ * 19 degrees on the first frame, a shear the second pass's look saw (his head proxy, the alpha's top, is his raised pipe);
+ * Benny's 18 and the Mack's 17 did the same. Eight degrees is a man's own lean into a blow.
  */
-const RETURN_LEAN = 0.35;
+const RETURN_SHEAR = (8 * Math.PI) / 180;
 const RETURN_STRETCH = 0.25;
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
@@ -403,7 +405,7 @@ export class ActorView {
     this.floor.visible = true;
     const ks = k * art.poseScale;
     const back = this.returning(s, art, k);
-    this.root.position.set(s.x, s.y);
+    this.root.position.set(s.x + back.dx, s.y);
     this.root.rotation = s.rotation;
     // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
     this.root.skew.x = -(s.skew + back.lean);
@@ -458,12 +460,13 @@ export class ActorView {
 
   /**
    * A figure coming into a painting from another (rig.ts `Sample.from`: back to rest, into its recover painting): the
-   * lean and the height that put the new painting's head where the one it left had its head, `left` of the way (within
-   * `RETURN_LEAN` and `RETURN_STRETCH`; a fall further), so the change reads as straightening up rather than a jump.
+   * lean, the height and the slide that put the new painting's head where the one it left had its head, `left` of the
+   * way (within `RETURN_SHEAR` and `RETURN_STRETCH`; a fall further), so the change reads as straightening up rather than
+   * a jump.
    */
-  returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number } {
+  returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number; readonly dx: number } {
     const was = s.from === null ? undefined : this.arts.get(s.from.pose);
-    if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1 };
+    if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1, dx: 0 };
     const to = headOf(art, k);
     const from = headOf(was, k);
     // Under the figure's own lean (`s.skew`, a skew about the feet) the head stands `up` sin(lean) over and `up` cos(lean)
@@ -471,10 +474,13 @@ export class ActorView {
     // height left a striker's head 9 px off on the change back to rest.
     const over = from.x - to.x + from.up * Math.sin(s.skew);
     const up = from.up * Math.cos(s.skew);
-    const lean = Math.max(-RETURN_LEAN, Math.min(RETURN_LEAN, Math.atan2(over, up) - s.skew));
+    const lean = Math.max(-RETURN_SHEAR, Math.min(RETURN_SHEAR, Math.atan2(over, up) - s.skew));
     const far = s.from.fall || s.from.pose === "stagger";
-    const sy = Math.max(far ? 1 / FALL_STRETCH : 1 - RETURN_STRETCH, Math.min(far ? FALL_STRETCH : 1 + RETURN_STRETCH, Math.hypot(over, up) / Math.max(1, to.up)));
-    return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left };
+    // The height that puts its head at the old one's height under that lean, and the rest of the way over as a slide.
+    const turn = s.skew + lean;
+    const sy = Math.max(far ? 1 / FALL_STRETCH : 1 - RETURN_STRETCH, Math.min(far ? FALL_STRETCH : 1 + RETURN_STRETCH, up / Math.max(1, Math.cos(turn) * to.up)));
+    const dx = over - Math.sin(turn) * to.up * sy;
+    return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left, dx: dx * s.from.left };
   }
 
   /**
@@ -646,7 +652,7 @@ export class ActorView {
     const ly = -(ay - art.top + breath) * ks * s.sy * back.sy;
     // Pixi's transform with a skew on x: (lx, 0) turns by the rotation, (0, ly) by the rotation less the skew.
     const kx = -(s.skew + back.lean);
-    return { x: s.x + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+    return { x: s.x + back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
   }
 
   /** The figure's alpha box as drawn this frame, in the canvas's pixels (rotation left out), or null until loaded. */

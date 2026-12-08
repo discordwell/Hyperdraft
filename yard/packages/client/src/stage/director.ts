@@ -1084,6 +1084,16 @@ export class Director {
       at += ms + RECOVER_HOLD;
       from = "recover";
     }
+    // Into a step's painting that faces the other way (Augie up from one knee to work the valve wheel, which faces left):
+    // he rises facing as he fell, in that painting's twin, and turns once up. Both at once moved his head 34 px on the
+    // cut (the second pass's look).
+    const twin = r.rest.endsWith(".left") ? r.rest.slice(0, -".left".length) : null;
+    if (twin !== null && !from.endsWith(".left") && from !== twin && this.has(r, twin)) {
+      const ms = this.blendMs(r, from, twin);
+      r.pose.cut(at, twin, ms);
+      at += ms + RECOVER_HOLD;
+      from = twin;
+    }
     r.pose.cut(at, r.rest, this.blendMs(r, from, r.rest));
     return at;
   }

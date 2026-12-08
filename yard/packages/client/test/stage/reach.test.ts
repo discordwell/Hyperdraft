@@ -7,63 +7,31 @@
 // `python3 notes/motion-tools/reach/geometry.py "$YARD_ART_OUT" > packages/client/test/stage/art-geometry.json`).
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { Texture } from "pixi.js";
 import type { CaseId, Content, EnemyId, HowDone } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { readFileSync } from "node:fs";
-import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { CAST_FIGURES } from "../../src/assets/cast.ts";
 import { encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
 import type { AugiePose } from "../../src/shared/theme/poses.ts";
-import type { PoseArt } from "../../src/stage/actors.ts";
-import { ActorView, posesOf } from "../../src/stage/actors.ts";
+import type { ActorView } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Rig, Who } from "../../src/stage/director.ts";
 import { Director } from "../../src/stage/director.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
-
-type Measured = Omit<PoseArt, "texture" | "mask" | "placed" | "poseScale" | "status">;
-type Geometry = {
-  readonly stage: Record<string, unknown>;
-  readonly characters: Record<string, { readonly placed: { readonly height: number; readonly canvas: readonly [number, number]; readonly baseline: number; readonly anchor: number; readonly facing: string }; readonly poses: Record<string, Measured> }>;
-};
-
-const GEO = JSON.parse(readFileSync(new URL("./art-geometry.json", import.meta.url), "utf8")) as Geometry;
+import { GEO, realArt, realView } from "./art-geometry.ts";
 
 /** The weapon end lands this far into its victim's body at most (px at 1440 wide), and never short of it. */
 const DEEP = 48;
 
 const content: Content = noir.content;
 
-/** The finals' manifest and status as the page reads them, from the measured geometry. */
 beforeAll(async () => {
-  const characters = Object.fromEntries(Object.entries(GEO.characters).map(([id, c]) => [id, { ...c.placed, poses: Object.keys(c.poses) }]));
-  const real: Record<string, string> = {};
-  for (const [id, c] of Object.entries(GEO.characters)) for (const p of Object.keys(c.poses)) real[`char.${id}.${p}`] = `char.${id}.${p}.webp`;
-  await initAssets(content, async () => ({ style: "B", source: "test", real, standins: {} }), async () => ({ stage: GEO.stage, characters, backgrounds: {} }));
+  await realArt(content);
 });
-
-/** A view with the figure's real paintings loaded, as actors.ts loads them (Node reads no images). */
-function view(id: string, role: string): ActorView {
-  const v = new ActorView();
-  const inner = v as unknown as { arts: Map<string, PoseArt>; idle: PoseArt | null };
-  const c = GEO.characters[id];
-  if (c === undefined) throw new Error(`no geometry for ${id}`);
-  for (const pose of posesOf(id, role)) {
-    const m = c.poses[pose];
-    if (m === undefined) continue;
-    const art: PoseArt = { ...m, texture: Texture.WHITE, mask: null, placed: { ...c.placed, poses: Object.keys(c.poses) } as never, poseScale: 1, status: "real" };
-    inner.arts.set(pose, art);
-    if (pose === "idle") inner.idle = art;
-  }
-  v.id = id;
-  return v;
-}
 
 /** How an enemy kind hits, each way it has (content lint: every action that hits names its `how`). */
 function hows(kind: string): readonly HowDone[] {
@@ -123,8 +91,8 @@ function stageRow(id: string, kind: string, n: number, spot: { readonly x: numbe
  */
 function blowAt(id: string, kind: string, how: HowDone, n: number, i: number, spot: { readonly x: number; readonly pose: AugiePose }, level: "light" | "lively") {
   const { scene, role } = stageRow(id, kind, n, spot);
-  const views = new Map<Who, ActorView>([["augie", view("augie", "augie")]]);
-  scene.enemies.forEach((e) => views.set(e.uid, view(id, role)));
+  const views = new Map<Who, ActorView>([["augie", realView("augie", "augie")]]);
+  scene.enemies.forEach((e) => views.set(e.uid, realView(id, role)));
   let d: Director | null = null;
   const rigOf = (who: Who): Rig => d!.rigs.get(who)!;
   const env: DirectorEnv = {
