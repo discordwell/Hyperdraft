@@ -31,14 +31,20 @@ export function importsOf(text: string): string[] {
 
 /** Packages a shell file may not import: a game's content, the first game's client, an engine's rules. */
 const BANNED_PACKAGES = /^@yard\/(?:content-[\w-]+|client|core|mechanics|sim|wiki|players|discover)(?:\/|$)/;
-/** Folders of the repository a shell file may not reach into; the manifest reader (core/node) is how a game is found. */
-const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^packages\/(?:core\/src|mechanics|sim|wiki|players|discover)\//, /^games\//, /^harness\/scaffold\/content\//];
+/**
+ * Folders of the repository a shell file may not reach into; the manifest reader (core/node) is how a game is found.
+ * The client template is a game's client (the stub's), and it imports its pack and core's rules: a shell file that
+ * imported it would carry one game into every game's build (the X5 check, 2026-12-08, planted it and this lint passed).
+ */
+const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^packages\/(?:core\/src|mechanics|sim|wiki|players|discover)\//, /^games\//, /^harness\/scaffold\/(?:content|client)\//];
 
 /** Why an import of `spec` from `file` (both relative to yard/) is not allowed, or null. */
 export function badImport(file: string, spec: string): string | null {
   if (BANNED_PACKAGES.test(spec)) return `imports ${spec}`;
   if (!spec.startsWith(".")) return null;
   const to = relative(YARD, resolve(YARD, file, "..", spec));
+  // The template's own tests read it, as a test may read the game it is a fixture of.
+  if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;
   return BANNED_PATHS.some((re) => re.test(to)) ? `imports ${to}` : null;
 }
 
@@ -91,6 +97,8 @@ describe("the shell names no game", () => {
     expect(badImport("packages/shell/src/app/store.ts", "@yard/core")).not.toBeNull();
     expect(badImport("packages/shell/src/app/store.ts", "../../../client/src/main.tsx")).toBe("imports packages/client/src/main.tsx");
     expect(badImport("packages/shell/src/app/store.ts", "../../../../games/delve/content/index.ts")).toBe("imports games/delve/content/index.ts");
+    expect(badImport("packages/shell/src/ui/Glyph.tsx", "../../../../harness/scaffold/client/table.tsx")).toBe("imports harness/scaffold/client/table.tsx");
+    expect(badImport("packages/shell/test/template.test.ts", "../../../harness/scaffold/client/table.tsx")).toBeNull();
     expect(badImport("packages/shell/bin/build.ts", "../../core/node/manifest.ts")).toBeNull();
     expect(badImport("packages/shell/src/app/store.ts", "@yard/protocol")).toBeNull();
     expect(importsOf('import a from "x";\nimport "y";\nconst z = await import("z");\nexport { q } from "./q.ts";')).toEqual(["x", "y", "z", "./q.ts"]);
