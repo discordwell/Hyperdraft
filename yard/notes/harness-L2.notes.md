@@ -175,3 +175,28 @@ base). Fast tests: 189 files, 3490 pass, 22 skipped (the sweeps: lints' fast fil
 base 3500 pass, 1 skipped. 3512 against 3501: the 11 samples are new tests (the census's 4 on greedy runs, the digest's
 6 on its sample, spread's 1).
 Earlier, at heavier load: 89.4 s (bench 1.35 before, 1.21 after; load 20 to 27) after units 1 and 2.
+
+### `pnpm game:soak --workers 4` (01:17 to 01:47)
+
+One run at this branch (bench 1.05 before, 1.00 after; load 14.3 at the start, about 34 at its height, 9.1 at the end).
+2 of 8 steps failed, neither from L2's change (below). CPU 5396 s.
+
+| Step | Time | Result |
+|---|---|---|
+| machine tests | 47.7 s | 39 pass |
+| lanes-run tests | 63.9 s | 6 pass |
+| stage tests | 67.1 s | 25 pass; the file failed its afterAll guard, which compares `git worktree list` before and after: I committed in this worktree (de14001b to ddda6ad0) and removed the scratch base worktree while it ran. Rerun alone at 01:48 with nothing else moving: 25 pass, green, 40.6 s |
+| harness dry run | 306.8 s | 28 pass |
+| slow tests (2 workers) | 1126.2 s | 16 files, 57 pass (fight-log-runs.soak.test.ts among them, as fight-log.test.ts was) |
+| fire census (small), then | 1534.4 s | green |
+| sweeps (after the census, 1 worker) | 242.3 s | 6 files, 22 pass: lints' fast fills and L2's 21. At L1 this step held only lints' sweep, about 30 s |
+| trace gate (1 thread) | 1800.9 s | both tests timed out: behaviour-digest.soak at its 1,200 s, trace.soak at its 600 s |
+
+The trace gate's work is the base's byte for byte (`git diff b2d7cebd` is empty on packages/sim/src, packages/sim/bin,
+trace.soak.test.ts, behaviour-digest.soak.test.ts, behaviour-plants.ts and loops/soak.ts; vitest.config.ts' soak-trace
+selection and timeout are unchanged), so its timeout at 4 workers is the base's, from the retune's longer runs: L1
+timed the step at 681.6 s before the retune on the same one thread. The census grew the same way (L1: 163 to 236 s).
+
+The sweeps run after the census on its slot, so L2's 210 s of sweeps lengthen the soak only when the census plus the
+sweeps outlast every other step: here they ended at about 1777 s, beside the trace gate's 1801. Before L2 the soak was
+already far past its 6 minutes on 4 workers (L1: 721 s before the retune; now the census alone is 1534 s).
