@@ -28,9 +28,9 @@ function playOut(s: GameState, uid: number, target: number | null) {
 describe("hand card numbers", () => {
   it("Theory counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
-    expect(textOf(s, 1)).toBe("Deal 3 damage 4 times.");
-    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 3 damage 4 times.");
-    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
+    expect(textOf(s, 1)).toBe("Deal 4 damage 4 times.");
+    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 4 damage 4 times.");
+    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
   it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
@@ -42,7 +42,7 @@ describe("hand card numbers", () => {
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["throw_the_book", "snoop", "snoop", "snoop", "snoop"]);
-    expect(textOf(s, 1)).toContain("Deal 5 damage once, plus once for each card Exhausted this encounter.");
+    expect(textOf(s, 1)).toContain("Deal 6 damage once, plus once for each card Exhausted this encounter.");
   });
 
   it("Dig Up Dirt's Shaken follows its own scry, so the screen prints the rule, not the window's size before it", () => {
@@ -63,10 +63,10 @@ describe("hand card numbers", () => {
     expect(screen(noir, played).habits[0]!.text).toBe("At the end of your turn, gain 6 Block.");
   });
 
-  it("Sucker Punch shows its hits after its own Exposed, the same on every target: 4 twice", () => {
+  it("Sucker Punch shows its hits after its own Exposed, the same on every target: 4 three times", () => {
     const s = begin(["sucker_punch", "jab", "snoop", "duck", "jab"]);
-    expect(textOf(s, 1)).toBe("Apply 1 Exposed. Deal 4 damage twice.");
-    expect(playOut(s, 1, 2).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4]);
+    expect(textOf(s, 1)).toBe("Apply 1 Exposed. Deal 4 damage 3 times.");
+    expect(playOut(s, 1, 2).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4]);
   });
 
   it("under Hip Flask the first Drink card reads Drink 0, after a scry too, and adds no Drunk; the next reads Drink again", () => {
@@ -89,17 +89,17 @@ describe("hand card numbers", () => {
     expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
   });
 
-  it("Bar Brawl under Lead Pipe shows each hit as it lands when a kill between two hits gives Grit: 4, 5 and 5, then 5 and 6", () => {
+  it("Bar Brawl under Lead Pipe shows each hit as it lands when a kill between two hits gives Grit: 4, 6 and 6, then 6 and 8, then 8", () => {
     const deck = ["bar_brawl", "jab", "duck", "snoop", "jab"];
     const hp = (s: GameState, ...hps: number[]) => edit(s, (c) => enc(c).enemies.forEach((e, i) => { e.hp = hps[i]!; }));
     const rats = (relics: string[], ...hps: number[]) => hp(start(noir, { case: "rats_in_the_coal_cellar_act1", deck, relics }), ...hps);
-    // The first rat falls to the first hit (Grit 1), the second to its second hit (Grit 2).
+    // The first rat falls to the first hit (Grit 2), the second to its second hit (Grit 4).
     const s = rats(["lead_pipe"], 4, 9, 30);
-    expect(textOf(s, 1)).toBe("Deal 4, 5 and 5 damage to all enemies, then 5 and 6.");
-    expect(playOut(s, 1, null).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 5, 5, 5, 6]);
+    expect(textOf(s, 1)).toBe("Deal 4, 6 and 6 damage to all enemies, then 6 and 8, then 8.");
+    expect(playOut(s, 1, null).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 6, 6, 6, 8, 8]);
     // Without a kill, or without Lead Pipe, nothing changes between hits and the text stays as printed.
-    expect(textOf(rats(["lead_pipe"], 30, 30, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
-    expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
+    expect(textOf(rats(["lead_pipe"], 30, 30, 30), 1)).toBe("Deal 4 damage to all enemies 3 times.");
+    expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies 3 times.");
   });
 });
 

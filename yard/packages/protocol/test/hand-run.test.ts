@@ -15,7 +15,8 @@
 // (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does; the card rework
 // (tune-cards, 2026-12-06), joined to the trunk (2026-12-07), moved them again, and seed 1 is the first that does; teeth
 // (2026-12-07: the elite's take, the boss's interest and the bots' won-encounter evaluation), joined, moved them again,
-// and seed 1 still does.
+// and seed 1 still does; the one tuning (2026-12-08: extra loose folded in and dialled) moved them again, and seed 1
+// still does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -81,7 +82,7 @@ describe("the seed 1 run, replayed", () => {
   });
   it("Study prints each upgrade's text", () => {
     const study = screens.find((s) => s.includes("Study: 2 upgrades left"))!;
-    expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
+    expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 14 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
     // The card, its number, its cost and its symbols, as the hand lists them; which card it is is the run's own.

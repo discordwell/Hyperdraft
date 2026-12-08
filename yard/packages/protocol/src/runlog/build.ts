@@ -81,7 +81,13 @@ export type FromSave =
  */
 export function runLogFromSave(base: Game, save: SavedRun, ids: Pick<RecorderStart, "runId" | "playerId" | "commit">, end: BuildEnd = {}): FromSave {
   const run = save.state.run;
-  const game = gameForRun(base, run);
+  // A save of a tuning this build does not have (the first game's extra loose since 2026-12-08) is refused, never thrown.
+  let game: Game;
+  try {
+    game = gameForRun(base, run);
+  } catch (e) {
+    return { ok: false, reason: `it was played on the tuning ${JSON.stringify(run.tuning)}, which this build does not have (${e instanceof Error ? e.message : String(e)})`, at: null };
+  }
   const have = contentHash(game.content);
   if (save.state.contentHash !== have) return { ok: false, reason: `the save's content hash is ${save.state.contentHash}, this build's is ${have}`, at: null };
   if (save.rec !== undefined) {

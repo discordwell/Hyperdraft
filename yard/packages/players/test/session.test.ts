@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { observe, withNamedTuning } from "@yard/core";
-import type { ActionKey, GameState } from "@yard/core";
+import type { ActionKey, Game, GameState, NamedTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
 import { rand } from "@yard/sim";
@@ -168,14 +168,18 @@ describe("session driver", () => {
     for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
     for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
   });
+  // The first game has one tuning since 2026-12-08 (BRIEF 5.19), so the mechanism is held on a test game: noir's content
+  // with a test tuning beside it.
   it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
+    const step: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+    const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, step] } };
     const dir = freshDir("yard-session-");
-    const { meta, state } = newSession(noir, "noir", 11, "hard", "extra-loose");
-    expect(meta.tuning).toBe("extra-loose");
-    expect(state.run.tuning).toBe("extra-loose");
+    const { meta, state } = newSession(tuned, "noir", 11, "hard", "step");
+    expect(meta.tuning).toBe("step");
+    expect(state.run.tuning).toBe("step");
     createStore(dir, meta, state);
-    const game = withNamedTuning(noir, "extra-loose");
-    expect(readMeta(dir).tuning).toBe("extra-loose");
+    const game = withNamedTuning(tuned, "step");
+    expect(readMeta(dir).tuning).toBe("step");
     const r = rand(11);
     let live = load(game, dir).state;
     for (let i = 0; i < 40 && live.screen.screen !== "over"; i++) {
@@ -184,9 +188,9 @@ describe("session driver", () => {
       record(dir, batch.lines, batch.state);
       live = batch.state;
     }
-    expect(replay(noir, readMeta(dir), readLog(dir))).toEqual(live);
-    expect(observe(game, live).run.tuning?.name).toBe("extra-loose");
-    expect(newSession(noir, "noir", 11, "hard").meta.tuning).toBeUndefined();
+    expect(replay(tuned, readMeta(dir), readLog(dir))).toEqual(live);
+    expect(observe(game, live).run.tuning?.name).toBe("step");
+    expect(newSession(tuned, "noir", 11, "hard").meta.tuning).toBeUndefined();
   });
 });
 
