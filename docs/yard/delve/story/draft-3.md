@@ -1,0 +1,829 @@
+# The Buried Sun
+
+Story, cast and world for the second YARD game (working id `delve`). Stage
+T2, round 1, seat `draft-3`: the grand frame of research.md 4.1 (frame D),
+with a hook of this seat's own. Written 2026-12-08, blind to the other
+drafts. The synthesis picks one draft and writes it as
+`yard/games/delve/bible/story.ts`; this file is the draft, and section 12
+says how it was checked as data.
+
+## On one page
+
+- **The hook.** Somebody buried the sun, and the night will not end until
+  you dig it back up.
+- **Said to a friend, in ten words.** "Somebody buried the sun, and you dig
+  it back up."
+- **The title.** *The Buried Sun*.
+- **The villain.** Aldous Stowe, the old master digger of the Fell.
+  Thirty winters ago a night of killing frost took his wife and son while he
+  worked below. He has dug ever since, down to the road the sun walks under
+  the world each night. On the night the game begins he shut the sun in a
+  hall across that road, so that no night would take anyone again. Above
+  him, the night does not end. He climbs up the village well in the first
+  act's second scene, carrying a pail of daylight, and asks everyone to come
+  down into the day.
+- **The premise in three sentences (L14).** Every night the sun goes down
+  under the world, walks a road through the buried ages, and ripens the
+  stone it passes; every morning it comes up again. Tonight Aldous Stowe
+  caught it in a hall he built across that road, and the night above has
+  not ended. A splinter broke off the sun and came up the village well to
+  Wren, and it pulls back down toward the rest.
+- **The run.** Act 1, *The Night That Stayed*: hold the Fell through a night
+  with no morning, dig down to the hill's root, and turn its giant back to
+  stone. Act 2, *The Salt*: go down through a dried sea's floor to the only
+  stair, which Stowe's heir holds. Act 3, *The Noon Hall*: go into a noon
+  that never ends, gather the morning's pieces, open the eastern door, and
+  set the sun walking again.
+
+## 1. The hook
+
+**One sentence.** Somebody buried the sun, and the night will not end until
+you dig it back up.
+
+**Ten words.** "Somebody buried the sun, and you dig it back up."
+
+**Its stakes fit the tone.** The frame is grand, so the stakes are every
+morning there will ever be. The hook stays personal in two ways. The man
+who buried the sun did it out of grief, so he is a villain the player can
+pity. And Wren's mother went down to his hall in the first act, so the
+night is also a family's. Nothing in the hook is small or wry. It is played
+straight from the first scene to the last, as a myth this world believes:
+everyone on the Fell knows the sun walks under the ground at night.
+
+**It carries the whole run.** All three of the theme's verbs serve it. You
+survive the night because the night will not end. You dig because the sun
+is under the ground. You craft because Keld's forge, heated by the
+splinter, makes the edges that cut through to it. Each act is one more
+layer down after the sun, and each boss stands between you and it. The
+hook's object, the splinter, is in the first scene and the last. The ending
+pays the hook: the sun is dug up and goes on its way, and the morning comes.
+
+**Against the first game's mistake.** Four Dollars' hook was a fee too small
+for a story about a thing in a mirror, and the owner found the two did not
+fit (BRIEF 5.14). Here the first scene already holds the whole stake: the
+light in the well is a piece of the missing sun. The story never has to
+grow into its hook.
+
+**Three hooks weighed, one picked** (DESIGN 6.2 asks for three when the hook
+is in question).
+
+| Hook | Why not |
+|---|---|
+| Frame D as written: "This world has been weighed. The Warden opens the gates downward so the old worlds rise and this one is cleared." | The stakes are right, but the villain is a judge's voice through the bedrock, hard to hate or pity. "Warden" is also taken: it is the founder's deep creature and the last boss of *Into the Restless Ruins* (research.md, "Belongs to one game"). |
+| "Each night the sun comes back smaller. Something below is eating it." | It keeps a day and a night. But a sun that shrinks day by day is a countdown on the run, against the spirit of L75. And "something" is a force, not a person, which fails fork K4. |
+| **"Somebody buried the sun, and you dig it back up."** | Picked. A person did it, for a reason, and the player's verb is the theme's verb. |
+
+## 2. The title
+
+Three titles. Each was searched on 2026-12-08 as a quoted phrase for games
+(Steam, itch.io), films and books.
+
+| Title | What the search found | Verdict |
+|---|---|---|
+| ***The Buried Sun*** | No game, film or book of that title. Near it: *Dark Earth* (1997, a game where meteors cut off the sun), *The Falling Sun* (a horror game), *Dying Sun* (a surfing game), *The End of the Sun* (a Slavic folklore adventure). | **The pick.** It says the hook. It reads as grand and plain, and it sits on a shelf next to none of those. |
+| *Undersun* | No work of that title. It sits among the "Under-" games: *Undertale*, *Going Under*, and *UnderMine*, an action roguelike about a miner going down a mine (the last from memory, not the search). | Second. A good coinage, but a player could take it for a cousin of *UnderMine*. |
+| *Sunlode* | No work of that title. | Third. A lode is a vein of ore, so the title is a mining pun, and less grand than the story. |
+
+**The motif and its neighbours.** A stolen sun is a folk motif. In the
+*Kalevala* (runes 47 to 49) the sun and moon are hidden inside a mountain. In
+Chukovsky's *The Stolen Sun* a crocodile swallows the sun. Games use it
+too: *Child of Light* (the Queen of the Night steals the sun, the moon and
+the stars), *Imp of the Sun* (an eclipse, and the Keepers), and the small
+games *Stolen Sun*, *Dia Stole the Sun* and *One Day: The Sun Disappeared*.
+None of them buries the sun under a hill and has the player dig it up.
+Delve takes none of their names: no Queen of the Night, no sun, moon and
+stars as a set, no Keepers.
+
+**Neither the title nor the hook is in any identifier (LN12).** Keys used
+outside the bible (cards, keepsakes, enemies, places, client and wiki ids)
+name roles, never story words: `villain`, `boss-1`, `home`, `piece.dew`. The
+manifest's `title` field, the title screen and the wiki's front page are the
+only places the title is written. So the title or the hook can change later
+for the price of one string and some prose. Inside `story.ts` the keys of
+people and facts name story things, as any bible's must, but the hook's
+object is `obj.hook`, not a story word. The scratch encoding in section 12
+follows this.
+
+## 3. The villain, and why each boss must fall
+
+### Aldous Stowe
+
+- **Who.** He was the Fell's best digger, called the Old Master. He is
+  seventy. His voice is gentle, he is certain, he is generous to anyone who
+  follows him, and nobody who doesn't can move him.
+- **Why.** Thirty winters ago came the long frost: one night of killing
+  cold. He was working below. When he came up in the morning, his wife Elin
+  and their son were dead. The next spring he went down and never came up.
+  For thirty years he dug toward the road the sun walks under the world.
+  Tonight he finished the hall he built across that road, and when the sun
+  came through at midnight, he shut it in. In his hall it is always noon.
+  He means no night to take anyone again, and he truly believes the people
+  who follow him down are saved.
+- **What he wants.** The splinter, because the sun will not sit whole in his
+  cage without it. And everyone on the Fell, below, in the day.
+- **What he fears.** The dark.
+- **His lines.** "Come down into the day." "The night took mine. It will
+  take yours."
+- **When he is met.** In Act 1's second scene, on every run. He climbs up the
+  well with a pail of daylight. Half the village follows him down, Wren's
+  mother first. He reaches for the splinter. Then he goes back down,
+  leaving a promise: "Come down when you're cold enough."
+- **How he is in every act.** Act 1: his men come up for the Fell's bread
+  and people, and his giant holds the hill's throat. Act 2: his heir holds
+  the stair, and his word comes up it. Act 3: his hall, his household, his
+  cage, and him.
+- **How he ends.** He is beaten, not killed. When the sun walks on, real
+  night comes into the hall for the first time. Hester, Wren's mother, says
+  "It's only a night, Aldous," and he sits down in the dark and sleeps. The
+  deep is not destroyed. It is given its old terms back: one night at a
+  time, then a morning (fork K40, the *Popol Vuh*'s shape, research.md
+  finding 14).
+
+### The chain from each boss to Stowe
+
+Every run hears each link on the spine (DESIGN 6.2, default 4).
+
+| Boss | Answers to Stowe by | The line every run hears |
+|---|---|---|
+| The Great Tor (Act 1) | serves | Marl, Act 1 midpoint: "No dawn now. Stowe woke him and set him on the throat." |
+| Maren (Act 2) | serves | Keld, Act 2's opening cutscene: "She holds the only stair to the bottom. For Stowe." |
+| Aldous Stowe (Act 3) | the villain | — |
+
+### Why each boss must fall, in the words the player reads before the fight
+
+- **Act 1, the Great Tor.** He is the Fell's old crown rock, a night giant of
+  the first age whom every dawn turned to stone. With no dawn he got up, and
+  Stowe set him in the hill's throat.
+  - *The Hanging House* (scene 3 of every run): "A hand of stone comes up
+    out of the throat and tears the house away, with Pip inside." Amos:
+    "That's the Great Tor's hand." Keld: "Nothing goes down the well past
+    him now."
+  - *What the Wall Says* (row 6): "No dawn now. Stowe woke him and set him
+    on the throat."
+  - At the fight: "The Great Tor fills the throat. Nothing goes down past
+    him." Wren: "You took Pip."
+- **Act 2, Maren.** Stowe's apprentice, who went down with him at fourteen.
+  She holds the Salt Stair, the only way to the Roots, and hunts the
+  splinter for him.
+  - The opening cutscene: "She holds the only stair to the bottom. For
+    Stowe."
+  - *Maren's Word*: Marl: "Only the Salt Stair goes down to the Roots. She
+    holds it."
+  - *Marl Goes Ahead* (row 6): Marl's hammer, and Maren's note under it:
+    "Your surveyor reads well. Stowe needs him to find where the cage
+    cracks."
+  - At the fight: "Maren stands on the stair with her pail of daylight.
+    Marl is behind her."
+- **Act 3, Aldous Stowe.**
+  - The opening cutscene: "The night up top lasts as long as he does."
+  - *The Household*: Hester, grey and wide awake: "Nobody's slept since we
+    came down. Nobody needs to."
+  - At the fight: "Stowe stands before the cage. The night above lasts as
+    long as he does."
+
+## 4. The cast
+
+Ten people. Eight carry the story across acts. Pip is lost in Act 1 and can be found in Act 2's pool. The Great Tor belongs to Act 1.
+
+| Person | Role | Wants | Fears | A line of theirs | Introduced by, where | Acts |
+|---|---|---|---|---|---|---|
+| **Wren** | the player, 17, a digger's daughter on watch at the well | the morning back, and her mother home | that the dark is all there is now | "It's pulling. Down, back where it came from." | the narrator, the first scene | 1, 2, 3 |
+| **Aldous Stowe** | the villain, 70 | a day that never ends, for everyone who follows him | the dark | "Come down into the day." | Amos, Act 1's call | 1, 2, 3 |
+| **Hester** | Wren's mother, 40 | warmth and safety for Wren | another long frost | "He has real daylight, Wren." | the narrator, Act 1's call | 1, 2 (named), 3 |
+| **Amos Brack** | the winder, 60; keeps the well and its chain, and speaks in bells from the top | to bring the house, and his son, back up | the chain's end | "One bell, I pull you home. Three bells, I let you down." | the narrator, the first scene | 1, 2, 3 |
+| **Agnes Keld** | the smith, 50; rides down in the house; her forge runs on the splinter's heat | to forge an edge that cuts Stowe's walls | her hands going cold for good | "Bring me what the stone grew." | Amos, *The Hanging House* | 1, 2, 3 |
+| **Gideon Marl** | the surveyor, 80; reads the strata as the ages of the world | to read the bottom floor before he dies | that this age will be laid down and covered, like the rest | "Every floor was somebody's sky." | Keld, Act 1 midpoint | 1, 2, 3 |
+| **Tansy** | the trader, 28; traded in Stowe's hall and ran when the noon took her shadow | her shadow back | being sent back into the noon | "Down there, nobody casts a shadow." | the narrator, *Tansy's Counter* | 1, 3 |
+| **Maren** | Act 2's boss, 44; Stowe's apprentice and heir | to keep the day, and to be Stowe's heir | the dark: the long frost took her brothers and sister | "What did the Fell ever give you?" | Stowe, Act 1's call | 1, 2 |
+| **Pip Brack** | Amos's son, 17, Wren's friend | to see the deep | being forgotten below | "I kept my lamp lit. I knew you'd come." | Amos, *The Hanging House* | 1, 2 (pool) |
+| **The Great Tor** | Act 1's boss; a night giant of the first age | to let the dark lie | daylight | "Let the dark lie, little light." | the narrator, Act 1's call | 1 |
+
+**Who introduces whom** (the chain the lint printed from the encoding): the
+narrator introduces Wren and Amos; Amos introduces Stowe; the narrator
+introduces Hester; Stowe introduces Maren; the narrator introduces the
+Great Tor; Amos introduces Keld and Pip; the narrator introduces Tansy; Keld
+introduces Marl.
+
+**Named, not cast.** Elin, Stowe's wife, and their son, who died in the long
+frost and are never seen. The knockers: small folk of the deep, two feet
+tall, who knock to show a vein and want a crust for it. The word is folk
+and public (research.md, "Belongs to one game", preamble). The household:
+the people who followed Stowe down.
+
+**Who leaves.** Maren is gone at the end of Act 2: she covers her pail and
+sleeps, and does not speak again. The Great Tor is gone at the end of
+Act 1, stone again. Nobody dies on screen. No child is on screen: Wren and
+Pip are seventeen.
+
+## 5. The world
+
+### 5.1 How the world works
+
+- **The sun's road.** Every evening the sun goes down at the world's edge
+  and walks all night along a road under the world, through every buried
+  age, and every morning it climbs out on the far side. Everyone on the Fell
+  knows this the way they know rain.
+- **Floors.** The ground is laid in floors, and each floor was once a whole
+  world with its own sky: "Every floor was somebody's sky." The deeper the
+  floor, the older it is (story-sources F19).
+- **Ripening.** Stone ripens where the sun passes. That is why the deep is
+  rich: ore and gems are stone the sun has walked by for long enough. The
+  oldest floor, where the road runs deepest, is ripened through.
+- **The morning walks ahead of the sun.** Dew first, then birdsong, then
+  colour, then warmth. The sun follows its morning up the road. Stowe
+  caught the morning's pieces and keeps them in his rooms, so the sun has
+  nothing to follow.
+- **The splinter.** When Stowe shut the sun in, a splinter broke off it and
+  burned straight up through the hill, along the village well, into
+  Wren's bucket. It is white, it hums, and it pulls back down toward the
+  rest. It is the only daylight left on the Fell. It burns Stowe, and it
+  has never burned Wren.
+- **The well.** The splinter's path made the village well a straight burnt
+  bore from the Fell down to the Roots. The home hangs in it. Its wall shows
+  every floor in section, so the look direction E of research.md 4.2 (the
+  cross-section) has a reason in the story.
+
+### 5.2 Three places, three depths
+
+None of the three is led by wood, earth or flame (research.md finding 7,
+LN9). The ground colours go round the wheel: blue, then cyan, then violet.
+
+| Act | Place | Ground | Light | What lives there | Why it fights |
+|---|---|---|---|---|---|
+| 1, *The Night That Stayed* | **The Fell** and the village of Wintergill, from the frozen turf down to the hill's root, which is the throat of the well | Frost-white turf over blue-grey slate. Seams of white quartz inside the hill. | Moonlight that never gives way, and green curtains of light at the sky's edge: the sky's light with no sun to follow. The Fell's own lamps are moss-lamps, jars of glowing moss, green. One small white point: the splinter. | Risen stones: the standing stones of the ridge, which were night things every dawn turned to stone; with no dawn, they walk. Starving wolves. Bears woken for a spring that never came. Things that thaw in ice caves. Stowe's Noonmen, who come up the well with pails of daylight. | No dawn sends the night's things back under. The risen stones hate the splinter, the last daylight on the Fell, which can stone them again. Hunger. Stowe's men come up for the Fell's bread, its people and the splinter. |
+| 2, *The Salt* | **The Salt**: the floor of a sea that dried before the first hill rose. The Salt Stair at its bottom is the only way on. | White salt, sea-glass green brine crusts, lilac shadow. | The brine pools glow cold cyan, the old sea's light kept in the salt. Maren's watch carries pails of daylight. | The old sea's things, kept in salt: salt-eels, coiled shell-beasts, road-crawlers, a sea serpent. Knockers, who mend the sun's road and are not enemies. Maren's stair watch. | The sun used to walk through here every night like a watchman with a lamp, and what it lit stayed asleep. The road is dark now, and they wake hungry. Maren's watch hunts the splinter and holds the stair. |
+| 3, *The Noon Hall* | **The Roots**: the first floor of the world, where the road runs deepest, and Stowe's **Noon Hall** across it. | Violet and indigo gem-rock, veined with every ripened metal. | White noon from the caged sun, falling from everywhere at once, so nothing casts a shadow. Crystal breaks it into violet and green. | The household: the people who followed Stowe down, who no longer sleep or cast shadows. Cage-tenders: made things of ripened metal that wall the sun in. The heat-hungry: blind things of the first floor that crawl toward warmth. | The household defends the day they were promised. The tenders keep the cage. The heat-hungry want the sun's warmth and eat whatever stands between them and it. |
+
+### 5.3 Night, light and materials
+
+- **What night is (fork K36).** On the Fell, night is the whole of Act 1. The
+  sky never changes, so it can never read as a timer (fork K14). The moon
+  goes round and nothing follows it. In the Salt there is no sky, only the
+  dark of the road and the glow of the pools. In the Noon Hall, night is
+  missing, and that is the horror. The ending brings night back to the hall
+  and morning back to the Fell. If T3 brings arrivals into a fight, the story
+  gives them a place to come from in every act. On the Fell they come out of
+  the dark at the edge of the light. In the Salt, something wakes in the
+  crust. In the hall, the household comes to the glare.
+- **Lights.** Moss-lamps (green), moonlight (blue-white), the sky's green
+  curtains, the brine-glow (cyan), daylight in pails (white), the caged sun
+  (white). There is no torch, no candle, no hearth fire, and no lamp flame
+  anywhere. The splinter and the sun are white with a little gold. T6 keeps
+  them small and white, because a sun story pulls toward orange on black,
+  the fault the owner named (finding 7).
+- **Materials, proposed for A3's ladder.** Slate and quartz (the Fell's
+  stone), bluesilver (the Fell's ore, furred with rime), salt-iron (the
+  Salt's metal, older and harder), roots-metal (ripened by the sun every
+  night since the first floor). Roots-metal is found only in the Roots, so
+  the last tier's jump has its reason in the story (finding 11, LN10). These
+  names avoid the founder's ladder and its colours (research.md D8). A3
+  decides the ladder.
+
+### 5.4 What is left out, and why
+
+- **No colliery** (LN8, finding 14). There is no coal, no company, no scrip,
+  no union, no strike, no flood, no shift that comes up wrong and no black
+  water. The mine's material is slate, salt and gem-rock (fork K3). A count
+  of nouns shared with STORY.md's Act 2 is in section 10.
+- **No living devotion as a villain or monster** (research.md finding 14).
+  El Tío, Saint Barbara, the mountain gods and Xibalba's lords are not used
+  by name or likeness.
+- **Shapes from public myth, no names.** From the *Kalevala*, the sun hidden
+  in a mountain. From Kyffhäuser, the sleeper in the mountain. From Hesiod, the
+  ages under the earth. From the *Popol Vuh*, a deep given new terms at the
+  end. No name is taken from any of them, and none of Noita's Finnish names.
+- **No core at the centre** (research.md D10). The sun is the bottom of the
+  descent, not a hub at the start, and what the player brings to it is the
+  morning's pieces, not bosses' relics. This keeps it clear of Core Keeper's
+  speaking Core.
+- **Not "dug too deep and woke a demon"** (finding 14, the form of Moria and
+  Dwarf Fortress). Stowe dug deep on purpose, to a road everyone knew was
+  there. What he woke, he woke by ending the dawns.
+
+## 6. The run between fights
+
+### 6.1 Moving through this world: down, by your own tunnels
+
+The run goes **down through layers**: one layer an act, from the Fell to the
+Salt to the Roots (finding 4, fork K1, descent per fork K6).
+
+- **The layer.** Each act is one layer of ground beside the well, shown as a
+  cross-section: about five cells across and twelve rows down. A4 and T5
+  size it. The house hangs in the well at the top.
+- **A dig.** Each outing, Wren digs one cell next to any tunnel she has
+  already dug: left, right or down. Going back up her own tunnels costs
+  nothing. After the cell resolves, she goes back to the house. Her tunnel
+  leads home.
+- **What the light shows.** The splinter lights the cells next to her
+  tunnels and shows what is in each: a fight, a vein, a cave, a find, a
+  person, or plain ground. Every other cell shows only its stone. Offers
+  always exceed what can be taken (L22): more cells are lit than she will
+  dig.
+- **The spine is set by depth.** The first time Wren reaches row 6 of an
+  act, its midpoint plays. Row 10 plays the late scene, and the boss waits
+  in the bottom row's middle cell: the throat, the stair's foot, the hall's
+  cage. A row is the "day" of the story data.
+- **The pool is set by place.** Pool pieces sit in cells. Which ones a run
+  shows depends on where the player digs. A follow-up only appears next to
+  the cell of the piece it follows.
+- **What digging costs.** Nothing counts down between digs (L75). A cell is
+  a risk: most are fights, and a vein's noise wakes something next door
+  (LN10's ore seam, in the run layer). So sideways greed is paid for in
+  health, and each layer is finite. Whether that is enough answer to
+  lingering is for T5 to measure (fork K18). If it is not, the story already
+  has a pursuer ready: the cold, coming down the well behind you, arriving
+  around a dig, after rime shows on the tunnel walls. That is the form L75
+  allows (finding 9).
+
+### 6.2 The home: the Hanging House
+
+A plank house hung on the well chain. Amos winds it from the top and speaks
+in bells: one bell, up; three bells, down. Each act's closing cutscene
+lowers it one layer. In Act 3 the chain is paid out to its last link above
+the Noon Hall.
+
+| Service | Who | What it costs | Every act |
+|---|---|---|---|
+| Rest | the bunk; Amos sends bread down the chain | food from the pack | yes (B 5.14) |
+| Forge (upgrade) | Keld, on the splinter's heat | ore from the pack; the result is shown before taking (L118) | yes (B 5.14) |
+| Trade, and card removal | Tansy's counter | coin; looking and leaving are free | yes |
+| The deck and the pack | Wren's bunk | — | yes |
+
+The home is also the safe place at every seam (DESIGN 6.3).
+
+### 6.3 What the player carries, and what can be lost
+
+- **Carried between fights.** Health; the deck (tools and moves); the pack,
+  which holds ore for the forge and food for the bunk; coin for Tansy;
+  keepsakes (the game's relics); the splinter; and the act's tunnels, which
+  are the player's own map. In Act 3, also the pieces of the morning.
+- **What can be lost.** Health, and the run when it reaches zero (L42).
+  Nothing else. The pack is never taken. A haul is progress, and taking it
+  breaks L62. A board or base that is lost piece by piece brings a death
+  spiral (finding 8). And partial loss already sits in health (finding 10).
+  This is a choice made in this seat; section 11 says how to change it.
+
+### 6.4 How this differs from the first game's lead board and from Spire's map
+
+| | Four Dollars' lead board | Spire's map | This run layer |
+|---|---|---|---|
+| What appears | One new lead a day, drawn at random, in a district | The whole act's graph, shown at once | Nothing appears. The ground is fixed for the act; the light shows the cells next to your tunnels. |
+| What decays | Leads go cold and sour | Nothing | Nothing |
+| How you read a choice | A hint symbol on the lead | A room icon on the node | What is in the lit cell, and where it sits: next to a vein, under a den, toward the boss |
+| How you move | Pick a lead; time passes by days | Up one node a floor along fixed edges; never back | Dig any cell next to your tunnels, sideways or down; go back up your own tunnels for nothing |
+| Rest, upgrade, shop | The office and the city | Nodes on the map | Always at the house, never in the ground |
+| Who draws the map | The game | The game | You do. Its shape is the record of your run. |
+
+The risk is that players read it as "a branching map with fog". Whether the
+choice of cell changes a deck's route (L23), and how often depth changes the
+next pick, are T5's measures (fork K1). The engine reader sizes any run
+layer behind an interface as L (finding 4). The cross-section is cheap to
+draw in code.
+
+## 7. The spine, the pool, and three runs
+
+The spine is what every run sees, act by act (L15). The pool sits around it;
+Act 1's is the largest. Rows are depths. Every piece opens with a line that
+says why Wren is there and closes with a line that leads out (L111). Every
+pool piece names only people the spine has already introduced by that row,
+or people it introduces itself. Section 12 shows the check over 1,000
+sampled runs.
+
+### 7.1 Act 1, *The Night That Stayed* (the Fell)
+
+**Spine.**
+
+| Slot | Row | Scene | What it says (facts every run sees) |
+|---|---|---|---|
+| intro | 0 | *The Light in the Well* | At midnight the village well fills with light. Amos: "Wren! Wind it up. Gently." In the bucket: a splinter of the sun, white and humming. Wren: "It's pulling. Down, back where it came from." Morning does not come. *(The sun went under; the splinter pulls down.)* |
+| call | 0.5 | *The Old Master Comes Up* | Someone climbs up the well. Amos: "Aldous Stowe. He went down thirty winters back, after the long frost." Stowe: "I have the sun in my hall below. Come down into the day." "The long frost took my Elin and my boy. No night takes anyone again." Half the village follows his pail of daylight down; Hester goes first: "He has real daylight, Wren." Stowe: "That splinter is mine. The sun won't sit whole without it." He reaches for it, and it burns his hand. "Come down when you're cold enough. Maren, the pails." On the hilltop, the Great Tor is gone. *(Stowe holds the sun; why; he wants the splinter; Hester went down.)* The run's opening choice follows: Amos, Keld and Tansy each offer one thing to take down (section 9, Spire row 2). |
+| office | 0.7 | *The Hanging House* | Amos and Keld hang a house on the chain. Pip rides it first. A hand of stone comes up out of the throat and tears it away, with Pip inside. Amos: "That's the Great Tor's hand." Keld: "Nothing goes down the well past him now. We dig round." A second house is hung higher: home. Wren: "It's warmer when I talk to it." Keld: "Metal holds heat, girl. Leave it in my forge when you're home." Amos: "One bell, I pull you home. Three bells, I let you down." *(The Great Tor took Pip; nothing goes past him.)* |
+| office | 0.8 | *Tansy's Counter* | A woman climbs out of an old working with a pack and no shadow. "Down there, nobody casts a shadow. Mine stayed behind when I ran." |
+| cold open (one of three) | 1 | *The Stones Get Up* / *The Bread Store* / *Wolves at the Fold* | The ridge's standing stones turn to face the splinter / Noonmen carry the bread store to the well / wolves at the fold, thin as rakes, that no dawn sent home. |
+| midpoint | 6 | *What the Wall Says* | Halfway down, the well's wall is cut clean like a loaf. Keld brings in Marl. Marl: "Every floor was somebody's sky." "Each night the sun walks under all of them. Stone ripens where it passes." "The Great Tor is a night giant of the first floor. Every dawn made him stone." "No dawn now. Stowe woke him and set him on the throat." *(The ages; the Great Tor serves Stowe.)* A fight follows at the wall. |
+| late | 10 | *The Throat* | Stones stand guard where the well narrows. Marl: "Daylight made him stone. It's the only thing he fears." Wren: "I can hear him breathing under the floor." A fight. |
+| boss | 12 | *The Great Tor* | "The Great Tor fills the throat. Nothing goes down past him." Wren: "You took Pip." The Tor: "Let the dark lie, little light." |
+| cutscene | 13 | *Stone Again* | Section 8. |
+
+**Pool** (15 pieces). Every optional step pays something at once (B 5.14).
+
+| Piece | Row | Kind | Opens | Optional step, and what it pays |
+|---|---|---|---|---|
+| *The Frozen Trapper* | 2 | fight (wolves) | A trapper stands frozen in the hollow, still holding his snare. | Reset his snares: a little healing |
+| *The Trapper's Cache* | 3 | follow-up of the Trapper, no fight | His snares all point one way: a cairn, and a cache under it. | Open the cache: coin |
+| *The Shepherds' Hut* | 2 | fight (wolves) | A family who stayed, wrapped in every blanket they own. Wolves at the door. | Walk them to the well: healing |
+| *Noonmen at the Mill* | 2 | fight (Noonmen) | Stowe's men are carrying the mill's flour to the well. | Carry the last sack home: healing |
+| *Rime in the Vein* | 3 | fight (risen stones, woken by the noise) | A vein of bluesilver, furred with rime. Your pick rings on it. | Dig the whole vein: coin |
+| *Bears Awake* | 3 | fight (bears) | The bears woke for a spring that never came. | — |
+| *The Ice Cave* | 4 | fight (things thawing in the ice) | Your pick opens a cave of blue ice. Something in it is thawing. | Chip out what the ice kept: a card |
+| *Knocking* | 4 | no fight | Something knocks in the rock ahead, three and three. The splinter turns toward the knocking. "Rock settles in the cold," they say. | Leave it a crust: coin (it knocks you to a vein) |
+| *The Ridge Stone* | 4 | elite | The tallest stone on the ridge has followed your light down. | (an elite pays a keepsake) |
+| *The Dropped Pail* | 5 | fight (risen stones) | A Noonman's pail of daylight lies in a tunnel. Stones stand round it, half asleep. Where its light reached, they went back to stone. | Carry the pail: a card |
+| *Stowe's Letter* | 5 | fight (a Noonman runner) | A Noonman runs for the well with a letter. It closes in Stowe's hand: "Come down. The night took mine. It will take yours." | — |
+| *The Old Level* | 6 | fight (gnawers) | Your great-grandparents' level, cut by hand. Something gnaws in it. | Read the old marks: a tip (an elite is lit nearby) |
+| *The Frozen Spring* | 7 | fight (things in the ice) | The Fell's spring, frozen to the bottom, and things moving in it. | Cut the spring free: healing |
+| *The Noon Captain* | 7 | elite | A captain of Maren's, six men, and a pail of daylight. He wants the splinter, for Stowe. | (keepsake) |
+| *The Wreck on the Ledge* | 9 | no fight | The first house hangs wrecked on a ledge in the well. Pip's lamp is gone: someone carried it on, down. | Salvage the planks: coin |
+
+**Links (L14).** The Trapper leads to his Cache. The Wreck on the Ledge says
+Pip's lamp went on down, which Act 2's *Pip's Lamp* finds; either reads
+alone. The Dropped Pail shows, before the boss, that daylight stones what
+the dark woke.
+
+### 7.2 Act 2, *The Salt*
+
+**Spine.**
+
+| Slot | Row | Scene | What it says |
+|---|---|---|---|
+| cutscene | 0 | *Down Through the Throat* | Section 8. *(Maren serves Stowe.)* |
+| call | 0.5 | *Maren's Word* | A Noonman waits at the stair's top with a pail and a message. Maren: "Bring the splinter down the stair, and Stowe sends Hester home." Marl: "Only the Salt Stair goes down to the Roots. She holds it." Keld: "Then we dig to the stair." *(Only the stair goes down.)* |
+| cold open (one of three) | 1 | *Salt-Eels* / *The Brine Crust* / *Watch on the Shelf* | Eels of the old sea wake in the crust / the crust cracks and the sea's things climb out / Maren's watch on a salt shelf. |
+| office | 1.5 | *The House in the Salt* | The house hangs in white; the pools glow like a cold sky. Keld: "Bring me what the stone grew." "Salt-age metal. Older and harder." Wren: "The salt's warm where the road runs, like a path just walked." Keld: "Salt keeps old heat." Far above, one bell: Amos, saying he's there. |
+| midpoint | 6 | *Marl Goes Ahead* | Marl went ahead to read the stair and has not come back. His hammer lies at a side stair, a note under it. Maren: "Your surveyor reads well. Stowe needs him to find where the cage cracks." Keld: "She took him down. We follow." A fight. *(Maren took Marl.)* |
+| late | 10 | *The Stair's Head* | Maren's watch holds the top of the stair. Wren: "Something breathes up the stair. Slow. Huge." Keld: "Wind in the stair. Deep stairs draw." A fight. |
+| boss | 12 | *Maren on the Salt Stair* | "Maren stands on the stair with her pail of daylight. Marl is behind her." Maren: "What did the Fell ever give you?" Wren: "Nights. You get through them." |
+| cutscene | 13 | *Maren Sleeps* | Section 8. |
+
+**Pool** (10 pieces).
+
+| Piece | Row | Kind | Opens | Optional step, and what it pays |
+|---|---|---|---|---|
+| *Pip's Lamp* | 2 | fight (salt-eels) | A lamp glows in a salt cleft. It's Pip's. Fresh tracks lead off, and small ones beside them. | — |
+| *Pip* | 4 | follow-up of *Pip's Lamp*, no fight | Pip, salt to the eyebrows, living with the knockers: "I kept my lamp lit. I knew you'd come." | Send him up the chain: healing (three bells, then one: Amos winds his boy home) |
+| *The Knockers' Toll* | 3 | no fight | Knockers block a cut, two feet high and unafraid. They want their due. | Pay them a crust: coin (they knock you round to a richer vein) |
+| *The Worn Road* | 3 | fight (road-crawlers) | The sun's road runs through here, worn smooth in long steps. Marl: "Steps a stride apart. Something walks this." "Water wears stone in steps, mind." | — |
+| *A Lark in the Salt* | 4 | fight (salt-eels hunting it) | A lark, lost in the dark, singing for a morning. | Carry the lark down: a piece of the morning (song) carried into Act 3 |
+| *The Shell* | 5 | fight (what lives in it) | A shell as big as the house, coiled, and something living in it. | Take its pearl: coin |
+| *The Salt Serpent* | 5 | elite | Something long has slept in the brine crust. It isn't sleeping now. | (keepsake) |
+| *The Names in the Salt* | 6 | no fight | Three children's names cut small in a salt wall, and Maren's under them. They died in the long frost. She was fourteen. | Leave a light by them: a tip |
+| *The Stair Watch* | 7 | fight (Maren's watch) | Maren's watch on a side stair, pails of daylight uncovered. | — |
+| *Maren's Second* | 8 | elite | Maren's second, with a pail of daylight and orders. | (keepsake) |
+
+**Links.** *Pip's Lamp* leads to *Pip*. *A Lark in the Salt* can carry a
+piece into Act 3. *The Names in the Salt* gives Maren's fear its reason on
+the runs that find it. The spine already gives her fear in a line: "What did
+the Fell ever give you?"
+
+### 7.3 Act 3, *The Noon Hall* (the Roots)
+
+**Spine.**
+
+| Slot | Row | Scene | What it says |
+|---|---|---|---|
+| cutscene | 0 | *The Noon Hall* | Section 8. *(The night lasts as long as Stowe does.)* |
+| call | 0.5 | *The Household* | In the hall's porch, the household stands in white light without shadows. Hester is among them, grey and wide awake. Hester: "Nobody's slept since we came down. Nobody needs to." Wren: "Come home." Hester: "Home is dark, Wren." *(Stowe keeps Hester sleepless: the harm before his fight.)* |
+| cold open (one of three) | 1 | *The Cage-Tenders* / *The Heat-Hungry* / *Noonfolk at the Gate* | Made things of ripened metal, walling the sun in for Stowe / blind things of the first floor crawling toward the heat / the household bars the gate. |
+| office | 1.5 | *The End of the Chain* | The chain is paid out to its last link. Keld: "Roots metal. The sun has ripened it every night since the first floor." Tansy: "He keeps the morning in his rooms: the dew, the larks, the colour, the warmth." "The morning walks ahead of the sun. Caught, the sun can't follow it." Wren: "The walls hum, like something asleep." Tansy: "Heat does that to stone." *(The morning's pieces.)* |
+| midpoint | 6 | *The Eastern Door* | Marl finds where the road goes on east: a door, shut, its pin pulled. The pin lies in the dust; Wren takes it. Marl: "Open that, and the sun can walk on." "That's no lamp he's caught. It's a traveller, and this road is its path." A fight: tenders come to wall the door again. *(The pin; the turn: the sun is alive.)* |
+| late | 10 | *The Cage* | "The cage. Through its bars, white light turns to look at you." A fight. Hester steps out of the household's line: "I'm so tired, Wren." |
+| boss | 12 | *Aldous Stowe* | "Stowe stands before the cage. The night above lasts as long as he does." Stowe: "I won't let it have anyone else." Wren: "It's only ever been one night at a time." |
+| ending | 13 | *The Morning* | Section 8. |
+
+**Pool** (8 pieces). About every other fight gives a piece of the morning,
+and an elite always does (section 7.4).
+
+| Piece | Row | Kind | Opens | Gives |
+|---|---|---|---|---|
+| *The Dew Room* | 2 | fight (household) | A room of cold stone where every surface beads with dew. One bead won't dry. | dew |
+| *The Aviary* | 3 | fight (cage-tenders) | Larks in cages, hundreds, silent in the noon. Wren: "They're all facing the cage." Narrator: "Birds face any light." One lark sings when you open its door. | song |
+| *The Colour Vault* | 4 | fight (heat-hungry) | A vault of crystal holding the first colour of a sky. A band of it stays in one crystal. | colour |
+| *The First Thing* | 4 | elite | The eldest of the heat-hungry, as big as the hall's porch. In its gut, a warm stone in old wool. | warmth (always) |
+| *The Warm Room* | 5 | fight (household) | A room where the stones are as warm as a hand. | warmth |
+| *Stowe's Workshop* | 6 | fight (tenders) | Stowe's bench, his plans for the cage, his tools. | Read his plans: a card |
+| *The Kept Room* | 7 | no fight | A cottage room kept exactly, with two chairs nobody sits in. A woman's shawl. A boy's boots. Thirty winters old. | Set the chairs straight: a tip |
+| *Stowe's Steward* | 8 | elite | Stowe's steward, who keeps the rooms and the keys. On his belt, a cup of dew that never dries. | dew (always) |
+
+### 7.4 The collectible: the pieces of the morning
+
+- **What they are.** The morning walks ahead of the sun, and Stowe caught it
+  (spine, *The End of the Chain*). Its four pieces are four kinds: **dew**
+  (a bead that won't dry, in a stone cup), **song** (a lark), **colour**
+  (the first colour of a sky, in a crystal), and **warmth** (a warm stone in
+  wool). Each is one small object, so each can be drawn in code.
+- **The fixed piece.** The eastern door's pin, found at Act 3's midpoint on
+  every run. Without it, the sun has no door to walk out of.
+- **The dealing rule.** This is BRIEF 5.14's ritual rule, given the morning's
+  words. About every other Act 3 fight gives a piece of a kind the kit lacks,
+  if there is room. An elite's piece always goes in, and replaces the oldest
+  ordinary piece if it must. *A Lark in the Salt* (Act 2) can carry a song
+  in. If the kit has fewer than two pieces when Wren reaches the cage, the
+  hall gives the rest: "in Stowe's own rooms, a bead of dew". So every run
+  ends with three or four pieces, the pin counted. The encoding's 1,000
+  sampled routes ended 25 with three and 975 with four, and met 9 different
+  finales.
+- **Why the path is always the right one.** At the end, Wren lays whatever
+  pieces she carries on the road ahead of the sun, and the morning that
+  comes up on the Fell is made of exactly those (section 8). The finale names
+  kinds, never where they came from. A run with dew and song gets a morning
+  of dew and larks. A run with colour and warmth gets a sky that turns blue
+  and frost that lets go.
+
+### 7.5 The turn, and how it is teased
+
+- **The turn (defaults 2 and 7).** The sun is alive. Stowe has caged a
+  traveller, not a lamp. Marl says so at Act 3's midpoint, on every run. The
+  story moves from survival to myth without a wink: the sun's walk was
+  always the world's belief, and the turn only shows that it is true.
+- **The hints, each with its plain cover in the same scene, rising by act.**
+
+| Act | Where | The hint | Its cover |
+|---|---|---|---|
+| 1 | *The Hanging House* (spine) | "It's warmer when I talk to it." | Keld: "Metal holds heat, girl." |
+| 1 | *Knocking* (pool) | The splinter turns toward the knocking. | "Rock settles in the cold." |
+| 2 | *The House in the Salt* (spine) | "The salt's warm where the road runs, like a path just walked." | "Salt keeps old heat." |
+| 2 | *The Worn Road* (pool) | "Steps a stride apart. Something walks this." | "Water wears stone in steps, mind." |
+| 2 | *The Stair's Head* (spine) | "Something breathes up the stair. Slow. Huge." | "Wind in the stair. Deep stairs draw." |
+| 3 | *The End of the Chain* (spine) | "The walls hum, like something asleep." | "Heat does that to stone." |
+| 3 | *The Aviary* (pool) | "They're all facing the cage." | "Birds face any light." |
+| 3 | *The Eastern Door* (spine) | the turn itself, which nothing explains | — |
+| 3 | *The Cage* (spine) | "White light turns to look at you." | after the turn |
+
+### 7.6 Three runs, as players would tell them
+
+**A careful run, on Regular.** "The well lit up at midnight and I pulled a
+piece of the sun out of the bucket. Then this old man, Stowe, climbs up the
+well with a pail of daylight and takes half the village down, my mum too.
+First night the wolves were at the fold. I dug sideways a lot: a frozen
+trapper, his cache, a family in a hut I walked to the well. A standing stone
+off the ridge followed me down and I broke it. Marl read the wall and said
+the giant in the throat was Stowe's. I turned him back to stone with the
+splinter. In the Salt I found Pip's lamp, then Pip, and sent him up the
+chain. Maren just covered her pail and went to sleep. In the hall I got the
+dew room and the aviary, and the steward's cup. My morning had dew on the
+grass and larks."
+
+**A fast run, on Hard.** "Went straight down. Noonmen tried to take the
+bread on the first night. I dug a rime vein for coin and the stones came for
+the noise. One of Maren's captains came for the splinter. Hard Great Tor.
+In the Salt I saved a lark from eels and carried it down, and found three
+kids' names in the salt with Maren's under them. That made the stair fight
+sad. In the hall I only cleared the colour vault and the First Thing, which
+had a warm stone in its gut. Marl found the door and said the sun was alive,
+and then the cage looked at me. My morning: a lark, the sky going blue, the
+frost letting go."
+
+**A thin run.** "I got the stones on the ridge for my first fight, and the
+cave of blue ice, and the knocker who wanted a crust. I never found Pip.
+The wreck on the ledge said someone carried his lamp down, so I assume he's
+alive somewhere. In the Salt I paid the knockers and fought the serpent.
+In the hall I took a beating and only got the warm room before the cage.
+Stowe's rooms gave me a bead of dew anyway. Short morning: dew, and the
+frost letting go. Mum told the old man it's only a night, and he sat down and slept."
+
+Each telling holds together. None of them needs a piece another run had,
+and the spine gives each the same story: the sun, Stowe, the throat, the
+stair, the hall, the morning.
+
+## 8. The seams and the ending
+
+Each seam plays in this order: the boss's close, the rewards, a closing
+cutscene, a heal (full on Regular, near-full on Hard; A6 sets the share), an
+act card, an opening cutscene, then the house. No fight comes before the
+house (B 5.14, DESIGN 6.3). Every line is 12 words or fewer, and every
+cutscene is 48 words or fewer with its act card (Four Dollars' limits,
+story-sources §9).
+
+**Between Acts 1 and 2: closing, *Stone Again*** (34 words)
+
+1. The splinter's light falls on the Great Tor. He goes still.
+2. Stone again, as every dawn once made him.
+3. Far above, Amos rings three bells: down.
+4. Wren: "Pip went this way. So did the sun."
+
+**Act card:** *Act Two: The Salt*
+
+**Opening, *Down Through the Throat*** (46 words with the card)
+
+1. The house goes down past the stone giant, into white.
+2. Marl: "Salt. This was a sea's floor once, with its own sky."
+3. Far down, one pail of daylight: Maren, on the Salt Stair.
+4. Keld: "She holds the only stair to the bottom. For Stowe."
+
+**Between Acts 2 and 3: closing, *Maren Sleeps*** (37 words)
+
+1. Maren sets her pail down on the stair and covers it.
+2. Maren: "It's dark. I'd forgotten how tired I was."
+3. She sleeps. Marl comes up the stair, notebook first.
+4. Marl: "Below us is the first floor of the world."
+
+**Act card:** *Act Three: The Noon Hall*
+
+**Opening, *The Noon Hall*** (44 words with the card)
+
+1. The chain runs out above a hall of white light.
+2. Stowe: "You came. I knew you would. Bring it in."
+3. Tansy: "He's in there with the sun, and everyone he took."
+4. The night up top lasts as long as he does.
+
+**The ending, *The Morning*.** The fixed panels:
+
+1. Wren sets the splinter back into the sun. It is whole.
+2. Marl draws the pin. The eastern door swings open.
+3. Wren lays the morning on the road ahead.
+4. The sun follows it, and the hall goes dark.
+5. Hester: "It's only a night, Aldous."
+6. Stowe sits down in the dark and sleeps.
+
+Then one panel for each kind the run carried, in the order a morning comes:
+
+- dew: "Dew on the turf of the Fell."
+- song: "A lark goes up off the Fell, singing."
+- colour: "The sky goes from violet to blue."
+- warmth: "The frost lets go of the slates."
+
+And the last panel: "Far up the well, one bell: home."
+
+The household walks up the stair into the morning. In the picture behind
+the panels, the morning is drawn in layers from the kit: dew catching the
+light on the turf, larks in the sky, a band of colour, frost melting off the
+slates. Each layer is drawn in code. Two runs with different kits get
+different last pictures.
+
+## 9. The screen list against both parity tables
+
+Every line is marked **ours**, **changed** (with how), or **absent** (with
+the reason), as DESIGN 6.6 asks. The founder's lines are from
+`docs/yard/delve/research/parity.json`. They are marked by hand until a check
+reads a game's own table (ask `T1-parity`).
+
+**Slay the Spire's fifteen** (`yard/harness/reference/parity.json`).
+
+| # | Screen | Mark |
+|---|---|---|
+| 1 | Title and character select | **changed.** One protagonist, Wren, so there is no character select. Regular or Hard (L50), continue, and the run's seed. |
+| 2 | Neow (run start) | **changed.** After the call scene, Amos, Keld and Tansy each offer one thing to take down: bread, an edge, coin. The player takes one. Some offers carry a cost. There is no blessing-giver. |
+| 3 | Map | **changed.** The layer Wren digs (section 6). It is not shown whole, the boss is known from the story rather than a portrait, and there is no legend of room icons: a lit cell shows what is in it. It opens from any screen. |
+| 4 | Top bar | **ours.** Health, coin, the pack (ore, food), keepsakes, the act and the row. Spire's potion belt becomes food in the pack. Whether food can also be eaten in a fight is T3's (fork K8). |
+| 5 | Combat | **ours.** The turn is T3's. Intents are shown (L8), there is no timer (L75), and the staging is T6's (fork K29). |
+| 6 | Card reward | **ours.** Pick one or skip; the upgraded face can be seen; a rarity mark; a boss offers only rares, and the chance of a rare rises until one is seen (B 5.14). |
+| 7 | Combat rewards | **ours.** Coin, ore, food, a keepsake and a card reward, each taken or left. |
+| 8 | Rest site | **changed.** Rest is the house's bunk and costs food. Upgrading is Keld's forge and costs ore; it shows the result before taking and can be cancelled (L118). Neither is a node in the ground. |
+| 9 | Merchant | **changed.** Tansy's counter in the house. Looking and leaving are free, and she removes cards. Her goods come from below. |
+| 10 | Event (? room) | **changed.** Caves, finds and people in the ground: the pool pieces of section 7, each with an optional step that pays. |
+| 11 | Treasure | **changed.** Caches and veins in the ground, taken or left. |
+| 12 | Boss relic choice | **ours.** After each boss, one of three keepsakes, or none. |
+| 13 | Deck view | **ours.** |
+| 14 | Death and victory | **ours, in our words.** Death names what killed Wren and the row she reached. Victory is *The Morning*, built from the kit, then the run's summary. |
+| 15 | Run history and compendium | **ours.** Every run is recorded (B 5.13) and can be replayed by act and row. The wiki is the compendium. |
+
+**The founder's seventeen** (`docs/yard/delve/research/parity.md`).
+
+| # | Screen | Mark |
+|---|---|---|
+| 1 | Starting a world | **changed.** Difficulty and a seed to share. Death always ends the run, so there is no one-life switch. There is no world type. |
+| 2 | First-time hints | **ours.** Hints inside the first dig and the first fight. Each goes when done and never shows again on that device. |
+| 3 | The world, with its bar and meters | **changed.** Health, food, ore, coin and the splinter's light stay on screen. No clock: the sky never changes, so time is not read from it. The boss's health shows over the boss. |
+| 4 | Inventory and its small grid | **changed.** The deck and the pack, read at a glance from the house. There is no crafting grid, because a typed recipe is Four Dollars' symbols again (finding 1). |
+| 5 | Crafting table and recipe book | **changed.** Keld's forge lists every upgrade it can make now, greys out the ones short of material and says what is missing, and shows the result before taking. Look before spending. |
+| 6 | Furnace | **absent.** Smelting time and batching fuel need a clock between digs, and there is none (L75). Ore goes straight to the forge. |
+| 7 | A chest | **absent.** Nothing carried is ever lost (section 6.3), so no safe store is needed. The house holds everything. |
+| 8 | Sleeping and the night | **changed.** No bed skips the night: the night is the story until its last scene. The need (stop, be safe, a place a run comes back to) is the house's bunk. |
+| 9 | Death and respawn | **changed.** Death ends the run (L42), and the screen names the cause. No respawn, and no run back to dropped things. |
+| 10 | Goals screen | **absent.** The story names the goal in the first scene (the sun is below), and depth shows the way. The spine answers "what now?" |
+| 11 | The map | **ours.** As the founder's map is filled by walking, this one is filled by digging. It shows only what the light reached, records where things are, and is the run layer itself. |
+| 12 | Enchanting | **absent.** A half-seen gamble on power breaks look-before-spending (L118, B 5.9). Every upgrade is shown whole. |
+| 13 | The anvil | **changed.** The forge improves one card at a time and shows the result and its price before taking. Whether the price rises with each use is A3's. |
+| 14 | Trading | **changed.** Tansy's counter, in one currency, coin. Her stock changes by act. No ranks. |
+| 15 | Smithing: the ladder's top step | **ours, in our words.** In Act 3 Keld raises a forged card one last tier with roots-metal, which is found only in the Roots. The card keeps its upgrades. This is the spike (finding 11, LN10). |
+| 16 | Winning: the closing text and credits | **ours.** *The Morning*, built from the kit, then the credits, then the title. The story ends; the Fell goes on. |
+| 17 | Pause and statistics | **ours.** Pause, and the run's counts: cells dug, fights, pieces of the morning carried, the deepest row. |
+
+## 10. Every proper name, checked
+
+Each name was checked against research.md's "Belongs to one game" list, the
+first game's own list, the shipped Four Dollars content and bible (a grep of
+`yard/packages` and `docs/yard/noir/bible`), and a web search on 2026-12-08.
+
+| Name | What it is | Result |
+|---|---|---|
+| *The Buried Sun* | the title | Clear (section 2). |
+| Wren | the player | Not on either list. Not in shipped Four Dollars; a minor engraver named Wren is in a rejected Four Dollars draft (`docs/yard/noir/drafts/story-b.md`). It is a common bird name. |
+| Aldous Stowe | the villain | Clear. A minor "Stowe" appears in *Assassin's Creed Valhalla*, as a single surname; the full name is not taken. Avoided: "Hale", which is Four Dollars' mayor. |
+| Elin | Stowe's late wife | A common name; clear. |
+| Hester | Wren's mother | Clear. |
+| Amos Brack, Pip Brack | the winder and his son | Clear. |
+| Agnes Keld | the smith | Clear. "Keld" is a dialect word for a spring. |
+| Gideon Marl | the surveyor | Clear. Marl is a kind of clay, a strata word. |
+| Tansy | the trader | Clear. A herb. |
+| Maren | Act 2's boss | Clear. A common name; it means "of the sea", which fits the Salt. |
+| the Great Tor | Act 1's boss | Clear. A tor is a rock outcrop on a hill. Avoided: "the Sleeper", a *Darkest Dungeon* boss. |
+| Wintergill, the Fell | the village and its hill | Clear. Avoided: "the Hill", which is the villain's district in Four Dollars. |
+| the throat | the narrowing at the hill's root | a common word |
+| the Hanging House | the home | Clear (no work found). |
+| the Salt, the Salt Stair | Act 2's place | Clear. Not Core Keeper's Sunken Sea: a dried sea, not a sunken one. |
+| the Roots, the Noon Hall | Act 3's place | Clear (no work found). |
+| the sun's road | the road under the world | a common phrase |
+| Noonmen, the household | Stowe's people | Clear (no work found). Avoided: "the Awoken" (*Destiny*), "the Woken". |
+| risen stones, cage-tenders, the heat-hungry, the First Thing | enemies | Clear. No "warden" (the founder's deep creature), no "golem" made of iron (the founder's Iron Golem), no "wight" (Tolkien's barrow-wights), no sneaking burster. |
+| knockers | the small folk of the deep | Folk and public (the list's own preamble). Not Pratchett's "Knockermen". |
+| the long frost | the night that killed Stowe's family | Clear. Avoided: "the Long Night", which is Four Dollars' Act 3 and its event. |
+| pail of daylight | what Stowe's people carry | Clear (no work found). Chosen over lamps: Four Dollars has lamplighters and lamps in the Flats. |
+| moss-lamp | the Fell's own light | a plain description |
+| bluesilver, salt-iron, roots-metal | proposed materials | Clear of the founder's ladder and Netherite. |
+| the eastern door, the pin | the fixed piece | plain words |
+| dew, song, colour, warmth | the morning's pieces | plain words |
+
+**Overlap with Four Dollars' Act 2** (fork K3, finding 14). This file was
+searched, after it was written, without case, for colliery, scrip, union,
+flood, coal, company, strike, sit-down, sluice, black water, diver, special
+police, mayor, rally and shift. **No line of story uses any of them: 0
+shared nouns.** Every hit is in one of four places that are not story: the
+list of what is left out (5.4), this paragraph, the note that "Hale" is
+Four Dollars' mayor, and "scrip" inside the word "description".
+
+## 11. Decided in this seat
+
+**The defaults of method (DESIGN 6.2). All ten are taken.**
+
+| # | Default | Taken | How |
+|---|---|---|---|
+| 2 | A genre turn named on the spine | yes | "The sun is alive", at Act 3's midpoint, in `spine.must`. |
+| 3 | Each boss's reason felt before the fight | yes | Pip (Act 1, row 0.7), Marl (Act 2, row 6), Hester (Act 3, row 0.5), each on the spine before the fight. |
+| 4 | One villain behind every act | yes, bound by BRIEF 5.14 | The Great Tor and Maren each serve Stowe, said on the spine. |
+| 5 | Recurring people with wants and placed lines | yes, bound by BRIEF 5.14 | Section 4. Every cast line plays somewhere, and nobody speaks after leaving. |
+| 6 | A collectible that makes the path the right one | yes | The pieces of the morning (section 7.4). |
+| 7 | The turn teased, never sprung | yes | Two hints in Act 1, three in Act 2, four in Act 3, each before the turn with its cover. |
+| 8 | Cutscenes at each seam, a near-full heal, no forced fight | yes, bound by BRIEF 5.14 | Section 8. |
+| 10 | An optional step pays | yes, in BRIEF 5.14's stronger form | Every optional step pays at once: coin, healing, a card, a tip, or a piece. DESIGN 6.2's allowance for "a step that does nothing and does not say so" is not used. |
+| 11 | One object carries the hook | yes | The splinter: Wren holds it at both seams, and at the end it goes back into the sun. The word "splinter" names nothing else. |
+| 12 | Refrains once a speaker | yes | Each person's refrain plays in one scene only. |
+
+**Other choices the owner might have been asked about.** Each one can be
+undone. The table says how.
+
+| Choice | Alternative | Why this one | How to overrule it |
+|---|---|---|---|
+| The hook: a person buried the sun out of grief | Frame D's judge of worlds; a sun eaten night by night | Section 1 | Pick another draft's hook; the run layer and home survive most hooks |
+| The title *The Buried Sun* | *Undersun*, *Sunlode* | Section 2 | One string in `game.json` and the title screen (LN12) |
+| A run layer of tunnels the player digs | Four Dollars' lead board renamed; a branching map | Finding 4: the board reads as a reskin, and the map carries the Spire comparison | T5's K1 measures; the owner at stop 1 |
+| Nothing carried is lost but health | Losing the pack on a fall, or part of it | L62, findings 8 and 10 | Fork K19 at T3: add a risk module that bills later |
+| The ending gives the deep its old terms; Stowe sleeps | The deep cleared; Stowe dead | Fork K40, finding 14: the *Popol Vuh*'s ending; the theme is that a night can be survived | Rewrite *The Morning*'s panels 4 to 6 |
+| Descent | Emergence | Fork K6: the theme's "go deeper" | — |
+| Invented names, except "knocker" | Folk names throughout | Fork K7: folk names fit only where they are public and unowned | The naming pass at A4 |
+| No flame anywhere in the world's light | Torches and lamp flames | Finding 7 and the owner's "primarily orange/black" | T6's hue check decides |
+| A sun that walks and is alive (the turn) | No turn: a second theme may drop defaults 2 and 7 | It costs nothing in content, it makes the hook's stakes a living thing's, and the covers are native to the subject | Drop defaults 2 and 7 with a reason, and cut the hint lines |
+| An in-world count of years, with only spans in lines ("thirty winters") | Calendar years | Rule 12 checks spans; the player never needs a year | — |
+
+## 12. The draft as data, checked
+
+This draft was encoded as a story bible in the shape of
+`yard/packages/lint/src/story/types.ts`. The encoding has 64 scenes, 10
+people, 24 facts, 2 seams, 2 named objects and the collectible. The
+fifteen story rules of `packages/lint/src/story` were then run on it: the
+rules the harness registers at T2, plus `no-text-says-no-effect` and
+`one-face-one-person`. The encoding is a scratch file outside the
+repository, because this seat writes no code. The synthesis writes the
+real `story.ts`. The draft's keys follow LN12 (section 2).
+
+- **First run: two advisory findings.** `turn-teased`: Act 2 had two hints,
+  no more than Act 1, so the count did not rise. *The House in the Salt*
+  gained a hint ("the salt's warm where the road runs") with its cover.
+  `hook-object`: *The Noon Captain* named the splinter without carrying it.
+  That was an encoding slip, now fixed.
+- **Second run: no findings on any of the fifteen.** The figures the checks
+  printed:
+  - `pieces-read-as-intended` (gate): 51 cases with ways in and out; 64
+    scenes over 1,000 sampled runs. Act 1: 11 spine, 15 pool. Act 2: 10
+    spine, 10 pool. Act 3: 10 spine, 8 pool. 2 follow-ups.
+  - `spine-must` (gate): 18 facts every run must see, and 3 bosses.
+  - `dates-agree` (gate): 4 dated mentions, all against one chronology.
+  - `boss-reason-felt`, `villain-graph`: the three harms and two ties of
+    section 3.
+  - `collectible`: over 1,000 routes, 25 finales of three pieces and 975 of
+    four, 9 different finales.
+  - `seams`: both seams play closing, heal, act card, opening, then a safe
+    place, and no fight comes before it. Every line and every cutscene is
+    inside 12 and 48 words.
+  - `optional-step-pays`: 18 optional steps (healing 5, coin 6, cards 3,
+    tips 3, a piece 1).
+  - `refrains`: no speaker repeats a sentence across scenes.
+- **The checks bite.** In a copy of the encoding, Marl was never introduced
+  and the harm to him was removed. The gate then listed `never-introduced`
+  for every scene that names him. The clean result is a real pass, not an
+  empty one.
+- **What it does not cover.** `one-face-one-person` read no pictures, because
+  none exist yet: it runs again at G1. The harness's own story checks cannot
+  read delve's telling yet (ask `T1-story-table`, still open). `pnpm yard
+  check --stage T2 --game delve` was not run from this seat. It writes the
+  run's verdicts, which belong to the harness, and delve has no `story.ts`
+  for it to read until the synthesis writes one.
+
+The Act 2 noun count of section 10 was made with a case-insensitive grep of
+this file, after writing, for each word listed there.
+
+## 13. Left for later stages
+
+- **T3.** The turn and the fights are T3's. The story offers four things:
+  arrivals from the dark at the light's edge; a vein's noise that wakes
+  something nearby; daylight that turns what the dark woke back to stone
+  (*The Dropped Pail*, the Great Tor); and the forge as the material ladder.
+  It forces none of them.
+- **T5.** Measure whether the dug layer changes routes (L23) and whether
+  lingering pays (fork K18).
+- **T6.** Ground colours by act: blue, cyan, violet. The lights of 5.3. The
+  sun and the splinter stay small and white.
+- **A4.** Enemy kinds by act (5.2), each with its own picture (rule 9); the
+  layer's size; the pool's rows.
+- **The synthesis.** `story.ts` from the winning draft, with keys that carry
+  neither the title nor the hook.

@@ -26,6 +26,11 @@ export type ArtPart = {
 export type Manifest = {
   readonly id: string;
   readonly title: string;
+  /**
+   * The hook in one sentence, beside the title, for a page to read (LN12, the owner, 2026-12-08: "the theme stop's
+   * page shows the hook, the title and the villain first"). Prose: no key anywhere carries its words.
+   */
+  readonly hook?: string;
   /** The content: the module that exports the game, and the name of the export that holds its `Game`. */
   readonly pack: { readonly module: string; readonly export: string };
   /** The export of the pack's module that holds the story between cases, which the module's `toldOf` tells. */
@@ -49,7 +54,7 @@ export type Manifest = {
 export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
-const KEYS = ["id", "title", "pack", ...PARTS, "lanes"];
+const KEYS = ["id", "title", "hook", "pack", ...PARTS, "lanes"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -86,6 +91,7 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   const module = path(p["module"], "pack.module");
   if (!exists(module)) bad(`its pack module ${module} does not exist`);
   const out: { -readonly [K in keyof Manifest]: Manifest[K] } = { id, title, pack: { module, export: text(p["export"], "pack.export") }, root };
+  if (m["hook"] !== undefined) out.hook = text(m["hook"], "hook");
   for (const k of ["story", "docs", "client", "wiki", "trace"] as const) {
     if (m[k] !== undefined) out[k] = k === "story" ? text(m[k], k) : path(m[k], k);
   }

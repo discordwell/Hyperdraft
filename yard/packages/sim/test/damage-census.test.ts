@@ -2,8 +2,8 @@
 // Study order, and core's probe knobs for rules 74-76 that its override arms set.
 
 import { describe, expect, it } from "vitest";
-import { RULE_FACTORS, computeHit, legalAction, newRun, noStatuses, observe, seed, step } from "@yard/core";
-import type { Action, Game, GameState, Observation } from "@yard/core";
+import { RULE_FACTORS, caseDef, computeHit, legalAction, newRun, noStatuses, observe, seed, step } from "@yard/core";
+import type { Action, CaseId, Game, GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import {
   BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, inOutValues, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
@@ -12,26 +12,41 @@ import {
 const STARTER = { deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [] };
 const spec = { bot: "t2" as const };
 
-describe("the damage census's tables", () => {
-  const runs = playCensusRuns(noir, spec, seedsOf("dev", 4, 11), "regular");
-  it("ab pairs runs by seed: a file against itself differs by nothing", () => {
-    const lines = abLines(runs, runs);
-    expect(lines.length).toBeGreaterThan(5);
-    const held = lines.filter((l) => !l.includes("(0 pairs)"));
-    expect(held.length).toBeGreaterThan(5);
-    for (const l of held) expect(l).toMatch(/B-A +-?0\.00 \[-?0\.00, -?0\.00\]/);
+// The census plays T2, the search bot, whose whole runs take 6 to 37 s each: the tables over its four runs and its whole
+// run below are sweeps, `pnpm game:soak`'s (about 100 s). `pnpm game` holds the same tests on greedy runs of the same
+// seeds as their sample, the tables' code being the same whoever played (L2, 2026-12-08). The runs are played in the
+// first test that reads them, since a tag cannot skip a describe body. The whole run's sample is greedy on dev seed 36,
+// not 7: greedy dies at Act 1's boss on 7 where T2 reaches Act 3, so a census that lost the rows after an act change
+// failed only the sweep (L2's check, 2026-12-08); on 36 greedy reaches Act 3 in under a second.
+const SWEEP = { tags: ["sweep"], timeout: 600_000 };
+const PLAYERS = [
+  { spec, also: SWEEP, on: "", whole: 7 },
+  { spec: { bot: "greedy" as const }, also: {}, on: ", on greedy runs (pnpm game's sample)", whole: 36 },
+];
+
+for (const { spec: by, also, on } of PLAYERS) {
+  describe(`the damage census's tables${on}`, also, () => {
+    let played: ReturnType<typeof playCensusRuns> | undefined;
+    const runs = () => (played ??= playCensusRuns(noir, by, seedsOf("dev", 4, 11), "regular"));
+    it("ab pairs runs by seed: a file against itself differs by nothing", () => {
+      const lines = abLines(runs(), runs());
+      expect(lines.length).toBeGreaterThan(5);
+      const held = lines.filter((l) => !l.includes("(0 pairs)"));
+      expect(held.length).toBeGreaterThan(5);
+      for (const l of held) expect(l).toMatch(/B-A +-?0\.00 \[-?0\.00, -?0\.00\]/);
+    });
+    it("a card's in-and-out value is its forced-in arm's HP change less its forced-out arm's", () => {
+      const arms = { cards: { flurry: { prefer: { hpDiff: 3 }, omit: { hpDiff: -2 } }, duck: { prefer: { hpDiff: -1 }, omit: { hpDiff: 1.5 } } } };
+      expect(inOutValues(arms)).toEqual({ flurry: 5, duck: -2.5 });
+    });
+    it("luck splits the runs into four quartiles by their first three rewards' values", () => {
+      const values: Record<string, number> = {};
+      for (const r of runs()) for (const p of r.fightRun.picks) for (const [c] of p.options) values[c] = c.length;
+      const lines = luckLines(runs(), values);
+      expect(lines.filter((l) => /^Q[1-4]/.test(l)).length).toBe(4);
+    });
   });
-  it("a card's in-and-out value is its forced-in arm's HP change less its forced-out arm's", () => {
-    const arms = { cards: { flurry: { prefer: { hpDiff: 3 }, omit: { hpDiff: -2 } }, duck: { prefer: { hpDiff: -1 }, omit: { hpDiff: 1.5 } } } };
-    expect(inOutValues(arms)).toEqual({ flurry: 5, duck: -2.5 });
-  });
-  it("luck splits the runs into four quartiles by their first three rewards' values", () => {
-    const values: Record<string, number> = {};
-    for (const r of runs) for (const p of r.fightRun.picks) for (const [c] of p.options) values[c] = c.length;
-    const lines = luckLines(runs, values);
-    expect(lines.filter((l) => /^Q[1-4]/.test(l)).length).toBe(4);
-  });
-});
+}
 
 describe("the damage census", () => {
   it("names each case's largest enemy", () => {
@@ -63,15 +78,19 @@ describe("the damage census", () => {
     for (const f of fs) expect(turnDamage(f).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(f.hp.reduce((a, b) => a + b, 0));
   });
 
-  it("whole runs: a fight row for every fight the fight log books, and the build the run ended with", () => {
-    const [r] = playCensusRuns(noir, spec, seedsOf("dev", 1, 7), "regular");
-    expect(r!.fights.length).toBe(r!.fightRun.fights.length);
-    expect(r!.fights.map((f) => f.case)).toEqual(r!.fightRun.fights.map((f) => f.case));
-    expect(r!.build.deck.length).toBeGreaterThanOrEqual(10);
-    const line = fightLine(r!.fights);
-    expect(line.fights).toBe(r!.fights.length);
-    expect(line.bestMax).toBeGreaterThan(0);
-  });
+  for (const { spec: by, also, on, whole } of PLAYERS) {
+    it(`whole runs${on}: a fight row for every fight the fight log books, and the build the run ended with`, also, () => {
+      const [r] = playCensusRuns(noir, by, seedsOf("dev", 1, whole), "regular");
+      // The run crosses an act, so the rows are checked across an act change.
+      expect(new Set(r!.fightRun.fights.map((f) => caseDef(noir.content, f.case as CaseId).act)).size).toBeGreaterThan(1);
+      expect(r!.fights.length).toBe(r!.fightRun.fights.length);
+      expect(r!.fights.map((f) => f.case)).toEqual(r!.fightRun.fights.map((f) => f.case));
+      expect(r!.build.deck.length).toBeGreaterThanOrEqual(10);
+      const line = fightLine(r!.fights);
+      expect(line.fights).toBe(r!.fights.length);
+      expect(line.bestMax).toBeGreaterThan(0);
+    });
+  }
 });
 
 /** The first study screen greedy play reaches from a dev seed. */
