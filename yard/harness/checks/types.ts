@@ -39,6 +39,10 @@ export type Plan = {
   readonly mechanics?: { readonly defining: string; readonly risk?: string };
   /** The growth systems that multiply (ledger L9), by name. */
   readonly growth?: readonly string[];
+  /** The rest DESIGN 6.1 puts in the plan, by name, for the stages that read them: the archetypes, the hub's places, the promises. */
+  readonly archetypes?: readonly string[];
+  readonly hub?: readonly string[];
+  readonly promises?: readonly string[];
 };
 
 export type Check = {
