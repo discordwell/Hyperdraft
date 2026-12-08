@@ -695,3 +695,63 @@ Peacoat's 105, a rat's bite 214.
   follow-through (by design), two breaths alike over some 6 s.
 - CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
 
+
+## 2026-12-08, the join's look's fixes (notes/motion-join-look.md)
+
+The trunk moved again (81c2febd: wave 4a, L2, the art tables under games/four-dollars/art) and merged with no conflict
+first (8cb9239c). Each defect, its cause, the fix and the test that fails before it:
+
+1. **The glide** (a striker out and home in its standing painting). Cause in the stage: every walk was one eased move
+   (`ease.smooth`) under a 4 px bob, so the feet travelled at an even pace. Now every walk out of the row, home, along
+   it and in from a wave goes in strides (motion.ts `strides`, director.ts `STRIDE`): each stride starts and lands still,
+   lifted 9 px for a man at light (lively 13.5) with a squash at each landing. crossing.test: within 4 ms of a landing a
+   striker moves under a fifth of its mean pace (the even pace: 6.4 px where 0.85 was allowed). The legs still do not
+   move: a step painting per kind, or a turned walk home, is ask 10 (motion-design.md 4.12).
+2. **Augie's long dash.** Cause: the play laid its first blow 140 ms after the card left the hand whatever the distance.
+   The stage now tells the store how long the dash needs at 3 px a ms (director.ts `dash`, stage/reach.ts, timeline.ts
+   `Replay.dash`), and the blow waits for it; the dash goes in strides. dash.test: the cellar's far man (1,109 px) gets
+   442 ms, no 60 Hz frame moves Augie 90 px (238 before); a near Jab (346 px) is laid exactly as before.
+3. **The card over Augie's face.** Cause: the play point hangs in the gap Augie now dashes into. A played Attack hangs
+   behind his back (encounter/model.ts `playBehind`, fx.ts), where he stood; other cards as before. fx.test.
+4. **Bar Brawl from his place.** An Attack at every enemy now goes into the row: to the first man it hits (the store gives
+   the dash its time), on to each in turn on his blow (driver.ts `nextBlow`), and home after the last; at a man he has
+   his back to, or close by, it sweeps from where he stands as before. dash.test.
+5. **The Bootlegger half out of the picture.** Cause: a wind-up drew back its full size wherever the figure stood. A
+   wind-up now has only the room behind its figure to the picture's edge (director.ts `roomBack`, actors.ts `back`), and
+   steps toward Augie instead when the painting already reaches the edge. motion.test. The busy crowd of eight is the
+   room's content; left.
+6. **The row sliding over the dead.** Cause: the gap closed 60 ms before the fallen figure had drained, in one eased
+   slide. It now waits for the drain and walks in strides. director.test.
+7. **The rat behind Augie in the cellar.** Left: nothing is mirrored (the maintainer's ruling, 2026-12-03); a rat facing
+   right is ask 13.
+8. **A blow Block takes whole on an enemy.** Enemies have no guard painting, and the brace was 6 to 12 px. A figure with
+   no guard painting now braces twice as hard and leans 4 degrees into the blow. motion.test. A guard frame for the
+   regulars is ask 12.
+9. **The trunk's wave pop.** Cause: `waveIn` deleted every waiting figure of the wave at once, and each arrival after the
+   first came 350 ms later. Each now stands until its arrival walks in from its spot; the driver counts the wave's
+   arrivals, so one no arrival takes fades out (rule 55's cap). A walk in from a raised spot is timed by its whole way,
+   down included, in strides. staging.test (the second Goon of v2-crowd's wave: 1 figure drawn for 350 ms before),
+   motion.test (the viaduct: 242 ms before, 486 now).
+10. **The trunk's Buzzard.** Cause, found by playing the expert's run on seed 1056003 through the store: every fight
+    numbers its enemies from 1, and the store's memory of them (`knownEnemies`) kept an earlier fight's enemy, and the
+    figure its cast is drawn as, under the uid while the hit points matched. The scene lays a figure out by that figure
+    (scene.ts `drawnAs`), so the Buzzard took an earlier enemy 1's height (a Butler's share is 1.05: 357 px, the look's
+    "about 360"); a run loaded from a save starts with an empty memory. The store now forgets the last fight's enemies
+    when a fight starts (store.ts `startsFight`). enemy-memory.test: Ninth Street's enemy 2 was still Ashworth's footman.
+
+### Loops (2 workers, port 4891, final/B), at 087434cf
+
+- pnpm game: ok in 177.5 s; 195 files, 3,516 tests (22 skipped).
+- pnpm game:frames: ok in 2,245.6 s on a loaded machine (two of the lock's slots; another run held two more).
+- pnpm gfx: green in 434.7 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6 plants;
+  drawn 20 passed. The client's unit tests: 85 files, 573 tests.
+- pnpm gfx:input: the resize sweep, then 210 passed; green in 469.4 s.
+- In the page (capture.ts, v2-crowd5's end of turn at light): each striker steps out, lands its blow and walks home in
+  strides, its feet lifting 5 to 9 px between landings; no page error.
+
+### State
+
+- Left, each an ask (motion-design.md 4.12, items 10 to 13): legs that move on a walk, Augie running, the regulars'
+  guard, a rat facing right. Left as content: a room of eight is busy while strikers pass through it.
+- A far blow by Augie now takes the time his dash needs (the cellar's far man: about 300 ms more than before); a near
+  one is laid as before. An Attack at every enemy takes no more time: his moves between men fit the hits' own spacing.
