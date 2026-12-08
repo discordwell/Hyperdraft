@@ -81,7 +81,9 @@ def _serve(root: Path, runlog: str) -> tuple[uvicorn.Server, str]:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    # loop="asyncio": the default picks uvloop and sets its policy for the whole process, after which every later
+    # test that asks asyncio for the current loop fails ("There is no current event loop").
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error", loop="asyncio"))
     threading.Thread(target=server.run, daemon=True).start()
     for _ in range(100):
         if server.started:
