@@ -5,6 +5,7 @@
 //
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -62,6 +63,18 @@ describe("T6's job", () => {
     const out = JSON.stringify(fold([[report]]));
     expect(out).not.toContain("/somewhere");
     expect(fold([[report]])).toEqual([{ batch: "print", verdict: "pass", pictures: 3, refs: "references: x", unnamed: [], parts: { hue: { state: "pass", examined: 2, value: 0.01, line: "hue: pass" } } }]);
+  });
+
+  // Regression (the HA2 check, 2026-12-08): the job passes `--measure`, and nothing held the art check to it. Without
+  // it a failing batch exits 1, the chunk fails, and the gate never reads what the job measured.
+  it("its command exits 0 on a batch that fails, and the same command without --measure exits 1", () => {
+    const empty = join(root, "empty-batch");
+    mkdirSync(empty, { recursive: true });
+    const run = (...more: string[]) => spawnSync(process.execPath, ["harness/bin/yard.ts", "art", "check", empty, "--parts", "hue", ...more], { cwd: YARD, encoding: "utf8" });
+    const measured = run("--measure");
+    expect(measured.stdout).toMatch(/FAIL/);
+    expect(measured.status).toBe(0);
+    expect(run().status).toBe(1);
   });
 
   it("is defined: the stage's job file is found by its name", async () => {
