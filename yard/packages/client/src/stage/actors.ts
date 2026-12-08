@@ -301,6 +301,18 @@ export class ActorView {
     return { x: r.slot.final(), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
   }
 
+  /**
+   * How far its painting in `pose` reaches from its feet toward the other side (`side`), in the canvas's pixels as
+   * drawn at rest, or null until loaded: where a blow's contact is reckoned from (director.ts `blowReach`).
+   */
+  front(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ax = art.placed?.anchor ?? art.feetX;
+    return (r.side === 1 ? art.right - ax : ax - art.left) * k * art.poseScale;
+  }
+
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
   private scaleOf(r: Rig): number {
     return this.naturalScale(r) * (r.who === "augie" || r.kind !== "fighter" ? 1 : this.rowK);

@@ -187,7 +187,15 @@ export class StageApp {
     this.app = app;
     this.deps = deps;
     this.size = size;
-    this.driver = new StageDriver(deps.clock, deps.timeline, { ...deps.env, hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true });
+    this.driver = new StageDriver(deps.clock, deps.timeline, {
+      ...deps.env,
+      hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true,
+      front: (who, pose) => {
+        const r = this.driver.director.rigs.get(who);
+        const v = this.views.get(who);
+        return r === undefined || v === undefined ? null : v.front(r, pose);
+      },
+    });
     this.sceneArt.visible = false;
     this.sceneArt.anchor.set(1, 0);
     // Figures further back are drawn first: a bystander upstage, Augie up the stairs behind the rats.

@@ -151,6 +151,13 @@ export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lif
   boss: { pull: 50, lift: -18, lean: 8 * DEG, squash: -0.08 },
 };
 
+/**
+ * A blow from close by reaches only until its painting overlaps its victim by this much (px at 1440 wide), and never
+ * less than this share of its class's reach: the Ragman, a few steps from Augie in a painting that already lunges,
+ * drove through him at the class's reach.
+ */
+const OVERLAP_PX = 24;
+const CLOSE_SHARE = 0.4;
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
@@ -295,6 +302,11 @@ export type DirectorEnv = {
   playTarget(card: number): number | null;
   /** Whether Augie's pose has its own art, so a stand-in's code tilt is not needed. */
   hasArt(pose: AugiePose): boolean;
+  /**
+   * How far a figure's painting in `pose` reaches from its feet toward the other side, in px as drawn (actors.ts
+   * `front`), or null until loaded; without it a blow's contact is reckoned from the figures' heights.
+   */
+  front?(who: Who, pose: string): number | null;
 };
 
 function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
@@ -918,6 +930,20 @@ export class Director {
     return "blow";
   }
 
+  /**
+   * How far an enemy's blow reaches (4.6): its class's reach and its own share, but from close by only until its
+   * painting meets its victim (BRIEF 5.4: staging must make sense), and never under two fifths of the class's.
+   */
+  private blowReach(a: Rig, v: Rig | undefined, pose: string): number {
+    const s = this.scale();
+    const full = REACH * CLASS[a.weight].reach * own(a, 9) * s * (this.level === "lively" ? 1.15 : 1);
+    if (v === undefined) return full;
+    const reachA = this.env.front?.(a.who, pose) ?? 0.3 * a.height;
+    const reachV = this.env.front?.(v.who, v.rest) ?? 0.25 * v.height;
+    const contact = Math.abs(a.slot.final() - v.slot.final()) - reachA - reachV + OVERLAP_PX * s;
+    return Math.min(full, Math.max(CLOSE_SHARE * full, contact));
+  }
+
   /** Augie's wind-up where he stands (an Attack at every enemy): pull back and crouch until the first hit. */
   private augieWindUp(r: Rig, t: number): void {
     if (this.reduced) return;
@@ -939,7 +965,7 @@ export class Director {
     const s = this.scale();
     const t = c.from;
     const lead = Math.max(40, c.blow - t);
-    const reach = REACH * CLASS[r.weight].reach * own(r, 9) * s * (this.level === "lively" ? 1.15 : 1);
+    const reach = this.blowReach(r, this.rigs.get("augie"), r.throws === "raise" ? this.raisePose(r) : this.strikePose(r, r.hits + 1));
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
     switch (r.throws) {
@@ -985,13 +1011,13 @@ export class Director {
   }
 
   /** The frame a figure strikes in: Augie keeps the played card's pose (boot for an Attack), Dunne brings his down, a boss alternates its two. */
-  private strikePose(a: Rig): string {
+  private strikePose(a: Rig, hits = a.hits): string {
     if (a.who === "augie") {
       const now = a.pose.final();
       return now === "idle" || now === "hurt" || now === a.rest ? "boot" : now;
     }
     if (a.id === "dunne") return "attack2";
-    if (a.role === "boss") return a.hits % 2 === 1 ? "attack1" : "attack2";
+    if (a.role === "boss") return hits % 2 === 1 ? "attack1" : "attack2";
     return "attack";
   }
 
@@ -1139,7 +1165,7 @@ export class Director {
       reach = a.approach + this.lv(0.4 * REACH) * s;
       back = a.approach;
     } else {
-      reach = REACH * c.reach * own(a, 9) * s * (this.level === "lively" ? 1.15 : 1);
+      reach = this.blowReach(a, v, a.pose.at(t));
       back = reach * (whole ? 0.44 : 0.6);
     }
     a.lunge.set(t, reach);

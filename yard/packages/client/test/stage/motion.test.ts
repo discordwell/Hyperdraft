@@ -315,6 +315,23 @@ describe("an attack", () => {
     expect(Math.abs(reachOf(rig(two, 1)) - reachOf(rig(two, 2)))).toBeGreaterThan(2);
   });
 
+  // The fix stage's own find: with the classes' longer reach the Ragman, a few steps from Augie in a painting that
+  // already lunges, drove through him to his back. From close by a blow reaches until its painting meets its victim.
+  it("reaches from close by only until its painting meets its victim, never under two fifths of its class's reach", () => {
+    const near = blow({ uid: 4, id: "ragman", role: "boss", x: 660 });
+    const full = REACH * CLASS.boss.reach * own(near.r, 9);
+    const contact = 660 - 400 - 0.3 * 340 - 0.25 * 340 + 24;
+    expect(near.slot - look(near.d, 4, near.t).x).toBeCloseTo(Math.max(0.4 * full, contact), 3);
+    expect(near.slot - look(near.d, 4, near.t).x).toBeLessThan(full - 20);
+    // With the paintings measured (actors.ts front): his attack painting reaches 191 px ahead of his feet, Augie's 80.
+    const d = new Director({ ...env(), front: (who: Who) => (who === "augie" ? 80 : 191) });
+    d.place(scene([{ uid: 4, id: "ragman", role: "boss", x: 691 }]), 0);
+    d.actStart(4, 0);
+    d.hit("augie", 10, 0, 4, ACT_LEAD.boss, 360);
+    const r = rig(d, 4);
+    expect(r.slot.final() - look(d, 4, ACT_LEAD.boss).x).toBeCloseTo(0.4 * REACH * CLASS.boss.reach * own(r, 9), 3);
+  });
+
   it("winds up through the act's lead by class: drawn back, still moving, then the travel in its last 40 ms", () => {
     for (const c of [CLASSES[1]!, CLASSES[2]!, CLASSES[3]!]) {
       const { d, r, t, slot } = blow(c);
