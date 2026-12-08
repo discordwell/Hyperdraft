@@ -159,7 +159,7 @@ echo ">> [4/6] Verifying art hydration..."
 # Four Dollars' art (docker-compose.prod.yml's default HYPERDRAFT_YARD_ART_PATH)
 # is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
-YARD_ART_DIR="${REMOTE_DIR}/art-runs/yard-noir/final/B-frozen-acts"
+YARD_ART_DIR="${REMOTE_DIR}/art-runs/yard-noir/final/B-frozen-story3"
 ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
   mkdir -p ${YARD_ART_DIR}
   card_art_count=\$(find ${REMOTE_DIR}/assets/card_art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
