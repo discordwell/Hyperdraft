@@ -547,35 +547,6 @@
    "why": []
   }
  },
- "char/augie/recover": {
-  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.augie.recover.png",
-  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/char.augie.recover.png",
-  "raw_sha256": "a64d5f2ff0a9075ed44dcb641ad768ad1d8b8d2aefe6460030f29323a2f22a36",
-  "mode": "RGBA",
-  "report": {
-   "alpha": "real",
-   "alpha_floor": 16,
-   "background_share": 0.6547,
-   "components": 1,
-   "largest_share": 1.0,
-   "specks_dropped_px": 0,
-   "fringe_px": 2,
-   "edge_ring_shares": [
-    1.0,
-    0.756,
-    0.485
-   ],
-   "edge_px": 1
-  },
-  "gate": {
-   "pass": true,
-   "why": []
-  },
-  "gate_edge": {
-   "pass": true,
-   "why": []
-  }
- },
  "char/big_sal/idle": {
   "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.big_sal.idle.png",
   "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/char.big_sal.idle.png",
@@ -4420,37 +4391,6 @@
    "why": []
   }
  },
- "relic/four_dollars": {
-  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.four_dollars.png",
-  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/relic.four_dollars.png",
-  "raw_sha256": "9597f9f81b520a22a803412704ea140283877205b16d483b9dcd575625739530",
-  "mode": "RGBA",
-  "report": {
-   "alpha": "real",
-   "alpha_floor": 16,
-   "background_share": 0.4554,
-   "components": 1,
-   "largest_share": 1.0,
-   "specks_dropped_px": 1,
-   "fringe_px": 3,
-   "edge_ring_shares": [
-    1.0,
-    0.797,
-    0.62
-   ],
-   "edge_px": 1
-  },
-  "gate": {
-   "pass": false,
-   "why": [
-    "fringe 3 px"
-   ]
-  },
-  "gate_edge": {
-   "pass": true,
-   "why": []
-  }
- },
  "relic/getaway_car": {
   "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.getaway_car.png",
   "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/relic.getaway_car.png",
@@ -5630,6 +5570,37 @@
     1.0,
     0.881,
     0.703
+   ],
+   "edge_px": 1
+  },
+  "gate": {
+   "pass": false,
+   "why": [
+    "fringe 3 px"
+   ]
+  },
+  "gate_edge": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/float": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.float.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/relic.float.png",
+  "raw_sha256": "9b3d32ebbe06e32fbacbbad30f1d5990384b98428a5681dc381a9844b5cfb0c5",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.4538,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.999,
+    0.771,
+    0.591
    ],
    "edge_px": 1
   },
@@ -9029,29 +9000,31 @@
    ]
   }
  },
- "office/prop/dollars": {
-  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/office.prop.dollars.png",
-  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/office.prop.dollars.png",
-  "raw_sha256": "15aa0613978893ac1313f541c22f4c9d09fb976ceb3ea3d93fb63633e599aaa5",
+ "office/prop/blotter": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/office.prop.blotter.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/office.prop.blotter.png",
+  "raw_sha256": "bd74967aa1e97e283586f2e1bd118657022d581ca7807c49e383aa422a4306b3",
   "mode": "RGBA",
   "report": {
    "alpha": "real",
    "alpha_floor": 16,
-   "background_share": 0.4057,
+   "background_share": 0.5024,
    "components": 1,
    "largest_share": 1.0,
    "specks_dropped_px": 0,
-   "fringe_px": 2,
+   "fringe_px": 3,
    "edge_ring_shares": [
-    0.999,
-    0.678,
-    0.454
+    1.0,
+    0.929,
+    0.76
    ],
    "edge_px": 1
   },
   "gate": {
-   "pass": true,
-   "why": []
+   "pass": false,
+   "why": [
+    "fringe 3 px"
+   ]
   },
   "gate_edge": {
    "pass": true,

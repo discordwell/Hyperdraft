@@ -37,6 +37,7 @@ def main(argv):
     logs += sorted(base.glob("hub[0-9]*.log"), key=lambda p: int(re.sub(r"\D", "", p.stem)))  # art-hub (2026-12-06): the screens between cases
     logs += sorted(base.glob("t4[a-z].log"), key=lambda p: p.stem)  # top-up 4 (2026-12-07): the motion study's poses, own skins, cards, districts, story v2
     logs += sorted(base.glob("t5[a-z].log"), key=lambda p: p.stem)  # top-up 5 (2026-12-07): the motion's recover, contact and fall paintings
+    logs += sorted(base.glob("t6[a-z].log"), key=lambda p: p.stem)  # top-up 6 (2026-12-08): the third story's (Her Mark) pictures
     for log in logs:
         t = (base / (log.stem + ".time")).read_text().split()
         start, end = int(t[t.index("start") + 2]), (int(t[t.index("end") + 2]) if "end" in t else None)
@@ -57,7 +58,7 @@ def main(argv):
             verdicts[e["key"]] = {"verdict": e["verdict"], "faults": e["faults"], "share": f.stem}
     out, totals = {}, {"jobs": len(jobs), "ok": 0, "failed": 0, "not_run": 0, "made_in_pilot": 0, "made_in_full": 0,
                        "held_back": 0, "transparent": 0, "gate_pass": 0, "gate_fail": 0,
-                       "made_in_redo": 0, "made_in_touchup": 0, "made_in_topup": 0, "made_in_acts": 0, "made_in_hub": 0, "made_in_topup4": 0, "made_in_topup5": 0, "gate_edge_pass": 0, "gate_edge_fail": 0, "pass": 0, "reject": 0,
+                       "made_in_redo": 0, "made_in_touchup": 0, "made_in_topup": 0, "made_in_acts": 0, "made_in_hub": 0, "made_in_topup4": 0, "made_in_topup5": 0, "made_in_topup6": 0, "gate_edge_pass": 0, "gate_edge_fail": 0, "pass": 0, "reject": 0,
                        "unjudged": 0}
     for job in jobs:
         raw = (base / job["out"]).resolve()
@@ -70,6 +71,8 @@ def main(argv):
             made_in = "topup4"
         if made_in is not None and made_in.startswith("t5"):  # top-up 5's: t5a, t5b, ...
             made_in = "topup5"
+        if made_in is not None and made_in.startswith("t6"):  # top-up 6's: t6a, ...
+            made_in = "topup6"
         rejects = sum(".matte" not in f.name for f in rejected.glob(raw.stem + ".a*.png"))  # <stem>.a<N>.png
         n_attempts = rejects + raw.exists() + sum(c["status"] == "failed" for c in attempts)
         rec = {
@@ -110,7 +113,7 @@ def main(argv):
     totals["failed_calls_this_run"] = sum(c["status"] == "failed" for v in calls.values() for c in v)
     totals["batch_wall_seconds"] = sum(r["wall_seconds"] or 0 for r in runs)
     totals["image_wall_seconds_this_run"] = round(sum(r["wall_seconds"] or 0 for k, r in out.items()
-                                                      if r["made_in"] in ("full", "redo", "touchup", "topup", "acts", "hub", "topup4", "topup5")), 1)
+                                                      if r["made_in"] in ("full", "redo", "touchup", "topup", "acts", "hub", "topup4", "topup5", "topup6")), 1)
     totals["ok_calls_this_run"] = sum(c["status"] == "ok" for v in calls.values() for c in v)
     redo = [c for v in calls.values() for c in v if c["run"].startswith("redo")]
     totals["redo_calls"] = len(redo)
@@ -140,6 +143,10 @@ def main(argv):
     totals["topup5_calls"] = len(t5)
     totals["topup5_ok_calls"] = sum(c["status"] == "ok" for c in t5)
     totals["topup5_failed_calls"] = sum(c["status"] == "failed" for c in t5)
+    t6 = [c for v in calls.values() for c in v if c["run"].startswith("t6")]
+    totals["topup6_calls"] = len(t6)
+    totals["topup6_ok_calls"] = sum(c["status"] == "ok" for c in t6)
+    totals["topup6_failed_calls"] = sum(c["status"] == "failed" for c in t6)
     doc = {"style": "B", "jobs_file": rel(jobs_path), "runs": runs, "totals": totals, "images": out}
     (base / "generated.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps({"runs": runs, "totals": totals}, indent=1))

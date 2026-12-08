@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.intro.desk.png",
+ "prompt": "The reference images are two. The first is a head-and-shoulders portrait of the woman whose hands these are; only her hands and her cardigan's cuffs are in the picture. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everything in it where it is, and change only this: the dollar bills in the open handkerchief are gone, and in their place lies a thin lilac-grey carbon copy of a printed form, folded in thirds and opened flat, a broad plain empty band across its middle third, with no letters, words, numbers or marks anywhere on it; the same chapped, reddened hands with no cuts, the grey cardigan cuffs, the knotted white handkerchief being untied, the brass lamp with its green shade and the green felt blotter stay exactly as painted. This is a new painting, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a scarred oak desk under a green-shaded lamp in 1931. A worn laundress's hands, chapped, rough and reddened by lye and hot water, with no cuts, scabs, wounds or stitches, the cuffs of a man's grey cardigan at her wrists, untie a small knotted white handkerchief on a green felt blotter; inside it lies a thin lilac-grey carbon copy of a printed form, folded in thirds and opened flat, a broad plain empty band across its middle third, with no letters, words, numbers or marks anywhere on it. The hands and the handkerchief are the focal point. The lamp at the upper left is the one light source, its light a clear white and pale cream on the hands and the paper. The ground is the desk's deep green blotter, going to a rich bottle green in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.ida.png",
+   "sha256": "b66acd032b2e2a0dfb34c1e5a42e3b0df2e1ca538c96921ea0bcf663c900de2d"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.intro.four_dollars.png",
+   "sha256": "e952845a249f36966821086babc862dfebcf3f00f606545554e6119e88da9de9"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "a0bdfd566a5e3d325e7b47d251449a79ea417a80c7cd4f87b8a9a33fbdac15a5",
+ "generation_id": "fe363a30-5395-4d73-998b-f939d028e879",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T00-47-47-01a25468-86a4-76d1-b456-f394b7879f33.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25468-86a4-76d1-b456-f394b7879f33/exec-c644e99b-785b-41ca-b16f-87ddaa46db1b.png",
+ "wall_seconds": 59.3,
+ "tool_seconds": 25.0
+}

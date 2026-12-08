@@ -126,3 +126,9 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - char.dunne.contact.a1.png (attempt 1): lands low: the valve key's T-handle at 0.508 of his idle's height (reach.py; gate 0.55), held at his belt
 - char.augie.recover.a2.png (attempt 2): try 2 is the hurt pose again: as bent as doubled over and further toward screen-right (head -0.36 of the way from hurt to idle, topup5tools/halfway.py); the cut from it to rest 55 px, more than hurt to rest's 40
 - char.augie.recover.a3.png (attempt 3): try 3, not shipped: more upright and the hand off the knee, but laid on his canvas the head and upper body sit where the hurt pose's do (head 0.03, upper body 0.01 of the way from hurt to idle, topup5tools/halfway.py; three.py); the cut to rest stays 39 px of 40. Three tries: 0.81, -0.36, 0.03; none halfway
+- panel.a1.pages.a1.png (attempt 1): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: a ruled witness column with even rows, the second stroke group of each row gone
+- panel.a1.hill.a2.png (attempt 2): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the gentleman's gray-gloved hand on the mirror's frame
+- panel.a3.clerk.a2.png (attempt 2): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the four bills become Ida's carbon, the young woman's plum sleeve her grey tweed
+- panel.a2.home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
+- panel.end.court.a1.png (attempt 1): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
+- panel.doorstep_home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the knot becomes the carbon on the open handkerchief
