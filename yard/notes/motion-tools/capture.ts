@@ -140,7 +140,16 @@ async function run(scene: Scene): Promise<void> {
     const probe = await ev<Probe>(page, "window.__yardStage.probe()");
     const pops = await ev<{ text: string; x: number; y: number }[]>(page, "[...document.querySelectorAll('[data-fx=pop],[data-fx=stamp]')].map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })");
     const file = `${String(n).padStart(4, "0")}.jpg`;
-    await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality: 72 });
+    // A busy machine's GPU process now and then refuses a photograph ("Unable to capture screenshot"): try again.
+    for (let tries = 1; ; tries++) {
+      try {
+        await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality: 72 });
+        break;
+      } catch (e) {
+        if (tries >= 4) throw e;
+        await page.waitForTimeout(250);
+      }
+    }
     rows.push({ n, label, file, t: probe.t, renders: probe.renders, figures: probe.figures, fx: probe.fx, marks: probe.marks, pops, rowK: probe.rowK, punch: probe.punch });
     n++;
   };

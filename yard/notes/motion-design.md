@@ -492,6 +492,9 @@ None of this touches the run bar, the new-run screen, card faces, reward screens
 
 ### 4.12 Paintings to ask for, worst gap first
 
+Items 1 to 8 were painted by art top-up 4 (yard/notes/art-topup-4.notes.md) and the stage shows each where the finals'
+manifest lists it (the paintings stage, notes/motion.notes.md). Item 9 is still an ask.
+
 1. **Hale, a contact frame** (the gavel brought down). Both of his attack paintings raise the gavel, so every blow of
    the last fight lands on a raised gavel.
 2. **The Yard Bull, a contact frame** (the club down). An Act 1 regular whose damage shows on a raised club.
