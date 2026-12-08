@@ -2,7 +2,7 @@
 // `runs/<game>/verdicts/<stage>.json` (or `check.<id>.json`, `all.json`) with every verdict and its full stamp, and
 // exits 0 only when no gate fails and no check is refused (DESIGN 2.6, 3.1).
 //
-// --game <id>       four-dollars (default), anchor or probe
+// --game <id>       four-dollars (default), or any game with a manifest, yard/games/<id>/game.json
 // --workers N       threads a check may start for sims or the lab (default 2)
 // --harness <dir>   another harness folder (a toy registry)
 // --runs <dir>      where verdicts go (default yard/runs)
@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
+import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { blocks, machineStamp, settle, stampFor, writeVerdictFile } from "../run/verdict.ts";
@@ -21,19 +22,12 @@ export const about = "--stage <id> | --check <id> | --all [--game <id>]: run che
 const HARNESS = fileURLToPath(new URL("..", import.meta.url));
 const YARD = resolve(HARNESS, "..");
 
-/** The games a check can run on, by module and export, until X1's `games/<id>/game.json` names them. */
-export const GAMES: Readonly<Record<string, { readonly module: string; readonly export: string }>> = {
-  "four-dollars": { module: "packages/content-noir/src/index.ts", export: "noir" },
-  anchor: { module: "packages/content-anchor/src/index.ts", export: "anchor" },
-  probe: { module: "packages/content-probe/src/index.ts", export: "probe1" },
-};
-
+/** Game `id`, from its manifest (packages/core/src/manifest.ts). An unknown id is a ManifestError that names the known ones. */
 export async function loadGame(id: string): Promise<Game> {
-  const ref = GAMES[id];
-  if (ref === undefined) throw new Error(`no game '${id}'; the games are ${Object.keys(GAMES).join(", ")}`);
-  const mod = (await import(pathToFileURL(join(YARD, ref.module)).href)) as Record<string, unknown>;
-  const game = mod[ref.export] as Game | undefined;
-  if (typeof game !== "object" || game === null || !("content" in game) || !("rules" in game)) throw new Error(`${ref.module} has no game export '${ref.export}'`);
+  const m = readManifest(id);
+  const mod = (await import(packUrl(m))) as Record<string, unknown>;
+  const game = mod[m.pack.export] as Game | undefined;
+  if (typeof game !== "object" || game === null || !("content" in game) || !("rules" in game)) throw new Error(`${m.pack.module} has no game export '${m.pack.export}'`);
   return game;
 }
 
@@ -74,8 +68,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error("usage: pnpm yard check --stage <id> | --check <id> | --all [--game <id>] [--workers N] [--harness <dir>] [--runs <dir>]");
     return 2;
   }
-  if (GAMES[values.game] === undefined) {
-    console.error(`yard check: no game '${values.game}'; the games are ${Object.keys(GAMES).join(", ")}`);
+  try {
+    readManifest(values.game);
+  } catch (e) {
+    if (!(e instanceof ManifestError)) throw e;
+    console.error(`yard check: ${e.message}`);
     return 2;
   }
   const h = await openHarness(resolve(values.harness ?? HARNESS));

@@ -25,6 +25,9 @@ const YARD = join(HARNESS, "..");
 const DOCS = join(YARD, "..", "docs", "yard");
 const SOURCES = { ledger: readFileSync(join(DOCS, "harness", "owner-ledger.md"), "utf8"), brief: readFileSync(join(DOCS, "BRIEF.md"), "utf8"), build: readFileSync(join(DOCS, "harness", "BUILD.md"), "utf8") };
 const REAL = parseRows(JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8"))).rows;
+/** The ids intake gives next: past every `LN` row a game's intake has already written to the real ledger (`yard new`). */
+const TOP = Math.max(0, ...REAL.map((r) => Number(/^LN(\d+)$/.exec(r.id)?.[1] ?? 0)));
+const LN = (k: number): string => `LN${TOP + k}`;
 
 const made: FixtureRun[] = [];
 const scratch = mkdtempSync(join(tmpdir(), "yard-n5-apply-"));
@@ -57,19 +60,19 @@ describe("intake's writes", () => {
     const { f, p } = places();
     const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
     const applied = applyIntake(result, drinking, p);
-    expect(applied.rows.map((r) => r.id)).toEqual(["LN1", "LN2"]);
+    expect(applied.rows.map((r) => r.id)).toEqual([LN(1), LN(2)]);
     const after = parseRows(JSON.parse(readFileSync(p.ledger, "utf8")));
     expect(after.faults).toEqual([]);
     expect(after.rows.length).toBe(REAL.length + 2);
     // Every row of the ledger before is byte for byte as it was.
     expect(JSON.stringify(after.rows.slice(0, REAL.length))).toBe(JSON.stringify(REAL));
-    expect(readCarry(p.carry)["LN1"]).toEqual(["A1", "A3", "A6"]);
-    expect(readCarry(p.carry)["LN2"]).toBeUndefined();
+    expect(readCarry(p.carry)[LN(1)]).toEqual(["A1", "A3", "A6"]);
+    expect(readCarry(p.carry)[LN(2)]).toBeUndefined();
     expect(readLateNotes(f.dir).map((r) => [r.id, r.placed, r.mark])).toEqual([
-      ["LN1", "A1", "example"],
-      ["LN2", "A1", "owner-number"],
+      [LN(1), "A1", "example"],
+      [LN(2), "A1", "owner-number"],
     ]);
-    expect(readIntakeLog(f.dir)[0]).toMatchObject({ kind: "message", judge: "careful", rows: ["LN1", "LN2"] });
+    expect(readIntakeLog(f.dir)[0]).toMatchObject({ kind: "message", judge: "careful", rows: [LN(1), LN(2)] });
     expect(readJournal(f.dir).some((r) => r.key === `intake|${drinking.at}`)).toBe(true);
   });
 
@@ -77,8 +80,8 @@ describe("intake's writes", () => {
     const { f, p } = places();
     const m = { game: "probe", at: hoursLater(11), text: FIXTURES[0]!.text };
     const applied = applyIntake(await intake(m, recordedJudge("careful", CAREFUL), REAL), m, p);
-    expect(applied.fixes).toEqual(["LN3"]);
-    expect(readLateNotes(f.dir).find((r) => r.id === "LN3")).toMatchObject({ by: "maintainer", placed: "A4" });
+    expect(applied.fixes).toEqual([LN(3)]);
+    expect(readLateNotes(f.dir).find((r) => r.id === LN(3))).toMatchObject({ by: "maintainer", placed: "A4" });
   });
 
   it("refuses rows that break DESIGN 1.5, whoever made them", async () => {
@@ -124,7 +127,7 @@ describe("`yard note apply` with the session's own reading", () => {
       console.log = log;
     }
     expect(out.join("\n")).toContain("Read as:\n  No timer: nothing counts down.");
-    expect(out.join("\n")).toMatch(/LN1 · instruction, kept · Probe · gate content\.no-clock \(pending T3\)/);
+    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · Probe · gate content.no-clock (pending T3)`);
     expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
     expect(readFileSync(join(inbox, `${hoursLater(11).replace(/[:.]/g, "-")}.txt`), "utf8")).toContain("I don't want a timer.");
   });
@@ -195,7 +198,7 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {
     const { p } = places();
     const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
-    applyIntake(result, drinking, p);
+    const ours = new Set(applyIntake(result, drinking, p).rows.map((r) => r.id));
     // The mirror's ledger reads the copy with intake's rows.
     unlinkSync(join(mirror.dir, "ledger", "rows.json"));
     copyFileSync(p.ledger, join(mirror.dir, "ledger", "rows.json"));
@@ -206,9 +209,10 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     const real = (await import(before)) as typeof import("../../ledger/check.ts");
     const h = await openHarness(mirror.dir);
     const input = { raw: h.raw, targets: h.targets, limits: h.limits, registry: h.registry, exists: (x: string) => existsSync(join(YARD, x)), graph: await readGraph(HARNESS), sources: SOURCES, readings: edited.DESIGN_READINGS };
-    const mine = (fails: readonly string[]) => fails.filter((x) => /^LN\d/.test(x));
+    // This test's own rows: a game started on the trunk may have its own rows waiting on stages.
+    const mine = (fails: readonly string[]) => fails.filter((x) => ours.has(x.split(":")[0]!));
     expect(mine(edited.ledgerCheck(input).fails)).toEqual([]);
-    expect(mine(real.ledgerCheck(input).fails)).toEqual(["LN2: is pending on 'A1', which is no unit of BUILD.md"]);
+    expect(mine(real.ledgerCheck(input).fails)).toEqual([`${LN(2)}: is pending on 'A1', which is no unit of BUILD.md`]);
   });
 
   it("`yard note apply` reaches intake through `yard note`", async () => {

@@ -3,16 +3,18 @@
 // outcomes per case, the mechanic counters, and every crash or stuck state with
 // the seed that reproduces it.
 //
-//   node packages/sim/bin/random-runs.ts [encounters=2000] [runs=200] [seed=1]
+//   node packages/sim/bin/random-runs.ts [encounters=2000] [runs=200] [seed=1] [--game ID]
 
-import { noir } from "@yard/content-noir";
 import type { CaseId } from "@yard/core";
-import { InvariantError, addCounters, encounterState, greedyPolicy, newCounters, playEncounter, playRun, rand, randomEncounterSetup, randomPolicy } from "../src/index.ts";
+import { gameArg, withoutGame } from "@yard/core";
+import { InvariantError, addCounters, encounterState, gameRefOf, greedyPolicy, loadGame, manifestOf, newCounters, playEncounter, playRun, rand, randomEncounterSetup, randomPolicy } from "../src/index.ts";
 import type { Counters, Policy } from "../src/index.ts";
 
-const ENCOUNTERS = Number(process.argv[2] ?? 2000);
-const RUNS = Number(process.argv[3] ?? 200);
-const BASE = Number(process.argv[4] ?? 1);
+const game = await loadGame(gameRefOf(manifestOf(gameArg(process.argv.slice(2)))));
+const [encounters, runCount, base] = withoutGame(process.argv.slice(2));
+const ENCOUNTERS = Number(encounters ?? 2000);
+const RUNS = Number(runCount ?? 200);
+const BASE = Number(base ?? 1);
 const DEEP = process.env["YARD_DEEP"] !== "0";
 
 type Problem = { readonly what: string; readonly seed: number; readonly message: string };
@@ -23,10 +25,10 @@ const perCase = new Map<CaseId, { victory: number; loss: number; capped: number;
 for (let i = 0; i < ENCOUNTERS; i++) {
   const s = BASE * 1_000_003 + i;
   const r = rand(s);
-  const setup = randomEncounterSetup(noir, r);
+  const setup = randomEncounterSetup(game, r);
   try {
-    const start = encounterState(noir, setup, s);
-    const played = playEncounter(noir, start, r, { cap: 3000, deep: DEEP });
+    const start = encounterState(game, setup, s);
+    const played = playEncounter(game, start, r, { cap: 3000, deep: DEEP });
     addCounters(encTotals, played.counters);
     const row = perCase.get(setup.caseId) ?? { victory: 0, loss: 0, capped: 0, turns: 0 };
     row[played.outcome]++;
@@ -53,7 +55,7 @@ function runs(label: string, policy: Policy, base: number): void {
     const r = rand(s);
     const difficulty = i % 3 === 2 ? "hard" : "regular";
     try {
-      const run = playRun(noir, s, difficulty, r, { cap: 60_000, deep: DEEP, policy });
+      const run = playRun(game, s, difficulty, r, { cap: 60_000, deep: DEEP, policy });
       addCounters(totals, run.counters);
       results[run.result]++;
       encounters += run.encounters;

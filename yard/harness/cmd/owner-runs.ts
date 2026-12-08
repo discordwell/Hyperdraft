@@ -35,7 +35,8 @@ import { parseArgs } from "node:util";
 import type { Game } from "../../packages/core/src/index.ts";
 import type { C0Pair, C0Reading, Claim, HumanRunRead, HumanRunsRead, LabReading, PlayerLine, ReadRun, Shape, StrategyHeld } from "../../packages/sim/src/index.ts";
 import { LIMITS } from "../targets.ts";
-import { GAMES, loadGame } from "./check.ts";
+import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
+import { loadGame } from "./check.ts";
 
 export const about = "every person's run on disk read back: the count first, the deck, the line, the lab, C0";
 
@@ -189,13 +190,13 @@ export type OpenLab = { read(deck: readonly string[], relics: readonly string[])
 export async function openLab(o: { readonly game: Game; readonly gameId: string; readonly report: string; readonly root: string; readonly workers: number }): Promise<OpenLab> {
   const d = await import("../../packages/discover/src/index.ts");
   const { contentHash } = await import("../../packages/core/src/index.ts");
-  const ref = GAMES[o.gameId]!;
+  const m = readManifest(o.gameId);
   const r = JSON.parse(readFileSync(o.report, "utf8")) as Report;
   const g = r.gauntlet;
   const perArm = LIMITS["lab.fights-per-arm"].value;
   const held = { ...g, shuffles: Math.max(g.shuffles, Math.ceil(perArm / g.fights.length)), seedBase: g.seedBase + HELD_OUT };
   const pool = new d.Pool(o.workers, null, contentHash(o.game.content));
-  const lab = new d.Lab(pool, { module: join(YARD, ref.module), export: ref.export }, held, r.pilot, r.stress);
+  const lab = new d.Lab(pool, { module: pathIn(m, m.pack.module), export: m.pack.export }, held, r.pilot, r.stress);
   return {
     async read(deck, relics) {
       const build = { deck: deck.map((c): readonly [string, boolean] => [c.replace(/\+$/, ""), c.endsWith("+")]), relics };
@@ -311,8 +312,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   });
   const workers = Number(values.workers);
   const players = values.players.split(",").filter((x) => x !== "");
-  if (GAMES[values.game] === undefined || !Number.isInteger(workers) || workers < 0 || players.length === 0) {
-    console.error(`usage: pnpm yard owner-runs [--game ${Object.keys(GAMES).join("|")}] [--from DIR]... [--players expert,...] [--lab PATH|none] [--strategy FILE] [--workers N] [--runs DIR]`);
+  if (!gameIds().includes(values.game) || !Number.isInteger(workers) || workers < 0 || players.length === 0) {
+    console.error(`usage: pnpm yard owner-runs [--game ${gameIds().join("|")}] [--from DIR]... [--players expert,...] [--lab PATH|none] [--strategy FILE] [--workers N] [--runs DIR]`);
     return 2;
   }
   try {

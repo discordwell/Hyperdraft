@@ -4,9 +4,10 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // The test tiers (loops-game, 2026-12-05; L1, 2026-12-07; loops/README.md):
-//   fast  the gameplay packages' fast tests and the loops' own (loops/*.test.ts), which `pnpm game` runs after every
-//         change (`--project 'game*'`): `game`, whose files share a worker, and `game-isolated`, the files that mock a
-//         module, each in a worker of its own. A test tagged `sweep` is skipped there.
+//   fast  the gameplay packages' fast tests, each game's own (games/<id>/test, where `pnpm yard new` puts the scaffold
+//         pack's) and the loops' own (loops/*.test.ts), which `pnpm game` runs after every change (`--project
+//         'game*'`): `game`, whose files share a worker, and `game-isolated`, the files that mock a module, each in a
+//         worker of its own. A test tagged `sweep` is skipped there.
 //   slow  their slow tests (`*.soak.test.ts`: whole runs, thousands of encounters, the trace gate), which `pnpm
 //         game:soak` runs before a step is called done: `soak`, `soak-trace` (the files that start the trace gate's
 //         threads) and `sweeps` (the tagged tests); `lab-soak`, the strategy lab's acceptance, with `--lab`.
@@ -15,7 +16,7 @@ import { defineConfig } from "vitest/config";
 // and never fails it. Which file goes where is read from the files themselves, so a new file needs no line here.
 const YARD = fileURLToPath(new URL(".", import.meta.url));
 const GAMEPLAY = ["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock"];
-const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "loops/*.test.ts"];
+const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
 
 // Slow files that keep a fast name. fight-log.test.ts plays 9 whole T2 runs (40 s), so it is the slow tier's; the
@@ -41,7 +42,7 @@ const SWEEPS = fastFiles.filter((f) => /tags: \[[^\]]*"sweep"/.test(read(f))).so
 // games, 20 to 40 minutes at 2 workers) fits no 6-minute soak: `--lab` adds it. The files that start the trace gate's
 // threads (YARD_TRACE_WORKERS) hold those slots only while they run, apart from the rest.
 const LAB_SOAK = globSync("packages/discover/test/**/*.soak.test.ts", { cwd: YARD }).sort();
-const soakFiles = [...globSync(GAMEPLAY.map((p) => `packages/${p}/test/**/*.soak.test.ts`), { cwd: YARD }), ...SLOW_BY_NAME].filter((f) => !LAB_SOAK.includes(f));
+const soakFiles = [...globSync([...GAMEPLAY.map((p) => `packages/${p}/test/**/*.soak.test.ts`), "games/*/test/**/*.soak.test.ts"], { cwd: YARD }), ...SLOW_BY_NAME].filter((f) => !LAB_SOAK.includes(f));
 const SOAK_TRACE = soakFiles.filter((f) => read(f).includes("YARD_TRACE_WORKERS")).sort();
 const SOAK = soakFiles.filter((f) => !SOAK_TRACE.includes(f)).sort();
 

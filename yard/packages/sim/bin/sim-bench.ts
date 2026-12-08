@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BenchBuild, BenchJob, BenchRow } from "../src/index.ts";
-import { BENCH, BENCH_DEATH, BENCH_HP, BENCH_SCALE, NOIR, benchMean, chunk, describeSpec, loadGame, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { BENCH, BENCH_DEATH, BENCH_HP, BENCH_SCALE, benchMean, chunk, describeSpec, loadGame, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const STAND_IN = "STAND-IN BENCH (until Acts 2 and 3 exist)";
 const argv = process.argv.slice(2);
@@ -35,11 +35,12 @@ for (let i = 0; i < argv.length; i++) {
 }
 const flags = parseFlags(rest);
 const bencher = parseFlags(splitFlags(`--skill ${benchSkill}`)).spec;
-const game = await loadGame(NOIR);
+const game = await loadGame(flags.game);
+needBench(game, flags.gameId, "pnpm sim:bench");
 const starterBuild: BenchBuild = { deck: game.content.starterDeck.map((c) => [c, false] as const), relics: [] };
 const seeds = starter ? [0] : seedsOf(flags.pool, flags.runs, flags.from);
 const jobs: BenchJob[] = chunk(seeds, starter ? 1 : 2).map((s) => ({
-  game: NOIR, overrides: flags.overrides, difficulty: flags.difficulty, runner: starter ? null : flags.spec, seeds: s,
+  game: flags.game, overrides: flags.overrides, difficulty: flags.difficulty, runner: starter ? null : flags.spec, seeds: s,
   ...(starter ? { builds: [starterBuild] } : {}), bencher, samples, bare,
 }));
 const t0 = performance.now();

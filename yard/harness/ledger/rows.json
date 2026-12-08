@@ -53,9 +53,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:harness/scaffold makes each game a typed content pack on the shared packages"
+      "kind": "default",
+      "path": "harness/scaffold/scaffold.ts",
+      "example": "`pnpm yard new` writes each game's folder from the scaffold: game.json names its pack, content/index.ts, a typed `Game` on packages/core and packages/mechanics by path, which compiles with `tsc -p games/<id>`, plays in the text game and passes `pnpm game --game <id>` (a scratch game, lantern-river, 2026-12-07)"
     },
     "proposed": []
   },
@@ -176,9 +176,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:`yard new` starts a game from one sentence; no later game is built from hand-written scripts"
+      "kind": "default",
+      "path": "harness/cmd/new.ts",
+      "example": "`pnpm yard new \"<sentence>\" --game <id>` starts a game from the owner's sentence: intake, the game's folder, its run, its art lines and proofs, one commit on the trunk; `advance` takes it from there (a scratch game reached T1's launch line, 2026-12-07)"
     },
     "proposed": []
   },
@@ -2144,9 +2144,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:`yard new` starts a game with three stops, and `--stops none` runs it with none"
+      "kind": "default",
+      "path": "harness/cmd/new.ts",
+      "example": "`yard new` writes the stops 1, 2, 3 to run.json, and `--stops none` writes none; run/state.ts holds a phase at a stop only when the run's stops name it"
     },
     "proposed": []
   },

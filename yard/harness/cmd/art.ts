@@ -25,7 +25,8 @@ import { readBatch } from "../../tools/art/check/batch.ts";
 import { GAME_ART, artRuns, wantedFor } from "../../tools/art/check/game.ts";
 import type { Part } from "../../tools/art/check/rules.ts";
 import { TARGETS } from "../targets.ts";
-import { GAMES, loadGame } from "./check.ts";
+import { gameIds } from "../../packages/core/node/manifest.ts";
+import { loadGame } from "./check.ts";
 
 export const about = "check [<batch> ...] [--game <id>]: one verdict for a batch of pictures (hue, vibrancy, busyness, coverage, ...)";
 
@@ -49,8 +50,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const gameId = values.game;
-  if (gameId !== undefined && GAMES[gameId] === undefined) {
-    console.error(`yard art: no game '${gameId}'; the games are ${Object.keys(GAMES).join(", ")}`);
+  if (gameId !== undefined && !gameIds().includes(gameId)) {
+    console.error(`yard art: no game '${gameId}'; the games are ${gameIds().join(", ")}`);
     return 2;
   }
   const dirs = [...positionals];

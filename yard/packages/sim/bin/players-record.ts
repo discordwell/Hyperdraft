@@ -9,6 +9,9 @@
 //   (link each package's node_modules/@yard/<pkg> to ../../../<pkg>)
 //   node packages/sim/bin/players-record.ts --root DIR/yard --runs playtests/pilot-1 --out packages/sim/players/pilot-1.json
 //
+// The game's content is loaded from that tree at the path this tree's manifest names (`--game`, default
+// four-dollars).
+//
 // Every line's state hash is checked against the log, so the record is the
 // game the players played. `--discount a,b` marks runs that do not count
 // (pilot-1: codex-1, tier2-pilot-1.md "Process").
@@ -16,6 +19,7 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gameArg, readManifest } from "../../core/node/manifest.ts";
 import type { BoardPick, CardPick, FenceVisit, PlayedFight, PlayerRun } from "../src/players.ts";
 
 /** The batch's build is another commit's engine, loaded at run time, so its values are untyped here. */
@@ -37,7 +41,10 @@ if (root === undefined || runsDir === undefined || out === undefined) {
 
 const load = async (pkg: string): Promise<Any> => import(pathToFileURL(join(root, "packages", pkg, "src", "index.ts")).href);
 const core = await load("core");
-const noir = (await load("content-noir")).noir;
+const manifest = readManifest(gameArg(argv));
+// The tree's yard folder is `root`; the manifest's paths start at the repository's root, one above it.
+const game = (await import(pathToFileURL(join(root, "..", manifest.pack.module)).href))[manifest.pack.export];
+if (game === undefined) throw new Error(`${join(root, "..", manifest.pack.module)} has no export ${manifest.pack.export}`);
 const players = await load("players");
 
 /** Every event in a step's log, blocks flattened. */
@@ -68,22 +75,22 @@ function record(dir: string, name: string): PlayerRun {
   let visit: FenceVisit | null = null;
   const uidDef = new Map<string, string>();
   const startEncounter = (caseId: string, day: number, hp: number) => {
-    const tier = noir.content.cases[caseId].tier;
+    const tier = game.content.cases[caseId].tier;
     open = { f: { case: caseId, tier, day, hpStart: hp }, play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} } };
     if (tier === "boss" && bossHp === null) bossHp = hp;
   };
   // The run's first encounter starts in newRun.
-  const first = core.newRun(noir, { seed: core.seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+  const first = core.newRun(game, { seed: core.seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
   if (first.screen.screen === "encounter") startEncounter(first.screen.enc.caseId, first.run.day, first.run.hp);
-  const final = players.replay(noir, meta, lines, {
+  const final = players.replay(game, meta, lines, {
     visit: ({ line, before, after, events }: Any) => {
-      const action = core.legalActions(noir, before).find((a: Any) => a.key === line.key).action;
+      const action = core.legalActions(game, before).find((a: Any) => a.key === line.key).action;
       const s = before.screen;
       if (action.t === "offDuty") offDuty[action.what as "rest" | "study" | "fence"]++;
       if (s.screen === "board") {
         // The board as the player's screen showed it (its observation), and the actions it offered.
-        const obs = core.observe(noir, before);
-        const legal = core.legalActions(noir, before);
+        const obs = core.observe(game, before);
+        const legal = core.legalActions(game, before);
         const options = legal.map((l: Any) => l.action);
         board.push({
           day: before.run.day, hp: before.run.hp, maxHp: before.run.maxHp, gold: before.run.gold, deck: deckOf(before.run), relics: [...before.run.relics],
@@ -107,7 +114,7 @@ function record(dir: string, name: string): PlayerRun {
       } else visit = null;
       if (action.t === "play" && open !== null) {
         const o = open as NonNullable<typeof open>;
-        const def = noir.content.cards[before.run.deck[action.card].card];
+        const def = game.content.cards[before.run.deck[action.card].card];
         o.play.plays++;
         if (def.type === "habit") o.play.habits++;
         if (def.archetype === "drink") o.play.drinks++;

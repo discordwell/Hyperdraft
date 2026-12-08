@@ -2,11 +2,12 @@
 //
 // The art of the first game is not in git's working trees: it lives in Git LFS under `art-runs/yard-noir` at the
 // repository's root, and a sparse worktree may not hold it. `YARD_ART_RUNS` names the folder when it is elsewhere.
-// X1's `games/<id>/game.json` will name each game's art run; until then GAME_ART does.
+// Each game's manifest, `yard/games/<id>/game.json`, names its art run as its `art`; a game with none has no entry.
 
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Game } from "../../../packages/core/src/index.ts";
+import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Batch } from "./batch.ts";
 
 /** The repository's root: yard/tools/art/check -> the folder above yard/. */
@@ -23,11 +24,13 @@ export type GameArt = {
   readonly table: "noir-client" | "content";
 };
 
-export const GAME_ART: Readonly<Record<string, GameArt>> = {
-  "four-dollars": { runs: "art-runs/yard-noir", style: "B", references: "four-dollars.json", table: "noir-client" },
-  // The anchor is the first game's content at the build the owner called well-tuned; its pictures are the first game's.
-  anchor: { runs: "art-runs/yard-noir", style: "B", references: "four-dollars.json", table: "noir-client" },
-};
+/** Each game's art, from its manifest. The anchor's pictures are the first game's: its manifest names the same run. */
+export const GAME_ART: Readonly<Record<string, GameArt>> = Object.fromEntries(
+  gameIds().flatMap((id) => {
+    const a = readManifest(id).art;
+    return a === undefined ? [] : [[id, { runs: a.run, style: a.style, references: a.references, table: a.table } satisfies GameArt]];
+  }),
+);
 
 /** The art run's folder for a game, or null when the game has none or it is not on disk. */
 export function artRuns(gameId: string): string | null {

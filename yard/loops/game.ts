@@ -10,14 +10,19 @@
 // The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 90 s
 // (DESIGN 2.5): 62 s on 4 workers at ordinary load, from 117 s before L1 (2026-12-07).
 //
-//   pnpm game [--workers N]     (default: the machine's fast cores less 4)
+//   pnpm game [--workers N] [--game ID]     (default: the machine's fast cores less 4; the game four-dollars)
+//
+// --game is read once, here, and handed to the steps that read a game. A step that needs a part the game does not
+// have is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
-import { YARD, finish, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { YARD, finish, forGame, loopGame, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
-const workers = workersOf(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const game = loopGame(argv);
+const workers = workersOf(argv);
 const t0 = performance.now();
-console.log(`pnpm game: ${YARD} on ${workers} workers`);
+console.log(`pnpm game: ${game.id} in ${YARD} on ${workers} workers`);
 
 const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
 
@@ -53,4 +58,4 @@ const steps: Step[] = [
   tsc("tools/art/check"),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
 ];
-process.exit(finish("pnpm game", t0, await Promise.all(steps.map(runStep))));
+process.exit(finish("pnpm game", t0, await Promise.all(forGame(steps, game).map(runStep))));

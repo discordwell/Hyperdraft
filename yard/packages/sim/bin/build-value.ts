@@ -3,18 +3,21 @@
 //
 //   node packages/sim/bin/build-value.ts --relics RELICS.json [--runs 60] [--from 400] [--skills expert,mid,...] \
 //        [--bench-samples 2] [--lambdas 1,3,10,30,100] [--out policy/build-value.json] [--rows ROWS.json] [--workers N]
+//        [--game ID]
 //
 // RELICS.json holds each relic's measured gain a bench fight ({ table: [{ relic, gain }] }, the paired bench gain of
 // adding it to the expert's leaving builds). The builds are the ones each named skill (or skill with flags, as
 // "expert --run elite=1000") leaves Act 1 with on dev[from..from+runs); each is played on the bench by the expert,
 // its value the bench's (benchMean). The ridge weight is chosen by five-fold cross-validation; the report gives each
-// weight's held-out r2 and the kept model's largest weights.
+// weight's held-out r2 and the kept model's largest weights. policy/build-value.json is the first game's model: for
+// another --game the default --out is out/build-value-<id>.json.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_GAME, gameArg } from "@yard/core";
 import type { BenchJob, BenchRow, BuildRow } from "../src/index.ts";
-import { NOIR, RUN_POLICY, benchMean, buildValue, chunk, fitBuildModel, loadGame, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { RUN_POLICY, benchMean, buildValue, chunk, fitBuildModel, gameRefOf, loadGame, manifestOf, needBench, parseFlags, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const opt = (name: string, d: string) => {
@@ -28,17 +31,21 @@ const from = Number(opt("from", "400"));
 const skills = opt("skills", "expert;expert --run elite=1000;mid;newcomer;careless;greedy").split(";");
 const samples = Number(opt("bench-samples", "2"));
 const lambdas = opt("lambdas", "1,3,10,30,100,300").split(",").map(Number);
-const out = resolve(opt("out", fileURLToPath(new URL("../policy/build-value.json", import.meta.url))));
+const manifest = manifestOf(gameArg(argv));
+const gameId = manifest.id;
+const ref = gameRefOf(manifest);
+const out = resolve(opt("out", fileURLToPath(new URL(gameId === DEFAULT_GAME ? "../policy/build-value.json" : `../out/build-value-${gameId}.json`, import.meta.url))));
 const workers = Number(opt("workers", "8"));
 
 const relicTable = JSON.parse(readFileSync(resolve(relicsFile), "utf8")) as { table: { relic: string; gain: number }[] };
 const relics = Object.fromEntries(relicTable.table.map((r) => [r.relic, r.gain]));
-const game = await loadGame(NOIR);
+const game = await loadGame(ref);
+needBench(game, gameId, "build-value.ts");
 const bencher = parseFlags(splitFlags("--skill expert")).spec;
 const seeds = seedsOf("dev", runs, from);
 const jobs: BenchJob[] = skills.flatMap((sk) => {
   const f = parseFlags(splitFlags(`--skill ${sk}`));
-  return chunk(seeds, 3).map((s) => ({ game: NOIR, overrides: f.overrides, difficulty: "regular" as const, runner: f.spec, seeds: s, bencher, samples, bare: false }));
+  return chunk(seeds, 3).map((s) => ({ game: ref, overrides: f.overrides, difficulty: "regular" as const, runner: f.spec, seeds: s, bencher, samples, bare: false }));
 });
 const t0 = performance.now();
 let done = 0;

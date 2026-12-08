@@ -9,17 +9,22 @@
 // tried prints which checks its run meets; the first that meets them all is
 // written. Rerun it when a change to the rules moves the seeds' deals.
 //
-//   node packages/sim/bin/record-hand-run.ts [fromSeed=1] [count=1] [out=content-noir/test/verify-4a/hand-run-seed<seed>.txt]
+//   node packages/sim/bin/record-hand-run.ts [fromSeed=1] [count=1] [out=content-noir/test/verify-4a/hand-run-seed<seed>.txt] [--game ID]
+//
+// The steering names the first game's cards, relics and elite, and the default out is its test's file: another --game
+// plays its own run and needs an out of its own.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { noir } from "@yard/content-noir";
 import type { CardUid, GameState, LegalAction, Observation } from "@yard/core";
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import { DEFAULT_GAME, gameArg, legalAction, newRun, observe, seed, step, withoutGame } from "@yard/core";
 import { actionNames, narrate, renderObservation } from "@yard/protocol";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, gameRefOf, loadGame, manifestOf, publicModel } from "../src/index.ts";
 
-const [fromS = "1", countS = "1", outArg] = process.argv.slice(2);
+const manifest = manifestOf(gameArg(process.argv.slice(2)));
+const game = await loadGame(gameRefOf(manifest));
+const [fromS = "1", countS = "1", outArg] = withoutGame(process.argv.slice(2));
+if (outArg === undefined && manifest.id !== DEFAULT_GAME) throw new Error(`record-hand-run: the default out is ${DEFAULT_GAME}'s test file; give ${manifest.id}'s run an out of its own (the third argument)`);
 // Big Sal's lead is left out (encounter v2 B1, 2026-12-04): today's T2 will not fill Talk terms, whose on-fill calls Sal,
 // and stalls in his office until it dies, so a run steered there is never won. Put it back once the bots learn the model.
 const ELITES = ["a1_10_twelve_dollars_and_a_watch"];
@@ -29,7 +34,7 @@ type Steer = { studied: boolean; bothPlayed: boolean };
 
 function isBoth(state: GameState, uid: CardUid): boolean {
   const c = state.run.deck[uid];
-  const def = c === undefined ? undefined : noir.content.cards[c.card];
+  const def = c === undefined ? undefined : game.content.cards[c.card];
   if (c === undefined || def === undefined || def.type === "junk") return false;
   return (c.upgraded ? def.upgraded : def.base).keywords.includes("both") || c.card === "inside_job";
 }
@@ -59,28 +64,28 @@ function steer(obs: Observation, state: GameState, s: Steer): LegalAction | unde
 }
 
 function record(runSeed: number): { lines: string[]; narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(runSeed), difficulty: "regular" });
-  const bot = new SearchBot(noir, BOT_DEFAULTS, false);
+  let state = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
+  const bot = new SearchBot(game, BOT_DEFAULTS, false);
   bot.reset();
   const s: Steer = { studied: false, bothPlayed: false };
   const lines: string[] = [];
   const narration: string[] = [];
-  const screens: string[] = [renderObservation(observe(noir, state))];
+  const screens: string[] = [renderObservation(observe(game, state))];
   // The test reads Act 1 and the step into Act 2's cold open (run-whole.md R8), so the run stops there.
   const inActTwo = (x: GameState) => x.run.act === 2 && x.screen.screen === "encounter";
   for (let i = 0; i < 5000 && state.screen.screen !== "over" && !inActTwo(state); i++) {
-    const obs = observe(noir, state);
+    const obs = observe(game, state);
     const pick =
       steer(obs, state, s) ??
       (() => {
-        const key = bot.decide(obs, publicModel(noir, state)).key;
-        return legalAction(noir, state, key)!;
+        const key = bot.decide(obs, publicModel(game, state)).key;
+        return legalAction(game, state, key)!;
       })();
     lines.push((actionNames(obs).find((n) => n.legal.key === pick.key) ?? actionNames({ ...obs, legal: [pick] })[0]!).name);
-    const r = step(noir, state, pick.action);
+    const r = step(game, state, pick.action);
     if (!r.ok) throw new Error(`${lines.at(-1)}: ${r.rejected.reason}`);
     state = r.state;
-    const after = observe(noir, state);
+    const after = observe(game, state);
     narration.push(...narrate(r.events, obs, after));
     screens.push(renderObservation(after));
   }

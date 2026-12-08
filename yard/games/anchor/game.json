@@ -1,0 +1,7 @@
+{
+  "id": "anchor",
+  "title": "The anchor: Four Dollars at the build the owner called well-tuned",
+  "pack": { "module": "yard/packages/content-anchor/src/index.ts", "export": "anchor" },
+  "story": "noirStory",
+  "art": { "run": "art-runs/yard-noir", "style": "B", "references": "four-dollars.json", "table": "noir-client" }
+}

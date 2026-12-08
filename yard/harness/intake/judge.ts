@@ -9,6 +9,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { stageOf } from "../graph.ts";
 import { MARKS, type Mark } from "../ledger/schema.ts";
 import { TOLD_BY } from "./rules.ts";
 import { GATE_KINDS, type GateKind, type Judge, type JudgeContext, type Message, type Reading, type Remark } from "./types.ts";
@@ -124,7 +125,8 @@ export function promptFor(m: Message, ctx: JudgeContext): string {
     "- `gate`: for an instruction, a complaint or an owner number, which of these the property is, when it can be decided yes or no with no fair exception; else null.",
     ...Object.entries(GATE_KINDS).map(([k, v]) => `  ${k}. ${v}`),
     "- `everyGame`: true only when the owner's words reach past this game.",
-    "- `stages`: the stages whose work the remark bears on, from this list: " + ctx.stages.join(", ") + ".",
+    // With each stage's title: a judge given bare ids guessed the art stages were A1 to A7 (the yard skill's fresh session).
+    "- `stages`: the stages whose work the remark bears on, by id, from this list: " + ctx.stages.map((s) => `${s} ${stageOf(s).title}`).join(", ") + ".",
     "- `conflicts`: ids of the every-game rows below the remark contradicts. A conflict is kept as two variants, never settled silently.",
     "- When a mark is unclear, decide, say which in `why`, and carry on.",
     "",

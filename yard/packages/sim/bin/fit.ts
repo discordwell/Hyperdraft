@@ -20,7 +20,8 @@
 //                              in progress (loops-game, 2026-12-05; the jobs were two whole runs each)
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
 // The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
-// or, with any --content, --tuning or --hard, <dir>/table.json (load it with --policy).
+// or, with any --content, --tuning or --hard, or another --game than the first, <dir>/table.json (load it with
+// --policy). Another game's fit has a folder of its own (out/fit-<id>), so it never resumes the first game's labels.
 //
 // Held out: every --holdout-th seed's labels are left out of the fit that picks lambda, and the fit is
 // read on them against the start table. --refit drops the fitted tables and fits again from the labels.
@@ -44,7 +45,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, BuildModel, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { FIT_DEFAULTS, MATTERS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
+import { DEFAULT_GAME } from "@yard/core";
+import { FIT_DEFAULTS, MATTERS, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, needBench, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
@@ -81,8 +83,10 @@ const buildModel = own["build-value"] === undefined ? null : (JSON.parse(readFil
 const bench = benchFlag || (benchActs > 0 && buildModel === null);
 const hold = (own["hold"] ?? "rest,restLow").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
-const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
-const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
+// policy/run-policy.json is the table every game's bots load: only the first game's plain fit writes it.
+const other = flags.gameId !== DEFAULT_GAME;
+const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${other ? `-${flags.gameId}` : ""}${overridden ? "-overridden" : ""}`, import.meta.url)));
+const write = resolve(own["write"] ?? (overridden || other ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
 const la = flags.spec.lookahead?.rollout ?? {};
 // --race CAP,Z,FLOOR (or off): each label races its options from --samples to CAP shuffles (fit.ts raceOptions).
 const raceText = own["race"];
@@ -92,8 +96,9 @@ const params: FitParams = { ...FIT_DEFAULTS, samples, race, bench, death: Number
 const workers = Math.max(1, flags.workers);
 const { lookahead: _la, ...spec } = flags.spec;
 
-// What the saved stages were made with: a resumed fit must match it, or its labels describe another game.
-const config = { spec, overrides: flags.overrides, difficulty: flags.difficulty, pool: flags.pool, from, runs: runsText, censusRuns, params };
+// What the saved stages were made with: a resumed fit must match it, or its labels describe another game. The first
+// game goes unnamed, so a fit begun before --game existed still resumes.
+const config = { ...(other ? { game: flags.gameId } : {}), spec, overrides: flags.overrides, difficulty: flags.difficulty, pool: flags.pool, from, runs: runsText, censusRuns, params };
 mkdirSync(dir, { recursive: true });
 const configPath = join(dir, "config.json");
 if (existsSync(configPath)) {
@@ -105,10 +110,11 @@ if (refit) for (let r = 1; r <= rounds; r++) rmSync(join(dir, `round-${r}`, "tab
 const t0 = performance.now();
 const secs = () => ((performance.now() - t0) / 1000).toFixed(0);
 const log = (s: string) => console.log(`[${secs()} s] ${s}`);
-const setup = { game: NOIR, overrides: flags.overrides, difficulty: flags.difficulty };
-const game = applyOverrides(await loadGame(NOIR), flags.overrides);
+const setup = { game: flags.game, overrides: flags.overrides, difficulty: flags.difficulty };
+const game = applyOverrides(await loadGame(flags.game), flags.overrides);
+if (bench) needBench(game, flags.gameId, "sim:fit with the bench");
 const start = tableOf(spec);
-log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
+log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
 
 /** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */
 async function staged(kind: JobKind, inputs: readonly unknown[], file: (i: number) => string): Promise<unknown[]> {
@@ -199,7 +205,7 @@ if (result !== null) {
   const about = {
     made: new Date().toISOString().slice(0, 10),
     by: "pnpm sim:fit",
-    flags: describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty }),
+    flags: describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId }),
     labels: `${labels.length} decisions from ${roundFrom(rounds + 1) - from} runs of ${flags.pool}[${from}..${roundFrom(rounds + 1)}) in ${rounds} round(s), ${race === null ? `${samples} samples each` : `two races of ${samples} to ${race.cap} samples an option (rivals ${race.z} paired SE behind stopped, SD floor ${race.floor})`}, rollouts ${JSON.stringify(params.rollout)} with ${(params.fullTiers ?? []).join(", ") || "no"} fights at the spec's own T2`,
     census: `${censusRuns} runs of ${flags.pool}[${from + 2000}..${from + 2000 + censusRuns})`,
     lambda: result.lambda,

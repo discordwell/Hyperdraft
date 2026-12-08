@@ -1,0 +1,5 @@
+{
+  "id": "probe",
+  "title": "The probe pack: the lab's fixed test game",
+  "pack": { "module": "yard/packages/content-probe/src/index.ts", "export": "probe1" }
+}
