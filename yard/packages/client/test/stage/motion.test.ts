@@ -23,7 +23,11 @@ import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 import { motionLevel } from "../../src/stage/level.ts";
 import { stageFit } from "../../src/stage/fit.ts";
+import type { RelicId } from "@yard/core";
 import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { endTurnEmpty, mount } from "./stage-harness.ts";
 
@@ -859,6 +863,40 @@ describe("defects", () => {
       for (let u = bites[i - 1]!; u < bites[i]!; u += 8) expect(m.look("augie", u)!.pose, String(u)).toBe("hurt");
     }
     expect(held).toBeGreaterThanOrEqual(1);
+  });
+
+  // Regression (the motion merge, 2026-12-08; paintings.spec on the trunk's frames): the stage read an act's attack off the
+  // intent the screen shows, so under the Smoked Glasses (a boss relic: every intent hidden, V34f) each enemy's blow came
+  // with no wind-up, no raise and no contact painting. The act's own hits on the timeline say it strikes.
+  it("winds an enemy's blow up as before when the Smoked Glasses hide its intent", () => {
+    const play = (glasses: boolean) => {
+      const m = mount();
+      const s = referenceState("v2-sal");
+      const state = glasses ? { ...s, run: { ...s.run, relics: [...s.run.relics, "smoked_glasses" as RelicId] } } : s;
+      m.store.load(new Session(referenceGame("v2-sal"), state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+      m.run(400);
+      const o = m.store.getSnapshot().obs!;
+      if (o.screen.view !== "encounter") throw new Error("not in a fight");
+      expect(o.screen.enemies.every((e) => e.intent === null)).toBe(glasses);
+      endTurnEmpty(m);
+      m.settle();
+      const act = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "start")!.t;
+      const blow = m.cues.find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "hit" && c.d.cue.event.target.unit === "player")!.t;
+      const uids = [...m.driver()!.director.rigs.keys()].filter((w) => w !== "augie");
+      return { m, act, blow, uids };
+    };
+    const shown = play(false);
+    const hidden = play(true);
+    expect(hidden.blow - hidden.act).toBe(shown.blow - shown.act);
+    let moved = 0;
+    for (const uid of shown.uids)
+      for (let u = 0; u <= shown.blow - shown.act; u += 8) {
+        const a = shown.m.look(uid, shown.act + u)!;
+        const b = hidden.m.look(uid, hidden.act + u)!;
+        expect([b.x, b.y, b.pose], `${uid} ${u}`).toEqual([a.x, a.y, a.pose]);
+        if (a.x !== shown.m.look(uid, shown.act)!.x) moved++;
+      }
+    expect(moved).toBeGreaterThan(5);
   });
 
   // Regression (motion look, defect 3) through the real store: the play's first blow, read off the timeline, ends Augie's

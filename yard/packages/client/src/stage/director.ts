@@ -333,6 +333,8 @@ export type DirectorEnv = {
    * null when it is no attack or unknown.
    */
   attackOf(uid: number): { readonly how: HowDone | null; readonly hits: number } | null;
+  /** How the enemy's kind hits when it has one way (every attack of its pattern's), else null: for an act with no shown intent. */
+  howOf?(uid: number): HowDone | null;
   /** The enemy the play of `card` now replaying is aimed at, or null (a card that reaches every enemy, or none). */
   playTarget(card: number): number | null;
   /** Whether Augie's pose has its own art, so a stand-in's code tilt is not needed. */
@@ -481,6 +483,8 @@ export class Director {
    * for its class's lead.
    */
   blowAt: number | null = null;
+  /** How many of the act about to start's hits strike Augie (stage/driver.ts reads them off the timeline), or null. */
+  actHits: number | null = null;
   /** When the next blow on this hit's victim lands, in stage time, or null for none in this replay (stage/driver.ts). */
   nextOn: number | null = null;
   /** The enemies' row scale as drawn (layout/encounter.ts `rowFit` where the row ends), easing with the row's moves. */
@@ -930,7 +934,12 @@ export class Director {
     if (r === undefined) return;
     this.light(uid, t);
     r.hits = 0;
-    const attack = this.env.attackOf(uid);
+    // An act whose intent the screen does not show (the Smoked Glasses hide them all, V34f) strikes all the same: its
+    // blows are on the timeline, and its kind's way of hitting gives how (the motion merge, 2026-12-08: Hale's Gavel
+    // under the Glasses landed with no wind-up, no raise and no contact painting).
+    const hits = this.actHits ?? 0;
+    this.actHits = null;
+    const attack = this.env.attackOf(uid) ?? (hits > 0 ? { how: this.env.howOf?.(uid) ?? null, hits } : null);
     r.throws = attack === null ? null : this.throwOf(r, attack.how);
     r.strikes = attack?.hits ?? 0;
     const blow = this.blowAt !== null && this.blowAt > t ? this.blowAt : t + ACT_LEAD[r.weight];

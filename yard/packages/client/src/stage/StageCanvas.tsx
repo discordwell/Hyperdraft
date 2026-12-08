@@ -6,7 +6,7 @@
 
 import { hitOf } from "../encounter/intent.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, CardId } from "@yard/core";
+import type { CardFaceView, CardId, EnemyId } from "@yard/core";
 import { needsTarget } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
@@ -61,6 +61,13 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
       // How the hit is done (core's `how`), so a gunman stays at its slot and a bottle flies (notes/motion-design.md 4.6).
       const how = intent.parts.find((p) => p.part === "hit")?.how ?? null;
       return { how, hits: hit.hits };
+    },
+    howOf(uid) {
+      // Every action that hits has its `how` and no other does (content lint): one kind of `how` is how the kind hits.
+      const id = store.getSnapshot().knownEnemies.get(uid)?.enemy;
+      const def = id === undefined ? undefined : store.game.content.enemies[id as EnemyId];
+      const hows = new Set((def?.pattern.actions ?? []).flatMap((a) => (a.how === undefined ? [] : [a.how])));
+      return hows.size === 1 ? [...hows][0]! : null;
     },
   };
 }

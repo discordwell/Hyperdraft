@@ -84,6 +84,7 @@ export class StageDriver {
     // A play's start has no beat of its own, but its first blow times Augie's approach (read before the null-cue return).
     const c = d.cue;
     if (c.t === "block" && (c.block === "enemyAct" || c.block === "play") && c.edge === "start") this.director.blowAt = this.firstBlow(d, c.block);
+    if (c.t === "block" && c.block === "enemyAct" && c.edge === "start") this.director.actHits = this.actHits();
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
     if (cue === null) return;
     const { t, dur } = this.time.of(d);
@@ -102,6 +103,16 @@ export class StageDriver {
       if (c.cue.t === "event" && c.cue.event.e === "hit") return this.time.of({ ...c, snap: false, replay: d.replay }).t;
     }
     return null;
+  }
+
+  /** How many of the enemy act now starting's hits strike Augie as an attack: what the act does, its intent shown or not. */
+  private actHits(): number {
+    let n = 0;
+    for (const c of this.timeline.pending()) {
+      if (c.cue.t === "block" && c.cue.block === "enemyAct" && c.cue.edge === "end") break;
+      if (c.cue.t === "event" && c.cue.event.e === "hit" && c.cue.event.attack && c.cue.event.target.unit === "player") n++;
+    }
+    return n;
   }
 
   /** When the next hit on `target` after this one lands in this replay, in stage time, or null (a rat's bite after a rat's bite). */
