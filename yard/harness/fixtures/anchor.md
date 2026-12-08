@@ -54,7 +54,15 @@ a text says. The rest are the wiki's. Of the retune's other engine commits,
 e999d9f6 added an enemy call that 5b18dbed took out again; 2c7d6248 adds probe
 numbers the content does not state; 12f621b0 and 2f4acd3c add named tunings,
 which the anchor does not have; 1dfe25a3 and c3a796d4 add a card's rarity and
-a room's flag to the views. None changes play.
+a room's flag to the views. None changes play. Joined later (2026-12-07):
+teeth's f8dc0d88 makes a scry with nothing to show count as a scry (rule 90, as
+the join carried it to the one-panel scry), which moves play for a "whenever
+you scry" card on an empty pile, and names a Scene's empty action (a view);
+cb672c66 and dcb2e6ea change what a lead and a step's text say; 175837cc (the
+trunk's, and f45d26fa, the same line) stops `cloneState` sharing `bothDead`, so
+a bot's search no longer writes into the state it searches from. No example
+breaks on any of them. Teeth's `underTheWin` in the expert's evaluation (a won
+fight outranks every open state of it) is the player's, not the engine's.
 
 52 of the tag's 58 examples pass on the joined trunk as written: the content's
 own wine cellar and 51 of the wiki's. The six above fail, each for its named
