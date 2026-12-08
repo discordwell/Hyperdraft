@@ -195,6 +195,8 @@ export class StageApp {
         const v = this.views.get(who);
         return r === undefined || v === undefined ? null : v.front(r, pose);
       },
+      // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
+      painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
     });
     this.sceneArt.visible = false;
     this.sceneArt.anchor.set(1, 0);

@@ -13,7 +13,7 @@
 // upper left in screen space).
 
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
-import { artManifest, catalogRow, leftFacing, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
@@ -43,6 +43,11 @@ export type PoseArt = {
   readonly headRight: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * The height (texture pixels from the top) at which the alpha reaches furthest left and furthest right: where a contact
+   * painting's weapon ends, toward the side the figure faces (art top-up 4; reach.py measures the art the same way).
+   */
+  readonly ends: { readonly left: number; readonly right: number };
   /** The alpha at most 256 px on its long side (`scale` of the texture's pixels), for the test hooks' cover reads. */
   readonly mask: { readonly w: number; readonly h: number; readonly scale: number; readonly solid: Uint8Array } | null;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
@@ -82,7 +87,7 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h, mask: null };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, width: w, height: h, mask: null };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
@@ -122,7 +127,21 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
         if (x < headLeft) headLeft = x;
         if (x > headRight) headRight = x;
       }
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
+  // The ends: the alpha's middle height in the outermost 3% of its width on each side.
+  const edge = Math.max(1, Math.round((right - left) * 0.03));
+  const endAt = (x0: number, x1: number) => {
+    let ys = 0;
+    let k = 0;
+    for (let x = x0; x <= x1; x++)
+      for (let y = top; y <= bottom; y++)
+        if (solid(x, y)) {
+          ys += y;
+          k++;
+        }
+    return (k > 0 ? ys / k + 0.5 : (top + bottom + 1) / 2) / s;
+  };
+  const ends = { left: endAt(left, left + edge - 1), right: endAt(right - edge + 1, right) };
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
 }
 
 /**
@@ -130,13 +149,18 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
  * (`person`) has one figure, `person/<id>`, placed by the manifest's `people` (rule 184).
  */
 export function loadPose(id: string, pose: string, act: number, kind: "char" | "person" = "char"): Promise<PoseArt | null> {
-  const key = kind === "person" ? `person/${id}` : catalogRow(`char/${id}/${pose}`) !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
+  const row = kind === "char" && catalogRow(`char/${id}/${pose}`) !== null;
+  // A pose art top-up 4 painted (a contact frame, a guard, a stagger, a fall): real art with no catalog row, drawn only
+  // where the manifest lists it and its file is on disk (resolve.ts morePoses).
+  const more = kind === "char" && !row && !pose.endsWith(".left") ? morePoseUrl(id, pose) : null;
+  const key = kind === "person" ? `person/${id}` : row || more !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
   const cacheKey = `${key}@${act}`;
   let p = cache.get(cacheKey);
   if (p === undefined) {
     // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
     const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
-    const r = left !== null ? { status: "real" as const, url: left, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
+    const own = left ?? more;
+    const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
     p =
       r === null || r.url === null
         ? Promise.resolve(null)
@@ -155,10 +179,11 @@ export function loadPose(id: string, pose: string, act: number, kind: "char" | "
   return p;
 }
 
+/** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
 export function posesOf(id: string, role: string): readonly string[] {
   if (role === "person") return ["idle"];
-  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`)];
-  return role === "boss" ? BOSS_POSES : ENEMY_POSES;
+  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id)];
+  return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
 const INK = pixiColor(skin.color.ink);
@@ -207,6 +232,11 @@ export function inRow(r: Rig): boolean {
 }
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
+/** A lean this far (radians: a man's blow as it lands at light) stretches the shadow by its whole `SHADOW_WIDEN` toward it. */
+const SHADOW_LEAN = (6 * Math.PI) / 180;
+const SHADOW_WIDEN = 0.25;
+/** A fall into a painting (a `defeat`, Augie's stagger at a loss) starts the new painting this much taller at most, a return to rest a fifth. */
+const FALL_STRETCH = 1.5;
 
 export class ActorView {
   readonly root = new Container();
@@ -366,9 +396,13 @@ export class ActorView {
     // A hop shrinks the shadow (30% for every 20 px off the floor, 4.9); a fall shrinks and fades it with the drain.
     const off = Math.max(0, s.ground - s.y);
     const shadowW = w * 0.42 * (1 - s.drain * 0.6) * Math.max(0.4, 1 - (0.3 * off) / (20 * Math.max(0.1, r.height / 340)));
+    // Under the overhead light a lean casts the body's shadow the way it leans (4.9): toward a blow as it lands, back
+    // with a knock or a wind-up. The back edge stays under the feet; the shadow widens by up to a quarter the other way.
+    const lean = Math.max(-1, Math.min(1, -this.root.skew.x / SHADOW_LEAN));
+    const widen = 1 + SHADOW_WIDEN * Math.abs(lean);
     this.shadow.alpha = 1 - s.drain * 0.5;
-    this.shadow.position.set(s.x, s.ground);
-    this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
+    this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
+    this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
       this.poolColor = poolColor;
       this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor, alpha: skin.stage.poolAlpha });
@@ -400,7 +434,7 @@ export class ActorView {
     const from = head(was);
     const h = Math.max(1, to.h);
     const lean = Math.max(-0.21, Math.min(0.21, Math.atan2(from.x - to.x, h)));
-    const sy = Math.max(0.8, Math.min(1.2, from.h / h));
+    const sy = Math.max(0.8, Math.min(s.from.fall ? FALL_STRETCH : 1.2, from.h / h));
     return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left };
   }
 
@@ -526,7 +560,22 @@ export class ActorView {
     const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+  }
+
+  /**
+   * Where the painting shown reaches furthest toward the other side, as drawn this frame (its lean included), or null
+   * until loaded: a contact painting's weapon end, where its blow's mark sits (art top-up 4).
+   */
+  tip(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    const up = (ay - (r.side === 1 ? art.ends.right : art.ends.left)) * ks * s.sy;
+    return { x: s.x + ((r.side === 1 ? art.right : art.left) - ax) * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
   }
 
   /** The figure's alpha box as drawn this frame, in the canvas's pixels (rotation left out), or null until loaded. */

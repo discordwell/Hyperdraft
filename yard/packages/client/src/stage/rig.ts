@@ -147,9 +147,10 @@ export type Sample = {
   /**
    * The painting it just left for its rest painting and how much of the way back it still has to come (`left`, 1 on
    * the cut to 0), or null: the rest painting is drawn leaned and stretched so its head starts where the one it left had
-   * its head, and comes home (actors.ts `drawn`).
+   * its head, and comes home (actors.ts `returning`). A `fall` (into a defeat painting, Augie's stagger at a loss) comes
+   * down the same way, faster and faster, from further.
    */
-  readonly from: { readonly pose: string; readonly left: number } | null;
+  readonly from: { readonly pose: string; readonly left: number; readonly fall: boolean } | null;
   readonly ink: boolean;
   readonly flash: boolean;
   readonly drain: number;
@@ -246,7 +247,13 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   // idle. Fast at first, then settling. Cuts into a hit or an attack stay cuts. Paintings in between (a recovery, a
   // guard) are asked for (notes/motion-design.md 4.12).
   const cut = pose === r.rest ? r.pose.cutAt(t) : null;
-  const from = cut !== null && cut.from !== pose && t - cut.t < RETURN_MS ? { pose: cut.from, left: (1 - (t - cut.t) / RETURN_MS) ** 3 } : null;
+  const fell = r.fall !== null && t >= r.fall.t0 && t < r.fall.t0 + r.fall.ms ? r.pose.cutAt(t) : null;
+  const from =
+    fell !== null && r.fall !== null && fell.from !== pose
+      ? { pose: fell.from, left: 1 - ((t - r.fall.t0) / r.fall.ms) ** 2, fall: true }
+      : cut !== null && cut.from !== pose && t - cut.t < RETURN_MS
+        ? { pose: cut.from, left: (1 - (t - cut.t) / RETURN_MS) ** 3, fall: false }
+        : null;
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
     y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,

@@ -68,8 +68,11 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
   return out;
 }
 
-/** Where a figure stands this frame, for marks drawn over it. */
-export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1 };
+/**
+ * Where a figure stands this frame, for marks drawn over it. `tip`: where the painting it shows reaches furthest toward
+ * the other side (a contact painting's weapon end), or null.
+ */
+export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
 
 const stampTextures = new Map<string, Texture>();
 
@@ -104,6 +107,11 @@ export class FxLayer {
   private readonly stamps = new Container();
   private readonly curtain = new Graphics();
   private readonly stampPool: Sprite[] = [];
+  /**
+   * A blow's mark struck with a contact painting stands where its weapon ended when the mark was first drawn (art top-up
+   * 4), and stays there while the striker recoils.
+   */
+  private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
 
   constructor() {
     this.root.addChild(this.lines, this.stamps, this.curtain);
@@ -188,8 +196,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const x = sp.front;
-          const y = sp.feetY - sp.height * f.high;
+          const { x, y } = this.at(f, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
           const r = f.size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
@@ -217,8 +224,7 @@ export class FxLayer {
         }
         case "guard": {
           // A paper arc where Block stopped it, facing the blow.
-          const x = sp.front;
-          const y = sp.feetY - sp.height * f.high;
+          const { x, y } = this.at(f, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           // From the arc's own start: an arc goes on from the last point drawn, and after a striker's speed lines it
@@ -276,6 +282,15 @@ export class FxLayer {
     }
     for (let i = si; i < this.stampPool.length; i++) this.stampPool[i]!.visible = false;
     this.drawCurtain(t, fx, spots, stage);
+  }
+
+  /** Where a mark struck with a contact painting stands: its striker's weapon end, as first drawn; null for any other mark. */
+  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
+    const was = this.struck.get(f);
+    if (was !== undefined) return was;
+    const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
+    if (tip !== null) this.struck.set(f, tip);
+    return tip;
   }
 
   /** Every mark drawn now, as boxes on the canvas, for the probe: none at rest. */

@@ -257,7 +257,7 @@ describe("the mesh", () => {
   });
 
   it("draws the sprite at rest (a frozen page draws exactly as before) and the mesh while the body moves", () => {
-    const art: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, width: 80, height: 200, mask: null, placed: null, poseScale: 1, status: "real" };
+    const art: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, ends: { left: 100, right: 100 }, width: 80, height: 200, mask: null, placed: null, poseScale: 1, status: "real" };
     const v = new ActorView();
     const inner = v as unknown as { arts: Map<string, PoseArt>; idle: PoseArt | null; mesh: { visible: boolean } | null };
     inner.arts.set("idle", art);
@@ -566,7 +566,7 @@ describe("a hit taken", () => {
     const v = new ActorView();
     const inner = v as unknown as { arts: Map<string, PoseArt> };
     inner.arts.set("idle", idle).set("hurt", hurt);
-    const at = (left: number) => v.returning({ ...look(d, "augie", back), from: { pose: "hurt", left } }, idle, 1);
+    const at = (left: number) => v.returning({ ...look(d, "augie", back), from: { pose: "hurt", left, fall: false } }, idle, 1);
     expect(Math.tan(at(1).lean) * 340).toBeCloseTo(-30, 3);
     expect(at(1).sy * 340).toBeCloseTo(310, 3);
     expect(Math.abs(at(0).lean)).toBeLessThan(1e-12);
@@ -670,7 +670,7 @@ describe("a hit taken", () => {
 });
 
 /** A test art box for a figure: 180 px wide at 340 px tall, its feet in the middle, so a row of six at 127 px apart must shrink. */
-const ROW_ART: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, width: 180, height: 340, mask: null, placed: null, poseScale: 1, status: "real" };
+const ROW_ART: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, ends: { left: 170, right: 170 }, width: 180, height: 340, mask: null, placed: null, poseScale: 1, status: "real" };
 
 /** The row's fit as app.ts reads it each frame: every figure in the row by its view, fitted, and eased by the director. */
 function rowReader(d: Director): (t: number) => { readonly end: number; readonly k: number } {

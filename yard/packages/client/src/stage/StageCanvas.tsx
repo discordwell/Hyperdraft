@@ -45,6 +45,14 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
     playTarget(card): number | null {
       return store.replayTarget(card);
     },
+    guards(card): boolean {
+      const face = faceOf(store, card);
+      const def = face === null ? undefined : store.game.content.cards[face.card as CardId];
+      if (def === undefined || def.type === "attack" || def.type === "junk") return false;
+      // A Block card: Block is the first thing it does, or the first thing either way of a Paired choice (Duck, Bolt Hole).
+      const first = (face?.upgraded === true ? def.upgraded : def.base).effect[0];
+      return first !== undefined && (first.op === "block" || (first.op === "if" && [...first.then, ...first.else].some((op) => op.op === "block")));
+    },
     attackOf(uid) {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;
