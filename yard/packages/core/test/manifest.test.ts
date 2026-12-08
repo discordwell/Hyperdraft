@@ -56,6 +56,12 @@ describe("parseManifest", () => {
     expect(m.wiki).toBeUndefined();
   });
 
+  it("keeps the hook sentence beside the title, and refuses an empty one (LN12)", () => {
+    expect(parse({ ...toy, hook: "A toy wants its box back." }).hook).toBe("A toy wants its box back.");
+    expect(parse(toy).hook).toBeUndefined();
+    expect(() => parse({ ...toy, hook: "" })).toThrow("hook must be a non-empty string");
+  });
+
   it("refuses a key it does not know, so a misspelt part is never read as missing", () => {
     expect(() => parse({ ...toy, wikki: "yard/x.ts" })).toThrow("unknown key 'wikki'");
   });

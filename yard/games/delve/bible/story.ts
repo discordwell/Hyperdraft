@@ -117,8 +117,13 @@ const act1: Scene[] = [
       say("winder", "That's the Great Tor's hand. He's gone down into the hill."),
       say("smith", "Nothing goes down the well past him now. We dig round."),
       n("They hang a second house, higher. It is your home now."),
+      // 6.2 (LN14 3 and 4): the home is built up an act at a time, and Keld makes things from what was dug.
+      say("smith", "Bare boards. Bring me what you dig, and we'll build her up."),
+      say("smith", "I'll make you edges from ore, lights from lampstone, props from slate."),
       tease("player", "It's warmer when I talk to it.", "Keld: metal holds heat, girl."),
       say("smith", "Metal holds heat, girl. Leave it in my forge when you're home."),
+      // 5.3 (LN14 5): what the dark does on the Fell.
+      say("winder", "Keep a light by you. Past it, you can't see what's coming."),
       say("winder", "One bell, I pull you home. Three bells, I let you down."),
     ],
   },
@@ -250,7 +255,10 @@ const act2: Scene[] = [
       say("smith", "Salt-age metal. Older and harder. Mind the forge."),
       tease("player", "The salt's warm where the road runs, like a path just walked.", "Keld: salt keeps old heat."),
       say("smith", "Salt keeps old heat. Like a hearthstone."),
-      n("Far above, one bell: Amos, saying he's there."),
+      // 5.3: what the dark does in the Salt. 6.2: the second thing raised on the house.
+      say("surveyor", "The sun lit this road every night. What it lit, slept."),
+      say("smith", "Room on her for one more thing. You choose."),
+      n("Far above, in the night, one bell: Amos, saying he's there."),
     ],
   },
   {
@@ -332,6 +340,9 @@ const act3: Scene[] = [
       n("In the hall's porch the household stands in white light, without shadows."),
       n("Hester is among them, grey, and wide awake."),
       say("mother", "Nobody's slept since we came down. Nobody needs to."),
+      // 7.5 (LN14 6): Act 3's hints before the statement outnumber Act 2's without it.
+      tease("mother", "Some noons the light dims all at once, like an eye shutting.", "Hester: Stowe says that's the cage turning."),
+      say("mother", "Stowe says that's the cage turning."),
       say("player", "Come home."),
       say("mother", "Home is dark, Wren."),
     ],
@@ -351,6 +362,9 @@ const act3: Scene[] = [
       say("trader", "The morning walks ahead of the sun. Caught, the sun can't follow it."),
       tease("player", "The walls hum, like something asleep.", "Tansy: heat does that to stone."),
       say("trader", "Heat does that to stone."),
+      // 5.3: what the glare does in the hall. 6.2: the last thing raised on the house.
+      say("trader", "In there nothing casts a shadow, so nothing shows what it'll do."),
+      say("smith", "Last link of the chain. One more thing to raise on her."),
     ],
   },
   {
@@ -385,10 +399,11 @@ const act3: Scene[] = [
   },
   // 8: the ending. The morning is built from the kinds the run carried; Marl stays below.
   {
-    key: "a3.end", act: 3, day: 13, slot: "ending", title: "The Morning", names: { people: ["villain", "mother", "winder", "surveyor"], objects: ["obj.hook"] },
+    key: "a3.end", act: 3, day: 13, slot: "ending", title: "The Morning", names: { people: ["villain", "mother", "winder", "surveyor", "friend"], objects: ["obj.hook"] },
     lines: [
       n("Wren sets the splinter back into the sun. It is whole."),
-      n("Marl draws the pin. The eastern door swings open."),
+      // Wren took the pin at the midpoint (a3.mid), so she sets it.
+      n("Wren sets the pin. The eastern door swings open."),
       n("Wren lays the morning on the road ahead."),
       n("The sun follows it, and the hall goes dark."),
       say("mother", "It's only a night, Aldous."),
@@ -399,18 +414,22 @@ const act3: Scene[] = [
       n("The sky goes from violet to blue.", { when: "if the kit holds colour" }),
       n("The frost lets go of the slates.", { when: "if the kit holds warmth" }),
       n("The household climbs into the morning. Marl does not come up."),
+      // LN14 (1): Pip's thread closes on every run. A run that found him sent him up in Act 2 (a2.friend).
+      n("Pip climbs up out of the Salt, his lamp still lit.", { when: "if the run did not find Pip" }),
       n("Far up the well, one bell: home."),
     ],
   },
   // Act 3's pool. Only two rooms and the two elites give a piece of the morning (7.4), so "fewer" is a real outcome.
   fight("a3.dew", 3, 2, "The Dew Room", n("A room of cold stone where every surface beads with dew."), n("Noon dew. It dries as you touch it."),
-    { optional: { name: "Drink from the walls", pays: [{ kind: "heal", amount: 6 }] } }),
+    { lines: [tease("player", "The dew all runs one way, toward the cage, like tears.", "The floor slopes to the cage."), n("The floor slopes to the cage. Water finds the low ground.")],
+      optional: { name: "Drink from the walls", pays: [{ kind: "heal", amount: 6 }] } }),
   fight("a3.aviary", 3, 5, "The Aviary", n("Larks in cages, hundreds, silent in the noon."), n("One lark sings when you open its door."),
     { lines: [tease("player", "They're all facing the cage.", "Birds face any light."), n("Birds face any light.")] }),
   fight("a3.colour", 3, 4, "The Colour Vault", n("A vault of crystal holding the first colour of a sky."), n("A band of it stays in one crystal.")),
   elite("a3.first", 3, 4, "The First Thing", n("The eldest of the heat-hungry, big as the hall's porch."), n("In its gut, a warm stone in old wool.")),
   fight("a3.warm", 3, 5, "The Warm Room", n("A room where the stones are warm as a hand."), n("Noon-warm. It fades from your hands as you leave."),
-    { optional: { name: "Rest against the stones", pays: [{ kind: "heal", amount: 8 }] } }),
+    { lines: [tease("player", "The stones beat, slow, like a pulse.", "Heat comes through stone in waves."), n("Heat comes through stone in waves.")],
+      optional: { name: "Rest against the stones", pays: [{ kind: "heal", amount: 8 }] } }),
   fight("a3.workshop", 3, 6, "Stowe's Workshop", n("Stowe's bench, his plans for the cage, his tools."), n("His plans show where the cage is weakest."),
     { names: { people: ["villain"] }, optional: { name: "Read his plans", pays: [{ kind: "card" }] } }),
   { key: "a3.room", act: 3, day: 7, slot: "pool", title: "The Kept Room", fight: false, names: { people: ["villain"] },
