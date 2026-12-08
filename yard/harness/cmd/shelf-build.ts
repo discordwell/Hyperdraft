@@ -35,6 +35,8 @@ export type ShelfEntry = {
   /** The cover's file beside the page, or null: the title on a plain plate. */
   readonly cover: string | null;
   readonly difficulties: readonly Difficulty[];
+  /** The style its art is drawn in (the client reads `art/<style>/`); null for a game with no art run. */
+  readonly artStyle: string | null;
   /** The smallest window the client draws in without asking for landscape, in CSS pixels; null when the build does not say. */
   readonly screen: { readonly width: number; readonly height: number } | null;
   readonly contentHash: string;
@@ -57,6 +59,7 @@ export function shelfEntry(m: Manifest, built: { readonly game: string; readonly
     formerly: m.formerly ?? [],
     cover: built.cover,
     difficulties: DIFFICULTIES,
+    artStyle: m.art?.style ?? null,
     screen: built.screen,
     contentHash: built.format.contentHash,
     saveKey: built.format.key,

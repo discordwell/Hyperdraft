@@ -21,6 +21,7 @@ describe("shelf-build", () => {
       formerly: [],
       cover: "cover.webp",
       difficulties: ["regular", "hard"],
+      artStyle: "B",
       screen: { width: 615, height: 461 },
       contentHash: "abc",
       saveKey: "yard.noir.save",
