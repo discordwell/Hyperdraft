@@ -108,7 +108,8 @@ and the front door read the same file.
 | `id`, `title`, `hook`, `formerly` | The manifest at the pinned commit. `formerly` is new: ids the game was served under before. |
 | `cover` | The manifest's new `cover`, a committed 16:10 picture, copied to `roguelike/<id>/cover.webp`. None: the title on a plain plate. |
 | `difficulties`, `screen`, `contentHash`, `saveKey`, `runlogFormat` | The game's own build: core's difficulties, the client's smallest window, `save-format.json`, the protocol's format. |
-| `commit`, `art`, `note` | The pin. |
+| `commit`, `note` | The pin (`commit` as 8 hex, the form a run's header names). |
+| `art` | `{folder, style}`: the pin's folder and the manifest's style; null with no art. |
 | `date`, order | The pinned commit's date; games in the order their pins were first committed, so No. 01 is the first released. |
 
 ### 3.3 `build-yard.sh <ref> <out>`
@@ -123,7 +124,7 @@ and the front door read the same file.
    id in another game's `formerly`, or a `runlogFormat` the service does not read. The save key rule keeps D3 from
    reaching a visitor.
 4. The runlog service (section 4), bundled from `<ref>`'s `yard/tools/play-server/hosted.ts` into
-   `<out>/_runlog/server.mjs`. No game id starts with `_`.
+   `<out>/_runlog/server.mjs`, with `service.json` naming the run log formats it reads. No game id starts with `_`.
 
 ### 3.4 The server and the page
 
@@ -136,7 +137,9 @@ folder.
 `Shelf.tsx` and the front door fetch the list and draw a row each: cover, title, hook, "Regular · Hard", the note, the
 window line, and Play or "Continue the run" (`visit.ts` unchanged). If the list cannot be read: "The shelf could not be
 read. Reload the page." `frontend/src/roguelike/shelf.ts` is deleted. `deploy.sh` checks each game in `games.json`
-(fixes D4) and posts one malformed chunk to its `runlog`, expecting 400: that proves the route and the service.
+(fixes D4) with `scripts/roguelike/check-shelf.py`, which also posts one malformed chunk (400: the route and the
+service's parser), then stores a check run and sends it again (appended 1, then 0: the volume written and read back).
+`deploy.sh` deletes the check run's file after.
 
 ### 3.5 The rename to `noir`
 
@@ -248,8 +251,10 @@ pnpm yard runs [--game ID] [--from DIR]... [--least N] [--players expert] [--wor
   by decision, and agreement with a player. `corpusOf` has picks with pick and win rates, where runs end, builds and
   time, one corpus a tuning, never pooled. The digest gains difficulty; HP, act and day at the end; where it ended;
   each case's result, HP lost and biggest turn; the run's time and the player's own; time a turn (between END TURNs);
-  input, window band and pixel ratio; and at each offer the expert's choice on the same state (`compareRun`, no
-  rollouts, as `owner-runs`). Names travel in the digest, from the build that wrote them.
+  input, window band and pixel ratio; and at each card offer the expert's choice on the same state. Only the offers are
+  asked: `compareRun` on every action took over 10 minutes on the owner's 1,094-action run (measured). Names travel in
+  the digest, from the build that wrote them. The digest is the harness's own JSON (`harness/run/site-runs.ts`), so the
+  sim is unchanged.
 - **One run once.** The same start and actions under any run id count once (`partOf` in `owner-runs`).
 
 For each game and tuning:
@@ -278,7 +283,8 @@ static page of the tables and two bar charts with no outside scripts. Default `<
 2. One ssh: `docker compose ... exec -T runlog tar -C /app/runs -czf - runlogs builds.jsonl today.json`.
 3. Lists the archive and refuses it whole if any entry is not `runlogs/r-<id>.jsonl`, `builds.jsonl` or `today.json`.
 4. Unpacks to a scratch folder. A run is copied in when new or when the local copy is a prefix of it; a shorter or
-   different host copy is kept beside as `<run>.host.jsonl` and named. Nothing local is deleted.
+   different host copy is kept beside as `<run>.jsonl.host` (not `.jsonl`, so the reader does not read it twice) and
+   named. Nothing local is deleted. `--from-archive FILE` merges an archive already fetched.
 5. Prints runs fetched, new and grown, the total, and the host's use of its cap.
 
 Then `pnpm yard runs --from DIR/runlogs`. `--local` runs the same `docker compose exec` here, for the test plan.
@@ -328,6 +334,7 @@ for the owner's yes.
 - Story v3's S3 touches the same site files. With S1 first, S3 is the manifest; its "no redirect" is wrong.
 - D3: a second game's client keeps its storage under `yard.<content name>.*`. The shell fixes `yard.noir.*`. The site
   refuses two games with one save key, but the client split must change the keys before `delve` gets a pin.
-- No pin exists. S1 adds the first, with the owner's yes.
+- The first pin (`yard/games/four-dollars/release.json`) names `d15f1c0a`: the trunk's game at the join plus this
+  branch's client changes. It moves to the tuned build when that run lands, with the owner's yes.
 - The image's Node 20 is past its end of life. The bundle runs on it (measured) and on any later Node.
 - Runs queued since 2026-12-06 (D2) arrive when S2 ships, with no commit, so `yard runs` lists them as not replayed.
