@@ -79,6 +79,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   for (const l of compareStyles(reports, refs)) console.log(l);
   if (values.json !== undefined) writeFileSync(resolve(values.json), `${JSON.stringify(reports, null, 1)}\n`);
   const failed = reports.filter((r) => r.verdict === "fail").map((r) => r.batch);
-  console.log(failed.length === 0 ? "ok" : `FAIL: ${failed.join(", ")}`);
-  return failed.length === 0 ? 0 : 1;
+  const undecided = reports.filter((r) => r.verdict === "undecided").map((r) => r.batch);
+  // An undecided batch has not passed: its lines say which line the game's references do not hold yet.
+  console.log(failed.length + undecided.length === 0 ? "ok" : [failed.length ? `FAIL: ${failed.join(", ")}` : "", undecided.length ? `UNDECIDED: ${undecided.join(", ")}` : ""].filter(Boolean).join("; "));
+  return failed.length + undecided.length === 0 ? 0 : 1;
 }

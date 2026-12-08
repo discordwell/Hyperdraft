@@ -19,6 +19,7 @@
 //   spoilers/                      folded shut: <name>.json as {title, columns, rows}, or <name>.md as text
 //   questions.json                 questions the session adds by hand: [{ask, default, why}]
 // From the harness: the ledger (rows, marks), the targets († and invented ones), the registry (a check's target).
+// From the game (story.ts): its manifest's title and hook, its bible's villain; at the theme, its one page and screens.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -34,6 +35,9 @@ import { readVerdictFiles } from "../run/verdict.ts";
 import type { Target } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
+import { readManifest } from "../../packages/core/node/manifest.ts";
+import type { Manifest } from "../../packages/core/src/manifest.ts";
+import { type StoryHead, storyHeadOf } from "./story.ts";
 
 export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2: "Act 1", 3: "The finished game" };
 
@@ -48,6 +52,8 @@ export type Band = { readonly check: string; readonly state: string; readonly va
 
 export type StopData = {
   readonly game: string;
+  /** What the page shows first: the title, the hook and the villain; at the theme, the one page and the screens. */
+  readonly story: StoryHead;
   readonly n: StopNo;
   readonly title: string;
   readonly theme: string;
@@ -347,6 +353,16 @@ export async function readStop(i: StopInput): Promise<StopData> {
     }
   }
 
+  // The story's head first (story.ts): its pictures come out of the page's budget before the look's.
+  let manifest: Manifest | null = null;
+  try {
+    manifest = readManifest(run.game);
+  } catch {
+    // said in place on the page: "no manifest"
+  }
+  const budget = i.pictureBudget ?? PICTURE_BUDGET;
+  const story = await storyHeadOf(manifest, run.game, n, budget);
+
   const grade = n === 1 ? null : gradeOf(s);
   const open = STAGES.flatMap((g) => s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`));
   const { items: play, recorded: playRecorded } = playOf(i.dir, n, run, unread);
@@ -372,6 +388,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
   if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
   return {
     game: run.game,
+    story: story.head,
     n,
     title: STOP_TITLES[n],
     theme: run.theme,
@@ -389,7 +406,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     readAs,
     decided,
     daggers: daggersOf(targets, registry, values),
-    look: lookOf(i.dir, n, i.pictureBudget ?? PICTURE_BUDGET, unread),
+    look: lookOf(i.dir, n, budget - story.used, unread),
     notMeasured,
     questions,
     spoilers: spoilersOf(i.dir, n, unread),

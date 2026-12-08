@@ -10,8 +10,9 @@ import type { Wanted } from "./game.ts";
 import { GAME_ART, filesOf, referencesPath } from "./game.ts";
 import type { Band, Colour, Measure } from "./pixels.ts";
 import { likeness, measure, method } from "./pixels.ts";
-import type { AcceptedPair, FigureFacts, Part, Reading, References } from "./rules.ts";
-import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, vibrancy, weather } from "./rules.ts";
+import type { AcceptedPair, BatchVerdict, FigureFacts, Part, Reading, References } from "./rules.ts";
+import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, refsName, vibrancy, weather } from "./rules.ts";
+import { parseReferences } from "./references.ts";
 
 export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness"];
 
@@ -32,7 +33,7 @@ export type ArtCheckInput = {
 export type ArtReport = {
   readonly batch: string;
   readonly dir: string;
-  readonly verdict: "pass" | "fail";
+  readonly verdict: BatchVerdict;
   readonly parts: Readonly<Partial<Record<Part, Reading>>>;
   /** The cast's red-plus-orange share and dominant hue, printed for every style (L58). */
   readonly cast: { readonly n: number; readonly redOrange: number; readonly dominant: Band } | null;
@@ -108,22 +109,24 @@ export function artCheck(input: ArtCheckInput): ArtReport {
 }
 
 export function readReferences(file: string): References {
-  return JSON.parse(readFileSync(file, "utf8")) as References;
+  return parseReferences(JSON.parse(readFileSync(file, "utf8")), file);
 }
+
+/**
+ * A game's references file in `references/`: the one its manifest's art names, else `<id>.json`. A game is measured at
+ * research, before its style stage names an art run in its manifest, so the file is found by the game's id until then.
+ */
+export const referencesFileOf = (gameId: string): string => GAME_ART[gameId]?.references ?? `${gameId}.json`;
 
 /** A game's references, or null when it has none recorded. */
 export function referencesFor(gameId: string): References | null {
-  const name = GAME_ART[gameId]?.references ?? null;
-  if (name === null) return null;
-  const f = referencesPath(name);
+  const f = referencesPath(referencesFileOf(gameId));
   return existsSync(f) ? readReferences(f) : null;
 }
 
 /** A game's accepted likeness pairs (`references/<game>.accepted.json`, written by a reader), or none. */
 export function acceptedFor(gameId: string): readonly AcceptedPair[] {
-  const name = GAME_ART[gameId]?.references ?? null;
-  if (name === null) return [];
-  const f = referencesPath(name.replace(/\.json$/, ".accepted.json"));
+  const f = referencesPath(referencesFileOf(gameId).replace(/\.json$/, ".accepted.json"));
   return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as AcceptedPair[]) : [];
 }
 
@@ -140,7 +143,7 @@ export function formatReport(r: ArtReport): string[] {
     if (x.faults.length > 12) out.push(`    ... and ${x.faults.length - 12} more faults`);
   }
   if (r.unreadable.length > 0) out.push(`  unreadable: ${r.unreadable.length} (${r.unreadable.slice(0, 4).join("; ")})`);
-  for (const l of batchWhy(r.parts, r.unreadable.length)) out.push(`  FAULT ${l}`);
+  for (const l of batchWhy(r.parts, r.unreadable.length)) out.push(`  ${l}`);
   if (r.stale !== null) out.push(`  STALE: ${r.stale}`);
   return out;
 }
@@ -153,7 +156,7 @@ export function compareStyles(reports: readonly ArtReport[], refs: References | 
   const out: string[] = ["each style's red plus orange, beside the discarded palettes:"];
   for (const r of reports) out.push(`  ${r.batch.padEnd(16)} ${r.cast === null ? "no cast" : `${pct(r.cast.redOrange).padStart(6)}  dominant ${r.cast.dominant}`}`);
   for (const d of refs?.discarded ?? []) out.push(`  ${`${d.style} (discarded)`.padEnd(16)} ${pct(d.redOrange).padStart(6)}  dominant ${d.top}: ${d.why}`);
-  if (refs !== null) out.push(`  ${"references".padEnd(16)} ${pct(refs.summary.redOrange.mean).padStart(6)}  (${refs.summary.n} ${refs.named.style})`);
+  if (refs !== null) out.push(`  ${"references".padEnd(16)} ${pct(refs.summary.redOrange.mean).padStart(6)}  (${refs.summary.n} ${refsName(refs)})`);
   const tops = reports.flatMap((r) => (r.cast === null ? [] : [r.cast.dominant]));
   if (tops.length >= 2) out.push(`the candidate styles' dominant hues: ${tops.join(", ")}: ${new Set(tops).size === tops.length ? "they differ" : "they do not all differ"}`);
   return out;

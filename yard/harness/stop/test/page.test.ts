@@ -30,14 +30,14 @@ describe("the stop page at Act 1", () => {
     furnishStop2(f);
     const { file } = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS });
     const html = readFileSync(file, "utf8");
-    expect(sections(html)).toEqual(["play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+    expect(sections(html)).toEqual(["story", "play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
 
     // Play: what to play first; a link to an address is never written into the page.
     expect(part(html, "play")).toContain('href="builds/abc123/?variant=base"');
     expect(html).not.toContain("javascript:");
     expect(part(html, "play")).toContain("pnpm yard play --game probe --variant bold-1");
     // The grade, and the open bands furthest out first.
-    expect(html).toMatch(/<h1>Grade so far: complete, untuned<\/h1>/);
+    expect(html).toMatch(/<p class="grade-line grade untuned">Grade so far: complete, untuned<\/p>/);
     expect(part(html, "grade")).toContain("the go line was not read in this run");
     expect(part(html, "grade").indexOf("balance.hard-centre")).toBeLessThan(part(html, "grade").indexOf("design.spike"));
     // Changes since the last stop, cuts first; caps; the easing ledger over the whole run.
@@ -92,11 +92,12 @@ describe("the stop page at Act 1", () => {
     expect(html).toMatch(/body\{[^}]*background:var\(--bg\)/);
   });
 
-  it("puts the marks page first when asked", async () => {
+  it("puts the marks page first when asked, after only the title, the hook and the villain", async () => {
     const f = at(2);
     furnishStop2(f);
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, marks: true })).file, "utf8");
-    expect(sections(html)[0]).toBe("marks");
+    // The owner, 2026-12-08 (BRIEF 5.17, LN12): the title, the hook and the villain come first on every stop page.
+    expect(sections(html).slice(0, 2)).toEqual(["story", "marks"]);
     expect(html.indexOf('<section id="marks">')).toBeLessThan(html.indexOf('class="tiles"'));
     expect(part(html, "marks")).toMatch(/Two readings stand \(\d+\)/);
     expect(part(html, "marks")).toContain('<code>L72</code> <span class="pill loose">example, loose, Four Dollars</span>');
@@ -164,7 +165,7 @@ describe("the stop page at the theme and at the end", () => {
     writeFileSync(join(f.dir, "stops", "1", "questions.json"), JSON.stringify(qs));
     const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
     const html = readFileSync(w.file, "utf8");
-    expect(sections(html)).toEqual(["play", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+    expect(sections(html)).toEqual(["story", "one-page", "screens", "play", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
     expect(w.questions.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
     expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
     expect(part(html, "play")).toContain("The slice");
@@ -173,7 +174,7 @@ describe("the stop page at the theme and at the end", () => {
   it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {
     const f = at(3, { stops: [] });
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 3, now: hoursLater(31), harness: HARNESS })).file, "utf8");
-    expect(html).toMatch(/<h1>Grade: complete, untuned<\/h1>/);
+    expect(html).toMatch(/<p class="grade-line grade untuned">Grade: complete, untuned<\/p>/);
     expect(html).toContain("passed without you");
     expect(sections(html)).not.toContain("questions");
   });
@@ -183,7 +184,7 @@ describe("the stop page at the theme and at the end", () => {
     writeFileSync(join(f.dir, "changes.tsv"), "");
     const w = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: join(f.root, "no-harness") });
     const html = readFileSync(w.file, "utf8");
-    expect(sections(html)).toEqual(["play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+    expect(sections(html)).toEqual(["story", "play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
     expect(html).toContain("No play copy is recorded for this stop");
     expect(w.unread.join(" ")).toMatch(/registry did not open/);
   });

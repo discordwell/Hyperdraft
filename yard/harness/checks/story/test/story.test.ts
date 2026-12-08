@@ -1,5 +1,6 @@
-// The story checks (BUILD.md D2): the fifteen registered with the class DESIGN 6.2 gives them; each passes Four
-// Dollars' bible and fails its plant; on the trunk's content they find what the owner found.
+// The story checks (BUILD.md D2): the fifteen registered with the class DESIGN 6.2 gives them; each passes Her Mark's
+// bible (the first game's third story, story-v3) and fails its plant; on the trunk's content they find what the owner
+// found.
 
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -10,7 +11,7 @@ import type { Story } from "../../../../packages/lint/src/story/index.ts";
 import { story as bible } from "../../../../games/four-dollars/bible/story.ts";
 import { openHarness } from "../../registry.ts";
 import type { Check, Ctx, Game, Plant, Verdict } from "../../types.ts";
-import { bibleOf, contentOf } from "../run.ts";
+import { bibleOf, contentOf, placesOf } from "../run.ts";
 import type { StoryCtx } from "../run.ts";
 import { literals } from "../scan.ts";
 
@@ -58,7 +59,7 @@ describe("the fifteen story checks, as DESIGN 6.2 classes them", () => {
   });
 });
 
-describe("on Four Dollars' bible", () => {
+describe("on Her Mark's bible", () => {
   it("passes every gate and every default, but lists the one recurring person STORY.md gives no line", async () => {
     for (const c of checks.values()) {
       const v = await onBible(c.id);
@@ -93,8 +94,8 @@ const PLANTED: readonly (readonly [string, string, RegExp])[] = [
   ["story.turn-teased", "story.turn-sprung", /cobbler's shadow.*before Closing Act 1.*no plain cover story/],
   ["story.seams", "story.fight-after-boss", /Section Four is a forced fight between act 1's boss and the next safe place/],
   ["story.optional-step-pays", "story.step-pays-nothing", /Learn the marks .* pays nothing when it fills/],
-  ["story.hook-object", "story.hook-coincidence", /names the hook in Rosa Hears Things, which does not carry Ida's four dollars/],
-  ["story.refrains", "story.refrain-twice", /ida says "it's what there is" in 2 scenes/],
+  ["story.hook-object", "story.hook-coincidence", /names the hook in Rosa Hears Things, which does not carry Ida's carbon/],
+  ["story.refrains", "story.refrain-twice", /ida says "bring my dot home" in 2 scenes/],
 ];
 
 describe("each check fails its plant", () => {
@@ -176,6 +177,28 @@ describe.skipIf(process.env["YARD_ART_RUNS"] === undefined)("the likeness list, 
     expect(listed).toMatch(/person\/dot_league \(Dot Pruitt\)/);
     // With the pictures on disk, a key whose own picture is missing is read on the one the client falls back to.
     expect((v.faults ?? []).map((f) => f.message).join("\n")).toMatch(/char\.pickpocket\.idle carries two names: pickpocket and The Runner/);
+  });
+});
+
+// T1-story-table (HA, 2026-12-08): a table in run.ts named two games, so the second game's gates read no telling and
+// scanned no word a player reads. Each game's places come from its manifest now.
+describe("where a game keeps its telling and the words a player reads, from its manifest", () => {
+  it("reads the first game's as the table had them: its pack's story export, the text game, the client and the wiki", () => {
+    const p = placesOf("four-dollars")!;
+    expect(p.telling).toEqual({ module: join(YARD, "packages/content-noir/src/index.ts"), export: "noirStory" });
+    expect([...p.words].sort()).toEqual(["packages/client/src", "packages/protocol/src", "packages/wiki/src"]);
+  });
+
+  it("gives the second game, which names no client, no wiki and no telling yet, the text game's words", async () => {
+    expect(placesOf("delve")).toEqual({ telling: null, words: ["packages/protocol/src"] });
+    const delve = ((await import(pathToFileURL(join(YARD, "games/delve/content/index.ts")).href)) as { game: Game }).game;
+    const seen = (await contentOf(delve, "delve", await bibleOf(YARD, "delve"))).story;
+    // Its content's own strings were read before; the text game's words, which its player reads too, were not.
+    expect(seen.strings.filter((x) => x.path.startsWith("packages/protocol/src/")).length).toBeGreaterThan(0);
+  });
+
+  it("knows no places for a game with no manifest", () => {
+    expect(placesOf("no-such-game")).toBeNull();
   });
 });
 

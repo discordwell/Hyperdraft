@@ -119,3 +119,29 @@ yard/notes/art-topup-4-look.md. For the client stage:
 6. Story v2's panels, people and pieces are painted ahead of the story's build; the catalog must tolerate keys no
    content names yet.
 Re-run the graphics loop's pictures after taking the set, and say which pictures changed and why.
+
+
+## 2026-12-08 11:40, from the maintainer, for unit HA and the integrator: what the second game's style stage showed
+
+The style stage (T6) has run its first round. Add these to HA's list, each with a test, or say which you leave:
+
+1. **T6 has no job.** The stage's second part is a measuring job and `pnpm yard job T6` said "no job is defined for T6".
+   The maintainer ran it from a spec: the art check on the kept style's finals against the style's own references,
+   parts hue, vibrancy, busyness, written as JSON. Write `harness/jobs/T6.job.ts` so the job reads the game's kept
+   style and references from its manifest. The spec used: {  "what": "the kept style's pictures measured against its references: hue, vibrancy, busyness",  "arms": 1,  "seeds": 31,  "interval": "none: 31 fixed pictures measured, not a sample of seeds",  "chunks": [   {    "id": "style"   }  ],  "cmd": [   "pnpm",   "-s",   "yard",   "art",   "check",   "../art-runs/yard-delve/final/print",   "--game",   "delve",   "--refs",   "../docs/yard/delve/style/references.json",   "--parts",   "hue,vibrancy,busyness",   "--workers",   "{workers}",   "--json",   "{out}"  ],  "chunkThreadSeconds": 60,  "workers": 2,  "wallBudget": 600 }
+   A job that measures fixed pictures had to claim "seeds: 31" to pass the spec's parser: let a spec say it measures
+   a fixed set.
+2. **The references to record are the style stage's.** Its synthesis wrote `docs/yard/delve/style/references.json`
+   (in the graphics lane, uncommitted until the stage ends; ask T6-refs), the picked direction's own 23 pictures. That
+   file, not T1's 43 measured references, is what `tools/art/check/references/delve.json` records once the stage has
+   merged. Until then keep T1's as you built it, and make the re-record one command.
+3. **An open ask to a lane blocks that lane's next stage end.** T6 was refused on `T1-art-poses`, an ask to graphics
+   from two stages earlier that no stage owned: the art check's `wantedFromContent` wants one picture an enemy where a
+   game needs idle, attack and hit. Answer that ask in the art check (your paths), and make `advance` say at launch
+   which open asks a stage must close, so a stage is not surprised at its end.
+4. **Judgment seats on the strongest model** (ledger L139; both referees named it): `harness/brief/cast.ts` gives
+   STRONGEST to the premise attack alone. Give it to the judge, synthesis and referee seats of T2, T6 and T3.
+5. **The art check passed a batch it only partly read** (T6's referee, finding F1; its report is
+   yard/runs/delve/results/T6/r1/p0/referee.md in the trunk's checkout, yard-trunk). Find it there, fix it, plant it.
+6. `pnpm art:finals` reads only the first game's catalog, so the style stage stood in a copy script (keep.py). Say what
+   M2 left for finals to read a game's tables, and do it if it is small.

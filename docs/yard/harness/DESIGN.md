@@ -225,7 +225,12 @@ stops when the session ends, and `STATUS.md` says so.
 ### 1.3 What a stop page shows
 
 Written by `pnpm yard stop <n>` to `yard/runs/<game>/stops/<n>/index.html`
-and published by the session. In this order.
+and published by the session. Every page opens on the game's title, its hook
+sentence and its villain (the manifest's `title` and `hook`, the bible's
+`spine.villain`), and at the theme on the story's one page and the picked
+style's composed screens, before anything else (BRIEF 5.17: the story is
+decided before anything is built on it; `harness/stop/story.ts`). A part a game
+lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |
 |---|---|---|---|
@@ -631,6 +636,15 @@ A verdict also says how much it examined. A check declares the least it must
 see, read from `plan.ts`: a census over enemies must see every enemy the plan
 counts. Under that count the verdict is `fail`, whatever it found. A check
 that looked at nothing has not passed.
+
+A gate refused by a fault of the harness's own (a guard that misread a file,
+a loop timed on a trunk a harness unit was fixing) is read again once the
+harness is fixed: `pnpm yard advance --game <id> --regate <stage> --why "<what
+was fixed>"` puts the stage back at its failed round's gate, withdraws the fix
+round that failure opened before it launches and gives its count back, and
+gates it as `advance` does, at the current trunk. It is a `by hand` row. It is
+refused once the fix round is launched, and when the lane changed since that
+round's checkpoint.
 
 ### 2.7 The degraded mode
 
@@ -1084,7 +1098,12 @@ So the owner is given something to play first. V1 serves the named tunings of
 the retune, marked "draft, not measured", and records every run played there.
 
 `pnpm yard owner-runs` runs after every session the owner plays and at every
-stop. It prints its count first. It reads `strategy.json`'s `uses` (each
+stop. It prints its count first. A run whose build is not the tree's is read on
+the build that wrote it: a scratch copy of the commit its header names, made
+under the disk plan's floor and removed after, runs that build's own reader,
+and the report says which build each run was read on. Only a run whose commit
+the repository does not hold, or whose build is older than the reader, stays
+refused (`harness/run/on-build.ts`). It reads `strategy.json`'s `uses` (each
 `{card, use}`, the use `play`, `spent text` or `marks`) and its `upgrades` (a
 card each), and the certificate's C0 gap at `cert.json`'s `c0.gap`.
 
@@ -1533,8 +1552,8 @@ or a person is not: a stand-in there fails coverage.
 | Check | Pass | Class |
 |---|---|---|
 | Hue spread | Every hue band's share of saturated pixels within the references' share plus 5 points†. The references are the builder's own pick, and the owner said "all of your designs are primarily orange/black". So two more readings: the candidate styles differ in dominant hue, and each prints its red-plus-orange share beside the two discarded palettes (L58). | band (reference, counted); the two readings are printed |
-| Vibrancy floor | Chroma inside the references' band, and a floor on the share of strong colour. The owner: "I love the vibrancy." | band |
-| Busyness | Edge share in the play area at most that of the screens the owner accepted, carried as an anchor (L57) | band (owner verdict) |
+| Vibrancy floor | Chroma inside the references' band, and a floor on the share of strong colour. The owner: "I love the vibrancy." The floor is the picked style's: before a style is picked it is undecided, never passed. | band |
+| Busyness | Edge share in the play area at most that of the screens the owner accepted, carried as an anchor (L57). Before the owner has accepted a screen of the game it is undecided. | band (owner verdict) |
 | Legible at size | A card's name and cost at hand size; an enemy's intent on the stage | reader |
 | One face, one person | Story rule 9, at the manifest, with the likeness measure (6.2) | gate; the likeness list goes to a reader |
 | Coverage | Every content key has a picture. Every place and panel the game's bible lists is present (L110). A stand-in drawn in code for an enemy or a person fails. | gate |
@@ -1634,7 +1653,7 @@ sections 10 to 12 found tied to the first game.
 | Path | Kind | What |
 |---|---|---|
 | `yard/harness/shapes/*.js` | Workflow scripts | The nine shapes. Game-free. Each begins with the standard prefix. |
-| `yard/harness/stages/<stage>.<role>.md` | Task texts | What each role of each stage is asked. The kept wording of the first game's lookers, verifiers and tuning heads lives here. They are written and proved by the acceptance run and the rehearsal (BUILD.md), not before them. |
+| `yard/harness/stages/<stage>.<role>.md` | Task texts | What each role of each stage is asked. The kept wording of the first game's lookers, verifiers and tuning heads lives here. They are written and proved by the acceptance run and the rehearsal (BUILD.md), not before them. Research, story, style and mechanic (T1, T2, T6, T3) have theirs from the second game's late notes (unit HA). |
 | `yard/harness/head.md` | The standard head of every brief | Paths and the never-list, workers, the lane's loop, seeds, regression tests, the notes file, the late-notes lines, asks, browsers. |
 | `.claude/skills/yard/SKILL.md` | Skill | What the coordinating session does: start a game, the `advance` loop, note intake, a stop, revive, what is confirmed. |
 | `revive-workflow-agents` | Skill | Exists. Used as it is. |

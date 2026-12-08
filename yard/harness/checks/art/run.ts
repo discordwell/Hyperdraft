@@ -51,7 +51,8 @@ const faultsOf = (part: Part, r: Reading, row: RowId | null): Fault[] =>
 
 /**
  * Runs the named parts of the art check on the batch the context holds (a plant's, or the game's own) and returns one
- * verdict: fail when a part fails, undecided when no part could be read, pass otherwise.
+ * verdict: fail when a part fails, undecided when no part could be read or a part's line is not recorded yet, pass
+ * otherwise.
  */
 export async function runParts(checkId: string, parts: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx): Promise<Verdict> {
   const { readBatch } = await import("../../../tools/art/check/batch.ts");
@@ -79,7 +80,9 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   // A picture the check measured and could not read (an LFS pointer the art store never filled) fails it: what it
   // read was not the batch.
   const unreadable: Fault[] = report.unreadable.map((u) => ({ code: "art.unreadable", path: u.split(":")[0]!, message: `could not be read: ${u}`, row: null, fix: "git lfs pull, or redraw the picture" }));
-  const state: VerdictState = unreadable.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
+  // A part held to a line the game's references do not hold yet (no picked style, no accepted screens) is undecided,
+  // never a pass: its line says why.
+  const state: VerdictState = unreadable.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.every(([, r]) => r.state === "not read") || readings.some(([, r]) => r.state === "undecided") ? "undecided" : "pass";
   const entries = readings.flatMap(([, r]) => (r.entries ?? []).map((path) => ({ path })));
   const first = readings[0]?.[1];
   return {

@@ -3055,9 +3055,9 @@
     "binding": "kept",
     "scope": "game:delve",
     "holder": {
-      "kind": "pending",
-      "unit": "T1",
-      "then": "check:advisory:words.theme-block-world-census"
+      "kind": "brief",
+      "line": "Each verb of the theme (digging, crafting, building, surviving) has its place in the story, the mechanic and the look, named in this world's own words and drawn from none of the founder's.",
+      "observation": "the story's and the mechanic's syntheses, where each verb is placed"
     },
     "proposed": []
   },
@@ -3068,7 +3068,7 @@
     "rule": "In Four Dollars, figures idle lightly, react when hit and move when they attack, so a fight feels more alive.",
     "mark": "direction",
     "binding": "kept",
-    "scope": "game:delve",
+    "scope": "game:four-dollars",
     "holder": {
       "kind": "default",
       "path": "harness/cmd/direction.ts",
