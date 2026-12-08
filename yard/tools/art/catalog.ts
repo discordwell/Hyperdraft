@@ -33,6 +33,7 @@ import { scaffoldIn } from "../../harness/scaffold/mark.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { Amendment, Amendments, ArtCatalog, ArtPaths, ArtTables, BriefCount, Drawn, Job, Need, Picture, Skip, Status, Subjects } from "./jobs.ts";
 import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, relicPicture, sentence, skipAs } from "./jobs.ts";
+import type { FinalsData } from "./finals.ts";
 import type { Recipe } from "./packets.ts";
 import { readPacket } from "./packets.ts";
 import type { Facing, FigureSpec } from "./people.ts";
@@ -140,6 +141,10 @@ export type FigureData = {
   readonly poses?: Readonly<Record<string, string>>;
   /** What the body does in a move, by the move's name (the rule's attack poses). */
   readonly strikes?: Readonly<Record<string, string>>;
+  /** Its idle figure's height (its alpha box, props included) as a share of the hero's idle, for the finals; 1 when absent. */
+  readonly height?: number;
+  /** "body": the finals stand it on its body's middle, not under its feet (a beast on all fours). */
+  readonly anchor?: "body";
 };
 
 /** A person: one face, and a full figure where the game stands them in a picture. */
@@ -148,8 +153,8 @@ export type PersonData = {
   readonly who: string;
   readonly look: string;
   readonly act?: number;
-  /** Their full figure, painted from their bust: the pose (facing said in it) and the canvas. */
-  readonly figure?: { readonly pose: string; readonly square?: boolean };
+  /** Their full figure, painted from their bust: the pose (facing said in it), the canvas, and its height as a share of the hero's idle for the finals (1 when absent). */
+  readonly figure?: { readonly pose: string; readonly square?: boolean; readonly height?: number };
 };
 
 /** A place's plate, keyed by the plate's key (a case's `place.plate`). */
@@ -170,6 +175,8 @@ export type GameArt = {
   readonly panels?: Readonly<Record<string, PanelData>>;
   /** What the game draws in code and never generates, by need, with why (L38): those of its content are not wanted as pictures. */
   readonly drawn?: Readonly<Partial<Record<Need, string>>>;
+  /** What the finals take besides the pictures (finals.ts `tableFromArt`): the stage, and per style its drawn scales and stage cuts. */
+  readonly finals?: FinalsData;
 };
 
 /** What a game's `artTables` is given. */

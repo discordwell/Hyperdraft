@@ -299,7 +299,7 @@ describe("delve, a game at its scaffold", () => {
 
 describe("the tool names no game", () => {
   it("imports no game's content, client or tables, and says nothing of the first game", () => {
-    for (const f of ["catalog.ts", "jobs.ts", "packets.ts", "people.ts", "scenes.ts"]) {
+    for (const f of ["catalog.ts", "jobs.ts", "packets.ts", "people.ts", "scenes.ts", "finals.ts"]) {
       const text = readFileSync(join(import.meta.dirname, f), "utf8");
       expect(text, f).not.toMatch(/from "[^"]*(content-noir|content-anchor|packages\/client|games\/)[^"]*"/);
       expect(text, f).not.toMatch(FIRST_GAME);

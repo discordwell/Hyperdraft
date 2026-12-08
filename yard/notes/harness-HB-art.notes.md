@@ -33,3 +33,16 @@ Builder's progress log. The record for the graphics lane is harness-HB-art.md.
 - First-game tests: big-fluffy's art run is a later state (piece.* pictures, 1874 files differ) and fails the
   YARD_ART_RUNS tests for that reason. A trunk-state art run was materialized from the shared LFS store as symlinks
   (scratchpad/noir-trunk, tools/materialize.py): all 55 art check tests pass on it.
+
+## 3. Finals read a game's own table (code done, tests green; byte proof running)
+
+- tools/art/finals.ts names no game: `FinalsTable` (rows, finish per row, listed, background, height, person, scenes,
+  drawnScale, cuts, aliases, stage, casts, hub, act1). The first game's table is games/four-dollars/art/finals.ts
+  (HEIGHTS, DRAWN_SCALE, hubManifest moved there unchanged; the hub's crop/whole/flat/fit is its `finish`). A data-table
+  game gets `tableFromArt` from its catalog tables (figure `height`/`anchor`, person figure `height`, `finals` for stage,
+  drawn scales and cuts per style, all optional in GameArt). `pnpm art:finals [--game <id>] [<style>]`.
+- No packages/core change: the table is found by file (`yard/games/<id>/art/finals.ts`), as the catalog finds tables.ts.
+- Tests: finals.test.ts unchanged but for the table argument (46 pass); finals-data.test.ts: a made-up data-table game
+  painted by Pillow (6 pass), and delve through its manifest under the game trap (no first-game import).
+- Byte proof: the old tool's output on the trunk-state raw/B (scratchpad/noir-trunk, materialized) is being written
+  to scratchpad/finals-before; the new tool's to finals-after, then cmp every file and the manifest.
