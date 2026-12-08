@@ -1107,6 +1107,14 @@ export class Director {
   }
 
   /**
+   * The striker whose blow at `t` is marked where its weapon ends, or undefined for a mark at the victim: a blow struck
+   * in a contact painting (art top-up 4), not a thrown bottle, which lands on the victim.
+   */
+  private struckAt(a: Rig | undefined, t: number): Who | undefined {
+    return a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+  }
+
+  /**
    * A fall into the painting just cut to (art top-up 4): it starts where the painting before had its head and comes down
    * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
    */
@@ -1187,8 +1195,7 @@ export class Director {
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a));
       a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
     }
-    // A blow struck in a contact painting marks where its weapon ends (art top-up 4); a thrown bottle lands on the victim.
-    const by = a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+    const by = this.struckAt(a, t);
     if (v === undefined) return;
     this.flinch(v, t);
     const n = attacker !== null && v.chain.by === attacker && t <= v.chain.until ? v.chain.n + 1 : 1;
@@ -1367,7 +1374,7 @@ export class Director {
         this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === t));
         const a = took.by === null ? undefined : this.rigs.get(took.by);
         const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
-        const by = a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+        const by = this.struckAt(a, t);
         this.react(r, { t, amount: took.amount, through: Math.max(0, took.amount - took.absorbed), hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by });
         // Every kill jolts the stage (unless the blow's own punch already did).
         if (!this.punches.some((p) => p.t0 === t)) this.punch(t, toward, 5);
