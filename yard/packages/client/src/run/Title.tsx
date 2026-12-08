@@ -123,7 +123,10 @@ function MenuButton(props: { readonly control?: string; readonly onClick: () => 
 function OtherVariant(props: { readonly saved: TuningName }) {
   const store = useStore();
   const title = variantShown(store.pageGame, props.saved)?.title ?? props.saved;
-  const href = `?${new URLSearchParams({ variant: props.saved }).toString()}`;
+  // The page's own address with the save's variant: everything else it names (a skin, the test hooks) is kept.
+  const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+  params.set("variant", props.saved);
+  const href = `?${params.toString()}`;
   return (
     <>
       <div className="serif small" data-region="other-variant">

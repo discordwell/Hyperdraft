@@ -38,9 +38,9 @@ function VariantOption(props: { readonly name: TuningName; readonly title: strin
       data-control={`variant-${props.name}`}
       data-variant={props.name}
       data-chosen={props.chosen ? "true" : undefined}
-      className={props.chosen ? "spot-fill" : undefined}
       onClick={props.onChoose}
-      style={{ flex: 1, padding: "8px 12px", fontSize: "var(--fs-lg)", borderColor: props.chosen ? "var(--spot)" : undefined, whiteSpace: "nowrap" }}
+      // Chosen is paper on the ink, apart from the spot fill of REGULAR, the one button that starts the run.
+      style={{ flex: 1, padding: "8px 12px", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...(props.chosen ? { background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--paper)" } : {}) }}
     >
       {props.title.toUpperCase()}
     </button>
