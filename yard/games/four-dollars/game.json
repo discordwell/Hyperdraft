@@ -8,5 +8,5 @@
   "client": "yard/packages/client",
   "wiki": "yard/packages/wiki/src/game.ts",
   "trace": "yard/packages/sim/test/trace/digest.txt",
-  "lanes": { "gameplay": ["yard/packages/content-noir/**"], "graphics": ["art-runs/yard-noir/**", "yard/games/four-dollars/art/**", "yard/games/four-dollars/audio/**"] }
+  "lanes": { "gameplay": ["yard/packages/content-noir/**"], "graphics": ["art-runs/yard-noir/**"] }
 }
