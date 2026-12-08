@@ -162,7 +162,10 @@ export function secretsIn(line: string, privateWords: readonly string[]): readon
   const out: { code: string; what: string }[] = [];
   for (const k of KEYS) if (k.re.test(line)) out.push({ code: k.code, what: k.what });
   for (const m of line.matchAll(IPV4)) {
-    const o = m.slice(1, 5).map(Number);
+    const parts = m.slice(1, 5);
+    // An octet is never written with a leading zero, so "16.11.00.50" is a clock time in a file's name, not an address.
+    if (parts.some((x) => x.length > 1 && x.startsWith("0"))) continue;
+    const o = parts.map(Number);
     if (o.every((x) => x <= 255) && !harmlessIp(o)) out.push({ code: "secret.address", what: "an IP address" });
   }
   for (const m of line.matchAll(EMAIL)) if (!harmlessEmail(m[0])) out.push({ code: "secret.address", what: "a mail address" });

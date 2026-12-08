@@ -200,6 +200,14 @@ describe("stage end refuses", () => {
       expect(secretsIn(line, ["n2secretword"]), line).toEqual([]);
   });
 
+  // delve's research stage failed its end on a picture's title: a clock time read as an address.
+  it("reads a dotted time with a zero-led part as no address, and still finds an address beside it", () => {
+    expect(secretsIn('"title": "File:Screenshot 2023.02.09 - 16.11.00.50.png"', [])).toEqual([]);
+    expect(secretsIn("build 1.20.80.05", [])).toEqual([]);
+    expect(secretsIn("shot 16.11.00.50 from 203.0.114.9", []).map((x) => x.code)).toEqual(["secret.address"]);
+    expect(secretsIn("at 16.11.10.50", []).map((x) => x.code)).toEqual(["secret.address"]);
+  });
+
   it("while a late-note row is unlisted by a round launched after it was written (1.4)", async () => {
     const s = fresh();
     const runs = join(s.root, "runs");
