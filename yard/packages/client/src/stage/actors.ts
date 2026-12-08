@@ -213,8 +213,6 @@ export class ActorView {
   readonly body = new Sprite();
   /** The painting as a mesh, drawn in the body's place while it breathes or bends; the sprite at rest. */
   private mesh: MeshPlane | null = null;
-  /** The painting just left for the rest painting, over the body, dissolving out (rig.ts `Sample.ghost`). */
-  private ghost: Sprite | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
   private readonly pool = new Graphics();
@@ -335,13 +333,14 @@ export class ActorView {
     this.body.visible = true;
     this.floor.visible = true;
     const ks = k * art.poseScale;
+    const back = this.returning(s, art, k);
     this.root.position.set(s.x, s.y);
     this.root.rotation = s.rotation;
     // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
-    this.root.skew.x = -s.skew;
+    this.root.skew.x = -(s.skew + back.lean);
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
-    this.body.scale.set(ks * s.sx, ks * s.sy);
+    this.body.scale.set(ks * s.sx, ks * s.sy * back.sy);
     this.drawBody(art, ks, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth (ui-v2 D12, D15), as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
@@ -353,9 +352,7 @@ export class ActorView {
       this.filter = want;
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
-      if (this.ghost !== null) this.ghost.filters = [...(this.body.filters ?? [])];
     }
-    this.drawGhost(s, k);
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);
     // Seen through an opening, it stands on no floor of the room: no shadow, no pool.
@@ -384,6 +381,27 @@ export class ActorView {
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
       this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
     }
+  }
+
+  /**
+   * A figure coming back into its rest painting (rig.ts `Sample.from`): the lean and the height that put the rest
+   * painting's head where the painting it left had its head, `left` of the way (a lean of at most 12 degrees, a height
+   * within a fifth), so the cut back reads as straightening up rather than a jump.
+   */
+  returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number } {
+    const was = s.from === null ? undefined : this.arts.get(s.from.pose);
+    if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1 };
+    const head = (a: PoseArt) => {
+      const ax = a.placed?.anchor ?? a.feetX;
+      const ay = a.placed?.baseline ?? a.bottom;
+      return { x: ((a.headLeft + a.headRight) / 2 - ax) * k * a.poseScale, h: (ay - a.top) * k * a.poseScale };
+    };
+    const to = head(art);
+    const from = head(was);
+    const h = Math.max(1, to.h);
+    const lean = Math.max(-0.21, Math.min(0.21, Math.atan2(from.x - to.x, h)));
+    const sy = Math.max(0.8, Math.min(1.2, from.h / h));
+    return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left };
   }
 
   /**
@@ -416,28 +434,6 @@ export class ActorView {
     m.visible = true;
     // The sprite stays in the scene (its bounds, its filters' state) but draws nothing while the mesh draws it.
     this.body.renderable = false;
-  }
-
-  /** The painting it just left, over it and fading out, drawn as the body is (its scale, tint and filter). */
-  private drawGhost(s: Sample, k: number): void {
-    const art = s.ghost === null ? undefined : this.arts.get(s.ghost.pose);
-    if (s.ghost === null || art === undefined || art === this.shown || s.drain > 0) {
-      if (this.ghost !== null) this.ghost.visible = false;
-      return;
-    }
-    let g = this.ghost;
-    if (g === null) {
-      g = new Sprite();
-      g.filters = [...(this.body.filters ?? [])];
-      this.ghost = g;
-      this.fig.addChild(g);
-    }
-    g.texture = art.texture;
-    g.anchor.set((art.placed?.anchor ?? art.feetX) / art.width, (art.placed?.baseline ?? art.bottom) / art.height);
-    g.scale.set(k * art.poseScale * s.sx, k * art.poseScale * s.sy);
-    g.tint = this.body.tint;
-    g.alpha = s.ghost.alpha;
-    g.visible = true;
   }
 
   /**

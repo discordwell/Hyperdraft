@@ -50,8 +50,8 @@ export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as cons
 
 const DEG = Math.PI / 180;
 
-/** How long a painting left for the rest painting takes to dissolve (ms at Normal). */
-export const GHOST_MS = 120;
+/** How long a figure takes to come back into its rest painting from the one it left (ms at Normal). */
+export const RETURN_MS = 180;
 
 /**
  * Each class's idle at light (notes/motion-design.md 4.5): the breath's period, the chest's rise and the head's nod as
@@ -144,8 +144,12 @@ export type Sample = {
   /** The body's deformation, or null for none (the painting as painted). */
   readonly body: Body | null;
   readonly pose: string;
-  /** The painting it just left for its rest painting, drawn over it fading out (`alpha` 1 to 0), or null. */
-  readonly ghost: { readonly pose: string; readonly alpha: number } | null;
+  /**
+   * The painting it just left for its rest painting and how much of the way back it still has to come (`left`, 1 on
+   * the cut to 0), or null: the rest painting is drawn leaned and stretched so its head starts where the one it left had
+   * its head, and comes home (actors.ts `drawn`).
+   */
+  readonly from: { readonly pose: string; readonly left: number } | null;
   readonly ink: boolean;
   readonly flash: boolean;
   readonly drain: number;
@@ -216,7 +220,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, ghost: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -237,11 +241,12 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const hem = lively && !r.rigid && !still ? lean - r.side * r.tilt.at(t - 70) : 0;
   const body: Body | null = r.clip !== null ? null : { rise: (idle?.body.rise ?? 0) + extra.rise, nod: (idle?.body.nod ?? 0) + extra.nod, waist: idle?.body.waist ?? 0, hem };
   const quiet = body !== null && body.rise === 0 && body.nod === 0 && body.waist === 0 && body.hem === 0;
-  // A painting cut back to rest dissolves out over its first frames instead of jumping: the motion look measured Augie's
-  // head 30 px from his hurt painting to his idle in one frame, and a Mugger 80 px taller from attack to idle. Cuts into
-  // a hit or an attack stay cuts. Paintings in between (a recovery, a guard) are asked for (notes/motion-design.md 4.12).
+  // A painting cut back to rest comes back from where the one it left had its head instead of jumping: the motion look
+  // measured Augie's head 30 px from his hurt painting to his idle in one frame, and a Mugger 80 px taller from attack to
+  // idle. Fast at first, then settling. Cuts into a hit or an attack stay cuts. Paintings in between (a recovery, a
+  // guard) are asked for (notes/motion-design.md 4.12).
   const cut = pose === r.rest ? r.pose.cutAt(t) : null;
-  const ghost = cut !== null && cut.from !== pose && t - cut.t < GHOST_MS ? { pose: cut.from, alpha: 1 - (t - cut.t) / GHOST_MS } : null;
+  const from = cut !== null && cut.from !== pose && t - cut.t < RETURN_MS ? { pose: cut.from, left: (1 - (t - cut.t) / RETURN_MS) ** 3 } : null;
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
     y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,
@@ -252,7 +257,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * (idle?.grow ?? 1),
     body: quiet ? null : body,
     pose,
-    ghost,
+    from,
     ink: r.ink.at(t),
     flash: r.flash !== null && t >= r.flash.t0 && t < r.flash.t1,
     drain: r.drain.at(t),
