@@ -44,7 +44,6 @@ describe("readManifest", () => {
     // An id no game will take: a game started on the trunk must not turn this test red.
     expect(() => readManifest("no-such-game")).toThrow(ManifestError);
     expect(() => readManifest("no-such-game")).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
-    expect(gameIds().join(", ")).toContain("anchor, four-dollars");
     // Not a path into another folder.
     expect(() => readManifest("../games/four-dollars")).toThrow(/no game/);
   });
