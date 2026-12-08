@@ -1,0 +1,115 @@
+{
+ "what": "the first game's accepted screens: B cleared's three composed fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md)",
+ "screens": {
+  "screen_cleared.jpg": {
+   "sha256": "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c",
+   "hue": {
+    "hues": 5.74,
+    "lead": "orange",
+    "lead_share": 0.289,
+    "over_5": [
+     "red",
+     "orange",
+     "azure",
+     "blue",
+     "violet",
+     "rose"
+    ],
+    "shares": {
+     "red": 0.2801,
+     "orange": 0.289,
+     "yellow": 0.0065,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.1531,
+     "blue": 0.0542,
+     "violet": 0.1093,
+     "magenta": 0.0417,
+     "rose": 0.0661
+    }
+   },
+   "red_orange": 0.2375,
+   "near_black": 0.4898,
+   "chroma": 40.98,
+   "strong": 0.4173,
+   "busy_band": 0.1055,
+   "busy_frame": 0.1228
+  },
+  "screen_cleared_office.jpg": {
+   "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
+   "hue": {
+    "hues": 3.83,
+    "lead": "red",
+    "lead_share": 0.4404,
+    "over_5": [
+     "red",
+     "orange",
+     "magenta",
+     "rose"
+    ],
+    "shares": {
+     "red": 0.4404,
+     "orange": 0.3627,
+     "yellow": 0.0231,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0205,
+     "violet": 0.0306,
+     "magenta": 0.0526,
+     "rose": 0.0704
+    }
+   },
+   "red_orange": 0.3649,
+   "near_black": 0.4591,
+   "chroma": 40.1,
+   "strong": 0.4544,
+   "busy_band": 0.0983,
+   "busy_frame": 0.1196
+  },
+  "screen_cleared_rooftop.jpg": {
+   "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
+   "hue": {
+    "hues": 5.38,
+    "lead": "blue",
+    "lead_share": 0.2674,
+    "over_5": [
+     "red",
+     "orange",
+     "yellow",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.2446,
+     "orange": 0.2666,
+     "yellow": 0.0713,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.2674,
+     "violet": 0.0685,
+     "magenta": 0.0366,
+     "rose": 0.045
+    }
+   },
+   "red_orange": 0.2,
+   "near_black": 0.524,
+   "chroma": 40.43,
+   "strong": 0.3912,
+   "busy_band": 0.099,
+   "busy_frame": 0.1074
+  }
+ },
+ "line": {
+  "hues_min": 3.83,
+  "hues_mean": 4.98,
+  "busy_max": 0.1055
+ }
+}

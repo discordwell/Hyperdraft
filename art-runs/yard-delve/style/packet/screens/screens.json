@@ -1,0 +1,647 @@
+{
+ "captions": {
+  "fight_fell": "Act 1, the Fell: night blue. Wren, a risen stone, lampstone set down with its green rings, an arrival unread past the light. Placeholder furniture: the turn is not designed yet (T3 decides it). The cards along the bottom show their frames and rarity only; no energy, cost, piles or End turn is drawn, and the row is T3's.",
+  "fight_salt": "Act 2, the Salt: cyan and sea-green under the brine's light. Wren behind a drystone wall of salt blocks, a salt-eel. Placeholder furniture: the turn is not designed yet (T3 decides it). The cards along the bottom show their frames and rarity only; no energy, cost, piles or End turn is drawn, and the row is T3's.",
+  "fight_noon": "Act 3, the Noon Hall: a white noon, gold at the caged sun, violet only in the gem-rock's shadow. Wren in lampstone's green, one of the heat-hungry, Stowe unread in the glare. Placeholder furniture: the turn is not designed yet (T3 decides it). The cards along the bottom show their frames and rarity only; no energy, cost, piles or End turn is drawn, and the row is T3's.",
+  "cross_section": "The run: Act 1's layer as a dig grid of blocks. Wren's tunnel is blocks taken out; her light shows the blocks beside it (bluesilver, lampstone, what each cell holds); the rest is unread.",
+  "home": "The home: the Hanging House raised in blocks in the well. Bunk, Keld's forge, Tansy's counter, the lampstone lantern raised under the floor; dashed places for what is not raised yet. The ladder by the forge: bluesilver, salt-iron, roots-metal."
+ },
+ "strengths": {
+  "picked": "the packet's inks as picked, with round 2's places",
+  "further": "one step further in colour: every coloured ink of the drawn parts 1.4 times its CIELAB chroma (a light set down 1.16 times), the intent stamps filled in rose; the grounds and the pictures as picked"
+ },
+ "screens": {
+  "picked/fight_fell.1440x900.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Fell",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 288,
+     "feet": 608,
+     "h": 300,
+     "w": 103,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 864,
+     "feet": 608,
+     "h": 350,
+     "w": 178,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 1253,
+     "feet": 608,
+     "h": 320,
+     "w": 162,
+     "arrival": true
+    }
+   ]
+  },
+  "picked/fight_salt.1440x900.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Salt",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 288,
+     "feet": 613,
+     "h": 300,
+     "w": 103,
+     "arrival": false
+    },
+    {
+     "who": "char.salt_eel.idle",
+     "cx": 979,
+     "feet": 613,
+     "h": 330,
+     "w": 297,
+     "arrival": false
+    }
+   ]
+  },
+  "picked/fight_noon.1440x900.png": {
+   "words_at_rest": 13,
+   "words": [
+    "The",
+    "Noon",
+    "Hall",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 245,
+     "feet": 613,
+     "h": 280,
+     "w": 96,
+     "arrival": false
+    },
+    {
+     "who": "char.heat_hungry.idle",
+     "cx": 677,
+     "feet": 613,
+     "h": 180,
+     "w": 462,
+     "arrival": false
+    },
+    {
+     "who": "char.villain.idle",
+     "cx": 1066,
+     "feet": 613,
+     "h": 310,
+     "w": 132,
+     "arrival": false
+    }
+   ]
+  },
+  "picked/cross_section.1440x900.png": {
+   "words_at_rest": 7,
+   "words": [
+    "midpoint",
+    "late",
+    "The",
+    "Fell",
+    "depth",
+    "Go",
+    "home"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cell": [
+      6,
+      3
+     ]
+    }
+   ]
+  },
+  "picked/home.1440x900.png": {
+   "words_at_rest": 9,
+   "words": [
+    "Rest",
+    "Trade",
+    "Forge",
+    "Raise",
+    "The",
+    "Hanging",
+    "House",
+    "depth",
+    "Dig"
+   ],
+   "placed": []
+  },
+  "picked/fight_fell.1024x768.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Fell",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 205,
+     "feet": 518,
+     "h": 256,
+     "w": 88,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 614,
+     "feet": 518,
+     "h": 299,
+     "w": 152,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 891,
+     "feet": 518,
+     "h": 273,
+     "w": 139,
+     "arrival": true
+    }
+   ]
+  },
+  "picked/fight_salt.1024x768.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Salt",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 205,
+     "feet": 516,
+     "h": 256,
+     "w": 88,
+     "arrival": false
+    },
+    {
+     "who": "char.salt_eel.idle",
+     "cx": 696,
+     "feet": 516,
+     "h": 282,
+     "w": 254,
+     "arrival": false
+    }
+   ]
+  },
+  "picked/fight_noon.1024x768.png": {
+   "words_at_rest": 13,
+   "words": [
+    "The",
+    "Noon",
+    "Hall",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 174,
+     "feet": 516,
+     "h": 239,
+     "w": 82,
+     "arrival": false
+    },
+    {
+     "who": "char.heat_hungry.idle",
+     "cx": 481,
+     "feet": 516,
+     "h": 154,
+     "w": 395,
+     "arrival": false
+    },
+    {
+     "who": "char.villain.idle",
+     "cx": 758,
+     "feet": 516,
+     "h": 265,
+     "w": 113,
+     "arrival": false
+    }
+   ]
+  },
+  "picked/cross_section.1024x768.png": {
+   "words_at_rest": 7,
+   "words": [
+    "midpoint",
+    "late",
+    "The",
+    "Fell",
+    "depth",
+    "Go",
+    "home"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cell": [
+      6,
+      3
+     ]
+    }
+   ]
+  },
+  "picked/home.1024x768.png": {
+   "words_at_rest": 9,
+   "words": [
+    "Rest",
+    "Trade",
+    "Forge",
+    "Raise",
+    "The",
+    "Hanging",
+    "House",
+    "depth",
+    "Dig"
+   ],
+   "placed": []
+  },
+  "further/fight_fell.1440x900.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Fell",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 288,
+     "feet": 608,
+     "h": 300,
+     "w": 103,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 864,
+     "feet": 608,
+     "h": 350,
+     "w": 178,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 1253,
+     "feet": 608,
+     "h": 320,
+     "w": 162,
+     "arrival": true
+    }
+   ]
+  },
+  "further/fight_salt.1440x900.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Salt",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 288,
+     "feet": 613,
+     "h": 300,
+     "w": 103,
+     "arrival": false
+    },
+    {
+     "who": "char.salt_eel.idle",
+     "cx": 979,
+     "feet": 613,
+     "h": 330,
+     "w": 297,
+     "arrival": false
+    }
+   ]
+  },
+  "further/fight_noon.1440x900.png": {
+   "words_at_rest": 13,
+   "words": [
+    "The",
+    "Noon",
+    "Hall",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 245,
+     "feet": 613,
+     "h": 280,
+     "w": 96,
+     "arrival": false
+    },
+    {
+     "who": "char.heat_hungry.idle",
+     "cx": 677,
+     "feet": 613,
+     "h": 180,
+     "w": 462,
+     "arrival": false
+    },
+    {
+     "who": "char.villain.idle",
+     "cx": 1066,
+     "feet": 613,
+     "h": 310,
+     "w": 132,
+     "arrival": false
+    }
+   ]
+  },
+  "further/cross_section.1440x900.png": {
+   "words_at_rest": 7,
+   "words": [
+    "midpoint",
+    "late",
+    "The",
+    "Fell",
+    "depth",
+    "Go",
+    "home"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cell": [
+      6,
+      3
+     ]
+    }
+   ]
+  },
+  "further/home.1440x900.png": {
+   "words_at_rest": 9,
+   "words": [
+    "Rest",
+    "Trade",
+    "Forge",
+    "Raise",
+    "The",
+    "Hanging",
+    "House",
+    "depth",
+    "Dig"
+   ],
+   "placed": []
+  },
+  "further/fight_fell.1024x768.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Fell",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 205,
+     "feet": 518,
+     "h": 256,
+     "w": 88,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 614,
+     "feet": 518,
+     "h": 299,
+     "w": 152,
+     "arrival": false
+    },
+    {
+     "who": "char.risen_stone.idle",
+     "cx": 891,
+     "feet": 518,
+     "h": 273,
+     "w": 139,
+     "arrival": true
+    }
+   ]
+  },
+  "further/fight_salt.1024x768.png": {
+   "words_at_rest": 12,
+   "words": [
+    "The",
+    "Salt",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 205,
+     "feet": 516,
+     "h": 256,
+     "w": 88,
+     "arrival": false
+    },
+    {
+     "who": "char.salt_eel.idle",
+     "cx": 696,
+     "feet": 516,
+     "h": 282,
+     "w": 254,
+     "arrival": false
+    }
+   ]
+  },
+  "further/fight_noon.1024x768.png": {
+   "words_at_rest": 13,
+   "words": [
+    "The",
+    "Noon",
+    "Hall",
+    "depth",
+    "Lampstone",
+    "Bluesilver",
+    "Pick",
+    "Slate",
+    "Prop",
+    "Salt",
+    "Wall",
+    "Roots",
+    "Edge"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cx": 174,
+     "feet": 516,
+     "h": 239,
+     "w": 82,
+     "arrival": false
+    },
+    {
+     "who": "char.heat_hungry.idle",
+     "cx": 481,
+     "feet": 516,
+     "h": 154,
+     "w": 395,
+     "arrival": false
+    },
+    {
+     "who": "char.villain.idle",
+     "cx": 758,
+     "feet": 516,
+     "h": 265,
+     "w": 113,
+     "arrival": false
+    }
+   ]
+  },
+  "further/cross_section.1024x768.png": {
+   "words_at_rest": 7,
+   "words": [
+    "midpoint",
+    "late",
+    "The",
+    "Fell",
+    "depth",
+    "Go",
+    "home"
+   ],
+   "placed": [
+    {
+     "who": "char.player.idle",
+     "cell": [
+      6,
+      3
+     ]
+    }
+   ]
+  },
+  "further/home.1024x768.png": {
+   "words_at_rest": 9,
+   "words": [
+    "Rest",
+    "Trade",
+    "Forge",
+    "Raise",
+    "The",
+    "Hanging",
+    "House",
+    "depth",
+    "Dig"
+   ],
+   "placed": []
+  }
+ }
+}

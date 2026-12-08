@@ -5,7 +5,8 @@ picture's kind from its file name (yard/tools/art/check/batch.ts parseName). Dra
 (`wren.idle.png`, `ground_fell.1440x900.png`), which the check reads as "other". This copies them, unchanged, under
 the names the check reads: `sheet.<id>`, `char.<id>.<pose>`, `person.<id>`, `bg.<place>.<id>`, `card.<id>`,
 `relic.<id>`, `panel.<id>`. People take the story bible's ids (yard/games/delve/bible/story.ts); creatures the
-story's names. Figures are the matted sprites (codex_image.py matte), as draft-1 measured them.
+story's names. Figures are the matted sprites (codex_image.py matte), as draft-1 measured them. The three grounds
+are round 2's block grounds (style/packet/screens/picked), drawn in code.
 
 It generates nothing and changes no pixel. Run again, it converges: a picture in final/print that is not in the
 table is removed.
@@ -45,8 +46,10 @@ def table() -> dict[str, Path]:
         t[f"relic.{relic}.png"] = D1 / "sprites" / f"relic.{relic}.png"
     t["panel.intro_well.png"] = D1 / "raw" / "intro.well.png"
     t["panel.down_the_throat.png"] = D1 / "raw" / "panel.down_the_throat.png"
+    # Each place's ground is the block ground of round 2 (LN16 (1)), as picked, drawn in code by
+    # style/packet/scripts/screens.py: draft-1's flat bands are no longer the ground.
     for place in ("fell", "salt", "noon"):
-        t[f"bg.{place}.ground.png"] = D1 / "screens" / f"ground_{place}.1440x900.png"
+        t[f"bg.{place}.ground.png"] = RUN / "style" / "packet" / "screens" / "picked" / f"ground_{place}.1440x900.png"
     return t
 
 

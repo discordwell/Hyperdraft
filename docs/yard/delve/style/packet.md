@@ -1,17 +1,21 @@
 # The Buried Sun: the style packet (print)
 
 The kept style of `delve` is **print**: the myth told in colour relief prints. It is draft-1 of T6 round 1 (research.md
-4.2, direction B), picked by the round's three judges, with grafts from draft-2 and the judges. Every later art stage
-reads this packet. Change it here, by amending the packet (DESIGN 2.2, T6's fail edge), and the next job that carries a
-block changes with it.
+4.2, direction B), picked by the round's three judges, with grafts from draft-2 and the judges. Round 2 amends it on the
+maintainer's rulings (late note LN16): the world is cut and stacked in blocks, each place takes its own hue, every
+composed screen is measured, the fight's furniture is a placeholder, and the print is offered at two strengths. Every
+later art stage reads this packet. Change it here, by amending the packet (DESIGN 2.2, T6's fail edge), and the next job
+that carries a block changes with it.
 
 | Part | Where |
 |---|---|
 | The art run | `art-runs/yard-delve/` (`game.json` `art.run`) |
-| The kept style's pictures | `art-runs/yard-delve/final/print/`: draft-1's 28 kept pictures and its three grounds, under the catalog's names (`style/synthesis/scripts/keep.py`) |
+| The kept style's pictures | `art-runs/yard-delve/final/print/`: draft-1's 28 kept pictures under the catalog's names, and round 2's three block grounds (`style/synthesis/scripts/keep.py`) |
 | The treatment whole | `docs/yard/delve/style/draft-1.md`, `art-runs/yard-delve/style/draft-1/` |
 | The references and anchors | `docs/yard/delve/style/references.json`, for the harness to record as `yard/tools/art/check/references/delve.json` (ask `T6-refs`) |
-| The screens | `art-runs/yard-delve/style/draft-1/screens/`; the Act 1 fight with the moonlight rim, `style/synthesis/screens/fight_fell.rim.*.png` |
+| The screens | `art-runs/yard-delve/style/packet/screens/picked/` and `.../further/`, five screens each at 1440x900 and 1024x768, built by `style/packet/scripts/screens.py` from `final/print` and the drawn parts (`style/packet/scripts/kit.py`) |
+| The screens' measures | `style/packet/measure/screens.md` and `screens.json` (`style/packet/scripts/measure_screens.py`), beside the first game's accepted screens (`style/packet/measure/anchors.json`) |
+| Round 1's screens | `art-runs/yard-delve/style/draft-1/screens/`, and `style/synthesis/screens/fight_fell.rim.*.png`: kept as the record, replaced by round 2's |
 
 ## 1. The look
 
@@ -20,18 +24,27 @@ side and overprinted where two meet, with the paper's grain and small gouge mark
 and nothing glows. Form is a second, darker ink and a carved cut-line. One deep indigo keyline outlines every figure
 and object, so a figure keeps its edge on any ground. There is no black: the dark is deep indigo and violet.
 
-Prussian blue, azure and pale sky blue lead on the Fell; sea-glass green and brine cyan in the Salt; violet and lilac
-in the Noon Hall. Moss green is the Fell's lamps and the sky's curtains. Soft gold is the sun's alone: a speck at the
-heart of the splinter and of the caged sun, never a ground, a costume or a button.
+The world is cut and stacked in blocks (LN16 (1)). A block is a carved, inked face seen straight on: a square of flat
+ink with its corners cut a little, a keyline, and its material's mark, so slate, salt, gem-rock, ore and lampstone read
+at a glance. A dug cell is a block taken out. The home is raised in blocks, and so is anything built in a fight. Only the
+world is blocks: creatures and people stay organic single silhouettes.
+
+Each place takes its own hue, and every thing on a screen takes its own strong colour (LN16 (2)). A ground is printed
+in calm inks, under the strong-colour line, so the strong colour sits on the things: the cast, the cards, the lights,
+the ore in the blocks and the stamps. The Fell is night blue, with the dark at the room's sides in indigo and violet.
+The Salt is cyan and sea-green. The Noon Hall is a white noon, gold at the caged sun, and violet only in its shadows. A
+madder rose is the one warm ink: heather on the Fell's turf, salt-iron in the Salt, an intent's strike, an enemy's
+health, the noise below. Soft gold is the sun's: the heart of the splinter, and the caged sun's heart and the ring round
+it, never a ground, a costume or a button.
 
 People are plain working folk with full faces. Creatures are big single silhouettes, organic and uneven: a standing
 stone that leans like a worn tooth, an eel coiled in an S, a blind mole-thing with a star of feelers. None is built
 from boxes.
 
-On screen the same print carries the interface. Each place's ground is a printed cross-section, the fight in a room
-cut into it. Light is a flat shape: rings of ink on the floor, never a glow. Intents are square stamps, statuses are
-chips, a card is a printed slip with its rarity cut into its frame, and the run is the layer beside the well with
-Wren's own tunnels carved through it.
+On screen the same print carries the interface. Each place's ground is a wall of blocks, the fight in a room dug into
+it, block by block. Light is a flat shape: rings of ink, never a glow; inside a ring the blocks are printed in the
+light's ink. Intents are square stamps, statuses are chips, a card is a printed slip with its rarity cut into its frame,
+and the run is a dig grid of blocks beside the well, with Wren's tunnel dug through it.
 
 ## 2. The inks
 
@@ -52,8 +65,23 @@ The drawn parts use only these. The hex values are in the style block and in `st
 | Cool white paper | `#EEF2F4` | the paper under everything; salt; card faces |
 | Soft gold | `#E8C35A` | the splinter's heart and the caged sun's, nothing else |
 
-Three cool bands lead the cast almost equally (violet, azure, blue). Keep the moss green and the brine cyan in every
-screen's light, so the game is not one blue.
+Three cool bands lead the cast almost equally (violet, azure, blue), so the colour that sets one screen apart from
+another is in the ground's light and in the drawn parts. Round 2's inks, each with the hue band measure.py puts it in:
+
+| Ink | Hex | Band | Where |
+|---|---|---|---|
+| Night blue | `#2B3A7A` | blue | the Fell's sky (the same at both strengths) |
+| Night violet | `#4A3478` | violet | the Fell's dark where a fight stands in it, and the hill's root round the throat ("deep indigo and violet, never black") |
+| Lampstone's ring | `#7FD3A6` | emerald | the rings of a lampstone set down; inside them the blocks print in lampstone's green |
+| Sea-green crust | `#3FB88A`, `#86D4B4` | emerald | the old sea's crust, a course through the salt |
+| Brine's ring | `#4DBFCF` | cyan | the brine pool's rings; inside them the salt prints in the brine's cyan |
+| Madder rose | `#C4527F`, `#E7A9C2` | rose | heather, salt-iron, the strike glyph, an enemy's health bar, the noise below, a fight on the run's map |
+| Gem violet | `#7A4FC4` | violet | gem-rock, the Noon Hall's shadows, the rare band. The packet's violet (`#6B55B8`) reads in the blue band. |
+| Sun's ring | `#F2DC9A` | orange | the ring round the caged sun's heart, and nothing else |
+
+The grounds' own inks are calm (CIELAB C* under 20), written as L*, C* and hue in `style/packet/scripts/kit.py`: slate
+blue-grey on the Fell, white salt in the Salt, white stone in the Noon Hall. A block's carved cut is 4 L* under its
+face and a back wall's joint 4 L* under the wall: the grid is seen, and it stays under the busyness measure's line.
 
 ## 3. Each place: ground, dark and light
 
@@ -61,9 +89,9 @@ From the story (synthesis 5.2 and 5.3). The grounds go round the wheel: blue, th
 
 | Act | Ground | The dark | The light | On the fight screen |
 |---|---|---|---|---|
-| 1, the Fell | frost-white turf; slate in three blues; white quartz seams | deep indigo, closing in from the room's sides | moonlight, the sky's green curtains, lampstone's pale green rings | the night sky above the turf; an arrival past the light, printed in the dark's ink with a moonlight rim, its stamp a dashed `?` |
-| 2, the Salt | white salt; lilac shadow bands; sea-glass crust lenses | lilac and dusky violet at the room's sides | the brine pool's cyan rings | a salt wall built in front of Wren stands for the fight |
-| 3, the Noon Hall | violet and indigo gem-rock, pale metal veins, crystals | none: the glare | the caged sun's white, from everywhere | no figure casts a shadow; Stowe's stamp is unread in the glare |
+| 1, the Fell | frost-white turf with rose heather, laid over the top course as one band; slate blocks in calm blue-grey; a quartz seam through the roof; bluesilver and lampstone in the blocks | night violet, closing in from the room's sides | the night sky's green curtains and moon; lampstone's green rings round a block of it set down | night blue leads. An arrival past the light is printed in the unread ground's ink with a moonlight rim, its stamp a dashed `?` |
+| 2, the Salt | white salt blocks, courses of sea-green crust, salt-iron in madder; a shell carved in the roof | calm lilac at the room's sides | the brine pool's cyan rings; inside them the salt prints cyan | cyan leads, sea-green next. A drystone wall of salt blocks built in front of Wren stands for the fight |
+| 3, the Noon Hall | white stone laid in running bond (a built hall); gem-rock in violet only at the corners, its shadows; roots-metal in the gem-rock | none: the glare | the caged sun's white, hung high on two chains, gold at its heart and in a ring round it; lampstone's green rings round a block set down | violet leads the strong colour, on white. No figure casts a shadow, except in lampstone's green (story 5.3); Stowe's stamp is unread in the glare |
 
 There is no flame anywhere: no torch, candle, hearth fire or lamp flame, and no warm-lit window. Wood is grey and
 weathered; lit windows are green, by moss-lamps.
@@ -179,45 +207,71 @@ face left. A figure painted facing the wrong way is redone.
 Grounds, terrain, item icons, frames, intent stamps, status chips and the run are drawn in code (LN9, LN15). Only
 what has a face, and the story's pictures, are generated.
 
-- **Grounds.** Each place's ground is printed in the same finish as the figures: keyline-edged large shapes, a second
-  ink for form, carved cut-lines kept near the ground's own value, no fine grain. A plate stays at or under the
-  accepted screens' busyness in the figure band (section 9). Draft-1's grounds (`final/print/bg.*`) are flat bands and
-  pass that line easily; the carved ground is **new** and is drawn and measured where the client's skin is built.
+- **Blocks.** A block is drawn face on, never as a cube's top and two sides: a square of flat ink, corners cut a
+  little, a keyline, printed a hair off it. Its material reads by its mark: slate a single gouge along the bedding;
+  bluesilver two azure lenses with a pale sky edge (rime on the metal); lampstone pale green-white with three carved rays
+  and a moss heart; salt one crystal cut; crust a sea-green course through the block's lower third; salt-iron a madder
+  lens; gem-rock violet, a lilac facet on one block in five; roots-metal a vein of the noon's white through dark
+  gem-rock. What can be dug for keeps its keyline in a calm ground, so it reads at a glance. Nothing here is the
+  founder's: no 16-pixel texture, no green cap on a block (turf is one band laid over the courses), no crack overlay, no
+  black outline on an aimed block, no cyan gem tier.
+- **Grounds.** A fight's ground is a field of blocks: solid courses above and below, a room dug out of them block by
+  block (a stepped roof), and the room's back wall the same grid one step back and darker. Each light is printed by
+  printing the whole field in that light and keeping it where the light falls, as a relief print keeps a light where the
+  dark block was cut away: the place's own light everywhere, its dark at the room's sides, a light set down as two rings.
+  The Noon Hall's back wall is laid in running bond, a hall that was built; the Fell and the Salt keep the dig grid.
+- **Built in a fight.** Stacked blocks: a drystone wall is salt or slate blocks laid without mortar; lampstone set down
+  is a block of it on the floor, its rings printed round it; a prop is a slate block on a slate post.
+- **The ladder reads by the block**: bluesilver (azure lens in slate), salt-iron (madder lens in salt), roots-metal
+  (white vein in gem-rock). The home shows the three on a shelf by the forge.
 - **Light** is a flat shape, never a glow: rings of ink on the floor around a lampstone, the brine's cyan rings, the
   sky's curtains as bands. A light that grows draws a bigger ring, so the ring can carry a number if T3 makes light
   countable.
 - **The intro's light.** The splinter stays small and white (story 5.3). Its light leads the frame as large flat rings
   of white and pale sky drawn over the picture, not as a bigger splinter and not as gold.
-- **A figure past the light** is printed in the dark's ink (`#3A4684`) with a moonlight rim: its outer 3 px (at
-  1440x900, scaled with the screen) in pale sky blue. That keeps its outline on the dark (section 9).
+- **A figure past the light** is printed in the unread ground's ink (`g_fell_dark_b`) with a moonlight rim: its outer
+  3 px (at 1440x900, scaled with the screen) in pale sky blue. That keeps its outline on the dark (section 9).
 - **Item icons**: health a sea-glass drop (not a heart), bread, bluesilver ore as a rounded nugget with blue veins
-  (never faceted: a faceted one read as a cube), coin (silver, holed), slate, lampstone, the splinter. No tool head is
-  drawn cyan.
-- **Intent stamps**: a square stamp with a glyph and a number (strike, guard, rise, rime). An unread intent is a dashed
-  stamp holding `?`: what stands past the light on the Fell, and anything in the Noon Hall's glare.
+  (an item is never a faceted cube; the block it is dug from is the block), coin (silver, holed), slate, lampstone, the
+  splinter. No tool head is drawn cyan.
+- **Intent stamps**: a square stamp with a glyph and a number (strike, guard, rise, rime). The strike's head is printed
+  in the madder rose. An unread intent is a dashed stamp holding `?`: what stands past the light on the Fell, and anything
+  in the Noon Hall's glare.
+- **Health bars**: Wren's fills sea-glass, an enemy's madder rose, Stowe's gem violet: whose health a bar is reads at a
+  glance.
 - **Status chips**: a glyph and a numeral, under the owner's health bar. A status always shows its count as a numeral.
 - **Card frames and rarity**: common is one indigo keyline and a hollow seal; uncommon adds an azure rule inside the
   keyline and a half-filled seal; rare a violet band with four morning-star corners and a full seal with a star.
-  Rarity reads by shape as well as ink. A card with no picture shows its glyph on a slate window.
-- **The run**: direction E's cross-section of the act's layer. The well bored down the left with the Hanging House on
-  its chain; Wren's tunnel carved out from it as rounded passages; lit pockets beside it show what they hold (a fight,
-  a vein, a cave, a cairn, a person, plain ground); unlit ground shows only its stone. No grid is shown and no cell is
-  square. Depth bands, noise rings under the deepest dug cells, the throat at the bottom.
-- **The Hanging House**: grey-blue planks, a slate roof, the chain and Amos's bell under the eave, the bunk, Keld's
-  forge on the splinter's white heat, Tansy's counter, and the mounts for what is raised each act.
+  Rarity reads by shape as well as ink. A card with no picture shows its glyph on a slate window. No cost seal is drawn
+  (section 7).
+- **The run**: direction E's cross-section of the act's layer, as a dig grid of blocks. The well bored down the left
+  with the Hanging House on its chain; Wren's tunnel is blocks taken out; her lampstone's light shows the blocks round
+  the tunnel in their own colours (bluesilver, lampstone) and what each cell holds (a fight as a rose stamp, a person, a
+  cave, a cairn); the rest of the layer is unread, printed in the dark's calm ink with its keylines only. Depth marks,
+  the noise as rose rings under the deepest dug cells, and the hill's root round the throat in the night's violet.
+- **The Hanging House**: raised in blocks. Side walls a block thick, two floors of slate slabs, a back wall of pale
+  stone in running bond, a slate roof, the chain and Amos's bell under the eave. The bunk under a madder quilt, Keld's
+  forge built of slate blocks on the splinter's white heat, Tansy's counter of salt blocks, the lampstone lantern hung
+  under the floor (Act 1's raised thing) with its green rings down the shaft, and dashed lilac places for what is not
+  raised yet.
 - **Sound, not a drawing**: Amos's bell (one to pull up, three to let down) is the cue for going down and coming home.
   No bell is drawn on a post beside a fight.
 
 ## 7. The screens
 
-Five screens, each at 1440x900 and 1024x768, built from the pictures and the drawn parts by
-`style/draft-1/scripts/compose.py`: a fight in each act's place, the run's cross-section, and the home. Every fight
-holds the same hand of five printed cards (one of each rarity, one with no picture), draw and discard piles with their
-counts, and uses 14 or 15 words at rest.
+Five screens, each at 1440x900 and 1024x768 and at both strengths (section 13), built from `final/print` and the
+drawn parts by `style/packet/scripts/screens.py`: a fight in each act's place, the run's cross-section, and the home.
+
+**The fight's furniture is a placeholder (LN16 (4)).** The turn is not designed: T3 decides it, and may want places on
+a bench. The row along the bottom shows five card faces laid flat (one of each rarity, one with no picture) as specimens
+of the frame. No energy, no cost seal, no draw or discard pile and no End turn is drawn, and each screen's caption says
+so. A fight uses 12 or 13 words at rest.
 
 **Staging is not part of the style.** The screens stand Wren on the left and the enemies on the right because that is
 the client's row today. Research lists that screen (hero left, enemies right, the hand along the bottom, End Turn at
-the bottom right) as the reference game's (research.md, "Belongs to one game"), and fork K29 is T3's. The stamps,
+the bottom right) as the reference game's (research.md, "Belongs to one game"), and fork K29 is T3's. The cards along
+the bottom, the hand of five and the piles are the reference game's turn too, so they are placeholders of the same
+kind. The stamps,
 chips, bars and the rim work in any staging, so T3 may stand the fight another way (in depth, as draft-2 proposed, or
 across the room's floor) without a change here.
 
@@ -263,16 +317,46 @@ hue,vibrancy,busyness` gives:
 |---|---|---|---|
 | Hue spread | red plus orange 1.2% of the cast's pixels; dominant violet (22.7%), azure 21.8%, blue 20.5% | the references' 14.2% | pass |
 | Vibrancy | chroma 28.3; strong colour 72.2% | the references' 11.7 to 33.7; the picked floor 66.7% | pass |
-| Busyness | the busiest plate's figure band 4.8% (the Noon Hall's ground) | the accepted screens' 6.55% | pass |
+| Busyness | the busiest plate's figure band 3.6% (the Salt's block ground) | the accepted screens' 6.55% | pass |
 
 Beside the discarded palettes: 1.2% against B-orange's 62.3% and C's 24.1%. Near-black is 8.4% of the cast, mostly
-the keylines. The two treatments of the round differ in dominant hue (draft-1 violet, draft-2 azure graded, blue as
-made).
+the keylines.
 
-**Outlines.** Every lit figure keeps its outline on its ground: at most 2.2% of a fight screen's edge samples are lost
-(draft-1 section 9, under dE 10). The figure past the light lost 33.2% of its edge as draft-1 drew it; with the
-moonlight rim it loses 3.2% at 1440x900 and 0.0% at 1024x768 (`style/synthesis/measure/rim.json`, by draft-1's own
-measure on draft-1's own composer).
+**Two treatments were made, and both are cool.** Draft-1's cast reads violet 22.7%, azure 21.8% and blue 20.5%:
+violet leads by 0.9 points in a three-way cool tie. Draft-2's cast is blue as made and azure as graded. They share one
+hue family. The third treatment, meant to differ in dominant hue and in light, was never made (its seat ended before
+its tool ran), and by the maintainer's ruling it is not made now (LN16 (5)). In its place the print is offered at two
+strengths (section 13).
+
+**The composed screens (LN16 (2), (3)).** The owner judges composed screens, so each is measured whole with
+measure.py's own measure (`style/packet/scripts/measure_screens.py`), beside the first game's accepted screens: B
+cleared's three composed fights, of which the owner said "that's fine". Those hold 3.83 to 5.74 hues (the exponent of
+the entropy of the saturated pixels' hue bands) and 9.8% to 10.5% edges in the figure band. The lines: every screen
+holds at least 3.83 hues; every fight's figure band is at most 10.5% edges; no screen is led by red plus orange.
+
+| Screen | as picked, 1440x900 | as picked, 1024x768 | further, 1440x900 | further, 1024x768 |
+|---|---|---|---|---|
+| Fell fight | 4.40 hues, blue; 9.9% | 4.44, blue; 10.4% | 4.79, emerald; 9.9% | 4.81, blue; 10.5% |
+| Salt fight | 4.42, cyan; **11.9%** | 4.44, cyan; **13.8%** | 3.86, cyan; **11.9%** | 3.85, cyan; **13.8%** |
+| Noon Hall fight | 4.40, violet; **14.7%** | 3.96, violet; **18.4%** | 4.78, violet; **14.7%** | 4.28, violet; **18.4%** |
+| The run | 4.55, blue | 4.50, blue | 4.86, blue | 4.75, blue |
+| The home | 4.19, emerald | 4.36, emerald | 4.22, azure | 4.45, azure |
+
+Every screen is over the hue line (round 1's screens held 2.0 to 2.9). Red plus orange is at most 0.2% of any screen.
+The three places differ in dominant hue: blue, cyan, violet. **The Salt and the Noon Hall fights are over the
+busyness line at both strengths.** The ground and the furniture carry about 5% of the band's edges on every fight; the
+rest is the figures. On the Noon Hall's white, the heat-hungry, Stowe and Wren alone carry about 9.5%, near the whole
+line; on the Salt, Wren and the eel carry 6.2%. The pictures' interior cut-lines are the cause, so the fix is in the
+figure prompts, not the ground. A probe (`style/packet/probe/`: the heat-hungry and Stowe pulled again with "One strong
+ink on each large part, small parts plain: few cut-lines, no hatching and no small marks inside a shape." before the
+background line) cut the heat-hungry's edge share inside its silhouette from 25.8% to 16.2%, but Stowe's only from
+49.8% to 46.8%, and the Noon Hall fight from 14.7% to 12.8%: still over. Stowe's coat carries its edges in hatching and
+the paper's grain, which the style block asks for ("small gouge marks showing through"). Batch 1 tests that sentence
+on the people who stand on the Noon's white before the cast is made; the probe's two pictures are not kept.
+
+**Outlines.** Every lit figure keeps its outline on its block ground: at most 1.8% of a screen's edge samples are lost
+(draft-1's measure, under dE 10). The figure past the light, printed in the unread ground's ink with the moonlight rim,
+loses 0.1% at 1440x900 and 0.0% at 1024x768.
 
 **Where batch 1 can fail.** The floor is set on 20 pictures. Wren's own pictures read 55% to 66% strong colour, under
 it; the creatures read 60% to 92%. A batch that holds more people than creatures can fall under the floor with no
@@ -288,7 +372,8 @@ and matted with its `matte`. Check `pgrep` before every batch; the tool is share
 never `sr`. A usage limit or a missing image tool is reported, not looped on. Every picture is measured with
 `yard/tools/art/check/measure.py` and judged with `pnpm yard art check`. No new pipeline: a script that writes jobs or
 composes screens calls these tools and changes no pixel of a generated picture. (`pnpm art:finals` reads the first
-game's catalog today, so delve's finals are copied by `keep.py` until it reads a game's own table.)
+game's catalog today, so delve's finals are copied by `keep.py` until it reads a game's own table: ask
+`T6-finals`.)
 
 What the image tool does badly, and the standing fix:
 
@@ -330,7 +415,23 @@ pictures.
 
 Every name drawn or written on these screens is the story's or a plain word: the Fell, Wintergill, the Salt, the Noon
 Hall, the Roots, the Hanging House, the throat, Wren, Stowe, Keld, Amos, lampstone, bluesilver, risen stone, salt-eel,
-heat-hungry, moss-lamp, the Shell's pearl, Slate Prop, Salt Wall, Roots Edge, Rest, Trade, Forge, Raise, Dig, End
-turn. Each was checked against research.md's "Belongs to one game": none is there. Nothing on its list is drawn: no
-square sun or moon, no anvil, no hotbar, no heart row, no grey bevelled slot, no grass-block top, no ten-step crack,
-no cyan tool head, no figure built from boxes, no red hit tint, no tip-over death.
+heat-hungry, moss-lamp, the Shell's pearl, Slate Prop, Salt Wall, Roots Edge, Rest, Trade, Forge, Raise, Dig,
+Go home, heather, salt-iron, roots-metal, drystone wall. Each was checked against research.md's "Belongs to one game":
+none is there. Nothing on its list is drawn: no square sun or moon, no anvil, no hotbar, no heart row, no grey bevelled
+slot, no grass-block top, no 16-pixel texture, no top-plus-two-sides cube, no ten-step crack, no black outline on an
+aimed block, no cyan tool head or gem tier, no figure built from boxes, no red hit tint, no tip-over death.
+
+## 13. Two strengths
+
+The owner loved B's vibrancy, and both treatments made in round 1 are cool. In place of a third treatment, the print
+is shown at two strengths, as composed screens (LN16 (5)):
+
+- **As picked** (`style/packet/screens/picked/`): the packet's inks.
+- **One step further in colour** (`style/packet/screens/further/`): every coloured ink of the drawn parts at 1.4 times
+  its CIELAB chroma (a light set down at 1.16 times), and the intent stamps filled in rose. The grounds stay calm and
+  the night sky stays as it is, so the step lands on the things, not the walls.
+
+The pictures are the same at both strengths: no tool changes a generated picture's pixels. If the owner picks the
+step further, the pictures take it at batch 1 through the style block: the sentence "the inks are soft and a little
+chalky, as an old hand-pulled print's are" is dropped, and batch 1's cast is held to the vibrancy band's top (33.7)
+before any ink is softened again.

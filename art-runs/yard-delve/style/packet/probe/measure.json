@@ -1,0 +1,54 @@
+{
+ "picked/kept/1440x900": {
+  "hues": 4.4,
+  "busy_band": 0.1467
+ },
+ "picked/probe/1440x900": {
+  "hues": 4.38,
+  "busy_band": 0.1285
+ },
+ "picked/kept/1024x768": {
+  "hues": 3.96,
+  "busy_band": 0.1843
+ },
+ "picked/probe/1024x768": {
+  "hues": 3.92,
+  "busy_band": 0.1591
+ },
+ "further/kept/1440x900": {
+  "hues": 4.78,
+  "busy_band": 0.1471
+ },
+ "further/probe/1440x900": {
+  "hues": 4.75,
+  "busy_band": 0.1289
+ },
+ "further/kept/1024x768": {
+  "hues": 4.28,
+  "busy_band": 0.1842
+ },
+ "further/probe/1024x768": {
+  "hues": 4.25,
+  "busy_band": 0.1591
+ },
+ "hungry kept": {
+  "figure_edge": 0.2579,
+  "chroma": 35.65,
+  "strong": 0.9109
+ },
+ "hungry probe": {
+  "figure_edge": 0.1619,
+  "chroma": 33.0,
+  "strong": 0.9185
+ },
+ "stowe kept": {
+  "figure_edge": 0.4976,
+  "chroma": 30.2,
+  "strong": 0.6924
+ },
+ "stowe probe": {
+  "figure_edge": 0.4676,
+  "chroma": 27.26,
+  "strong": 0.6611
+ }
+}
