@@ -478,3 +478,97 @@ Left, worst first (none is a fault of this stage's code):
 - pnpm gfx:input: the resize sweep fails the reward and study screens with the same jumps, px for px, on the base; the
   fight screen passes. The input specs alone: 196 passed, scry.spec:291 failing, as on the base's build. paintings.spec's
   21 pass (top-up 5's five contacts, seven falls, three recovers among them).
+
+## 2026-12-08, the trunk merged (origin/yard-trunk b2d7cebd into yard-anim)
+
+### The merge (d1427354)
+
+No file conflicted. Two files changed on both sides and git merged them line by line; each was read on both sides:
+
+- `packages/client/src/shared/app/store.ts`. The trunk: the new-run screen's variant (`Snapshot.variant`,
+  `chooseVariant`, `newRun`'s `tuning`, the page's `?variant=` and `onVariant`, `readSave` told the page's variant).
+  The motion: a replay is timed by its enemies' weight classes (`weight`) unless the motion level is off. Joined: both,
+  in different methods (`newRun`/`openNewRun`/`toTitle` and `onReplay`); a run of either variant replays with the
+  class timing, read from the same settings.
+- `packages/client/src/shared/session/save.ts`. The trunk: the save envelope names its variant and its content hash is
+  that variant's (`otherVariant`, `slotEnvelope`, `readSave(store, game, page)`). The motion: `Settings.motion` takes
+  `"lively"`. Joined: the save holds the variant, the settings hold the motion level; `readSettings` spreads what is
+  stored, so a stored `"lively"` reads back.
+
+What the trunk changed under the motion without touching its lines:
+
+- `catalog.ts` `ART_OF` is empty (art top-up 4 painted Benny Lusk and Hale's Shadow their own figures) and
+  `figure-shade.ts` `SHADE` is empty. Benny Lusk now draws `char.benny_lusk.*`, contact painting included (sync-art's
+  listed poses take it from the trunk's catalog rows). Hale's Shadow draws its own painting, and the motion listed it
+  as a raise painter only because it wore Hale's gavel: fixed, below. The shade path in actors.ts is now idle.
+- `scene.ts` `insidePicture` moves a waiting group at a spot in, whole; the director reads waiting figures from the
+  scene, so a wave walks in from where it now stands.
+- `figures.ts` `personShare` takes a person's own figure first (the trapped sandhog lies, 0.21): he breathes as a man.
+
+### Fixes, each with a test that fails before it
+
+- 560e2ae2: the hooks' `loadSave` (fixtures.ts `saveSession`) matched a frame's content hash against the page's game
+  alone, so no extra loose frame could load ("the save is from other content"). It now matches the game under the
+  variant the state names. variants.test.
+- 5ff228e3: Hale's Shadow is no raise painter (director.ts `RAISES`): its own attack1 reaches out at full stretch and
+  showed through the wind-up, drawn back and leaning away. It blows as the Ragman does. motion.test.
+- b0ce1ae5: under the Smoked Glasses (a boss relic, every intent hidden, V34f) every enemy blow had no wind-up, no
+  raise and no contact painting: the stage read an act's attack off the intent the screen shows (StageCanvas
+  `attackOf`). The driver now counts the act's hits on Augie off the timeline, and the kind's one `how` says how.
+  Found by paintings.spec on the trunk's frames (Hale's Gavel at the Long Stair, a run holding the Glasses).
+  motion.test: a Goon's blow moves frame for frame as with its intent shown.
+- bed635ab: a Bleeding tick on a raise painter 150 ms before its blow (the Bookkeeper, Rosa Hears Things) drew its hurt
+  painting, a frame of idle, then its contact, and never the raise. The wince now goes on into the raise when the
+  figure would not stand 100 ms at rest first. motion.test.
+- 1aa62121: paintings.spec steps each recorded state under its own variant, so `YARD_FRAMES` of extra loose checks it
+  on extra loose's rules.
+
+### Loops (2 workers, port 4891, final/B as it stood on 2026-12-08)
+
+- pnpm game: green at d1427354, 451.6 s: 28 steps; 189 files, 3,500 tests (1 skipped, the sweep); harness 83.
+- pnpm gfx: green at d1427354, 430.8 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6
+  plants; drawn 20 passed. Frames: those the trunk's last gfx run drew (`frames-bd066bf3`, from yard-join). The game
+  under them is this one but for 60088593 and eb57df9c (a lead's take's words, the run reports), after which the
+  trunk's trace gate found play identical; this branch changes no file the frames' hash reads.
+- pnpm gfx:input at d1427354: the resize sweep green (the reward and Study screens included); 199 passed, 3 failed:
+  paintings.spec's Hale and Bookkeeper contacts (the two motion defects above) and the 5K drag, which passed alone
+  (its first two frames under load). At 1aa62121: green in 445.4 s, the resize sweep and 202 passed, scry.spec's and
+  the input specs that failed on the motion's old base among them.
+
+### The frozen pictures against the trunk's
+
+Method: `loops/picture-diff.ts take` of every frame at 1440x900, 1280x720 and 1024x768 (1,050 pictures, software
+rendering, each drawn in two browsers) on the trunk's build (yard-join's dist) with this build's art folder, and on
+this build; then `diff`. 1,049 of 1,050 are the same pixel for pixel; none unsteady on this build.
+
+- `ref/v2-elite` at 1024x768 differs: the enemies' row stands at scale 0.9309 here and 0.9294 on the trunk, and three
+  of five enemies stand 1 px further left. It is the motion's row fit (fit.ts: a new fit only for a change of more than
+  one hundredth; motion look, defect 10, the row creeping for seconds after a wave walked in), not a rest pose.
+- The drawn settings pictures (skin A and B, 1440 and 1024) differ: the motion level reads LIGHT and LIVELY where
+  FULL was.
+- No rest pose changed: the frozen page draws every figure in its idle painting, as the trunk does.
+
+Against the trunk's own photographs (yard-join, taken at 23:18 on 2026-12-07), 123 of 701 differ. With the same art
+they do not (above): art top-up 5 repainted the Bookkeeper, the Chorister, Gus, Penhallow and the Professor (idle,
+attack, hit) after that run, and the rest differ by a few pixels in the loop's own drawing (inferred: the same pictures
+are equal in software). The three skin A pictures among them were not taken in software (a take draws skin B).
+
+### The motion's specs under both variants
+
+- Loose (the loop's frames): motion.spec and paintings.spec pass inside pnpm gfx:input at 1aa62121 (paintings.spec's
+  21, motion.spec's 17).
+- Extra loose: the trunk's `loops/frames.extra-loose.jsonl` was of older content (hash 42a37ff4; extra loose is
+  585e4441 at the trunk's head, after deeff1a3 and 60088593), so no frame of it loaded. `pnpm game:frames --tuning
+  extra-loose --workers 2` recorded it again: ok in 6,198 s, 5 rounds (Drunk 10 first in round 5), 276 frames cover 516
+  of 524 items, 0 needed missing; 303 frames with the places. On them (`YARD_FRAMES`), motion.spec and paintings.spec:
+  36 passed, 2 skipped: Penhallow's contact and his fall, for which extra loose's frames hold no turn with his blow
+  through to Augie and no kill of him (the spec's own skip). motion.spec plays the client's reference states, which
+  have no variant; paintings.spec plays the recorded states, each under its own variant.
+
+### The loops at the head (1aa62121, 2 workers, port 4891)
+
+- pnpm game: green in 354.9 s: 189 files, 3,500 tests (1 skipped, the sweep); harness 83.
+- pnpm gfx: green in 402.3 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6 plants;
+  drawn 20 passed. The fixes after d1427354 act only in an enemy act, a tick, or a save of another variant, none of
+  which a frozen loose frame has, so the picture comparison above holds for the head (inferred, not taken again).
+- pnpm gfx:input: green in 445.4 s (above).
