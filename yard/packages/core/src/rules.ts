@@ -11,7 +11,7 @@ import type { CardUid, EnemyUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
 import type { StatusStacks, StatusTable } from "./statuses.ts";
-import type { TuningName, Tunings } from "./tunings.ts";
+import type { RetiredTuning, TuningName, Tunings } from "./tunings.ts";
 import type { Words } from "./text/words.ts";
 
 /** Builds the event log during one `step`. Not state. */
@@ -150,6 +150,11 @@ export type Game = {
   readonly tunings?: Tunings;
   /** The named tuning `content` is under (tunings.ts withNamedTuning). Absent: the default. */
   readonly tuningName?: TuningName;
+  /**
+   * Tunings the game had and no longer has, by the content hash their runs carried (tunings.ts continueRetired): a save
+   * of one continues on the game as it is. Beside `content`, so stating it moves no content hash.
+   */
+  readonly retired?: readonly RetiredTuning[];
   /**
    * The game's statuses: each one's behaviour from core's list, how it ticks and stacks, and its name (statuses.ts).
    * Absent: the classic four. Beside `content`, as `rules` is, so stating it moves no content hash.

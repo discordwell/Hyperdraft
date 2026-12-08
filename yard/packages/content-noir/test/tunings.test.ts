@@ -1,57 +1,94 @@
-// Named tunings (core tunings.ts; BRIEF 5.11, 2026-12-06: "let me play both the loose and the extra loose ones"): loose
-// is the content as written and the default, extra loose sets numbers on top of it, and a run started under a tuning
-// keeps it in its state so a save, a replay and the trace know which game it belongs to.
+// The noir game's one tuning (2026-12-08, BRIEF 5.19, the owner: "we shouldn't have two selectors for 'sort of more
+// powerful' and 'even more powerful'"): extra loose folded into the content and dialled, so the game names no tunings,
+// and a save of either tuning it had before continues on this one. The named-tuning mechanism stays in core for the
+// harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
-import type { NamedTuning } from "@yard/core";
-import { applyTuning, cardText, contentHash, defaultTuning, gameForRun, loopsIn, newRun, observe, opsIn, seed, step, tuningFaults, tuningOf, withNamedTuning } from "@yard/core";
-import { EXTRA_LOOSE, LOOSE, noir } from "../src/index.ts";
-import { uncappedGrowth } from "./encounter-lints.ts";
+import type { Game, GameState, NamedTuning } from "@yard/core";
+import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withNamedTuning } from "@yard/core";
+import { noir } from "../src/index.ts";
 
-const xl = withNamedTuning(noir, "extra-loose");
+const BASE: NamedTuning = { name: "base", title: "Base", about: "The content as written.", sets: {} };
+const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning: Jab hits harder.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+const tuned: Game = { ...noir, tunings: { base: noir.content, list: [BASE, STEP] } };
+const step1 = withNamedTuning(tuned, "step");
 
-describe("the noir game's named tunings", () => {
-  it("are loose, the default, which sets nothing, and extra loose", () => {
-    expect(noir.tunings?.list.map((t) => t.name)).toEqual(["loose", "extra-loose"]);
-    expect(defaultTuning(noir)).toBe("loose");
-    expect(tuningOf(noir)).toBe("loose");
-    expect(LOOSE.sets).toEqual({});
-    expect(tuningOf(xl)).toBe("extra-loose");
+describe("the noir game", () => {
+  it("names no tunings: its content as written is its one tuning, and nothing offers another", () => {
+    expect(noir.tunings).toBeUndefined();
+    expect(defaultTuning(noir)).toBeNull();
+    expect(tuningOf(noir)).toBeNull();
+    expect(variantsOf(noir)).toEqual([]);
+    expect(knownVariant(noir, "extra-loose")).toBeNull();
+    expect(knownVariant(noir, "loose")).toBeNull();
+    const state = newRun(noir, { seed: seed(5), difficulty: "hard" });
+    expect("tuning" in state.run).toBe(false);
+    expect(observe(noir, state).run.tuning).toBeNull();
+    expect(gameForRun(noir, state.run)).toBe(noir);
   });
 
-  it("every tuning applies to the content as written: each path exists, takes a value of its own kind, and changes it", () => {
-    for (const t of noir.tunings!.list) expect(tuningFaults(noir.content, t), t.name).toEqual([]);
-    expect(Object.keys(EXTRA_LOOSE.sets).length).toBeGreaterThan(0);
+  // teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest, extra loose's 2.
+  it.each(["the_ledger_cage", "sorkins_vault", "the_roofs"])("%s counts down 5 turns, then gives the Ragman 2 Grit a turn", (id) => {
+    const p = noir.content.cases[id as keyof typeof noir.content.cases]!.scene.pattern!;
+    expect(p.opener.map((a) => p.actions.find((x) => x.id === a)!.name)).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1"]);
+    expect(p.then.kind === "cycle" ? p.then.order.map((a) => p.actions.find((x) => x.id === a)!.effect) : null).toEqual([[{ op: "applyStatus", status: "grit", stacks: 2, target: { sel: "named", enemy: "ragman" } }]]);
   });
+});
 
-  it("extra loose's numbers are in its content and its card text; loose's content is untouched", () => {
-    for (const [path, value] of Object.entries(EXTRA_LOOSE.sets)) {
-      let at: unknown = xl.content;
-      for (const k of path.split(".")) at = (at as Record<string, unknown>)[k];
-      expect(at, path).toEqual(value);
+describe("a save of a tuning the game no longer has", () => {
+  const moved = (s: GameState, hash: string, tuning?: string): GameState => {
+    const { tuning: _t, ...run } = s.run;
+    return { ...s, contentHash: hash, run: tuning === undefined ? run : { ...run, tuning } };
+  };
+  const now = newRun(noir, { seed: seed(8), difficulty: "hard" });
+
+  it("continues on the one tuning: its hash becomes the game's and the tuning it named goes; the rest of the state is kept", () => {
+    for (const r of noir.retired!) {
+      const old = moved(now, r.contentHash, r.name ?? undefined);
+      const back = continueRetired(noir, old);
+      expect(back, r.contentHash).toEqual(now);
+      expect(back!.contentHash).toBe(contentHash(noir.content));
     }
-    const tc = (g: typeof noir) => ({ game: g, combat: null });
-    const changed = Object.keys(EXTRA_LOOSE.sets).filter((p) => p.startsWith("cards.")).map((p) => p.split(".")[1]!);
-    for (const id of new Set(changed)) {
-      const loose = noir.content.cards[id as keyof typeof noir.content.cards]!;
-      const extra = xl.content.cards[id as keyof typeof xl.content.cards]!;
-      const reads = (g: typeof noir, d: typeof loose) => (d.type === "junk" ? "" : `${d.base.cost} ${cardText(tc(g), d, false)} | ${d.upgraded.cost} ${cardText(tc(g), d, true)} | ${d.rarity} ${d.base.keywords.join(",")} ${d.upgraded.keywords.join(",")}`);
-      expect(reads(xl, extra), id).not.toBe(reads(noir, loose));
-    }
-    expect(contentHash(xl.content)).not.toBe(contentHash(noir.content));
+    expect(noir.retired!.map((r) => [r.name, r.contentHash])).toEqual([
+      [null, "6e7f6337d7459390"],
+      ["extra-loose", "585e444188bcfbd9"],
+    ]);
   });
 
-  it("is one game a name: the same tuning twice is the same object, and back to loose is the content as written", () => {
-    expect(withNamedTuning(noir, "extra-loose")).toBe(xl);
-    expect(withNamedTuning(xl, "extra-loose")).toBe(xl);
-    expect(withNamedTuning(noir, "loose")).toBe(noir);
-    expect(withNamedTuning(xl, "loose").content).toBe(noir.content);
-    expect(() => withNamedTuning(noir, "tight")).toThrow(/no tuning "tight": the game has loose, extra-loose/);
+  it("is only one of the retired hashes under the tuning that hash was: any other is another build's", () => {
+    expect(continueRetired(noir, now)).toBeNull();
+    expect(continueRetired(noir, moved(now, "another-build"))).toBeNull();
+    expect(continueRetired(noir, moved(now, "585e444188bcfbd9"))).toBeNull();
+    expect(continueRetired(noir, moved(now, "6e7f6337d7459390", "extra-loose"))).toBeNull();
+  });
+});
+
+describe("named tunings, on a test game (the mechanism the harness's other games use)", () => {
+  it("lists the default first, which sets nothing, and names a tuning only when the game has it", () => {
+    expect(variantsOf(tuned).map((v) => [v.name, v.title, v.isDefault])).toEqual([
+      ["base", "Base", true],
+      ["step", "Step", false],
+    ]);
+    expect(defaultTuning(tuned)).toBe("base");
+    expect(tuningOf(step1)).toBe("step");
+    expect(knownVariant(tuned, "step")).toBe("step");
+    expect(knownVariant(tuned, "tight")).toBeNull();
+    expect(knownVariant(tuned, "")).toBeNull();
+    expect(knownVariant(tuned, null)).toBeNull();
+  });
+
+  it("is one game a name: the same tuning twice is the same object, and back to the default is the content as written", () => {
+    expect(withNamedTuning(tuned, "step")).toBe(step1);
+    expect(withNamedTuning(step1, "step")).toBe(step1);
+    expect(withNamedTuning(tuned, "base")).toBe(tuned);
+    expect(withNamedTuning(step1, "base").content).toBe(noir.content);
+    expect(() => withNamedTuning(tuned, "tight")).toThrow(/no tuning "tight": the game has base, step/);
+    expect(() => withNamedTuning(noir, "step")).toThrow(/has no named tunings/);
   });
 
   it("refuses a tuning that would change the content's structure, name a path that is not there, or set what is already so", () => {
     const bad = (sets: NamedTuning["sets"]): NamedTuning => ({ name: "bad", title: "Bad", about: "", sets });
-    expect(tuningFaults(noir.content, bad({ "cards.jab.base.cost": 2 }))).toEqual([]);
+    expect(tuningFaults(noir.content, STEP)).toEqual([]);
     expect(tuningFaults(noir.content, bad({ "cards.jab.base.costs": 2 }))).toEqual(["bad: cards.jab.base.costs does not exist"]);
     expect(tuningFaults(noir.content, bad({ "cards.jab.base.cost": "2" }))[0]).toMatch(/holds a number and cannot take "2"/);
     expect(tuningFaults(noir.content, bad({ "cards.jab.base": 2 }))[0]).toMatch(/holds a object/);
@@ -59,64 +96,32 @@ describe("the noir game's named tunings", () => {
     expect(applyTuning(noir.content, bad({ "cards.jab.base.keywords": ["exhaust"] })).cards["jab" as keyof typeof noir.content.cards]!.type).toBe("attack");
     expect(() => applyTuning(noir.content, bad({ "economy.maxHpp": 1 }))).toThrow(/does not exist/);
   });
-});
 
-// teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest, one step beyond loose's.
-describe("the loft's interest under each tuning", () => {
-  const scene = (g: typeof noir, id: string) => g.content.cases[id as keyof typeof g.content.cases]!.scene.pattern!;
-  it.each(["the_ledger_cage", "sorkins_vault", "the_roofs"])("%s counts down 5 turns, then gives the Ragman 1 Grit a turn on loose and 2 on extra loose", (id) => {
-    for (const [g, grit] of [[noir, 1], [xl, 2]] as const) {
-      const p = scene(g, id);
-      expect(p.opener.map((a) => p.actions.find((x) => x.id === a)!.name)).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1"]);
-      expect(p.then.kind === "cycle" ? p.then.order.map((a) => p.actions.find((x) => x.id === a)!.effect) : null).toEqual([[{ op: "applyStatus", status: "grit", stacks: grit, target: { sel: "named", enemy: "ragman" } }]]);
-    }
-  });
-});
-
-describe("a run under a tuning", () => {
-  it("records the tuning in its state, hashes the tuned content, and plays on gameForRun", () => {
-    const state = newRun(noir, { seed: seed(5), difficulty: "hard", tuning: "extra-loose" });
-    expect(state.run.tuning).toBe("extra-loose");
-    expect(state.contentHash).toBe(contentHash(xl.content));
-    expect(gameForRun(noir, state.run)).toBe(xl);
-    expect(newRun(xl, { seed: seed(5), difficulty: "hard" })).toEqual(state);
-    const obs = observe(xl, state);
-    expect(obs.run.tuning).toEqual({ name: "extra-loose", title: "Extra loose", isDefault: false });
-    const r = step(xl, state, obs.legal[0]!.action);
-    expect(r.ok && r.state.run.tuning).toBe("extra-loose");
+  it("a run under a tuning records it in its state, hashes the tuned content and plays on gameForRun; the default writes nothing", () => {
+    const state = newRun(tuned, { seed: seed(5), difficulty: "hard", tuning: "step" });
+    expect(state.run.tuning).toBe("step");
+    expect(state.contentHash).toBe(contentHash(step1.content));
+    expect(state.contentHash).not.toBe(contentHash(noir.content));
+    expect(gameForRun(tuned, state.run)).toBe(step1);
+    expect(newRun(step1, { seed: seed(5), difficulty: "hard" })).toEqual(state);
+    const obs = observe(step1, state);
+    expect(obs.run.tuning).toEqual({ name: "step", title: "Step", isDefault: false });
+    const r = step(step1, state, obs.legal[0]!.action);
+    expect(r.ok && r.state.run.tuning).toBe("step");
+    const plain = newRun(tuned, { seed: seed(5), difficulty: "regular" });
+    expect("tuning" in plain.run).toBe(false);
+    expect(newRun(tuned, { seed: seed(5), difficulty: "regular", tuning: "base" })).toEqual(plain);
+    expect(observe(tuned, plain).run.tuning).toEqual({ name: "base", title: "Base", isDefault: true });
   });
 
-  it("under the default writes nothing new, so a loose run's state is as it was before tunings", () => {
-    const state = newRun(noir, { seed: seed(5), difficulty: "regular" });
-    expect("tuning" in state.run).toBe(false);
-    expect(newRun(noir, { seed: seed(5), difficulty: "regular", tuning: "loose" })).toEqual(state);
-    expect(gameForRun(xl, state.run).content).toBe(noir.content);
-    expect(observe(noir, state).run.tuning).toEqual({ name: "loose", title: "Loose", isDefault: true });
-  });
-});
-
-describe("every named tuning keeps the lints a number can break (lints 3, 12, 13 and 22; loose runs them all in lints.test.ts)", () => {
-  const tuned = noir.tunings!.list.slice(1).map((t) => [t.name, withNamedTuning(noir, t.name)] as const);
-
-  it.each(tuned)("%s: no card drinks above 2 (lint 3), no loop of 3 pieces pays back energy and cards (lint 12), nothing past the encounter grows without limit (lint 22)", (_name, g) => {
-    for (const c of Object.values(g.content.cards)) {
-      if (c.type === "junk") continue;
-      for (const f of [c.base, c.upgraded]) for (const op of opsIn(f.effect)) if (op.op === "drink") expect(op.n, c.name).toBeLessThanOrEqual(2);
-    }
-    expect(loopsIn(g.content, 3).map((l) => [...l.pieces].sort().join(" + "))).toEqual([]);
-    expect(uncappedGrowth(g.content)).toEqual([]);
-  });
-
-  it.each(tuned)("%s: every card it changes still upgrades to something more (lint 13's reading for a tuning that only moves numbers)", (name, g) => {
-    const t = noir.tunings!.list.find((x) => x.name === name)!;
-    const ids = new Set(Object.keys(t.sets).filter((p) => p.startsWith("cards.")).map((p) => p.split(".")[1]!));
-    const tc = { game: g, combat: null };
-    for (const id of ids) {
-      const c = g.content.cards[id as keyof typeof g.content.cards]!;
-      if (c.type === "junk") continue;
-      const same = c.base.cost === c.upgraded.cost && cardText(tc, c, false) === cardText(tc, c, true);
-      expect(same, `${c.name}: the upgraded face reads as the base`).toBe(false);
-      expect(c.upgraded.cost, `${c.name}: the upgrade costs more`).toBeLessThanOrEqual(c.base.cost);
-    }
+  it("reads a variant file into a named tuning, and refuses a file that is not one, with the reason", () => {
+    expect(readVariant("step", { title: STEP.title, about: STEP.about, sets: STEP.sets })).toEqual(STEP);
+    expect(variantFileFaults("loose", { title: "Loose", about: "x", sets: {} })).toEqual([]);
+    expect(variantFileFaults("Extra Loose", { title: "x", about: "x", sets: {} })[0]).toMatch(/lower-case words/);
+    expect(variantFileFaults("x", { title: "", about: "x", sets: {} })).toEqual(["its title is missing"]);
+    expect(variantFileFaults("x", { title: "X", about: "x", sets: { "cards.jab.base.cost": { n: 1 } } })[0]).toMatch(/is not a number/);
+    expect(variantFileFaults("x", { name: "y", title: "X", about: "x", sets: {} })[0]).toMatch(/not its file's name/);
+    expect(variantFileFaults("x", { title: "X", about: "x", sets: {}, odds: 3 })[0]).toMatch(/does not take/);
+    expect(() => readVariant("x", null)).toThrow(/holds an object/);
   });
 });

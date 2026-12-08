@@ -18,27 +18,27 @@ export const starterCards: readonly CardDef[] = [
   {
     id: JAB, name: "Jab", rarity: "starter", archetype: "starter", type: "attack", symbols: ["boot"],
     base: face(1, [damage(6)]),
-    upgraded: face(1, [damage(9)]),
+    upgraded: face(1, [damage(12)]),
   },
   {
     id: DUCK, name: "Duck", rarity: "starter", archetype: "starter", type: "skill", symbols: ["key"],
     base: face(1, [block(5)]),
-    upgraded: face(1, [block(8)]),
+    upgraded: face(1, [block(10)]),
   },
   {
     id: ROUGH_UP, name: "Rough Up", rarity: "starter", archetype: "starter", type: "attack", symbols: ["boot"],
     base: face(2, [damage(9), apply("exposed", 1)]),
-    upgraded: face(2, [damage(11), apply("exposed", 2)]),
+    upgraded: face(2, [damage(14), apply("exposed", 3)]),
   },
   {
     id: SNOOP, name: "Snoop", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lens"],
     base: face(1, [scry(3), draw(1)]),
-    upgraded: face(1, [scry(4), draw(1)]),
+    upgraded: face(1, [scry(5), draw(2)]),
   },
   {
     id: SWEET_TALK, name: "Sweet Talk", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lips"],
     base: face(1, [apply("shaken", 2)]),
-    upgraded: face(1, [apply("shaken", 3)]),
+    upgraded: face(1, [apply("shaken", 5)]),
   },
   {
     id: SHOT_OF_RYE, name: "Shot of Rye", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lips"],
@@ -48,12 +48,12 @@ export const starterCards: readonly CardDef[] = [
   {
     id: CASE_FILE, name: "Case File", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lens", "book"],
     base: face(1, [draw(2)]),
-    upgraded: face(0, [draw(2)]),
+    upgraded: face(0, [draw(3)]),
   },
   {
     id: GUMSHOE, name: "Gumshoe", rarity: "starter", archetype: "starter", type: "attack", symbols: ["lens", "key"],
     base: face(1, [damage(4), block(4)]),
-    upgraded: face(1, [damage(6), block(6)]),
+    upgraded: face(1, [damage(8), block(7)]),
   },
 ];
 

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { BoardView, Game, GameState, LeadId, LeadView } from "@yard/core";
-import { newRun, observe, relicId, seed, step, withNamedTuning } from "@yard/core";
+import { newRun, observe, relicId, seed, step } from "@yard/core";
 import { A1_2, A1_7, A1_9, A1_MIDPOINT, THE_JUNGLE_UNDER_THE_VIADUCT, noir } from "../src/index.ts";
 
 const G = noir;
@@ -46,22 +46,21 @@ describe("a lead's pays", () => {
     }
   });
 
-  // teeth (2026-12-07): and its take, a choice of rares, soured or not (rule 100).
-  it("an elite pays gold, a relic, a card and its take of rares; soured, still the relic and the take but no card", () => {
+  // teeth (2026-12-07): and its take, soured or not (rule 100).
+  it("an elite pays gold, a relic, a card and its take; soured, still the relic and the take but no card", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
-    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true, takes: ["rare"] }]);
-    expect(fresh.reward).toBe("30 gold, a relic, a card and a rare card");
-    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: ["rare"] }]);
+    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true, takes: ["power"] }]);
+    expect(fresh.reward).toBe("30 gold, a relic, a card and a power or a rare card");
+    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: ["power"] }]);
   });
 
-  // Trunk check B, defect 1: on extra loose the take offers a power first, whatever its rarity (the maintainer's ruling,
-  // 2026-12-07, teeth-check), and the lead still called it a rare card.
-  it("on extra loose, every elite's take is a power or a rare card, in its data and its words", () => {
-    const XL = withNamedTuning(G, "extra-loose");
-    const elites = Object.values(XL.content.leads).filter((l) => l.kind === "elite");
+  // Trunk check B, defect 1: the take offers a power first, whatever its rarity (the maintainer's ruling, 2026-12-07,
+  // teeth-check), and the lead had called it a rare card.
+  it("every elite's take is a power or a rare card, in its data and its words", () => {
+    const elites = Object.values(G.content.leads).filter((l) => l.kind === "elite");
     expect(elites.length).toBeGreaterThan(0);
     for (const lead of elites) {
-      const v = shown(board(3, [{ lead: lead.id, lastDay: 5 }], [], XL), lead.id, XL);
+      const v = shown(board(3, [{ lead: lead.id, lastDay: 5 }]), lead.id);
       expect(v.pays.flatMap((p) => p.takes), lead.id).toEqual(["power"]);
       expect(v.reward, lead.id).toContain("a power or a rare card");
       expect(inWords(v), lead.id).toBe(v.reward);

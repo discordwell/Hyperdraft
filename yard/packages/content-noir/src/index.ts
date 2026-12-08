@@ -1,6 +1,6 @@
 // @yard/content-noir: the noir game as data, and the Game that runs it.
 
-import type { Content, Example, Game } from "@yard/core";
+import type { Content, Example, Game, RetiredTuning } from "@yard/core";
 import { indexById } from "@yard/core";
 import { rules } from "@yard/mechanics";
 import { economy, tuning } from "./economy.ts";
@@ -34,7 +34,6 @@ import { act2Leads } from "./act2/leads.ts";
 import { act2Flags } from "./act2/flags.ts";
 import { laterPeople } from "./act2/people.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
-import { noirTunings } from "../variants/index.ts";
 import { noirStatuses, noirWords } from "./words.ts";
 
 export const content: Content = {
@@ -53,16 +52,30 @@ export const content: Content = {
   hardJunk: HANGOVER,
 };
 
-/** The noir game under its default tuning (loose); withNamedTuning(noir, "extra-loose") gives the other (BRIEF 5.11). */
-export const noir: Game = { content, rules, tunings: noirTunings(content), statuses: noirStatuses, words: noirWords };
+/**
+ * The two tunings the game had before it had one, by the content hash their saves carry (the trunk at 8e0fca85 and
+ * main at f13f237f, whose content was the same): loose, the default then, whose states named no tuning, and extra loose.
+ * A save of either continues on the one tuning (core continueRetired; the client's readSave).
+ */
+const retired: readonly RetiredTuning[] = [
+  { name: null, contentHash: "6e7f6337d7459390" },
+  { name: "extra-loose", contentHash: "585e444188bcfbd9" },
+];
+
+/**
+ * The noir game. It has one tuning, its content as written (the owner, 2026-12-08, BRIEF 5.19: "we shouldn't have two
+ * selectors for 'sort of more powerful' and 'even more powerful' ... use the extra overtuned as a base and then dial it
+ * slightly down"): extra loose folded in and dialled, so it names no tunings and the new-run screen offers none. A save
+ * of the two tunings it had before continues on this one (`retired`, below).
+ */
+export const noir: Game = { content, rules, retired, statuses: noirStatuses, words: noirWords };
 
 /**
  * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1
- * alone: the ladder's and the leaf's calibrations, and Act 1's retune, read against the act they were made on. Its
- * tunings are the same names over Act 1 alone, so a named tuning of it stays one act.
+ * alone: the ladder's and the leaf's calibrations, and Act 1's retune, read against the act they were made on.
  */
 const act1Content: Content = { ...content, acts: [content.acts[0]] };
-export const noirAct1: Game = { content: act1Content, rules, tunings: noirTunings(act1Content), statuses: noirStatuses, words: noirWords };
+export const noirAct1: Game = { content: act1Content, rules, statuses: noirStatuses, words: noirWords };
 
 /** Every executable example the noir content carries; the build and the wiki run them all (lint 10). */
 export const examples: readonly Example[] = [wineCellarExample];
@@ -105,5 +118,4 @@ export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
 export { wiki } from "./wiki/index.ts";
-export { EXTRA_LOOSE, LOOSE } from "../variants/index.ts";
 export { noirStatuses, noirWords } from "./words.ts";
