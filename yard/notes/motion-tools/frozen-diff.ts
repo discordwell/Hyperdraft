@@ -1,8 +1,8 @@
-// The frozen page is unchanged (notes/motion-design.md 4.1 rule 8): every recorded fight state photographed as the
-// graphics loop photographs it (motion frozen, software rendering, which draws the same pixels each time), on the
-// starting commit's build and on this one, one browser at a time, and compared picture by picture with the picture
-// diff's own comparison (loops/picture-diff.ts). Run from yard/ after a build: node notes/motion-tools/frozen-diff.ts
-// <start dist> <out dir> [tag]   (tag: the frames to take, default turn-start; 1440 by 900)
+// The frozen page is unchanged (notes/motion-design.md 4.1 rule 8): recorded fight states photographed as the graphics
+// loop photographs them (motion frozen, the GPU browser; YARD_SOFTWARE=1 for software rendering, about 8 s a picture
+// here), on the starting commit's build and on this one, one browser at a time, and compared picture by picture with
+// the picture diff's own comparison (loops/picture-diff.ts). Run from yard/ after a build:
+// node notes/motion-tools/frozen-diff.ts <start dist> <out dir> [tag] [every]   (default turn-start, every frame; 1440 by 900)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "../../packages/client/node_modules/@playwright/test/index.mjs";
 import { FROZEN_PAGE, LAUNCH } from "../../packages/client/gfx/browser.ts";
@@ -10,18 +10,23 @@ import { readFrames } from "../../packages/client/gfx/frames.ts";
 import { serve } from "../../packages/client/gfx/serve.ts";
 import { SOFTWARE, decodePng, diffPictures } from "../../loops/picture-diff.ts";
 
-const [startDist, out, tag = "turn-start"] = process.argv.slice(2);
-if (startDist === undefined || out === undefined) throw new Error("usage: frozen-diff.ts <start dist> <out dir> [tag]");
-const frames = readFrames(["loops/frames.jsonl"]).filter((f) => f.tags.includes(tag));
+const [startDist, out, tag = "turn-start", every = "1"] = process.argv.slice(2);
+if (startDist === undefined || out === undefined) throw new Error("usage: frozen-diff.ts <start dist> <out dir> [tag] [every]");
+const frames = readFrames(["loops/frames.jsonl"])
+  .filter((f) => f.tags.includes(tag))
+  .filter((_, i) => i % Number(every) === 0)
+  // YARD_ONLY: the pictures to take again by number (a GPU take's differing ones, again in software).
+  .filter((_, i) => process.env["YARD_ONLY"] === undefined || process.env["YARD_ONLY"].split(",").map(Number).includes(i));
 const builds = [
   { name: "start", dist: startDist },
-  { name: "now", dist: undefined },
+  // YARD_NOW_DIST: another build in this one's place (the start against itself measures the browser's own noise).
+  { name: "now", dist: process.env["YARD_NOW_DIST"] },
 ] as const;
 
 for (const b of builds) {
   mkdirSync(`${out}/${b.name}`, { recursive: true });
   const server = await serve(Number(process.env["YARD_MOTION_PORT"] ?? 4877), undefined, b.dist);
-  const browser = await chromium.launch({ ...LAUNCH, args: SOFTWARE });
+  const browser = await chromium.launch(process.env["YARD_SOFTWARE"] === "1" ? { ...LAUNCH, args: SOFTWARE } : LAUNCH);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await page.goto(`${server.url}${FROZEN_PAGE}`);
