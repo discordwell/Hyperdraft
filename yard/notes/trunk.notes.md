@@ -373,6 +373,48 @@ merged clean) came with it. One conflict, loops/soak.ts: the retune's --tuning b
 harness steps. The behaviour digest's sampled fight is 32 decisions on the joined game (30 before). Item 3 of that note
 (a chip 2 to 4 px off between page loads, found by the picture diff) is the client stage's and is not touched here.
 
+## Merge 7: origin/yard-trunk again (de8dadf0, wave 3c), commit ab36434d
+
+No conflict (N4a's machine tests join the soak; Q5's human runs in the sim's run log readers, whose tests pass beside
+the run log's tuning).
+
+## The loops at the joined head
+
+The trace re-recorded once more after merges 5 to 7 (teeth's content and evaluation, the trunk's clone fix): loose in
+1,301 s (expert regular 1063003 won in 4,522 actions: the stall), extra loose in 9,190 s (expert hard 1063045 capped at 20,000 actions in Act 3 on day 10: the stall, now outside a boss room too). The fork meter's runs moved
+to Act 1 alone (its pairs-off run outlived its 60 s in the stall). The frames re-recorded on the joined game: loose ok
+in 3,091 s on 3 workers (3 rounds: greedy reached Drunk 10 in round 3), extra loose ok in 1,954 s on 3 workers (1 round), 274 frames cover 511 of 524 items, 0 needed missing.
+
+`pnpm gfx` (port 4881, the B art) green: 348 frames, 699 pictures, 0 failing; drawn and facts green. Each failing
+picture was read against its problem: every one was a known finding's class at a frame the re-recording moved (their
+`where` now names the new ids) or one of five new entries, each looked at in its picture: the retune's hands passing
+30 words at rest (31 to 41, on about twenty fights: the fight screen's words fault of the late notes, now common), the
+Reading Room's tell over its waiting Guests, Bridget behind a Goon's chip on Hard, a half-covered skill ribbon at 1280,
+and the Act 3 coal cellar's told wave behind a row of five. The client tests that held the old numbers read the joined
+ones (the drain's cap of 4; Eyes Open's bar of 3; Cold Feet's place on the rarity sheet is Beat Him to It's; Ahead of
+the Story's staging test plays a copy of noir that holds it). The art catalog follows the joined card list. The six new
+cards have no picture in the B art (stand-ins drawn).
+
+`pnpm gfx:input` (port 4881) stops at the resize sweep: the card reward jumps 5 times and Study once at 1280 and at
+1269 by 875 (the late notes' item 1, the client stage's). The input tests run alone: 159 passed (the scrying card's
+words read Eyes Open's bar of 3).
+
+## Merge 8: yard-core2 once more (2fae1c52), commit 302b9826
+
+Two commits: the clone fix and its class test, identical to the trunk's (no change), and teeth's measure in its notes.
+The digests stay the ones recorded here on the joined game.
+
+## Step 5: nothing lost
+
+At the end: `git rev-list --count origin/yard-core2 ^yard-join` is 0 (head 2fae1c52) and `git rev-list --count
+origin/yard-trunk ^yard-join` is 0 (head de8dadf0).
+
+`pnpm game --workers 3` at 4d46fce8: every step green but one harness test (owner-runs, wave 3c's: on the joined game
+one scripted human run also gets further than greedy, which C0 lists; the test now holds that both get further than
+the random bot); the harness suite then 69 of 69 and `yard ledger check` ok. Fast tests 184 files, 3,467 tests;
+wiki:check 360 pages, coverage 167 of 185; the manual 11,992 words. No owner-late-notes.md change since the 14:05
+message; read again at the end.
+
 ## What the client needs now (the first half's list and gameplay-client-asks.md)
 
 The client is the graphics loop's to change; each item read against `packages/client/src` at the join's head.
