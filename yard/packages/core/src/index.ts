@@ -47,6 +47,7 @@ export * from "./engine/staging.ts";
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
+export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";
 export * from "./run/days.ts";

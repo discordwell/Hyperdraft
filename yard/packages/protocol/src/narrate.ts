@@ -3,9 +3,10 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy } from "@yard/core";
-import { playerEvents, statusName } from "@yard/core";
+import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
+import { playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { heldText } from "./text.ts";
+import { vocabularyOf } from "./names.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -101,7 +102,7 @@ function namesOf(before: Observation, after: Observation): Names {
 }
 
 /** Rules 175 and 183: a line as said, named as the screen names its speaker. */
-function said(line: Line, before: Observation, after: Observation): string {
+function said(line: Line, before: Observation, after: Observation, w: Words): string {
   let name: string | null = null;
   for (const obs of [after, before]) {
     if (obs.screen.view !== "encounter" || name !== null) continue;
@@ -113,7 +114,7 @@ function said(line: Line, before: Observation, after: Observation): string {
     }
   }
   const who = line.who;
-  return `${name ?? (who.by === "augie" ? "Augie" : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
+  return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
 }
 
 /** Rules 176, 180, 182: why a wave comes in, in a few words. */
@@ -124,12 +125,12 @@ const WAVE_IN: Readonly<Record<WaveWhy, string>> = {
   again: "The room is cleared: they come back.",
 };
 
-function triggerName(n: Names, by: TriggerSource): string {
+function triggerName(n: Names, by: TriggerSource, w: Words): string {
   switch (by.src) {
     case "relic":
       return n.relic(by.relic);
     case "habit":
-      return `${n.card(by.card)} (Habit)`;
+      return `${n.card(by.card)} (${w.power})`;
     case "enemy":
       return n.enemy(by.enemy);
   }
@@ -247,6 +248,9 @@ export type NarrateOpts = { readonly turns?: "number" | "rule" };
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
   const n = namesOf(before, after);
+  const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
+  // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
+  const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
   const lines: string[] = [];
   let drawn: string[] = [];
   // Rules 166-168 (2026-12-04): a turn start's marks are said once the turn has started, from the later screen.
@@ -326,14 +330,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "hp":
-        if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to Bleeding.`);
+        if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to ${overTime}.`);
         if (e.cause === "heal") lines.push(`You heal ${e.delta}, to ${e.after}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
         if (e.delta !== 0) {
           const who = e.unit.unit === "player" ? `${by === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
-          lines.push(`${by}${who} ${e.after === 0 ? "no" : e.after} ${statusName(e.status)}.`);
+          lines.push(`${by}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
         }
         break;
       case "drunk":
@@ -359,7 +363,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
         const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
         lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
-        if (e.line !== null) lines.push(said(e.line, before, after));
+        if (e.line !== null) lines.push(said(e.line, before, after, w));
         break;
       }
       case "defeated":
@@ -411,7 +415,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterEnded": {
         // Rule 181: a case passed by fighting closes too, for the same rewards.
         const when = numbered ? ` on turn ${e.turn}` : "";
-        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `Case passed by fighting${when}.` : `Case closed${when}.`);
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
         break;
       }
       case "gold":
@@ -463,7 +467,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "triggered":
         triggeredThisTurnStart = true;
-        lines.push(`${triggerName(n, e.by)} triggers.`);
+        lines.push(`${triggerName(n, e.by, w)} triggers.`);
         break;
       case "intent":
         // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
@@ -475,9 +479,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         }
         break;
       case "encounterStarted":
-        lines.push(`A case begins: ${n.caseName(e.case)}.`);
+        lines.push(`${w.fightBegins}: ${n.caseName(e.case)}.`);
         // Rule 175: the opening line, before your first turn.
-        if (e.opening !== null) lines.push(said(e.opening, before, after));
+        if (e.opening !== null) lines.push(said(e.opening, before, after, w));
         break;
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);

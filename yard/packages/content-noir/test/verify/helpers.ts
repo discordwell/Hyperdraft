@@ -21,7 +21,7 @@ import type {
   Sym,
 } from "@yard/core";
 import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, step, stepKey } from "@yard/core";
-import { noir } from "../../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../../src/index.ts";
 
 export { noir };
 
@@ -120,7 +120,8 @@ export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards
     enemies: withExtra(noir.content.enemies, [...testEnemies, ...(extra.enemies ?? [])]),
     cases: withExtra(noir.content.cases, extra.cases ?? []),
   };
-  return { content, rules: noir.rules };
+  // The first game is its content, its rules, and its words and statuses (words.ts).
+  return { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 }
 
 // ---------------------------------------------------------------------------

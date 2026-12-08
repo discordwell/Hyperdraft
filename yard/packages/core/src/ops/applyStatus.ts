@@ -8,7 +8,7 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import type { ApplyStatusOp } from "../ops.ts";
 import { applyStatus as applyStatusTo } from "../engine/statuses.ts";
 import { aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, namedPhrase, quantity, statusName, voiceOf, words } from "../text/grammar.ts";
+import { andList, namedPhrase, quantity, gameStatusName, voiceOf, words } from "../text/grammar.ts";
 
 export const applyStatus: OpModule<"applyStatus"> = {
   execute(op, ctx, es) {
@@ -45,11 +45,11 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
   const first = ops[0];
   if (first === undefined) return "";
   if (ops.length === 1 && doubles(first) && voiceOf(tc) === "you") {
-    const name = statusName(first.status);
+    const name = gameStatusName(tc.game, first.status);
     if (first.target.sel === "chosen") return `double the target's ${name}`;
     if (first.target.sel === "allEnemies") return `double each enemy's ${name}`;
   }
-  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => statusName(op.status))));
+  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
     switch (target.sel) {

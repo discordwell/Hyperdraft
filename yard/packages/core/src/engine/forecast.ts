@@ -51,7 +51,8 @@ import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
-import { decayStatuses } from "./statuses.ts";
+import { decayStatuses, overTimeStacks } from "./statuses.ts";
+import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
 
@@ -278,7 +279,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // What follows reads the next turn's Drunk, after every hit has landed.
     met = drew;
     if (sim.enc.outcome === null) {
-      bleedNext = sim.enc.player.statuses.bleeding;
+      bleedNext = overTimeStacks(statusTableOf(sim.game), sim.enc.player.statuses);
       const next = sim.enc.player.drunk;
       // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
       drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };

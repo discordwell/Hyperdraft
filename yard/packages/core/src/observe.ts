@@ -7,7 +7,10 @@ import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, Lead
 import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
-import type { Statuses } from "./statuses.ts";
+import type { StatusTable, Statuses } from "./statuses.ts";
+import { statusTableOf } from "./statuses.ts";
+import type { Words } from "./text/words.ts";
+import { wordsOf } from "./text/words.ts";
 import type { LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
@@ -492,6 +495,12 @@ export type Observation = {
   readonly run: RunView;
   readonly screen: ScreenView;
   readonly legal: readonly LegalAction[];
+  /**
+   * The game's words and statuses, which the text game (protocol) names things by. `observe` always gives both; an
+   * observation built by hand may leave them out, and then reads the chassis's words and the classic four.
+   */
+  readonly words?: Words;
+  readonly statuses?: StatusTable;
 };
 
 /** Rule 160 on the screen: null until the count reaches economy.playsPerTurn.shownFrom. */
@@ -631,7 +640,8 @@ function stageView(es: EncSim): StageView {
 function lineView(game: Game, line: Line | null): StageView["line"] {
   if (line === null) return null;
   const who = line.who;
-  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
+  // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
+  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says };
 }
 
@@ -1088,5 +1098,7 @@ export function observe(game: Game, state: GameState): Observation {
     },
     screen: screenView(game, state, legal, wilds),
     legal,
+    words: wordsOf(game),
+    statuses: statusTableOf(game),
   };
 }

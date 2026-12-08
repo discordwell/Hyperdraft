@@ -35,6 +35,7 @@ import { act2Flags } from "./act2/flags.ts";
 import { laterPeople } from "./act2/people.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
 import { noirTunings } from "../variants/index.ts";
+import { noirStatuses, noirWords } from "./words.ts";
 
 export const content: Content = {
   name: "noir",
@@ -53,7 +54,7 @@ export const content: Content = {
 };
 
 /** The noir game under its default tuning (loose); withNamedTuning(noir, "extra-loose") gives the other (BRIEF 5.11). */
-export const noir: Game = { content, rules, tunings: noirTunings(content) };
+export const noir: Game = { content, rules, tunings: noirTunings(content), statuses: noirStatuses, words: noirWords };
 
 /**
  * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1
@@ -61,7 +62,7 @@ export const noir: Game = { content, rules, tunings: noirTunings(content) };
  * tunings are the same names over Act 1 alone, so a named tuning of it stays one act.
  */
 const act1Content: Content = { ...content, acts: [content.acts[0]] };
-export const noirAct1: Game = { content: act1Content, rules, tunings: noirTunings(act1Content) };
+export const noirAct1: Game = { content: act1Content, rules, tunings: noirTunings(act1Content), statuses: noirStatuses, words: noirWords };
 
 /** Every executable example the noir content carries; the build and the wiki run them all (lint 10). */
 export const examples: readonly Example[] = [wineCellarExample];
@@ -105,3 +106,4 @@ export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
 export { wiki } from "./wiki/index.ts";
 export { EXTRA_LOOSE, LOOSE } from "../variants/index.ts";
+export { noirStatuses, noirWords } from "./words.ts";

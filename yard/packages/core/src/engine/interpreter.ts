@@ -147,7 +147,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : statusesOf(es, unit)[c.status];
+      return unit === undefined ? 0 : (statusesOf(es, unit)[c.status] ?? 0);
     }
     case "filledSteps":
       return progressSteps(enc.progress).filter((s) => s.filled).length;

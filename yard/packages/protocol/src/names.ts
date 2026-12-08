@@ -4,8 +4,15 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey, cardUid, observe } from "@yard/core";
+import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, observe } from "@yard/core";
+
+/** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
+export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
+
+export function vocabularyOf(obs: Pick<Observation, "words" | "statuses">): Vocabulary {
+  return { words: obs.words ?? CHASSIS_WORDS, statuses: obs.statuses ?? CLASSIC_STATUSES };
+}
 
 export type NamedAction = { readonly name: string; readonly legal: LegalAction };
 
@@ -25,7 +32,7 @@ function lookupOf(obs: Observation): Lookup {
   };
 }
 
-function nameOf(obs: Observation, look: Lookup, a: Action): string {
+function nameOf(obs: Observation, look: Lookup, a: Action, w: Words): string {
   const screen = obs.screen;
   switch (a.t) {
     case "play":
@@ -56,9 +63,9 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
       return route === undefined ? `follow ${title}` : `follow ${title} by ${route}`;
     }
     case "offDuty":
-      return a.what;
+      return w.dayOffAction[a.what];
     case "walkBeat":
-      return "walk the beat";
+      return w.passDay;
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
       return `take ${offer === undefined ? a.card : `${offer.name}${offer.upgraded ? "+" : ""}`}`;
@@ -82,18 +89,19 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
       return `remove ${look.card(a.card)}${price}`;
     }
     case "leaveFence":
-      return "leave the fence";
+      return w.leaveShop;
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
     case "finishStudy":
-      return "finish studying";
+      return w.finishUpgrades;
   }
 }
 
 /** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
-  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal.action), legal }));
+  const w = vocabularyOf(obs).words;
+  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal.action, w), legal }));
   const seen = new Map<string, number>();
   for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
   return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
