@@ -9,7 +9,8 @@
 // finals lay it on the character's one canvas with the feet on the same baseline and anchor.
 //
 // The names, as the existing poses are named: `contact` for the frame where the blow lands (shown at contact, after the
-// raise its attack painting shows); `defeat` for the frame a figure falls in at the kill, the name a boss's has.
+// raise its attack painting shows); `defeat` for the frame a figure falls in at the kill, the name a boss's has; and (top-up
+// 5) `recover` for the frame halfway from its hit painting back to rest.
 //
 // The owner, BRIEF 5.14: "Every new monster needs a new skin." Content (yard-join content-noir) still draws the Runner on
 // the Pickpocket's painting and the Debtor on the Mugger's: OWN_SKINS paints each its own, as acts.ts paints a figure,
@@ -32,6 +33,15 @@ const LANDS = "the instant the blow lands, the weapon at the end of its swing, n
 const STRIKES = "the instant the blow lands, the weapon struck home high and nearly level, not raised overhead and not swung low";
 const DOWN = (what: string): string => `${what}, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it`;
 const MOTION = "motion-design.md §4.12: its attack painting raises the weapon, so the blow lands on a raised";
+/**
+ * Top-up 5 (2026-12-07; the motion look's defect 7, yard-anim notes/motion-look.md): the stage cuts from a hit painting
+ * straight back to rest, which moves a head 30 to 80 px in one frame. A recover pose is the frame between: halfway from
+ * reeling back to standing ready, the weight coming back over the feet.
+ */
+const RECOVER = (what: string): string =>
+  `recovering from a hard blow that came from screen-left, halfway between reeling back and standing ready again: the body coming upright and the weight coming back over both feet, the head coming forward again and the eyes open, ${what}, with no blood, cuts or wounds, ${LEFT}`;
+const RECOVERS = "motion-look.md defect 7: the cut from its hit painting back to rest jumps; the frame between (a figure the player hits most)";
+const FALLS = "motion-design.md §4.12 and §4.2: a heavy that drains in its hit painting at the kill; the frame a boss falls in";
 
 /** Poses beyond a character's own, by character id (an Act 1 enemy with a sheet, or an acts.ts figure) and pose name. */
 export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraPose>>>> = {
@@ -64,6 +74,11 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
       words: `${LANDS}: the picket sign brought down like an axe on someone at screen-left, both hands low on the post, the post swung down and forward so the blank white board is low ahead of him at the height of a man's shoulder, his body bent forward behind it and his front knee bent, his mouth open, shouting, ${LEFT}`,
       why: `${MOTION} sign`,
     },
+    // Top-up 5 (2026-12-07): a heavy (motion-design.md §4.2) that drains in its hit painting.
+    defeat: {
+      words: DOWN("knocked down: the rawboned man down on one knee, his picket sign fallen flat on the floor beside him with its blank white board face down, one hand on the floor, his head hanging, his loud mouth shut at last, the white armband still on his arm"),
+      why: FALLS,
+    },
   },
   sandhog: {
     contact: {
@@ -71,6 +86,11 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
       // his hands now at his shoulders, so the head's lower point strikes at the other man's chest.
       words: `${STRIKES}: the pick swung in both hands and stopped where it struck, the handle near level ahead of him at the height of his own shoulders, his arms reaching out toward screen-left, the steel head at the handle's far end with its lower point struck home at someone at screen-left at the height of the other man's chest, his body bent forward behind it and his weight on his front foot, his face set, ${LEFT}`,
       why: `${MOTION} pick`,
+    },
+    // Top-up 5 (2026-12-07): a heavy (motion-design.md §4.2) that drains in its hit painting.
+    defeat: {
+      words: DOWN("knocked down: the big tunnel worker sunk to one knee, the long pick fallen on the floor beside him, one big hand braced on his raised knee and the other arm hanging, his head bowed, the dented helmet knocked crooked on his head and its carbide lamp gone out"),
+      why: FALLS,
     },
   },
   bootlegger: {
@@ -109,6 +129,78 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
     defeat: {
       words: DOWN("knocked down: the giant sailor down on one knee with one huge bare fist planted on the floor, his other arm hanging, his head down, the laugh gone from his face, his red knit watch cap fallen on the floor beside him"),
       why: "motion-design.md §4.12: the biggest Act 1 figure drains in its hit painting at the kill; the frame a boss falls in",
+    },
+  },
+  // Top-up 5 (2026-12-07). The recover poses (RECOVER above) for the three Act 1 regulars the player hits most; the
+  // detective's is rows.ts EXTRA_AUGIE_POSES. Then a contact frame for each enemy whose attack painting still shows the
+  // weapon raised (every attack painting in final/B looked at: looks/topup5/attacks): the Chorister's hymnal overhead,
+  // the Bookkeeper's ledger drawn back by his head, the Professor's pointer up, Penhallow's quill at his face, Dunne's
+  // valve key cocked over his shoulder (his attack2 is a valve turned at the floor, not a blow landing). Each strikes
+  // high and level, as the look's redo asked (the weapon's end at 55% or more of the idle's height). Then a fall for the
+  // heavies (motion-design.md §4.2) that still drain in their hit paintings (the Picket Captain's and the Sandhog's sit
+  // beside their contacts above).
+  mugger: {
+    recover: {
+      words: RECOVER("the lead pipe coming back up to the height of his head in the hand that holds it, his other hand coming back in front of him, his jaw set, sore and angry"),
+      why: RECOVERS,
+    },
+  },
+  goon: {
+    recover: {
+      words: RECOVER("shaking the blow off, his chest coming out again, one big fist coming back to his hip and the other hand rubbing his jaw"),
+      why: RECOVERS,
+    },
+  },
+  pickpocket: {
+    recover: {
+      words: RECOVER("the pocket watch swinging on its chain from his hand as it comes back down in front of him, his other hand at the front of his coat, a wary look"),
+      why: RECOVERS,
+    },
+  },
+  chorister: {
+    contact: {
+      words: `${STRIKES}: the heavy hymnal brought down hard in both hands like a club and stopped where it struck, his arms out straight ahead of him toward screen-left at the height of his own shoulders, the closed book level at the end of the swing and its edge striking someone at screen-left at the height of the other man's head, his body bent forward behind the blow and his weight on his front foot, his mouth still open, singing, ${LEFT}`,
+      why: `${MOTION} hymnal (overhead)`,
+    },
+  },
+  bookkeeper: {
+    contact: {
+      words: `${STRIKES}: the closed red ledger swung flat in both hands like a paddle and stopped where it struck, both arms out straight ahead of him toward screen-left at the height of his own shoulders, the ledger's broad flat side slapping into someone at screen-left at the height of the other man's face, his narrow body twisted into the swing and his weight on his front foot, the green eyeshade and the spectacles still on, ${LEFT}`,
+      why: `${MOTION} ledger (drawn back by his head)`,
+    },
+  },
+  professor: {
+    contact: {
+      words: `${STRIKES}: the long thin pointer brought down hard and stopped where it struck, his arm out straight ahead of him toward screen-left at the height of his own shoulder, the pointer level and its tip rapping someone at screen-left at the height of the other man's chest, his stooped body bent forward behind it in the ragged gown and his weight on his front foot, his mouth pursed, ${LEFT}`,
+      why: `${MOTION} pointer`,
+    },
+  },
+  penhallow: {
+    contact: {
+      words: `${STRIKES}: the long white quill stabbed home like a dagger, his arm thrust straight out ahead of him toward screen-left at the height of his own shoulder, the quill held point foremost in his fist and its sharp point struck home at someone at screen-left at the height of the other man's chest, lunging forward under the weight of the desk on his back, his weight on his front foot, ${LEFT}`,
+      why: `${MOTION} quill (at his face)`,
+    },
+    defeat: {
+      words: DOWN("knocked down: the very old clerk fallen forward onto his knees and both hands under the weight of the tall desk on his back, the desk tipped forward over his bowed head, old ledgers in faded mauve and grey bindings sliding out of its pigeonholes to the floor in front of him, the long white quill dropped on the floor, his long white hair hanging over his face"),
+      why: FALLS,
+    },
+  },
+  dunne: {
+    contact: {
+      words: `${STRIKES}: the long iron valve key swung round in both hands like a club and stopped where it struck, the bar held level out ahead of him toward screen-left at the height of his own chest, its T-handle end foremost and struck home at someone at screen-left at the height of the other man's chest, his whole weight thrown forward behind it onto his front foot, his face red, ${LEFT}`,
+      why: `${MOTION} valve key in attack1 (attack2 turns a valve at the floor)`,
+    },
+  },
+  bouncer: {
+    defeat: {
+      words: DOWN("knocked down at last: the shaved-headed giant sunk heavily to both knees, his huge arms hanging loose at his sides with the open hands on the floor, his bald head bowed, his black bow tie pulled crooked, his heavy brow knotted"),
+      why: FALLS,
+    },
+  },
+  gus: {
+    defeat: {
+      words: DOWN("knocked down: the short enormous man sunk to one knee, the hod slid off his shoulder and lying on its side against his back with a few red bricks spilled out of it beside him, the trowel dropped by his boot, one ham of a forearm across his raised knee, his bullet head hanging"),
+      why: FALLS,
     },
   },
 };

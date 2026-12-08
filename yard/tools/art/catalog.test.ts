@@ -547,7 +547,7 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
     expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
     expect(force.size).toEqual(job("char/augie/boot").size);
-    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left", "guard", "stagger"]);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left", "guard", "stagger", "recover"]);
   });
 
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
@@ -656,7 +656,8 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
         if (pose === "defeat") expect(x.words, id).toContain("with no blood, cuts or wounds");
       }
     }
-    expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bootlegger", "deep_shift", "flatfoot", "hale", "picket_captain", "sandhog", "yard_bull"]);
+    // Top-up 5 (2026-12-07) adds the five raises found by looking at every attack painting: bookkeeper to professor.
+    expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bookkeeper", "bootlegger", "chorister", "deep_shift", "dunne", "flatfoot", "hale", "penhallow", "picket_captain", "professor", "sandhog", "yard_bull"]);
     // Top-up 4's independent look (2026-12-07): the three that landed lowest strike at the other man's chin, jaw or chest.
     for (const [id, at] of [["yard_bull", "chin"], ["benny", "jaw"], ["sandhog", "chest"]] as const) expect(EXTRA_POSES[id]!["contact"]!.words, id).toContain(`at the height of the other man's ${at}`);
     for (const pose of ["guard", "stagger"]) {
@@ -665,6 +666,25 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
     }
     expect(poseLine(job("char/augie/guard"))).toMatch(/forearms raised/);
     expect(poseLine(job("char/augie/stagger"))).toMatch(/one knee on the floor/);
+  });
+
+  it("top-up 5 (2026-12-07): a recover pose for the four figures hit most, a contact for every raise, a fall for every heavy", () => {
+    // yard-anim motion-look.md defect 7: a cut from the hurt or hit painting back to rest moves a head 30 to 80 px in one frame.
+    const recovers = ["augie", "goon", "mugger", "pickpocket"];
+    expect(cat.jobs.filter((j) => j.key.endsWith("/recover")).map((j) => j.key.split("/")[1]).sort()).toEqual(recovers);
+    for (const id of recovers) {
+      const j = job(`char/${id}/recover`);
+      expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/sheet\\.${id}\\.png$`))]);
+      expect(poseLine(j), id).toMatch(id === "augie" ? /halfway back to standing.*facing screen-right\.$/ : /halfway between reeling back and standing ready.*facing screen-left\.$/);
+      expect(poseLine(j), id).toContain("with no blood, cuts or wounds");
+    }
+    // Every contact strikes high: at the other man's chin, jaw, face, head or chest, or (top-up 4's first pass) at a man's shoulder.
+    for (const [id, poses] of Object.entries(EXTRA_POSES)) {
+      const c = poses["contact"];
+      if (c !== undefined && id !== "bootlegger") expect(c.words, id).toMatch(/at the height of (the other man's (chin|jaw|face|head|chest)|a man's (shoulder|chest))/);
+    }
+    // motion-design.md §4.2's heavies, each with a fall; the bosses have theirs in their own poses.
+    for (const id of ["big_sal", "bouncer", "gus", "peacoat", "penhallow", "picket_captain", "sandhog"]) expect(cat.jobs.some((j) => j.key === `char/${id}/defeat`), id).toBe(true);
   });
 
   it("paints the Runner and the Debtor a figure of their own in place of the Pickpocket's and the Mugger's", () => {

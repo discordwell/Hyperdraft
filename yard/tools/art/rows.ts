@@ -62,6 +62,9 @@ export const EXTRA_AUGIE_POSES: Readonly<Record<string, Facing>> = {
   // to one knee for a hit of 15 or more and the loss's last frame.
   guard: "right",
   stagger: "right",
+  // Top-up 5 (2026-12-07; yard-anim motion-look.md defect 7): halfway from the hurt pose back to rest, so the cut back
+  // does not move his head 30 px in one frame.
+  recover: "right",
 };
 
 /** The off-duty tiles the art paints a picture for (top-up 3): Study's, where Rest and the Fence show a bust. */
