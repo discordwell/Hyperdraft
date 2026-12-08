@@ -34,3 +34,12 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
 - Next: item 3 (effects overlay is NOT mounted anywhere in the shell: mount in App over the fight; card flights from
   pile zone; hide hand card while flying; drag ghost size from the lifted card; per-chip intent tips are the template's
   table.tsx giving every chip the whole sentence; pop at light/lively, still mark at off). Then item 2, 4, 5.
+- Item 3 done (c6b9540f): the effects overlay was mounted nowhere; now store.fx + App FxLayer. Flights: copy of the
+  card (data attrs stripped); a draw waits for its place then flies from the pile; card hidden while flying (Card
+  useFlying). Off: no flights/stamps, still pop mark. Drag ghost sized by DragState.w/h (view passes designRect).
+  Template intent chips: a tip a part.
+- Item 2 done (358bd220): director.enters (StageApp sets it) walks the first scene's fighters in; director.present();
+  StageProps.onPresent -> store.setPresent -> App PresenceContext -> Plate/IntentRow (ui/presence.ts) hidden until
+  arrived, fade 160 ms. StageUnder draws backdrop inline (and figures at off) under the canvas until ready(). Template
+  energy/piles blank at turn 0. Hooks ahead()/here(). gfx/input/start.spec.ts (6 size x level + flow) green on stub.
+  Plants (scratchpad plants/run.py): parts-wait, backdrop, hero-entry, zero, no-overlay each RED on the spec.
