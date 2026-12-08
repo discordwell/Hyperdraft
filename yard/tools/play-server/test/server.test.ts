@@ -73,9 +73,10 @@ describe("the play server", () => {
     writeFileSync(join(stubDir, "index.html"), "<!doctype html><title>Stub</title>");
     expect(gameOfDir(stubDir)).toBe("stub");
     expect(gameOfDir(site)).toBe("four-dollars");
-    const stub = await playGameOf("stub");
+    // Loading a shell game's client goes through vite's module runner: seconds under load.
+    const stub = await playGameOf(gameOfDir(stubDir));
     expect(stub.name).toBe("Stub");
-    const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1" });
+    const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
     try {
       const page = await (await fetch(s.url)).text();
       expect(page).toContain("<title>Stub: play</title>");
@@ -87,7 +88,7 @@ describe("the play server", () => {
     }
     const two = playPage({ name: "Bench", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] });
     expect([...two.matchAll(/data-variant="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b"]);
-  });
+  }, 60_000);
 
   it("records a run with its variant, and the log replays under it", async () => {
     const xl = withNamedTuning(noir, "extra-loose");
