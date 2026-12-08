@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BatchManifest } from "../../../tools/art/check/batch.ts";
+import type { RefsAt } from "../../../tools/art/check/game.ts";
 import type { Part, Reading } from "../../../tools/art/check/rules.ts";
 import type { Ctx, Fault, Game, RowId, Verdict, VerdictState } from "../types.ts";
 
@@ -19,8 +20,9 @@ export type ArtSource = {
   readonly rename?: Readonly<Record<string, string>>;
 };
 
-/** A check's context, with the batch a plant put in place of the game's own. */
-export type ArtCtx = Ctx & { readonly art?: ArtSource };
+/** A check's context, with the batch a plant put in place of the game's own, and the references read instead of those the
+ * game's manifest names (a test's). */
+export type ArtCtx = Ctx & { readonly art?: ArtSource; readonly refs?: RefsAt };
 
 /** The game's art run, or null when it is not on disk. */
 export async function runsOf(gameId: string): Promise<string | null> {
@@ -88,7 +90,7 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   }
   const batch = readBatch(source.dir, { name: source.what, ...(source.drop === undefined ? {} : { drop: source.drop }), ...(source.manifest === undefined ? {} : { manifest: source.manifest }), ...(source.replace === undefined ? {} : { replace: source.replace }), ...(source.rename === undefined ? {} : { rename: source.rename }) });
   const needsGame = parts.includes("coverage") || parts.includes("consistency");
-  const at = referencesAt(ctx.gameId);
+  const at = (ctx as ArtCtx).refs ?? referencesAt(ctx.gameId);
   const report = artCheck({
     batch,
     refs: referencesFor(ctx.gameId, at),
@@ -108,9 +110,16 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   // A part that decides and read nothing has not passed: the batch lacks what it reads (no plate for busyness, no cast
   // for hue). A list (weather, likeness) that read nothing is undecided.
   const empty: Fault[] = readings.filter(([p, r]) => DECIDES[p] && r.state === "not read").map(([p, r]) => ({ code: `art.${p}`, path: source.dir, message: `${r.line}: a part that read nothing has not passed`, row: rows[p] ?? null, fix: null }));
-  // A part held to a line the game's references do not hold yet (no picked style, no accepted screens) is undecided,
-  // never a pass: its line says why.
-  const state: VerdictState = unreadable.length + unnamed.length + empty.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
+  // The floor of strong colour is the picked style's (7.3), and every stage these checks gate keeps a style: T6 picks
+  // it ("the art checks of 7.3, floors included"), and G1, G3 and F1 come after. References that record no pick leave
+  // vibrancy undecided, which a band reads as listed and lets the stage end: the style stage would merge with its floor
+  // never read (the HA2 check: the second game's manifest named the harness's research file). It fails here.
+  const noPick: Fault[] = readings
+    .filter(([p, r]) => p === "vibrancy" && r.state === "undecided")
+    .map(([p, r]) => ({ code: "art.no-pick", path: at.shown, message: `${r.line}: the references the manifest names record no picked style, so the floor of strong colour was not read (${refsLine(at)})`, row: rows[p] ?? null, fix: "the style stage writes its references, with the picked style, to <docs>/style/references.json and names that path in game.json's art.references" }));
+  // A part held to a line the game's references do not hold yet (no accepted screens) is undecided, never a pass: its
+  // line says why.
+  const state: VerdictState = unreadable.length + unnamed.length + empty.length + noPick.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
   const entries = readings.flatMap(([, r]) => (r.entries ?? []).map((path) => ({ path })));
   const first = readings[0]?.[1];
   return {
@@ -119,7 +128,7 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     examined: readings.reduce((n, [, r]) => n + r.examined, 0),
     ...(first?.value === undefined ? {} : { value: first.value }),
     stamp: ctx.stamp,
-    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...empty, ...unnamed, ...unreadable],
+    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...noPick, ...empty, ...unnamed, ...unreadable],
     ...(entries.length === 0 ? {} : { entries }),
     evidence: [
       source.what,

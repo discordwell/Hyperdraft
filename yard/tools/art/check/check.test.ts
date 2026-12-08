@@ -295,6 +295,36 @@ Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/ground_fell.png")
     expect(b.faults?.[0]?.message).toMatch(/no plates in the batch: a part that read nothing has not passed/);
   });
 
+  // Regression (the HA2 check, 2026-12-08): the second game's manifest named the harness's research file, which records
+  // no picked style. Vibrancy read undecided, the band was listed, and the style stage's gate would have ended the stage
+  // with its floor of strong colour never read. At a gate it fails, naming where the references came from.
+  it("fails vibrancy at a gate whose references record no picked style, and passes the same batch against a pick", async () => {
+    const kept = join(dir, "kept");
+    mkdirSync(kept);
+    const py = `
+import sys
+from PIL import Image, ImageDraw
+d = sys.argv[1]
+for name, colour in [("char.eel.idle", (40, 90, 200)), ("char.stowe.idle", (150, 60, 190))]:
+    im = Image.new("RGBA", (200, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle((50, 40, 150, 290), fill=colour + (255,)); im.save(f"{d}/{name}.png")
+Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/bg.fell.ground.png")
+`;
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, kept], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const write = (name: string, refs: References) => {
+      writeFileSync(join(dir, name), JSON.stringify(refs));
+      return { file: join(dir, name), shown: `test/${name}`, from: "game" as const };
+    };
+    const ctx = (refs: ReturnType<typeof write>): ArtCtx => ({ gameId: "toy", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "a kept style", dir: kept }, refs });
+    const lenient: References = { ...REFS, summary: { ...REFS.summary, chroma: s(30, 1, 200) } };
+    const v = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("unpicked.json", { ...lenient, picked: null })));
+    expect(v.state).toBe("fail");
+    expect(v.faults?.find((f) => f.code === "art.no-pick")).toMatchObject({ path: "test/unpicked.json", row: "L57" });
+    const picked = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("picked.json", { ...lenient, picked: { ...REFS.picked!, saturated: { mean: 0.5, se: 0.01, floor: 0 } } })));
+    expect(picked.faults?.some((f) => f.code === "art.no-pick")).toBe(false);
+    expect(picked.state).toBe("pass");
+  });
+
   // Regression (T6-plant): the art plants read the first game's folders, which a second game's art run lacks, so a plant
   // on it read nothing and was never caught. A game names its own in its art run's plants.json.
   it("a plant reads the game's own folder where its art run names one, else the first game's", () => {
