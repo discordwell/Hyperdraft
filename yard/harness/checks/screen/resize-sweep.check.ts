@@ -23,6 +23,7 @@ async function openRecord(root: string, gameId: string): Promise<{ readonly reco
   const file = join(root, path);
   if (!existsSync(file)) return { state: "blind", why: `no resize record for ${gameId}: run pnpm gfx:input --game ${gameId} (its resize sweep writes ${path})` };
   const record = JSON.parse(readFileSync(file, "utf8")) as SweepRecord;
+  if (record.game !== undefined && record.game !== gameId) return { state: "untrusted", why: `the record is ${record.game}'s sweep, not ${gameId}'s: run pnpm gfx:input --game ${gameId}` };
   if (record.version !== SWEEP_VERSION) return { state: "untrusted", why: `the sweep's record is version ${record.version}, the tests read ${SWEEP_VERSION}: run the sweep again` };
   const dist = join(underYard(root, c.client.dist), "/");
   if (!existsSync(join(dist, "index.html"))) return { record, path, build: `the sweep's build ${record.build}; no client build under the root to compare` };

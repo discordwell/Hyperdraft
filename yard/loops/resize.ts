@@ -466,7 +466,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   }
   const swept = done.slice(0, screens.length);
   const plants: LivePlant[] = jobs.slice(screens.length).map((j, k) => ({ plant: j.fault!.id, aims: j.fault!.aims, what: whatOn(j.fault!, marks), sweep: done[screens.length + k]! }));
-  const out: SweepRecord = { version: SWEEP_VERSION, build: buildId(dist), at: new Date().toISOString(), sizes: [...GRID.map(name), name(GRID[0]!)], screens: swept, plants };
+  const out: SweepRecord = { ...(g === null ? {} : { game: g.id }), version: SWEEP_VERSION, build: buildId(dist), at: new Date().toISOString(), sizes: [...GRID.map(name), name(GRID[0]!)], screens: swept, plants };
   if (!a.plantsOnly) {
     mkdirSync(dirname(record), { recursive: true });
     writeFileSync(record, JSON.stringify(out));

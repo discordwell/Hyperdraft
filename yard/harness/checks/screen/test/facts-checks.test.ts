@@ -1,7 +1,7 @@
 // The standing screen checks that read frame facts (BUILD.md S2): each fails its plants on the planted page alone and
 // passes the same frame unplanted, and the two cases S1 left open are decided as the check says.
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FrameFactsV1 as FrameFacts } from "../facts.ts";
@@ -108,6 +108,18 @@ describe("screen.clipping", () => {
     const v = await clipping.run({} as never, ctx);
     expect(v.state).toBe("untrusted");
     expect(v.evidence).toMatch(/the facts are of client build .*, the client under the root is .*: run `pnpm gfx`/);
+  });
+
+  // Regression (2026-12-08, the X5 check): another game's facts copied into this game's folder, with no build under
+  // the root to compare, were read as this game's pages and every check passed on them.
+  it("is untrusted on facts whose index names another game", async () => {
+    const ctx = plantRoot(t.ctx, "other-game", [baseFrame("turnStart")]);
+    const file = join(ctx.root, "loops", ".cache", "four-dollars", "facts", "index.json");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), game: "stub" }));
+    const v = await clipping.run({} as never, ctx);
+    expect([v.state, v.evidence]).toEqual(["untrusted", "the facts are stub's pages, not four-dollars's: run pnpm gfx --game four-dollars"]);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), game: "four-dollars" }));
+    expect((await clipping.run({} as never, ctx)).examined).toBe(5);
   });
 
   it("is blind for a game no client draws, and with no facts, saying which", async () => {

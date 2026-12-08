@@ -112,6 +112,13 @@ describe("screen.resize-sweep", () => {
     expect(v.evidence).toMatch(/run `node loops\/resize.ts --game four-dollars`/);
   });
 
+  // Regression (2026-12-08, the X5 check): a record is read only as the game it names.
+  it("is untrusted on a record that names another game", async () => {
+    const v = await resizeSweep.run(NO_GAME, plantRecord(t.ctx, "other-game", { ...sweepBase(), game: "stub" }));
+    expect([v.state, v.evidence]).toEqual(["untrusted", "the record is stub's sweep, not four-dollars's: run pnpm gfx:input --game four-dollars"]);
+    expect((await resizeSweep.run(NO_GAME, plantRecord(t.ctx, "same-game", { ...sweepBase(), game: "four-dollars" }))).state).toBe("pass");
+  });
+
   it("reads the record of the game it is run on, and is blind to a game with no client", async () => {
     const ctx = plantRecord(t.ctx, "per-game", sweepBase());
     expect(existsSync(join(ctx.root, "loops", ".cache", "four-dollars", "resize", "record.json"))).toBe(true);

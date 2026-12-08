@@ -57,6 +57,8 @@ export type Finding = { readonly test: TestId; readonly screen: string; readonly
 export type LivePlant = { readonly plant: string; readonly aims: TestId; readonly what: string; readonly sweep: SweepScreen };
 
 export type SweepRecord = {
+  /** The game swept; a record written before it named one has none. */
+  readonly game?: string;
   readonly version: number;
   /** The client build swept (loops/facts.ts buildId). */
   readonly build: string;

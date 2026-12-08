@@ -23,6 +23,8 @@ export type FrameFacts = FrameFactsV1 | FrameFactsV2;
 
 /** The index `loops/facts.ts` writes (its IndexFile), as far as a check reads it. */
 export type FactsIndex = {
+  /** The game whose pages these are; an index written before it named one has none. */
+  readonly game?: string;
   readonly version: number;
   readonly build: string;
   readonly walker: string;
@@ -105,6 +107,10 @@ export async function openFacts(ctx: Pick<Ctx, "root" | "gameId">): Promise<{ re
   const file = join(dir, "index.json");
   if (!existsSync(file)) return { state: "blind", why: `no frame facts for ${ctx.gameId}: run pnpm gfx --game ${ctx.gameId} (its facts step writes ${join(factsSubdir(ctx.gameId), "index.json")})` };
   const index = JSON.parse(readFileSync(file, "utf8")) as FactsIndex;
+  // A folder holds the facts of the game it is named for, unless something copied another game's in: with no client
+  // build under the root to compare, only the index's own word says whose pages they are (the X5 check, 2026-12-08:
+  // the stub's facts in a second game's folder passed every check with the stub's 90 pages).
+  if (index.game !== undefined && index.game !== ctx.gameId) return { state: "untrusted", why: `the facts are ${index.game}'s pages, not ${ctx.gameId}'s: run pnpm gfx --game ${ctx.gameId}` };
   if (index.filtered) return { state: "untrusted", why: "the facts index is of a pass that read only some frames (--tag, --id or --frames): run the facts step over every frame" };
   const stale = await staleness(ctx.root, c.client, index);
   if (stale.why !== null) return { state: "untrusted", why: stale.why };
