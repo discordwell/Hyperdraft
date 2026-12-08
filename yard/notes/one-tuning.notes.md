@@ -200,3 +200,28 @@ Progress:
 - 08ab8f40, 5b4a4638: content-noir's number tests (about 230) moved to the one tuning; retext.ts rewrites the bible's
   and the tests' text rows whose only change is numbers, the rest by hand, each behaviour value worked out from the
   rules first (they all matched the engine). content-noir fast tests green.
+- 357f7935: the tuning mechanism's tests in protocol, players and sim moved to a test game (noir's content with a test
+  tuning); the elite take test plays the one choice of five on all nine elites (soak) and a soured elite. Real defect:
+  runLogFromSave threw "the game has no named tunings" out of loadLogs on a save naming extra loose; it now refuses the
+  save with its reason (regression test in runlog-human.test.ts). The hand run re-recorded (record-hand-run.ts, seed 1;
+  its Rough Up+ check read 11). The frames test's seed moved (the 30th dev seed's greedy run now reaches Act 3 and stalls
+  in Ashworth's Mirrors to the builder's fight cap: probe-frames.ts). The newcomer's fit reads -1.306 / -1.478 on the new
+  faces (was over -1.3 / -1.41), thresholds moved with a comment.
+- caf7763f, f31d44b7: the wiki: 11 worked examples re-derived (the boss's second shuffle gains Knuckle Up, which no
+  longer Exhausts; the elite's last wave adds Brass Knuckles so three Double Crosses still drop a 72-HP Sal), the case
+  page states an elite's one choice of five (it had left extra loose's power take out entirely), rules 100's bible and
+  player texts. The manual sits at 11,999 words of its 12,000 (rule 96 left as written, rule 100 says the elite's 5).
+- Started: the expert on Hard, dev[0..100), 3 workers, out/build/expert-hard-dev100.*.
+- 2e732057: the client: readSave moves a save carrying a retired tuning's hash onto the content as it is (core
+  continueRetired), its record not carried on (the session rebuilds one from the journal when the journal replays to
+  the saved state on the one tuning). old-saves.test.ts plays all six recorded saves on: each loads, keeps its seed,
+  day, deck and screen, plays six actions, and its next save carries the one tuning's hash and names no tuning; an
+  elite's reward saved with its take queued keeps that elite's two screens. NEW RUN shows no variant (noir lists none)
+  and the run bar no mark; variants.test.ts holds the mechanism on a test game; the play page is one link to the game;
+  gfx/input/variants.spec.ts now checks NEW RUN offers Regular and Hard alone at both sizes, by mouse and touch, and a
+  save of the old extra loose continues in the browser.
+- 456dc76a: a 5-card reward at OFFER_K's scale was 1317 px of row at 1440 and 1112 at 1024 (wider than the screen):
+  the offers now fit their row (rewardFaceScale, as the Fence fits its six); three are drawn as before.
+- f8239cd8: dial.test.ts holds the four items, each against extra loose's number.
+- Background: the expert Hard dev[0..100) (sim:runs) and pnpm game:frames wait on the worker lock (8 of 8 held by
+  other runs since 16:54).
