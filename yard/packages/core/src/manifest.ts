@@ -103,6 +103,9 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
     if (m[k] !== undefined) out[k] = k === "story" ? text(m[k], k) : path(m[k], k);
   }
   if (out.client !== undefined && !isClientPath(out.client)) bad(`client (${out.client}) must be a client's folder, or the .ts or .tsx module of a client the shell draws`);
+  // As for the pack: a client named and not there would be read as a game that has one, so the graphics loop, the build
+  // and the screen checks would each try to draw it (the X5 check, 2026-12-08).
+  if (out.client !== undefined && !exists(out.client)) bad(`its client ${out.client} does not exist`);
   if (m["art"] !== undefined) {
     const a = m["art"] as Record<string, unknown>;
     if (typeof a !== "object" || a === null) bad("art must be { run, style, references, table }");

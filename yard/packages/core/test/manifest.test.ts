@@ -96,6 +96,13 @@ describe("clientOf", () => {
     expect(clientOf(readManifest("anchor"))).toBeNull();
   });
 
+  // Regression (2026-12-08, the X5 check): a manifest naming a client that is not on disk was read as a game with one.
+  it("refuses a client that is not there, as it refuses a pack that is not there", () => {
+    const only = (p: string) => p !== "yard/games/toy/client/index.tsx";
+    expect(() => parse({ ...toy, client: "yard/games/toy/client/index.tsx" }, only)).toThrow("its client yard/games/toy/client/index.tsx does not exist");
+    expect(clientOf(parse({ ...toy, client: "yard/games/toy/client/index.ts" }, only))?.kind).toBe("shell");
+  });
+
   it("refuses a client that is neither a folder nor a TypeScript module", () => {
     expect(() => parse({ ...toy, client: "yard/games/toy/client.json" })).toThrow("client (yard/games/toy/client.json) must be a client's folder, or the .ts or .tsx module of a client the shell draws");
   });
