@@ -48,3 +48,19 @@ load, for four-dollars and for delve; anchor and probe green and inside the budg
 - content.test.ts: lint 6's two tests over the whole content's run model (flagRuns, 18 s at collect) tagged `sweep`,
   the model built lazily in the first of them; R16's test (the model on Act 1 alone, with the vault first) is the
   sample. "every flag read has a writer" stays fast. Both files: 1.2 s fast (were 32.4).
+
+### The samples against plants (00:40)
+
+One plant a moved sweep, all at once, in the five fast files (`--tags-filter '!sweep'`), then restored:
+
+| Plant | The fast sample that failed |
+|---|---|
+| spreadRuns plays every sample on the same shuffle (fights.ts) | sim:spread "... on one run (pnpm game's sample)" |
+| extra loose's take no longer puts a power first (core rewards.ts) | elite take "extra loose: closing big_sals_back_office ..." |
+| abLines' paired difference off by 0.5 (damage-table.ts) | census tables "ab pairs runs by seed ..." on greedy runs |
+| the moved Drunk read back one higher (behaviour-plants.ts) | digest sample "is unchanged by a refactor ...", "where the trace gate's proof ...", "reads nothing a move could touch ..." |
+| the rule plant changes nothing (behaviour-plants.ts ruleChanged) | digest sample "is changed by a rule change ..." |
+| the flag model never marks a write read (flag-runs.ts) | content "lint 6 finds review finding R16 ..." |
+
+8 failed, 117 passed, 21 skipped. A content change that leaves a flag dead in Act 2 or 3 is caught by `game:soak`'s
+sweep, not by `pnpm game`: the trade L1 made for lint 8's fast fills.
