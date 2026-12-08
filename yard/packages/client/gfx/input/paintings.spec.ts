@@ -9,10 +9,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState, Observation } from "@yard/core";
-import { observe, step as stepGame } from "@yard/core";
+import { gameForRun, observe, step as stepGame } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { watchErrors } from "../../e2e/helpers.ts";
 import { allFrames } from "./frames.ts";
+
+/** The game a recorded state plays: the default's, or the variant its run names (`YARD_FRAMES` of extra loose). */
+const gameOf = (s: GameState) => gameForRun(noir, s.run);
 
 const FRAME = 1000 / 60;
 
@@ -104,11 +107,11 @@ const flat = (xs: readonly Ev[], act: string | null = null): { readonly ev: Ev; 
 function blowBy(id: string): GameState | null {
   const name = noir.content.enemies[id as keyof typeof noir.content.enemies]?.name.toLowerCase();
   const strikes = (s: GameState): { readonly hits: boolean; readonly next: GameState | null } => {
-    const o = observe(noir, s as never);
+    const o = observe(gameOf(s), s as never);
     const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
     const end = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
     if (e === undefined || end === undefined) return { hits: false, next: null };
-    const r = stepGame(noir, s as never, end.action, { events: true }) as { ok: boolean; events?: readonly Ev[]; state?: GameState };
+    const r = stepGame(gameOf(s), s as never, end.action, { events: true }) as { ok: boolean; events?: readonly Ev[]; state?: GameState };
     if (!r.ok) return { hits: false, next: null };
     // Its name and the name it is cast as, never "no name": a blow of the room (the Flood) is in no enemy's act, and an
     // enemy cast as nobody matched it (Sluice Gate Nine's water read as Dunne's blow).
@@ -206,15 +209,15 @@ test("puts Augie's guard up for a Duck, and meets the Goon's punch with it when 
 function aimedAt(id: string, hp: number, want: (evs: ReturnType<typeof flat>, uid: number) => boolean): { readonly save: GameState; readonly key: string } | null {
   for (const f of allFrames()) {
     if (!f.tags.includes("turn-start")) continue;
-    const o0 = observe(noir, f.save as never);
+    const o0 = observe(gameOf(f.save as GameState), f.save as never);
     const e = o0.screen.view === "encounter" ? o0.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
     if (e === undefined) continue;
     const save = JSON.parse(JSON.stringify(f.save)) as GameState;
     (save as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } }).screen.enc.enemies.find((x) => x.uid === e.uid)!.hp = hp;
-    const o = observe(noir, save as never);
+    const o = observe(gameOf(save), save as never);
     const play = o.legal.find((l) => {
       if (l.action.t !== "play" || (l.action as { target: number | null }).target !== e.uid) return false;
-      const r = stepGame(noir, save as never, l.action, { events: true }) as { ok: boolean; events?: readonly Ev[] };
+      const r = stepGame(gameOf(save), save as never, l.action, { events: true }) as { ok: boolean; events?: readonly Ev[] };
       return r.ok && want(flat(r.events ?? []), e.uid);
     });
     if (play !== undefined) return { save, key: play.key };
