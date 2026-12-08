@@ -1239,6 +1239,23 @@ The maintainer's reading:
   first at the theme stop, and no identifier in code carries the title or the
   hook, so changing either later is cheap.
 
+### 5.18 The owner on the animations, and the second game through the harness (2026-12-08)
+
+> Very nice. Continue and now that you have the harness I want to see how you do
+> on a Minecraft deck builder roguelike.
+
+The maintainer's reading:
+
+- **"Very nice"** is about the first game's joined build: both tunings and the
+  new motion. No change is asked for there.
+- **The second game is now the first thing.** It goes through the harness, by
+  the harness's own stages and stops, so the result shows what the harness can
+  do. A stage held up by a gap in the harness is unblocked by fixing the
+  harness, not by doing the stage by hand.
+- The reading of 5.16 stands: an original block-world game (dig, craft, survive
+  the night, go deeper), with none of Minecraft's name, creatures, characters,
+  textures or music.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
