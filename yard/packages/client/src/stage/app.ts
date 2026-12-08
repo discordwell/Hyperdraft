@@ -89,6 +89,11 @@ export type StageProbe = {
     readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** The top of its head as drawn now, whatever the painting, lean or return (actors.ts `crown`); null until it loads. */
     readonly crown: { readonly x: number; readonly y: number } | null;
+    /**
+     * Where its painting shown reaches furthest toward the other side, as drawn now (actors.ts `tip`: a contact painting's
+     * weapon end); null until it loads.
+     */
+    readonly tip: { readonly x: number; readonly y: number } | null;
   }[];
   readonly fx: readonly string[];
   /** Every mark the stage draws over the figures now, as boxes on the canvas: none at rest (screen look 1, defect 4). */
@@ -500,7 +505,7 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
-      v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp);
+      v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing);
       spots.set(r.who, v.spot(s, r));
     }
     // The stage punch: the picture and its figures together, never the page (4.9).
@@ -551,7 +556,9 @@ export class StageApp {
         const box = view?.box(s, r) ?? null;
         const c = view?.crown(s, r) ?? null;
         const crown = c === null ? null : { x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10 };
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown };
+        const e = view?.tip(s, r) ?? null;
+        const tip = e === null ? null : { x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10 };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

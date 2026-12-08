@@ -1,0 +1,65 @@
+// Two enemies striking one after the other never cross through each other in a muddle (the owner's staging, BRIEF 5.4):
+// a striker steps out in front of its row (the figure acting is drawn in front of its floor line, actors.ts `depthOf`)
+// and walks home in front of it (director.ts `walkHome`), so no two figures that overlap swap places while they pass,
+// and the next striker stepping out passes in front of the one going home. Read on the director's rigs while the real
+// store plays the five-on-the-board reference fight (each of the five strikes Augie, the back ones past the front ones).
+// Regression: a first build sent the striker home a step upstage, behind the row; Big Sal, out past the front Goon,
+// swapped to behind him the frame his act ended, mid-pass.
+
+import { describe, expect, it } from "vitest";
+import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import type { Who } from "../../src/stage/director.ts";
+import { depthOf } from "../../src/stage/actors.ts";
+import { sample } from "../../src/stage/rig.ts";
+import { endTurnEmpty, mount } from "./stage-harness.ts";
+
+describe("two blows in a row", () => {
+  it("passes the next striker in front of the one walking home, which goes behind the row, and never swaps two that overlap", () => {
+    for (const level of ["light", "lively"] as const) {
+      const m = mount();
+      m.store.setSettings({ motion: level === "lively" ? "lively" : "full" });
+      m.store.load(referenceSession("v2-crowd5"));
+      m.run(400);
+      const d = m.driver()!.director;
+      d.level = level;
+      endTurnEmpty(m);
+      const floor = d.rigs.get(1)!.feetY;
+      const order = new Map<string, number>();
+      let homeward = 0;
+      let passed = 0;
+      for (let f = 0; f < 900 && (m.store.getSnapshot().busy || f < 60); f++) {
+        m.run(16);
+        const t = m.now();
+        const lamp = d.lampHolder();
+        const enemies = [...d.rigs.values()].filter((r) => typeof r.who === "number" && r.kind === "fighter" && r.leaveAt === null);
+        const at = new Map(enemies.map((r) => [r.who, sample(r, t, { now: 0, reduced: false, drunk: 0, idles: false, level, scale: 1 })]));
+        const depth = (who: Who) => depthOf(at.get(who)!.ground, false, floor, who === lamp, t < d.rigs.get(who)!.homing);
+        for (const r of enemies) if (t < r.homing && r.who !== lamp) homeward++;
+        for (const a of enemies)
+          for (const b of enemies) {
+            if (a.who >= b.who) continue;
+            const sa = at.get(a.who)!;
+            const sb = at.get(b.who)!;
+            const key = `${String(a.who)}-${String(b.who)}`;
+            // Their bodies overlap (a fifth of a figure's height either side of its feet).
+            const overlap = Math.abs(sa.x - sb.x) < 0.2 * (a.height + b.height);
+            const moving = !a.lunge.still(t) || !b.lunge.still(t);
+            if (!overlap || !moving) {
+              order.delete(key);
+              continue;
+            }
+            const sign = Math.sign(depth(a.who) - depth(b.who));
+            expect(sign, `${level} ${key} at ${Math.round(t)}: drawn at one depth while they pass`).not.toBe(0);
+            // The one acting in front of any it passes; one going home in front of those standing.
+            if (a.who === lamp || b.who === lamp) expect(sign, `${level} ${key} at ${Math.round(t)}`).toBe(a.who === lamp ? 1 : -1);
+            const was = order.get(key);
+            if (was !== undefined) expect(sign, `${level} ${key} at ${Math.round(t)}: drawn the other way round mid-pass`).toBe(was);
+            order.set(key, sign);
+            passed++;
+          }
+      }
+      expect(homeward, level).toBeGreaterThan(20);
+      expect(passed, level).toBeGreaterThan(5);
+    }
+  });
+});

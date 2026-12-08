@@ -229,11 +229,14 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
 /**
  * Where a figure is drawn among the others (Pixi's zIndex): by where its feet meet the floor, further back first; one
  * seen through an opening behind the room (`floor`); the one acting (the lamp's holder) in front of anyone on its own
- * line. Augie walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the
- * Mugger in front of it: the move was hidden by the man it passed (this stage's look, 2026-12-07).
+ * line, and one walking home from its blow (`homing`) in front of those standing on it and behind the one acting. Augie
+ * walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the Mugger in front
+ * of it: the move was hidden by the man it passed (this stage's look, 2026-12-07). A striker that went home behind the
+ * row swapped places with the man it had stepped past as its act ended, mid-pass; so it goes home in front of them, and
+ * the next striker stepping out passes in front of it (two blows in a row cross with no muddle).
  */
-export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean): number {
-  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.25 : 0);
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : 0);
 }
 
 /** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */

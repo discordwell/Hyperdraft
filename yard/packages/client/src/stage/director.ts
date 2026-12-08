@@ -12,7 +12,7 @@
 
 import type { HowDone, Mark, Place, StatusId } from "@yard/core";
 import type { Stand } from "../shared/layout/stand.ts";
-import { STAGE, standAt } from "../shared/layout/stand.ts";
+import { standAt } from "../shared/layout/stand.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
@@ -163,14 +163,7 @@ const CLOSE_SHARE = 0.4;
  * that has further to go steps out of the row first (theme/weight.ts `STEP_OUT`) and lunges its class's reach from there.
  */
 const SLACK = 1.25;
-/**
- * A striker walks home from its blow a step upstage of the fight line (this share of its height up, as much smaller as
- * the picture's perspective makes that), so it is drawn behind the row it passes and behind the next striker stepping
- * out: out in front, home behind (two blows in a row cross with no muddle).
- */
-const HOME_UPSTAGE = 0.03;
-/** The picture's height from the heads' line to the feet's (layout/stand.ts): a step upstage draws a figure this much smaller. */
-const STAGE_DEPTH = STAGE.feet - STAGE.head;
+
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
@@ -327,6 +320,11 @@ export type Rig = {
   coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
   /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
   born: number;
+  /**
+   * When it gets home from a blow struck out of the row (stage time), -Infinity when it is not on its way: until then it
+   * is drawn in front of those standing on its line and behind the one acting (actors.ts `depthOf`).
+   */
+  homing: number;
   /** A fall into the painting cut to at `t0` (a `defeat`, a loss's stagger), coming down from the painting before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
 };
@@ -440,6 +438,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     coil: null,
     born: Number.NaN,
     fall: null,
+    homing: Number.NEGATIVE_INFINITY,
   };
 }
 
@@ -1190,9 +1189,9 @@ export class Director {
   }
 
   /**
-   * Home from a blow struck out of the row, at a walk's pace with its steps (as Augie walks back from his), a step
-   * upstage of the fight line so it passes behind its row and behind the next striker stepping out (`HOME_UPSTAGE`).
-   * Its body straightens over `ms`, with its painting's blend back to rest, so its head moves with its feet.
+   * Home from a blow struck out of the row, at a walk's pace with its steps (as Augie walks back from his), drawn in front
+   * of the row it passes and behind the next striker stepping out (`homing`). Its body straightens over `ms`, with its
+   * painting's blend back to rest, so its head moves with its feet.
    */
   private walkHome(r: Rig, t: number, ms?: number): void {
     const s = this.scale();
@@ -1200,11 +1199,8 @@ export class Director {
     const steps = Math.max(2, Math.round(walk / beat.walkBobPeriod));
     r.lunge.to(t, walk, 0, ease.smooth);
     r.walk = { t0: t, t1: t + walk, period: walk / steps, amp: 4 * s };
+    r.homing = t + walk;
     this.home(r, t, ms);
-    const up = HOME_UPSTAGE * r.height;
-    const smaller = 1 - up / Math.max(1, (STAGE_DEPTH * this.picture.h));
-    r.dy.to(t, walk * 0.35, -up, ease.smooth).to(t + walk * 0.6, walk * 0.4, 0, ease.smooth);
-    r.grow.to(t, walk * 0.35, smaller, ease.smooth).to(t + walk * 0.6, walk * 0.4, 1, ease.smooth);
   }
 
   /** Augie's wind-up where he stands (an Attack at every enemy): pull back and crouch until the first hit. */
@@ -1962,6 +1958,7 @@ export class Director {
       r.shake = null;
       r.flash = null;
       r.walk = null;
+      r.homing = Number.NEGATIVE_INFINITY;
       r.hits = 0;
     }
     this.lamp = "augie";
