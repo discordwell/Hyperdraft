@@ -12,7 +12,7 @@ import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
 
-const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3"] as const;
+const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7"] as const;
 const MISSING = "No stage text exists yet for this seat";
 const TEXTS = join(import.meta.dirname, "..", "..", "stages");
 const SHAPES = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
