@@ -142,13 +142,35 @@ for (const id of ["big_sal", "peacoat", "ashworth", "ragman", "goon"]) {
   if (!done) console.log(`kill-${id}: none`);
 }
 
-// Ashworth's blows: his act with a blow and the turns after it to his next (his Glass Edge comes twice in his cycle).
+// Ashworth's blows: from a recorded fight with him standing, the empty ends of turn from his first blow to his second
+// (his Glass Edge comes twice in his cycle), with Augie's HP set to 500 so he stands through a room that kills him in
+// three turns.
 {
-  const got = untilBlow("ashworth");
-  if (got === null) console.log("ashworth: no blow");
+  let got: { s: GameState; from: string; ends: number } | null = null;
+  for (const { f, o } of atStart) {
+    const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.enemy === "ashworth" && !x.justIn) : undefined;
+    if (e === undefined || got !== null) continue;
+    let s = clone(f.save as GameState);
+    run(s).maxHp = 500;
+    run(s).hp = 500;
+    let first: GameState | null = null;
+    let ends = 0;
+    for (let turn = 0; turn < 8 && got === null; turn++) {
+      const os = observe(noir, s as never);
+      const end = os.screen.view === "encounter" ? endOf(os) : undefined;
+      if (end === undefined) break;
+      const struck = (blows(s) ?? []).some((x) => names(e).includes(x.by) && x.through > 0);
+      if (struck && first === null) first = clone(s);
+      if (first !== null) ends++;
+      if (struck && ends > 1) got = { s: first!, from: `${f.id}, his blows ${ends - 1} turns apart`, ends };
+      const r = step(noir, s as never, end.action) as { ok: boolean; state?: GameState };
+      if (!r.ok || r.state === undefined || run(r.state).hp <= 0) break;
+      s = r.state;
+    }
+  }
+  if (got === null) console.log("ashworth: no two blows");
   else {
-    run(got.s).hp = run(got.s).maxHp;
-    save("ashworth", got.s, [{ t: "end" }, { t: "end" }, { t: "end" }]);
+    save("ashworth", got.s, Array.from({ length: got.ends }, () => ({ t: "end" as const })));
     console.log(`ashworth: ${got.from}`);
   }
 }

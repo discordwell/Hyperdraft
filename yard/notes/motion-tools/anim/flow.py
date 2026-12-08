@@ -8,7 +8,7 @@
 #   4.7); a cut back to rest, or to the idle painting, is drawn from where the painting it left had its head (actors.ts
 #   `returning`), which the box does not show, so those are listed apart.
 # A pause that starts on the frame a figure cut into its painting is a blow's hit pause, held by design (4.7): it is
-# listed with its length, as is a loss's last frame.
+# marked so; a loss's last frame, held while the ink closes in, is left out.
 # Usage, from yard/: python3 notes/motion-tools/anim/flow.py <capture dir> [scene...]
 import json, os, sys
 
@@ -28,6 +28,9 @@ def scene(path):
     track = {}
     rests = {f["who"]: f["pose"] for f in rs[max(0, pressed - 1)]["figures"]}
     for i, r in enumerate(rs[pressed:], pressed):
+        # A loss's last frame holds while the ink closes in (§8.5): no move to pause in.
+        if "iris" in r["fx"]:
+            break
         for f in r["figures"]:
             if f["kind"] != "fighter" or f["box"] is None:
                 continue
