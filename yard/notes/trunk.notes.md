@@ -463,3 +463,23 @@ the rest of such a run is that turn again). Then:
 - loose: ok in 887 s (2 rounds); 283 frames cover 511 of 524 items, 13 real play never showed, 0 needed missing.
 - extra loose: ok in 3,080 s (5 rounds: greedy reached Drunk 10 only in round 5); 278 frames cover 516 of 524
   items, 0 needed missing. `loops/frames.extra-loose.jsonl`.
+
+# Fixes after trunk check B (trunk-check-b.md)
+
+## Progress
+
+- 2026-12-07: started at 8f82c511. owner-late-notes.md read (121 lines, nothing new since the check). Merged
+  origin/yard-trunk (da35a63b: delve's T0, the push guard's two changes) as f97acb0c, no conflict.
+- Defect 3 (session turns) fixed, e9a9f6c6: one typed verb list; main's switch must exhaust it (a case with no entry is a
+  type error, tried). cli.test: `turns` prints the record; every verb the usage lists is answered (both fail before).
+- Defect 1 (the take's words) fixed, 60088593: `LeadPay.rares` (a count) became `takes` (each "rare" or "power"); the
+  text game says a take in its grant's own words ("a power or a rare card"), the lead's tooltip "A Habit and 2 rares to
+  choose from when the case closes." Tests: board-data (all nine elites on extra loose), read-by-eye (the tooltip; the
+  take's name drawn on its own screen, which no client test read since deeff1a3; a mutation of the title fails it).
+- Defect 4 (run reports and the tuning) fixed, eb57df9c: the report's header says `tuning <name>` (the game's own when
+  the log names none); `corpusOf` gives one corpus per tuning, summary.md a section each. Test: runlog-read.
+- Defect 2 (G4 clipping) fixed, 7b72b2ac: `insidePicture` in scene.ts moves a group at a spot that reaches past the
+  picture's edge in, whole. The Glass Plates' told wave at x 0.97 stood its third figure past the right edge at every
+  size (1047 of 1024, 1308 of 1280, 1472 of 1440); a waiting wave at x 0.02 stood its first at -99. Test:
+  stage/inside-picture.test.ts (3 fail before). The frames' `figures` check now fails a waiting figure past the edge.
+- `pnpm game --workers 4` green at 7b72b2ac: 189 files, 3,500 tests (1 skipped, the sweep); harness 83; ledger ok.
