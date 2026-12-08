@@ -49,7 +49,7 @@
   "eliteCost": -10,
   "restBase": 0.0938,
   "rest": 63.2813,
-  "restLow": 0,
+  "restLow": 130,
   "study": 6,
   "studyDay": 0,
   "studyNone": -60,

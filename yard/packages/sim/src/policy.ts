@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Difficulty, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -394,6 +394,8 @@ export type BoardInput = {
    */
   readonly offDutyLeft: number;
   readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
+  /** The run's difficulty, for the heal a case pays (rules 96, 133); absent, Regular's. */
+  readonly difficulty?: Difficulty;
 };
 
 export function boardInput(obs: Observation): BoardInput {
@@ -402,6 +404,7 @@ export function boardInput(obs: Observation): BoardInput {
     day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
     offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
+    difficulty: obs.run.difficulty,
   };
 }
 
@@ -412,7 +415,6 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
   const left = Math.max(0, game.content.economy.daysPerAct - b.day);
   const actShare = b.day / Math.max(1, game.content.economy.daysPerAct);
   const urgency = b.offDutyLeft / Math.max(1, left + 1);
-  const hpFrac = b.maxHp === 0 ? 0 : b.hp / b.maxHp;
   let study: Features | null = null;
   let fence: Features | null = null;
   let relic: Features | null = null;
@@ -448,7 +450,8 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
         x["restBase"] = 1;
         const heal = Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
         add(x, "rest", heal / Math.max(1, b.maxHp));
-        add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
+        // Q4a: what the act's fights still to come would cost at this HP, against what they cost after the Rest (actRisk).
+        add(x, "restLow", actRisk(game, b, b.hp, p.rates) - actRisk(game, b, b.hp + heal, p.rates));
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
@@ -500,6 +503,43 @@ export function eliteRisk(hp: number, rates: PlayRates): { readonly death: numbe
   const q = rates.loss?.["elite"];
   if (q === undefined || q.length === 0) return { death: 0, cost: 0 };
   return { death: q.filter((x) => x >= hp).length / q.length, cost: q.reduce((a, x) => a + Math.min(x, hp), 0) / q.length };
+}
+
+/** The chance a fight of `tier` costs `hp` or more (a death), from the census's quantiles; 0 with no census. */
+function deathChance(rates: PlayRates, tier: string, hp: number): number {
+  const q = rates.loss?.[tier];
+  return q === undefined || q.length === 0 ? 0 : q.filter((x) => x >= hp).length / q.length;
+}
+
+/** The mean of the census's quantiles of a tier below `hp`: what a fight of it costs a run that lives through it. */
+function costIfLived(rates: PlayRates, tier: string, hp: number): number {
+  const q = (rates.loss?.[tier] ?? []).filter((x) => x < hp);
+  return q.length === 0 ? 0 : q.reduce((a, x) => a + x, 0) / q.length;
+}
+
+/**
+ * The chance the act's fights still to come kill a run that has `hp` on the board on `b.day` (Q4a; the owner, BRIEF
+ * 5.11: "Rest is something that you do when you have to"; teeth-check: no sim line ever rested, and the routes that
+ * take elites reached the boss with 25 to 37 HP and lost 6 to 23 points of Act 1 to it). The fights, from the census
+ * (PlayRates.loss): an elite first when one is open on the board (a run with an elite on offer meets one before the
+ * boss more often than not); the ordinary cases of the days left before the boss's, each its mean cost less the heal a
+ * case pays, on the days the off-duty days left do not take; then the act's boss. A run dies in the elite, or lives
+ * through it at its cost and meets the boss with what is left. HP never goes above `b.maxHp`.
+ */
+export function actRisk(game: Game, b: BoardInput, hp: number, rates: PlayRates): number {
+  const eco = game.content.economy;
+  const heal = eco.healAfterCase[b.difficulty ?? "regular"];
+  let h = Math.min(b.maxHp, hp);
+  let lived = 1;
+  if (b.leads.some((l) => l.redPencil)) {
+    lived = 1 - deathChance(rates, "elite", h);
+    h = Math.min(b.maxHp, h - costIfLived(rates, "elite", h) + heal);
+  }
+  const normal = rates.loss?.["normal"] ?? [];
+  const perCase = normal.length === 0 ? 0 : normal.reduce((a, x) => a + x, 0) / normal.length - heal;
+  const cases = Math.max(0, eco.daysPerAct - 1 - b.day - Math.max(0, b.offDutyLeft - 1));
+  h = Math.min(b.maxHp, h - Math.max(0, perCase) * cases);
+  return 1 - lived * (1 - deathChance(rates, "boss", h));
 }
 
 /** The features of taking or buying a card into a deck of `deckSize` cards with these symbol shares on `day`. */

@@ -42,7 +42,10 @@ export const PRIOR_WEIGHTS: RunWeights = {
   // What an elite's fight risks (policy.ts eliteRisk; game2-players, 2026-12-04), in the labels' units: a death costs the
   // labels 100 and the HP going in (fit.ts), so about 130 at the HP a run takes an elite with; each 10 HP it costs, 10.
   eliteDeath: -130, eliteCost: -10,
-  restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
+  // restLow (Q4a): the chance of a death a Rest takes off the act's fights to come (policy.ts actRisk), priced as a death
+  // an elite risks (eliteDeath's 130, the other way). The fit holds it at this prior (bin/fit.ts --hold), since T2's
+  // labels hold almost no hurt board day.
+  restBase: 0.0938, rest: 63.2813, restLow: 130, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
   // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none.
   home: 5, off: -6,
 };

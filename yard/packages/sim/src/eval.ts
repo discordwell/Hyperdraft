@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, EnemyDef, EnemyState, StatusBehaviour, StatusDef, StatusStacks, StatusTicks, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hitFactors, missPaidExtra, openBeatIndex, progressSteps, staticTotal, statusTableOf } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -25,8 +25,33 @@ export type EvalWeights = {
    */
   readonly defeatTarget: number;
   readonly enemyAlive: number;
+  /**
+   * A flat value per stack of a status, keyed by the classic id of the status's behaviour (statuses.ts: grit adds to
+   * hits, exposed takes more, shaken deals less, bleeding hurts over time), so a game's own statuses are read by what
+   * they do. An enemy's ticking statuses count only for the turns it lives. The leaf of the anchor's tag priced every
+   * status this way alone; the expert prices them over the turns they have left (statusTurns), and these are 0.
+   */
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
+  /**
+   * Times what a status is worth over the turns it has left (playerStatusWorth, enemyStatusWorth; Q4a, DESIGN.md 4.1:
+   * "a status is worth its stacks times the hits still to come times the turns left"): Grit by the hits the deck lands a
+   * turn over the fight's turns, an enemy's Grit by its own hits over its life, Exposed and Shaken by the damage they
+   * change while they last, Bleeding by what it will tick. 0 plays the anchor's tag's leaf, which priced Grit by this
+   * turn's damage at 2 a stack and left the Grit card played for 5 where a strong player spends it. Measured with the
+   * enemies' statuses at the tag's flat values instead (the player's alone over turns), the expert's Act 1 on the
+   * anchor, Hard, fell 11.0 [5.0, 17.0] points (81.5% to 70.5%, its elite deaths 24 to 46 in 200 runs), and Four
+   * Dollars' every-elite line 13.7 [8.2, 19.1]; on the anchor's bosses at full HP the flat values kept 1 to 2 HP a fight
+   * more (notes/harness-Q4a.md).
+   */
+  readonly statusTurns: number;
+  /**
+   * Times the liability of an elite's or boss's last wave coming again (rule 182; Q4a): the next time the room is
+   * cleared it comes back, so a room with a weak remnant left is not cheaper than the room after a fill brings the
+   * wave again. 0 plays the tag's leaf, under which the expert held 4 of 5 on a step for 175 turns in Ashworth's
+   * Mirrors, killing the returning Guests (trunk.notes, the stall).
+   */
+  readonly waveAgain: number;
   readonly stepFilled: number;
   /** Times the share of the current symbol step's goal placed. */
   readonly stepProgress: number;
@@ -103,11 +128,13 @@ export const EVAL_WEIGHTS: EvalWeights = {
   enemyHp: 0.6,
   defeatTarget: 0,
   enemyAlive: 4,
-  // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
-  // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
-  // last fight ends +0.54 [+0.17, +0.90]. Shaken 2 -> 1 moved nothing (+0.04 [-0.68, +0.77]), so it stays.
-  enemyStatus: { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 },
-  playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
+  // The tag's flat values (bots-leaf, 2026-12-03: Exposed 2 -> 0.5, stacks counted only for the enemy's life) were
+  // enemy { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 } and player { grit: 2, exposed: -2.5, shaken: -2,
+  // bleeding: -1.5 }; LEAF_AT_THE_TAG holds them. Q4a prices statuses over their turns instead (statusTurns).
+  enemyStatus: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 },
+  playerStatus: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 },
+  statusTurns: 1,
+  waveAgain: 1,
   stepFilled: 14,
   stepProgress: 10,
   heldProgress: 0.1,
@@ -139,6 +166,18 @@ export const EVAL_WEIGHTS: EvalWeights = {
   carried: 1.5,
   pacePlayed: 0.6,
   paceSymbols: 1.25,
+};
+
+/**
+ * The leaf weights that play the leaf of the anchor's tag (yard-anchor, 2026-12-05), given over EVAL_WEIGHTS: the flat
+ * status values it priced by, and every weight added since at the value that turns its change off. A player pinned to
+ * the tag (content-anchor's shipped expert names the tag's weights, and none added since) reads these first.
+ */
+export const LEAF_AT_THE_TAG: Readonly<Record<string, number>> = {
+  "enemyStatus.grit": -1.5, "enemyStatus.exposed": 0.5, "enemyStatus.shaken": 2, "enemyStatus.bleeding": 1,
+  "playerStatus.grit": 2, "playerStatus.exposed": -2.5, "playerStatus.shaken": -2, "playerStatus.bleeding": -1.5,
+  statusTurns: 0,
+  waveAgain: 0,
 };
 
 // ---------------------------------------------------------------------------
@@ -301,20 +340,47 @@ export function windowValue(es: EncSim, window: readonly CardUid[], keptLeft: Ca
 // The pace: what the rest of the fight looks like from a one-turn leaf (2026-12-03, bots-leaf). Read from the
 // deck's faces and the rules' numbers, which are public, so a new card, enemy or case is read the same way.
 
+/** Damage, and the hits a status that adds to hits adds to (rule 65: an attack's), a turn or a play. */
+type Strike = { readonly damage: number; readonly hits: number };
+
+const NO_STRIKE: Strike = { damage: 0, hits: 0 };
+
+/**
+ * What an effect deals: to enemies (`toPlayer` false; every enemy of `enemies` for a hit on all), its `damage` ops,
+ * whose hits count when the card is an Attack (`attack`, rule 65 through core's isAttack); or to the player (`toPlayer`
+ * true), an enemy's `attack` ops, whose hits count, and any `damage` op aimed at the player. `if` branches are weighed
+ * as effectWorth weighs them, a delayed effect at 0.8.
+ */
+function strikeOf(effect: Effect, enemies: number, toPlayer: boolean, attack: boolean): Strike {
+  let damage = 0;
+  let hits = 0;
+  for (const op of effect) {
+    if (op.op === "damage" && (op.target.sel === "player") === toPlayer) {
+      const n = (typeof op.times === "number" ? op.times : amountOf(op.times)) * (op.target.sel === "allEnemies" ? Math.max(1, enemies) : 1);
+      damage += amountOf(op.amount) * n;
+      if (attack && !toPlayer) hits += n;
+    } else if (op.op === "attack" && toPlayer) {
+      const n = typeof op.times === "number" ? op.times : amountOf(op.times);
+      damage += amountOf(op.amount) * n;
+      hits += n;
+    } else if (op.op === "if") {
+      const a = strikeOf(op.then, enemies, toPlayer, attack);
+      const b = strikeOf(op.else, enemies, toPlayer, attack);
+      const [hi, lo] = a.damage >= b.damage ? [a, b] : [b, a];
+      damage += hi.damage * 0.8 + lo.damage * 0.2;
+      hits += hi.hits * 0.8 + lo.hits * 0.2;
+    } else if (op.op === "delay") {
+      const d = strikeOf(op.effect, enemies, toPlayer, attack);
+      damage += d.damage * 0.8;
+      hits += d.hits * 0.8;
+    }
+  }
+  return { damage, hits };
+}
+
 /** Damage a face deals to enemies, `if` branches weighed as effectWorth weighs them. */
 function damageOf(effect: Effect, enemies: number): number {
-  let v = 0;
-  for (const op of effect) {
-    if (op.op === "damage" && op.target.sel !== "player") {
-      const hits = typeof op.times === "number" ? op.times : amountOf(op.times);
-      v += amountOf(op.amount) * hits * (op.target.sel === "allEnemies" ? Math.max(1, enemies) : 1);
-    } else if (op.op === "if") {
-      const a = damageOf(op.then, enemies);
-      const b = damageOf(op.else, enemies);
-      v += Math.max(a, b) * 0.8 + Math.min(a, b) * 0.2;
-    } else if (op.op === "delay") v += damageOf(op.effect, enemies) * 0.8;
-  }
-  return v;
+  return strikeOf(effect, enemies, false, false).damage;
 }
 
 export type Pace = {
@@ -322,42 +388,48 @@ export type Pace = {
   readonly damage: number;
   /** Symbols a turn: the spend limit times the symbols a spent card places. */
   readonly symbols: number;
+  /** Hits of Attack cards the deck lands a turn, read as `damage` is: what a stack that adds to hits adds a turn. */
+  readonly hits: number;
 };
 
 /**
- * The deck's damage over its cards that are not Junk, and how many those are, against `enemies` enemies. A search
- * values thousands of leaves of one deck, so the last deck read is kept: the same game, enemy count and card
+ * The deck's damage and hits over its cards that are not Junk, and how many those are, against `enemies` enemies. A
+ * search values thousands of leaves of one deck, so the last deck read is kept: the same game, enemy count and card
  * instances in the same order (cards are immutable and shared by every copy of a state; an upgrade is a new one) give
  * the same sum by the same arithmetic.
  */
-function deckDamage(es: EncSim): { readonly damage: number; readonly cards: number } {
+function deckDamage(es: EncSim): { readonly damage: number; readonly hits: number; readonly cards: number } {
   const { content } = es.game;
   const instances = Object.values(es.run.deck);
   const enemies = es.enc.enemies.length;
   const last = lastDeck;
   if (last !== null && last.content === content && last.enemies === enemies && last.instances.length === instances.length && instances.every((c, i) => c === last.instances[i])) return last;
   let damage = 0;
+  let hits = 0;
   let cards = 0;
   for (const c of instances) {
     const def = content.cards[c.card];
     if (def === undefined || def.type === "junk") continue;
     cards++;
-    damage += damageOf((c.upgraded ? def.upgraded : def.base).effect, enemies);
+    const s = strikeOf((c.upgraded ? def.upgraded : def.base).effect, enemies, false, def.type === "attack");
+    damage += s.damage;
+    hits += s.hits;
   }
-  lastDeck = { content, enemies, instances, damage, cards };
+  lastDeck = { content, enemies, instances, damage, hits, cards };
   return lastDeck;
 }
 
-let lastDeck: { readonly content: object; readonly enemies: number; readonly instances: readonly object[]; readonly damage: number; readonly cards: number } | null = null;
+let lastDeck: { readonly content: object; readonly enemies: number; readonly instances: readonly object[]; readonly damage: number; readonly hits: number; readonly cards: number } | null = null;
 
 export function paceOf(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): Pace {
   const { content } = es.game;
   const draw = Math.max(1, content.tuning.draw + staticTotal(es, "drawPerTurn"));
-  const { damage, cards } = deckDamage(es);
+  const { damage, hits, cards } = deckDamage(es);
   const limit = content.tuning.spendLimit + staticTotal(es, "spendLimitAlways") + es.enc.encounterSpendDelta;
   return {
     damage: Math.max(1, (damage / Math.max(1, cards)) * draw * w.pacePlayed),
     symbols: Math.max(1, limit * w.paceSymbols),
+    hits: (hits / Math.max(1, cards)) * draw * w.pacePlayed,
   };
 }
 
@@ -524,6 +596,15 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   // A wave an unfilled step's call brings (rule 138: the first still to come) is met whenever the case is cracked, and
   // fillArrivals prices it with that step; here it would count twice.
   let called = progressSteps(enc.progress).filter((s) => !s.filled && s.def.onFill.some((op) => op.op === "call")).length;
+  const slots = (i: number) => (kase.waves[i]?.enemies ?? []).filter((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag));
+  const waveCost = (i: number): number => {
+    let cost = 0;
+    for (const slot of slots(i)) {
+      const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+    }
+    return cost;
+  };
   let v = 0;
   enc.waves.forEach((st, i) => {
     if (st.came > 0) return;
@@ -535,35 +616,198 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
     if (due === null || due === undefined) return;
     const p = typeof due === "number" ? metChance(due, enc.turn, left) : (metChance(due[0], enc.turn, left) + metChance(due[1], enc.turn, left)) / 2;
     if (p <= 0) return;
-    let cost = 0;
-    for (const slot of kase.waves[i]?.enemies ?? []) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
-      const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
-      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
-    }
-    v += p * cost;
+    v += p * waveCost(i);
   });
-  return w.waves * v;
+  return w.waves * v + (w.waveAgain === 0 ? 0 : w.waveAgain * roomAgain(es, w, pace, named, left, waveCost));
+}
+
+/**
+ * Rule 182 (Q4a, the stall): once every wave has come, an elite's or boss's last wave comes again each time the room is
+ * cleared, for as long as the case is open, so the room it is in for ever holds at least that wave fresh. A board
+ * weaker than the fresh wave is priced up to it, by the chance the case outlasts the board (its HP and Block at the
+ * pace's damage against the case's turns left, ramped over two turns as metChance). Left out, a weak remnant read as
+ * the whole room, so a fill that made the remnant flee and brought the wave back fresh read as a loss against the room
+ * before, when it is the room the case stays in until that fill: the expert held 4 of 5 on Ashworth's gate for 175
+ * turns, killing the Guests that came back (trunk.notes, the stall). The board is priced as evaluate prices it.
+ */
+function roomAgain(es: EncSim, w: EvalWeights, pace: Pace, named: readonly DefeatTarget[], left: number, waveCost: (i: number) => number): number {
+  const enc = es.enc;
+  if (enc.tier === "normal" || !enc.waves.every((st) => st.came > 0)) return 0;
+  let board = 0;
+  let hp = 0;
+  for (const e of enc.enemies) {
+    board += (w.enemyHp + (named.some((t) => defeats(t, e)) ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
+    hp += e.hp + e.block;
+  }
+  const fresh = waveCost(enc.waves.length - 1);
+  if (fresh <= board) return 0;
+  const p = Math.min(1, Math.max(0, (left - hp / pace.damage) / 2 + 0.5));
+  return p * (fresh - board);
+}
+
+// ---------------------------------------------------------------------------
+// Statuses (Q4a): what each is worth over the turns it has left, read from the game's status table (statuses.ts) by
+// what it does and how it ticks, never by its id.
+
+/** The classic id of each behaviour, which keys the flat weights (EvalWeights.enemyStatus and playerStatus). */
+const FLAT_KEY: Readonly<Record<StatusBehaviour, keyof Statuses>> = { hitBonus: "grit", takesMore: "exposed", dealsLess: "shaken", overTime: "bleeding" };
+
+/**
+ * The stacks in force summed over `turns` turns: all of them every turn for a status that lasts the encounter, and one
+ * fewer each turn for one that ticks (rule 76's drop, rule 77's Bleeding), so 3 stacks over 2 turns are 3 + 2.
+ */
+export function stackTurns(stacks: number, ticks: StatusTicks, turns: number): number {
+  if (stacks <= 0 || turns <= 0) return 0;
+  if (ticks === "never") return stacks * turns;
+  const n = Math.min(stacks, turns);
+  return n * stacks - (n * (n - 1)) / 2;
+}
+
+/** The turns of `turns` a status is in force: every one, or one a stack for a status that ticks. */
+function onTurns(stacks: number, ticks: StatusTicks, turns: number): number {
+  if (stacks <= 0 || turns <= 0) return 0;
+  return ticks === "never" ? turns : Math.min(stacks, turns);
+}
+
+const strikes = new WeakMap<EnemyDef, Strike>();
+
+/**
+ * An enemy's hits and damage on the player a turn, read from its pattern (rule 48): the mean over the part that
+ * repeats (a cycle's order, or a pick's options by weight). Kept per definition, which content never changes.
+ */
+function enemyStrike(def: EnemyDef): Strike {
+  const known = strikes.get(def);
+  if (known !== undefined) return known;
+  const p = def.pattern;
+  const of = (id: string) => {
+    const a = p.actions.find((x) => x.id === id);
+    return a === undefined ? NO_STRIKE : strikeOf(a.effect, 1, true, true);
+  };
+  const parts: { s: Strike; weight: number }[] = p.then.kind === "cycle" ? p.then.order.map((id) => ({ s: of(id), weight: 1 })) : p.then.options.map((o) => ({ s: of(o.action), weight: o.weight }));
+  const total = parts.reduce((a, x) => a + x.weight, 0);
+  const s: Strike = total <= 0 ? NO_STRIKE : { damage: parts.reduce((a, x) => a + x.s.damage * x.weight, 0) / total, hits: parts.reduce((a, x) => a + x.s.hits * x.weight, 0) / total };
+  strikes.set(def, s);
+  return s;
+}
+
+/** A unit's stacks of the status `def`, by the id the game's table gives it. */
+const stacksOf = (statuses: Statuses, def: StatusDef): number => (statuses as unknown as StatusStacks)[def.id] ?? 0;
+
+/** The flat values (EvalWeights.playerStatus): stacks times the weight of the status's behaviour. */
+function playerFlat(es: EncSim, s: Statuses, w: Statuses): number {
+  let v = 0;
+  for (const def of statusTableOf(es.game)) v += stacksOf(s, def) * w[FLAT_KEY[def.behaviour]];
+  return v;
+}
+
+/**
+ * The flat values of an enemy's statuses (EvalWeights.enemyStatus), each stack of a status that ticks counted only for
+ * the enemy turns it can still act in (bots-leaf, 2026-12-03). Rules 74-77: Exposed and Shaken change a hit by a factor
+ * whatever their stacks, and lose a stack a turn, so stacks past an enemy's life do nothing. T2 kept a 6 HP Ragman alive
+ * for ten turns to keep 27 Shaken and 7 Exposed on him, worth 60 HP-equivalents at a flat rate a stack.
+ */
+function enemyFlat(es: EncSim, e: { readonly hp: number; readonly block: number; readonly statuses: Statuses }, w: Statuses, pace: Pace): number {
+  const life = enemyLife(e, pace);
+  let v = 0;
+  for (const def of statusTableOf(es.game)) {
+    const n = stacksOf(e.statuses, def);
+    v += (def.ticks === "never" ? n : Math.min(n, life)) * w[FLAT_KEY[def.behaviour]];
+  }
+  return v;
+}
+
+/** What a takes-more status adds to a hit, and what a deals-less one takes off it, as shares (rules 74, 75). */
+function factorsOf(es: EncSim): { readonly more: number; readonly less: number } {
+  const f = hitFactors(es.game.content.tuning);
+  return { more: f.exposed / 10000 - 1, less: 1 - f.shaken / 10000 };
+}
+
+/** An enemy's damage on the player a turn with the stacks it holds that add to its hits. */
+function enemyDamage(es: EncSim, e: EnemyState): number {
+  const s = enemyStrike(enemyDef(es.game.content, e.enemy));
+  let bonus = 0;
+  for (const def of statusTableOf(es.game)) if (def.behaviour === "hitBonus") bonus += stacksOf(e.statuses, def);
+  return s.damage + s.hits * bonus;
+}
+
+/**
+ * The player's statuses over the turns the fight has left (`turns`), in HP: a stack that adds to hits deals one more
+ * on every hit the deck lands a turn (pace.hits), as enemy HP, up to the enemy HP there is to take (`hpLeft`); taking
+ * more costs its share of the enemies' damage a turn while it lasts; dealing less, its share of the deck's; a status
+ * that hurts over time, what it will tick.
+ */
+function playerStatusWorth(es: EncSim, w: EvalWeights, pace: Pace, turns: number, hpLeft: number): number {
+  const { more, less } = factorsOf(es);
+  const s = es.enc.player.statuses;
+  let incoming = -1;
+  let v = 0;
+  for (const def of statusTableOf(es.game)) {
+    const n = stacksOf(s, def);
+    if (n <= 0) continue;
+    switch (def.behaviour) {
+      case "hitBonus":
+        v += w.enemyHp * Math.min(pace.hits * stackTurns(n, def.ticks, turns), hpLeft);
+        break;
+      case "takesMore":
+        if (incoming < 0) incoming = es.enc.enemies.reduce((a, e) => a + enemyDamage(es, e), 0);
+        v -= w.hp * more * incoming * onTurns(n, def.ticks, turns);
+        break;
+      case "dealsLess":
+        v -= w.enemyHp * less * pace.damage * onTurns(n, def.ticks, turns);
+        break;
+      case "overTime":
+        v -= w.hp * stackTurns(n, def.ticks, turns);
+        break;
+    }
+  }
+  return v;
+}
+
+/**
+ * An enemy's statuses over the enemy turns it lives (enemyLife), in HP: a stack that adds to its hits costs one HP on
+ * each of its hits a turn; taking more adds its share of the deck's damage on it (an even share of the board's) while
+ * it lasts, up to its HP; dealing less takes its share of the enemy's damage; a status that hurts over time deals what
+ * it will tick, up to its HP.
+ */
+function enemyStatusWorth(es: EncSim, e: EnemyState, w: EvalWeights, pace: Pace): number {
+  const { more, less } = factorsOf(es);
+  const life = enemyLife(e, pace);
+  let v = 0;
+  for (const def of statusTableOf(es.game)) {
+    const n = stacksOf(e.statuses, def);
+    if (n <= 0) continue;
+    switch (def.behaviour) {
+      case "hitBonus":
+        v -= w.hp * enemyStrike(enemyDef(es.game.content, e.enemy)).hits * stackTurns(n, def.ticks, life);
+        break;
+      case "takesMore":
+        v += w.enemyHp * Math.min(more * (pace.damage / Math.max(1, es.enc.enemies.length)) * onTurns(n, def.ticks, life), e.hp);
+        break;
+      case "dealsLess":
+        v += w.hp * less * enemyDamage(es, e) * onTurns(n, def.ticks, life);
+        break;
+      case "overTime":
+        v += w.enemyHp * Math.min(stackTurns(n, def.ticks, life), e.hp);
+        break;
+    }
+  }
+  return v;
+}
+
+/** The enemy HP still to take: the board's HP and Block, and the full HP of every wave still to come. */
+function enemyHpLeft(es: EncSim): number {
+  const { content } = es.game;
+  let hp = es.enc.enemies.reduce((a, e) => a + e.hp + e.block, 0);
+  const waves = caseDef(content, es.enc.caseId).waves;
+  es.enc.waves.forEach((st, i) => {
+    if (st.came > 0) return;
+    for (const slot of waves[i]?.enemies ?? []) if (slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag)) hp += enemyDef(content, slot.enemy).hp;
+  });
+  return hp;
 }
 
 // ---------------------------------------------------------------------------
 // The leaf
-
-function statusValue(s: Statuses, w: Statuses): number {
-  return s.grit * w.grit + s.exposed * w.exposed + s.shaken * w.shaken + s.bleeding * w.bleeding;
-}
-
-/**
- * An enemy's statuses, each stack of Exposed, Shaken and Bleeding counted only for the enemy turns it can still
- * act in (bots-leaf, 2026-12-03). Rules 74-77: Exposed and Shaken change a hit by a factor whatever their stacks,
- * and lose a stack a turn, so stacks past an enemy's life do nothing. T2 kept a 6 HP Ragman alive for ten turns
- * to keep 27 Shaken and 7 Exposed on him, worth 60 HP-equivalents at a flat rate a stack.
- */
-function enemyStatusValue(e: { readonly hp: number; readonly block: number; readonly statuses: Statuses }, w: Statuses, pace: Pace): number {
-  const life = enemyLife(e, pace);
-  const s = e.statuses;
-  return s.grit * w.grit + Math.min(s.exposed, life) * w.exposed + Math.min(s.shaken, life) * w.shaken + Math.min(s.bleeding, life) * w.bleeding;
-}
 
 function stepGoalCount(def: StepDef): { symbols: number | null } {
   let symbols: number | null = null;
@@ -714,14 +958,17 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
     v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
-    v += enemyStatusValue(e, w.enemyStatus, pace);
+    v += enemyFlat(es, e, w.enemyStatus, pace);
+    if (w.statusTurns !== 0) v += w.statusTurns * enemyStatusWorth(es, e, w, pace);
   }
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
   for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
   v -= wavesToCome(es, w, ctx, pace, named);
-  v += statusValue(enc.player.statuses, w.playerStatus);
+  v += playerFlat(es, enc.player.statuses, w.playerStatus);
+  // The fight's turns left from the next one (at least it), as the pace reads the case (caseTurnsLeft).
+  if (w.statusTurns !== 0) v += w.statusTurns * playerStatusWorth(es, w, pace, Math.max(1, caseTurnsLeft(es, pace).turns), enemyHpLeft(es));
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
   // turn after reads it 1 lower. An encounter that has ended returned above, so its Drunk costs nothing (rule 83).

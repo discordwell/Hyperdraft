@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { BotSpec, GameRef, PoolName, Task } from "@yard/sim";
-import { NO_OVERRIDES, chunk, gitCommit, isPoolName, runPool, seedsOf } from "@yard/sim";
+import { LEAF_AT_THE_TAG, NO_OVERRIDES, chunk, gitCommit, isPoolName, runPool, seedsOf } from "@yard/sim";
 import type { Measured, Run } from "./read.ts";
 import { compare, formatLine, tally } from "./read.ts";
 
@@ -31,10 +31,13 @@ type Shipped = { readonly bot: "t2"; readonly t2: NonNullable<BotSpec["t2"]>; re
 type MeasuredPart = { readonly seeds: Range; readonly won: number; readonly throughAct1: number; readonly at: string };
 type Row = Run & { readonly pool: PoolName; readonly day: number; readonly encounters: number; readonly seconds: number; readonly commit: string | null };
 
-/** The shipped expert as a bot: its search numbers, every leaf weight, and its run policy table (the same file). */
+/**
+ * The shipped expert as a bot: its search numbers, every leaf weight, and its run policy table (the same file). The file
+ * names the tag's leaf weights; a weight added since is read at the value that turns its change off (LEAF_AT_THE_TAG).
+ */
 export function shippedSpec(): BotSpec {
   const s = (JSON.parse(readFileSync(PLAYER, "utf8")) as { shipped: Shipped }).shipped;
-  return { bot: s.bot, t2: s.t2, eval: s.eval, policy: PLAYER };
+  return { bot: s.bot, t2: s.t2, eval: { ...LEAF_AT_THE_TAG, ...s.eval }, policy: PLAYER };
 }
 
 /** What was measured on the build, by seed range, from the fixture index. */

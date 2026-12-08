@@ -6,9 +6,33 @@
 import type { BotSpec } from "@yard/sim";
 import { EVAL_WEIGHTS } from "@yard/sim";
 import type { Lab } from "./arms.ts";
+import type { ModeRow } from "./stages.ts";
+import { bestUse } from "./stages.ts";
 import type { Est } from "./stats.ts";
 import { fmt, paired, sign } from "./stats.ts";
 import type { Build, Gauntlet, Pilot } from "./types.ts";
+
+/** A card the pilot uses the wrong way: the use the mode table finds it worth most for, and the use the pilot takes more. */
+export type WrongWay = { readonly card: string; readonly best: "play" | "spent text" | "marks"; readonly est: Est; readonly taken: "play" | "spend"; readonly share: number; readonly bestShare: number };
+
+/**
+ * The mode table's "used the wrong way" list (DESIGN.md 4.1, a gate at zero; Q4a): each card whose best use is clear,
+ * its interval's low end above zero and above every other use's mean, while the pilot takes the other way of using it
+ * more often (playing it, against spending it for its text or its marks). The anchor's tag's leaf played the card that
+ * gains a status when spent for its damage, where its text on being spent was the card.
+ */
+export function wrongWay(rows: readonly ModeRow[]): WrongWay[] {
+  const out: WrongWay[] = [];
+  for (const m of rows) {
+    const best = bestUse(m);
+    const others = [m.play, m.spent, m.marks].filter((e): e is Est => e !== null && e !== best.est);
+    if (!(best.est.lo > 0) || others.some((e) => best.est.lo <= e.mean)) continue;
+    const bestShare = best.use === "play" ? m.played : m.spentShare;
+    const share = best.use === "play" ? m.spentShare : m.played;
+    if (share > bestShare) out.push({ card: m.card, best: best.use, est: best.est, taken: best.use === "play" ? "spend" : "play", share, bestShare });
+  }
+  return out;
+}
 
 /** Every number of a nested table, by dotted path. */
 export function numbers(table: unknown, prefix = ""): [string, number][] {
