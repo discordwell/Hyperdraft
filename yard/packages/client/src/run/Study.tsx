@@ -68,10 +68,20 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (grid.current === null) return;
+    const g = grid.current;
+    if (g === null) return;
     // A look starts at the top; the screen after it opens where the look was.
     if (look || kept.visit !== visit) kept = { visit, top: 0 };
-    grid.current.scrollTop = kept.top;
+    const target = kept.top;
+    g.scrollTop = target;
+    if (target === 0 || typeof requestAnimationFrame === "undefined") return;
+    // The scroll cue's strip comes under the grid in the commit after this one (ScrollMore), and until then the grid is
+    // 44 px taller, so the scroll is cut short: set it again next frame. Regression (2026-12-07, gfx:input peek.spec
+    // "Study keeps ... its scroll", defect 5): the Study after the first upgrade opened 44 px above where the look was.
+    const id = requestAnimationFrame(() => {
+      if (g.scrollTop < target - 1) g.scrollTop = target;
+    });
+    return () => cancelAnimationFrame(id);
   }, [look, visit]);
   if (obs === null || obs.screen.view !== "study") return null;
   const s = obs.screen;

@@ -73,3 +73,18 @@ session continues from the last line.
      (fonts.ts loadFaces), and a ChipRow measures again when a face comes in late (useFontsIn in its key).
   NEW RUN: the variants' buttons made 41 words on a 40 target: RULES became "?" (its words the tooltip). The fresh
   Exposed mark was 10.4 px at 1024 (under 12): now at least 12.
+- 21:00 Merged origin/yard-core2 (22981b76: a fix to the wiki's Tunings page, which the join had left out, so the page
+  and its new test stay out) and origin/yard-trunk (d2e69ebd: L1 and D2). Conflicts: loops/soak.ts keeps --tuning
+  and --lab (both sides); the fork meter's new shared suite runs the join's Act 1 game. D2's story tests read the
+  joined content: rule 10's finding is matched by file (my band.ts edits moved its line), and Act 1's optional steps
+  pay since the retune, so the step that pays nothing is Act 2's lamp. No rule or content changed in the merge.
+- 21:05 The play copy, played. Built with the real art (final/B) into the scratchpad, served by
+  `node tools/play-server/serve.ts --dir <build> --logs <scratch>/runlogs --port 4884`; the page lists Loose and Extra
+  loose, each "draft, not measured". `node tools/play-server/first-fight.ts --url http://127.0.0.1:4884/ --shots
+  packages/client/shots/variants --hard` plays each variant from the play page through NEW RUN (the address's variant
+  chosen), its first fight (Somebody's Been in Her Room, cracked in 3 turns, 0 HP lost) and its first reward, pressing
+  the real controls with the expert bot choosing from the page's own save; no test hooks, so the page recorded as a
+  player's does. Page titles: "Four Dollars · 0244ee13-dirty" and "Four Dollars · Extra loose · 0244ee13-dirty" (the
+  dirt is the two audio files a build re-dates, not code). No page errors. `pnpm sim:runlog <runlogs> --bot none`:
+  2 runs read, 22 decisions, 0 refused; the extra loose header names `tuning: "extra-loose"` and content 42a37ff4
+  (loose 9f4baa10). Screenshots: packages/client/shots/variants/{loose,extra-loose}-{0..4}-*.png.
