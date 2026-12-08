@@ -230,3 +230,6 @@ Progress:
   Bad Temper uncommon "gain 3 Grit", Big Sal 72, the Retainer "Card rewards offer 1 fewer card.", Big Sal's Back
   Office "its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip", rule 100 the same in the rules and
   the manual; no page holds "loose", "extra-loose" or "variant=".
+- pnpm game --workers 3: ok in 611.8 s (fast tests 3,507 passed; the time is the worker lock, 8 of 8 held by four
+  runs). Text digest's sample re-recorded (`node packages/sim/bin/text-digest.ts --sample --out
+  packages/sim/test/text/digest.txt`): 4 lines moved.
