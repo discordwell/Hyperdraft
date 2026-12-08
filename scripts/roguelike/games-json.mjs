@@ -8,12 +8,12 @@
 // released. The server serves exactly these games, the shelf page and the front door draw them, and the deploy
 // checks them.
 //
-// Refused, and the build with it: two games with one id or one save key (localStorage is the whole site's, so the
-// second would overwrite the first's save), an id another game was formerly served under (its redirect would hide
-// the game), a run log format the run log service does not read (<out>/_runlog/service.json), and an art folder
-// outside art-runs/.
+// Refused, and the build with it: a game whose build holds no page (its row's Play would open a blank page), two games
+// with one id or one save key (localStorage is the whole site's, so the second would overwrite the first's save), an
+// id another game was formerly served under (its redirect would hide the game), a run log format the run log service
+// does not read (<out>/_runlog/service.json), and an art folder outside art-runs/.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [out, pinsFile] = process.argv.slice(2);
@@ -33,6 +33,7 @@ const problems = [];
 const games = pins.map((pin) => {
   const e = read(join(out, pin.id, "entry.json"));
   if (e.id !== pin.id) problems.push(`${pin.id}'s build names itself ${e.id}`);
+  if (!existsSync(join(out, pin.id, "index.html"))) problems.push(`${pin.id}'s build has no page (${pin.id}/index.html)`);
   if (pin.art !== null && (!/^art-runs\/[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(pin.art) || pin.art.split("/").includes("..")))
     problems.push(`${pin.id}'s pin names art ${JSON.stringify(pin.art)}: a folder under art-runs/, or null`);
   if (!service.runlogFormat.includes(e.runlogFormat))

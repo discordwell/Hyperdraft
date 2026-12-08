@@ -4,8 +4,9 @@ On a scratch repository holding the real build script and list assembler, and a 
 yard workspace whose `shelf:build` and `runlog:bundle` stand in for the real ones:
 every game with a pin is built from its pinned commit (and names that commit), a game
 without a pin or a client is left off, the list is in the order the pins were first
-committed, and the build refuses two games with one save key, an id another game was
-formerly served under, and a pin naming a commit the repository does not hold.
+committed, and the build refuses a game whose build wrote no page, two games with one
+save key, an id another game was formerly served under, and a pin naming a commit the
+repository does not hold.
 """
 
 import json
@@ -27,7 +28,7 @@ const { values } = parseArgs({ args: process.argv.slice(2), options: { game: { t
 const m = JSON.parse(readFileSync(join("games", values.game, "game.json"), "utf8"));
 if (m.client === undefined) { console.error(`${values.game} has no client`); process.exit(1); }
 mkdirSync(values.out, { recursive: true });
-writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
+if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
   difficulties: ["regular", "hard"], artStyle: "B", screen: { width: 615, height: 461 },
@@ -157,3 +158,16 @@ def test_a_pinned_game_with_no_client_fails_the_build(repo, tmp_path):
     r = build(repo, tmp_path / "out")
     assert r.returncode != 0
     assert "gamma has no client" in r.stderr
+
+
+# Regression (site check, 2026-12-08): a game whose own shelf:build exited cleanly without its page was listed, and
+# its row's Play opened a blank page. The site's build checks the page itself instead of trusting each game's steps.
+def test_refuses_a_pinned_game_whose_build_wrote_no_page(repo, tmp_path):
+    manifest(repo, "alpha", client="yard/games/alpha/client", toySaveKey="yard.alpha.save", toyNoPage=True)
+    git(repo, "commit", "-qam", "alpha's build writes no page")
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    out = tmp_path / "out"
+    r = build(repo, out)
+    assert r.returncode != 0
+    assert "alpha's build has no page (alpha/index.html)" in r.stderr
+    assert not (out / "games.json").exists()
