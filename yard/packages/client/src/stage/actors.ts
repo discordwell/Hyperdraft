@@ -240,6 +240,20 @@ const SHADOW_WIDEN = 0.25;
  * return to rest from his stagger (one knee down) up to this much shorter; any other return to rest within a fifth.
  */
 const FALL_STRETCH = 1.5;
+/**
+ * A return into a painting starts it leaned at most this far (radians) and stretched or squashed at most this share, to
+ * put its head where the one before had its head: 20 degrees and a quarter, wide enough for the Mugger's attack painting
+ * back to his idle (19 degrees, 0.81 of his idle's height), where 12 degrees and a fifth left 18 px to jump on the cut.
+ */
+const RETURN_LEAN = 0.35;
+const RETURN_STRETCH = 0.25;
+
+/** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
+function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: number } {
+  const ax = a.placed?.anchor ?? a.feetX;
+  const ay = a.placed?.baseline ?? a.bottom;
+  return { x: ((a.headLeft + a.headRight) / 2 - ax) * k * a.poseScale, up: (ay - a.top) * k * a.poseScale };
+}
 
 export class ActorView {
   readonly root = new Container();
@@ -421,25 +435,35 @@ export class ActorView {
   }
 
   /**
-   * A figure coming back into its rest painting (rig.ts `Sample.from`): the lean and the height that put the rest
-   * painting's head where the painting it left had its head, `left` of the way (a lean of at most 12 degrees, a height
-   * within a fifth), so the cut back reads as straightening up rather than a jump.
+   * A figure coming into a painting from another (rig.ts `Sample.from`: back to rest, into its recover painting): the
+   * lean and the height that put the new painting's head where the one it left had its head, `left` of the way (within
+   * `RETURN_LEAN` and `RETURN_STRETCH`; a fall further), so the change reads as straightening up rather than a jump.
    */
   returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number } {
     const was = s.from === null ? undefined : this.arts.get(s.from.pose);
     if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1 };
-    const head = (a: PoseArt) => {
-      const ax = a.placed?.anchor ?? a.feetX;
-      const ay = a.placed?.baseline ?? a.bottom;
-      return { x: ((a.headLeft + a.headRight) / 2 - ax) * k * a.poseScale, h: (ay - a.top) * k * a.poseScale };
-    };
-    const to = head(art);
-    const from = head(was);
-    const h = Math.max(1, to.h);
-    const lean = Math.max(-0.21, Math.min(0.21, Math.atan2(from.x - to.x, h)));
+    const to = headOf(art, k);
+    const from = headOf(was, k);
+    // Under the figure's own lean (`s.skew`, a skew about the feet) the head stands `up` sin(lean) over and `up` cos(lean)
+    // up: the new painting's lean and height that put its head on the old one's. Reading the lean off the unstretched
+    // height left a striker's head 9 px off on the change back to rest.
+    const over = from.x - to.x + from.up * Math.sin(s.skew);
+    const up = from.up * Math.cos(s.skew);
+    const lean = Math.max(-RETURN_LEAN, Math.min(RETURN_LEAN, Math.atan2(over, up) - s.skew));
     const far = s.from.fall || s.from.pose === "stagger";
-    const sy = Math.max(far ? 1 / FALL_STRETCH : 0.8, Math.min(far ? FALL_STRETCH : 1.2, from.h / h));
+    const sy = Math.max(far ? 1 / FALL_STRETCH : 1 - RETURN_STRETCH, Math.min(far ? FALL_STRETCH : 1 + RETURN_STRETCH, Math.hypot(over, up) / Math.max(1, to.up)));
     return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left };
+  }
+
+  /**
+   * Where the top of its head stands in `pose` (its idle until that one loads), from its feet, in the canvas's pixels as
+   * drawn at rest: `x` toward the screen's right, `up` above the feet; null until loaded. The director times a blend
+   * between two paintings by how far apart their heads are (director.ts `blendMs`).
+   */
+  headIn(r: Rig, pose: string): { readonly x: number; readonly up: number } | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    return art === null || k === 0 ? null : headOf(art, k);
   }
 
   /**

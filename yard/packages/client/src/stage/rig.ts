@@ -244,18 +244,24 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const quiet = body !== null && body.rise === 0 && body.nod === 0 && body.waist === 0 && body.hem === 0;
   // A painting cut back to rest comes back from where the one it left had its head instead of jumping: the motion look
   // measured Augie's head 30 px from his hurt painting to his idle in one frame, and a Mugger 80 px taller from attack to
-  // idle. Fast at first, then settling. Cuts into a hit or an attack stay cuts. Paintings in between (a recovery, a
-  // guard) are asked for (notes/motion-design.md 4.12).
+  // idle. Fast at first, then settling. Cuts into a hit or an attack stay cuts.
   // His idle painting counts as rest too: Augie at a step stands in its pose and walks to a blow in his idle, which
   // jumped his head 47 px in a frame (the paintings stage's captures).
-  const cut = pose === r.rest || pose === "idle" ? r.pose.cutAt(t) : null;
-  const fell = r.fall !== null && t >= r.fall.t0 && t < r.fall.t0 + r.fall.ms ? r.pose.cutAt(t) : null;
+  // A cut the director gives a blend (after a blow: the hit painting through its recover painting to rest, a strike back
+  // to rest; the owner, 2026-12-07, BRIEF 5.16) comes from the painting before over the blend's whole length, slow at both
+  // ends, so the head moves a few pixels a frame where the fast start moved it 20 to 40.
+  const shown = r.pose.cutAt(t);
+  const ms = shown?.blend;
+  const since = shown === null ? Number.POSITIVE_INFINITY : t - shown.t;
+  const left = shown === null || shown.from === pose ? null : shown.from;
   const from =
-    fell !== null && r.fall !== null && fell.from !== pose
-      ? { pose: fell.from, left: 1 - ((t - r.fall.t0) / r.fall.ms) ** 2, fall: true }
-      : cut !== null && cut.from !== pose && t - cut.t < RETURN_MS
-        ? { pose: cut.from, left: (1 - (t - cut.t) / RETURN_MS) ** 3, fall: false }
-        : null;
+    left !== null && r.fall !== null && t >= r.fall.t0 && t < r.fall.t0 + r.fall.ms
+      ? { pose: left, left: 1 - ((t - r.fall.t0) / r.fall.ms) ** 2, fall: true }
+      : left !== null && ms !== undefined && since < ms
+        ? { pose: left, left: 1 - smooth(0, 1, since / ms), fall: false }
+        : left !== null && ms === undefined && (pose === r.rest || pose === "idle") && since < RETURN_MS
+          ? { pose: left, left: (1 - since / RETURN_MS) ** 3, fall: false }
+          : null;
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
     y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,

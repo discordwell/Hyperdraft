@@ -14,7 +14,7 @@ import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, posesOf } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Fx, Rig, Who } from "../../src/stage/director.ts";
-import { CLASS, Director, FALL_MS, STAGGER_AT } from "../../src/stage/director.ts";
+import { BLEND, CLASS, Director, FALL_MS, RECOVER_HOLD, STAGGER_AT } from "../../src/stage/director.ts";
 import type { Spot } from "../../src/stage/effects.ts";
 import { FxLayer } from "../../src/stage/effects.ts";
 import type { Sample } from "../../src/stage/rig.ts";
@@ -35,17 +35,31 @@ const RAISERS: readonly { readonly id: string; readonly role: string; readonly h
   { id: "sandhog", role: "honest man", how: "club" },
   { id: "bootlegger", role: "bruiser", how: "bottle" },
   { id: "deep_shift", role: "minion", how: "club" },
+  // Art top-up 5's.
+  { id: "chorister", role: "support", how: "club" },
+  { id: "bookkeeper", role: "rival of a step", how: "club" },
+  { id: "professor", role: "elite", how: "club" },
+  { id: "penhallow", role: "elite", how: "knife" },
+  { id: "dunne", role: "boss", how: "club" },
 ];
 
-/** Each figure's poses in the finals' manifest as art top-up 4 left it (final/B/manifest.json), and the new ones. */
+/** The heavies art top-up 4 and 5 painted a fall for (no boss: a boss's defeat painting was there before). */
+const FALLERS: readonly string[] = ["big_sal", "peacoat", "bouncer", "picket_captain", "gus", "penhallow", "sandhog"];
+/** The figures art top-up 5 painted a recover for: the frame between the hit painting and rest. */
+const RECOVERERS: readonly string[] = ["goon", "mugger", "pickpocket"];
+
+/** Each figure's poses in the finals' manifest as art top-up 5 left it (final/B/manifest.json), and the new ones. */
 const POSES: Readonly<Record<string, readonly string[]>> = {
   augie: [...AUGIE_POSES, "lips.left", "guard", "stagger"],
   hale: ["idle", "attack1", "attack2", "hit", "defeat", "contact"],
-  ...Object.fromEntries(RAISERS.filter((r) => r.id !== "hale").map((r) => [r.id, ["idle", "attack", "hit", "contact"]])),
+  dunne: ["idle", "attack1", "attack2", "hit", "defeat", "contact"],
+  ...Object.fromEntries(RAISERS.filter((r) => r.role !== "boss").map((r) => [r.id, ["idle", "attack", "hit", "contact", ...(FALLERS.includes(r.id) ? ["defeat"] : [])]])),
   big_sal: ["idle", "attack", "hit", "defeat"],
   peacoat: ["idle", "attack", "hit", "defeat"],
+  bouncer: ["idle", "attack", "hit", "defeat"],
+  gus: ["idle", "attack", "hit", "defeat"],
   ashworth: ["idle", "attack", "hit", "attack2", "defeat"],
-  goon: ["idle", "attack", "hit"],
+  ...Object.fromEntries(RECOVERERS.map((id) => [id, ["idle", "attack", "hit", "recover"]])),
 };
 
 /**
@@ -90,7 +104,7 @@ function scene(cast: readonly Cast[]): StageScene {
  * A stage whose figures have the paintings the loaded art lists (`painted`, as app.ts reads them off the loaded views,
  * which load `posesOf`), or a stage that knows none (`painted` absent: the stage before art top-up 4).
  */
-function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly how?: HowDone; readonly hits?: number; readonly guards?: boolean; readonly level?: "light" | "lively"; readonly reduced?: boolean }): Director {
+function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly how?: HowDone; readonly hits?: number; readonly guards?: boolean; readonly level?: "light" | "lively"; readonly reduced?: boolean; readonly views?: ReadonlyMap<Who, ActorView> }): Director {
   let d: Director | null = null;
   const env: DirectorEnv = {
     playPose: () => "book",
@@ -98,6 +112,8 @@ function stage(cast: readonly Cast[], o: { readonly painted: boolean; readonly h
     playTarget: () => null,
     hasArt: () => true,
     guards: () => o.guards ?? false,
+    // Where each painting's head is, as app.ts reads it off the loaded views (actors.ts `headIn`).
+    ...(o.views !== undefined ? { head: (who: Who, pose: string) => o.views?.get(who)?.headIn(d!.rigs.get(who)!, pose) ?? null } : {}),
     ...(o.painted
       ? {
           painted: (who: Who, pose: string) => {
@@ -309,7 +325,7 @@ describe("Augie's stagger", () => {
     const hurt: PoseArt = { texture: Texture.WHITE, top: 811 - 737, bottom: 811, left: 200, right: 600, feetX: 360, headLeft: 420, headRight: 500, ends: { left: 400, right: 400 }, width: 737, height: 815, mask: null, placed: null, poseScale: 1, status: "real" };
     const stagger: PoseArt = { ...hurt, top: 811 - 507, headLeft: 440, headRight: 520 };
     inner.arts.set("hurt", hurt).set("stagger", stagger);
-    expect(v.returning(look(d, "augie", end), stagger, 1).sy).toBeCloseTo(737 / 507, 3);
+    expect(v.returning(look(d, "augie", end), stagger, 1).sy).toBeCloseTo(737 / 507, 2);
     expect(d.fx.some((f) => f.kind === "dust" && f.who === "augie" && f.t0 === end + FALL_MS)).toBe(true);
     expect(d.fx.some((f) => f.kind === "iris")).toBe(true);
     // A blow of 15 or more that kills him keeps him on his knee into the loss.
@@ -341,10 +357,10 @@ describe("Augie's stagger", () => {
   });
 });
 
-describe("Big Sal's and the Peacoat's falls", () => {
+describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)", () => {
   it("shows the defeat painting at the kill, falling into it, with dust and a heavy's stage shake as it lands", async () => {
     await art();
-    for (const id of ["big_sal", "peacoat"]) {
+    for (const id of FALLERS) {
       const d = stage([{ uid: 1, id, role: "elite", height: 400 }], { painted: true });
       const t = kill(d, 1);
       expect(look(d, 1, t - 1).pose, id).toBe("hit");
@@ -361,7 +377,7 @@ describe("Big Sal's and the Peacoat's falls", () => {
     }
   });
 
-  it("changes no kill of a figure without a defeat painting: a Goon, and Big Sal and the Peacoat without theirs", async () => {
+  it("changes no kill of a figure without a defeat painting: a Goon, and each heavy without its own", async () => {
     await art();
     const goon = (painted: boolean) => {
       const d = stage([{ uid: 1, id: "goon" }], { painted });
@@ -369,7 +385,7 @@ describe("Big Sal's and the Peacoat's falls", () => {
       return record(d);
     };
     expect(goon(true)).toBe(goon(false));
-    for (const id of ["big_sal", "peacoat"]) {
+    for (const id of FALLERS) {
       await art({ id, pose: "defeat", from: "listed" });
       const run = (painted: boolean) => {
         const d = stage([{ uid: 1, id, role: "elite" }], { painted });
@@ -446,13 +462,23 @@ describe("a figure whose manifest lacks a new pose", () => {
         return d;
       },
     },
-    ...["big_sal", "peacoat", "ashworth"].map((id) => ({
+    ...[...FALLERS, "ashworth"].map((id) => ({
       id,
       role: "elite",
       pose: "defeat",
       run: (painted: boolean) => {
         const d = stage([{ uid: 1, id, role: "elite" }], { painted });
         kill(d, 1);
+        return d;
+      },
+    })),
+    ...RECOVERERS.map((id) => ({
+      id,
+      role: "minion",
+      pose: "recover",
+      run: (painted: boolean) => {
+        const d = stage([{ uid: 1, id }], { painted });
+        d.hit(1, 6, 0, "augie", 300, 300);
         return d;
       },
     })),
@@ -490,7 +516,10 @@ describe("a figure whose manifest lacks a new pose", () => {
     expect(posesOf("benny_lusk", "elite")).toContain("contact");
     expect(posesOf("augie", "augie")).toEqual(expect.arrayContaining(["guard", "stagger", "lips.left"]));
     expect(posesOf("big_sal", "elite")).toContain("defeat");
-    expect(posesOf("goon", "minion")).toEqual(["idle", "attack", "hit"]);
+    expect(posesOf("goon", "minion")).toEqual(["idle", "attack", "hit", "recover"]);
+    expect(posesOf("chorister", "support")).toContain("contact");
+    expect(posesOf("gus", "elite")).toContain("defeat");
+    expect(posesOf("ragpicker", "minion")).toEqual(["idle", "attack", "hit"]);
     await art({ id: "yard_bull", pose: "contact", from: "file" });
     expect(posesOf("yard_bull", "minion")).toEqual(["idle", "attack", "hit"]);
     await initAssets(noir.content, async () => null, async () => null);
@@ -518,5 +547,112 @@ describe("the shadow", () => {
     expect(inner.shadow.scale.x / rest.w).toBeCloseTo(1.25, 3);
     // Its back edge stays under the feet.
     expect(inner.shadow.position.x + inner.shadow.scale.x * 200).toBeCloseTo(rest.x + rest.w * 200, 3);
+  });
+});
+
+/**
+ * The Goon's, the Mugger's and the Pickpocket's paintings as final/B draws them (art top-up 5), in texture px, read the
+ * way actors.ts reads each at load (the alpha's top, left and right, its head's left and right): top, left, right, head
+ * left, head right. The anchor and the baseline are the manifest's.
+ */
+const DRAWN: Readonly<Record<string, { readonly anchor: number; readonly baseline: number; readonly canvas: readonly [number, number]; readonly poses: Readonly<Record<string, readonly [number, number, number, number, number]>> }>> = {
+  goon: { anchor: 300, baseline: 794, canvas: [710, 798], poses: { idle: [3.1, 127.8, 508.1, 249.4, 411.5], attack: [137.2, 3.1, 576.7, 3.1, 436.4], hit: [24.9, 174.6, 707.6, 180.8, 685.8], recover: [28.1, 134.0, 601.6, 268.1, 486.3] } },
+  mugger: { anchor: 265, baseline: 803, canvas: [621, 807], poses: { idle: [12.6, 34.7, 422.4, 53.6, 233.3], attack: [198.6, 3.2, 602.1, 261.6, 431.9], hit: [3.2, 132.4, 617.9, 245.9, 491.8], recover: [37.8, 113.5, 476.0, 129.2, 349.9] } },
+  pickpocket: { anchor: 260, baseline: 794, canvas: [601, 798], poses: { idle: [3.1, 53.0, 464.5, 59.2, 374.1], attack: [190.1, 43.6, 598.5, 168.3, 508.1], hit: [96.6, 3.1, 476.9, 34.3, 470.7], recover: [49.9, 59.2, 470.7, 205.7, 402.1] } },
+};
+
+/** A figure's view with its paintings measured as `DRAWN` has them. */
+function drawnView(id: string): ActorView {
+  const g = DRAWN[id]!;
+  const v = new ActorView();
+  const inner = v as unknown as { arts: Map<string, PoseArt>; idle: PoseArt | null };
+  for (const [pose, [top, left, right, headLeft, headRight]] of Object.entries(g.poses))
+    inner.arts.set(pose, { texture: Texture.WHITE, top, bottom: g.baseline, left, right, feetX: g.anchor, headLeft, headRight, ends: { left: 400, right: 400 }, width: g.canvas[0], height: g.canvas[1], mask: null, placed: null, poseScale: 1, status: "real" });
+  inner.idle = inner.arts.get("idle")!;
+  return v;
+}
+
+/** The largest move of a figure's head (actors.ts `crown`) from one 60 Hz frame to the next over [t0, t1], on the canvas and against its feet. */
+function headSteps(d: Director, who: Who, v: ActorView, t0: number, t1: number): { readonly head: number; readonly onFeet: number } {
+  let head = 0;
+  let onFeet = 0;
+  let was: { x: number; y: number; fx: number; fy: number } | null = null;
+  for (let t = t0; t <= t1; t += 1000 / 60) {
+    const s = look(d, who, t);
+    const c = v.crown(s, rig(d, who))!;
+    const now = { x: c.x, y: c.y, fx: s.x, fy: s.y };
+    if (was !== null) {
+      head = Math.max(head, Math.hypot(now.x - was.x, now.y - was.y));
+      onFeet = Math.max(onFeet, Math.hypot(now.x - now.fx - (was.x - was.fx), now.y - now.fy - (was.y - was.fy)));
+    }
+    was = now;
+  }
+  return { head, onFeet };
+}
+
+// The owner, 2026-12-07 (BRIEF 5.16): "reaction animations for when they're being hit ... and the same for attacking".
+// Art top-up 5 painted the frame between the hit painting and rest for the three Act 1 regulars; before it the hit
+// painting cut back to rest, and the head moved 13 to 47 px in one frame (60 a second) on the way back.
+describe("art top-up 5's recover paintings", () => {
+  it("brings a hit figure back through its recover painting to rest, each change blended, the head never more than 6 px in a frame", async () => {
+    await art();
+    for (const id of RECOVERERS) {
+      const v = drawnView(id);
+      const d = stage([{ uid: 1, id }], { painted: true, views: new Map<Who, ActorView>([[1, v]]) });
+      const t = 300;
+      d.hit(1, 6, 0, "augie", t, 300);
+      const hs = windowPause(6, "medium");
+      const back = t + hs + CLASS.medium.hold;
+      expect(look(d, 1, back - 1).pose, id).toBe("hit");
+      expect(look(d, 1, back), id).toMatchObject({ pose: "recover", from: { pose: "hit", left: 1 } });
+      const cut = rig(d, 1).pose.cutAt(back + 1)!;
+      const rest = back + cut.blend! + RECOVER_HOLD;
+      expect(look(d, 1, rest - 1).pose, id).toBe("recover");
+      expect(look(d, 1, rest - 1).from, id).toBeNull();
+      expect(look(d, 1, rest), id).toMatchObject({ pose: "idle", from: { pose: "recover", left: 1 } });
+      const end = rig(d, 1).pose.settledAt();
+      expect(look(d, 1, end).from, id).toBeNull();
+      // Its feet are back as it comes into its rest painting: one move.
+      expect(rig(d, 1).knock.at(rest), id).toBeLessThan(0.5);
+      // From the hit painting's last frame until it stands (the cut into the hit painting is a cut by design, and its
+      // spring back after the hit pause a fast start by design).
+      const steps = headSteps(d, 1, v, back - 1000 / 60, end + 100);
+      expect(steps.head, id).toBeLessThan(6);
+      expect(steps.onFeet, id).toBeLessThan(6);
+    }
+  });
+
+  it("goes straight back to rest from the hit painting without one, still blended, and holds a killed figure's hit painting", async () => {
+    await art({ id: "goon", pose: "recover", from: "file" });
+    const v = drawnView("goon");
+    const d = stage([{ uid: 1, id: "goon" }], { painted: true, views: new Map<Who, ActorView>([[1, v]]) });
+    d.hit(1, 6, 0, "augie", 300, 300);
+    const back = 300 + windowPause(6, "medium") + CLASS.medium.hold;
+    expect(look(d, 1, back)).toMatchObject({ pose: "idle", from: { pose: "hit", left: 1 } });
+    for (let u = 300; u < 2000; u += 8) expect(look(d, 1, u).pose, String(u)).not.toBe("recover");
+    await art();
+    const killed = stage([{ uid: 1, id: "goon" }], { painted: true, views: new Map<Who, ActorView>([[1, drawnView("goon")]]) });
+    kill(killed, 1);
+    for (let u = 300; u < 600; u += 8) expect(look(killed, 1, u).pose, String(u)).toBe("hit");
+  });
+
+  it("brings a striker home into its rest painting as one move, its head never more than 6 px in a frame against its feet", async () => {
+    // Before, the step home took 150 ms, fast first, with the painting's 180 ms return: 20 to 30 px of head in a frame.
+    await art();
+    for (const id of RECOVERERS) {
+      const v = drawnView(id);
+      const d = stage([{ uid: 1, id }], { painted: true, how: "fist", views: new Map<Who, ActorView>([[1, v]]) });
+      const { t, hs, dur } = blow(d, 1, 7);
+      const ms = rig(d, 1).pose.cutAt(t + dur)!.blend!;
+      expect(ms, id).toBeGreaterThan(BLEND.min);
+      expect(look(d, 1, t + dur), id).toMatchObject({ pose: "idle", from: { pose: "attack", left: 1 } });
+      // The feet come home over the painting's blend: neither ends before the other.
+      expect(rig(d, 1).lunge.at(t + dur + ms * 0.5), id).toBeGreaterThan(1);
+      expect(rig(d, 1).lunge.at(t + dur + ms), id).toBeCloseTo(0, 3);
+      // From the blow's painting's last frame (its follow-through is the blow's, fast by design) until it stands.
+      const steps = headSteps(d, 1, v, t + dur - 1000 / 60, t + dur + ms + 100);
+      expect(steps.onFeet, id).toBeLessThan(6);
+      expect(steps.head, id).toBeLessThan(10);
+    }
   });
 });

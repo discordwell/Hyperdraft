@@ -16,6 +16,8 @@ export const ease = {
   /** Slow start, hard landing: the lunge that ends in a hit. */
   in: (u: number) => u ** 3,
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),
+  /** Slow at both ends and never faster than 1.5 times its mean: a figure coming home with its painting's blend. */
+  smooth: (u: number) => u * u * (3 - 2 * u),
   /** A small overshoot for things that slam into place (SPEC §9.6 --ease-snap). */
   snap: (u: number) => {
     const c = 1.7;
@@ -109,9 +111,12 @@ export class Channel {
   }
 }
 
-/** A value that cuts from one step to the next: a pose, a fill. */
+/**
+ * A value that cuts from one step to the next: a pose, a fill. A pose's cut may name a blend: how long the new painting
+ * takes to come from where the one before had its head to its own (rig.ts `sample`'s `from`).
+ */
 export class Steps<T> {
-  private steps: { readonly t: number; readonly v: T }[] = [];
+  private steps: { readonly t: number; readonly v: T; readonly blend?: number }[] = [];
   private readonly rest: T;
 
   constructor(rest: T) {
@@ -131,10 +136,16 @@ export class Steps<T> {
     return this.steps.length === 0 ? this.rest : this.steps[this.steps.length - 1]!.v;
   }
 
-  /** Cuts to `v` at `t`. Drops every step at or after `t`. */
-  cut(t: number, v: T): this {
+  /**
+   * Cuts to `v` at `t`, blended over `blend` ms when named. Drops every step at or after `t`. A cut to what already shows
+   * from `t` on, with nothing after it, changes nothing: an act's end cutting its figure to rest again 80 ms after its
+   * blow's return began made the return start over from rest, so the head jumped the rest of the way in a frame.
+   */
+  cut(t: number, v: T, blend?: number): this {
+    const last = this.steps[this.steps.length - 1];
+    if (last !== undefined && last.t <= t && last.v === v) return this;
     this.steps = this.steps.filter((s) => s.t < t);
-    this.steps.push({ t, v });
+    this.steps.push(blend === undefined ? { t, v } : { t, v, blend });
     return this;
   }
 
@@ -145,12 +156,20 @@ export class Steps<T> {
     if (last > 1) this.steps.splice(0, last - 1);
   }
 
-  /** The cut that shows at `t`: when it came and the value before it; null before the first. */
-  cutAt(t: number): { readonly t: number; readonly from: T } | null {
+  /** The cut that shows at `t`: when it came, the value before it and its blend; null before the first. */
+  cutAt(t: number): { readonly t: number; readonly from: T; readonly blend?: number } | null {
     let i = -1;
     for (let j = 0; j < this.steps.length && this.steps[j]!.t <= t; j++) i = j;
     if (i < 0) return null;
-    return { t: this.steps[i]!.t, from: i === 0 ? this.rest : this.steps[i - 1]!.v };
+    const s = this.steps[i]!;
+    const from = i === 0 ? this.rest : this.steps[i - 1]!.v;
+    return s.blend === undefined ? { t: s.t, from } : { t: s.t, from, blend: s.blend };
+  }
+
+  /** When the last queued cut's blend ends (its time with none), or -Infinity. */
+  settledAt(): number {
+    const s = this.steps[this.steps.length - 1];
+    return s === undefined ? Number.NEGATIVE_INFINITY : s.t + (s.blend ?? 0);
   }
 
   /** Stands at `v` with nothing queued: a snap, or a figure placed in a pose. */

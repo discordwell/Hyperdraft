@@ -16,7 +16,7 @@ import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timelin
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
-import { CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own } from "../../src/stage/director.ts";
+import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, RETURN_MS, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
@@ -535,18 +535,21 @@ describe("a hit taken", () => {
     expect(star.t1 - star.t0).toBeGreaterThanOrEqual(200);
   });
 
-  it("settles the cut back to idle with a squash instead of a pop", () => {
+  // Regression (art top-up 5's stage, 2026-12-07): a 3% squash cut in on the change back to idle, to hide the pop, was
+  // itself a 10 px drop of the head in one frame. The change is blended instead, with nothing cut in on top of it.
+  it("comes back into idle with no squash cut in on the change", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = windowPause(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
     const back = 500 + hs + CLASS.medium.hold;
-    expect(rig(d, "augie").squash.at(back)).toBeCloseTo(0.03, 4);
-    expect(rig(d, "augie").squash.at(back + 140)).toBeCloseTo(0, 4);
+    expect(Math.abs(rig(d, "augie").squash.at(back) - rig(d, "augie").squash.at(back - 1))).toBeLessThan(0.001);
+    expect(look(d, "augie", back).from).toMatchObject({ pose: "hurt", left: 1 });
   });
 
   // Regression (motion look, defect 7): a painting cut back to rest jumped (Augie's head 30 px from hurt to idle in one
   // frame). The rest painting now starts leaned and stretched so its head is where the hurt painting's was, and comes
-  // home over 180 ms, fast first, a page that prunes every frame included; a cut into a hit stays a cut.
+  // home over the blend, slow at both ends (art top-up 5's stage: the fast start moved a head 20 to 40 px in a frame), a
+  // page that prunes every frame included; a cut into a hit stays a cut.
   it("brings a figure back into its rest painting from where the painting it left had its head", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     const hs = windowPause(7, "medium");
@@ -556,22 +559,47 @@ describe("a hit taken", () => {
     expect(look(d, "augie", back - 1).pose).toBe("hurt");
     expect(look(d, "augie", back)).toMatchObject({ pose: "idle", from: { pose: "hurt", left: 1 } });
     d.prune(back + 30);
-    const mid = look(d, "augie", back + 60).from!.left;
-    expect(mid).toBeLessThan(0.4);
-    expect(mid).toBeGreaterThan(0);
-    expect(look(d, "augie", back + RETURN_MS).from).toBeNull();
+    // Slow to start: a sixth of the way in, nearly all of it left; halfway, half.
+    expect(look(d, "augie", back + BLEND.unknown / 6).from!.left).toBeGreaterThan(0.9);
+    expect(look(d, "augie", back + BLEND.unknown / 2).from!.left).toBeCloseTo(0.5, 3);
+    expect(look(d, "augie", back + BLEND.unknown).from).toBeNull();
     expect(look(d, "augie", back + 10, { level: "off" }).from).toBeNull();
-    // As drawn: the hurt painting's head 30 px further back and 30 px lower than the idle's (both 340 px figures).
+    // As drawn: the hurt painting's head 30 px further back and 30 px lower than the idle's (both 340 px figures). On the
+    // change the idle painting's head is drawn where the hurt painting's was, his own lean included.
     const idle: PoseArt = { ...ROW_ART, top: 0, bottom: 340, headLeft: 70, headRight: 110, feetX: 90 };
     const hurt: PoseArt = { ...idle, top: 30, headLeft: 40, headRight: 80 };
     const v = new ActorView();
-    const inner = v as unknown as { arts: Map<string, PoseArt> };
+    const inner = v as unknown as { arts: Map<string, PoseArt>; idle: PoseArt | null };
     inner.arts.set("idle", idle).set("hurt", hurt);
-    const at = (left: number) => v.returning({ ...look(d, "augie", back), from: { pose: "hurt", left, fall: false } }, idle, 1);
-    expect(Math.tan(at(1).lean) * 340).toBeCloseTo(-30, 3);
-    expect(at(1).sy * 340).toBeCloseTo(310, 3);
+    inner.idle = idle;
+    const s = look(d, "augie", back);
+    expect(Math.abs(s.skew)).toBeGreaterThan(0.3 * DEG);
+    const was = v.crown({ ...s, pose: "hurt", from: null }, rig(d, "augie"))!;
+    const now = v.crown(s, rig(d, "augie"))!;
+    expect(Math.hypot(now.x - was.x, now.y - was.y)).toBeLessThan(0.01);
+    const at = (left: number) => v.returning({ ...s, from: { pose: "hurt", left, fall: false } }, idle, 1);
     expect(Math.abs(at(0).lean)).toBeLessThan(1e-12);
     expect(at(0).sy).toBe(1);
+  });
+
+  // Regression (art top-up 5's stage, 2026-12-07): an act's end cut its attacker to rest again 80 ms after its blow's
+  // return to rest began, and the return started over from rest: its head jumped the rest of the way in one frame.
+  it("lets an attacker's return to rest run on through its act's end", () => {
+    const d = stage([{ uid: 9, id: "goon" }]);
+    d.actStart(9, 0);
+    const t = ACT_LEAD.medium;
+    const dur = 220 + windowPause(7, "medium");
+    d.hit("augie", 7, 0, 9, t, dur);
+    d.actEnd(9, t + dur);
+    expect(look(d, 9, t + dur)).toMatchObject({ pose: "idle", from: { pose: "attack", left: 1 } });
+    let was = 1;
+    for (let u = t + dur + 10; u < t + dur + BLEND.unknown; u += 10) {
+      const left = look(d, 9, u).from?.left ?? 0;
+      expect(left, String(u - t - dur)).toBeGreaterThan(0);
+      expect(left, String(u - t - dur)).toBeLessThan(was);
+      was = left;
+    }
+    expect(look(d, 9, t + dur + BLEND.unknown).from).toBeNull();
   });
 
   it("braces into a blow Block stops whole: no painting, no flash, a small knock, a guard mark, the attacker bounced off", () => {

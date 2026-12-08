@@ -192,6 +192,16 @@ const FALLEN_DRAIN = 220;
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
 export const STAGGER_AT = 15;
+/**
+ * A change of painting after a blow (into a recover painting, back to rest) is blended this many ms for each px its head
+ * travels, so with the blend's ease (slow at both ends, 1.5 times its mean speed at most) the painting moves the head at
+ * most about 4 px in a 60 Hz frame, and the knock's recovery under it a little more: the owner, 2026-12-07 (BRIEF 5.16),
+ * and the stage's task, "the head never jumps more than a few pixels in a frame". Never under 120 ms or over 480 (a gap
+ * over 80 px moves faster). Without the heads' places, 180 ms.
+ */
+export const BLEND = { perPx: 6, min: 120, max: 480, unknown: 180 } as const;
+/** A recover painting (art top-up 5) shows as painted this long between coming in from the hit and going back to rest. */
+export const RECOVER_HOLD = 60;
 
 export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number; readonly every?: number };
 export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number };
@@ -334,6 +344,11 @@ export type DirectorEnv = {
    * `guard` and `stagger`, a `defeat` fall, a second attack, `attack2`). Without one, or without this, it moves as before.
    */
   painted?(who: Who, pose: string): boolean;
+  /**
+   * Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`), or null
+   * until loaded: a change of painting after a blow is blended for as long as its head has to travel (`blendMs`).
+   */
+  head?(who: Who, pose: string): { readonly x: number; readonly up: number } | null;
   /** Whether the play of `card` is a Block card (no Attack; Block is its first effect): Augie puts his guard up. */
   guards?(card: number): boolean;
 };
@@ -970,6 +985,37 @@ export class Director {
     return this.env.painted?.(r.who, pose) === true;
   }
 
+  /** How long a change from painting `from` to `to` is blended: by how far its head travels (`BLEND`). */
+  private blendMs(r: Rig, from: string, to: string): number {
+    const a = this.env.head?.(r.who, from) ?? null;
+    const b = this.env.head?.(r.who, to) ?? null;
+    if (a === null || b === null) return BLEND.unknown;
+    return Math.min(BLEND.max, Math.max(BLEND.min, Math.hypot(a.x - b.x, a.up - b.up) * BLEND.perPx));
+  }
+
+  /**
+   * From the painting a blow left a figure in (`pose`) back to rest at `t`, each change blended by how far its head
+   * travels: through its recover painting where it has one (art top-up 5: the Goon, the Mugger, the Pickpocket, and those
+   * drawn as them), held as painted a moment between. The owner, 2026-12-07 (BRIEF 5.16): "reaction animations for when
+   * they're being hit". Returns when it comes into its rest painting. Reduced motion cuts straight back.
+   */
+  private backToRest(r: Rig, pose: string, t: number): number {
+    if (this.reduced) {
+      r.pose.cut(t, r.rest);
+      return t;
+    }
+    let at = t;
+    let from = pose;
+    if (pose === "hit" && this.has(r, "recover")) {
+      const ms = this.blendMs(r, pose, "recover");
+      r.pose.cut(at, "recover", ms);
+      at += ms + RECOVER_HOLD;
+      from = "recover";
+    }
+    r.pose.cut(at, r.rest, this.blendMs(r, from, r.rest));
+    return at;
+  }
+
   /**
    * How a blow is thrown (4.6): a shot, a thrown bottle, a small figure's bite, a raise painting's chop, else a blow. A
    * figure with a contact painting paints its attack as the raise (art top-up 4), whoever it is.
@@ -1091,11 +1137,15 @@ export class Director {
     return "attack";
   }
 
-  /** Back to the slot, standing straight: from an Attack's approach over ui-v2's 200, else a step back. What already heads home keeps going. */
-  private home(r: Rig, t: number): void {
+  /**
+   * Back to the slot, standing straight: from an Attack's approach over ui-v2's 200, else a step back. What already heads
+   * home keeps going. `ms`: over as long as its painting's blend back to rest, slow at both ends, so feet and painting
+   * come home as one move (the fast step home moved a striker's head 20 to 30 px in a frame).
+   */
+  private home(r: Rig, t: number, ms?: number): void {
     if (this.reduced) return;
-    if (r.lunge.final() !== 0) r.lunge.to(t, r.approach > 0 ? beat.back : beat.ret, 0, r.approach > 0 ? ease.inOut : ease.out);
-    for (const c of [r.squash, r.tilt, r.lift, r.spin, r.rise, r.nod]) if (c.final() !== 0) c.to(t, beat.ret, 0, ease.out);
+    if (r.lunge.final() !== 0) r.lunge.to(t, ms ?? (r.approach > 0 ? beat.back : beat.ret), 0, ms !== undefined ? ease.smooth : r.approach > 0 ? ease.inOut : ease.out);
+    for (const c of [r.squash, r.tilt, r.lift, r.spin, r.rise, r.nod]) if (c.final() !== 0) c.to(t, ms ?? beat.ret, 0, ms !== undefined ? ease.smooth : ease.out);
   }
 
   private flashAt(r: Rig, t: number): void {
@@ -1189,11 +1239,15 @@ export class Director {
       a.hits++;
       a.blows++;
       a.coil = null;
-      a.pose.cut(t, this.strikePose(a));
-      if (!this.reduced) this.strike(a, v, t, hs, dur, whole);
-      // Another blow to come: a contact painter raises its weapon again as it draws back for it.
-      if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a));
-      a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
+      const pose = this.strikePose(a);
+      a.pose.cut(t, pose);
+      if (!this.reduced) this.strike(a, v, t, hs, dur, whole, this.blendMs(a, pose, a.rest));
+      // Another blow to come: a contact painter raises its weapon again as it draws back for it, blended until its next
+      // blow cuts in.
+      if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a), Math.min(this.blendMs(a, "contact", this.raisePose(a)), Math.max(60, dur - hs - 60)));
+      // Home in its rest painting, blended from the blow's by how far its head goes (the owner, 2026-12-07, BRIEF 5.16:
+      // "the same for attacking"), where the fast return moved it 20 to 40 px in a frame.
+      a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest, this.reduced ? undefined : this.blendMs(a, a.pose.final(), a.rest));
     }
     const by = this.struckAt(a, t);
     if (v === undefined) return;
@@ -1212,8 +1266,8 @@ export class Director {
     this.rewind(v, t + hs + CLASS[v.weight].hold);
   }
 
-  /** The attacker's blow (4.6): contact on `t`, the hold, the follow-through; home in the act's tail. */
-  private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean): void {
+  /** The attacker's blow (4.6): contact on `t`, the hold, the follow-through; home in the act's tail, over `homeMs`. */
+  private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean, homeMs: number): void {
     const s = this.scale();
     const c = CLASS[a.weight];
     const big = a.weight === "heavy" || a.weight === "boss";
@@ -1226,7 +1280,7 @@ export class Director {
       a.tilt.set(t, -this.lv(5 * DEG)).to(t + hs, 200, 0, ease.out);
       this.fx.push({ kind: "muzzle", who: a.who, t0: t, t1: t + 34 });
       if (this.level === "lively" && v !== undefined) this.fx.push({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + 17 });
-      this.home(a, t + dur);
+      this.home(a, t + dur, homeMs);
       return;
     }
     if (kind === "throw") {
@@ -1288,7 +1342,7 @@ export class Director {
       a.lunge.to(t + dur, beat.back, 0, ease.inOut);
       a.tilt.to(t + dur, 60, -2 * DEG, ease.out).to(t + dur + 60, beat.back, 0, ease.inOut);
       a.squash.to(t + dur, beat.ret, 0, ease.out);
-    } else if (kind !== "sweep") this.home(a, t + dur);
+    } else if (kind !== "sweep") this.home(a, t + dur, homeMs);
   }
 
   /**
@@ -1304,10 +1358,18 @@ export class Director {
     const back = h.until == null && h.next != null && h.next - cut < HOLD_GAP ? Math.max(cut, h.next + 1) : cut;
     // The owner, 2026-12-07 (BRIEF 5.16), with art top-up 4's paintings where they are: a hit of 15 or more that gets
     // through puts Augie on one knee (his stagger), and one Block stops whole meets his guard.
+    // When it comes into its rest painting: later than `back` through a recover painting.
+    let home = back;
     if (h.through > 0) {
-      v.pose.cut(t, h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v)).cut(back, v.rest);
+      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      v.pose.cut(t, hurt);
+      // A kill holds the painting into the fall (`hp`): no way back to rest.
+      if (!h.kill) home = this.backToRest(v, hurt, back);
       this.flashAt(v, t);
-    } else if (this.has(v, "guard")) v.pose.cut(t, "guard").cut(back, v.rest);
+    } else if (this.has(v, "guard")) {
+      v.pose.cut(t, "guard");
+      home = this.backToRest(v, "guard", back);
+    }
     if (this.reduced) return;
     const by = h.by === undefined ? {} : { by: h.by };
     const s = this.scale();
@@ -1339,8 +1401,9 @@ export class Director {
       v.tilt.set(t, lean).to(t + h.hs, h.until - t - h.hs, lean * 1.2, ease.out).to(end, c.recover, 0, ease.out);
     } else {
       // A painting held to the next blow on it recovers more slowly, still straightening when that lands (the cellar's
-      // rats, the boss's men one after another: Augie stood 200 ms still in his hurt painting between them).
-      const recover = Math.max(c.recover, back - end);
+      // rats, the boss's men one after another: Augie stood 200 ms still in his hurt painting between them). One that
+      // comes back through its recover painting gets its feet back as it comes into its rest painting, one move.
+      const recover = Math.max(c.recover, home - end);
       const e = recover > c.recover ? ease.soft : ease.out;
       v.knock.set(t, knock).to(end, recover, 0, e);
       v.tilt.set(t, lean).to(end, recover, 0, e);
@@ -1353,8 +1416,8 @@ export class Director {
       v.spin.set(t, -this.lv(0.14)).to(end, c.recover, 0, ease.out);
       this.dust(v, t + 160, 0.6);
     }
-    // The painting's cut back to idle lands with a settle, not a pop.
-    if (h.until == null) v.squash.set(back, 0.03).to(back, 140, 0, ease.out);
+    // The painting's change back to rest is blended (`backToRest`), slow as it lands: no settle on top of it, whose 3%
+    // squash cut in at once dropped the head 10 px in a frame.
     if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward });
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second: the look found the 18 px star a speck
     // under the paper flash.
@@ -1401,7 +1464,8 @@ export class Director {
         r.knock.to(t, 90, 8 * k * this.scale(), ease.out).to(t + 90, 240, 0, ease.inOut);
       }
       if (after > 0) {
-        r.pose.cut(t, hurtPose(r)).cut(t + Math.max(beat.reducedHold, lively ? 180 : 140), r.rest);
+        // Back to rest blended, as after a blow (a wince is brief: no recover painting).
+        r.pose.cut(t, hurtPose(r)).cut(t + Math.max(beat.reducedHold, lively ? 180 : 140), r.rest, this.reduced ? undefined : this.blendMs(r, hurtPose(r), r.rest));
         if (lively) this.flashAt(r, t);
       }
       this.rewind(r, t + 160);
@@ -1629,7 +1693,8 @@ export class Director {
     if (!this.row.still(t)) return true;
     for (const r of this.rigs.values()) {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
-      if (r.pose.lastAt() > t || r.ink.lastAt() > t) return true;
+      // A blend into its last painting still under way moves it too.
+      if (r.pose.settledAt() > t || r.ink.lastAt() > t) return true;
       for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) if (!c.still(t)) return true;
     }
     return false;
