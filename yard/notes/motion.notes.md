@@ -236,3 +236,10 @@ and Augie flicking between rat bites; (11) the bystander's idle.
   store-driven test); a Bleeding tick flinches in the hurt painting and the wind-up is laid again after it (rewind);
   rat bites hold Augie's hurt painting (driver nextOn); idles deeper at light (a man's head ~10 px), the bystander as a
   man with weight shifts; breaths from first draw with searched steps 0.4925/0.56; a 120 ms dissolve back to rest.
+- Defect 10's cause, found by logging the director's slot moves in the built page on the wave: the page lays the row
+  out for the row scale it reads, which moves the slots the stage fits the scale at; after the wave the fit sat on a
+  hundredth's edge (0.8649 and 0.8664) and the page's scale flipped 0.86 and 0.87 several times a frame. Each flip moved
+  every slot about 1 px and restarted its 350 ms eased slide, whose slow start moved it a third of a percent a frame:
+  the row crept 200 px over 20 s. Fixed twice: the page's scale changes only by more than a hundredth (stage/fit.ts),
+  and a hair's shift of a slot ends the move under way there (Channel.retarget). Recaptured: the row stops 3.5 s after
+  the press, before input opens; no enemy under 60% of Augie in any frame (look: 50 frames).
