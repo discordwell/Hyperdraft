@@ -4,7 +4,7 @@
 // sessions never write the save unless asked.
 
 import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -157,10 +157,18 @@ const NIGHT_COURT = "night_court" as CaseId;
 
 /**
  * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on
- * the game whose content it was written from: the page's, or a reference state's staged game.
+ * the game whose content it was written from: the page's under the variant the state names (a frame of
+ * `pnpm game:frames --tuning extra-loose`), or a reference state's staged game.
  */
 export function saveSession(game: Game, save: GameState): Session {
-  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => hashOf(g) === save.contentHash);
+  const played = (g: Game): Game | null => {
+    try {
+      return gameForRun(g, save.run);
+    } catch {
+      return null;
+    }
+  };
+  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => [g, played(g)].some((x) => x !== null && hashOf(x) === save.contentHash));
   if (on === undefined) throw new Error(`the save is from other content (${save.contentHash})`);
   return new Session(on, save, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }

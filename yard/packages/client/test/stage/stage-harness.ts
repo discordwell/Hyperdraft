@@ -19,6 +19,7 @@ import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
+import { stageReach } from "../../src/stage/reach.ts";
 import { testStore } from "../shared/store-runs.ts";
 
 export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" } as const;
@@ -56,9 +57,10 @@ export type Mounted = {
 
 /**
  * `prune`: forget what has ended after every frame, as the page's draw loop does.
- * Leave it off to read the rigs at past times.
+ * Leave it off to read the rigs at past times. `painted`: which of art top-up 4's paintings a figure (by its id) has
+ * loaded, as app.ts reads them off its views; none without it.
  */
-export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean } = {}): Mounted {
+export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean; readonly painted?: (id: string, pose: string) => boolean } = {}): Mounted {
   const { store, clock } = testStore();
   store.setSettings({ speed: opts.speed ?? "normal" });
   let driver: StageDriver | null = null;
@@ -70,13 +72,21 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
     if (scene === null) {
       if (driver !== null) {
         unsubscribe();
+        stageReach(store).set(null);
         driver = null;
       }
       return;
     }
     if (driver === null) {
-      const d = new StageDriver(clock, store.timeline, { ...stageEnv(store), hasArt: () => false });
+      const painted = opts.painted;
+      const d: StageDriver = new StageDriver(clock, store.timeline, {
+        ...stageEnv(store),
+        hasArt: () => false,
+        ...(painted === undefined ? {} : { painted: (who: Who, pose: string) => painted(d.director.rigs.get(who)?.id ?? "", pose) }),
+      });
       driver = d;
+      // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
+      stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid) });
       unsubscribe = store.timeline.subscribe((cue) => {
         d.onCue(cue);
         if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });

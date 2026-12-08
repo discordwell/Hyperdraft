@@ -1,0 +1,153 @@
+[
+ {
+  "name": "contact-yard_bull",
+  "savePath": "notes/motion-tools/saves/anim-contact-yard_bull.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-flatfoot",
+  "savePath": "notes/motion-tools/saves/anim-contact-flatfoot.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-benny_lusk",
+  "savePath": "notes/motion-tools/saves/anim-contact-benny_lusk.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-picket_captain",
+  "savePath": "notes/motion-tools/saves/anim-contact-picket_captain.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-sandhog",
+  "savePath": "notes/motion-tools/saves/anim-contact-sandhog.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-bootlegger",
+  "savePath": "notes/motion-tools/saves/anim-contact-bootlegger.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-hale",
+  "savePath": "notes/motion-tools/saves/anim-contact-hale.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "stagger",
+  "savePath": "notes/motion-tools/saves/anim-stagger.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "loss",
+  "savePath": "notes/motion-tools/saves/anim-loss.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "kill-big_sal",
+  "savePath": "notes/motion-tools/saves/anim-kill-big_sal.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jab",
+    "target": "big_sal"
+   }
+  ]
+ },
+ {
+  "name": "kill-peacoat",
+  "savePath": "notes/motion-tools/saves/anim-kill-peacoat.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jimmy",
+    "target": "peacoat"
+   }
+  ]
+ },
+ {
+  "name": "kill-ashworth",
+  "savePath": "notes/motion-tools/saves/anim-kill-ashworth.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "twist_the_knife",
+    "target": "ashworth"
+   }
+  ]
+ },
+ {
+  "name": "kill-ragman",
+  "savePath": "notes/motion-tools/saves/anim-kill-ragman.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "cheap_shot",
+    "target": "ragman"
+   }
+  ]
+ },
+ {
+  "name": "kill-goon",
+  "savePath": "notes/motion-tools/saves/anim-kill-goon.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jab",
+    "target": "goon"
+   }
+  ]
+ },
+ {
+  "name": "ashworth",
+  "savePath": "notes/motion-tools/saves/anim-ashworth.json",
+  "acts": [
+   {
+    "t": "end"
+   },
+   {
+    "t": "end"
+   },
+   {
+    "t": "end"
+   }
+  ]
+ }
+]

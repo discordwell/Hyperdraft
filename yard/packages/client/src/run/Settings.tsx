@@ -27,7 +27,9 @@ const SPEEDS: readonly { readonly v: SettingsT["speed"]; readonly label: string 
 const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: string }[] = [
   { v: "system", label: "AS THE SYSTEM SAYS" },
   { v: "reduced", label: "REDUCED" },
-  { v: "full", label: "FULL" },
+  // The stage's two levels of motion (stage/level.ts; the owner, 2026-12-07, BRIEF 5.16): light, and lively past it.
+  { v: "full", label: "LIGHT" },
+  { v: "lively", label: "LIVELY" },
 ];
 
 const SKIN_CHOICES: readonly { readonly v: SkinId; readonly label: string }[] = [
