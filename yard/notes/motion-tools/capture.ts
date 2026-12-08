@@ -7,6 +7,8 @@
 // One browser, one page. Port 4877 (YARD_MOTION_PORT moves it). YARD_MOTION_DIST serves another build (the starting
 // commit's, for the comparison strips); YARD_MOTION_LEVEL opens the page at ?motion=<level> (off, light, lively).
 // A scene may load a save from a JSON file (`savePath`): a fight real play recorded, for a gunman's or a bottle's act.
+// YARD_MOTION_SCENES names a JSON file of more scenes (the paintings stage's, notes/motion-tools/anim/scenes.json); a play
+// there may name the enemy it is aimed at (`target`, an enemy id).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
@@ -14,7 +16,7 @@ import type { Observation } from "@yard/core";
 import { launch } from "../../packages/client/gfx/browser.ts";
 import { serve } from "../../packages/client/gfx/serve.ts";
 
-type Act = { readonly t: "play"; readonly card: string; readonly at?: "first" | string } | { readonly t: "end" } | { readonly t: "wait"; readonly ms: number };
+type Act = { readonly t: "play"; readonly card: string; readonly at?: "first" | string; readonly target?: string } | { readonly t: "end" } | { readonly t: "wait"; readonly ms: number };
 type Scene = { readonly name: string; readonly spec?: unknown; readonly savePath?: string; readonly acts: readonly Act[]; readonly restMs?: number };
 
 const FRAME = 1000 / 30;
@@ -65,6 +67,9 @@ type Probe = {
   punch: number;
 };
 
+const more = process.env["YARD_MOTION_SCENES"];
+const ALL: readonly Scene[] = [...SCENES, ...(more === undefined ? [] : (JSON.parse(readFileSync(more, "utf8")) as Scene[]))];
+
 const out = process.argv[2];
 if (out === undefined) throw new Error("usage: node notes/motion-tools/capture.ts <out> [scene...]");
 const only = process.argv.slice(3);
@@ -87,7 +92,13 @@ function keyFor(o: Observation, a: Act): string {
   const card = enc.hand.find((h) => h.card === a.card);
   if (card === undefined) throw new Error(`${a.card} is not in hand: ${enc.hand.map((h) => h.card).join(" ")}`);
   const plays = o.legal.filter((l) => l.action.t === "play" && l.action.card === card.uid);
-  const k = a.at === undefined ? plays.find((l) => (l.action as { target: number | null }).target === null) ?? plays[0] : plays.find((l) => (l.action as { target: number | null }).target !== null);
+  const aim = a.target === undefined ? undefined : enc.enemies.find((e) => e.enemy === a.target)?.uid;
+  const k =
+    aim !== undefined
+      ? plays.find((l) => (l.action as { target: number | null }).target === aim)
+      : a.at === undefined
+        ? (plays.find((l) => (l.action as { target: number | null }).target === null) ?? plays[0])
+        : plays.find((l) => (l.action as { target: number | null }).target !== null);
   if (k === undefined) throw new Error(`no play of ${a.card}`);
   return k.key;
 }
@@ -166,7 +177,7 @@ async function run(scene: Scene): Promise<void> {
 }
 
 try {
-  for (const s of SCENES) if (only.length === 0 || only.includes(s.name)) await run(s);
+  for (const s of ALL) if (only.length === 0 || only.includes(s.name)) await run(s);
 } finally {
   await browser.close();
   server.close();

@@ -35,6 +35,27 @@ def first(rows, pred, after=0):
     return None
 
 
+STRIKES = {"attack", "attack1", "attack2", "contact"}
+
+
+def blow_on_augie(r):
+    """A blow on Augie has landed: he shows a hit (his hurt, his stagger) or his guard, with a number on the page."""
+    return len(r["pops"]) > 0 and fig(r, lambda f: f["who"] == "augie" and f["pose"] in ("hurt", "stagger", "guard")) is not None
+
+
+def second_blow(rows, who):
+    """The first frame of a figure's second blow on Augie in a record."""
+    n, was = 0, False
+    for i, r in enumerate(rows):
+        now = blow_on_augie(r) and fig(r, lambda f: f["id"] == who and f["pose"] in STRIKES) is not None
+        if now and not was:
+            n += 1
+            if n == 2:
+                return i
+        was = now
+    return None
+
+
 def pressed(rows, label):
     return first(rows, lambda r: r["label"].startswith(label)) or 0
 
@@ -59,6 +80,19 @@ MOVES = [
     ("wave-in", "wave", lambda rows: first(rows, lambda r: sum(1 for f in r["figures"] if f["kind"] == "fighter" and f["who"] != "augie") > 3), [-1, 0, 3, 6, 9, 12, 18, 27]),
     ("hale-tick", "hale", lambda rows: first(rows, lambda r: "drip" in r["fx"], pressed(rows, "end turn")), [-1, 0, 2, 4, 8, 12, 15, 17]),
     ("bottle", "bottle", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "jungle_buzzard" and f["pose"] == "attack") is not None), [-4, -3, -2, -1, 0, 1, 4, 8]),
+] + [
+    # The paintings stage (art top-up 4; notes/motion-tools/anim/scenes.json): each raise painter's blow from its raise to
+    # its recovery, the moment the first frame its number shows on Augie.
+    (f"contact-{who}", f"contact-{who}", (lambda who: lambda rows: first(rows, lambda r: blow_on_augie(r) and fig(r, lambda f: f["id"] == who and f["pose"] in STRIKES) is not None, pressed(rows, "end turn")))(who), [-4, -3, -2, -1, 0, 2, 5, 8])
+    for who in ["yard_bull", "flatfoot", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale"]
+] + [
+    ("guard-card", "sal-blocked", lambda rows: pressed(rows, "play duck"), [0, 1, 2, 3, 5, 8, 11, 15]),
+    ("stagger", "stagger", lambda rows: first(rows, lambda r: fig(r, lambda f: f["who"] == "augie" and f["pose"] in ("hurt", "stagger")) is not None and len(r["pops"]) > 0, pressed(rows, "end turn")), [-1, 0, 2, 4, 7, 10, 12, 15]),
+    ("loss", "loss", lambda rows: first(rows, lambda r: "iris" in r["fx"]), [-12, -9, -6, -3, 0, 3, 6, 12]),
+    ("ashworth-blows", "ashworth", lambda rows: second_blow(rows, "ashworth"), [-2, -1, 0, 2, 4, 6, 8, 10]),
+] + [
+    (f"kill-{who}", f"kill-{who}", (lambda who: lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == who and f["leaving"]) is not None))(who), [-2, 0, 1, 2, 3, 4, 6, 9])
+    for who in ["big_sal", "peacoat", "ashworth", "ragman", "goon"]
 ]
 
 
