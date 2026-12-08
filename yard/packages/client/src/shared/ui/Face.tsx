@@ -38,7 +38,7 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
     <span
       data-face={props.enemy}
       aria-hidden="true"
-      style={{ ...disc(props.size, ring), ...(props.enemy === "hales_shadow" ? { filter: "brightness(0.22) saturate(0.4)" } : {}), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+      style={{ ...disc(props.size, ring), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
     />
   );
 }

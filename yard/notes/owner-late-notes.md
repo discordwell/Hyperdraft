@@ -96,3 +96,26 @@ build to play is made:
 
 Not for this branch (recorded so nobody starts them here): Regular is +12.3 over Hard on loose and needs the core
 change of the teeth design's item 4b; no sim line ever Rests, so elite routes read 6 to 23 points too low.
+
+## 2026-12-07 22:55, from the maintainer: art top-up 4 is in final/B (76 pictures), and the client must take it
+
+The art set the client builds from (the main worktree's art-runs/yard-noir/final/B, frozen copy final/B-frozen-topup4)
+changed. Full list and manifest fields: the main worktree's yard/notes/art-topup-4.notes.md and
+yard/notes/art-topup-4-look.md. For the client stage:
+
+1. The six unpainted cards now have pictures (airtight_case, dead_to_rights, method, on_the_payroll, rub_salt_in,
+   throw_the_book): drop their stand-ins.
+2. Own figures now exist: characters.runner and characters.debtor (no `shows` field any more, so DERIVED_ENEMY's two
+   rows go), characters.hales_shadow (idle, attack1, attack2, hit, defeat; ART_OF hales_shadow -> hale goes),
+   characters.benny_lusk (files char.benny_lusk.*; ART_OF benny_lusk -> benny goes), people.old_sandhog and
+   people.trapped_sandhog (replacing DRAWN_AS_ENEMY and PAINTED_IN for them). The art coverage check must then pass
+   with no key shown by another's painting.
+3. characters.yard_bull and characters.sandhog have new canvas sizes: read canvas, baseline and anchor from the
+   manifest, never from a constant.
+4. The five district plates are repainted to the bottom edge; backgrounds['bg/district/narrows'].raining is now true.
+5. New pose names exist and are NOT yours to wire: contact, guard, stagger, defeat (for two heavies), attack2 (Ashworth).
+   The motion branch (yard-anim) teaches the stage those. Only make sure an unknown pose name in the manifest does not
+   break the catalog or a test.
+6. Story v2's panels, people and pieces are painted ahead of the story's build; the catalog must tolerate keys no
+   content names yet.
+Re-run the graphics loop's pictures after taking the set, and say which pictures changed and why.
