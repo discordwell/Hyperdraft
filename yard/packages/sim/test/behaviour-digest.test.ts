@@ -10,28 +10,43 @@ import { CORE, ENCOUNTER_CAP, behaviourItems, behaviourLine, compareDigests, dec
 import { publicModel } from "../src/model.ts";
 import { makeBot } from "../src/task.ts";
 import { traceLabel } from "../src/trace.ts";
+import type { PlantLines } from "./behaviour-plants.ts";
 import { MOVED, moveDrunk, movesMade, plantLines, ruleChanged, unmoveDrunk } from "./behaviour-plants.ts";
 
 const items = behaviourItems();
 const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "greedy" && (it.kind === "run" || it.seed % 2 === 1)) || (it.kind === "encounter" && it.skill === "expert" && it.seed <= 7_300_002) ? [i] : []));
 
-describe("the behaviour digest", () => {
-  const lines = share.map((i) => plantLines(noir, i));
+// The share's 16 items, each played three ways, take about 50 s: they are a sweep, `pnpm game:soak`'s. `pnpm game` holds
+// the same tests on its sample of the share, about 11 s: the first item of each kind and the first three greedy
+// encounters (L2, 2026-12-08). behaviour-digest.soak.test.ts holds the move over every item of the trace gate. The lines
+// are played in the first test that reads them, since a tag cannot skip a describe body.
+const kindOf = (i: number): string => traceLabel(items[i]!).replace(/ \d+$/, "");
+const greedyFights = share.filter((i) => kindOf(i) === "encounter greedy");
+const sample = share.filter((i, k) => (kindOf(i) === "encounter greedy" ? greedyFights.indexOf(i) < 3 : share.findIndex((j) => kindOf(j) === kindOf(i)) === k));
+const SWEEP = { tags: ["sweep"], timeout: 600_000 };
+const SHARES = [
+  { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, movesOver: 1000, also: SWEEP },
+  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 300, also: {} },
+];
+
+for (const { name, share, counts, movesOver, also } of SHARES) describe(name, also, () => {
+  let played: PlantLines[] | undefined;
+  const lines = (): PlantLines[] => (played ??= share.map((i) => plantLines(noir, i)));
 
   it("plays a share of the trace gate's items: runs at both difficulties and sampled encounters", () => {
     const labels = share.map((i) => traceLabel(items[i]!));
-    expect(labels.filter((l) => l.startsWith("run greedy regular"))).toHaveLength(6);
-    expect(labels.filter((l) => l.startsWith("run greedy hard"))).toHaveLength(2);
-    expect(labels.filter((l) => l.startsWith("encounter expert"))).toHaveLength(2);
-    expect(labels.filter((l) => l.startsWith("encounter greedy")).length).toBeGreaterThan(4);
+    expect(labels.filter((l) => l.startsWith("run greedy regular"))).toHaveLength(counts.regular);
+    expect(labels.filter((l) => l.startsWith("run greedy hard"))).toHaveLength(counts.hard);
+    expect(labels.filter((l) => l.startsWith("encounter expert"))).toHaveLength(counts.expert);
+    expect(labels.filter((l) => l.startsWith("encounter greedy")).length).toBeGreaterThan(counts.greedyOver);
   });
 
   it("is unchanged by a refactor that moves Drunk out of the player's combat state", () => {
-    const d = compareDigests(lines.map((l) => l.core), lines.map((l) => l.moved));
+    const d = compareDigests(lines().map((l) => l.core), lines().map((l) => l.moved));
     expect(d.differ).toEqual([]);
     expect(sameBehaviour(d)).toBe(true);
     // The plant moved something, in every fight state the runs passed through.
-    expect(movesMade()).toBeGreaterThan(1000);
+    expect(movesMade()).toBeGreaterThan(movesOver);
   });
 
   it("where the trace gate's proof, the state's JSON, breaks on the same move", () => {
@@ -45,7 +60,7 @@ describe("the behaviour digest", () => {
 
   it("is changed by a rule change: a turn starts with one more energy", () => {
     expect(ruleChanged(noir).content.economy.energy).toBe(noir.content.economy.energy + 1);
-    const d = compareDigests(lines.map((l) => l.core), lines.map((l) => l.rule ?? "(not played)"));
+    const d = compareDigests(lines().map((l) => l.core), lines().map((l) => l.rule ?? "(not played)"));
     const runs = share.filter((i) => items[i]!.kind === "run").length;
     // Every run plays otherwise; most sampled fights do too.
     expect(d.differ.filter((x) => x.label.startsWith("run ")).length).toBe(runs);
@@ -55,7 +70,7 @@ describe("the behaviour digest", () => {
 
   it("gives the same lines when the same build plays twice", () => {
     const again = share.slice(0, 3).map((i) => behaviourLine(noir, items[i]!, CORE));
-    expect(again).toEqual(lines.slice(0, 3).map((l) => l.core));
+    expect(again).toEqual(lines().slice(0, 3).map((l) => l.core));
   });
 
   it("reads nothing a move could touch: the same play through either contract offers and takes the same", () => {
