@@ -10,7 +10,7 @@ import type { Action, EnemyDef, Game, GameState } from "@yard/core";
 import { legalAction, observe, seed, statusTableOf, step } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
-import { BOT_DEFAULTS, EVAL_WEIGHTS, LEAF_AT_THE_TAG, SearchBot, T2_DEFAULTS, evaluate, publicModel, simIn, stackTurns, withNumbers } from "../src/index.ts";
+import { BOT_DEFAULTS, EVAL_WEIGHTS, LEAF_AT_THE_TAG, SearchBot, T2_DEFAULTS, evaluate, nodeKey, outcomeKey, publicModel, simIn, stackTurns, withNumbers } from "../src/index.ts";
 
 /** The state after `action`, which must be taken. */
 function after(game: Game, s: GameState, action: Action): GameState {
@@ -149,5 +149,19 @@ describe("the leaf reads statuses from the game's table, by what they do", () =>
     expect(worth(renamed, "player", "might", 2)).toBeCloseTo(worth(game, "player", "grit", 2), 6);
     expect(worth(game, "enemy", "grit", 2)).toBeLessThan(0);
     expect(worth(renamed, "enemy", "might", 2)).toBeCloseTo(worth(game, "enemy", "grit", 2), 6);
+  });
+
+  // Wave 4b: the search's keys (model.ts nodeKey, outcomeKey) read the classic four alone, so the search took a state
+  // with a game's own status for the same state without it and pruned it as seen.
+  it("keys a search state by every status of the table, so two states that differ only in a game's own status are two", () => {
+    const withRush: Game = { ...game, statuses: [...statusTableOf(game), { id: "rush", behaviour: "hitBonus", ticks: "sideEnd", cap: 9, name: "Rush" }] };
+    for (const who of ["player", "enemy"] as const) {
+      const set = edit(s, (c) => {
+        const e = enc(c);
+        ((who === "player" ? e.player.statuses : e.enemies[0]!.statuses) as unknown as Record<string, number>)["rush"] = 3;
+      });
+      expect(nodeKey(simIn(withRush, set))).not.toBe(nodeKey(simIn(withRush, s)));
+      expect(outcomeKey(simIn(withRush, set))).not.toBe(outcomeKey(simIn(withRush, s)));
+    }
   });
 });
