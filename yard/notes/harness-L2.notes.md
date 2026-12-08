@@ -213,3 +213,33 @@ already far past its 6 minutes on 4 workers (L1: 721 s before the retune; now th
 - The second lever is a design (above), not built.
 - No `notes/owner-late-notes.md` read or written. Nothing pushed. Scratch files and the base worktree were in the
   session's scratchpad; the worktree is removed.
+
+## The check (an independent checker, 01:50 onward)
+
+### `pnpm game --workers 4` at 02b44aaa (the builder's head), timed again (01:51 to 01:57)
+
+Each run started when the bench read 1.10 or less (it did at once each time). Load is the 1-minute average; CPU is the
+loop's user plus system seconds. Every run green: 189 files, 3490 pass, 22 skipped. The machine was lighter than in the
+builder's runs (load 5 to 13 here, 11 to 22 there), which explains most of the difference.
+
+| Run | Wall s | Fast tests s | Harness tests s | CPU s | Bench before, after | Load before, after |
+|---|---|---|---|---|---|---|
+| four-dollars 1, 01:51 | 59.6 | 59.3 | 34.5 | 272 | 1.00, 1.00 | 5.4, 6.3 |
+| delve 1, 01:52 | 59.6 | 59.2 | 34.8 | 273 | 1.00, 1.01 | 6.3, 9.3 |
+| four-dollars 2, 01:53 | 62.0 | 61.7 | 35.7 | 283 | 1.01, 1.03 | 9.9, 9.7 |
+| delve 2, 01:54 | 61.0 | 60.7 | 35.1 | 277 | 1.01, 1.02 | 9.7, 13.4 |
+| four-dollars 3, 01:55 | 60.8 | 60.5 | 35.6 | 279 | 1.02, 1.08 | 13.4, 10.4 |
+| delve 3, 01:56 | 62.0 | 61.7 | 35.2 | 282 | 1.01, 1.01 | 10.4, 11.6 |
+
+Best of three and median: four-dollars 59.6 and 60.8 s; delve 59.6 and 61.0 s. Inside the 90 s budget by about 28 s.
+
+### Plants (02:00 to 02:15), each run with `pnpm game`'s own flags (`--project 'game*' --tags-filter '!sweep'`), then restored
+
+| Plant | `pnpm game` | The sweep | What it means |
+|---|---|---|---|
+| spreadRuns follows any tier, not only ordinary cases (sim/src/fights.ts) | fails: spread's one-run sample (an elite row) | fails | the sample holds |
+| pour_night's extra-loose line dropped, its take three rares again (variants/extra-loose.ts) | fails: board-data.test.ts "on extra loose, every elite's take is a power or a rare card" | fails: elite take, pour_night | a fast test outside the moved file already guards each case's take |
+| the census's rows lose every fight after Act 1 (sim/src/damage-census.ts) | green | fails: T2 whole run, 8 rows against 21 | **a missing sample**: greedy on dev seed 7 dies at Act 1's boss, so the sample never crossed an act. Fixed (eb8e3ce8): the greedy whole run plays dev seed 36, which reaches Act 3 in 0.3 s, and both runs assert that they cross an act. Now the sample fails, 8 rows against 20 |
+| a write of cufflink as an Act 3 case closes, which only Act 1 reads (act3/cases.ts) | green, all 3490 fast tests and every typecheck | fails: lint 6, "cufflink @ case the_lamplighters_round onClose" | **a missing sample** for the content (R16's test guards the model, not the content). Fixed (eb8e3ce8): "lint 6, act by act", each act's model alone (about 0.2 s for all three): a write needs a reader in its act or a later one, a read a writer in its act or an earlier one. Sound against the sweep, since a run never goes back an act. It fails on the plant and passes on the content |
+| the census's rows lose the elite fights | green | green | neither run fights an elite (both seed 7 runs; T2 meets two bosses and no elite); no loss from the move |
+| an encounter's digest line keeps its result and length but loses its decisions' hash (sim/src/behaviour-digest.ts) | green | green | neither the sample nor the whole share catches it: the digest test guards the move and the rule change, not the hash. The base has the same gap; no loss from the move |
