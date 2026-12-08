@@ -284,3 +284,14 @@ and Augie flicking between rat bites; (11) the bystander's idle.
   49 of 699 pictures failing in 29 frames, the base's count and reasons (words at rest, chips over faces, contrast);
   pnpm gfx:input: the fight screen's resize green, reward and study fail as at the base; input specs 173 passed, 3
   failed as at the base (peek:543 flaky, scry:291, seams:16 with no wiki built), every motion spec green.
+- Build to play: pnpm wiki:build, then the client with the real art (YARD_ART_OUT=…/final/B), copied to
+  art-runs/yard-noir/review/play-build-motion/ in the main checkout with BUILT-FROM.txt (yard-anim, 096dab53,
+  2026-12-07). Not served. ?motion=lively or ?motion=off on the address plays the other levels.
+
+## State (fix stage)
+
+- Every defect of notes/motion-look.md has a change with a regression test, but two: 7 (paintings cut back to rest)
+  is softened by the head-matched return and still needs in-between paintings (motion-design.md 4.12, item 9); 8 (two
+  breaths alike) starts every room spread, and some pair of seven will always be alike over some 6 s.
+- Still not built: the shadow's widening toward a lunge; the 60% pause of each blow before a burst's last.
+- CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
