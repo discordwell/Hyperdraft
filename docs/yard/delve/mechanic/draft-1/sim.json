@@ -1,0 +1,1377 @@
+{
+ "population": {
+  "fights": 20,
+  "decks": [
+   "edge",
+   "mason",
+   "lamplight",
+   "lode"
+  ],
+  "seeds": "dev pool, first 50 (all three players); random and greedy also on the first 200",
+  "note": "Each fight starts at the place's full health with the archetype's deck for that place; fights are independent."
+ },
+ "search": {
+  "cap": 6000,
+  "top": 5,
+  "rollouts": 6,
+  "leafWeight": 0.3
+ },
+ "players": {
+  "random": {
+   "all": {
+    "fights": 4000,
+    "won": 1790,
+    "winRate": 0.448,
+    "hpLostWon": 37.8,
+    "turns": 8.66,
+    "ore": 4.57,
+    "arrivals": 0.85,
+    "built": 3.35,
+    "digShare": 0.847,
+    "lastTurnDigShare": 0.029,
+    "spikeShare": 0.536,
+    "fizzlesPerFight": 1.5,
+    "blocksFullShare": 0.923,
+    "handShortShare": 0
+   },
+   "byPlace": {
+    "fell": {
+     "fights": 1400,
+     "won": 898,
+     "winRate": 0.641,
+     "hpLostWon": 26.8,
+     "turns": 10.24,
+     "ore": 2.87,
+     "arrivals": 0.5,
+     "built": 2.96,
+     "digShare": 0.895,
+     "lastTurnDigShare": 0.024,
+     "spikeShare": 0,
+     "fizzlesPerFight": 1.47,
+     "blocksFullShare": 0.953,
+     "handShortShare": 0
+    },
+    "salt": {
+     "fights": 1400,
+     "won": 527,
+     "winRate": 0.376,
+     "hpLostWon": 43.8,
+     "turns": 8.26,
+     "ore": 4.61,
+     "arrivals": 1.01,
+     "built": 3.6,
+     "digShare": 0.849,
+     "lastTurnDigShare": 0.035,
+     "spikeShare": 0.818,
+     "fizzlesPerFight": 1.35,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "hall": {
+     "fights": 1200,
+     "won": 365,
+     "winRate": 0.304,
+     "hpLostWon": 56.1,
+     "turns": 7.29,
+     "ore": 6.52,
+     "arrivals": 1.07,
+     "built": 3.51,
+     "digShare": 0.788,
+     "lastTurnDigShare": 0.032,
+     "spikeShare": 0.832,
+     "fizzlesPerFight": 1.73,
+     "blocksFullShare": 0.874,
+     "handShortShare": 0
+    }
+   },
+   "byKind": {
+    "ordinary": {
+     "fights": 2800,
+     "won": 1761,
+     "winRate": 0.629,
+     "hpLostWon": 37.5,
+     "turns": 8.54,
+     "ore": 4.47,
+     "arrivals": 0.74,
+     "built": 3.35,
+     "digShare": 0.838,
+     "lastTurnDigShare": 0.042,
+     "spikeShare": 0.527,
+     "fizzlesPerFight": 1.49,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "elite": {
+     "fights": 600,
+     "won": 25,
+     "winRate": 0.042,
+     "hpLostWon": 55,
+     "turns": 8.71,
+     "ore": 4.62,
+     "arrivals": 0.68,
+     "built": 3.49,
+     "digShare": 0.87,
+     "lastTurnDigShare": 0.004,
+     "spikeShare": 0.553,
+     "fizzlesPerFight": 1.46,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "boss": {
+     "fights": 600,
+     "won": 4,
+     "winRate": 0.007,
+     "hpLostWon": 70.5,
+     "turns": 9.18,
+     "ore": 4.99,
+     "arrivals": 1.51,
+     "built": 3.2,
+     "digShare": 0.865,
+     "lastTurnDigShare": 0,
+     "spikeShare": 0.558,
+     "fizzlesPerFight": 1.61,
+     "blocksFullShare": 0.924,
+     "handShortShare": 0
+    }
+   },
+   "byDeck": {
+    "edge": {
+     "fights": 1000,
+     "won": 433,
+     "winRate": 0.433,
+     "hpLostWon": 38.6,
+     "turns": 7.65,
+     "ore": 4.6,
+     "arrivals": 0.99,
+     "built": 2.14,
+     "digShare": 0.882,
+     "lastTurnDigShare": 0.026,
+     "spikeShare": 0.473,
+     "fizzlesPerFight": 1.95,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "mason": {
+     "fights": 1000,
+     "won": 464,
+     "winRate": 0.464,
+     "hpLostWon": 35.2,
+     "turns": 10.81,
+     "ore": 3.74,
+     "arrivals": 0.85,
+     "built": 6.9,
+     "digShare": 0.852,
+     "lastTurnDigShare": 0.018,
+     "spikeShare": 0.558,
+     "fizzlesPerFight": 1.55,
+     "blocksFullShare": 0.928,
+     "handShortShare": 0
+    },
+    "lamplight": {
+     "fights": 1000,
+     "won": 500,
+     "winRate": 0.5,
+     "hpLostWon": 34,
+     "turns": 7.75,
+     "ore": 3.05,
+     "arrivals": 0.59,
+     "built": 2.47,
+     "digShare": 0.739,
+     "lastTurnDigShare": 0.036,
+     "spikeShare": 0.497,
+     "fizzlesPerFight": 1.17,
+     "blocksFullShare": 0.945,
+     "handShortShare": 0
+    },
+    "lode": {
+     "fights": 1000,
+     "won": 393,
+     "winRate": 0.393,
+     "hpLostWon": 44.7,
+     "turns": 8.44,
+     "ore": 6.9,
+     "arrivals": 0.95,
+     "built": 1.89,
+     "digShare": 0.913,
+     "lastTurnDigShare": 0.036,
+     "spikeShare": 0.615,
+     "fizzlesPerFight": 1.34,
+     "blocksFullShare": 0.898,
+     "handShortShare": 0
+    }
+   },
+   "byFight": {
+    "1": {
+     "wr": 1,
+     "hp": 13.6
+    },
+    "2": {
+     "wr": 0.945,
+     "hp": 22.2
+    },
+    "3": {
+     "wr": 0.8,
+     "hp": 35.2
+    },
+    "4": {
+     "wr": 0.84,
+     "hp": 30.9
+    },
+    "5": {
+     "wr": 0.815,
+     "hp": 33.3
+    },
+    "6": {
+     "wr": 0.09,
+     "hp": 51.5
+    },
+    "7": {
+     "wr": 0,
+     "hp": 0
+    },
+    "8": {
+     "wr": 0.77,
+     "hp": 40
+    },
+    "9": {
+     "wr": 0.78,
+     "hp": 32.7
+    },
+    "10": {
+     "wr": 0.25,
+     "hp": 55.3
+    },
+    "11": {
+     "wr": 0.59,
+     "hp": 54.4
+    },
+    "12": {
+     "wr": 0.21,
+     "hp": 52
+    },
+    "13": {
+     "wr": 0.035,
+     "hp": 63.9
+    },
+    "14": {
+     "wr": 0,
+     "hp": 0
+    },
+    "15": {
+     "wr": 0.79,
+     "hp": 55.8
+    },
+    "16": {
+     "wr": 0.655,
+     "hp": 48.6
+    },
+    "17": {
+     "wr": 0.295,
+     "hp": 67.6
+    },
+    "18": {
+     "wr": 0.065,
+     "hp": 77.6
+    },
+    "19": {
+     "wr": 0,
+     "hp": 0
+    },
+    "20": {
+     "wr": 0.02,
+     "hp": 70.5
+    }
+   }
+  },
+  "greedy": {
+   "all": {
+    "fights": 4000,
+    "won": 2750,
+    "winRate": 0.688,
+    "hpLostWon": 27,
+    "turns": 8.32,
+    "ore": 7.25,
+    "arrivals": 0.65,
+    "built": 4.54,
+    "digShare": 0.86,
+    "lastTurnDigShare": 0.201,
+    "spikeShare": 0.581,
+    "fizzlesPerFight": 0.25,
+    "blocksFullShare": 0.573,
+    "handShortShare": 0
+   },
+   "byPlace": {
+    "fell": {
+     "fights": 1400,
+     "won": 1055,
+     "winRate": 0.754,
+     "hpLostWon": 15.2,
+     "turns": 9.93,
+     "ore": 2.56,
+     "arrivals": 0.16,
+     "built": 4.73,
+     "digShare": 0.976,
+     "lastTurnDigShare": 0.145,
+     "spikeShare": 0,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.618,
+     "handShortShare": 0
+    },
+    "salt": {
+     "fights": 1400,
+     "won": 1010,
+     "winRate": 0.721,
+     "hpLostWon": 26.5,
+     "turns": 7.92,
+     "ore": 8.38,
+     "arrivals": 1.04,
+     "built": 4.55,
+     "digShare": 0.991,
+     "lastTurnDigShare": 0.2,
+     "spikeShare": 0.93,
+     "fizzlesPerFight": 0.42,
+     "blocksFullShare": 0.584,
+     "handShortShare": 0
+    },
+    "hall": {
+     "fights": 1200,
+     "won": 685,
+     "winRate": 0.571,
+     "hpLostWon": 45.9,
+     "turns": 6.9,
+     "ore": 11.39,
+     "arrivals": 0.77,
+     "built": 4.29,
+     "digShare": 0.573,
+     "lastTurnDigShare": 0.292,
+     "spikeShare": 0.851,
+     "fizzlesPerFight": 0.35,
+     "blocksFullShare": 0.485,
+     "handShortShare": 0
+    }
+   },
+   "byKind": {
+    "ordinary": {
+     "fights": 2800,
+     "won": 2439,
+     "winRate": 0.871,
+     "hpLostWon": 23.5,
+     "turns": 6.78,
+     "ore": 6.78,
+     "arrivals": 0.36,
+     "built": 3.97,
+     "digShare": 0.875,
+     "lastTurnDigShare": 0.259,
+     "spikeShare": 0.56,
+     "fizzlesPerFight": 0.23,
+     "blocksFullShare": 0.56,
+     "handShortShare": 0
+    },
+    "elite": {
+     "fights": 600,
+     "won": 235,
+     "winRate": 0.392,
+     "hpLostWon": 48,
+     "turns": 11.88,
+     "ore": 7.03,
+     "arrivals": 0.62,
+     "built": 6.37,
+     "digShare": 0.808,
+     "lastTurnDigShare": 0.111,
+     "spikeShare": 0.62,
+     "fizzlesPerFight": 0.28,
+     "blocksFullShare": 0.606,
+     "handShortShare": 0
+    },
+    "boss": {
+     "fights": 600,
+     "won": 76,
+     "winRate": 0.127,
+     "hpLostWon": 74,
+     "turns": 11.97,
+     "ore": 9.65,
+     "arrivals": 2.01,
+     "built": 5.35,
+     "digShare": 0.843,
+     "lastTurnDigShare": 0.041,
+     "spikeShare": 0.638,
+     "fizzlesPerFight": 0.32,
+     "blocksFullShare": 0.577,
+     "handShortShare": 0
+    }
+   },
+   "byDeck": {
+    "edge": {
+     "fights": 1000,
+     "won": 658,
+     "winRate": 0.658,
+     "hpLostWon": 30.8,
+     "turns": 7.06,
+     "ore": 3.87,
+     "arrivals": 0.61,
+     "built": 2.65,
+     "digShare": 0.89,
+     "lastTurnDigShare": 0.153,
+     "spikeShare": 0.491,
+     "fizzlesPerFight": 1.01,
+     "blocksFullShare": 0.707,
+     "handShortShare": 0
+    },
+    "mason": {
+     "fights": 1000,
+     "won": 676,
+     "winRate": 0.676,
+     "hpLostWon": 20.8,
+     "turns": 11.06,
+     "ore": 2.71,
+     "arrivals": 0.16,
+     "built": 10.11,
+     "digShare": 0.827,
+     "lastTurnDigShare": 0.294,
+     "spikeShare": 0.615,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.383,
+     "handShortShare": 0
+    },
+    "lamplight": {
+     "fights": 1000,
+     "won": 691,
+     "winRate": 0.691,
+     "hpLostWon": 21.9,
+     "turns": 7.61,
+     "ore": 2.15,
+     "arrivals": 0.11,
+     "built": 3.05,
+     "digShare": 0.735,
+     "lastTurnDigShare": 0.275,
+     "spikeShare": 0.572,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.632,
+     "handShortShare": 0
+    },
+    "lode": {
+     "fights": 1000,
+     "won": 725,
+     "winRate": 0.725,
+     "hpLostWon": 34.1,
+     "turns": 7.56,
+     "ore": 20.26,
+     "arrivals": 1.72,
+     "built": 2.33,
+     "digShare": 0.989,
+     "lastTurnDigShare": 0.162,
+     "spikeShare": 0.645,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.67,
+     "handShortShare": 0
+    }
+   },
+   "byFight": {
+    "1": {
+     "wr": 0.995,
+     "hp": 4.9
+    },
+    "2": {
+     "wr": 1,
+     "hp": 7.3
+    },
+    "3": {
+     "wr": 0.97,
+     "hp": 19.6
+    },
+    "4": {
+     "wr": 0.96,
+     "hp": 14.1
+    },
+    "5": {
+     "wr": 0.85,
+     "hp": 14.4
+    },
+    "6": {
+     "wr": 0.495,
+     "hp": 46.1
+    },
+    "7": {
+     "wr": 0.005,
+     "hp": 62
+    },
+    "8": {
+     "wr": 1,
+     "hp": 16.6
+    },
+    "9": {
+     "wr": 1,
+     "hp": 8
+    },
+    "10": {
+     "wr": 0.545,
+     "hp": 40.7
+    },
+    "11": {
+     "wr": 0.995,
+     "hp": 32.5
+    },
+    "12": {
+     "wr": 0.86,
+     "hp": 27
+    },
+    "13": {
+     "wr": 0.63,
+     "hp": 47.2
+    },
+    "14": {
+     "wr": 0.02,
+     "hp": 76
+    },
+    "15": {
+     "wr": 1,
+     "hp": 34.5
+    },
+    "16": {
+     "wr": 1,
+     "hp": 24
+    },
+    "17": {
+     "wr": 0.545,
+     "hp": 66.7
+    },
+    "18": {
+     "wr": 0.475,
+     "hp": 68.1
+    },
+    "19": {
+     "wr": 0.05,
+     "hp": 77.5
+    },
+    "20": {
+     "wr": 0.355,
+     "hp": 74
+    }
+   }
+  },
+  "search": {
+   "all": {
+    "fights": 4000,
+    "won": 3682,
+    "winRate": 0.921,
+    "hpLostWon": 21.6,
+    "turns": 7.1,
+    "ore": 8.41,
+    "arrivals": 0.65,
+    "built": 3.06,
+    "digShare": 0.88,
+    "lastTurnDigShare": 0.214,
+    "spikeShare": 0.465,
+    "fizzlesPerFight": 0.11,
+    "blocksFullShare": 0.836,
+    "handShortShare": 0
+   },
+   "byPlace": {
+    "fell": {
+     "fights": 1400,
+     "won": 1251,
+     "winRate": 0.894,
+     "hpLostWon": 11.9,
+     "turns": 7.86,
+     "ore": 2.7,
+     "arrivals": 0.17,
+     "built": 3.06,
+     "digShare": 0.938,
+     "lastTurnDigShare": 0.158,
+     "spikeShare": 0,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.889,
+     "handShortShare": 0
+    },
+    "salt": {
+     "fights": 1400,
+     "won": 1287,
+     "winRate": 0.919,
+     "hpLostWon": 20.8,
+     "turns": 7.21,
+     "ore": 9.51,
+     "arrivals": 0.99,
+     "built": 3.4,
+     "digShare": 0.969,
+     "lastTurnDigShare": 0.224,
+     "spikeShare": 0.759,
+     "fizzlesPerFight": 0.2,
+     "blocksFullShare": 0.825,
+     "handShortShare": 0
+    },
+    "hall": {
+     "fights": 1200,
+     "won": 1144,
+     "winRate": 0.953,
+     "hpLostWon": 33.2,
+     "turns": 6.09,
+     "ore": 13.78,
+     "arrivals": 0.83,
+     "built": 2.66,
+     "digShare": 0.708,
+     "lastTurnDigShare": 0.27,
+     "spikeShare": 0.663,
+     "fizzlesPerFight": 0.13,
+     "blocksFullShare": 0.771,
+     "handShortShare": 0
+    }
+   },
+   "byKind": {
+    "ordinary": {
+     "fights": 2800,
+     "won": 2780,
+     "winRate": 0.993,
+     "hpLostWon": 16,
+     "turns": 5.49,
+     "ore": 7.31,
+     "arrivals": 0.37,
+     "built": 2.46,
+     "digShare": 0.881,
+     "lastTurnDigShare": 0.244,
+     "spikeShare": 0.428,
+     "fizzlesPerFight": 0.1,
+     "blocksFullShare": 0.809,
+     "handShortShare": 0
+    },
+    "elite": {
+     "fights": 600,
+     "won": 561,
+     "winRate": 0.935,
+     "hpLostWon": 33.3,
+     "turns": 9.44,
+     "ore": 9.36,
+     "arrivals": 0.59,
+     "built": 4.28,
+     "digShare": 0.87,
+     "lastTurnDigShare": 0.217,
+     "spikeShare": 0.548,
+     "fizzlesPerFight": 0.1,
+     "blocksFullShare": 0.869,
+     "handShortShare": 0
+    },
+    "boss": {
+     "fights": 600,
+     "won": 341,
+     "winRate": 0.568,
+     "hpLostWon": 48.3,
+     "turns": 12.29,
+     "ore": 12.55,
+     "arrivals": 2.04,
+     "built": 4.61,
+     "digShare": 0.882,
+     "lastTurnDigShare": 0.104,
+     "spikeShare": 0.55,
+     "fizzlesPerFight": 0.17,
+     "blocksFullShare": 0.866,
+     "handShortShare": 0
+    }
+   },
+   "byDeck": {
+    "edge": {
+     "fights": 1000,
+     "won": 920,
+     "winRate": 0.92,
+     "hpLostWon": 23.1,
+     "turns": 6.55,
+     "ore": 4.19,
+     "arrivals": 0.43,
+     "built": 2.02,
+     "digShare": 0.884,
+     "lastTurnDigShare": 0.263,
+     "spikeShare": 0.26,
+     "fizzlesPerFight": 0.43,
+     "blocksFullShare": 0.86,
+     "handShortShare": 0
+    },
+    "mason": {
+     "fights": 1000,
+     "won": 926,
+     "winRate": 0.926,
+     "hpLostWon": 13.4,
+     "turns": 9.06,
+     "ore": 3.43,
+     "arrivals": 0.44,
+     "built": 6.61,
+     "digShare": 0.868,
+     "lastTurnDigShare": 0.141,
+     "spikeShare": 0.533,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.817,
+     "handShortShare": 0
+    },
+    "lamplight": {
+     "fights": 1000,
+     "won": 908,
+     "winRate": 0.908,
+     "hpLostWon": 19.2,
+     "turns": 6.16,
+     "ore": 2.76,
+     "arrivals": 0.26,
+     "built": 1.92,
+     "digShare": 0.776,
+     "lastTurnDigShare": 0.339,
+     "spikeShare": 0.416,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.858,
+     "handShortShare": 0
+    },
+    "lode": {
+     "fights": 1000,
+     "won": 928,
+     "winRate": 0.928,
+     "hpLostWon": 30.8,
+     "turns": 6.64,
+     "ore": 23.24,
+     "arrivals": 1.49,
+     "built": 1.68,
+     "digShare": 0.991,
+     "lastTurnDigShare": 0.186,
+     "spikeShare": 0.649,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.816,
+     "handShortShare": 0
+    }
+   },
+   "byFight": {
+    "1": {
+     "wr": 1,
+     "hp": 1.7
+    },
+    "2": {
+     "wr": 1,
+     "hp": 3.9
+    },
+    "3": {
+     "wr": 1,
+     "hp": 7.9
+    },
+    "4": {
+     "wr": 1,
+     "hp": 7.2
+    },
+    "5": {
+     "wr": 1,
+     "hp": 7.2
+    },
+    "6": {
+     "wr": 1,
+     "hp": 32.5
+    },
+    "7": {
+     "wr": 0.255,
+     "hp": 54.7
+    },
+    "8": {
+     "wr": 1,
+     "hp": 8.5
+    },
+    "9": {
+     "wr": 1,
+     "hp": 2.7
+    },
+    "10": {
+     "wr": 0.95,
+     "hp": 35.7
+    },
+    "11": {
+     "wr": 1,
+     "hp": 22.4
+    },
+    "12": {
+     "wr": 0.995,
+     "hp": 15.4
+    },
+    "13": {
+     "wr": 0.99,
+     "hp": 22.3
+    },
+    "14": {
+     "wr": 0.5,
+     "hp": 57.9
+    },
+    "15": {
+     "wr": 1,
+     "hp": 18.6
+    },
+    "16": {
+     "wr": 1,
+     "hp": 8.2
+    },
+    "17": {
+     "wr": 0.965,
+     "hp": 51.5
+    },
+    "18": {
+     "wr": 0.99,
+     "hp": 35.4
+    },
+    "19": {
+     "wr": 0.815,
+     "hp": 47.6
+    },
+    "20": {
+     "wr": 0.95,
+     "hp": 41.5
+    }
+   }
+  }
+ },
+ "wider": {
+  "random": {
+   "all": {
+    "fights": 16000,
+    "won": 7216,
+    "winRate": 0.451,
+    "hpLostWon": 38,
+    "turns": 8.72,
+    "ore": 4.56,
+    "arrivals": 0.86,
+    "built": 3.37,
+    "digShare": 0.844,
+    "lastTurnDigShare": 0.031,
+    "spikeShare": 0.535,
+    "fizzlesPerFight": 1.53,
+    "blocksFullShare": 0.923,
+    "handShortShare": 0
+   },
+   "byPlace": {
+    "fell": {
+     "fights": 5600,
+     "won": 3637,
+     "winRate": 0.649,
+     "hpLostWon": 27.8,
+     "turns": 10.3,
+     "ore": 2.88,
+     "arrivals": 0.49,
+     "built": 2.98,
+     "digShare": 0.901,
+     "lastTurnDigShare": 0.028,
+     "spikeShare": 0,
+     "fizzlesPerFight": 1.5,
+     "blocksFullShare": 0.955,
+     "handShortShare": 0
+    },
+    "salt": {
+     "fights": 5600,
+     "won": 2133,
+     "winRate": 0.381,
+     "hpLostWon": 43.8,
+     "turns": 8.34,
+     "ore": 4.56,
+     "arrivals": 1.05,
+     "built": 3.63,
+     "digShare": 0.833,
+     "lastTurnDigShare": 0.035,
+     "spikeShare": 0.813,
+     "fizzlesPerFight": 1.36,
+     "blocksFullShare": 0.921,
+     "handShortShare": 0
+    },
+    "hall": {
+     "fights": 4800,
+     "won": 1446,
+     "winRate": 0.301,
+     "hpLostWon": 55.1,
+     "turns": 7.32,
+     "ore": 6.51,
+     "arrivals": 1.07,
+     "built": 3.51,
+     "digShare": 0.788,
+     "lastTurnDigShare": 0.029,
+     "spikeShare": 0.833,
+     "fizzlesPerFight": 1.76,
+     "blocksFullShare": 0.875,
+     "handShortShare": 0
+    }
+   },
+   "byKind": {
+    "ordinary": {
+     "fights": 11200,
+     "won": 7079,
+     "winRate": 0.632,
+     "hpLostWon": 37.6,
+     "turns": 8.62,
+     "ore": 4.49,
+     "arrivals": 0.75,
+     "built": 3.37,
+     "digShare": 0.834,
+     "lastTurnDigShare": 0.044,
+     "spikeShare": 0.525,
+     "fizzlesPerFight": 1.51,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "elite": {
+     "fights": 2400,
+     "won": 127,
+     "winRate": 0.053,
+     "hpLostWon": 59.4,
+     "turns": 8.64,
+     "ore": 4.38,
+     "arrivals": 0.7,
+     "built": 3.43,
+     "digShare": 0.862,
+     "lastTurnDigShare": 0.003,
+     "spikeShare": 0.559,
+     "fizzlesPerFight": 1.46,
+     "blocksFullShare": 0.923,
+     "handShortShare": 0
+    },
+    "boss": {
+     "fights": 2400,
+     "won": 10,
+     "winRate": 0.004,
+     "hpLostWon": 69.7,
+     "turns": 9.28,
+     "ore": 5.03,
+     "arrivals": 1.54,
+     "built": 3.26,
+     "digShare": 0.87,
+     "lastTurnDigShare": 0,
+     "spikeShare": 0.554,
+     "fizzlesPerFight": 1.67,
+     "blocksFullShare": 0.926,
+     "handShortShare": 0
+    }
+   },
+   "byDeck": {
+    "edge": {
+     "fights": 4000,
+     "won": 1744,
+     "winRate": 0.436,
+     "hpLostWon": 37.7,
+     "turns": 7.62,
+     "ore": 4.62,
+     "arrivals": 1,
+     "built": 2.11,
+     "digShare": 0.881,
+     "lastTurnDigShare": 0.026,
+     "spikeShare": 0.46,
+     "fizzlesPerFight": 1.96,
+     "blocksFullShare": 0.92,
+     "handShortShare": 0
+    },
+    "mason": {
+     "fights": 4000,
+     "won": 1857,
+     "winRate": 0.464,
+     "hpLostWon": 36.3,
+     "turns": 11,
+     "ore": 3.71,
+     "arrivals": 0.86,
+     "built": 6.99,
+     "digShare": 0.837,
+     "lastTurnDigShare": 0.017,
+     "spikeShare": 0.561,
+     "fizzlesPerFight": 1.61,
+     "blocksFullShare": 0.929,
+     "handShortShare": 0
+    },
+    "lamplight": {
+     "fights": 4000,
+     "won": 2025,
+     "winRate": 0.506,
+     "hpLostWon": 34.4,
+     "turns": 7.81,
+     "ore": 3.05,
+     "arrivals": 0.6,
+     "built": 2.48,
+     "digShare": 0.743,
+     "lastTurnDigShare": 0.04,
+     "spikeShare": 0.509,
+     "fizzlesPerFight": 1.18,
+     "blocksFullShare": 0.945,
+     "handShortShare": 0
+    },
+    "lode": {
+     "fights": 4000,
+     "won": 1590,
+     "winRate": 0.398,
+     "hpLostWon": 45,
+     "turns": 8.45,
+     "ore": 6.85,
+     "arrivals": 0.99,
+     "built": 1.88,
+     "digShare": 0.914,
+     "lastTurnDigShare": 0.038,
+     "spikeShare": 0.608,
+     "fizzlesPerFight": 1.37,
+     "blocksFullShare": 0.899,
+     "handShortShare": 0
+    }
+   },
+   "byFight": {
+    "1": {
+     "wr": 0.994,
+     "hp": 13.5
+    },
+    "2": {
+     "wr": 0.953,
+     "hp": 23.1
+    },
+    "3": {
+     "wr": 0.796,
+     "hp": 35.6
+    },
+    "4": {
+     "wr": 0.879,
+     "hp": 33.6
+    },
+    "5": {
+     "wr": 0.828,
+     "hp": 33.5
+    },
+    "6": {
+     "wr": 0.098,
+     "hp": 56
+    },
+    "7": {
+     "wr": 0,
+     "hp": 0
+    },
+    "8": {
+     "wr": 0.735,
+     "hp": 39.5
+    },
+    "9": {
+     "wr": 0.795,
+     "hp": 33
+    },
+    "10": {
+     "wr": 0.235,
+     "hp": 50.4
+    },
+    "11": {
+     "wr": 0.595,
+     "hp": 55.3
+    },
+    "12": {
+     "wr": 0.25,
+     "hp": 52.5
+    },
+    "13": {
+     "wr": 0.056,
+     "hp": 63.5
+    },
+    "14": {
+     "wr": 0,
+     "hp": 0
+    },
+    "15": {
+     "wr": 0.771,
+     "hp": 55.1
+    },
+    "16": {
+     "wr": 0.69,
+     "hp": 47.5
+    },
+    "17": {
+     "wr": 0.278,
+     "hp": 68.7
+    },
+    "18": {
+     "wr": 0.051,
+     "hp": 75.7
+    },
+    "19": {
+     "wr": 0.005,
+     "hp": 78.5
+    },
+    "20": {
+     "wr": 0.013,
+     "hp": 69.7
+    }
+   }
+  },
+  "greedy": {
+   "all": {
+    "fights": 16000,
+    "won": 11038,
+    "winRate": 0.69,
+    "hpLostWon": 27,
+    "turns": 8.34,
+    "ore": 7.35,
+    "arrivals": 0.65,
+    "built": 4.54,
+    "digShare": 0.865,
+    "lastTurnDigShare": 0.202,
+    "spikeShare": 0.58,
+    "fizzlesPerFight": 0.26,
+    "blocksFullShare": 0.577,
+    "handShortShare": 0
+   },
+   "byPlace": {
+    "fell": {
+     "fights": 5600,
+     "won": 4269,
+     "winRate": 0.762,
+     "hpLostWon": 15.6,
+     "turns": 9.91,
+     "ore": 2.59,
+     "arrivals": 0.16,
+     "built": 4.72,
+     "digShare": 0.979,
+     "lastTurnDigShare": 0.146,
+     "spikeShare": 0,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.624,
+     "handShortShare": 0
+    },
+    "salt": {
+     "fights": 5600,
+     "won": 4039,
+     "winRate": 0.721,
+     "hpLostWon": 26.5,
+     "turns": 7.99,
+     "ore": 8.52,
+     "arrivals": 1.04,
+     "built": 4.57,
+     "digShare": 0.994,
+     "lastTurnDigShare": 0.199,
+     "spikeShare": 0.927,
+     "fizzlesPerFight": 0.43,
+     "blocksFullShare": 0.587,
+     "handShortShare": 0
+    },
+    "hall": {
+     "fights": 4800,
+     "won": 2730,
+     "winRate": 0.569,
+     "hpLostWon": 45.8,
+     "turns": 6.92,
+     "ore": 11.53,
+     "arrivals": 0.75,
+     "built": 4.29,
+     "digShare": 0.581,
+     "lastTurnDigShare": 0.296,
+     "spikeShare": 0.853,
+     "fizzlesPerFight": 0.37,
+     "blocksFullShare": 0.485,
+     "handShortShare": 0
+    }
+   },
+   "byKind": {
+    "ordinary": {
+     "fights": 11200,
+     "won": 9781,
+     "winRate": 0.873,
+     "hpLostWon": 23.6,
+     "turns": 6.77,
+     "ore": 6.92,
+     "arrivals": 0.37,
+     "built": 3.96,
+     "digShare": 0.883,
+     "lastTurnDigShare": 0.259,
+     "spikeShare": 0.563,
+     "fizzlesPerFight": 0.24,
+     "blocksFullShare": 0.565,
+     "handShortShare": 0
+    },
+    "elite": {
+     "fights": 2400,
+     "won": 950,
+     "winRate": 0.396,
+     "hpLostWon": 47.4,
+     "turns": 11.94,
+     "ore": 6.97,
+     "arrivals": 0.59,
+     "built": 6.37,
+     "digShare": 0.799,
+     "lastTurnDigShare": 0.116,
+     "spikeShare": 0.613,
+     "fizzlesPerFight": 0.28,
+     "blocksFullShare": 0.609,
+     "handShortShare": 0
+    },
+    "boss": {
+     "fights": 2400,
+     "won": 307,
+     "winRate": 0.128,
+     "hpLostWon": 73.7,
+     "turns": 12.08,
+     "ore": 9.72,
+     "arrivals": 2,
+     "built": 5.42,
+     "digShare": 0.848,
+     "lastTurnDigShare": 0.043,
+     "spikeShare": 0.63,
+     "fizzlesPerFight": 0.36,
+     "blocksFullShare": 0.578,
+     "handShortShare": 0
+    }
+   },
+   "byDeck": {
+    "edge": {
+     "fights": 4000,
+     "won": 2645,
+     "winRate": 0.661,
+     "hpLostWon": 31,
+     "turns": 7.14,
+     "ore": 3.96,
+     "arrivals": 0.61,
+     "built": 2.65,
+     "digShare": 0.898,
+     "lastTurnDigShare": 0.163,
+     "spikeShare": 0.5,
+     "fizzlesPerFight": 1.05,
+     "blocksFullShare": 0.705,
+     "handShortShare": 0
+    },
+    "mason": {
+     "fights": 4000,
+     "won": 2703,
+     "winRate": 0.676,
+     "hpLostWon": 20.5,
+     "turns": 11.04,
+     "ore": 2.72,
+     "arrivals": 0.16,
+     "built": 10.07,
+     "digShare": 0.827,
+     "lastTurnDigShare": 0.295,
+     "spikeShare": 0.617,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.387,
+     "handShortShare": 0
+    },
+    "lamplight": {
+     "fights": 4000,
+     "won": 2785,
+     "winRate": 0.696,
+     "hpLostWon": 22.3,
+     "turns": 7.68,
+     "ore": 2.19,
+     "arrivals": 0.11,
+     "built": 3.09,
+     "digShare": 0.744,
+     "lastTurnDigShare": 0.278,
+     "spikeShare": 0.562,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.631,
+     "handShortShare": 0
+    },
+    "lode": {
+     "fights": 4000,
+     "won": 2905,
+     "winRate": 0.726,
+     "hpLostWon": 34,
+     "turns": 7.52,
+     "ore": 20.53,
+     "arrivals": 1.7,
+     "built": 2.34,
+     "digShare": 0.992,
+     "lastTurnDigShare": 0.16,
+     "spikeShare": 0.643,
+     "fizzlesPerFight": 0,
+     "blocksFullShare": 0.681,
+     "handShortShare": 0
+    }
+   },
+   "byFight": {
+    "1": {
+     "wr": 0.995,
+     "hp": 4.4
+    },
+    "2": {
+     "wr": 0.996,
+     "hp": 7.2
+    },
+    "3": {
+     "wr": 0.984,
+     "hp": 20.5
+    },
+    "4": {
+     "wr": 0.976,
+     "hp": 13.7
+    },
+    "5": {
+     "wr": 0.851,
+     "hp": 14.7
+    },
+    "6": {
+     "wr": 0.525,
+     "hp": 47.4
+    },
+    "7": {
+     "wr": 0.009,
+     "hp": 54.7
+    },
+    "8": {
+     "wr": 1,
+     "hp": 16.5
+    },
+    "9": {
+     "wr": 1,
+     "hp": 7.7
+    },
+    "10": {
+     "wr": 0.519,
+     "hp": 39.4
+    },
+    "11": {
+     "wr": 0.999,
+     "hp": 32.8
+    },
+    "12": {
+     "wr": 0.871,
+     "hp": 28.6
+    },
+    "13": {
+     "wr": 0.631,
+     "hp": 46
+    },
+    "14": {
+     "wr": 0.029,
+     "hp": 74.5
+    },
+    "15": {
+     "wr": 0.999,
+     "hp": 34.3
+    },
+    "16": {
+     "wr": 0.999,
+     "hp": 24.1
+    },
+    "17": {
+     "wr": 0.554,
+     "hp": 66.6
+    },
+    "18": {
+     "wr": 0.484,
+     "hp": 68.3
+    },
+    "19": {
+     "wr": 0.031,
+     "hp": 75.9
+    },
+    "20": {
+     "wr": 0.346,
+     "hp": 74.1
+    }
+   }
+  }
+ },
+ "probes": {
+  "decisions": 28401,
+  "arrangementsPerTurn": {
+   "median": 151,
+   "p90": 4096,
+   "max": 6000,
+   "capped": 1666
+  },
+  "orderGapLeaf": {
+   "median": 11.4,
+   "p75": 37,
+   "p90": 93.6
+  },
+  "orderMattersShare": 0.548,
+  "knapsackDiffersShare": 0.739,
+  "knapsackLossLeaf": {
+   "median": 5,
+   "p75": 19.7,
+   "p90": 62
+  },
+  "knapsackWorseShare": 0.375,
+  "units": "leaf units: 2 is one point of Wren's HP, 1 one point of a foe's"
+ },
+ "seconds": 185
+}
