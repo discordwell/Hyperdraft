@@ -128,7 +128,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
   // A face that loads after the row was measured (fonts.ts) measures it again: the row's width is its words'.
   const fonts = useFontsIn();
-  const key = `${justIn ? "just-in|" : ""}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.label ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
+  const key = `${justIn ? "just-in|" : ""}${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}|${fonts}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
@@ -221,11 +221,6 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-later": props.later === true ? "true" : undefined,
       }}
     >
-      {c.label !== undefined && (
-        <span className="display" data-chip-label={c.label} style={{ fontSize: 20 * u, lineHeight: 1, marginLeft: 2 * u }}>
-          {c.label.toUpperCase()}
-        </span>
-      )}
       {c.riders.map((r) => (
         <span key={r.status} data-rider={r.status} style={{ marginLeft: 4 * u, display: "inline-flex" }}>
           <StatusChip sym={STATUS_SYMBOL[r.status]} n={r.stacks} kind="hurt" label={`${r.stacks} ${r.status} on you`} scale={u * 1.15} />

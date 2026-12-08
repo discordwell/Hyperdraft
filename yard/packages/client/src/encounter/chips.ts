@@ -43,8 +43,6 @@ export type Chip = {
   readonly tip: TipWords;
   /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
   readonly hit: { readonly perHit: number; readonly hits: number } | null;
-  /** A name drawn on the chip in place of a number: a Scene's action that lands nothing yet (comingChip). */
-  readonly label?: string;
 };
 
 const STATUS_NAME: { readonly [S in StatusId]: string } = { grit: "Grit", exposed: "Exposed", shaken: "Shaken", bleeding: "Bleeding" };
@@ -240,12 +238,14 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
 /**
  * An action with no part that lands this turn (teeth, gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an
  * intent every turn): the clock, never greyed as doing nothing. The loft's countdown ("Interest due in 5") shows its
- * number, the last word of its text; any other (the Crowd's Bets, the Coal Chute's Scratching) shows its name.
+ * number, the last word of its text; any other (the Crowd's Bets, the Coal Chute's Scratching) is the bare clock with
+ * its name as the tooltip's title. Drawn on the chip, the name was a word past the fight screen's 30 at rest (the
+ * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
  */
 export function comingChip(i: IntentView): Chip {
   const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
   const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the interest starts, and it grows every turn after.` : i.text === i.name ? words("clock").line : i.text;
-  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null, ...(due === null ? { label: i.name } : {}) };
+  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
 }
 
 /**

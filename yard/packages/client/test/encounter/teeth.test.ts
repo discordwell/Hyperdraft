@@ -1,7 +1,7 @@
 // Teeth on screen (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a fight that can be outlasted
 // for ever is the conservative play winning, and a strong deck takes more risk and gains more power): the loft's
-// countdown is a clock with its number and its interest a Grit chip; a Scene's action that lands nothing yet shows by
-// name, never greyed as doing nothing; an elite's lead says its take, and the take's reward screen is titled by its case.
+// countdown is a clock with its number and its interest a Grit chip; a Scene's action that lands nothing yet is the
+// clock, its name the tooltip's, never greyed as doing nothing; an elite's lead says its take, and the take's reward screen is titled by its case.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, IntentView } from "@yard/core";
@@ -17,14 +17,14 @@ describe("a Scene's action that lands nothing yet", () => {
   it("the loft's countdown is the clock and its number, the last word of its text", () => {
     const [c] = intentChips(intent("interest_due_3", "Interest due", "Interest due in 3"), ctx);
     expect(c).toMatchObject({ sym: "clock", n: "3", family: "board", nothing: false });
-    expect(c!.label).toBeUndefined();
     expect(c!.tip.title).toBe("Interest due in 3");
   });
 
-  it("any other shows its name on the clock, with no number, never struck or greyed", () => {
+  it("any other is the clock with its name as the tooltip's title, no number, never struck or greyed", () => {
     for (const name of ["Bets", "Scratching"]) {
       const [c] = intentChips(intent(name.toLowerCase(), name, name), ctx);
-      expect(c).toMatchObject({ sym: "clock", n: null, family: "board", nothing: false, label: name });
+      expect(c).toMatchObject({ sym: "clock", n: null, family: "board", nothing: false });
+      expect(c!.tip.title).toBe(name);
     }
   });
 

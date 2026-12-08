@@ -96,8 +96,9 @@ export function NewRun() {
           <button type="button" {...hard} data-control="hard" style={{ ...option, flex: 1 }} onClick={() => store.newRun("hard")}>
             HARD
           </button>
-          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" style={{ fontSize: "var(--fs-md)", display: "flex", alignItems: "center", padding: "0 6px" }}>
-            RULES ↗
+          {/* "?" and not RULES: the variants' two buttons took NEW RUN to 41 words, over its 40 (words.ts RUN_TARGETS). */}
+          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" title="The wiki's difficulty page" style={{ fontSize: "var(--fs-lg)", display: "flex", alignItems: "center", padding: "0 10px" }}>
+            ? ↗
           </a>
         </div>
         <button type="button" data-control="back" onClick={() => store.toTitle()} style={{ alignSelf: "flex-start" }}>

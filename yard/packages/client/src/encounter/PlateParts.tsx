@@ -84,7 +84,8 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
   const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status, ...(fresh ? { "data-fresh": "true" } : {}) };
   return (
     <StatusChip sym={STATUS_SYMBOL[props.status]} n={props.n} kind={statusKind(props.status)} ghost={props.ghost} label={`${props.status} ${props.n}${props.ghost ? " after this card" : ""}${fresh ? `. ${EXPOSED_FRESH_LINE}` : ""}`} scale={props.u} attrs={attrs}>
-      {fresh && <Sym name="next" size={13 * props.u} style={{ color: "var(--glyph)", marginLeft: 1 * props.u }} />}
+      {/* At least 12 px, the least a glyph of the fight screen is drawn (the frame checks' "small"). */}
+      {fresh && <Sym name="next" size={Math.max(12, 14 * props.u)} style={{ color: "var(--glyph)", marginLeft: 1 * props.u }} />}
     </StatusChip>
   );
 }
