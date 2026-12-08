@@ -22,3 +22,8 @@ export function motionLevel(setting: Settings["motion"], systemReduced: boolean)
   if (setting === "reduced" || (setting === "system" && systemReduced)) return "off";
   return setting === "lively" ? "lively" : "light";
 }
+
+/** Whether the system asks for reduced motion (the setting's "system" follows it). */
+export function systemReduced(): boolean {
+  return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}

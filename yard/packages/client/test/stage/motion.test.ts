@@ -22,6 +22,8 @@ import { IDLES, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 import { motionLevel } from "../../src/stage/level.ts";
+import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { testStore } from "../shared/store-runs.ts";
 
 const DEG = Math.PI / 180;
 
@@ -667,6 +669,30 @@ describe("the beats", () => {
     expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("medium")).dur).toBe(400);
     expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("boss")).dur).toBe(800);
     expect(eventTiming({ e: "defeated", enemy: 7, how: "fled" } as never, inAct("boss")).dur).toBe(350);
+  });
+});
+
+describe("the beats at off", () => {
+  // Regression (motion look, defect 6): with motion off, elite and boss turns still ran 133 ms longer than before (held
+  // clock: 4400 to 4533 ms, 4300 to 4433), a wind-up no one could see. The named beats run only when the stage moves.
+  it("times a boss's turn as before the classes when motion is off, and longer only when it moves", () => {
+    // The boss's reference turn runs under the enemy turn's cap, so the Ragman's longer wind-up shows in its length.
+    for (const ref of ["v2-boss"] as const) {
+      const total = (motion: "reduced" | "full", classless = false): number => {
+        const { store } = testStore();
+        store.setSettings({ speed: "normal", motion });
+        if (classless) {
+          const play = store.timeline.play.bind(store.timeline);
+          store.timeline.play = (r) => play({ ...r, weight: undefined });
+        }
+        store.load(referenceSession(ref));
+        expect(store.press(store.endTurnKey()!)).toBeNull();
+        return store.timeline.progress().total;
+      };
+      const before = total("full", true);
+      expect(total("reduced"), ref).toBe(before);
+      expect(total("full"), ref).toBeGreaterThan(before);
+    }
   });
 });
 
