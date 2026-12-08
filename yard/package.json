@@ -18,7 +18,7 @@
     "full": "node loops/full.ts",
     "yard": "node harness/bin/yard.ts",
     "lock": "node packages/lock/bin/lock.ts",
-    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/content-anchor && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/content-plant && tsc -p packages/content-probe && tsc -p packages/discover && tsc -p packages/wiki && tsc -p packages/players && tsc -p packages/client && tsc -p tools/art && tsc -p tools/art/check && tsc -p tools/play-server && tsc -p loops && tsc -p tsconfig.test.json && tsc -p harness && tsc -p packages/lock",
+    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/content-anchor && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/content-plant && tsc -p packages/content-probe && tsc -p packages/discover && tsc -p packages/wiki && tsc -p packages/players && tsc -p packages/client && tsc -p tools/art && tsc -p tools/art/check && tsc -p tools/play-server && tsc -p loops && tsc -p tsconfig.test.json && tsc -p harness && tsc -p packages/lock && tsc -p packages/lint",
     "play": "node packages/protocol/bin/play.ts",
     "sim": "node packages/sim/bin/random-runs.ts",
     "bench": "node packages/sim/bin/bench.ts",

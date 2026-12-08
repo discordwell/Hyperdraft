@@ -6,8 +6,8 @@ enough to run after every change, and neither needs the other.
 
 | Command | Loop | What it does | When |
 |---|---|---|---|
-| `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. About 4 to 6 minutes, most of it the dry run. | Before a step is called done |
+| `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 62 s on 4 workers at ordinary load (bench 1.01, 2026-12-07). | After every change |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -103,7 +103,7 @@ neither loop's; change it only when a task says so.
 | `packages/sim` | gameplay |
 | `packages/players` | gameplay |
 | `packages/wiki` | gameplay |
-| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/.gitignore` | gameplay |
+| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/shared-worker.ts`, `loops/.gitignore` | gameplay |
 | `vitest.config.ts` | gameplay |
 | `packages/client` | graphics |
 | `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/facts.ts`, `loops/full.ts` | graphics |
@@ -114,23 +114,28 @@ belong to its owner.
 ## The gameplay loop
 
 - **`pnpm game`** runs side by side: `tsc` on each gameplay package, their tests and bins (`tsconfig.test.json`), the
-  loops, and the client (the contract: compiled, never built or tested); vitest's `game` project (every gameplay
-  package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules' examples, the
-  text game, the players' and the sims' unit tests, the worker lock's, and the loops' own `loops/*.test.ts`);
-  `wiki:check`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p harness`, the shapes'
-  and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks' and readers' tests,
-  the art check's tests and `tsc -p tools/art/check`). It prints one line a step and the output of a step that
-  failed. The vitest projects' steps hold the worker lock's slots while they run.
-- **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
-  encounters and searches, and the trace gate; beside it the fire census at a small size
-  (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends;
-  the harness runner's dry run (`harness/test/dryrun`, about 4 minutes): the stage graph walked on stubs through every
-  failure path, each lane stage through a real lane of a scratch repository with a bare remote; the lanes' tests
-  (`harness/test/stage`, about 50 s): `stage start`, checkpoints and `stage end` on scratch repositories; and
-  `advance` in its lanes (`harness/test/lanes-run`, about 35 s): a check file refused at `run.stage-end`, a session
-  killed mid-lane, a late row, a stage parked and resumed; and the machine's tests (`harness/test/machine`, about 40
-  s): the reaper, the disk plan, jobs, the bench and the browser guard, on processes and scratch folders of their own.
-  Every soak test carries its own timeout, long enough for a loaded machine.
+  loops, and the client (the contract: compiled, never built or tested); vitest's `game` and `game-isolated` projects
+  (every gameplay package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules'
+  examples, the text game, the players' and the sims' unit tests, the worker lock's, the loops' own
+  `loops/*.test.ts`, and the wiki built with every check `pnpm wiki:check` runs, in `packages/wiki/test/build.test.ts`),
+  less the tests tagged `sweep`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p
+  harness`, the shapes' and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks'
+  and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
+  tools/art/check`). It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
+- **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
+  or thousands of encounters and searches, and `fight-log.test.ts`, slow under its fast name until the retune has
+  merged); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
+  fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
+  or a run that never ends, and after it the sweeps (`sweeps`); the harness runner's dry run (`harness/test/dryrun`,
+  about 4 minutes): the stage graph walked on stubs through every failure path, each lane stage through a real lane of
+  a scratch repository with a bare remote; the lanes' tests (`harness/test/stage`, about 50 s): `stage start`,
+  checkpoints and `stage end` on scratch repositories; and `advance` in its lanes (`harness/test/lanes-run`, about 35
+  s): a check file refused at `run.stage-end`, a session killed mid-lane, a late row, a stage parked and resumed; and
+  the machine's tests (`harness/test/machine`, about 40 s): the reaper, the disk plan, jobs, the bench and the browser
+  guard, on processes and scratch folders of their own. Every soak test carries its own timeout, long enough for a
+  loaded machine. `--lab` adds `lab-soak`, the strategy lab's acceptance (`packages/discover/test/*.soak.test.ts`: lab
+  passes on the planted and probe games at 2 workers each, 20 to 40 minutes, more than any soak's budget): run it after
+  a change to the lab, the pilots or the sim's search, and before a review stop.
 - **A loop's budget at a stage end** (DESIGN 2.5, L86): `stage end` reads the bench (`pnpm yard bench`) just before
   each loop and scales the budget only for load from outside the harness's own process tree, by at most 2. The bench's
   work is fixed, so a loop slowed by its own tests earns nothing. `pnpm game` itself prints its time and does not stop
@@ -148,9 +153,17 @@ belong to its owner.
   moment is refused), `pnpm gfx:pictures take B --frames <frames>` and `pnpm gfx:pictures diff A B`, which names each
   changed picture's box and any shift of up to 4 px. A take draws in software and in two browsers, and lists a frame
   the two drew differently as unsteady instead of judging it. About 1 s a frame.
-- **The tiers** are vitest projects in `vitest.config.ts`: a test file is slow (`*.soak.test.ts`) when it plays
-  whole runs or many searches. Split a file whose cheap part should stay in `pnpm game` (search.test.ts' spend
-  scoring is spend.test.ts; its tree against brute force is search.soak.test.ts).
+- **The tiers** are vitest projects in `vitest.config.ts`, which reads each file to place it, so a new file needs no
+  line there. A test file is slow (`*.soak.test.ts`) when it plays whole runs or many searches. Split a file whose
+  cheap part should stay in `pnpm game` (search.test.ts' spend scoring is spend.test.ts; its tree against brute force
+  is search.soak.test.ts), or run the same checks on a sample: `fork-meter.suite.ts` holds the fork meter's checks,
+  which `fork-meter.test.ts` runs on 3 greedy runs and `fork-meter.soak.test.ts` on whole T2 runs (`lead-board` the
+  same). One test over the whole content whose file's other tests are its sample carries the `sweep` tag (`it(name, {
+  tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it.
+- **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
+  once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
+  `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`
+  or the working folder changed: put it back in `afterEach`, as `loops/steps.test.ts` does.
 - **`pnpm game:frames`** writes `loops/frames.jsonl` (and keeps it in `loops/.cache`, keyed by a hash of the engine,
   content and bots, so an unchanged game costs nothing; `--force` plays again). Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
