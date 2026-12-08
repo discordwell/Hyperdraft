@@ -1,0 +1,10 @@
+{
+  "id": "bench",
+  "title": "Bench",
+  "hook": "The shell's second proof: a row of three slots and no pool to spend, on the scaffold's pack.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/packages/shell/test/bench/index.tsx"
+}

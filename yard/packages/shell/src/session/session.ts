@@ -159,17 +159,18 @@ export class Session<G extends GameShape> {
    * Each legal action taken from here without taking it (the test hooks' `ahead`): the observation after it, and
    * whether it commits (no legal action from there leads back to what is seen now). The state is untouched.
    */
-  ahead(): { readonly key: ActionKey; readonly after: ObsOf<G>; readonly view: ViewOf<G>; readonly commits: boolean }[] {
+  ahead(): { readonly key: ActionKey; readonly after: ObsOf<G>; readonly view: ViewOf<G>; readonly legal: readonly Legal<G>[]; readonly commits: boolean }[] {
     const here = stateHash(this.observation);
     return this.legal().flatMap((l) => {
       const r = this.engine.step(this.state, l.key);
       if (!r.ok) return [];
       const after = this.engine.observe(r.state);
-      const back = this.engine.legal(after).some((m) => {
+      const legal = this.engine.legal(after);
+      const back = legal.some((m) => {
         const b = this.engine.step(r.state, m.key);
         return b.ok && stateHash(this.engine.observe(b.state)) === here;
       });
-      return [{ key: l.key, after, view: this.engine.present(r.state), commits: !back }];
+      return [{ key: l.key, after, view: this.engine.present(r.state), legal, commits: !back }];
     });
   }
 

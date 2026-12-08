@@ -1,0 +1,174 @@
+// The bench's fight table: the stage above (the client template's scene), and in the band a bench of three slots, the
+// hand, the piles, UNDO and FIRE. A card is dragged from the hand onto a slot (one of cost 2 takes two slots); a
+// benched card pressed goes back to the hand; FIRE plays the bench left to right and ends the turn. No pool is drawn:
+// the bench is the turn's limit. A choice the chassis waits on mid-fire (a card to exhaust) is answered from the hand,
+// its prompt above DONE, which takes FIRE's place. Words at rest are few: numbers and glyphs, their words in tooltips.
+
+import type { PointerEvent } from "react";
+import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
+import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
+import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { END_COLUMN, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "../../../../harness/scaffold/client/table.tsx";
+import type { Bench, Shape } from "./engine.tsx";
+import { SLOTS, widthOf } from "./engine.tsx";
+
+type Props = ViewProps<Shape>;
+
+export const WELL = { w: 128, h: 178, gap: 10 } as const;
+const HAND = { w: 104, h: 146 } as const;
+const BENCH_X = 24;
+
+/** A slot's box in the band; a wide card's spans its slots and the gap between. */
+export const wellAt = (i: number, w = 1) => ({ x: BENCH_X + i * (WELL.w + WELL.gap), y: 18, w: w * WELL.w + (w - 1) * WELL.gap, h: WELL.h });
+
+export const placeKey = (legal: readonly Legal<Shape>[], card: number, slot: number): ActionKey | null => legal.find((l) => l.action.t === "place" && l.action.card === card && l.action.slot === slot)?.key ?? null;
+export const fireKey = (legal: readonly Legal<Shape>[]): ActionKey | null => legal.find((l) => l.action.t === "fire")?.key ?? null;
+
+/** A glyph and its number; a number not known yet (the fight's first turn has not begun) is left blank, never 0. */
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+      <Glyph name={props.glyph} size={26} />
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
+    </span>
+  );
+}
+
+export function Fight(props: Props) {
+  const { model: m, send, box } = props;
+  const o = m.shown ?? m.obs;
+  const enc = encounterOf(o?.inner ?? null);
+  if (o === null || enc === null) return null;
+  const v = m.view?.inner.encounter ?? null;
+  const bench: Bench = m.view?.bench ?? o.bench;
+  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  const hp = m.view?.inner.hp ?? o.inner.run.hp;
+  const onBench = new Set(bench.filter((x): x is number => x !== null));
+  // The presented hand: the cards the replay has folded into it, less the bench's, faced from the newest deck.
+  const deck = new Map((m.obs?.inner.run.deck ?? o.inner.run.deck).map((c) => [c.uid as unknown as number, c]));
+  const handUids = (v?.hand ?? enc.hand).map((h) => h.uid as unknown as number);
+  const hand = handUids.flatMap((uid) => {
+    const c = deck.get(uid);
+    return onBench.has(uid) || c === undefined ? [] : [c];
+  });
+  const handX = wellAt(SLOTS).x + 24;
+  const handW = box.size.w - handX - END_COLUMN;
+  const step = hand.length <= 1 ? 0 : Math.min(HAND.w + 8, (handW - HAND.w) / (hand.length - 1));
+  // The piles before the fight's first turn has folded in are not dealt yet: blank, not 0.
+  const dealt = v === null || v.turn > 0;
+  const act = (key: ActionKey) => send({ kind: "act", key });
+  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) =>
+    startDrag({
+      uid,
+      from: "hand",
+      event: e.nativeEvent,
+      card: designRect(e.currentTarget),
+      blocked: () => m.shell.replayKind === "other",
+      onDrop: (card, target) => {
+        if (target === null || !target.startsWith("slot:")) return "none";
+        const i = Number(target.slice(5));
+        // A wide card dropped on the last slot stands in the two before it.
+        const key = placeKey(m.legal, card, i) ?? placeKey(m.legal, card, i - 1);
+        if (key === null) return "none";
+        act(key);
+        return "taken";
+      },
+    });
+  // A choice the chassis waits on mid-fire: the hand's cards answer it, and DONE stops while the engine lets it.
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const chosen = (uid: number) => m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === uid)?.key ?? null;
+  const done = m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "doneChoosing")?.key ?? null;
+  const fire = fireKey(m.legal);
+  return (
+    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+      <RunBar style={{ ...at(l.bar) }} left={<BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} />} right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />} variant={null} />
+      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="You" rect={placed(HERO).plate} />
+      {enemies.map((e) => {
+        const f = placed(enemyId(e.uid));
+        const plate = enemyPlate(e, v, enc.intentsHidden);
+        return (
+          <div key={e.uid}>
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={f.plate} />
+          </div>
+        );
+      })}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+        {/* The bench: three wells, each a drop target; a benched card is the button that takes it back. */}
+        <div data-zone="bench" style={{ position: "absolute", left: 0, top: 0, width: handX, bottom: 0 }}>
+          {bench.map((_, i) => (
+            <div key={`well-${i}`} data-drop={`slot:${i}`} data-zone={`bench:${i}`} aria-hidden="true" style={{ position: "absolute", ...at(wellAt(i)), border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8 }} />
+          ))}
+          {bench.map((uid, i) => {
+            if (uid === null || bench[i - 1] === uid) return null;
+            const c = deck.get(uid);
+            if (c === undefined) return null;
+            const r = wellAt(i, widthOf(c.cost));
+            const lift = m.legal.find((x) => x.action.t === "lift" && x.action.slot === i)?.key ?? null;
+            return (
+              <ActionButton key={`b-${uid}`} actionKey={lift} control={`lift-${i}`} style={{ position: "absolute", ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+                <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
+              </ActionButton>
+            );
+          })}
+        </div>
+        <div data-zone="hand" style={{ position: "absolute", left: handX, top: 30, width: handW, height: HAND.h }}>
+          {hand.map((c, k) => {
+            const uid = c.uid as unknown as number;
+            const placeable = m.legal.some((x) => x.action.t === "place" && x.action.card === uid);
+            const face = <Card face={{ ...faceOf(c), cost: null }} w={HAND.w} h={HAND.h} zone="hand" kindWord={false} tips onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
+            const style = { position: "absolute", left: k * step, top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            return choice === null ? (
+              <div key={uid} style={style}>
+                {face}
+              </div>
+            ) : (
+              <ActionButton key={uid} actionKey={chosen(uid)} style={style}>
+                {face}
+              </ActionButton>
+            );
+          })}
+        </div>
+        <div className="row" style={{ position: "absolute", right: 20, top: 18, gap: 18 }}>
+          <Counter glyph="draw" n={dealt ? (v?.unseen.length ?? enc.unseenCount) : null} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
+          <Counter glyph="discard" n={dealt ? (v?.discard.length ?? enc.discard.length) : null} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+        </div>
+        {choice !== null && (
+          <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
+            {choice.choice === "topdeck" ? "ON TOP" : "EXHAUST"} <span data-value-of="choice-left">{choice.remaining}</span>
+          </span>
+        )}
+        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
+          <UndoButton />
+          {choice !== null ? (
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 120, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              DONE
+            </ActionButton>
+          ) : (
+            <ActionButton actionKey={fire} moveOn="end-turn" control="end-turn" style={{ minWidth: 120, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              FIRE
+            </ActionButton>
+          )}
+        </div>
+      </div>
+      <DragLayer
+        faceOf={(uid) => {
+          const c = deck.get(uid);
+          return c === undefined ? null : { ...faceOf(c), cost: null };
+        }}
+      />
+    </div>
+  );
+}

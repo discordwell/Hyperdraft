@@ -256,13 +256,13 @@ export type View<G extends GameShape> = ComponentType<ViewProps<G>>;
 /**
  * The run layer as its view reads it (Views.layer): where the run has been, and where it may go now. Each open place
  * carries the legal action that takes it, and the view sends that action's key (`{ kind: "act", key }`) when it is
- * picked; the run layer has no other input. What a place is (a cell, a node) is the game's (GameShape.place).
+ * picked; the run layer has no other input. What a place is (a cell, a node) is the game's (GameShape.place, `P`).
  */
-export type RunLayer<G extends GameShape> = {
+export type RunLayer<P> = {
   /** The places passed through, oldest first. */
-  readonly passed: readonly PlaceOf<G>[];
+  readonly passed: readonly P[];
   /** The places that may be taken now, each by its legal action, in the order they are drawn. */
-  readonly open: readonly { readonly key: ActionKey; readonly place: PlaceOf<G> }[];
+  readonly open: readonly { readonly key: ActionKey; readonly place: P }[];
 };
 
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
@@ -280,7 +280,7 @@ export type Views<G extends GameShape> = {
    * engine has a run layer, and until then from what the slice keeps over a reload (Slice.kept), as the client
    * template keeps its dug rows. The game's T7 fills this one function.
    */
-  readonly layer: (model: ModelOf<G>) => RunLayer<G>;
+  readonly layer: (model: ModelOf<G>) => RunLayer<PlaceOf<G>>;
   /** The fight's table, drawn over the stage the shell draws from `stage`. */
   readonly fight: View<G>;
   readonly reward: View<G>;

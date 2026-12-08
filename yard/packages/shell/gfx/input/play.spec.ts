@@ -4,11 +4,15 @@
 // way, in the first fight: the figures idle, an enemy's attack moves it and its blow makes a figure flash, at LIGHT and
 // LIVELY, and nothing moves at OFF; a play is undone by UNDO; the run is saved, the page reloaded and CONTINUE goes
 // on where it was. A page with no action takes its control that moves on. Every page kind reached draws with no error.
+// Which action it takes is the progress rule (policy.ts): it reaches an ending on a game whose actions undo each other
+// (a card placed and lifted again), where taking anything that does not move the game on looped.
 // And without the hooks, as a player's page: the run is recorded, kept in the browser and sent to the run log.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
+import type { Choice } from "./policy.ts";
+import { Progress, choose } from "./policy.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -75,14 +79,24 @@ async function movesOn(page: Page, key: string): Promise<boolean> {
   }, key);
 }
 
-/** The policy: an action made by a drag first (so a drag is made), then any that does not move the game on, then the rest. */
-async function pick(page: Page, keys: readonly string[]): Promise<string> {
-  for (const k of keys) {
-    const g = await page.evaluate((x) => (window as unknown as Win).__yard.gesture(x), k);
-    if (g?.kind === "drag") return k;
-  }
-  for (const k of keys) if (!(await movesOn(page, k))) return k;
-  return keys[0]!;
+/** Each legal action as the policy weighs it: its look-ahead, and how its control is made. */
+async function choices(page: Page): Promise<Choice[]> {
+  return page.evaluate(() => {
+    const y = (window as unknown as Win).__yard;
+    return y.ahead().map((a) => {
+      const g = y.gesture(a.key);
+      const movesOn = g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+      return { key: a.key, drag: g?.kind === "drag", movesOn, state: a.state, commits: a.commits, options: a.options };
+    });
+  });
+}
+
+/** The policy's next action (policy.ts), and the choice it weighed. */
+async function pick(page: Page, progress: Progress): Promise<Choice> {
+  const cs = await choices(page);
+  const here = await page.evaluate(() => (window as unknown as Win).__yard.here());
+  const k = choose(cs, { ...progress.at(here), options: cs.length });
+  return cs.find((c) => c.key === k)!;
 }
 
 /** Samples the stage every animation frame in the page for `ms`, while `during` runs: no frame is missed under load. */
@@ -142,6 +156,7 @@ test("a run played from the title by the page's own controls: drag, undo, motion
 
   const seen = new Set<string>();
   const gestures = new Set<Gesture["kind"]>();
+  const progress = new Progress();
   const done = { motion: false, undo: false, continued: false };
   for (let i = 0; i < MAX_STEPS; i++) {
     await still(page);
@@ -185,9 +200,10 @@ test("a run played from the title by the page's own controls: drag, undo, motion
     }
     if (k === "fight" && done.motion && !done.undo) {
       const before = await legal(page);
-      const play = await pick(page, before);
-      if (!(await movesOn(page, play))) {
-        gestures.add(await perform(page, play));
+      const play = await pick(page, progress);
+      if (!play.movesOn) {
+        gestures.add(await perform(page, play.key));
+        progress.took(play);
         await still(page);
         if (await page.locator('[data-control="undo"]').isEnabled()) {
           await test.step("undo: a play taken back by UNDO", async () => {
@@ -223,7 +239,9 @@ test("a run played from the title by the page's own controls: drag, undo, motion
       await page.locator("[data-move-on]:not([disabled])").first().click();
       continue;
     }
-    const made = await perform(page, await pick(page, keys));
+    const next = await pick(page, progress);
+    const made = await perform(page, next.key);
+    progress.took(next);
     gestures.add(made);
     if (made === "drag") {
       // A drag that lands takes its action: the page moves on from the legal actions it had.
