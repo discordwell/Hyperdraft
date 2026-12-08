@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The packet's composed screens, round 2 (T6, The Buried Sun), built from the kept pictures and the drawn parts.
+"""The packet's composed screens (T6, The Buried Sun), built from the kept pictures and the drawn parts. Round 2 drew
+them; round 3 amended them on its referee's F2 to F5 (each change says so where it is made).
 
   python3 screens.py      writes ../screens/<strength>/<screen>.<W>x<H>.png, the figure masks beside them, each
                           place's bare ground as a plate, and ../screens/screens.json (captions, words, placements)
 
 Two strengths (LN16 (5)): `picked`, the packet's inks; `further`, one step further in colour (kit.STRENGTHS). Five
-screens each, at 1440x900 and 1024x768: a fight in each act's place, the run's cross-section, and the home. The
-pictures are the kept style's, final/print, unchanged at both strengths: no pixel of a generated picture is touched.
+screens each, at 1440x900 and 1024x768: a fight in each act's place, the run's cross-section, and the home. As picked,
+the pictures are the kept style's, final/print. One step further, the figures are round 3's full-strength pulls
+(../pulls/sprites/*.idle.full.png, pull.py). No pixel of a generated picture is touched at either strength.
 
 The fight screens' furniture is a placeholder (LN16 (4)): the turn is T3's. The cards along the bottom show their frames
 and rarity only. No energy, no cost seal, no draw or discard pile and no End turn is drawn.
@@ -46,8 +48,23 @@ HAND = [  # (picture, name, rarity, (glyph, number)); Slate Prop has no picture:
 ]
 
 
+WREN_HP = (38, 50)  # one number, on the top bar and under her on every screen (round 2's referee, F5)
+
+# The figures a screen stands. As picked they are the kept style's (final/print). One step further they are round 3's
+# full-strength pulls (pull.py, variant "full"), one a figure; a figure with no such pull stands as picked.
+PULLS = HERE.parent / "pulls" / "sprites"
+FULL = {"char.player.idle": "wren", "char.villain.idle": "stowe", "char.risen_stone.idle": "stone",
+        "char.salt_eel.idle": "eel", "char.heat_hungry.idle": "hungry"}
+CAST = {"strength": "picked"}
+
+
+def figure_path(name):
+    full = PULLS / f"{FULL.get(name, '-')}.idle.full.png"
+    return full if CAST["strength"] == "further" and full.exists() else FINAL / f"{name}.png"
+
+
 def sprite(name, height):
-    im = Image.open(FINAL / f"{name}.png").convert("RGBA")
+    im = Image.open(figure_path(name)).convert("RGBA")
     im = im.crop(im.getchannel("A").getbbox())
     s = height / im.height
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
@@ -75,7 +92,7 @@ def top_bar(pl, W, s, place, depth):
     h = 50 * s
     pl.poly([(-4, -4), (W + 4, -4), (W + 4, h), (-4, h)], "paper", width=2.4, offset=(0, 0), jitter=0)
     x = 18 * s
-    for g, label in (("health", "38/50"), ("bread", "3"), ("ore", "5"), ("coin", "42")):
+    for g, label in (("health", f"{WREN_HP[0]}/{WREN_HP[1]}"), ("bread", "3"), ("ore", "5"), ("coin", "42")):
         glyph(pl, g, x, 10 * s, 30 * s)
         pl.text((x + 36 * s, h / 2 + 1 * s), label, 21 * s, "key", "gill-bold", "lm")
         x += 36 * s + pl.text_w(label, 21 * s) + 26 * s
@@ -94,7 +111,7 @@ def card_row(pl, W, H, s):
     w = 132 * s
     gap = 18 * s
     x0 = (W - (5 * w + 4 * gap)) / 2
-    y = H - 1.4 * w - 14 * s
+    y = H - 1.4 * w - 8 * s  # the row's top sits under the band the figures stand in (rows 430 to 880 of 1080)
     for k, (a, name, rarity, line) in enumerate(HAND):
         card(pl, x0 + k * (w + gap), y, w, art(a) if a else None, name, rarity, line, s)
     return y
@@ -152,9 +169,12 @@ def heather(pl, x0, x1, y, fs, rng):
         x += w + rng.uniform(26, 90) * fs
 
 
-def fight(act, W, H, strength, bare=False):
+def fight(act, W, H, strength, bare=False, row=True):
     s = min(W / 1440, H / 900)
-    fs = H / 900
+    # The stage (blocks, figures, lights) scales with the screen as the furniture does, so a 4:3 screen shows the same
+    # fight with more ground above and below it. Round 2 scaled the stage by the height alone: at 1024x768 the same
+    # figures stood in a narrower room, and three of them crowded the Noon Hall.
+    fs = s
     B = 64 * fs
     size = (W * SS, H * SS)
     top_h = 50 * s
@@ -185,26 +205,33 @@ def fight(act, W, H, strength, bare=False):
                 if (r, c) == (1, 5):
                     f.mat[r][c] = "lampstone"  # a vein of lampstone in the roof, lit green on its own
             elif act == 2:
-                f.mat[r][c] = "crust" if r in (0, rf + 2) or (r == 1 and c % 4 == 1) else "salt"
+                f.mat[r][c] = "crust" if r in (0, rf + 2) or (r == 1 and c % 4 == 1) else "crust_floor" if r == rf else "salt"
                 if (r, c) in ((1, 6), (0, 12), (1, cols - 4), (0, 3), (1, 14), (0, 18), (1, 10), (rf + 1, 8), (rf + 1, 2), (rf + 2, 17), (rf + 1, 20)):
                     f.mat[r][c] = "salt_iron"
             else:
-                corner = (r == 0 and (c < 4 or c > cols - 6)) or c in (0, cols - 3, cols - 2, cols - 1) and r <= rf or (r > rf and (c < 2 or c > cols - 4))
+                # gem-rock only at the hall's corners, its shadows: four blocks of the top course at each side, and two
+                # courses under the floor at each side. Round 2 ran it down both side walls through the band the
+                # figures stand in and on to the screen's foot: violet led the place by more than half with the row
+                # of cards left out, and the walls' edges stood beside the figures.
+                side = min(c, cols - 3 - c) if c < cols - 2 else 0  # blocks in from the nearer side wall
+                corner = (r == 0 and side < 4) or (rf < r <= rf + 2 and side < 2)
                 f.mat[r][c] = "gem" if corner else "noon"
-                if (r, c) in ((0, 1), (rf + 1, 0), (0, cols - 2)):
+                if (r, c) in ((0, 1), (rf + 1, 0), (0, cols - 4)):
                     f.mat[r][c] = "roots_metal"
     wx = 0.2 * W
     if act == 1:
         lx = 0.33 * W
-        prints = lights(size, y0, floor_y, B, W, dark=(0.05, 0.2), ring=(lx, 0.2 * W, 0.36 * H), dark_light="night")
+        prints = lights(size, y0, floor_y, B, W, dark=(0.05, 0.2), ring=(lx, 0.2 * W, 324 * fs), dark_light="night")
     elif act == 2:
         lx = 0.43 * W
-        prints = lights(size, y0, floor_y, B, W, dark=(0.1, 0.1), ring=(lx, 0.27 * W, 0.4 * H))
+        prints = lights(size, y0, floor_y, B, W, dark=(0.065, 0.065), ring=(lx, 0.27 * W, 360 * fs))  # the lilac dark: a third ink, and narrow, so the brine's cyan leads
     else:
         lx = 0.3 * W
-        prints = lights(size, y0, floor_y, B, W, ring=(lx, 0.14 * W, 0.28 * H))
+        prints = lights(size, y0, floor_y, B, W, ring=(lx, 0.14 * W, 252 * fs))
     pl.im.alpha_composite(f.print_lit(W, H, prints, room=kit.ROOM[act]))
-    pl.line([(0, floor_y), (W, floor_y)], "key", 3.0)  # the floor line the figures stand on
+    # The floor line the figures stand on: a carved cut in the floor's own ink, 7 L* under its face (kit.FLOOR_CUT).
+    # Round 2 ruled it in the keyline across the whole screen, the longest edge in the band the figures stand in.
+    pl.line([(0, floor_y), (W, floor_y)], kit.ink({1: "fell", 2: "salt", 3: "noon"}[act], "moon", "floor"), 3.0 * fs)
     if act == 1:  # a quartz seam through the roof's courses; the sky over the Fell; the turf laid over the top course
         kit.seam(pl, [(0, y0 + 0.9 * B), (0.18 * W, y0 + 0.62 * B), (0.4 * W, y0 + 1.1 * B), (0.62 * W, y0 + 0.7 * B), (0.85 * W, y0 + 1.25 * B), (W, y0 + 0.95 * B)], 6 * fs)
         places.night_sky(pl, 0, W, top_h, sky_y1)
@@ -225,11 +252,11 @@ def fight(act, W, H, strength, bare=False):
         floor_rings(pl, lx, floor_y, (0.2 * W,), fs, "brine_ring")
         pl.ellipse((lx - 0.09 * W, floor_y + 6 * fs, lx + 0.09 * W, floor_y + 34 * fs), "cyan", width=2.4, offset=(0, 0))
         pl.ellipse((lx - 0.065 * W, floor_y + 11 * fs, lx + 0.065 * W, floor_y + 28 * fs), "brine", key=None, offset=(0, 0))
-    else:  # the caged sun behind Stowe; crystals at the hall's corners; lampstone set down by Wren, its rings green
+    else:  # the caged sun behind Stowe; lampstone set down by Wren, its rings green
         cage(pl, 0.6 * W, top_h + 0.06 * H, 0.38 * H, 0.15 * W, fs)
-        for cx, n in ((0.06 * W, 2), (0.93 * W, 2)):
+        for cx, n in ((0.06 * W, 2), (0.93 * W, 2)):  # the sizes are still drawn from rng, so the rest of the screen stays as it was
             for k in range(n):
-                places.crystal(pl, cx + (k - n / 2) * 22 * fs, floor_y - 16 * fs - (k % 2) * 10 * fs, rng.uniform(22, 36) * fs, "seaglass" if k % 2 else "gem_lt")
+                rng.uniform(22, 36)  # round 2 stood two crystals at each foot of the wall, in the band the figures stand in
         floor_rings(pl, lx, floor_y, (0.13 * W, 0.08 * W), fs, "lit_ring")
         block(pl, lx - 0.38 * B, floor_y - 0.76 * B, 0.76 * B, "lampstone", "glow", rng=rng)
     if bare:
@@ -256,7 +283,7 @@ def fight(act, W, H, strength, bare=False):
             x += K.chip(pl, x, feet + 38 * fs, kind, n, s) + 6 * s
 
     if act == 1:
-        put("char.player.idle", wx, 300, hp=(38, 50), chips=[("lit", 2)])
+        put("char.player.idle", wx, 300, hp=WREN_HP, chips=[("lit", 2)])
         put("char.risen_stone.idle", 0.6 * W, 350, intent=("strike", 12), hp=(44, 44), chips=[("guard", 3)])
         put("char.risen_stone.idle", 0.87 * W, 320, unlit=True, arrival=True, shadow=False)
     elif act == 2:
@@ -265,14 +292,15 @@ def fight(act, W, H, strength, bare=False):
         for r, (n, off) in enumerate(((2, 0.0), (2, 0.5), (1, 0.5))):
             for k in range(n):
                 block(pl, wall_x + (k + off) * b, floor_y - (r + 1) * b, b, ("crust", "salt", "salt_iron", "salt", "crust")[r * 2 + k], "glow", course=r + k, rng=rng, width=2.2)
-        put("char.player.idle", wx, 300, hp=(31, 50), chips=[("guard", 9)], guard=9)
+        put("char.player.idle", wx, 300, hp=WREN_HP, chips=[("guard", 9)], guard=9)
         put("char.salt_eel.idle", 0.68 * W, 330, intent=("strike", "7×2"), hp=(36, 40), chips=[("rime", 2)])
     else:  # nothing casts a shadow in the glare; in lampstone's green, Wren does
-        put("char.player.idle", 0.17 * W, 280, hp=(42, 50), chips=[("lit", 1)])
+        put("char.player.idle", 0.17 * W, 280, hp=WREN_HP, chips=[("lit", 1)])
         put("char.heat_hungry.idle", 0.47 * W, 180, intent=("strike", 9), hp=(30, 30), shadow=False)
         put("char.villain.idle", 0.74 * W, 310, unlit=True, hp=(120, 120), chips=[("rise", 2)], fill="gem", shadow=False)
     top_bar(pl, W, s, {1: "The Fell", 2: "The Salt", 3: "The Noon Hall"}[act], {1: 4, 2: 8, 3: 11}[act])
-    card_row(pl, W, H, s)
+    if row:  # row=False: the place alone, measured without the placeholder row (round 2's referee, F4)
+        card_row(pl, W, H, s)
     return pl, placed
 
 
@@ -526,6 +554,7 @@ def main():
     report = {"captions": CAPTIONS, "strengths": {k: v["why"] for k, v in kit.STRENGTHS.items()}, "screens": {}}
     for strength in kit.STRENGTHS:
         kit.set_strength(strength)
+        CAST["strength"] = strength
         out = OUT / strength
         (out / "masks").mkdir(parents=True, exist_ok=True)
         for W, H in SIZES:
@@ -545,6 +574,7 @@ def main():
             pl, _ = fight(act, 1440, 900, strength, bare=True)
             pl.done().save(out / f"ground_{key}.1440x900.png")
     kit.set_strength("picked")
+    CAST["strength"] = "picked"
     (OUT / "screens.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n")
     return 0
 

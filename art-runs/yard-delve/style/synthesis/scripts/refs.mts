@@ -77,7 +77,7 @@ export function recordDelve(workers: number, kept = KEPT): References & { readon
     summary: { n: covers.length, bands, redOrange: spread(cs.map(redOrange)), chroma: spread(cs.map((c) => c.chroma)), saturated: spread(cs.map((c) => c.saturated)) },
     picked: {
       style: "print",
-      batch: "final/print, the cast (the two model sheets, the figures and the bystander), draft-1's kept pictures",
+      batch: "final/print, the cast (the two model sheets, the figures and the bystander): draft-1's kept pictures, with the two sheets, the five idles and the bystander pulled again calm in round 3",
       n: picked.length,
       saturated: { mean: r4(m), se: r4(se), floor: r4(m - 2 * se) },
       chroma: r4(mean(picked.map((c) => c.chroma))),

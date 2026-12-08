@@ -8,7 +8,7 @@
  },
  "strengths": {
   "picked": "the packet's inks as picked, with round 2's places",
-  "further": "one step further in colour: every coloured ink of the drawn parts 1.4 times its CIELAB chroma (a light set down 1.16 times), the intent stamps filled in rose; the grounds and the pictures as picked"
+  "further": "one step further in colour: the figures pulled again in full-strength inks, each place's back wall and dark printed in its own strong ink, every coloured ink of the drawn parts 1.4 times its CIELAB chroma (a light set down 1.16 times), the intent stamps filled in rose"
  },
  "screens": {
   "picked/fight_fell.1440x900.png": {
@@ -33,7 +33,7 @@
      "cx": 288,
      "feet": 608,
      "h": 300,
-     "w": 103,
+     "w": 106,
      "arrival": false
     },
     {
@@ -41,7 +41,7 @@
      "cx": 864,
      "feet": 608,
      "h": 350,
-     "w": 178,
+     "w": 175,
      "arrival": false
     },
     {
@@ -49,7 +49,7 @@
      "cx": 1253,
      "feet": 608,
      "h": 320,
-     "w": 162,
+     "w": 160,
      "arrival": true
     }
    ]
@@ -76,7 +76,7 @@
      "cx": 288,
      "feet": 613,
      "h": 300,
-     "w": 103,
+     "w": 106,
      "arrival": false
     },
     {
@@ -84,7 +84,7 @@
      "cx": 979,
      "feet": 613,
      "h": 330,
-     "w": 297,
+     "w": 301,
      "arrival": false
     }
    ]
@@ -112,7 +112,7 @@
      "cx": 245,
      "feet": 613,
      "h": 280,
-     "w": 96,
+     "w": 99,
      "arrival": false
     },
     {
@@ -120,7 +120,7 @@
      "cx": 677,
      "feet": 613,
      "h": 180,
-     "w": 462,
+     "w": 456,
      "arrival": false
     },
     {
@@ -128,7 +128,7 @@
      "cx": 1066,
      "feet": 613,
      "h": 310,
-     "w": 132,
+     "w": 127,
      "arrival": false
     }
    ]
@@ -189,25 +189,25 @@
     {
      "who": "char.player.idle",
      "cx": 205,
-     "feet": 518,
-     "h": 256,
-     "w": 88,
+     "feet": 497,
+     "h": 213,
+     "w": 75,
      "arrival": false
     },
     {
      "who": "char.risen_stone.idle",
      "cx": 614,
-     "feet": 518,
-     "h": 299,
-     "w": 152,
+     "feet": 497,
+     "h": 249,
+     "w": 124,
      "arrival": false
     },
     {
      "who": "char.risen_stone.idle",
      "cx": 891,
-     "feet": 518,
-     "h": 273,
-     "w": 139,
+     "feet": 497,
+     "h": 228,
+     "w": 114,
      "arrival": true
     }
    ]
@@ -232,17 +232,17 @@
     {
      "who": "char.player.idle",
      "cx": 205,
-     "feet": 516,
-     "h": 256,
-     "w": 88,
+     "feet": 527,
+     "h": 213,
+     "w": 75,
      "arrival": false
     },
     {
      "who": "char.salt_eel.idle",
      "cx": 696,
-     "feet": 516,
-     "h": 282,
-     "w": 254,
+     "feet": 527,
+     "h": 235,
+     "w": 214,
      "arrival": false
     }
    ]
@@ -268,25 +268,25 @@
     {
      "who": "char.player.idle",
      "cx": 174,
-     "feet": 516,
-     "h": 239,
-     "w": 82,
+     "feet": 527,
+     "h": 199,
+     "w": 70,
      "arrival": false
     },
     {
      "who": "char.heat_hungry.idle",
      "cx": 481,
-     "feet": 516,
-     "h": 154,
-     "w": 395,
+     "feet": 527,
+     "h": 128,
+     "w": 324,
      "arrival": false
     },
     {
      "who": "char.villain.idle",
      "cx": 758,
-     "feet": 516,
-     "h": 265,
-     "w": 113,
+     "feet": 527,
+     "h": 220,
+     "w": 90,
      "arrival": false
     }
    ]
@@ -349,7 +349,7 @@
      "cx": 288,
      "feet": 608,
      "h": 300,
-     "w": 103,
+     "w": 99,
      "arrival": false
     },
     {
@@ -357,7 +357,7 @@
      "cx": 864,
      "feet": 608,
      "h": 350,
-     "w": 178,
+     "w": 195,
      "arrival": false
     },
     {
@@ -365,7 +365,7 @@
      "cx": 1253,
      "feet": 608,
      "h": 320,
-     "w": 162,
+     "w": 178,
      "arrival": true
     }
    ]
@@ -392,7 +392,7 @@
      "cx": 288,
      "feet": 613,
      "h": 300,
-     "w": 103,
+     "w": 99,
      "arrival": false
     },
     {
@@ -400,7 +400,7 @@
      "cx": 979,
      "feet": 613,
      "h": 330,
-     "w": 297,
+     "w": 303,
      "arrival": false
     }
    ]
@@ -428,7 +428,7 @@
      "cx": 245,
      "feet": 613,
      "h": 280,
-     "w": 96,
+     "w": 92,
      "arrival": false
     },
     {
@@ -436,7 +436,7 @@
      "cx": 677,
      "feet": 613,
      "h": 180,
-     "w": 462,
+     "w": 444,
      "arrival": false
     },
     {
@@ -444,7 +444,7 @@
      "cx": 1066,
      "feet": 613,
      "h": 310,
-     "w": 132,
+     "w": 124,
      "arrival": false
     }
    ]
@@ -505,25 +505,25 @@
     {
      "who": "char.player.idle",
      "cx": 205,
-     "feet": 518,
-     "h": 256,
-     "w": 88,
+     "feet": 497,
+     "h": 213,
+     "w": 70,
      "arrival": false
     },
     {
      "who": "char.risen_stone.idle",
      "cx": 614,
-     "feet": 518,
-     "h": 299,
-     "w": 152,
+     "feet": 497,
+     "h": 249,
+     "w": 138,
      "arrival": false
     },
     {
      "who": "char.risen_stone.idle",
      "cx": 891,
-     "feet": 518,
-     "h": 273,
-     "w": 139,
+     "feet": 497,
+     "h": 228,
+     "w": 127,
      "arrival": true
     }
    ]
@@ -548,17 +548,17 @@
     {
      "who": "char.player.idle",
      "cx": 205,
-     "feet": 516,
-     "h": 256,
-     "w": 88,
+     "feet": 527,
+     "h": 213,
+     "w": 70,
      "arrival": false
     },
     {
      "who": "char.salt_eel.idle",
      "cx": 696,
-     "feet": 516,
-     "h": 282,
-     "w": 254,
+     "feet": 527,
+     "h": 235,
+     "w": 215,
      "arrival": false
     }
    ]
@@ -584,25 +584,25 @@
     {
      "who": "char.player.idle",
      "cx": 174,
-     "feet": 516,
-     "h": 239,
-     "w": 82,
+     "feet": 527,
+     "h": 199,
+     "w": 66,
      "arrival": false
     },
     {
      "who": "char.heat_hungry.idle",
      "cx": 481,
-     "feet": 516,
-     "h": 154,
-     "w": 395,
+     "feet": 527,
+     "h": 128,
+     "w": 316,
      "arrival": false
     },
     {
      "who": "char.villain.idle",
      "cx": 758,
-     "feet": 516,
-     "h": 265,
-     "w": 113,
+     "feet": 527,
+     "h": 220,
+     "w": 88,
      "arrival": false
     }
    ]

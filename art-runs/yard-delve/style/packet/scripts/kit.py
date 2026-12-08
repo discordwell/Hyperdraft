@@ -12,6 +12,10 @@ Not the founder's (research.md, "Belongs to one game"): no 16-pixel texture (a f
 cut-lines), no green cap on a block (turf is laid over the courses as one band), no top-plus-two-sides cube (every
 block is seen face on), no crack overlay, no black outline on an aimed block, no cyan gem tier.
 
+Round 3 (round 2's referee, F2 to F4): the grounds' inks are written for each strength (GROUND_LCH), the step further
+prints each place's back wall and dark in its own strong ink, the floor line is a carved cut (FLOOR_CUT), and the Salt
+holds a third ink (its lilac dark) and a pale crust on its floor.
+
 Everything draws on draft-1's Plate (style/draft-1/scripts/print_kit.py), unchanged: the same keyline, registration
 offset and paper grain. Inks are named; `set_strength` swaps the table the Plate reads.
 """
@@ -67,27 +71,52 @@ def ink(place, light, part):
     return f"{'l' if light in ('lit', 'glow') else 'g'}_{place}_{light}_{part}"
 
 
-def _grounds():
-    g = {}
-    # (place, light, hue, L*, C*): a solid block's face, its alternate course and its cut; a back wall's face, its
-    # alternate and its joint: a cut 6 under the face's L*, a joint 4 under the back's, each under the Sobel line the
-    # busyness measure reads (a step of about 20 in luma) so the ground's grid is seen and is not counted as busy
-    for place, light, hue, L, C in (
+# (place, light, hue, L*, C*) at each strength. As picked, a ground is calm: under the strong-colour line except
+# where a light is set down. One step further (round 3, F3: the step could not be told from the pick while only the
+# drawn things moved), each place's back wall and its dark are printed in the place's own strong ink, and the solid
+# courses stay calm, so the figures still stand on a quiet floor and the strong colour is spread over more than one hue.
+GROUND_LCH = {
+    "picked": (
         ("fell", "moon", BLUE, 55, 17), ("fell", "lit", GREEN, 74, 30), ("fell", "glow", GREEN, 88, 20), ("fell", "dark", BLUE + 8, 31, 18),
-        ("salt", "moon", CYAN, 93, 7), ("salt", "lit", CYAN, 80, 31), ("salt", "glow", CYAN, 89, 18), ("salt", "dark", LILAC, 72, 16),
+        ("salt", "moon", CYAN, 93, 7), ("salt", "lit", CYAN, 80, 31), ("salt", "glow", CYAN, 89, 18), ("salt", "dark", LILAC, 72, 24),
         ("noon", "moon", LILAC, 95, 4), ("noon", "lit", GREEN, 86, 22), ("noon", "glow", GREEN, 92, 14), ("noon", "dark", LILAC, 80, 12),
-    ):
+    ),
+    "further": (
+        ("fell", "moon", BLUE, 55, 17), ("fell", "lit", GREEN, 74, 38), ("fell", "glow", GREEN, 88, 26), ("fell", "dark", BLUE + 8, 31, 18),
+        ("salt", "moon", CYAN, 93, 7), ("salt", "lit", CYAN, 78, 38), ("salt", "glow", CYAN, 88, 24), ("salt", "dark", LILAC, 70, 30),
+        ("noon", "moon", LILAC, 95, 4), ("noon", "lit", GREEN, 85, 30), ("noon", "glow", GREEN, 91, 20), ("noon", "dark", LILAC, 78, 22),
+    ),
+}
+# The back wall's own chroma and hue where they differ from the courses' (place, light): the further step's strong
+# wall. The Fell's is night blue: hue 290 prints in measure.py's blue band, where the slate's 268 prints azure.
+BACK = {"picked": {}, "further": {("fell", "moon"): (40, 290), ("salt", "moon"): (16, CYAN)}}
+
+
+FLOOR_CUT = 7  # L* under the floor's face: seen as a line, and under the Sobel line the busyness measure reads
+
+
+def _grounds(strength="picked"):
+    g = {}
+    # a solid block's face, its alternate course and its cut; a back wall's face, its alternate and its joint: a cut
+    # 4 under the face's L*, a joint 4 under the back's, each under the Sobel line the busyness measure reads (a step
+    # of about 20 in luma) so the ground's grid is seen and is not counted as busy
+    for place, light, hue, L, C in GROUND_LCH[strength]:
         n = lambda part: ink(place, light, part)  # noqa: E731
         g[n("a")] = lch(L, C, hue)
         g[n("b")] = lch(L - 3, C, hue)
         g[n("cut")] = lch(L - 4, C, hue)
+        g[n("floor")] = lch(L - FLOOR_CUT, C, hue)
         back = L - (15 if place == "fell" and light in ("moon",) else 5)
-        g[n("bk")] = lch(back, C, hue)
-        g[n("bk2")] = lch(back - 1.5, C, hue)
-        g[n("bkj")] = lch(back - 4, C, hue)
+        bc, bh = BACK[strength].get((place, light), (C, hue))
+        g[n("bk")] = lch(back, bc, bh)
+        g[n("bk2")] = lch(back - 1.5, bc, bh)
+        g[n("bkj")] = lch(back - 4, bc, bh)
     # the Fell's dark where a fight stands in it: "printed in deep indigo and violet, never black" (the Act 1 block)
     g["g_fell_night_bk"], g["g_fell_night_bk2"], g["g_fell_night_bkj"] = "#4A3478", "#483276", "#432F6F"
     g["g_fell_night_a"], g["g_fell_night_b"], g["g_fell_night_cut"] = "#4A3478", "#46317A", "#3F2C69"
+    # the Salt's floor course, crusted: the old sea's crust in a pale sea-green at the salt's own value, so the place
+    # holds a second strong ink under the figures without a new edge (round 2's referee, F4)
+    g["g_salt_crust_a"], g["g_salt_crust_b"], g["g_salt_crust_cut"] = lch(90, 24, SEA - 8), lch(88, 24, SEA - 8), lch(86, 24, SEA - 8)
     g["g_deep"] = lch(24, 16, BLUE)  # a hole's back, a shaft
     g["g_hole"] = lch(36, 15, BLUE)  # a dug cell's back where a light reaches it
     return g
@@ -150,7 +179,7 @@ FIXED = {"paper", "frost", "key", "quartz", "salt", "noon", "flesh", "lamp", "me
 
 STRENGTHS = {
     "picked": {"k": 1.0, "why": "the packet's inks as picked, with round 2's places"},
-    "further": {"k": 1.4, "why": "one step further in colour: every coloured ink of the drawn parts 1.4 times its CIELAB chroma (a light set down 1.16 times), the intent stamps filled in rose; the grounds and the pictures as picked"},
+    "further": {"k": 1.4, "why": "one step further in colour: the figures pulled again in full-strength inks, each place's back wall and dark printed in its own strong ink, every coloured ink of the drawn parts 1.4 times its CIELAB chroma (a light set down 1.16 times), the intent stamps filled in rose"},
 }
 
 
@@ -163,6 +192,7 @@ def set_strength(name):
             return h
         return fuller(h, 1 + (k - 1) * (0.4 if n.startswith("l_") else 1.0))
     K.INK.update({n: step(n, h) for n, h in BASE.items()})
+    K.INK.update(_grounds(name))  # the grounds are written per strength (GROUND_LCH), never stepped by k
     return K.INK
 
 
@@ -176,11 +206,12 @@ def _mat(place):
 
 MATERIALS = {
     **{m: _mat("fell") for m in ("slate", "bluesilver", "lampstone")},
-    **{m: _mat("salt") for m in ("salt", "crust", "salt_iron")},
+    **{m: _mat("salt") for m in ("salt", "crust", "salt_iron", "crust_floor")},
     "noon": _mat("noon"),
     "gem": {light: ("gem", "gem_b", "gem_cut") for light in LIGHTS},
     "roots_metal": {light: ("gem_dk", "gem", "gem") for light in LIGHTS},
 }
+MATERIALS["crust_floor"] = {**MATERIALS["salt"], "moon": ("g_salt_crust_a", "g_salt_crust_b", "g_salt_crust_cut")}
 MATERIALS["lampstone"] = {**{light: ("lamp", "l_fell_glow_a", "lit_ring") for light in ("moon", "lit", "glow")},
                           "dark": MATERIALS["slate"]["dark"]}
 for _m in ("slate", "bluesilver", "lampstone"):  # the Fell's deepest dark, round the throat: indigo and violet
@@ -230,7 +261,7 @@ def block(pl, x, y, s, mat, light="moon", course=0, rng=None, edge="key", width=
         for a in (-0.9, 0.2, 1.4):
             pl.line([u(0.5, 0.5), u(0.5 + 0.32 * math.cos(a), 0.5 + 0.32 * math.sin(a))], cut, s * 0.05)
         pl.ellipse((x + s * 0.38, y + s * 0.38, x + s * 0.62, y + s * 0.62), "moss", key=None, offset=(0, 0))
-    elif mat in ("salt", "crust", "salt_iron"):  # salt: one crystal cut
+    elif mat in ("salt", "crust", "salt_iron", "crust_floor"):  # salt: one crystal cut
         if rng.random() < 0.6:
             pl.line([u(0.2, 0.32), u(0.32, 0.2), u(0.44, 0.32)], cut, s * 0.03)
         if mat == "crust":  # the old sea's crust: the block's lower third is sea-green, under one carved line

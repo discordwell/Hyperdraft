@@ -35,7 +35,16 @@
    "chroma": 40.98,
    "strong": 0.4173,
    "busy_band": 0.1055,
-   "busy_frame": 0.1228
+   "busy_frame": 0.1228,
+   "size": [
+    1920,
+    1080
+   ],
+   "busy_band_at": {
+    "1920": 0.1055,
+    "1440": 0.1122,
+    "1024": 0.1206
+   }
   },
   "screen_cleared_office.jpg": {
    "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
@@ -69,7 +78,16 @@
    "chroma": 40.1,
    "strong": 0.4544,
    "busy_band": 0.0983,
-   "busy_frame": 0.1196
+   "busy_frame": 0.1196,
+   "size": [
+    1920,
+    1080
+   ],
+   "busy_band_at": {
+    "1920": 0.0983,
+    "1440": 0.1049,
+    "1024": 0.1129
+   }
   },
   "screen_cleared_rooftop.jpg": {
    "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
@@ -104,12 +122,26 @@
    "chroma": 40.43,
    "strong": 0.3912,
    "busy_band": 0.099,
-   "busy_frame": 0.1074
+   "busy_frame": 0.1074,
+   "size": [
+    1920,
+    1080
+   ],
+   "busy_band_at": {
+    "1920": 0.099,
+    "1440": 0.1057,
+    "1024": 0.1144
+   }
   }
  },
  "line": {
   "hues_min": 3.83,
   "hues_mean": 4.98,
-  "busy_max": 0.1055
+  "busy_max": 0.1055,
+  "busy_max_at": {
+   "1920": 0.1055,
+   "1440": 0.1122,
+   "1024": 0.1206
+  }
  }
 }

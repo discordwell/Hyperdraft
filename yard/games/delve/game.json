@@ -10,7 +10,7 @@
   "art": {
     "run": "art-runs/yard-delve",
     "style": "print",
-    "references": "delve.json",
+    "references": "docs/yard/delve/style/references.json",
     "table": "content"
   },
   "lanes": {

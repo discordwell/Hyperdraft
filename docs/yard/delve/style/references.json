@@ -975,15 +975,15 @@
  },
  "picked": {
   "style": "print",
-  "batch": "final/print, the cast (the two model sheets, the figures and the bystander), draft-1's kept pictures",
+  "batch": "final/print, the cast (the two model sheets, the figures and the bystander): draft-1's kept pictures, with the two sheets, the five idles and the bystander pulled again calm in round 3",
   "n": 20,
   "saturated": {
-   "mean": 0.7217,
-   "se": 0.0272,
-   "floor": 0.6672
+   "mean": 0.7094,
+   "se": 0.0262,
+   "floor": 0.6571
   },
-  "chroma": 28.293,
-  "redOrange": 0.0118
+  "chroma": 29.187,
+  "redOrange": 0.013
  },
  "accepted": {
   "what": "the first game's, carried until the owner accepts a screen of delve's: the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",

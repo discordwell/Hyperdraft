@@ -2,14 +2,19 @@
  "line": {
   "hues_min": 3.83,
   "hues_mean": 4.98,
-  "busy_max": 0.1055
+  "busy_max": 0.1055,
+  "busy_max_at": {
+   "1920": 0.1055,
+   "1440": 0.1122,
+   "1024": 0.1206
+  }
  },
  "rows": {
   "further/cross_section.1024x768.png": {
    "hue": {
-    "hues": 4.75,
+    "hues": 4.76,
     "lead": "blue",
-    "lead_share": 0.3662,
+    "lead_share": 0.3653,
     "over_5": [
      "emerald",
      "azure",
@@ -22,35 +27,35 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.1879,
-     "cyan": 0.0352,
-     "azure": 0.1651,
-     "blue": 0.3662,
-     "violet": 0.2084,
+     "emerald": 0.1883,
+     "cyan": 0.0359,
+     "azure": 0.1649,
+     "blue": 0.3653,
+     "violet": 0.2078,
      "magenta": 0.0037,
-     "rose": 0.0338
+     "rose": 0.0337
     }
    },
    "red_orange": 0.0,
    "near_black": 0.001,
-   "chroma": 21.9,
-   "strong": 0.2725,
+   "chroma": 22.05,
+   "strong": 0.2729,
    "busy_band": 0.03,
-   "busy_frame": 0.0462,
+   "busy_frame": 0.0461,
    "outline": {
-    "ground_L": 36.4,
-    "key_L": 36.7,
-    "dE_key": 20.1,
-    "body_L": 39.3,
-    "dE_body": 21.1,
-    "lost_share": 0.0063
+    "ground_L": 36.0,
+    "key_L": 37.2,
+    "dE_key": 19.5,
+    "body_L": 40.2,
+    "dE_body": 20.5,
+    "lost_share": 0.0111
    }
   },
   "further/cross_section.1440x900.png": {
    "hue": {
-    "hues": 4.86,
+    "hues": 4.87,
     "lead": "blue",
-    "lead_share": 0.3485,
+    "lead_share": 0.3471,
     "over_5": [
      "emerald",
      "azure",
@@ -63,35 +68,35 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.1654,
-     "cyan": 0.0367,
-     "azure": 0.1986,
-     "blue": 0.3485,
-     "violet": 0.2094,
+     "emerald": 0.1668,
+     "cyan": 0.0385,
+     "azure": 0.198,
+     "blue": 0.3471,
+     "violet": 0.2084,
      "magenta": 0.0046,
-     "rose": 0.0363
+     "rose": 0.0362
     }
    },
    "red_orange": 0.0,
    "near_black": 0.0,
-   "chroma": 21.49,
-   "strong": 0.2588,
-   "busy_band": 0.0289,
+   "chroma": 21.61,
+   "strong": 0.2596,
+   "busy_band": 0.0288,
    "busy_frame": 0.0571,
    "outline": {
     "ground_L": 36.4,
-    "key_L": 36.4,
-    "dE_key": 23.2,
-    "body_L": 40.5,
-    "dE_body": 24.0,
-    "lost_share": 0.0
+    "key_L": 35.7,
+    "dE_key": 18.7,
+    "body_L": 39.2,
+    "dE_body": 23.2,
+    "lost_share": 0.0192
    }
   },
   "further/fight_fell.1024x768.png": {
    "hue": {
-    "hues": 4.81,
+    "hues": 4.13,
     "lead": "blue",
-    "lead_share": 0.298,
+    "lead_share": 0.4753,
     "over_5": [
      "emerald",
      "azure",
@@ -100,47 +105,72 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0004,
+     "orange": 0.0005,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0015,
-     "emerald": 0.2892,
-     "cyan": 0.0424,
-     "azure": 0.1375,
-     "blue": 0.298,
-     "violet": 0.2051,
-     "magenta": 0.0044,
-     "rose": 0.0214
+     "green": 0.0027,
+     "emerald": 0.2039,
+     "cyan": 0.0348,
+     "azure": 0.1021,
+     "blue": 0.4753,
+     "violet": 0.1636,
+     "magenta": 0.0011,
+     "rose": 0.0161
     }
    },
-   "red_orange": 0.0002,
-   "near_black": 0.0011,
-   "chroma": 24.81,
-   "strong": 0.453,
-   "busy_band": 0.1054,
-   "busy_frame": 0.1193,
+   "red_orange": 0.0003,
+   "near_black": 0.0032,
+   "chroma": 27.92,
+   "strong": 0.5605,
+   "busy_band": 0.0961,
+   "busy_frame": 0.1058,
    "outline": {
-    "ground_L": 40.1,
-    "key_L": 26.9,
-    "dE_key": 23.7,
-    "body_L": 54.0,
-    "dE_body": 30.6,
-    "lost_share": 0.0007
+    "ground_L": 39.6,
+    "key_L": 21.7,
+    "dE_key": 20.2,
+    "body_L": 49.1,
+    "dE_body": 45.9,
+    "lost_share": 0.0
    },
    "outline_arrival": {
-    "ground_L": 33.4,
-    "key_L": 80.0,
-    "dE_key": 50.4,
-    "body_L": 29.5,
-    "dE_body": 19.3,
+    "ground_L": 36.6,
+    "key_L": 80.3,
+    "dE_key": 54.0,
+    "body_L": 29.3,
+    "dE_body": 23.2,
     "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.02,
+    "lead": "blue",
+    "lead_share": 0.4857,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0006,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0027,
+     "emerald": 0.2166,
+     "cyan": 0.0349,
+     "azure": 0.0761,
+     "blue": 0.4857,
+     "violet": 0.1656,
+     "magenta": 0.0011,
+     "rose": 0.017
+    }
    }
   },
   "further/fight_fell.1440x900.png": {
    "hue": {
-    "hues": 4.79,
-    "lead": "emerald",
-    "lead_share": 0.2949,
+    "hues": 4.36,
+    "lead": "blue",
+    "lead_share": 0.4272,
     "over_5": [
      "emerald",
      "azure",
@@ -149,47 +179,72 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0002,
+     "orange": 0.0005,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0011,
-     "emerald": 0.2949,
-     "cyan": 0.0426,
-     "azure": 0.1362,
-     "blue": 0.2848,
-     "violet": 0.2145,
-     "magenta": 0.0031,
-     "rose": 0.0223
+     "green": 0.0032,
+     "emerald": 0.2332,
+     "cyan": 0.0342,
+     "azure": 0.1126,
+     "blue": 0.4272,
+     "violet": 0.1692,
+     "magenta": 0.0025,
+     "rose": 0.0175
     }
    },
-   "red_orange": 0.0001,
-   "near_black": 0.0004,
-   "chroma": 24.48,
-   "strong": 0.448,
-   "busy_band": 0.0991,
-   "busy_frame": 0.1345,
+   "red_orange": 0.0003,
+   "near_black": 0.0042,
+   "chroma": 27.76,
+   "strong": 0.5704,
+   "busy_band": 0.0874,
+   "busy_frame": 0.1306,
    "outline": {
-    "ground_L": 39.7,
-    "key_L": 26.9,
-    "dE_key": 21.8,
-    "body_L": 54.6,
-    "dE_body": 30.6,
-    "lost_share": 0.0006
+    "ground_L": 39.6,
+    "key_L": 22.0,
+    "dE_key": 19.5,
+    "body_L": 48.4,
+    "dE_body": 40.0,
+    "lost_share": 0.0032
    },
    "outline_arrival": {
-    "ground_L": 29.4,
-    "key_L": 67.8,
-    "dE_key": 42.6,
-    "body_L": 28.7,
-    "dE_body": 20.2,
-    "lost_share": 0.0009
+    "ground_L": 36.3,
+    "key_L": 70.3,
+    "dE_key": 44.3,
+    "body_L": 28.5,
+    "dE_body": 23.7,
+    "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.28,
+    "lead": "blue",
+    "lead_share": 0.4299,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0006,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0032,
+     "emerald": 0.2505,
+     "cyan": 0.0344,
+     "azure": 0.0865,
+     "blue": 0.4299,
+     "violet": 0.1733,
+     "magenta": 0.0027,
+     "rose": 0.0188
+    }
    }
   },
   "further/fight_noon.1024x768.png": {
    "hue": {
-    "hues": 4.28,
+    "hues": 4.96,
     "lead": "violet",
-    "lead_share": 0.4938,
+    "lead_share": 0.3541,
     "over_5": [
      "emerald",
      "azure",
@@ -198,39 +253,64 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0031,
-     "yellow": 0.0203,
+     "orange": 0.0079,
+     "yellow": 0.0264,
      "lime": 0.0,
-     "green": 0.0004,
-     "emerald": 0.1574,
-     "cyan": 0.0187,
-     "azure": 0.1098,
-     "blue": 0.1758,
-     "violet": 0.4938,
-     "magenta": 0.0051,
-     "rose": 0.0152
+     "green": 0.0021,
+     "emerald": 0.2749,
+     "cyan": 0.0164,
+     "azure": 0.1346,
+     "blue": 0.1609,
+     "violet": 0.3541,
+     "magenta": 0.0058,
+     "rose": 0.0174
     }
    },
-   "red_orange": 0.0008,
-   "near_black": 0.0027,
-   "chroma": 17.6,
-   "strong": 0.256,
-   "busy_band": 0.1842,
-   "busy_frame": 0.1205,
+   "red_orange": 0.0015,
+   "near_black": 0.0023,
+   "chroma": 12.38,
+   "strong": 0.1895,
+   "busy_band": 0.1158,
+   "busy_frame": 0.0829,
    "outline": {
-    "ground_L": 87.7,
-    "key_L": 30.2,
-    "dE_key": 66.8,
-    "body_L": 63.2,
-    "dE_body": 39.5,
-    "lost_share": 0.0012
+    "ground_L": 87.5,
+    "key_L": 28.1,
+    "dE_key": 65.3,
+    "body_L": 54.8,
+    "dE_body": 51.3,
+    "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.43,
+    "lead": "violet",
+    "lead_share": 0.4048,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0098,
+     "yellow": 0.0326,
+     "lime": 0.0,
+     "green": 0.002,
+     "emerald": 0.3344,
+     "cyan": 0.0124,
+     "azure": 0.0567,
+     "blue": 0.1193,
+     "violet": 0.4048,
+     "magenta": 0.0072,
+     "rose": 0.0209
+    }
    }
   },
   "further/fight_noon.1440x900.png": {
    "hue": {
-    "hues": 4.78,
+    "hues": 4.99,
     "lead": "violet",
-    "lead_share": 0.4134,
+    "lead_share": 0.3476,
     "over_5": [
      "emerald",
      "azure",
@@ -239,39 +319,64 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0046,
-     "yellow": 0.0247,
+     "orange": 0.0095,
+     "yellow": 0.0238,
      "lime": 0.0,
-     "green": 0.0008,
-     "emerald": 0.177,
-     "cyan": 0.0205,
-     "azure": 0.1251,
-     "blue": 0.2105,
-     "violet": 0.4134,
-     "magenta": 0.0067,
-     "rose": 0.0167
+     "green": 0.0017,
+     "emerald": 0.2735,
+     "cyan": 0.0165,
+     "azure": 0.1326,
+     "blue": 0.1708,
+     "violet": 0.3476,
+     "magenta": 0.0095,
+     "rose": 0.0139
     }
    },
-   "red_orange": 0.0011,
-   "near_black": 0.0004,
-   "chroma": 15.54,
-   "strong": 0.239,
-   "busy_band": 0.1471,
-   "busy_frame": 0.1258,
+   "red_orange": 0.0022,
+   "near_black": 0.0026,
+   "chroma": 14.06,
+   "strong": 0.2307,
+   "busy_band": 0.1052,
+   "busy_frame": 0.1101,
    "outline": {
-    "ground_L": 87.5,
-    "key_L": 34.8,
-    "dE_key": 59.8,
-    "body_L": 60.2,
-    "dE_body": 41.2,
+    "ground_L": 87.1,
+    "key_L": 30.6,
+    "dE_key": 63.3,
+    "body_L": 67.7,
+    "dE_body": 51.3,
     "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.44,
+    "lead": "violet",
+    "lead_share": 0.4058,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0119,
+     "yellow": 0.0298,
+     "lime": 0.0,
+     "green": 0.0016,
+     "emerald": 0.336,
+     "cyan": 0.013,
+     "azure": 0.0552,
+     "blue": 0.118,
+     "violet": 0.4058,
+     "magenta": 0.0119,
+     "rose": 0.0168
+    }
    }
   },
   "further/fight_salt.1024x768.png": {
    "hue": {
-    "hues": 3.85,
+    "hues": 4.44,
     "lead": "cyan",
-    "lead_share": 0.5715,
+    "lead_share": 0.4311,
     "over_5": [
      "emerald",
      "cyan",
@@ -281,39 +386,63 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0003,
+     "orange": 0.0008,
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0003,
-     "emerald": 0.137,
-     "cyan": 0.5715,
-     "azure": 0.1029,
-     "blue": 0.0989,
-     "violet": 0.0566,
-     "magenta": 0.0043,
-     "rose": 0.0285
+     "emerald": 0.1463,
+     "cyan": 0.4311,
+     "azure": 0.0841,
+     "blue": 0.0703,
+     "violet": 0.2425,
+     "magenta": 0.0025,
+     "rose": 0.0219
     }
    },
-   "red_orange": 0.0001,
-   "near_black": 0.0023,
-   "chroma": 16.41,
-   "strong": 0.3022,
-   "busy_band": 0.1384,
-   "busy_frame": 0.1118,
+   "red_orange": 0.0003,
+   "near_black": 0.001,
+   "chroma": 19.05,
+   "strong": 0.3554,
+   "busy_band": 0.1107,
+   "busy_frame": 0.0879,
    "outline": {
-    "ground_L": 80.0,
-    "key_L": 28.8,
-    "dE_key": 60.2,
-    "body_L": 75.2,
-    "dE_body": 40.9,
-    "lost_share": 0.0
+    "ground_L": 83.1,
+    "key_L": 24.9,
+    "dE_key": 61.4,
+    "body_L": 72.4,
+    "dE_body": 40.8,
+    "lost_share": 0.0015
+   },
+   "hue_row_out": {
+    "hues": 3.97,
+    "lead": "cyan",
+    "lead_share": 0.4626,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0009,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.1845,
+     "cyan": 0.4626,
+     "azure": 0.0392,
+     "blue": 0.0395,
+     "violet": 0.2468,
+     "magenta": 0.0024,
+     "rose": 0.0237
+    }
    }
   },
   "further/fight_salt.1440x900.png": {
    "hue": {
-    "hues": 3.86,
+    "hues": 4.45,
     "lead": "cyan",
-    "lead_share": 0.5672,
+    "lead_share": 0.448,
     "over_5": [
      "emerald",
      "cyan",
@@ -323,39 +452,63 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0003,
+     "orange": 0.001,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0006,
-     "emerald": 0.1289,
-     "cyan": 0.5672,
-     "azure": 0.1159,
-     "blue": 0.1063,
-     "violet": 0.0501,
-     "magenta": 0.0048,
-     "rose": 0.0255
+     "green": 0.0002,
+     "emerald": 0.1503,
+     "cyan": 0.448,
+     "azure": 0.0925,
+     "blue": 0.0729,
+     "violet": 0.2108,
+     "magenta": 0.0036,
+     "rose": 0.0206
     }
    },
-   "red_orange": 0.0001,
-   "near_black": 0.0004,
-   "chroma": 16.46,
-   "strong": 0.3133,
-   "busy_band": 0.1195,
-   "busy_frame": 0.1296,
+   "red_orange": 0.0004,
+   "near_black": 0.0011,
+   "chroma": 19.91,
+   "strong": 0.4118,
+   "busy_band": 0.0958,
+   "busy_frame": 0.1226,
    "outline": {
-    "ground_L": 76.1,
-    "key_L": 27.6,
-    "dE_key": 54.9,
-    "body_L": 75.4,
-    "dE_body": 40.6,
+    "ground_L": 82.2,
+    "key_L": 25.1,
+    "dE_key": 55.7,
+    "body_L": 72.9,
+    "dE_body": 41.5,
     "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 3.93,
+    "lead": "cyan",
+    "lead_share": 0.4858,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0011,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.1896,
+     "cyan": 0.4858,
+     "azure": 0.0416,
+     "blue": 0.0387,
+     "violet": 0.2164,
+     "magenta": 0.0037,
+     "rose": 0.0228
+    }
    }
   },
   "further/ground_fell.1440x900.png": {
    "hue": {
-    "hues": 4.06,
-    "lead": "emerald",
-    "lead_share": 0.3401,
+    "hues": 3.53,
+    "lead": "blue",
+    "lead_share": 0.4962,
     "over_5": [
      "emerald",
      "blue",
@@ -367,27 +520,27 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.3401,
-     "cyan": 0.0381,
-     "azure": 0.0374,
-     "blue": 0.309,
-     "violet": 0.2581,
-     "magenta": 0.0012,
-     "rose": 0.0161
+     "emerald": 0.2481,
+     "cyan": 0.028,
+     "azure": 0.0263,
+     "blue": 0.4962,
+     "violet": 0.1885,
+     "magenta": 0.0009,
+     "rose": 0.0118
     }
    },
    "red_orange": 0.0,
    "near_black": 0.0,
-   "chroma": 26.44,
-   "strong": 0.4278,
-   "busy_band": 0.0299,
-   "busy_frame": 0.0551
+   "chroma": 30.47,
+   "strong": 0.5857,
+   "busy_band": 0.0292,
+   "busy_frame": 0.0548
   },
   "further/ground_noon.1440x900.png": {
    "hue": {
-    "hues": 2.85,
-    "lead": "violet",
-    "lead_share": 0.5255,
+    "hues": 2.43,
+    "lead": "emerald",
+    "lead_share": 0.5471,
     "over_5": [
      "emerald",
      "violet"
@@ -395,33 +548,34 @@
     "shares": {
      "red": 0.0,
      "orange": 0.0057,
-     "yellow": 0.0395,
+     "yellow": 0.0393,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.3826,
-     "cyan": 0.0129,
-     "azure": 0.0043,
-     "blue": 0.0294,
-     "violet": 0.5255,
+     "emerald": 0.5471,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0071,
+     "violet": 0.4007,
      "magenta": 0.0,
      "rose": 0.0
     }
    },
    "red_orange": 0.0008,
    "near_black": 0.0,
-   "chroma": 12.58,
-   "strong": 0.1393,
-   "busy_band": 0.0327,
-   "busy_frame": 0.027
+   "chroma": 11.15,
+   "strong": 0.14,
+   "busy_band": 0.0151,
+   "busy_frame": 0.0199
   },
   "further/ground_salt.1440x900.png": {
    "hue": {
-    "hues": 1.96,
+    "hues": 2.94,
     "lead": "cyan",
-    "lead_share": 0.7919,
+    "lead_share": 0.5723,
     "over_5": [
      "emerald",
-     "cyan"
+     "cyan",
+     "violet"
     ],
     "shares": {
      "red": 0.0,
@@ -429,27 +583,27 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.1665,
-     "cyan": 0.7919,
-     "azure": 0.0108,
-     "blue": 0.0077,
-     "violet": 0.0023,
-     "magenta": 0.0019,
-     "rose": 0.0189
+     "emerald": 0.1907,
+     "cyan": 0.5723,
+     "azure": 0.0033,
+     "blue": 0.0047,
+     "violet": 0.2136,
+     "magenta": 0.0017,
+     "rose": 0.0141
     }
    },
    "red_orange": 0.0,
    "near_black": 0.0,
-   "chroma": 15.68,
-   "strong": 0.2595,
-   "busy_band": 0.0372,
-   "busy_frame": 0.0453
+   "chroma": 19.59,
+   "strong": 0.3629,
+   "busy_band": 0.0304,
+   "busy_frame": 0.044
   },
   "further/home.1024x768.png": {
    "hue": {
-    "hues": 4.45,
+    "hues": 4.31,
     "lead": "azure",
-    "lead_share": 0.3504,
+    "lead_share": 0.3681,
     "over_5": [
      "emerald",
      "azure",
@@ -457,39 +611,39 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.015,
+     "orange": 0.0181,
      "yellow": 0.0008,
      "lime": 0.0,
-     "green": 0.0071,
-     "emerald": 0.3331,
-     "cyan": 0.015,
-     "azure": 0.3504,
-     "blue": 0.1984,
-     "violet": 0.0386,
+     "green": 0.0,
+     "emerald": 0.3352,
+     "cyan": 0.0188,
+     "azure": 0.3681,
+     "blue": 0.1813,
+     "violet": 0.0361,
      "magenta": 0.0031,
-     "rose": 0.0394
+     "rose": 0.0392
     }
    },
-   "red_orange": 0.0019,
-   "near_black": 0.0021,
-   "chroma": 17.07,
-   "strong": 0.127,
-   "busy_band": 0.1171,
-   "busy_frame": 0.0832,
+   "red_orange": 0.0023,
+   "near_black": 0.0028,
+   "chroma": 17.32,
+   "strong": 0.1274,
+   "busy_band": 0.1071,
+   "busy_frame": 0.0778,
    "outline": {
     "ground_L": 90.1,
-    "key_L": 28.3,
-    "dE_key": 59.4,
-    "body_L": 45.1,
-    "dE_body": 40.4,
-    "lost_share": 0.0008
+    "key_L": 25.5,
+    "dE_key": 45.5,
+    "body_L": 44.9,
+    "dE_body": 42.1,
+    "lost_share": 0.0006
    }
   },
   "further/home.1440x900.png": {
    "hue": {
-    "hues": 4.22,
+    "hues": 4.1,
     "lead": "azure",
-    "lead_share": 0.3698,
+    "lead_share": 0.3855,
     "over_5": [
      "emerald",
      "azure",
@@ -497,39 +651,127 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0115,
+     "orange": 0.0147,
      "yellow": 0.0008,
      "lime": 0.0,
-     "green": 0.0058,
-     "emerald": 0.3583,
-     "cyan": 0.0164,
-     "azure": 0.3698,
-     "blue": 0.1676,
-     "violet": 0.0329,
-     "magenta": 0.0058,
-     "rose": 0.0312
+     "green": 0.0,
+     "emerald": 0.3586,
+     "cyan": 0.0196,
+     "azure": 0.3855,
+     "blue": 0.1532,
+     "violet": 0.0302,
+     "magenta": 0.0057,
+     "rose": 0.031
     }
    },
-   "red_orange": 0.0014,
-   "near_black": 0.0004,
-   "chroma": 16.61,
-   "strong": 0.1217,
-   "busy_band": 0.1037,
-   "busy_frame": 0.0737,
+   "red_orange": 0.0018,
+   "near_black": 0.0007,
+   "chroma": 16.85,
+   "strong": 0.1227,
+   "busy_band": 0.0945,
+   "busy_frame": 0.0697,
    "outline": {
     "ground_L": 90.4,
-    "key_L": 29.7,
-    "dE_key": 56.8,
-    "body_L": 54.7,
-    "dE_body": 39.9,
-    "lost_share": 0.0009
+    "key_L": 30.0,
+    "dE_key": 56.5,
+    "body_L": 43.6,
+    "dE_body": 43.8,
+    "lost_share": 0.0003
    }
+  },
+  "further/fight_fell.1920x1200": {
+   "busy_band": 0.0788,
+   "hue": {
+    "hues": 4.42,
+    "lead": "blue",
+    "lead_share": 0.4175,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0007,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.003,
+     "emerald": 0.2326,
+     "cyan": 0.0348,
+     "azure": 0.1197,
+     "blue": 0.4175,
+     "violet": 0.1715,
+     "magenta": 0.0021,
+     "rose": 0.0183
+    }
+   },
+   "what": "composed for this measure, not kept"
+  },
+  "further/fight_salt.1920x1200": {
+   "busy_band": 0.0848,
+   "hue": {
+    "hues": 4.39,
+    "lead": "cyan",
+    "lead_share": 0.4532,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.001,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0002,
+     "emerald": 0.1516,
+     "cyan": 0.4532,
+     "azure": 0.0916,
+     "blue": 0.0643,
+     "violet": 0.2137,
+     "magenta": 0.0032,
+     "rose": 0.0212
+    }
+   },
+   "what": "composed for this measure, not kept"
+  },
+  "further/fight_noon.1920x1200": {
+   "busy_band": 0.0929,
+   "hue": {
+    "hues": 4.97,
+    "lead": "violet",
+    "lead_share": 0.3531,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0079,
+     "yellow": 0.0259,
+     "lime": 0.0,
+     "green": 0.0018,
+     "emerald": 0.278,
+     "cyan": 0.0171,
+     "azure": 0.1331,
+     "blue": 0.159,
+     "violet": 0.3531,
+     "magenta": 0.0092,
+     "rose": 0.0145
+    }
+   },
+   "what": "composed for this measure, not kept"
   },
   "picked/cross_section.1024x768.png": {
    "hue": {
     "hues": 4.5,
     "lead": "blue",
-    "lead_share": 0.3748,
+    "lead_share": 0.3744,
     "over_5": [
      "emerald",
      "azure",
@@ -544,8 +786,8 @@
      "green": 0.0,
      "emerald": 0.2027,
      "cyan": 0.0138,
-     "azure": 0.1598,
-     "blue": 0.3748,
+     "azure": 0.1601,
+     "blue": 0.3744,
      "violet": 0.2124,
      "magenta": 0.0037,
      "rose": 0.0325
@@ -558,19 +800,19 @@
    "busy_band": 0.0299,
    "busy_frame": 0.0463,
    "outline": {
-    "ground_L": 36.4,
-    "key_L": 36.8,
-    "dE_key": 19.8,
-    "body_L": 39.3,
-    "dE_body": 21.1,
-    "lost_share": 0.0063
+    "ground_L": 36.0,
+    "key_L": 34.8,
+    "dE_key": 17.8,
+    "body_L": 38.1,
+    "dE_body": 25.1,
+    "lost_share": 0.0031
    }
   },
   "picked/cross_section.1440x900.png": {
    "hue": {
-    "hues": 4.55,
+    "hues": 4.56,
     "lead": "blue",
-    "lead_share": 0.3619,
+    "lead_share": 0.3617,
     "over_5": [
      "emerald",
      "azure",
@@ -585,9 +827,9 @@
      "green": 0.0,
      "emerald": 0.1798,
      "cyan": 0.0126,
-     "azure": 0.1912,
-     "blue": 0.3619,
-     "violet": 0.2145,
+     "azure": 0.1917,
+     "blue": 0.3617,
+     "violet": 0.2146,
      "magenta": 0.0032,
      "rose": 0.036
     }
@@ -595,23 +837,23 @@
    "red_orange": 0.0,
    "near_black": 0.0,
    "chroma": 20.76,
-   "strong": 0.2531,
+   "strong": 0.253,
    "busy_band": 0.0288,
    "busy_frame": 0.0577,
    "outline": {
     "ground_L": 36.4,
-    "key_L": 36.4,
-    "dE_key": 23.0,
-    "body_L": 40.5,
-    "dE_body": 23.7,
+    "key_L": 33.1,
+    "dE_key": 20.8,
+    "body_L": 39.5,
+    "dE_body": 20.7,
     "lost_share": 0.0
    }
   },
   "picked/fight_fell.1024x768.png": {
    "hue": {
-    "hues": 4.44,
+    "hues": 4.39,
     "lead": "blue",
-    "lead_share": 0.3345,
+    "lead_share": 0.3335,
     "over_5": [
      "emerald",
      "azure",
@@ -620,47 +862,72 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0005,
+     "orange": 0.0003,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0017,
-     "emerald": 0.2704,
-     "cyan": 0.0119,
-     "azure": 0.1333,
-     "blue": 0.3345,
-     "violet": 0.2245,
-     "magenta": 0.0044,
-     "rose": 0.0188
+     "green": 0.0027,
+     "emerald": 0.264,
+     "cyan": 0.0136,
+     "azure": 0.1281,
+     "blue": 0.3335,
+     "violet": 0.2381,
+     "magenta": 0.0008,
+     "rose": 0.0189
     }
    },
-   "red_orange": 0.0002,
-   "near_black": 0.0011,
-   "chroma": 23.4,
-   "strong": 0.4102,
-   "busy_band": 0.104,
-   "busy_frame": 0.1192,
+   "red_orange": 0.0001,
+   "near_black": 0.001,
+   "chroma": 22.97,
+   "strong": 0.3754,
+   "busy_band": 0.0947,
+   "busy_frame": 0.1059,
    "outline": {
-    "ground_L": 40.1,
-    "key_L": 27.0,
-    "dE_key": 23.1,
-    "body_L": 54.0,
-    "dE_body": 28.8,
-    "lost_share": 0.0059
+    "ground_L": 39.7,
+    "key_L": 22.9,
+    "dE_key": 26.8,
+    "body_L": 56.6,
+    "dE_body": 34.4,
+    "lost_share": 0.0011
    },
    "outline_arrival": {
-    "ground_L": 33.4,
-    "key_L": 80.0,
-    "dE_key": 50.4,
-    "body_L": 29.5,
-    "dE_body": 19.3,
+    "ground_L": 29.2,
+    "key_L": 79.8,
+    "dE_key": 48.1,
+    "body_L": 28.7,
+    "dE_body": 24.5,
     "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.3,
+    "lead": "blue",
+    "lead_share": 0.3284,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0003,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0026,
+     "emerald": 0.2849,
+     "cyan": 0.0113,
+     "azure": 0.1046,
+     "blue": 0.3284,
+     "violet": 0.2464,
+     "magenta": 0.0009,
+     "rose": 0.0203
+    }
    }
   },
   "picked/fight_fell.1440x900.png": {
    "hue": {
-    "hues": 4.4,
+    "hues": 4.46,
     "lead": "blue",
-    "lead_share": 0.3235,
+    "lead_share": 0.3173,
     "over_5": [
      "emerald",
      "azure",
@@ -672,44 +939,69 @@
      "orange": 0.0002,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0012,
-     "emerald": 0.2711,
+     "green": 0.003,
+     "emerald": 0.2738,
      "cyan": 0.0132,
-     "azure": 0.1312,
-     "blue": 0.3235,
-     "violet": 0.2383,
+     "azure": 0.1344,
+     "blue": 0.3173,
+     "violet": 0.2363,
      "magenta": 0.0012,
-     "rose": 0.0204
+     "rose": 0.0205
     }
    },
    "red_orange": 0.0001,
-   "near_black": 0.0004,
-   "chroma": 23.08,
-   "strong": 0.4025,
-   "busy_band": 0.0986,
-   "busy_frame": 0.1346,
+   "near_black": 0.0009,
+   "chroma": 23.12,
+   "strong": 0.4003,
+   "busy_band": 0.0844,
+   "busy_frame": 0.1298,
    "outline": {
     "ground_L": 39.7,
-    "key_L": 26.9,
-    "dE_key": 21.5,
-    "body_L": 54.6,
-    "dE_body": 29.0,
-    "lost_share": 0.0159
+    "key_L": 23.6,
+    "dE_key": 28.4,
+    "body_L": 56.5,
+    "dE_body": 31.3,
+    "lost_share": 0.0231
    },
    "outline_arrival": {
-    "ground_L": 29.4,
-    "key_L": 67.8,
+    "ground_L": 32.6,
+    "key_L": 72.5,
     "dE_key": 42.6,
-    "body_L": 28.7,
-    "dE_body": 20.2,
-    "lost_share": 0.0009
+    "body_L": 28.4,
+    "dE_body": 19.2,
+    "lost_share": 0.0033
+   },
+   "hue_row_out": {
+    "hues": 4.39,
+    "lead": "blue",
+    "lead_share": 0.3022,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0003,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0033,
+     "emerald": 0.2989,
+     "cyan": 0.0107,
+     "azure": 0.1145,
+     "blue": 0.3022,
+     "violet": 0.2464,
+     "magenta": 0.0014,
+     "rose": 0.0223
+    }
    }
   },
   "picked/fight_noon.1024x768.png": {
    "hue": {
-    "hues": 3.96,
+    "hues": 4.63,
     "lead": "violet",
-    "lead_share": 0.5088,
+    "lead_share": 0.4184,
     "over_5": [
      "emerald",
      "azure",
@@ -718,39 +1010,64 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0086,
-     "yellow": 0.0148,
+     "orange": 0.0122,
+     "yellow": 0.0202,
      "lime": 0.0,
-     "green": 0.0004,
-     "emerald": 0.1718,
-     "cyan": 0.0074,
-     "azure": 0.0867,
-     "blue": 0.1903,
-     "violet": 0.5088,
-     "magenta": 0.0033,
-     "rose": 0.0086
+     "green": 0.0043,
+     "emerald": 0.2132,
+     "cyan": 0.0116,
+     "azure": 0.1124,
+     "blue": 0.193,
+     "violet": 0.4184,
+     "magenta": 0.0024,
+     "rose": 0.0122
     }
    },
-   "red_orange": 0.0021,
-   "near_black": 0.0028,
-   "chroma": 14.58,
-   "strong": 0.2433,
-   "busy_band": 0.1843,
-   "busy_frame": 0.1203,
+   "red_orange": 0.002,
+   "near_black": 0.0021,
+   "chroma": 10.51,
+   "strong": 0.1637,
+   "busy_band": 0.1163,
+   "busy_frame": 0.0829,
    "outline": {
-    "ground_L": 87.8,
-    "key_L": 30.3,
-    "dE_key": 66.5,
-    "body_L": 63.2,
-    "dE_body": 39.0,
-    "lost_share": 0.0034
+    "ground_L": 87.5,
+    "key_L": 30.5,
+    "dE_key": 61.7,
+    "body_L": 61.6,
+    "dE_body": 44.9,
+    "lost_share": 0.0
+   },
+   "hue_row_out": {
+    "hues": 4.15,
+    "lead": "violet",
+    "lead_share": 0.4794,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.015,
+     "yellow": 0.0247,
+     "lime": 0.0,
+     "green": 0.0052,
+     "emerald": 0.255,
+     "cyan": 0.0052,
+     "azure": 0.0516,
+     "blue": 0.1466,
+     "violet": 0.4794,
+     "magenta": 0.003,
+     "rose": 0.0142
+    }
    }
   },
   "picked/fight_noon.1440x900.png": {
    "hue": {
-    "hues": 4.4,
+    "hues": 4.66,
     "lead": "violet",
-    "lead_share": 0.4313,
+    "lead_share": 0.4143,
     "over_5": [
      "emerald",
      "azure",
@@ -759,39 +1076,64 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0101,
-     "yellow": 0.0189,
+     "orange": 0.0115,
+     "yellow": 0.0195,
      "lime": 0.0,
-     "green": 0.0009,
-     "emerald": 0.1912,
-     "cyan": 0.0101,
-     "azure": 0.0965,
-     "blue": 0.2282,
-     "violet": 0.4313,
-     "magenta": 0.004,
-     "rose": 0.0093
+     "green": 0.0045,
+     "emerald": 0.2084,
+     "cyan": 0.012,
+     "azure": 0.1114,
+     "blue": 0.2039,
+     "violet": 0.4143,
+     "magenta": 0.0045,
+     "rose": 0.0105
     }
    },
    "red_orange": 0.0023,
-   "near_black": 0.0005,
-   "chroma": 13.08,
-   "strong": 0.227,
-   "busy_band": 0.1467,
-   "busy_frame": 0.1254,
+   "near_black": 0.0024,
+   "chroma": 11.83,
+   "strong": 0.2001,
+   "busy_band": 0.1041,
+   "busy_frame": 0.1094,
    "outline": {
     "ground_L": 87.5,
-    "key_L": 34.8,
-    "dE_key": 59.4,
-    "body_L": 60.2,
-    "dE_body": 40.5,
-    "lost_share": 0.0066
+    "key_L": 27.1,
+    "dE_key": 65.0,
+    "body_L": 60.7,
+    "dE_body": 48.2,
+    "lost_share": 0.0096
+   },
+   "hue_row_out": {
+    "hues": 4.15,
+    "lead": "violet",
+    "lead_share": 0.4832,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0143,
+     "yellow": 0.0243,
+     "lime": 0.0,
+     "green": 0.005,
+     "emerald": 0.2531,
+     "cyan": 0.0062,
+     "azure": 0.0516,
+     "blue": 0.1443,
+     "violet": 0.4832,
+     "magenta": 0.0056,
+     "rose": 0.0118
+    }
    }
   },
   "picked/fight_salt.1024x768.png": {
    "hue": {
-    "hues": 4.44,
+    "hues": 4.7,
     "lead": "cyan",
-    "lead_share": 0.4721,
+    "lead_share": 0.3284,
     "over_5": [
      "emerald",
      "cyan",
@@ -801,43 +1143,40 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0009,
+     "orange": 0.0003,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0004,
-     "emerald": 0.1839,
-     "cyan": 0.4721,
-     "azure": 0.1022,
-     "blue": 0.1391,
-     "violet": 0.0711,
-     "magenta": 0.0035,
-     "rose": 0.0276
+     "green": 0.0003,
+     "emerald": 0.1849,
+     "cyan": 0.3284,
+     "azure": 0.0757,
+     "blue": 0.0926,
+     "violet": 0.2962,
+     "magenta": 0.0017,
+     "rose": 0.0194
     }
    },
-   "red_orange": 0.0002,
-   "near_black": 0.0023,
-   "chroma": 14.88,
-   "strong": 0.2279,
-   "busy_band": 0.1378,
-   "busy_frame": 0.1115,
+   "red_orange": 0.0001,
+   "near_black": 0.0007,
+   "chroma": 14.41,
+   "strong": 0.2893,
+   "busy_band": 0.1061,
+   "busy_frame": 0.0853,
    "outline": {
-    "ground_L": 80.1,
-    "key_L": 29.0,
-    "dE_key": 58.8,
-    "body_L": 75.2,
-    "dE_body": 37.3,
-    "lost_share": 0.0073
-   }
-  },
-  "picked/fight_salt.1440x900.png": {
-   "hue": {
-    "hues": 4.42,
+    "ground_L": 83.3,
+    "key_L": 26.3,
+    "dE_key": 63.5,
+    "body_L": 72.7,
+    "dE_body": 35.2,
+    "lost_share": 0.0027
+   },
+   "hue_row_out": {
+    "hues": 4.26,
     "lead": "cyan",
-    "lead_share": 0.468,
+    "lead_share": 0.3487,
     "over_5": [
      "emerald",
      "cyan",
-     "azure",
      "blue",
      "violet"
     ],
@@ -846,36 +1185,89 @@
      "orange": 0.0004,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0008,
-     "emerald": 0.1727,
-     "cyan": 0.468,
-     "azure": 0.1168,
-     "blue": 0.1485,
-     "violet": 0.0656,
-     "magenta": 0.0025,
-     "rose": 0.0241
+     "green": 0.0,
+     "emerald": 0.2311,
+     "cyan": 0.3487,
+     "azure": 0.0383,
+     "blue": 0.0555,
+     "violet": 0.3026,
+     "magenta": 0.0019,
+     "rose": 0.0208
+    }
+   }
+  },
+  "picked/fight_salt.1440x900.png": {
+   "hue": {
+    "hues": 4.77,
+    "lead": "cyan",
+    "lead_share": 0.3434,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0003,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0003,
+     "emerald": 0.1903,
+     "cyan": 0.3434,
+     "azure": 0.0865,
+     "blue": 0.097,
+     "violet": 0.2621,
+     "magenta": 0.0021,
+     "rose": 0.0183
     }
    },
    "red_orange": 0.0001,
-   "near_black": 0.0004,
-   "chroma": 14.88,
-   "strong": 0.2363,
-   "busy_band": 0.1187,
-   "busy_frame": 0.1288,
+   "near_black": 0.0006,
+   "chroma": 15.58,
+   "strong": 0.3331,
+   "busy_band": 0.0927,
+   "busy_frame": 0.1193,
    "outline": {
-    "ground_L": 76.1,
-    "key_L": 27.6,
-    "dE_key": 54.1,
-    "body_L": 75.4,
-    "dE_body": 37.2,
-    "lost_share": 0.0148
+    "ground_L": 82.2,
+    "key_L": 26.5,
+    "dE_key": 59.1,
+    "body_L": 72.7,
+    "dE_body": 34.5,
+    "lost_share": 0.0087
+   },
+   "hue_row_out": {
+    "hues": 4.28,
+    "lead": "cyan",
+    "lead_share": 0.3709,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0003,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.2393,
+     "cyan": 0.3709,
+     "azure": 0.042,
+     "blue": 0.0551,
+     "violet": 0.2694,
+     "magenta": 0.0023,
+     "rose": 0.0207
+    }
    }
   },
   "picked/ground_fell.1440x900.png": {
    "hue": {
-    "hues": 3.82,
+    "hues": 3.78,
     "lead": "blue",
-    "lead_share": 0.338,
+    "lead_share": 0.3398,
     "over_5": [
      "emerald",
      "blue",
@@ -887,61 +1279,62 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.311,
-     "cyan": 0.0089,
-     "azure": 0.0419,
-     "blue": 0.338,
-     "violet": 0.2818,
+     "emerald": 0.3129,
+     "cyan": 0.009,
+     "azure": 0.0362,
+     "blue": 0.3398,
+     "violet": 0.2836,
      "magenta": 0.001,
-     "rose": 0.0176
+     "rose": 0.0177
     }
    },
    "red_orange": 0.0,
    "near_black": 0.0,
-   "chroma": 25.26,
-   "strong": 0.3917,
-   "busy_band": 0.0292,
-   "busy_frame": 0.0552
+   "chroma": 25.23,
+   "strong": 0.3893,
+   "busy_band": 0.0287,
+   "busy_frame": 0.055
   },
   "picked/ground_noon.1440x900.png": {
    "hue": {
-    "hues": 2.74,
+    "hues": 2.53,
     "lead": "violet",
-    "lead_share": 0.5289,
+    "lead_share": 0.4838,
     "over_5": [
      "emerald",
      "violet"
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0146,
-     "yellow": 0.0285,
+     "orange": 0.0175,
+     "yellow": 0.0341,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.3915,
-     "cyan": 0.0037,
-     "azure": 0.0029,
-     "blue": 0.0299,
-     "violet": 0.5289,
+     "emerald": 0.4568,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.007,
+     "violet": 0.4838,
      "magenta": 0.0,
      "rose": 0.0
     }
    },
    "red_orange": 0.002,
    "near_black": 0.0,
-   "chroma": 10.23,
-   "strong": 0.1369,
-   "busy_band": 0.0319,
-   "busy_frame": 0.0266
+   "chroma": 8.97,
+   "strong": 0.1145,
+   "busy_band": 0.0138,
+   "busy_frame": 0.0193
   },
   "picked/ground_salt.1440x900.png": {
    "hue": {
-    "hues": 2.22,
+    "hues": 3.2,
     "lead": "cyan",
-    "lead_share": 0.7248,
+    "lead_share": 0.4792,
     "over_5": [
      "emerald",
-     "cyan"
+     "cyan",
+     "violet"
     ],
     "shares": {
      "red": 0.0,
@@ -949,27 +1342,27 @@
      "yellow": 0.0,
      "lime": 0.0,
      "green": 0.0,
-     "emerald": 0.2202,
-     "cyan": 0.7248,
-     "azure": 0.0128,
-     "blue": 0.0123,
-     "violet": 0.0026,
-     "magenta": 0.0026,
-     "rose": 0.0246
+     "emerald": 0.2335,
+     "cyan": 0.4792,
+     "azure": 0.0037,
+     "blue": 0.003,
+     "violet": 0.2623,
+     "magenta": 0.0017,
+     "rose": 0.0169
     }
    },
    "red_orange": 0.0,
    "near_black": 0.0,
-   "chroma": 14.12,
-   "strong": 0.1948,
-   "busy_band": 0.036,
-   "busy_frame": 0.0441
+   "chroma": 14.77,
+   "strong": 0.2951,
+   "busy_band": 0.026,
+   "busy_frame": 0.0409
   },
   "picked/home.1024x768.png": {
    "hue": {
-    "hues": 4.36,
-    "lead": "emerald",
-    "lead_share": 0.3428,
+    "hues": 4.23,
+    "lead": "azure",
+    "lead_share": 0.3574,
     "over_5": [
      "emerald",
      "azure",
@@ -977,39 +1370,39 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0154,
+     "orange": 0.0169,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0073,
-     "emerald": 0.3428,
-     "cyan": 0.0089,
-     "azure": 0.3355,
-     "blue": 0.2086,
-     "violet": 0.038,
+     "green": 0.0008,
+     "emerald": 0.3438,
+     "cyan": 0.012,
+     "azure": 0.3574,
+     "blue": 0.1928,
+     "violet": 0.0345,
      "magenta": 0.0032,
-     "rose": 0.0396
+     "rose": 0.0394
     }
    },
-   "red_orange": 0.0019,
-   "near_black": 0.0021,
-   "chroma": 16.48,
-   "strong": 0.1237,
-   "busy_band": 0.1175,
-   "busy_frame": 0.0836,
+   "red_orange": 0.0021,
+   "near_black": 0.0027,
+   "chroma": 16.63,
+   "strong": 0.1245,
+   "busy_band": 0.1078,
+   "busy_frame": 0.0785,
    "outline": {
     "ground_L": 90.1,
-    "key_L": 28.3,
-    "dE_key": 59.4,
-    "body_L": 45.1,
-    "dE_body": 40.0,
-    "lost_share": 0.0179
+    "key_L": 24.5,
+    "dE_key": 45.7,
+    "body_L": 44.4,
+    "dE_body": 42.3,
+    "lost_share": 0.0317
    }
   },
   "picked/home.1440x900.png": {
    "hue": {
-    "hues": 4.19,
-    "lead": "emerald",
-    "lead_share": 0.364,
+    "hues": 4.04,
+    "lead": "azure",
+    "lead_share": 0.3731,
     "over_5": [
      "emerald",
      "azure",
@@ -1017,33 +1410,121 @@
     ],
     "shares": {
      "red": 0.0,
-     "orange": 0.0118,
+     "orange": 0.0134,
      "yellow": 0.0,
      "lime": 0.0,
-     "green": 0.0059,
-     "emerald": 0.364,
-     "cyan": 0.0127,
-     "azure": 0.353,
-     "blue": 0.1824,
-     "violet": 0.0355,
-     "magenta": 0.0034,
-     "rose": 0.0321
+     "green": 0.0,
+     "emerald": 0.3623,
+     "cyan": 0.015,
+     "azure": 0.3731,
+     "blue": 0.1686,
+     "violet": 0.0326,
+     "magenta": 0.0033,
+     "rose": 0.0317
     }
    },
-   "red_orange": 0.0014,
-   "near_black": 0.0004,
-   "chroma": 16.03,
-   "strong": 0.1184,
-   "busy_band": 0.104,
-   "busy_frame": 0.0741,
+   "red_orange": 0.0016,
+   "near_black": 0.0007,
+   "chroma": 16.15,
+   "strong": 0.1198,
+   "busy_band": 0.0949,
+   "busy_frame": 0.0701,
    "outline": {
     "ground_L": 90.4,
-    "key_L": 29.7,
-    "dE_key": 56.8,
-    "body_L": 54.7,
-    "dE_body": 39.4,
-    "lost_share": 0.0104
+    "key_L": 29.8,
+    "dE_key": 59.0,
+    "body_L": 47.5,
+    "dE_body": 43.2,
+    "lost_share": 0.0241
    }
+  },
+  "picked/fight_fell.1920x1200": {
+   "busy_band": 0.0769,
+   "hue": {
+    "hues": 4.52,
+    "lead": "blue",
+    "lead_share": 0.3068,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0002,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0027,
+     "emerald": 0.2704,
+     "cyan": 0.0144,
+     "azure": 0.1434,
+     "blue": 0.3068,
+     "violet": 0.2392,
+     "magenta": 0.002,
+     "rose": 0.0208
+    }
+   },
+   "what": "composed for this measure, not kept"
+  },
+  "picked/fight_salt.1920x1200": {
+   "busy_band": 0.0815,
+   "hue": {
+    "hues": 4.74,
+    "lead": "cyan",
+    "lead_share": 0.3471,
+    "over_5": [
+     "emerald",
+     "cyan",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0003,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0003,
+     "emerald": 0.192,
+     "cyan": 0.3471,
+     "azure": 0.084,
+     "blue": 0.0901,
+     "violet": 0.2653,
+     "magenta": 0.003,
+     "rose": 0.0183
+    }
+   },
+   "what": "composed for this measure, not kept"
+  },
+  "picked/fight_noon.1920x1200": {
+   "busy_band": 0.0914,
+   "hue": {
+    "hues": 4.67,
+    "lead": "violet",
+    "lead_share": 0.4204,
+    "over_5": [
+     "emerald",
+     "azure",
+     "blue",
+     "violet"
+    ],
+    "shares": {
+     "red": 0.0,
+     "orange": 0.0112,
+     "yellow": 0.0209,
+     "lime": 0.0,
+     "green": 0.0046,
+     "emerald": 0.2102,
+     "cyan": 0.0127,
+     "azure": 0.1135,
+     "blue": 0.1919,
+     "violet": 0.4204,
+     "magenta": 0.0051,
+     "rose": 0.0102
+    }
+   },
+   "what": "composed for this measure, not kept"
   },
   "round 1/cross_section.1440x900.png": {
    "hue": {
@@ -1358,14 +1839,5 @@
    "busy_frame": 0.1454
   }
  },
- "faults": [
-  "further/fight_noon.1024x768.png: figure band 18.4% edges, over the accepted screens' 10.5%",
-  "further/fight_noon.1440x900.png: figure band 14.7% edges, over the accepted screens' 10.5%",
-  "further/fight_salt.1024x768.png: figure band 13.8% edges, over the accepted screens' 10.5%",
-  "further/fight_salt.1440x900.png: figure band 11.9% edges, over the accepted screens' 10.5%",
-  "picked/fight_noon.1024x768.png: figure band 18.4% edges, over the accepted screens' 10.5%",
-  "picked/fight_noon.1440x900.png: figure band 14.7% edges, over the accepted screens' 10.5%",
-  "picked/fight_salt.1024x768.png: figure band 13.8% edges, over the accepted screens' 10.5%",
-  "picked/fight_salt.1440x900.png: figure band 11.9% edges, over the accepted screens' 10.5%"
- ]
+ "faults": []
 }

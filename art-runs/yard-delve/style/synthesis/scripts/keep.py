@@ -5,8 +5,8 @@ picture's kind from its file name (yard/tools/art/check/batch.ts parseName). Dra
 (`wren.idle.png`, `ground_fell.1440x900.png`), which the check reads as "other". This copies them, unchanged, under
 the names the check reads: `sheet.<id>`, `char.<id>.<pose>`, `person.<id>`, `bg.<place>.<id>`, `card.<id>`,
 `relic.<id>`, `panel.<id>`. People take the story bible's ids (yard/games/delve/bible/story.ts); creatures the
-story's names. Figures are the matted sprites (codex_image.py matte), as draft-1 measured them. The three grounds
-are round 2's block grounds (style/packet/screens/picked), drawn in code.
+story's names. Figures are the matted sprites (codex_image.py matte), as draft-1 measured them, except the eight
+round 3 pulled again (CALM). The three grounds are the block grounds (style/packet/screens/picked), drawn in code.
 
 It generates nothing and changes no pixel. Run again, it converges: a picture in final/print that is not in the
 table is removed.
@@ -27,6 +27,13 @@ OUT = RUN / "final" / "print"
 
 PEOPLE = {"wren": "player", "stowe": "villain"}
 CREATURES = {"stone": "risen_stone", "eel": "salt_eel", "hungry": "heat_hungry"}
+PULLS = RUN / "style" / "packet" / "pulls"
+CALM = {
+    "sheet.player.png": "raw/sheet.wren.calm.png", "sheet.villain.png": "raw/sheet.stowe.calm.png",
+    "char.player.idle.png": "sprites/wren.idle.recut.png", "char.villain.idle.png": "sprites/stowe.idle.recut.png",
+    "char.risen_stone.idle.png": "sprites/stone.idle.calm.png", "char.salt_eel.idle.png": "sprites/eel.idle.calm.png",
+    "char.heat_hungry.idle.png": "sprites/hungry.idle.calm.png", "person.smith.png": "sprites/keld.idle.calm.png",
+}
 
 
 def table() -> dict[str, Path]:
@@ -40,6 +47,11 @@ def table() -> dict[str, Path]:
         for pose in ("idle", "attack", "hit"):
             t[f"char.{cid}.{pose}.png"] = D1 / "sprites" / f"{short}.{pose}.png"
     t["person.smith.png"] = D1 / "sprites" / "keld.idle.png"
+    # Round 3 (round 2's referee, F2): the figures the composed screens stand, pulled again with the calm style block
+    # (style/packet/scripts/pull.py). A person's kept sheet carried its hatching into every pose, so both sheets were
+    # cut again, calm, and the idles pulled from them. The other poses are as draft-1 pulled them until batch 1.
+    for name, src in CALM.items():
+        t[name] = PULLS / src
     for card in ("lampstone", "bluesilver_pick", "salt_wall", "roots_edge"):
         t[f"card.{card}.png"] = D1 / "raw" / f"card.{card}.png"
     for relic in ("moss_lamp", "shell_pearl"):
