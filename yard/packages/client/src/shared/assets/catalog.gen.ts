@@ -532,6 +532,7 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"panel/ball","kind":"panel","contentId":"ball","file":"panel.ball","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/ending","kind":"panel","contentId":"ending","file":"panel.ending","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/ledger","kind":"panel","contentId":"ledger","file":"panel.ledger","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"panel/end.court","kind":"panel","contentId":"end.court","file":"panel.end.court","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/doorstep_home","kind":"panel","contentId":"doorstep_home","file":"panel.doorstep_home","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/doorstep_shut","kind":"panel","contentId":"doorstep_shut","file":"panel.doorstep_shut","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/last_image","kind":"panel","contentId":"last_image","file":"panel.last_image","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

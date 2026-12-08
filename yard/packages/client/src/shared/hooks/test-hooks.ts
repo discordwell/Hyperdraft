@@ -183,7 +183,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else if (screen === "card") store.showCaseCard();
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";
-        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : { phase: "freeze" });
+        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : p === "act" ? { phase: "act" } : { phase: "freeze" });
       }
       await untilIdle();
     },

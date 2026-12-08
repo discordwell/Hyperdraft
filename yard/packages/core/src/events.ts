@@ -135,8 +135,12 @@ export type GameEvent =
   /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
   | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
 
-/** A picture of the ending as chosen (ActDef.ending), and its lines in order (none, one or two), each with its speaker named as the screen names them. */
-export type EndingPanel = { readonly panel: string; readonly lines: readonly { readonly name: string; readonly says: string }[] };
+/**
+ * A picture of the ending as chosen (ActDef.ending), and its lines in order (none, one or two), each with its speaker
+ * named as the screen names them. A line of the hero's is his narration (`narrated`), shown plain as the intro's
+ * panels show theirs, not quoted as a speaker's (Her Mark's court: "I swore to what I'd witnessed...").
+ */
+export type EndingPanel = { readonly panel: string; readonly lines: readonly { readonly name: string; readonly says: string; readonly narrated?: true }[] };
 
 export type GameEventKind = GameEvent["e"];
 

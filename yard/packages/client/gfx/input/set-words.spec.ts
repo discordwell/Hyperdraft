@@ -118,7 +118,7 @@ test("the opening's beats, every run's black line and the panels with their set 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.load({ newRun: { seed: 3, difficulty: "regular", coldOpen: "night_court" } }));
-  for (const beat of ["freeze", "black", "panel0", "panel1", "panel2", "panel3"]) {
+  for (const beat of ["freeze", "black", "panel0", "panel1", "panel2", "panel3", "act"]) {
     await place(page, ["screen:prologue", `prologue:${beat}`]);
     await expect(page.locator("[data-region=prologue]")).toBeVisible();
     if (beat === "black") await expect(page.locator(".black-line")).toHaveText("Start with what I signed.");

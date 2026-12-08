@@ -40,7 +40,7 @@ export const act2Leads: readonly LeadDef[] = [
   },
   {
     id: A2_1B, act: 2, kind: "pool", title: "The Fish Trucks",
-    text: "Every Tuesday night three trucks marked COYLE BROS. FRESH FISH drive past the fish market without stopping and down the ramp into the Crown Line dig. Nobody digging a subway eats that much fish. The trucks load off Pier Nine, where the dock lights go out at ten.",
+    text: "Every Tuesday night three trucks lettered COYLE BROS. FRESH FISH drive past the fish market without stopping and down the ramp into the Crown Line dig. Nobody digging a subway eats that much fish. The trucks load off Pier Nine, where the dock lights go out at ten.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: MOLLY_B }, reads: ACT2_CALENDAR,
   },
   {

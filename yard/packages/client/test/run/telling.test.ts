@@ -51,7 +51,7 @@ describe("the pins", () => {
 });
 
 describe("the opening", () => {
-  it("plays the freeze, the black line and four panels on a new profile, then the case card; and the freeze, then black, then the card after", () => {
+  it("plays the freeze, the black line, four panels and Act 1's card on a new profile, then the case card; and the freeze, then black, then the card after", () => {
     const { store } = testStore();
     store.newRun("regular", { seed: 3 });
     const phases: string[] = [];
@@ -60,7 +60,7 @@ describe("the opening", () => {
       phases.push(p.phase === "panel" ? `panel${p.panel}` : p.phase);
       store.advancePrologue();
     }
-    expect(phases).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3"]);
+    expect(phases).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3", "act"]);
     expect(store.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
     store.newRun("regular", { seed: 4 });
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });

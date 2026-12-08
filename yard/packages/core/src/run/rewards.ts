@@ -295,7 +295,8 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
     if (pick === undefined) return [];
-    const named = ({ who, says }: Line) => ({ name: who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy), says });
+    const named = ({ who, says }: Line) =>
+      who.by === "augie" ? { name: wordsOf(game).hero, says, narrated: true as const } : { name: who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy), says };
     return [{ panel: pick.panel, lines: endingLines(pick.says).map(named) }];
   });
 }

@@ -36,7 +36,9 @@ function oldSlot(): KeyValueStore {
   return storage;
 }
 
-const ALL = ["freeze", "black", ...Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`)];
+const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
+// Act 1's card follows the last panel (story v3 7.1); a replay from Settings ends on the panels.
+const ALL = ["freeze", "black", ...PANELS, "act"];
 
 describe("the intro by version", () => {
   it("is this story's intro, version 2, its four panels in the store's count", () => {
@@ -112,7 +114,23 @@ describe("the intro by version", () => {
     store.advancePrologue(true);
     store.replayPrologue();
     const beats = clickThrough(store);
-    expect(beats).toEqual(ALL.slice(1));
+    expect(beats).toEqual(["black", ...PANELS]);
     expect(store.getSnapshot().profile.introSeen).toBe(0);
+  });
+
+  // Regression (Her Mark stage 1's look, defect 4): no act card played before the cold open. Story v3 7 and 7.1: the
+  // panels, then ACT ONE · ON ACCOUNT, then the cold open's card; a later run (STORY 15, Run B) plays no panels and no card.
+  it("plays Act 1's card, ON ACCOUNT, after the last panel, and Esc on it goes to the case card", () => {
+    const store = page(memoryStore());
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 3 });
+    for (let i = 0; i < PROLOGUE_PANELS + 2; i++) store.advancePrologue();
+    expect(store.getSnapshot().prologue).toEqual({ phase: "act" });
+    expect(store.game.content.acts[0]).toEqual(expect.objectContaining({ act: 1, name: "On Account" }));
+    expect(store.game.content.acts[0]!.card?.line).toBeUndefined();
+    expect(store.getSnapshot().intro).toBeNull();
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toBeNull();
+    expect(store.getSnapshot().intro).not.toBeNull();
   });
 });

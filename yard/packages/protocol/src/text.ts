@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { midSentence, statusNameIn } from "@yard/core";
 import { actionNames, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -365,7 +365,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
     case "over":
       lines.push(s.result === "won" ? "The run is won." : "The run is lost.");
       // Run-whole.md R9: the ending's pictures, each by its painted name, with the words it says.
-      for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map((l) => ` ${l.name}: “${l.says}”`).join("")}`);
+      for (const p of s.ending) lines.push(`  [${p.panel}]${p.lines.map(endingLine).join("")}`);
       break;
   }
   const named = actionNames(obs);
@@ -421,6 +421,11 @@ function compactActions(named: readonly NamedAction[]): string[] {
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });
   return lines;
+}
+
+/** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */
+export function endingLine(l: EndingPanel["lines"][number]): string {
+  return l.narrated === true ? ` ${l.says}` : ` ${l.name}: “${l.says}”`;
 }
 
 /** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */

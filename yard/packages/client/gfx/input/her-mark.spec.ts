@@ -55,6 +55,12 @@ test("a run opens frozen, then on black every run, and Esc on the freeze meets t
         await opening.click();
         await expect(opening).toHaveAttribute("data-panel", String(n));
       }
+      // Then Act 1's card (story v3 7.1; Her Mark stage 1's look, defect 4: none played).
+      await opening.click();
+      await expect(opening).toHaveAttribute("data-phase", "act");
+      await expect(page.locator("[data-region=act-card]")).toContainText("ACT ONE");
+      await expect(page.locator("[data-region=act-card] h1")).toHaveText("ON ACCOUNT");
+      await shot(page, "her-mark-act-card");
       await opening.click();
     } else await opening.click(); // the intro seen: black goes on to the card, no panel
     await expect(opening).toHaveCount(0);
@@ -69,7 +75,7 @@ test("a run opens frozen, then on black every run, and Esc on the freeze meets t
   expect(errors).toEqual([]);
 });
 
-const BLOTTER: Readonly<Record<number, string>> = { 1: "I read it to her. Not the last line.", 2: '"Keep it, Mr. Sloane. I won\'t have it in the house."' };
+const BLOTTER: Readonly<Record<number, string>> = { 1: "I read it to her. Not the last line.", 2: "“Keep it, Mr. Sloane. I won't have it in the house.”" };
 
 for (const act of [1, 2, 3] as const)
   test(`the office in Act ${act}: ${act === 3 ? "a bare blotter" : "Ida's carbon on the blotter, its tooltip"}`, async ({ page }) => {
@@ -87,7 +93,10 @@ for (const act of [1, 2, 3] as const)
     } else {
       await expect(page.locator("[data-prop=blotter]")).toHaveCount(1);
       await expect(spot).toHaveAttribute("aria-label", "Ida's carbon");
-      await spot.hover();
+      // Regression (Her Mark stage 1's look, defect 10): the hot spot kept the bills' smaller box, so the bottom of the
+      // handkerchief showed no tooltip. Hover just inside the painting's bottom edge.
+      const prop = (await page.locator("[data-prop=blotter]").boundingBox())!;
+      await page.mouse.move(prop.x + prop.width / 2, prop.y + prop.height - 3);
       const tip = page.locator("[role=tooltip]");
       await expect(tip).toBeVisible();
       await expect(tip).toContainText("Ida's carbon");
@@ -126,6 +135,10 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await expect(page.locator("[data-control=again]")).toHaveText("AGAIN, FROM THE TOP");
   await shot(page, "her-mark-over-lost");
+  // Story v3 7.5: the next run opens on the epigraph (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
+  await page.locator("[data-control=again]").click();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
+  await expect(page.getByText("her carbon copy smelled like both", { exact: false })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

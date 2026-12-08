@@ -49,7 +49,7 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
 
 /** A card Study can upgrade: its upgraded face with the changes marked, pressed to upgrade it. */
 function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number }) {
-  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "Press it to upgrade it: the struck words and cost become the marked ones." });
+  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "Press it to upgrade it: the struck words and cost become the highlighted ones." });
   return (
     <ActionButton actionKey={props.actionKey} className="study-card" tip={tip}>
       <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} />

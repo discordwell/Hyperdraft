@@ -98,7 +98,7 @@ function rulesIndex(model: Model): string {
     path: from,
     title: "Rules",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every rule of the game, numbered. New here? Start with ${a(from, "differ.html", "how this game differs")}. Rules marked <span class="badge badge-order">Timing</span> fix what happens first; ${a(from, "order.html", "all of them on one page")}.`,
+    lede: `Every rule of the game, numbered. New here? Start with ${a(from, "differ.html", "how this game differs")}. Rules tagged <span class="badge badge-order">Timing</span> fix what happens first; ${a(from, "order.html", "all of them on one page")}.`,
     body: `<ol class="toc">${items}</ol>`,
   });
 }
@@ -119,7 +119,7 @@ const KIND_TITLE: Readonly<Record<Term["kind"], string>> = { status: "Statuses",
 const KIND_ONE: Readonly<Record<Term["kind"], string>> = { status: "Status", symbol: "Symbol", keyword: "Keyword", term: "Term" };
 
 /**
- * The legend of the rarity marks every card face prints (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a
+ * The legend of the rarity corners every card face prints (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a
  * visual indication").
  */
 function rarityLegend(model: Model, from: string): string {
@@ -260,7 +260,7 @@ function cardPage(model: Model, c: CardFacts): string {
   const facts: [string, string][] = [
     ["Type", termRefOrText(model, from, c.typeName)],
     ["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)],
-    ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the marks")})</span>`],
+    ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the corner")})</span>`],
     ...(d.type === "junk" ? [] : ([["Deck", a(from, `cards/index.html?deck=${d.archetype}`, esc(DECK_NAMES[d.archetype] ?? cap(d.archetype)))]] as [string, string][])),
     ["Symbols", c.symbols.length === 0 ? "none" : `<span class="syms-inline">${symbolChips(model, from, c.symbols)}</span>`],
   ];

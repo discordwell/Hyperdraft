@@ -52,7 +52,7 @@ describe("a save from the build before Her Mark", () => {
       beats.push(p.phase === "panel" ? `panel${p.panel}` : p.phase);
       store.advancePrologue();
     }
-    expect(beats).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3"]);
+    expect(beats).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3", "act"]);
     const profile = store.getSnapshot().profile;
     expect(profile.introSeen).toBe(INTRO_VERSION);
     expect(profile.runsPlayed).toBe(3);

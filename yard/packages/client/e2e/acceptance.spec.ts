@@ -212,7 +212,7 @@ for (const size of [WIDE, NARROW]) {
       // Screen R4 (2026-12-05): gold and the deck are a coin and the deck's glyph with their numbers, their words the tooltips.
       const goldShown = await page.locator("[data-region=run-bar] [data-gold]").innerText();
       const deckShown = await page.locator("[data-region=run-bar] [data-control=deck]").innerText();
-      check(id, "The run bar reads ACT 1 (its name THE PRUITT GIRL the tooltip), day 1 lit, the gold and the deck equal to the observation's", bar.includes("ACT 1") && !bar.includes("THE PRUITT GIRL") && actTip === "The Pruitt Girl" && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
+      check(id, "The run bar reads ACT 1 (its name ON ACCOUNT the tooltip), day 1 lit, the gold and the deck equal to the observation's", bar.includes("ACT 1") && !bar.includes("ON ACCOUNT") && actTip === "On Account" && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
       // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
       // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
       const band = page.locator("[data-band]");

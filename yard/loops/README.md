@@ -77,7 +77,7 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `screen:office`, `screen:study`, `screen:shop`, `screen:reward`, `screen:relic`, `screen:won`, `screen:lost` | A screen between fights: the observation's view (`office` is the board, drawn as Augie's office; `shop` the Fence; `reward` is a card reward, `relic` an elite's or the boss's relic). |
   | `screen:rest` | The board just after a rest healed: the save is that board, and the client plays its rest beat over it (Rest has no view). |
   | `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file` | A place between cases drawn from an office frame (office-and-city.md §1.1): the same save, opened on the city map, a district, the day's close scene or the case file (`__yard.place`). Of each act, the office with the most leads gives them; its id is the office's with `#` and the place. |
-  | `screen:card`, `screen:prologue` with `prologue:<phase>` | The card before a case (each act's first case's first turn) and the run's opening (`freeze`, `black`, `panel0`, `panel1`, `panel3`; the first run's cold open), drawn over that frame's save. |
+  | `screen:card`, `screen:prologue` with `prologue:<phase>` | The card before a case (each act's first case's first turn) and the run's opening (`freeze`, `black`, `panel0`, `panel1`, `panel3`, `act`; the first run's cold open), drawn over that frame's save. |
   | `day:<n>` | The day of the act. On every frame. |
   | `act:<n>` | The act (1 to 3). On every frame. |
   | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |

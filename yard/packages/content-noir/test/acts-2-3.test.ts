@@ -109,14 +109,18 @@ describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
   const run = (flags: string[]): RunState => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
 
   // Story v3 7.4 (the owner, 2026-12-08: the hook is Ida's carbon): the doorstep on every won run, Ida and Dot on one picture.
-  it("the Ledger, then Ida's doorstep on every won run, then the last image by joe_put_down", () => {
+  // Regression (Her Mark stage 1's look, defect 3): the doorstep followed the Ledger alone, so "Nothing now, Ma." needed
+  // the documents. The court plays just before it, Augie's narration saying what voided her carbon.
+  it("the Ledger, the court, then Ida's doorstep on every won run, then the last image by joe_put_down", () => {
+    const court = [{ name: "Augie", says: "I swore to what I'd witnessed. Every note in his books, void.", narrated: true }];
     const doorstep = [{ name: "Ida Pruitt", says: "What's it say?" }, { name: "Dot Pruitt", says: "Nothing now, Ma." }];
     const plain = endingPanels(noir, run([]));
-    expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_home", "panel.last_image"]);
-    expect(plain[1]!.lines).toEqual(doorstep);
+    expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image"]);
+    expect(plain[1]!.lines).toEqual(court);
+    expect(plain[2]!.lines).toEqual(doorstep);
     const home = endingPanels(noir, run(["dot_willing", "joe_put_down"]));
-    expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_home", "panel.last_image_alone"]);
-    expect(home.map((p) => p.lines)).toEqual([[], doorstep, []]);
+    expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image_alone"]);
+    expect(home.map((p) => p.lines)).toEqual([[], court, doorstep, []]);
   });
 
   it("reads the anchor's ending as it was written, one line or none a picture (its content hash is pinned)", () => {

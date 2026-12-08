@@ -73,7 +73,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Elites are a choice",
-      text: "Each act offers 2 elite leads, marked in red pencil. Take them for 30 gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
+      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for 30 gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
       rules: [121, 112, 100, 132],
     },
     {

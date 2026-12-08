@@ -288,3 +288,42 @@ describe("the old hook, in no string a player reads", () => {
     expect(html.match(new RegExp(OLD_HOOK.source, "gi")) ?? []).toEqual([]);
   });
 });
+
+// Story v3 2.6, choice 1 (the owner, 2026-12-08, BRIEF 5.17: the game is Her Mark): on screen "mark" means only an X, a
+// chalk sign or the Hill's choosing, which are the story's own lines. Regression (Her Mark stage 1's look, finding 7):
+// the interface still used it for other things: "Uncommon (the marks)" on every card page of the wiki, "a red pencil
+// mark" on an elite's lead, "Its marks show before you act", "marked to miss" on a card's tooltip.
+describe("the interface's own words say \"mark\" only in the title", () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  // A word, not part of a class name or a token ("enc-tile-mark", "--mark", "data-rarity-mark").
+  const MARK = /(?<![\w-])mark(s|ed|ing)?(?![\w-])/i;
+  const said = (text: string): boolean => MARK.test(text.replace(/\bHer Mark\b/g, ""));
+  // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
+  // an expression that holds a string keeps it); a style sheet is no words at all.
+  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(text) ? "" : text.replace(/<[^>]*>/g, " ").replace(/\$\{[^"'`{}]*\}/g, " "));
+  // The development checks and fixtures speak to a builder, not a player.
+  const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
+
+  function strings(v: unknown, path: string, out: { path: string; text: string }[] = [], seen = new Set<unknown>()): { path: string; text: string }[] {
+    if (typeof v === "string") out.push({ path, text: v });
+    else if (typeof v === "object" && v !== null && !seen.has(v)) {
+      seen.add(v);
+      for (const [k, x] of Object.entries(v)) strings(x, `${path}.${k}`, out, seen);
+    }
+    return out;
+  }
+
+  it("finds the uses the look found, and passes the title and a class name", () => {
+    expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss."].filter(said)).toHaveLength(4);
+    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark"].filter(said)).toEqual([]);
+  });
+
+  it("is not in the wiki's rules, glossary or how-it-differs", () => {
+    expect(strings(contentNoir.wiki, "wiki").filter((s) => said(s.text)).map((s) => `${s.path}: ${s.text}`)).toEqual([]);
+  });
+
+  it.each([["the client", "packages/client/src"], ["the wiki", "packages/wiki/src"], ["the play page", "tools/play-server"]])("is not in %s's words", (_who, dir) => {
+    const hits = sourceStrings(YARD, [dir]).filter((s) => forPlayers(s.path) && said(words(s.text)));
+    expect(hits.map((s) => `${s.path}: ${s.text}`)).toEqual([]);
+  });
+});

@@ -4,16 +4,17 @@
 // what it cost in HP (the heart and a minus) and what its close healed, a lost
 // one struck, each day off its symbol, every word of it in the tooltips; the
 // deck as its cards' names and symbols; the relics as emblems; the seed with
-// COPY. AGAIN, FROM THE TOP starts a new run at the same difficulty;
-// a won run offers NEW RUN. The old account was a table of 164 to 170 words
-// (screen look 3).
+// COPY. AGAIN, FROM THE TOP opens the new-run screen on its epigraph, the run's
+// variant chosen (story v3 7.5); a won run offers NEW RUN, to the same screen.
+// The old account was a table of 164 to 170 words (screen look 3).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import type { CardView, EndingPanel } from "@yard/core";
-import { PANEL_MS } from "../shared/timeline/durations.ts";
+import { PANEL_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
+import { wordsIn } from "../shared/app/store.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -67,14 +68,15 @@ function Shorthand() {
 
 /**
  * The won run's ending (R9): each picture OverView.ending names, 2.5 s or until a press, the lines it carries under it
- * (Ida's and Dot's, on the doorstep). The Ledger's type is set over its painted bands.
+ * (Augie's on the court, Ida's and Dot's on the doorstep). The Ledger's type is set over its painted bands.
  */
 function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly at: number; readonly act: number }) {
   const store = useStore();
   const p = props.panels[props.at]!;
   useEffect(() => {
     if (store.clock.frozen()) return;
-    const t = setTimeout(() => store.nextEnding(), PANEL_MS);
+    // A picture with words holds as long as they take to read, the intro's pace (the court's 12: 3 s).
+    const t = setTimeout(() => store.nextEnding(), Math.max(PANEL_MS, wordsIn(p.lines.map((l) => l.says)) * READ_MS_PER_WORD));
     const key = () => store.nextEnding();
     window.addEventListener("keydown", key);
     return () => {
@@ -90,17 +92,24 @@ function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly
           {p.panel === "panel.ledger" && <LedgerType />}
           <SetWords picture={p.panel.replace(".", "/")} fit="fill" />
         </div>
-        {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). */}
+        {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). Augie's
+            narration (the court's line) reads plain under its picture, as the intro's panels read, with no quotes or name. */}
         {p.lines.length > 0 && (
           <div data-ending-lines={p.lines.length} style={{ display: "flex", gap: 36, alignItems: "flex-start" }}>
-            {p.lines.map((l, k) => (
-              <blockquote key={k} className="serif" data-words="story" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
-                “{l.says}”
-                <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
-                  {l.name.toUpperCase()}
-                </footer>
-              </blockquote>
-            ))}
+            {p.lines.map((l, k) =>
+              l.narrated === true ? (
+                <p key={k} className="serif" data-words="story" data-narrated="true" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.4 }}>
+                  {l.says}
+                </p>
+              ) : (
+                <blockquote key={k} className="serif" data-words="story" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
+                  “{l.says}”
+                  <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
+                    {l.name.toUpperCase()}
+                  </footer>
+                </blockquote>
+              ),
+            )}
           </div>
         )}
       </div>
@@ -239,7 +248,7 @@ export function Over() {
                 </button>
               </div>
             )}
-            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty, run.tuning === null ? {} : { tuning: run.tuning.name })}>
+            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.fromTheTop(run.tuning?.name ?? null)}>
               {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
               {won ? "NEW RUN" : "AGAIN, FROM THE TOP"}
             </button>

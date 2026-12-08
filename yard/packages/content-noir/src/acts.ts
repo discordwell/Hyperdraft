@@ -19,7 +19,9 @@ const [firstStreet, ...otherStreet] = streetLeads;
 export const acts: readonly [ActDef, ...ActDef[]] = [
   {
     act: 1,
-    name: "The Pruitt Girl",
+    // The owner, 2026-12-08 (BRIEF 5.17): Her Mark. Story v3 7.1 and 11: the act card before the cold open reads
+    // ACT ONE · ON ACCOUNT (the Ragman's phrase for taking a child), and the title is the game's alone.
+    name: "On Account",
     coldOpens: act1ColdOpens,
     boss: act1BossDef,
     midpoint: A1_MIDPOINT,
