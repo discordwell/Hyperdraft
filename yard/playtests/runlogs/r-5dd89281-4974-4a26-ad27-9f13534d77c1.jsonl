@@ -1,0 +1,1094 @@
+{"t":"head","format":1,"game":"noir","build":{"commit":"1e20a942-dirty","contentHash":"585e444188bcfbd9","schema":12,"tuning":"8626b4ed523a0c19"},"setup":{"seed":555024231,"difficulty":"hard","coldOpen":"somebodys_been_in_her_room","tuning":"extra-loose","profile":{"runsPlayed":0,"coldOpensSeen":[]}},"runId":"r-5dd89281-4974-4a26-ad27-9f13534d77c1","playerId":"p-39167033-c3c8-49c0-943e-7a7697ea027b","startedAt":"2026-12-08T15:16:11.545Z","who":{"kind":"human"},"start":"0781a68bd62ec6bb","source":"live","client":{"speed":"normal","input":"mouse","width":1728,"height":923,"dpr":2}}
+{"t":"act","n":1,"key":"play:2:e1","ms":31977,"wait":17903,"look":["tip:Ragpicker #"]}
+{"t":"act","n":2,"key":"play:4","ms":6780,"wait":776,"look":["tip:Ragpicker #","tip:Spend #"]}
+{"t":"act","n":3,"key":"play:7:e1","ms":8275,"wait":654,"look":["tip:Spend #","tip:Shot of Rye","tip:Sweet Talk"]}
+{"t":"act","n":4,"key":"endTurn:8","ms":2718,"wait":654}
+{"t":"act","n":5,"key":"play:5:e2","ms":24526,"wait":3436,"look":["tip:Ragpicker #","tip:Spend #","tip:Duck","tip:Case File","tip:Ragpicker #"]}
+{"t":"act","n":6,"key":"play:1:e2","ms":3149,"wait":969,"look":["tip:Exposed #","tip:Ragpicker #"]}
+{"t":"act","n":7,"key":"endTurn:3,9","ms":3005,"wait":1187}
+{"t":"act","n":8,"key":"endTurn:3,4","ms":11217,"wait":3836,"look":["tip:Spend #"]}
+{"t":"act","n":9,"key":"takeCard:filing_system","ms":21543,"wait":3386,"look":["tip:Take Filing System"]}
+{"t":"act","n":10,"key":"follow:a1_7b_the_fire_bell","ms":40032,"wait":601,"look":["place:walk","place:office","tip:Rest: closed today","place:map","tip:Down in the Wine Cellar","tip:The Brakeman's Tab","tip:Down in the Wine Cellar","tip:The Fire Bell"]}
+{"t":"act","n":11,"key":"play:3","ms":27241,"wait":3186,"look":["tip:Spend #","tip:The jammed door","tip:Smoke Over Tar Street","tip:Out the window","tip:Spend #","tip:Duck","tip:Gumshoe"]}
+{"t":"act","n":12,"key":"endTurn:4,10","ms":4000,"wait":654,"look":["tip:Duck"]}
+{"t":"act","n":13,"key":"play:6","ms":11099,"wait":2862}
+{"t":"act","n":14,"key":"scryPlace:13,4","ms":14281,"wait":1355}
+{"t":"act","n":15,"key":"play:9","ms":7165,"wait":754}
+{"t":"act","n":16,"key":"play:13","ms":3043,"wait":814}
+{"t":"act","n":17,"key":"endTurn:5,7","ms":16292,"wait":545,"look":["tip:Spend #","tip:Sweet Talk","tip:Spend #","tip:Rough Up"]}
+{"t":"act","n":18,"key":"play:9","ms":10966,"wait":3241}
+{"t":"act","n":19,"key":"play:6","ms":8466,"wait":655}
+{"t":"act","n":20,"key":"scryPlace:2,1","ms":6622,"wait":956}
+{"t":"act","n":21,"key":"play:3","ms":4791,"wait":754,"look":["tip:Jab"]}
+{"t":"act","n":22,"key":"endTurn:2,4","ms":10113,"wait":655,"look":["tip:Spend #","tip:Duck"]}
+{"t":"act","n":23,"key":"play:6","ms":8974,"wait":3263,"look":["tip:Lottie Brandt","tip:Spend #"]}
+{"t":"act","n":24,"key":"scryPlace:4","ms":8064,"wait":956}
+{"t":"act","n":25,"key":"play:4","ms":2200,"wait":754}
+{"t":"act","n":26,"key":"play:9","ms":5679,"wait":654}
+{"t":"act","n":27,"key":"endTurn:1,2","ms":4683,"wait":655}
+{"t":"act","n":28,"key":"endTurn:2","ms":5814,"wait":3263,"look":["tip:Spend #"]}
+{"t":"act","n":29,"key":"takeCard:long_way_round","ms":40299,"wait":3029,"look":["tip:Take Long Way Round"]}
+{"t":"act","n":30,"key":"offDuty:study","ms":24175,"wait":609,"look":["place:walk","place:office","place:map","tip:The Fence","place:office","tip:Study","tip:Upgrade Shot of Rye","tip:Upgrade Duck","tip:Upgrade Filing System","tip:Upgrade Long Way Round","tip:Upgrade Case File"]}
+{"t":"act","n":31,"key":"upgrade:9","ms":1,"wait":1}
+{"t":"act","n":32,"key":"upgrade:8","ms":14629,"wait":455,"look":["tip:Upgrade Case File","tip:Upgrade Filing System","tip:Upgrade Rough Up","tip:Upgrade Long Way Round","tip:Upgrade Shot of Rye"]}
+{"t":"act","n":33,"key":"follow:a1_3b_the_brakemans_tab","ms":15793,"wait":1247,"look":["place:walk","place:office","place:map","tip:The Jungle Under the Viaduct","tip:Down in the Wine Cellar","tip:The Brakeman's Tab"]}
+{"t":"act","n":34,"key":"play:13","ms":27187,"wait":2925,"look":["tip:Ragpicker #","tip:the gate bull #","tip:Chalk on the Water Tower","tip:Copy it into the notebook · optional","step:copy_it_into_the_notebook","tip:Chalk on the Water Tower","tip:Fill this first","tip:the gate bull #"]}
+{"t":"act","n":35,"key":"play:14","ms":9823,"wait":546,"look":["tip:Spend #","tip:Case File","tip:the gate bull #"]}
+{"t":"act","n":36,"key":"play:1:e2","ms":4705,"wait":548,"look":["tip:Ragpicker #"]}
+{"t":"act","n":37,"key":"endTurn:2,9:opt","ms":3760,"wait":773}
+{"t":"act","n":38,"key":"play:7:e1","ms":25575,"wait":3654,"look":["tip:the gate bull #","tip:−# if you end now","tip:Spend #","tip:the gate bull #","tip:Over the fence · either way","tip:the gate bull #","tip:Chalk on the Water Tower","tip:Over the fence · either way","tip:Ragpicker #","tip:Spend #","tip:the gate bull #"]}
+{"t":"act","n":39,"key":"play:3","ms":3982,"wait":654}
+{"t":"act","n":40,"key":"play:4","ms":1308,"wait":655}
+{"t":"act","n":41,"key":"endTurn:5,10","ms":12381,"wait":656,"look":["tip:Spend #","tip:Rough Up","tip:Spend #","tip:Gumshoe","tip:Spend #"]}
+{"t":"act","n":42,"key":"play:6","ms":9682,"wait":5321,"look":["tip:the gate bull #"]}
+{"t":"act","n":43,"key":"scryPlace:9,4","ms":8417,"wait":956}
+{"t":"act","n":44,"key":"play:8","ms":13091,"wait":1096,"look":["tip:Yard Bull #","tip:Spend #","tip:Case File"]}
+{"t":"act","n":45,"key":"play:5:e2","ms":18685,"wait":973,"look":["tip:Spend #","tip:Gumshoe","tip:Spend #","tip:Case File","tip:Ragpicker #"]}
+{"t":"act","n":46,"key":"play:10:e2","ms":1933,"wait":947,"look":["tip:Ragpicker #"]}
+{"t":"act","n":47,"key":"endTurn:4,9","ms":11241,"wait":755,"look":["tip:Spend #","tip:Sweet Talk","tip:Spend #","tip:Duck"]}
+{"t":"act","n":48,"key":"endTurn:1,3","ms":13739,"wait":5323,"look":["tip:Yard Bull #","tip:Ragpicker #","tip:the gate bull #","tip:Spend #","tip:Duck"]}
+{"t":"act","n":49,"key":"takeCard:throw_him_out","ms":50614,"wait":3687,"look":["tip:Ragpicker #","tip:Take Throw Him Out"]}
+{"t":"act","n":50,"key":"offDuty:study","ms":64765,"wait":606,"look":["place:walk","tip:The office","place:office","tip:Study","place:map","place:office","tip:Study","tip:Upgrade Gumshoe","tip:Upgrade Filing System","tip:Upgrade Snoop","tip:Upgrade Long Way Round","tip:Upgrade Filing System","tip:Upgrade Throw Him Out","tip:Upgrade Long Way Round","tip:Upgrade Throw Him Out","tip:Upgrade Snoop","tip:Upgrade Rough Up","tip:Upgrade Long Way Round","tip:Upgrade Snoop","tip:Upgrade Long Way Round","tip:Upgrade Throw Him Out","tip:Upgrade Snoop","tip:Upgrade Rough Up","tip:Upgrade Long Way Round","tip:Upgrade Throw Him Out","tip:Upgrade Snoop","tip:Upgrade Long Way Round","tip:Upgrade Filing System"],"hash":"6376665cf4af4fad"}
+{"t":"act","n":51,"key":"upgrade:13","ms":2,"wait":1}
+{"t":"act","n":52,"key":"upgrade:14","ms":1582,"wait":451,"look":["tip:Upgrade Long Way Round"]}
+{"t":"act","n":53,"key":"follow:a1_11_the_school_on_cable_street","ms":8606,"wait":1139,"look":["place:walk","place:office","place:map","tip:The School on Cable Street"]}
+{"t":"act","n":54,"key":"play:1:e1","ms":12583,"wait":1381,"look":["tip:Stanley Kowalczyk #","tip:The Professor","tip:Stanley Kowalczyk #"]}
+{"t":"act","n":55,"key":"play:2:e1","ms":1289,"wait":772,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":56,"key":"play:10:e1","ms":2518,"wait":775,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":57,"key":"endTurn:7","ms":7464,"wait":757,"look":["tip:Spend #","tip:Sweet Talk","tip:Spend #","tip:Sweet Talk","tip:Spend #"]}
+{"t":"act","n":58,"key":"play:14","ms":11482,"wait":4463,"look":["tip:Stanley Kowalczyk #","tip:The Professor","tip:Stanley Kowalczyk #"]}
+{"t":"act","n":59,"key":"play:13","ms":1774,"wait":507}
+{"t":"act","n":60,"key":"play:8","ms":2392,"wait":508}
+{"t":"act","n":61,"key":"play:16:e1","ms":8770,"wait":974,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":62,"key":"play:3","ms":4280,"wait":2279}
+{"t":"act","n":63,"key":"endTurn:4","ms":17135,"wait":657,"look":["tip:The School on Cable Street","tip:Talk Stanley out · either way","tip:Duck"]}
+{"t":"act","n":64,"key":"play:9","ms":20357,"wait":4547,"look":["tip:Pickpocket #"]}
+{"t":"act","n":65,"key":"play:8","ms":3476,"wait":916,"look":["tip:Pickpocket #"]}
+{"t":"act","n":66,"key":"play:5:e2","ms":10165,"wait":815,"look":["tip:Pickpocket #"]}
+{"t":"act","n":67,"key":"play:16:e2","ms":2142,"wait":950,"look":["tip:Pickpocket #"]}
+{"t":"act","n":68,"key":"endTurn:1,10","ms":24219,"wait":2083,"look":["tip:Pickpocket #","tip:Spend #","tip:Gumshoe","tip:Spend #","tip:Jab","tip:Spend #","tip:Jab"]}
+{"t":"act","n":69,"key":"play:16:e3","ms":9974,"wait":3981,"look":["tip:The Professor #","tip:Pickpocket #"]}
+{"t":"act","n":70,"key":"play:2:e4","ms":8832,"wait":1782,"look":["tip:The Professor #"]}
+{"t":"act","n":71,"key":"endTurn:","ms":2060,"wait":758}
+{"t":"act","n":72,"key":"play:9","ms":12370,"wait":2832,"look":["tip:The Professor #","tip:Pickpocket #","tip:The Professor #"]}
+{"t":"act","n":73,"key":"play:8","ms":3025,"wait":1157}
+{"t":"act","n":74,"key":"play:10:e5","ms":11283,"wait":974,"look":["tip:Pickpocket #"]}
+{"t":"act","n":75,"key":"play:16:e5","ms":1950,"wait":758,"look":["tip:Pickpocket #"]}
+{"t":"act","n":76,"key":"play:7:e4","ms":8568,"wait":2457,"look":["tip:The Professor #"]}
+{"t":"act","n":77,"key":"endTurn:1,6","ms":8671,"wait":657,"look":["tip:Spend #","tip:Snoop","tip:Spend #","tip:Jab"]}
+{"t":"act","n":78,"key":"play:9","ms":8499,"wait":5098,"look":["tip:The Professor #"]}
+{"t":"act","n":79,"key":"play:16:e6","ms":4783,"wait":917,"look":["tip:Pickpocket #"]}
+{"t":"act","n":80,"key":"play:8","ms":6817,"wait":2083,"look":["tip:Pickpocket #"]}
+{"t":"act","n":81,"key":"play:5:e4","ms":8042,"wait":816,"look":["tip:The Professor #"]}
+{"t":"act","n":82,"key":"endTurn:","ms":6438,"wait":949}
+{"t":"act","n":83,"key":"play:2:e7","ms":8340,"wait":2574,"look":["tip:Pickpocket #","tip:The Professor #","tip:Pickpocket #"]}
+{"t":"act","n":84,"key":"play:1:e7","ms":1426,"wait":758,"look":["tip:Pickpocket #"]}
+{"t":"act","n":85,"key":"play:8","ms":1758,"wait":1158}
+{"t":"act","n":86,"key":"endTurn:","ms":2735,"wait":817}
+{"t":"act","n":87,"key":"play:7:e4","ms":9611,"wait":2444,"look":["tip:The Professor #"]}
+{"t":"act","n":88,"key":"play:6","ms":12525,"wait":658}
+{"t":"act","n":89,"key":"scryPlace:8,9,1","ms":7877,"wait":1358}
+{"t":"act","n":90,"key":"play:8","ms":3846,"wait":1094,"look":["tip:Pickpocket #","tip:The Professor #"]}
+{"t":"act","n":91,"key":"play:9","ms":3702,"wait":815,"look":["tip:The Professor #"]}
+{"t":"act","n":92,"key":"play:3","ms":18187,"wait":592,"look":["tip:The Professor #","tip:Rap the Knuckles # · Shaken #"]}
+{"t":"act","n":93,"key":"play:4","ms":4034,"wait":651,"look":["tip:Grit #"]}
+{"t":"act","n":94,"key":"endTurn:","ms":1201,"wait":659}
+{"t":"act","n":95,"key":"play:5:e4","ms":21681,"wait":2966,"look":["tip:Pickpocket #","tip:The Professor #"]}
+{"t":"act","n":96,"key":"play:2:e4","ms":3355,"wait":948,"look":["tip:The Professor #"]}
+{"t":"act","n":97,"key":"endTurn:","ms":1293,"wait":767}
+{"t":"act","n":98,"key":"play:8","ms":11370,"wait":2575,"look":["tip:The Professor #","tip:Class Is in Session"]}
+{"t":"act","n":99,"key":"play:9","ms":1900,"wait":817}
+{"t":"act","n":100,"key":"play:7:e4","ms":5758,"wait":1476,"look":["tip:The Professor #"],"hash":"a9438e0e54695010"}
+{"t":"act","n":101,"key":"play:8","ms":2142,"wait":659}
+{"t":"act","n":102,"key":"play:1:e8","ms":9976,"wait":817,"look":["tip:The Professor #","tip:Pickpocket #","tip:The Professor #","tip:Pickpocket #"]}
+{"t":"act","n":103,"key":"play:16:e8","ms":1566,"wait":758,"look":["tip:Pickpocket #"]}
+{"t":"act","n":104,"key":"play:6","ms":1508,"wait":792}
+{"t":"act","n":105,"key":"scryPlace:10","ms":5660,"wait":951}
+{"t":"act","n":106,"key":"endTurn:3,16","ms":7846,"wait":1658,"look":["tip:Pickpocket #","tip:Spend #","peek:c16","tip:Spend #","tip:Throw Him Out"]}
+{"t":"act","n":107,"key":"play:9","ms":7099,"wait":4225,"look":["tip:Pickpocket #","tip:The Professor #"]}
+{"t":"act","n":108,"key":"play:16:e8","ms":4683,"wait":1317,"look":["tip:Pickpocket #"]}
+{"t":"act","n":109,"key":"play:8","ms":3466,"wait":1817}
+{"t":"act","n":110,"key":"play:3","ms":1784,"wait":818}
+{"t":"act","n":111,"key":"play:2:e4","ms":2425,"wait":651}
+{"t":"act","n":112,"key":"endTurn:5,7","ms":3860,"wait":767,"look":["tip:Spend #"]}
+{"t":"act","n":113,"key":"play:9","ms":6307,"wait":3682,"look":["tip:The Professor #"]}
+{"t":"act","n":114,"key":"play:8","ms":1774,"wait":759}
+{"t":"act","n":115,"key":"play:10:e4","ms":4058,"wait":818,"look":["tip:The Professor #"]}
+{"t":"act","n":116,"key":"play:1:e4","ms":1597,"wait":748}
+{"t":"act","n":117,"key":"play:2:e4","ms":1450,"wait":759}
+{"t":"act","n":118,"key":"play:7:e4","ms":1458,"wait":759}
+{"t":"act","n":119,"key":"endTurn:","ms":1459,"wait":651}
+{"t":"act","n":120,"key":"play:5:e4","ms":13108,"wait":2142,"look":["tip:The Professor #"]}
+{"t":"act","n":121,"key":"play:1:e4","ms":2141,"wait":951}
+{"t":"act","n":122,"key":"endTurn:","ms":2593,"wait":768}
+{"t":"act","n":123,"key":"play:8","ms":6937,"wait":2133,"look":["tip:The Professor #"]}
+{"t":"act","n":124,"key":"play:9","ms":1783,"wait":817}
+{"t":"act","n":125,"key":"play:5:e4","ms":16546,"wait":1151,"look":["tip:Exposed #","tip:The Professor #"]}
+{"t":"act","n":126,"key":"play:2:e4","ms":2525,"wait":976}
+{"t":"act","n":127,"key":"play:10:e4","ms":1700,"wait":793,"look":["tip:The Professor #"]}
+{"t":"act","n":128,"key":"takeRelic:bar_tab","ms":14601,"wait":3289,"look":["tip:Take Bar Tab"]}
+{"t":"act","n":129,"key":"takeCard:clear_your_head","ms":104195,"wait":609,"look":["tip:Take Clear Your Head"]}
+{"t":"act","n":130,"key":"takeCard:dead_to_rights","ms":22947,"wait":352,"look":["tip:Take Dead to Rights"]}
+{"t":"act","n":131,"key":"offDuty:study","ms":46404,"wait":605,"look":["place:walk","place:office","place:map","tip:Twelve Dollars and a Watch","place:office","tip:Study","tip:Upgrade Gumshoe","tip:Upgrade Throw Him Out","tip:Upgrade Clear Your Head","tip:Upgrade Dead to Rights"]}
+{"t":"act","n":132,"key":"upgrade:18","ms":1,"wait":1}
+{"t":"act","n":133,"key":"upgrade:6","ms":13133,"wait":451,"look":["tip:Upgrade Dead to Rights","tip:Upgrade Clear Your Head","tip:Upgrade Snoop","tip:Upgrade Clear Your Head","tip:Upgrade Snoop"]}
+{"t":"act","n":134,"key":"follow:a1_10_twelve_dollars_and_a_watch","ms":7547,"wait":1277,"look":["place:walk","place:office","place:map","tip:Twelve Dollars and a Watch"]}
+{"t":"act","n":135,"key":"play:14","ms":7411,"wait":1820}
+{"t":"act","n":136,"key":"play:10:e1","ms":4191,"wait":502,"look":["tip:Pickpocket #"]}
+{"t":"act","n":137,"key":"play:16:e1","ms":1767,"wait":761,"look":["tip:Pickpocket #"]}
+{"t":"act","n":138,"key":"endTurn:2,7","ms":8510,"wait":1636,"look":["tip:Spend #","tip:Sweet Talk","tip:Pickpocket #"]}
+{"t":"act","n":139,"key":"play:13","ms":5082,"wait":3092,"look":["tip:Pickpocket #"]}
+{"t":"act","n":140,"key":"play:8","ms":1375,"wait":502}
+{"t":"act","n":141,"key":"play:9","ms":4249,"wait":1318,"look":["tip:Pickpocket #"]}
+{"t":"act","n":142,"key":"play:18","ms":5130,"wait":757,"look":["tip:Pickpocket #"]}
+{"t":"act","n":143,"key":"play:6","ms":2684,"wait":502}
+{"t":"act","n":144,"key":"scryPlace:9,10","ms":15831,"wait":1793}
+{"t":"act","n":145,"key":"play:9","ms":6482,"wait":2254,"look":["tip:Pickpocket #"]}
+{"t":"act","n":146,"key":"play:6","ms":18304,"wait":1152,"look":["tip:Pickpocket #"]}
+{"t":"act","n":147,"key":"scryPlace:9","ms":8843,"wait":1352}
+{"t":"act","n":148,"key":"play:9","ms":10994,"wait":1834,"look":["tip:The Peacoat #","tip:Pickpocket #","tip:Draw pile, # unseen","tip:Discard pile, #","tip:Pickpocket #"]}
+{"t":"act","n":149,"key":"play:8","ms":12251,"wait":1219,"look":["tip:Draw pile, # unseen","tip:Discard pile, #","tip:Pickpocket #"]}
+{"t":"act","n":150,"key":"play:17","ms":3933,"wait":1218,"hash":"ee7e301d35ee9431"}
+{"t":"act","n":151,"key":"chooseCard:11","ms":1366,"wait":502}
+{"t":"act","n":152,"key":"chooseCard:5","ms":13801,"wait":503}
+{"t":"act","n":153,"key":"play:16:e2","ms":3612,"wait":752,"look":["tip:Pickpocket #"]}
+{"t":"act","n":154,"key":"play:6","ms":4654,"wait":1673,"look":["tip:The Peacoat #"]}
+{"t":"act","n":155,"key":"scryPlace:8,9,7,16","ms":11167,"wait":1578}
+{"t":"act","n":156,"key":"play:8","ms":6609,"wait":1777,"look":["tip:The Peacoat #"]}
+{"t":"act","n":157,"key":"play:3","ms":5082,"wait":1877,"look":["tip:The Peacoat #"]}
+{"t":"act","n":158,"key":"play:7:e3","ms":5872,"wait":653,"look":["tip:Spend #","tip:The Peacoat #"]}
+{"t":"act","n":159,"key":"play:9","ms":15104,"wait":656,"look":["tip:Jab","tip:Spend #","tip:Duck"]}
+{"t":"act","n":160,"key":"endTurn:4,16","ms":7467,"wait":1152}
+{"t":"act","n":161,"key":"play:6","ms":12813,"wait":4010}
+{"t":"act","n":162,"key":"scryPlace:4,9,16,8","ms":11397,"wait":1396}
+{"t":"act","n":163,"key":"play:9","ms":3509,"wait":2095,"look":["tip:Goon","tip:The Peacoat #"]}
+{"t":"act","n":164,"key":"play:10:e3","ms":7543,"wait":1153,"look":["tip:The Peacoat #"]}
+{"t":"act","n":165,"key":"play:8","ms":7002,"wait":795}
+{"t":"act","n":166,"key":"play:9","ms":2900,"wait":1719}
+{"t":"act","n":167,"key":"play:8","ms":2347,"wait":811}
+{"t":"act","n":168,"key":"play:2:e3","ms":7766,"wait":2184}
+{"t":"act","n":169,"key":"play:10:e3","ms":1675,"wait":794}
+{"t":"act","n":170,"key":"play:1:e3","ms":2583,"wait":795}
+{"t":"act","n":171,"key":"play:8","ms":1601,"wait":795}
+{"t":"act","n":172,"key":"play:10:e3","ms":3325,"wait":1786}
+{"t":"act","n":173,"key":"endTurn:1,16","ms":10137,"wait":2878,"look":["tip:Goon #","tip:Spend #","tip:Jab","tip:Spend #","tip:Throw Him Out"]}
+{"t":"act","n":174,"key":"takeRelic:dime_novel","ms":36984,"wait":3283,"look":["tip:Goon #","tip:Take Fountain Pen","tip:Take Dime Novel"]}
+{"t":"act","n":175,"key":"takeCard:shoe_leather","ms":52305,"wait":603,"look":["tip:Take Shoe Leather","drawer:relics","tip:Take Shoe Leather"]}
+{"t":"act","n":176,"key":"takeCard:the_long_con","ms":48009,"wait":353,"look":["tip:Take The Long Con","tip:Take Snap Judgment","tip:Take The Long Con"]}
+{"t":"act","n":177,"key":"offDuty:study","ms":20885,"wait":604,"look":["place:walk","place:office","place:map","tip:Big Sal's Back Office","tip:Sorkin Writes Everything Down","place:office","tip:Study","tip:Upgrade Throw Him Out","tip:Upgrade Duck","tip:Upgrade The Long Con"]}
+{"t":"act","n":178,"key":"upgrade:20","ms":2,"wait":1}
+{"t":"act","n":179,"key":"upgrade:5","ms":14305,"wait":458,"look":["tip:Upgrade The Long Con","tip:Upgrade Clear Your Head","tip:Upgrade Throw Him Out","tip:Upgrade Clear Your Head","tip:Upgrade Shoe Leather","tip:Upgrade Rough Up"]}
+{"t":"act","n":180,"key":"follow:a1_9_big_sal","ms":10541,"wait":1337,"look":["place:walk","place:office","place:map","tip:Big Sal's Back Office","tip:Sorkin Writes Everything Down","tip:Big Sal's Back Office"]}
+{"t":"act","n":181,"key":"play:9","ms":5375,"wait":1475,"look":["tip:Goon #"]}
+{"t":"act","n":182,"key":"play:20","ms":4133,"wait":913}
+{"t":"act","n":183,"key":"play:14","ms":1034,"wait":505}
+{"t":"act","n":184,"key":"play:6","ms":1658,"wait":504}
+{"t":"act","n":185,"key":"scryPlace:8,10,16","ms":15493,"wait":1396}
+{"t":"act","n":186,"key":"play:8","ms":18145,"wait":1662,"look":["tip:Spend #","tip:Throw Him Out","tip:Gumshoe","tip:Throw Him Out","tip:Spend #","tip:Goon #"]}
+{"t":"act","n":187,"key":"play:18","ms":3600,"wait":1479}
+{"t":"act","n":188,"key":"play:19:e1","ms":6367,"wait":504,"look":["tip:Goon #"]}
+{"t":"act","n":189,"key":"scryPlace:13","ms":9551,"wait":1037}
+{"t":"act","n":190,"key":"play:13","ms":2374,"wait":1437,"look":["tip:Goon #"]}
+{"t":"act","n":191,"key":"play:16:e1","ms":14525,"wait":504,"look":["tip:Goon #"]}
+{"t":"act","n":192,"key":"endTurn:10,17","ms":14180,"wait":2171,"look":["tip:Big Sal #","tip:Spend #","tip:Gumshoe","tip:Spend #","tip:Clear Your Head"]}
+{"t":"act","n":193,"key":"play:19:e2","ms":21066,"wait":2603,"look":["tip:Goon #","tip:Big Sal #"]}
+{"t":"act","n":194,"key":"scryPlace:10","ms":4450,"wait":1047}
+{"t":"act","n":195,"key":"play:16:e3","ms":19463,"wait":1438,"look":["tip:Goon #","tip:Big Sal #","tip:Goon #"]}
+{"t":"act","n":196,"key":"endTurn:3,10","ms":14434,"wait":1996,"look":["tip:Big Sal #","tip:Spend #","tip:Gumshoe","tip:Spend #","tip:Duck"]}
+{"t":"act","n":197,"key":"play:9","ms":9475,"wait":5263,"look":["tip:Big Sal #","tip:Mugger #","tip:Big Sal #","tip:Mugger #","tip:Big Sal #"]}
+{"t":"act","n":198,"key":"play:17","ms":8608,"wait":1471,"look":["tip:Big Sal #"]}
+{"t":"act","n":199,"key":"chooseCard:11","ms":1834,"wait":505}
+{"t":"act","n":200,"key":"chooseCard:7","ms":1105,"wait":505,"hash":"fd6569a35c9647b4"}
+{"t":"act","n":201,"key":"play:16:e4","ms":3344,"wait":757,"look":["tip:Big Sal #","tip:Mugger #"]}
+{"t":"act","n":202,"key":"play:8","ms":2884,"wait":1856}
+{"t":"act","n":203,"key":"play:19:e2","ms":4016,"wait":1314,"look":["tip:Big Sal #"]}
+{"t":"act","n":204,"key":"scryPlace:10","ms":3159,"wait":1055}
+{"t":"act","n":205,"key":"play:5:e2","ms":5625,"wait":1438,"look":["tip:Big Sal #"]}
+{"t":"act","n":206,"key":"takeRelic:thermos","ms":11825,"wait":3355,"look":["tip:Take Thermos"]}
+{"t":"act","n":207,"key":"takeCard:get_under_his_skin","ms":37215,"wait":605,"look":["tip:Take Rotgut","tip:Take Applejack","tip:Take Get Under His Skin"]}
+{"t":"act","n":208,"key":"takeCard:smoking_gun","ms":21269,"wait":354,"look":["tip:Take Double Shift","tip:Take Smoking Gun"]}
+{"t":"act","n":209,"key":"follow:a1_midpoint_the_jungle_under_the_viaduct","ms":23831,"wait":604,"look":["place:walk","place:office","drawer:deck","place:map","place:office","tip:Rest: closed today","tip:Study: closed today","tip:Upgrade Clear Your Head","tip:Back","dayoff:study","tip:Study: closed today","place:map","tip:The Jungle Under the Viaduct","tip:Sorkin Writes Everything Down","tip:The Jungle Under the Viaduct"]}
+{"t":"act","n":210,"key":"play:14","ms":9034,"wait":1633,"look":["tip:Swig · Grit +#","tip:Jungle Buzzard #"]}
+{"t":"act","n":211,"key":"play:8","ms":14351,"wait":503,"look":["tip:Mack","tip:# Mack comes in","tip:Mack","enemy:t:0:0","tip:Mack","tip:The Jungle Under the Viaduct","tip:Not a bull","tip:Jungle Buzzard #"]}
+{"t":"act","n":212,"key":"play:13","ms":6117,"wait":1477}
+{"t":"act","n":213,"key":"play:9","ms":1374,"wait":510}
+{"t":"act","n":214,"key":"play:20","ms":2458,"wait":752,"look":["tip:Jungle Buzzard #"]}
+{"t":"act","n":215,"key":"play:22:e1","ms":15792,"wait":503,"look":["tip:the road kid #","tip:Spend #","tip:Jungle Buzzard #"]}
+{"t":"act","n":216,"key":"play:16:e1","ms":1950,"wait":786,"look":["tip:Jungle Buzzard #"]}
+{"t":"act","n":217,"key":"endTurn:7,21","ms":25914,"wait":1953,"look":["tip:the road kid #","tip:Sweet Talk","tip:No Floor this turn","tip:Lost","tip:Smoking Gun, Both"]}
+{"t":"act","n":218,"key":"play:19:e4","ms":21149,"wait":2606,"look":["tip:Mack #","tip:Yard Bull","tip:Mack #","tip:The Jungle Under the Viaduct","tip:Learn the marks · optional","tip:Fill this first","tip:Learn the marks · optional","tip:Mack #"]}
+{"t":"act","n":219,"key":"scryPlace:6","ms":7776,"wait":1036}
+{"t":"act","n":220,"key":"play:6","ms":4350,"wait":1003}
+{"t":"act","n":221,"key":"scryPlace:18,9,16","ms":11567,"wait":1793}
+{"t":"act","n":222,"key":"play:9","ms":3616,"wait":1986,"look":["tip:Mack #"]}
+{"t":"act","n":223,"key":"play:18","ms":4558,"wait":753,"look":["tip:Mack #"]}
+{"t":"act","n":224,"key":"play:17","ms":41537,"wait":503,"look":["tip:Spend #","tip:Smoking Gun","tip:Spend #","tip:Throw Him Out","tip:Mack #"]}
+{"t":"act","n":225,"key":"chooseCard:11","ms":897,"wait":508}
+{"t":"act","n":226,"key":"chooseCard:4","ms":534,"wait":502}
+{"t":"act","n":227,"key":"play:10:e4","ms":3128,"wait":753,"look":["tip:Mack #"]}
+{"t":"act","n":228,"key":"play:21:e4","ms":1434,"wait":763}
+{"t":"act","n":229,"key":"play:3","ms":1833,"wait":836}
+{"t":"act","n":230,"key":"endTurn:16,22:opt","ms":2619,"wait":654,"look":["tip:Throw Him Out"]}
+{"t":"act","n":231,"key":"play:19:e4","ms":22141,"wait":5026,"look":["tip:Mack #","tip:Yard Bull #","tip:The Jungle Under the Viaduct","tip:Out past the bulls","tip:Mack #","tip:Yard Bull #","tip:Mack #","tip:Yard Bull #","tip:Pickpocket #"]}
+{"t":"act","n":232,"key":"scryPlace:6","ms":3874,"wait":1453}
+{"t":"act","n":233,"key":"play:6","ms":2550,"wait":1278,"look":["tip:Pickpocket #","tip:Yard Bull #"]}
+{"t":"act","n":234,"key":"scryPlace:9,16,22,10","ms":7665,"wait":1395}
+{"t":"act","n":235,"key":"play:8","ms":3035,"wait":2255,"look":["tip:Yard Bull #"]}
+{"t":"act","n":236,"key":"play:16:e6","ms":6717,"wait":1387,"look":["tip:Pickpocket #"]}
+{"t":"act","n":237,"key":"play:9","ms":6067,"wait":2045,"look":["tip:Yard Bull #"]}
+{"t":"act","n":238,"key":"endTurn:16,21","ms":12801,"wait":1320,"look":["tip:Yard Bull #","tip:Spend #","tip:Throw Him Out"]}
+{"t":"act","n":239,"key":"play:8","ms":7691,"wait":4477,"look":["tip:Yard Bull #","tip:Club","tip:Yard Bull #"]}
+{"t":"act","n":240,"key":"play:19:e5","ms":2442,"wait":1320,"look":["tip:Yard Bull #"]}
+{"t":"act","n":241,"key":"scryPlace:","ms":4267,"wait":1052}
+{"t":"act","n":242,"key":"play:9","ms":2266,"wait":1436,"look":["tip:Yard Bull #"]}
+{"t":"act","n":243,"key":"play:16:e7","ms":3300,"wait":911,"look":["tip:Yard Bull #"]}
+{"t":"act","n":244,"key":"takeCard:bourbon","ms":28401,"wait":4578,"look":["tip:Take Bourbon","tip:Take Needle Beer","tip:Take Bourbon","tip:Take Needle Beer","tip:Take Bourbon"]}
+{"t":"act","n":245,"key":"takeCard:coffee_royale","ms":10011,"wait":352,"look":["tip:Take Coffee Royale"]}
+{"t":"act","n":246,"key":"play:24","ms":28531,"wait":2262,"look":["tip:Stanley Kowalczyk #","tip:Shove #","tip:Stanley Kowalczyk # · Debtor","enemy:e1","tip:Interest due in #","enemy:scene","tip:Interest due in #","tip:Interest","tip:Interest due in #","tip:The Ledger Cage","tip:Defeat the Ragman","tip:Dot's page"]}
+{"t":"act","n":247,"key":"scryPlace:14","ms":5001,"wait":953}
+{"t":"act","n":248,"key":"play:14","ms":2998,"wait":1668,"look":["tip:The Ragman #","tip:Stanley Kowalczyk #"]}
+{"t":"act","n":249,"key":"play:9","ms":1092,"wait":504}
+{"t":"act","n":250,"key":"play:20","ms":2508,"wait":754,"hash":"e1380c13490e1816"}
+{"t":"act","n":251,"key":"play:23","ms":1251,"wait":503,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":252,"key":"play:6","ms":7092,"wait":1136,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":253,"key":"scryPlace:8,16,22","ms":15541,"wait":1394}
+{"t":"act","n":254,"key":"play:8","ms":14659,"wait":1986,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":255,"key":"play:19:e2","ms":12034,"wait":1386,"look":["tip:Stanley Kowalczyk #","tip:The Ragman #"]}
+{"t":"act","n":256,"key":"scryPlace:13,18","ms":3483,"wait":1061,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":257,"key":"play:13","ms":2266,"wait":844,"look":["tip:The Ragman #"]}
+{"t":"act","n":258,"key":"play:16:e1","ms":15100,"wait":503,"look":["tip:Stanley Kowalczyk #"]}
+{"t":"act","n":259,"key":"play:22:e2","ms":3834,"wait":1637,"look":["tip:The Ragman #"]}
+{"t":"act","n":260,"key":"play:5:e2","ms":14513,"wait":787,"look":["tip:The Ragman #","tip:Spend #","tip:Get Under His Skin","tip:The Ragman #","tip:Get Under His Skin","tip:Spend #","tip:Clear Your Head","tip:The Ragman #"]}
+{"t":"act","n":261,"key":"endTurn:10,21","ms":10831,"wait":978,"look":["tip:Clear Your Head","tip:Get Under His Skin","tip:Clear Your Head","tip:Get Under His Skin","tip:Spend #","tip:Gumshoe"]}
+{"t":"act","n":262,"key":"play:18","ms":9498,"wait":3876,"look":["tip:The Ragman #","tip:Open the Ledger · # Debtor comes in","tip:The Ragman #","tip:a yard man # · Debtor"]}
+{"t":"act","n":263,"key":"play:3","ms":9567,"wait":503}
+{"t":"act","n":264,"key":"play:21:e2","ms":1658,"wait":653,"look":["tip:The Ragman #"]}
+{"t":"act","n":265,"key":"play:2:e3","ms":5092,"wait":837,"look":["tip:The Ragman #"]}
+{"t":"act","n":266,"key":"endTurn:1","ms":3114,"wait":845,"look":["tip:Spend #"]}
+{"t":"act","n":267,"key":"play:19:e2","ms":13761,"wait":5097,"look":["tip:a yard man #","tip:The Ragman #","tip:Exposed #","tip:Bleeding #","tip:Exposed #","tip:The Ragman #"]}
+{"t":"act","n":268,"key":"scryPlace:8,23","ms":2022,"wait":1053}
+{"t":"act","n":269,"key":"play:8","ms":2649,"wait":1273}
+{"t":"act","n":270,"key":"play:23","ms":2814,"wait":1228,"look":["tip:The Ragman #"]}
+{"t":"act","n":271,"key":"play:24","ms":3186,"wait":1223}
+{"t":"act","n":272,"key":"scryPlace:9,22,4","ms":7801,"wait":955}
+{"t":"act","n":273,"key":"play:9","ms":3516,"wait":2503,"look":["tip:The Ragman #"]}
+{"t":"act","n":274,"key":"play:6","ms":6676,"wait":1312,"look":["tip:The Ragman #"]}
+{"t":"act","n":275,"key":"scryPlace:23,24,19","ms":11804,"wait":1394}
+{"t":"act","n":276,"key":"play:22:e2","ms":11233,"wait":2154,"look":["tip:The Ragman #"]}
+{"t":"act","n":277,"key":"play:10:e2","ms":3667,"wait":836}
+{"t":"act","n":278,"key":"play:23","ms":4067,"wait":828,"look":["tip:The Ragman #"]}
+{"t":"act","n":279,"key":"play:24","ms":2833,"wait":1136,"look":["tip:The Ragman #"]}
+{"t":"act","n":280,"key":"scryPlace:19,22,8","ms":13668,"wait":1353}
+{"t":"act","n":281,"key":"play:17","ms":4307,"wait":2344}
+{"t":"act","n":282,"key":"chooseCard:11","ms":1622,"wait":503}
+{"t":"act","n":283,"key":"chooseCard:2","ms":8072,"wait":506}
+{"t":"act","n":284,"key":"play:19:e2","ms":10023,"wait":759,"look":["tip:The Ragman #"]}
+{"t":"act","n":285,"key":"scryPlace:23,6","ms":7038,"wait":1094}
+{"t":"act","n":286,"key":"play:5:e2","ms":6856,"wait":1435,"look":["tip:The Ragman #"]}
+{"t":"act","n":287,"key":"play:22:e2","ms":2265,"wait":1018,"look":["tip:The Ragman #"]}
+{"t":"act","n":288,"key":"play:7:e2","ms":5232,"wait":837,"look":["tip:The Ragman #"]}
+{"t":"act","n":289,"key":"play:4","ms":9199,"wait":654,"look":["tip:Throw Him Out"]}
+{"t":"act","n":290,"key":"play:8","ms":3417,"wait":653}
+{"t":"act","n":291,"key":"play:6","ms":3396,"wait":1228,"look":["tip:Exposed #","tip:The Ragman #"]}
+{"t":"act","n":292,"key":"scryPlace:9,7,3,10,24","ms":5150,"wait":1794}
+{"t":"act","n":293,"key":"play:9","ms":2882,"wait":1935,"look":["tip:The Ragman #"]}
+{"t":"act","n":294,"key":"play:10:e2","ms":10771,"wait":920,"look":["tip:The Ragman #","tip:Throw Him Out","tip:The Ragman #"]}
+{"t":"act","n":295,"key":"play:24","ms":11792,"wait":836,"look":["tip:The Ragman #"]}
+{"t":"act","n":296,"key":"scryPlace:22,8,5","ms":5075,"wait":953}
+{"t":"act","n":297,"key":"play:22:e2","ms":3841,"wait":2186,"look":["tip:The Ragman #"]}
+{"t":"act","n":298,"key":"play:8","ms":3176,"wait":837}
+{"t":"act","n":299,"key":"play:1:e2","ms":2174,"wait":1227}
+{"t":"act","n":300,"key":"endTurn:16","ms":5034,"wait":3137,"look":["tip:Drunk #","tip:Ragpicker #"],"hash":"5c154cf9e5183c99"}
+{"t":"act","n":301,"key":"takeRelic:late_hours","ms":103840,"wait":3411,"look":["tip:Ragpicker #","tip:Take Late Hours","tip:Take Lamp Pin","tip:Take Violin Case","tip:Take Late Hours"]}
+{"t":"act","n":302,"key":"takeCard:con_artist","ms":7199,"wait":609,"look":["tip:Take Con Artist"]}
+{"t":"act","n":303,"key":"play:14","ms":28091,"wait":2171,"look":["tip:Bar the Door · Rewrite","tip:the dry squad dick #","tip:Dot Pruitt","tip:−# if you end now","tip:Bouncer #","tip:−# if you end now","tip:Bouncer #","tip:the dry squad dick #","enemy:e2"]}
+{"t":"act","n":304,"key":"play:9","ms":2225,"wait":502}
+{"t":"act","n":305,"key":"play:6","ms":9124,"wait":752}
+{"t":"act","n":306,"key":"scryPlace:25,18,22,13","ms":6842,"wait":1396}
+{"t":"act","n":307,"key":"play:18","ms":5358,"wait":1829,"look":["tip:Bouncer #"]}
+{"t":"act","n":308,"key":"play:25","ms":1092,"wait":504}
+{"t":"act","n":309,"key":"play:21:e2","ms":4008,"wait":546,"look":["tip:the dry squad dick #"]}
+{"t":"act","n":310,"key":"play:23","ms":2642,"wait":1912}
+{"t":"act","n":311,"key":"play:13","ms":2600,"wait":1137}
+{"t":"act","n":312,"key":"play:8","ms":2521,"wait":504}
+{"t":"act","n":313,"key":"play:24","ms":3400,"wait":1479,"look":["tip:Bouncer #"]}
+{"t":"act","n":314,"key":"scryPlace:17,10","ms":10317,"wait":953,"look":["tip:Drawn #rd, new"]}
+{"t":"act","n":315,"key":"play:16:e2","ms":12051,"wait":2594,"look":["tip:the dry squad dick #"]}
+{"t":"act","n":316,"key":"play:22:e1","ms":14449,"wait":1694,"look":["tip:Bouncer #","tip:Long Way Round+","tip:Dead to Rights+","drawer:deck","tip:Bouncer #"]}
+{"t":"act","n":317,"key":"play:19:e1","ms":2683,"wait":795,"look":["tip:Bouncer #"]}
+{"t":"act","n":318,"key":"scryPlace:11,7","ms":5464,"wait":1046}
+{"t":"act","n":319,"key":"play:10:e1","ms":7574,"wait":1278,"look":["tip:Bouncer #"]}
+{"t":"act","n":320,"key":"endTurn:5,17","ms":18567,"wait":1712,"look":["tip:Flatfoot on the Take #","tip:Spend #","tip:Clear Your Head","tip:Spend #","tip:Rough Up"]}
+{"t":"act","n":321,"key":"play:20","ms":16912,"wait":2604,"look":["tip:Flatfoot on the Take #","enemy:e3","tip:Look the Other Way","tip:Flatfoot on the Take #","enemy:e3","tip:Collect","tip:Nightstick","tip:Collect","tip:Flatfoot on the Take #"]}
+{"t":"act","n":322,"key":"play:23","ms":1675,"wait":504}
+{"t":"act","n":323,"key":"play:17","ms":4300,"wait":1138,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":324,"key":"chooseCard:4","ms":2959,"wait":504}
+{"t":"act","n":325,"key":"chooseCard:11","ms":613,"wait":508}
+{"t":"act","n":326,"key":"endTurn:7","ms":3600,"wait":753,"look":["tip:Spend #","tip:Sweet Talk"]}
+{"t":"act","n":327,"key":"play:24","ms":14795,"wait":2353,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":328,"key":"scryPlace:16","ms":5902,"wait":954}
+{"t":"act","n":329,"key":"play:9","ms":7148,"wait":2502}
+{"t":"act","n":330,"key":"play:22:e3","ms":2642,"wait":913,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":331,"key":"endTurn:10,16","ms":9224,"wait":796,"look":["tip:Spend #","tip:Throw Him Out","tip:Spend #","tip:Gumshoe"]}
+{"t":"act","n":332,"key":"takeCard:black_coffee","ms":16544,"wait":3409,"look":["tip:Flatfoot on the Take #","tip:Long Way Round+","tip:Take Black Coffee"]}
+{"t":"act","n":333,"key":"follow:a2_5_the_deacons_furnace","ms":33633,"wait":603,"look":["place:walk","place:office","place:map","tip:The Deacon's Furnace","place:office","place:map","tip:The Steward in the Footing","tip:The Fence: closed today","tip:The Deacon's Furnace"]}
+{"t":"act","n":334,"key":"play:18","ms":7713,"wait":1570,"look":["tip:Leland Coyle","tip:the stoker #"]}
+{"t":"act","n":335,"key":"play:21:e3","ms":11594,"wait":503,"look":["tip:the stoker #","tip:Bookkeeper #","tip:Precinct Dick #"]}
+{"t":"act","n":336,"key":"play:4","ms":8283,"wait":838,"look":["tip:Spend #"]}
+{"t":"act","n":337,"key":"play:10:e3","ms":1634,"wait":656,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":338,"key":"endTurn:23","ms":5297,"wait":938,"look":["tip:Spend #","tip:Bourbon"]}
+{"t":"act","n":339,"key":"play:13","ms":8365,"wait":4895,"look":["tip:Bookkeeper #","tip:the stoker #","tip:Leland Coyle","tip:the stoker #"]}
+{"t":"act","n":340,"key":"play:24","ms":1300,"wait":506}
+{"t":"act","n":341,"key":"scryPlace:25,16,22","ms":6161,"wait":956}
+{"t":"act","n":342,"key":"play:25","ms":3439,"wait":1936,"look":["tip:Precinct Dick #","tip:Bookkeeper #"]}
+{"t":"act","n":343,"key":"play:26","ms":10034,"wait":547,"look":["tip:the stoker # · Bootlegger"]}
+{"t":"act","n":344,"key":"play:7:e3","ms":10109,"wait":1197,"look":["tip:Bookkeeper #","tip:Precinct Dick #"]}
+{"t":"act","n":345,"key":"play:16:e3","ms":2549,"wait":1196,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":346,"key":"play:22:e2","ms":6042,"wait":2413,"look":["tip:Bookkeeper #"]}
+{"t":"act","n":347,"key":"play:1:e1","ms":22630,"wait":1289,"look":["tip:the stoker #","tip:Leland Coyle #","tip:Spend #","tip:Jab","tip:Spend #","tip:Jab","tip:Spend #","tip:Jab","tip:Spend #","tip:the stoker #","tip:Spend #","tip:Jab","tip:Spend #","tip:the stoker #"]}
+{"t":"act","n":348,"key":"endTurn:2","ms":1709,"wait":805}
+{"t":"act","n":349,"key":"play:14","ms":5657,"wait":3737,"look":["tip:the stoker # · Bootlegger"]}
+{"t":"act","n":350,"key":"play:9","ms":5909,"wait":505,"look":["tip:the stoker #"],"hash":"148b14e6bec40dc1"}
+{"t":"act","n":351,"key":"play:20","ms":2512,"wait":917}
+{"t":"act","n":352,"key":"play:8","ms":1592,"wait":505,"look":["tip:Leland Coyle #"]}
+{"t":"act","n":353,"key":"play:6","ms":4437,"wait":1472,"look":["tip:the stoker #"]}
+{"t":"act","n":354,"key":"scryPlace:23,9,21,8","ms":5377,"wait":1797}
+{"t":"act","n":355,"key":"play:9","ms":3641,"wait":2095,"look":["tip:Torpedo","tip:the stoker #"]}
+{"t":"act","n":356,"key":"play:21:e4","ms":4149,"wait":912,"look":["tip:Leland Coyle #"]}
+{"t":"act","n":357,"key":"play:24","ms":2879,"wait":1914}
+{"t":"act","n":358,"key":"scryPlace:16,10","ms":5744,"wait":956}
+{"t":"act","n":359,"key":"play:23","ms":17198,"wait":2495,"look":["tip:Leland Coyle #","tip:the stoker #","tip:The Deacon's Furnace","tip:Out of the fire","tip:The pages that haven't burned · either way","tip:Defeat Leland Coyle","tip:the stoker #"]}
+{"t":"act","n":360,"key":"play:16:e1","ms":3041,"wait":1222,"look":["tip:the stoker # · Bootlegger","tip:the stoker #"]}
+{"t":"act","n":361,"key":"play:22:e4","ms":6213,"wait":2739,"look":["tip:Leland Coyle #"]}
+{"t":"act","n":362,"key":"play:10:e4","ms":4125,"wait":838}
+{"t":"act","n":363,"key":"play:8","ms":11346,"wait":2905,"look":["tip:his choir # · Torpedo","tip:his choir #"]}
+{"t":"act","n":364,"key":"play:17","ms":10325,"wait":1622}
+{"t":"act","n":365,"key":"chooseCard:3","ms":833,"wait":506}
+{"t":"act","n":366,"key":"chooseCard:11","ms":559,"wait":506}
+{"t":"act","n":367,"key":"play:6","ms":2808,"wait":755}
+{"t":"act","n":368,"key":"scryPlace:9,23,16,8","ms":7481,"wait":1394}
+{"t":"act","n":369,"key":"play:16:e5","ms":3666,"wait":2096,"look":["tip:his choir #","tip:his choir # · Torpedo"]}
+{"t":"act","n":370,"key":"play:19:e6","ms":5232,"wait":1717,"look":["tip:Torpedo #"]}
+{"t":"act","n":371,"key":"scryPlace:8,10,1","ms":6192,"wait":2481}
+{"t":"act","n":372,"key":"endTurn:","ms":3497,"wait":1439,"look":["tip:Torpedo #","tip:his choir #","tip:Spend #"]}
+{"t":"act","n":373,"key":"takeRelic:ashtray","ms":38468,"wait":2883,"look":["tip:his choir #","tip:Take Ashtray"]}
+{"t":"act","n":374,"key":"takeCard:method","ms":54785,"wait":604,"look":["tip:Take Method"]}
+{"t":"act","n":375,"key":"takeCard:airtight_case","ms":32554,"wait":353,"look":["tip:Take Airtight Case"]}
+{"t":"act","n":376,"key":"follow:a2_2_the_steward_in_the_footing","ms":27527,"wait":603,"look":["place:walk","place:office","place:map","tip:The Hill Account","tip:Crates Off the Molly B.","place:office","drawer:deck","place:map","tip:The Hill Account","tip:The Steward in the Footing"]}
+{"t":"act","n":377,"key":"play:14","ms":14527,"wait":2905,"look":["tip:Sandhog #","tip:the walking delegate #","tip:Sandhog #","tip:The men who won't say his name","tip:The survey"]}
+{"t":"act","n":378,"key":"play:20","ms":1367,"wait":503}
+{"t":"act","n":379,"key":"play:9","ms":1866,"wait":503}
+{"t":"act","n":380,"key":"play:8","ms":2834,"wait":595}
+{"t":"act","n":381,"key":"play:28","ms":4275,"wait":1228,"look":["tip:the walking delegate #"]}
+{"t":"act","n":382,"key":"play:26","ms":5062,"wait":545}
+{"t":"act","n":383,"key":"play:13","ms":2692,"wait":879}
+{"t":"act","n":384,"key":"play:22:e2","ms":50663,"wait":503,"look":["tip:−# if you end now","drawer:deck","tip:Sandhog #","tip:Long Way Round+","tip:Sandhog #","tip:the walking delegate #","tip:Call the Line","tip:the walking delegate #","tip:Sandhog #"]}
+{"t":"act","n":385,"key":"play:5:e2","ms":5808,"wait":887,"look":["tip:Sandhog #"]}
+{"t":"act","n":386,"key":"play:7:e2","ms":3217,"wait":1079,"look":["tip:the walking delegate #","tip:Sandhog #"]}
+{"t":"act","n":387,"key":"endTurn:1,10","ms":4410,"wait":654,"look":["tip:Spend #"]}
+{"t":"act","n":388,"key":"play:18","ms":5852,"wait":4010,"look":["tip:the walking delegate #"]}
+{"t":"act","n":389,"key":"play:19:e2","ms":2033,"wait":503,"look":["tip:Sandhog #"]}
+{"t":"act","n":390,"key":"scryPlace:23","ms":5788,"wait":1554}
+{"t":"act","n":391,"key":"play:23","ms":2079,"wait":1279}
+{"t":"act","n":392,"key":"play:25","ms":2276,"wait":1138}
+{"t":"act","n":393,"key":"play:6","ms":1216,"wait":545}
+{"t":"act","n":394,"key":"scryPlace:27,24,17","ms":8613,"wait":1396}
+{"t":"act","n":395,"key":"play:27","ms":3629,"wait":2416,"look":["tip:the walking delegate #"]}
+{"t":"act","n":396,"key":"play:24","ms":1283,"wait":504}
+{"t":"act","n":397,"key":"scryPlace:23,16","ms":6501,"wait":1354}
+{"t":"act","n":398,"key":"play:23","ms":5462,"wait":2595}
+{"t":"act","n":399,"key":"play:19:e1","ms":3167,"wait":1137,"look":["tip:the walking delegate #"]}
+{"t":"act","n":400,"key":"scryPlace:11","ms":3097,"wait":1079,"look":["tip:As shown"],"hash":"e09ef33a0204c2fd"}
+{"t":"act","n":401,"key":"play:17","ms":3699,"wait":1277}
+{"t":"act","n":402,"key":"chooseCard:11","ms":1096,"wait":503}
+{"t":"act","n":403,"key":"doneChoosing","ms":2525,"wait":503}
+{"t":"act","n":404,"key":"play:5:e1","ms":6020,"wait":503,"look":["tip:Spend #","tip:Throw Him Out"]}
+{"t":"act","n":405,"key":"endTurn:3,16","ms":11427,"wait":2262,"look":["tip:the shift boss #","tip:Dunne's gunman #","tip:Next turn · Spray #×#","tip:Dunne's gunman #","tip:Spend #","tip:Duck","tip:Throw Him Out"]}
+{"t":"act","n":406,"key":"play:9","ms":9999,"wait":2602,"look":["tip:The Steward in the Footing","tip:The men who won't say his name","tip:The survey","tip:the shift boss #"]}
+{"t":"act","n":407,"key":"play:24","ms":3250,"wait":1312,"look":["tip:the shift boss #"]}
+{"t":"act","n":408,"key":"scryPlace:19","ms":5140,"wait":953}
+{"t":"act","n":409,"key":"play:21:e4","ms":5115,"wait":2343,"look":["tip:Dunne's gunman #","tip:the shift boss #","tip:Dunne's gunman #"]}
+{"t":"act","n":410,"key":"play:8","ms":12958,"wait":1919,"look":["tip:the shift boss #"]}
+{"t":"act","n":411,"key":"play:16:e3","ms":4929,"wait":1478,"look":["tip:the shift boss # · Sandhog","tip:the shift boss #"]}
+{"t":"act","n":412,"key":"takeCard:coffee_royale","ms":48001,"wait":3619,"look":["tip:Take Loose Lips","tip:Take Coffee Royale"]}
+{"t":"act","n":413,"key":"offDuty:study","ms":55275,"wait":603,"look":["place:walk","place:office","place:map","tip:Union Hall, Thursday Night","tip:The Fence","tip:Glass Plates","tip:The Hill Account","tip:Crates Off the Molly B.","tip:Rest","place:office","place:map","tip:Study","tip:Upgrade Shoe Leather","tip:Upgrade Bourbon","tip:Upgrade Smoking Gun","tip:Upgrade Con Artist","tip:Upgrade Get Under His Skin","tip:Upgrade Bourbon","tip:Upgrade Con Artist","tip:Upgrade Clear Your Head","tip:Upgrade Bourbon","tip:Upgrade Con Artist"]}
+{"t":"act","n":414,"key":"upgrade:25","ms":2,"wait":2}
+{"t":"act","n":415,"key":"upgrade:23","ms":2481,"wait":458,"look":["tip:Upgrade Con Artist","tip:Upgrade Smoking Gun","tip:Upgrade Bourbon"]}
+{"t":"act","n":416,"key":"follow:a2_midpoint_union_hall_thursday_night","ms":17064,"wait":1286,"look":["place:walk","place:office","place:map","tip:Glass Plates","tip:The Sergeant's Game","tip:Union Hall, Thursday Night"]}
+{"t":"act","n":417,"key":"play:24","ms":54874,"wait":2162,"look":["tip:The buried safety reports","tip:Get the floor","tip:The buried safety reports","tip:Hold the floor","tip:The lamp on the floor · optional","tip:Fill this first","tip:The lamp on the floor · optional","tip:Fill this first","tip:The lamp on the floor · optional","tip:The buried safety reports","tip:The lamp on the floor · optional","tip:Hold the floor","tip:Call the Line","tip:Get the floor","tip:The buried safety reports","tip:Get the floor","tip:The buried safety reports","tip:Picket Captain #","tip:The buried safety reports"]}
+{"t":"act","n":418,"key":"scryPlace:14,18","ms":9310,"wait":954}
+{"t":"act","n":419,"key":"play:14","ms":3073,"wait":1669,"look":["tip:Sandhog #","tip:Picket Captain #"]}
+{"t":"act","n":420,"key":"play:18","ms":984,"wait":505}
+{"t":"act","n":421,"key":"play:8","ms":2217,"wait":504}
+{"t":"act","n":422,"key":"play:28","ms":5904,"wait":1312,"look":["tip:Picket Captain #"]}
+{"t":"act","n":423,"key":"play:26","ms":3867,"wait":545}
+{"t":"act","n":424,"key":"play:9","ms":2083,"wait":1128}
+{"t":"act","n":425,"key":"play:20","ms":2558,"wait":912}
+{"t":"act","n":426,"key":"play:6","ms":2892,"wait":503}
+{"t":"act","n":427,"key":"scryPlace:25,11,23,29,21","ms":23948,"wait":1395}
+{"t":"act","n":428,"key":"play:25","ms":4622,"wait":2093,"look":["tip:Picket Captain #"]}
+{"t":"act","n":429,"key":"play:17","ms":3267,"wait":504}
+{"t":"act","n":430,"key":"chooseCard:11","ms":1552,"wait":505}
+{"t":"act","n":431,"key":"chooseCard:2","ms":3950,"wait":502}
+{"t":"act","n":432,"key":"play:23","ms":2348,"wait":760}
+{"t":"act","n":433,"key":"play:29","ms":2408,"wait":1388}
+{"t":"act","n":434,"key":"scryPlace:27,19,22","ms":6386,"wait":955}
+{"t":"act","n":435,"key":"play:27","ms":9081,"wait":2593,"look":["tip:Sandhog #","tip:Picket Captain #"]}
+{"t":"act","n":436,"key":"play:19:e1","ms":16342,"wait":504,"look":["tip:Sandhog #","tip:Picket Captain #","tip:Sandhog #","tip:Picket Captain #"]}
+{"t":"act","n":437,"key":"scryPlace:13","ms":3414,"wait":1058}
+{"t":"act","n":438,"key":"play:13","ms":2731,"wait":1278,"look":["tip:Sandhog #","tip:Picket Captain #"]}
+{"t":"act","n":439,"key":"play:16:e1","ms":2267,"wait":504,"look":["tip:Picket Captain #"]}
+{"t":"act","n":440,"key":"play:22:e2","ms":7759,"wait":2071,"look":["tip:Picket Captain #","tip:Sandhog #"]}
+{"t":"act","n":441,"key":"play:10:e3","ms":9403,"wait":1195,"look":["tip:Spend #","tip:Get Under His Skin"]}
+{"t":"act","n":442,"key":"endTurn:3,21:opt","ms":9041,"wait":2880,"look":["tip:Torpedo #","tip:Precinct Dick #","tip:Goon #","tip:Spend #","tip:Duck"]}
+{"t":"act","n":443,"key":"play:24","ms":6888,"wait":2610,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":444,"key":"scryPlace:16,8","ms":6145,"wait":954}
+{"t":"act","n":445,"key":"play:16:e5","ms":4555,"wait":2510,"look":["tip:Precinct Dick #","tip:Rabbit Punch #","tip:Precinct Dick #"]}
+{"t":"act","n":446,"key":"takeCard:bourbon","ms":53476,"wait":4372,"look":["tip:Take Squeeze","tip:Your deck, # cards","drawer:deck","tip:Take Bourbon"]}
+{"t":"act","n":447,"key":"follow:a2_7_bennys_envelope","ms":20961,"wait":608,"look":["place:walk","place:office","place:map","tip:Benny's Envelope"]}
+{"t":"act","n":448,"key":"play:14","ms":9023,"wait":4010,"look":["tip:Flatfoot on the Take #","tip:Benny Lusk","tip:Flatfoot on the Take #"]}
+{"t":"act","n":449,"key":"play:13","ms":1208,"wait":503}
+{"t":"act","n":450,"key":"play:24","ms":6550,"wait":504,"look":["tip:Benny's Envelope","tip:Long Way Round+","tip:Filing System+","tip:Long Way Round+"],"hash":"334e151b3ac668aa"}
+{"t":"act","n":451,"key":"scryPlace:28,29,17","ms":6348,"wait":953}
+{"t":"act","n":452,"key":"play:28","ms":2981,"wait":1843,"look":["tip:Flatfoot on the Take #","tip:Benny Lusk"]}
+{"t":"act","n":453,"key":"play:29","ms":1975,"wait":546}
+{"t":"act","n":454,"key":"scryPlace:22","ms":4588,"wait":954}
+{"t":"act","n":455,"key":"play:8","ms":3800,"wait":1912,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":456,"key":"play:6","ms":3800,"wait":1386,"look":["tip:Benny Lusk"]}
+{"t":"act","n":457,"key":"scryPlace:18,20,30","ms":7192,"wait":1395}
+{"t":"act","n":458,"key":"play:18","ms":2716,"wait":1661,"look":["tip:Precinct Dick #","tip:Flatfoot on the Take #"]}
+{"t":"act","n":459,"key":"play:20","ms":908,"wait":504}
+{"t":"act","n":460,"key":"play:23","ms":3446,"wait":504,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":461,"key":"play:27","ms":2842,"wait":1478}
+{"t":"act","n":462,"key":"play:17","ms":10308,"wait":503}
+{"t":"act","n":463,"key":"chooseCard:11","ms":1043,"wait":504}
+{"t":"act","n":464,"key":"chooseCard:2","ms":5650,"wait":502,"look":["tip:Spend #"]}
+{"t":"act","n":465,"key":"play:30","ms":5107,"wait":753}
+{"t":"act","n":466,"key":"play:22:e2","ms":4843,"wait":1229,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":467,"key":"play:16:e2","ms":2291,"wait":803,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":468,"key":"play:3","ms":13449,"wait":1970,"look":["tip:Spend #","tip:Duck","tip:No Floor this turn","tip:Lost","tip:Jab","tip:Duck","tip:Spend #"]}
+{"t":"act","n":469,"key":"endTurn:1","ms":3144,"wait":654,"look":["tip:Spend #"]}
+{"t":"act","n":470,"key":"play:9","ms":23950,"wait":3902,"look":["tip:Precinct Dick #","tip:Count the men","tip:Defeat Benny Lusk","tip:Have a Drink, Augie · Bourbon","tip:Benny Lusk #","tip:Have a Drink, Augie · Bourbon","enemy:e4","tip:Call It In","tip:Bleeding #","tip:Have a Drink, Augie · Bourbon","tip:Have a Drink, Augie","tip:Pistol-Whip","tip:Call It In","tip:Pistol-Whip","tip:Count the Envelope","tip:Pistol-Whip"]}
+{"t":"act","n":471,"key":"play:25","ms":6223,"wait":1160,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":472,"key":"play:23","ms":6488,"wait":504,"look":["tip:Flatfoot on the Take #"]}
+{"t":"act","n":473,"key":"play:29","ms":2799,"wait":1229}
+{"t":"act","n":474,"key":"scryPlace:30,16","ms":3355,"wait":955}
+{"t":"act","n":475,"key":"play:16:e3","ms":6738,"wait":2599,"look":["tip:Precinct Dick #","tip:Flatfoot on the Take #","tip:Precinct Dick #"]}
+{"t":"act","n":476,"key":"play:30","ms":5516,"wait":2428,"look":["tip:Benny Lusk #"]}
+{"t":"act","n":477,"key":"play:24","ms":3262,"wait":1229}
+{"t":"act","n":478,"key":"scryPlace:22,8","ms":4084,"wait":955}
+{"t":"act","n":479,"key":"play:8","ms":3554,"wait":2345,"look":["tip:Benny Lusk #"]}
+{"t":"act","n":480,"key":"play:29","ms":4359,"wait":1612,"look":["tip:Benny Lusk #"]}
+{"t":"act","n":481,"key":"scryPlace:24,16","ms":4364,"wait":953}
+{"t":"act","n":482,"key":"play:26","ms":3898,"wait":2485}
+{"t":"act","n":483,"key":"play:24","ms":7271,"wait":1346}
+{"t":"act","n":484,"key":"scryPlace:9,30","ms":4342,"wait":954}
+{"t":"act","n":485,"key":"play:19:e4","ms":5800,"wait":2647}
+{"t":"act","n":486,"key":"scryPlace:30,23","ms":3300,"wait":1512}
+{"t":"act","n":487,"key":"play:21:e4","ms":4642,"wait":1278}
+{"t":"act","n":488,"key":"play:22:e4","ms":4708,"wait":1920,"look":["tip:Benny Lusk #"]}
+{"t":"act","n":489,"key":"play:1:e4","ms":33083,"wait":836,"look":["tip:Exposed #","tip:Spend #","tip:Benny Lusk #","tip:Spend #","tip:Sweet Talk","tip:Benny Lusk #","tip:Sweet Talk","tip:Smoking Gun, Both","tip:Benny Lusk #","tip:Throw Him Out","tip:Benny Lusk #","tip:Throw Him Out","tip:Spend #","tip:Throw Him Out"]}
+{"t":"act","n":490,"key":"play:10:e4","ms":1858,"wait":837}
+{"t":"act","n":491,"key":"play:5:e4","ms":2571,"wait":1037,"look":["tip:Benny Lusk #"]}
+{"t":"act","n":492,"key":"play:9","ms":3988,"wait":2087,"look":["tip:the squad car #"]}
+{"t":"act","n":493,"key":"play:16:e6","ms":5799,"wait":753,"look":["tip:Spend #","tip:Precinct Dick #"]}
+{"t":"act","n":494,"key":"play:23","ms":6638,"wait":3488,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":495,"key":"play:29","ms":5475,"wait":1228,"look":["peek:c29"]}
+{"t":"act","n":496,"key":"scryPlace:16","ms":4490,"wait":1353}
+{"t":"act","n":497,"key":"play:16:e7","ms":4647,"wait":2510,"look":["tip:Precinct Dick #","tip:the squad car #"]}
+{"t":"act","n":498,"key":"play:22:e8","ms":19742,"wait":1721,"look":["tip:Benny's Envelope","tip:Count the men","tip:Defeat Benny Lusk","tip:Out of the Bell","tip:Benny's Envelope","tip:Out of the Bell","tip:Precinct Dick #"]}
+{"t":"act","n":499,"key":"play:24","ms":8625,"wait":2087,"look":["tip:the squad car #"]}
+{"t":"act","n":500,"key":"scryPlace:9","ms":6043,"wait":954,"hash":"e634f261b3d07546"}
+{"t":"act","n":501,"key":"play:9","ms":4399,"wait":2436,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":502,"key":"play:16:e10","ms":3142,"wait":1629,"look":["tip:Precinct Dick #"]}
+{"t":"act","n":503,"key":"play:23","ms":14987,"wait":4003,"look":["tip:Precinct Dick #","tip:Spend #","tip:Gumshoe","tip:Spend #"]}
+{"t":"act","n":504,"key":"play:22:e11","ms":2767,"wait":1312}
+{"t":"act","n":505,"key":"endTurn:4,10","ms":6676,"wait":1237,"look":["tip:Spend #"]}
+{"t":"act","n":506,"key":"takeRelic:union_card","ms":38174,"wait":3104,"look":["tip:Precinct Dick #","tip:Take Hair of the Dog","tip:Take Union Card"]}
+{"t":"act","n":507,"key":"skipCard","ms":30519,"wait":604,"look":["tip:Skip"]}
+{"t":"act","n":508,"key":"takeCard:mind_palace","ms":33074,"wait":310,"look":["tip:Take Old Partner","tip:Take Mind Palace","tip:Take Old Partner","tip:Take Mind Palace","tip:Take Old Partner","tip:Take Mind Palace"]}
+{"t":"act","n":509,"key":"offDuty:study","ms":26899,"wait":610,"look":["place:walk","place:office","place:map","tip:Study","tip:Upgrade Shoe Leather","tip:Upgrade Mind Palace"]}
+{"t":"act","n":510,"key":"upgrade:31","ms":3,"wait":3}
+{"t":"act","n":511,"key":"upgrade:30","ms":8842,"wait":455,"look":["tip:Upgrade Mind Palace","tip:Upgrade Coffee Royale","tip:Upgrade Bourbon","tip:Upgrade Clear Your Head","tip:Upgrade Bourbon"]}
+{"t":"act","n":512,"key":"follow:a2_1b_the_fish_trucks","ms":17700,"wait":1258,"look":["place:walk","place:office","place:map","tip:Study: closed today","tip:Section Four","tip:The Fish Trucks"]}
+{"t":"act","n":513,"key":"play:18","ms":6013,"wait":1554,"look":["tip:the dock boss #","tip:Torpedo"]}
+{"t":"act","n":514,"key":"play:13","ms":1008,"wait":504}
+{"t":"act","n":515,"key":"play:30","ms":3859,"wait":503}
+{"t":"act","n":516,"key":"play:28","ms":2500,"wait":1229}
+{"t":"act","n":517,"key":"play:8","ms":1425,"wait":545}
+{"t":"act","n":518,"key":"play:19:e1","ms":4158,"wait":1228,"look":["tip:the harbor dick #","tip:the dock boss #"]}
+{"t":"act","n":519,"key":"scryPlace:29","ms":3485,"wait":1037}
+{"t":"act","n":520,"key":"play:26","ms":7065,"wait":935,"look":["tip:the harbor dick #","tip:the dock boss #"]}
+{"t":"act","n":521,"key":"play:6","ms":4775,"wait":1129,"look":["tip:the dock boss #"]}
+{"t":"act","n":522,"key":"scryPlace:14,27,16,17,10","ms":24717,"wait":1395,"look":["tip:As shown"]}
+{"t":"act","n":523,"key":"play:14","ms":3283,"wait":1913,"look":["tip:Bootlegger #","tip:the harbor dick #"]}
+{"t":"act","n":524,"key":"play:27","ms":1167,"wait":504}
+{"t":"act","n":525,"key":"play:29","ms":3950,"wait":503}
+{"t":"act","n":526,"key":"scryPlace:31,9,16,17,10","ms":9817,"wait":953}
+{"t":"act","n":527,"key":"play:9","ms":4041,"wait":2595,"look":["tip:Bootlegger #","tip:the dock boss #"]}
+{"t":"act","n":528,"key":"play:25","ms":2283,"wait":912}
+{"t":"act","n":529,"key":"play:31","ms":1092,"wait":504}
+{"t":"act","n":530,"key":"play:23","ms":13100,"wait":545,"look":["tip:Torpedo"]}
+{"t":"act","n":531,"key":"play:20","ms":2608,"wait":1387}
+{"t":"act","n":532,"key":"play:17","ms":4192,"wait":504,"look":["tip:Torpedo"]}
+{"t":"act","n":533,"key":"chooseCard:11","ms":935,"wait":504}
+{"t":"act","n":534,"key":"chooseCard:2","ms":1099,"wait":502}
+{"t":"act","n":535,"key":"play:16:e1","ms":2734,"wait":761,"look":["tip:Torpedo"]}
+{"t":"act","n":536,"key":"play:21:e2","ms":4290,"wait":2068,"look":["tip:the harbor dick #"]}
+{"t":"act","n":537,"key":"play:10:e3","ms":3975,"wait":2312}
+{"t":"act","n":538,"key":"endTurn:4","ms":4618,"wait":1880,"look":["tip:Torpedo #","tip:Spend #","tip:Duck"]}
+{"t":"act","n":539,"key":"play:22:e4","ms":12182,"wait":1961,"look":["tip:Torpedo #","tip:# Bootlegger, # Torpedo and # Goon come in","tip:Torpedo #","tip:Crates Off the Molly B.","tip:The stencil","tip:Torpedo #"]}
+{"t":"act","n":540,"key":"play:24","ms":4700,"wait":2696,"look":["tip:Bootlegger #"]}
+{"t":"act","n":541,"key":"scryPlace:","ms":4768,"wait":954}
+{"t":"act","n":542,"key":"play:6","ms":3815,"wait":2345,"look":["tip:Torpedo #"]}
+{"t":"act","n":543,"key":"scryPlace:9,16,29,19,8","ms":6326,"wait":1396}
+{"t":"act","n":544,"key":"play:9","ms":3800,"wait":2412,"look":["tip:Goon #","tip:Bootlegger #"]}
+{"t":"act","n":545,"key":"play:16:e6","ms":11557,"wait":912,"look":["tip:Bootlegger #","tip:Torpedo #"]}
+{"t":"act","n":546,"key":"play:19:e5","ms":6584,"wait":2480,"look":["tip:Bootlegger #"]}
+{"t":"act","n":547,"key":"skipCard","ms":70244,"wait":2554,"look":["tip:Your deck, # cards","drawer:deck","tip:Skip"]}
+{"t":"act","n":548,"key":"follow:a2_6_pour_night","ms":32611,"wait":585,"look":["place:walk","place:office","place:map","tip:Pour Night","place:office","place:map","tip:Pour Night"]}
+{"t":"act","n":549,"key":"play:20","ms":34429,"wait":6403,"look":["tip:Gus the Bricklayer #","tip:Pour Night","tip:The pour · # of #","tip:The night roster","tip:Over the site fence","tip:Get the men out of the forms","tip:Defeat Gus","tip:Gus the Bricklayer #"]}
+{"t":"act","n":550,"key":"play:31","ms":1750,"wait":504,"hash":"207e13ba882f9816"}
+{"t":"act","n":551,"key":"play:9","ms":1583,"wait":545}
+{"t":"act","n":552,"key":"play:30","ms":5092,"wait":754,"look":["tip:Gus the Bricklayer #"]}
+{"t":"act","n":553,"key":"play:13","ms":2816,"wait":1229}
+{"t":"act","n":554,"key":"play:24","ms":1725,"wait":504}
+{"t":"act","n":555,"key":"scryPlace:6,26","ms":5855,"wait":953}
+{"t":"act","n":556,"key":"play:23","ms":3901,"wait":1420,"look":["tip:Sandhog #","tip:Gus the Bricklayer #"]}
+{"t":"act","n":557,"key":"play:27","ms":2424,"wait":1319,"look":["tip:Gus the Bricklayer #"]}
+{"t":"act","n":558,"key":"play:6","ms":4491,"wait":503}
+{"t":"act","n":559,"key":"scryPlace:28,16","ms":7066,"wait":1397}
+{"t":"act","n":560,"key":"play:28","ms":3209,"wait":1329,"look":["tip:the inspector Gus paid #","tip:Gus the Bricklayer #"]}
+{"t":"act","n":561,"key":"play:19:e3","ms":18591,"wait":546,"look":["tip:The men in the forms","drawer:deck","tip:Gus the Bricklayer #","tip:Sandhog #","tip:Gus the Bricklayer #","tip:Sandhog #","tip:the inspector Gus paid #"]}
+{"t":"act","n":562,"key":"scryPlace:8","ms":3308,"wait":1178}
+{"t":"act","n":563,"key":"play:26","ms":7838,"wait":504,"look":["tip:Sandhog #","tip:Gus the Bricklayer #"]}
+{"t":"act","n":564,"key":"play:18","ms":2225,"wait":1380}
+{"t":"act","n":565,"key":"play:25","ms":1059,"wait":504}
+{"t":"act","n":566,"key":"play:14","ms":1133,"wait":504}
+{"t":"act","n":567,"key":"play:8","ms":1508,"wait":504}
+{"t":"act","n":568,"key":"play:17","ms":6575,"wait":1388}
+{"t":"act","n":569,"key":"chooseCard:11","ms":1210,"wait":504}
+{"t":"act","n":570,"key":"chooseCard:1","ms":667,"wait":503}
+{"t":"act","n":571,"key":"play:22:e3","ms":8174,"wait":753,"look":["tip:the inspector Gus paid #"]}
+{"t":"act","n":572,"key":"play:16:e3","ms":2224,"wait":920,"look":["tip:the inspector Gus paid #"]}
+{"t":"act","n":573,"key":"play:5:e2","ms":9776,"wait":2096,"look":["tip:Sandhog #","tip:Gus the Bricklayer #","tip:Sandhog #"]}
+{"t":"act","n":574,"key":"endTurn:2","ms":10617,"wait":1579,"look":["tip:Sandhog #","tip:Spend #","tip:Jab"]}
+{"t":"act","n":575,"key":"play:29","ms":9795,"wait":4187,"look":["tip:Sandhog #"]}
+{"t":"act","n":576,"key":"scryPlace:9,6","ms":5552,"wait":955}
+{"t":"act","n":577,"key":"play:9","ms":3752,"wait":2344}
+{"t":"act","n":578,"key":"play:8","ms":8755,"wait":596}
+{"t":"act","n":579,"key":"play:19:e1","ms":6230,"wait":1224,"look":["tip:Gus the Bricklayer #"]}
+{"t":"act","n":580,"key":"scryPlace:22,21","ms":2541,"wait":1052}
+{"t":"act","n":581,"key":"play:22:e1","ms":2479,"wait":1278}
+{"t":"act","n":582,"key":"play:24","ms":19484,"wait":795,"look":["tip:Spend #","tip:Smoking Gun, Both","tip:Lost","tip:Smoking Gun, Both","tip:Bleeding #","tip:Gus the Bricklayer #"]}
+{"t":"act","n":583,"key":"scryPlace:22,21,10,8","ms":7639,"wait":1353}
+{"t":"act","n":584,"key":"play:22:e1","ms":3256,"wait":2177,"look":["tip:Gus the Bricklayer #"]}
+{"t":"act","n":585,"key":"play:21:e1","ms":6046,"wait":796}
+{"t":"act","n":586,"key":"play:5:e1","ms":9000,"wait":1912,"look":["tip:Gus the Bricklayer #"]}
+{"t":"act","n":587,"key":"play:23","ms":18238,"wait":2233,"look":["tip:Picket Captain #","tip:Torpedo #","tip:Picket Captain #","tip:Get the men out of the forms"]}
+{"t":"act","n":588,"key":"play:8","ms":2379,"wait":1228}
+{"t":"act","n":589,"key":"play:19:e5","ms":3883,"wait":1479,"look":["tip:Picket Captain #","tip:Torpedo #"]}
+{"t":"act","n":590,"key":"scryPlace:16,29","ms":2659,"wait":1062}
+{"t":"act","n":591,"key":"play:16:e5","ms":2616,"wait":1436,"look":["tip:Torpedo #"]}
+{"t":"act","n":592,"key":"play:9","ms":10300,"wait":1721,"look":["tip:Picket Captain #"]}
+{"t":"act","n":593,"key":"play:29","ms":3351,"wait":1154}
+{"t":"act","n":594,"key":"scryPlace:16,22,8","ms":4301,"wait":953}
+{"t":"act","n":595,"key":"play:16:e4","ms":3465,"wait":2643}
+{"t":"act","n":596,"key":"endTurn:5,10","ms":22755,"wait":4079,"look":["tip:Picket Captain #","tip:Torpedo #","tip:Picket Captain #","tip:Smoking Gun, Both","tip:Spend #","tip:Bourbon","tip:Spend #","tip:Gumshoe","tip:Spend #"]}
+{"t":"act","n":597,"key":"takeRelic:pawn_ticket","ms":8558,"wait":3411,"look":["tip:Torpedo #","tip:Picket Captain #","tip:Take Pawn Ticket"]}
+{"t":"act","n":598,"key":"takeCard:everybody_freeze","ms":38125,"wait":604,"look":["tip:Take Process of Elimination","peek:process_of_elimination","peek:everybody_freeze","tip:Take Everybody Freeze"]}
+{"t":"act","n":599,"key":"takeCard:double_shift","ms":41938,"wait":354,"look":["tip:Take Everybody Freeze","tip:Take Airtight Case","peek:airtight_case","tip:Take Everybody Freeze","peek:everybody_freeze","tip:Take Double Shift","peek:double_shift","tip:Take Double Shift","peek:double_shift","tip:Take Double Shift"]}
+{"t":"act","n":600,"key":"offDuty:study","ms":20207,"wait":611,"look":["place:walk","place:office","place:map","tip:Study","tip:Upgrade Shoe Leather","tip:Upgrade Everybody Freeze"],"hash":"9567c279a4ab6b56"}
+{"t":"act","n":601,"key":"upgrade:32","ms":3,"wait":2}
+{"t":"act","n":602,"key":"upgrade:16","ms":13156,"wait":452,"look":["tip:Upgrade Everybody Freeze","tip:Upgrade Double Shift","tip:Upgrade Shoe Leather","tip:Upgrade Clear Your Head","tip:Upgrade Shoe Leather","tip:Upgrade Double Shift","tip:Upgrade Throw Him Out"]}
+{"t":"act","n":603,"key":"follow:a2_3_rosa_hears_things","ms":12583,"wait":1012,"look":["place:walk","place:office","place:map","tip:The Fence: closed today","tip:Study: closed today","tip:The Fence: closed today","tip:Rosa Hears Things","tip:Study: closed today","tip:Rosa Hears Things"]}
+{"t":"act","n":604,"key":"play:31","ms":16613,"wait":6758,"look":["tip:Bouncer #","tip:Bookkeeper #","tip:Bouncer #","tip:Bookkeeper #","tip:Cook the Books · Rewrite","tip:Rosa Hears Things","tip:The payroll figure","tip:Bouncer #"]}
+{"t":"act","n":605,"key":"play:28","ms":1042,"wait":545}
+{"t":"act","n":606,"key":"play:30","ms":1034,"wait":545}
+{"t":"act","n":607,"key":"play:32","ms":8607,"wait":1319,"look":["tip:Bouncer #","tip:Bookkeeper #"]}
+{"t":"act","n":608,"key":"play:1:e2","ms":8109,"wait":596,"look":["tip:Spend #","tip:Double Shift","tip:Spend #","tip:Sweet Talk","tip:Bookkeeper #"]}
+{"t":"act","n":609,"key":"play:3","ms":1233,"wait":770,"look":["tip:Bouncer #"]}
+{"t":"act","n":610,"key":"endTurn:7,33","ms":1529,"wait":654}
+{"t":"act","n":611,"key":"play:14","ms":7596,"wait":4716,"look":["tip:Bouncer #","tip:Bookkeeper #","tip:Rosa Quill"]}
+{"t":"act","n":612,"key":"play:25","ms":984,"wait":504}
+{"t":"act","n":613,"key":"play:9","ms":3350,"wait":503}
+{"t":"act","n":614,"key":"play:18","ms":2008,"wait":920}
+{"t":"act","n":615,"key":"play:13","ms":916,"wait":504}
+{"t":"act","n":616,"key":"play:34","ms":2218,"wait":504}
+{"t":"act","n":617,"key":"play:6","ms":2816,"wait":1228,"look":["tip:the sergeant #"]}
+{"t":"act","n":618,"key":"scryPlace:24,23,20,27","ms":8105,"wait":1395}
+{"t":"act","n":619,"key":"play:20","ms":3707,"wait":2253,"look":["tip:Torpedo #","tip:Bookkeeper #"]}
+{"t":"act","n":620,"key":"play:23","ms":1884,"wait":504,"look":["tip:the sergeant #"]}
+{"t":"act","n":621,"key":"play:27","ms":2516,"wait":1387}
+{"t":"act","n":622,"key":"play:24","ms":1917,"wait":504}
+{"t":"act","n":623,"key":"scryPlace:8,22,19","ms":10234,"wait":954}
+{"t":"act","n":624,"key":"play:8","ms":13158,"wait":2278,"look":["tip:Bootlegger #","tip:Bookkeeper #","tip:Bouncer #","tip:Bookkeeper #"]}
+{"t":"act","n":625,"key":"play:16:e4","ms":5091,"wait":1479,"look":["tip:the sergeant #","tip:Bootlegger #"]}
+{"t":"act","n":626,"key":"play:22:e1","ms":7100,"wait":4038}
+{"t":"act","n":627,"key":"play:19:e8","ms":15425,"wait":2696,"look":["tip:Torpedo #","tip:Rosa Hears Things","tip:Fight through: # standing","tip:Coyle's bagman #","tip:Torpedo #"]}
+{"t":"act","n":628,"key":"scryPlace:29","ms":3200,"wait":1146}
+{"t":"act","n":629,"key":"play:29","ms":2000,"wait":1279,"look":["tip:Coyle's bagman #"]}
+{"t":"act","n":630,"key":"scryPlace:24,16","ms":3518,"wait":1354}
+{"t":"act","n":631,"key":"play:16:e6","ms":6669,"wait":2436,"look":["tip:Coyle's bagman #","tip:Torpedo #"]}
+{"t":"act","n":632,"key":"play:5:e7","ms":4367,"wait":2480}
+{"t":"act","n":633,"key":"takeCard:jimmy","ms":18027,"wait":3254,"look":["tip:Take Jimmy","tip:Take Applejack","tip:Take Jimmy"]}
+{"t":"act","n":634,"key":"play:13","ms":25911,"wait":2137,"look":["tip:Harlan Dunne #","tip:Open the Sluice · Advance #","tip:Sluice Gate Nine","tip:The water rises · # of #","tip:Close it","tip:Who paid","tip:The payroll book","tip:To the valve wheel","tip:Harlan Dunne #"]}
+{"t":"act","n":635,"key":"play:29","ms":7642,"wait":504,"look":["tip:Harlan Dunne #"]}
+{"t":"act","n":636,"key":"scryPlace:23,32","ms":4302,"wait":954}
+{"t":"act","n":637,"key":"play:23","ms":2960,"wait":1505,"look":["tip:Sandhog #","tip:Harlan Dunne #"]}
+{"t":"act","n":638,"key":"play:32","ms":3034,"wait":1228}
+{"t":"act","n":639,"key":"play:19:e2","ms":3058,"wait":595}
+{"t":"act","n":640,"key":"scryPlace:31","ms":3642,"wait":1104,"look":["tip:As shown"]}
+{"t":"act","n":641,"key":"play:17","ms":9587,"wait":503,"look":["tip:Sandhog #","tip:Harlan Dunne #"]}
+{"t":"act","n":642,"key":"chooseCard:11","ms":2235,"wait":504}
+{"t":"act","n":643,"key":"chooseCard:7","ms":1424,"wait":511}
+{"t":"act","n":644,"key":"endTurn:3","ms":4251,"wait":754,"look":["tip:Spend #","tip:Duck"]}
+{"t":"act","n":645,"key":"play:33","ms":10077,"wait":3286}
+{"t":"act","n":646,"key":"play:31","ms":1209,"wait":896}
+{"t":"act","n":647,"key":"play:24","ms":1225,"wait":545}
+{"t":"act","n":648,"key":"scryPlace:27,28","ms":4611,"wait":954}
+{"t":"act","n":649,"key":"play:28","ms":3939,"wait":1668,"look":["tip:Sandhog #","tip:Harlan Dunne #"]}
+{"t":"act","n":650,"key":"play:27","ms":1866,"wait":546,"look":["tip:Harlan Dunne #"],"hash":"5953408c519cf2a8"}
+{"t":"act","n":651,"key":"play:16:e2","ms":1517,"wait":505,"look":["tip:Sandhog #"]}
+{"t":"act","n":652,"key":"play:2:e2","ms":1992,"wait":896,"look":["tip:Sandhog #"]}
+{"t":"act","n":653,"key":"endTurn:","ms":3194,"wait":1237,"look":["tip:Spend #"]}
+{"t":"act","n":654,"key":"play:9","ms":12802,"wait":2585,"look":["tip:Harlan Dunne #","tip:Sluice Gate Nine","tip:The water rises · # of #"]}
+{"t":"act","n":655,"key":"play:18","ms":2064,"wait":595}
+{"t":"act","n":656,"key":"play:8","ms":1790,"wait":502}
+{"t":"act","n":657,"key":"play:14","ms":2508,"wait":1312}
+{"t":"act","n":658,"key":"play:6","ms":1184,"wait":504}
+{"t":"act","n":659,"key":"scryPlace:20,22","ms":6669,"wait":1800}
+{"t":"act","n":660,"key":"play:25","ms":7468,"wait":2259,"look":["tip:Harlan Dunne #"]}
+{"t":"act","n":661,"key":"play:21:e1","ms":2783,"wait":504}
+{"t":"act","n":662,"key":"play:30","ms":4848,"wait":1912}
+{"t":"act","n":663,"key":"play:20","ms":4619,"wait":1477}
+{"t":"act","n":664,"key":"play:26","ms":2158,"wait":504}
+{"t":"act","n":665,"key":"play:19:e1","ms":4242,"wait":1212,"look":["tip:Harlan Dunne #"]}
+{"t":"act","n":666,"key":"scryPlace:23","ms":2917,"wait":1054}
+{"t":"act","n":667,"key":"play:23","ms":2476,"wait":1279}
+{"t":"act","n":668,"key":"play:29","ms":3158,"wait":1874}
+{"t":"act","n":669,"key":"scryPlace:30,23","ms":4154,"wait":953}
+{"t":"act","n":670,"key":"play:22:e1","ms":12671,"wait":2486,"look":["tip:Harlan Dunne #"]}
+{"t":"act","n":671,"key":"play:35:e1","ms":2675,"wait":836}
+{"t":"act","n":672,"key":"play:24","ms":7350,"wait":3278}
+{"t":"act","n":673,"key":"scryPlace:19,23","ms":6796,"wait":953}
+{"t":"act","n":674,"key":"play:19:e1","ms":5058,"wait":2187}
+{"t":"act","n":675,"key":"scryPlace:","ms":3097,"wait":1495}
+{"t":"act","n":676,"key":"play:21:e1","ms":2670,"wait":1277}
+{"t":"act","n":677,"key":"play:16:e1","ms":2933,"wait":1912}
+{"t":"act","n":678,"key":"play:9","ms":19317,"wait":5479,"look":["tip:Coyle's gun #","tip:Spend #","tip:Gumshoe","tip:Coyle's gun #","tip:Sluice Gate Nine","tip:Close it","tip:Who paid","tip:Close it","tip:The Flood #"]}
+{"t":"act","n":679,"key":"play:35:e5","ms":2425,"wait":1079}
+{"t":"act","n":680,"key":"play:29","ms":3433,"wait":1520}
+{"t":"act","n":681,"key":"scryPlace:19,22","ms":4609,"wait":1354}
+{"t":"act","n":682,"key":"play:19:e6","ms":3037,"wait":2495,"look":["tip:Torpedo #"]}
+{"t":"act","n":683,"key":"scryPlace:9","ms":2683,"wait":1095}
+{"t":"act","n":684,"key":"play:22:e6","ms":2492,"wait":1437}
+{"t":"act","n":685,"key":"play:9","ms":4321,"wait":2237,"look":["tip:Coyle's gun #"]}
+{"t":"act","n":686,"key":"play:16:e7","ms":2125,"wait":1229}
+{"t":"act","n":687,"key":"play:6","ms":16641,"wait":3120,"look":["tip:Coyle's gun #","tip:Torpedo #","tip:Spend #","tip:Jimmy","tip:Spend #"]}
+{"t":"act","n":688,"key":"scryPlace:22,4","ms":9140,"wait":1800}
+{"t":"act","n":689,"key":"play:22:e9","ms":3798,"wait":2409,"look":["tip:Torpedo #","tip:Coyle's gun #"]}
+{"t":"act","n":690,"key":"endTurn:4,10","ms":8470,"wait":1237,"look":["tip:Duck"]}
+{"t":"act","n":691,"key":"play:16:e10","ms":7068,"wait":3238,"look":["tip:Torpedo #"]}
+{"t":"act","n":692,"key":"play:19:e13","ms":12766,"wait":5728,"look":["tip:Coyle's gun #","tip:Torpedo #","tip:Coyle's gun #","tip:Sluice Gate Nine","tip:The water rises · # of #","tip:Spend #","tip:Case File","tip:Spend #"]}
+{"t":"act","n":693,"key":"scryPlace:8,22","ms":5405,"wait":1496,"look":["tip:As shown"]}
+{"t":"act","n":694,"key":"play:8","ms":2508,"wait":1277,"look":["tip:Torpedo #"]}
+{"t":"act","n":695,"key":"play:22:e14","ms":2450,"wait":1478}
+{"t":"act","n":696,"key":"play:9","ms":4942,"wait":2237,"look":["tip:Coyle's gun #"]}
+{"t":"act","n":697,"key":"play:29","ms":10970,"wait":753}
+{"t":"act","n":698,"key":"scryPlace:24","ms":4326,"wait":954}
+{"t":"act","n":699,"key":"play:6","ms":4037,"wait":2186,"look":["tip:Torpedo #"]}
+{"t":"act","n":700,"key":"scryPlace:16,9,19","ms":10225,"wait":1795,"hash":"98f3ecf1c45026e6"}
+{"t":"act","n":701,"key":"play:16:e15","ms":4121,"wait":2420,"look":["tip:Coyle's gun #"]}
+{"t":"act","n":702,"key":"endTurn:23","ms":12600,"wait":3112,"look":["tip:Coyle's gun #","tip:Torpedo #","tip:Coyle's gun #","tip:Spend #","tip:Bourbon","tip:Coyle's gun # · Torpedo"]}
+{"t":"act","n":703,"key":"takeRelic:blank_check","ms":20171,"wait":3412,"look":["tip:Torpedo #","tip:Coyle's gun #","tip:Take Blank Check"]}
+{"t":"act","n":704,"key":"takeCard:dutch_courage","ms":15991,"wait":603,"look":["tip:Take Case Board","tip:Take Dutch Courage"]}
+{"t":"act","n":705,"key":"play:18","ms":9054,"wait":1367}
+{"t":"act","n":706,"key":"play:20","ms":992,"wait":504}
+{"t":"act","n":707,"key":"play:28","ms":1417,"wait":503,"look":["tip:the house usher #"]}
+{"t":"act","n":708,"key":"play:22:e2","ms":3958,"wait":545,"look":["tip:a footman #"]}
+{"t":"act","n":709,"key":"play:4","ms":1542,"wait":787}
+{"t":"act","n":710,"key":"endTurn:","ms":1638,"wait":655,"look":["tip:Smoking Gun, Both"]}
+{"t":"act","n":711,"key":"play:14","ms":7667,"wait":3316,"look":["tip:the house usher #"]}
+{"t":"act","n":712,"key":"play:31","ms":1791,"wait":503,"look":["tip:The Honorable Ambrose Hale"]}
+{"t":"act","n":713,"key":"play:10:e2","ms":1625,"wait":545,"look":["tip:a footman #"]}
+{"t":"act","n":714,"key":"play:7:e2","ms":3258,"wait":762,"look":["tip:a footman #"]}
+{"t":"act","n":715,"key":"play:2:e2","ms":1867,"wait":654,"look":["tip:a footman #"]}
+{"t":"act","n":716,"key":"endTurn:","ms":2442,"wait":769,"look":["tip:Spend #"]}
+{"t":"act","n":717,"key":"play:8","ms":10429,"wait":4153,"look":["tip:the house usher #"]}
+{"t":"act","n":718,"key":"play:27","ms":2991,"wait":1478,"look":["tip:the house usher #"]}
+{"t":"act","n":719,"key":"play:25","ms":1325,"wait":503}
+{"t":"act","n":720,"key":"play:16:e2","ms":2483,"wait":503,"look":["tip:a footman #"]}
+{"t":"act","n":721,"key":"play:32","ms":6042,"wait":1679}
+{"t":"act","n":722,"key":"play:17","ms":1508,"wait":595}
+{"t":"act","n":723,"key":"chooseCard:11","ms":867,"wait":504}
+{"t":"act","n":724,"key":"endTurn:","ms":1959,"wait":754}
+{"t":"act","n":725,"key":"play:6","ms":13737,"wait":2886,"look":["tip:the house usher #","tip:Lamplighter #","tip:the house usher #","tip:Lamplighter #"]}
+{"t":"act","n":726,"key":"scryPlace:24,33,23,26","ms":9384,"wait":1395}
+{"t":"act","n":727,"key":"play:23","ms":3233,"wait":2253,"look":["tip:Masked Guest #","tip:Lamplighter #"]}
+{"t":"act","n":728,"key":"play:30","ms":4775,"wait":1387,"look":["peek:c30","tip:Lamplighter #"]}
+{"t":"act","n":729,"key":"play:19:e5","ms":3258,"wait":1320,"look":["tip:Lamplighter #","tip:Masked Guest #"]}
+{"t":"act","n":730,"key":"scryPlace:13,29","ms":1817,"wait":1096}
+{"t":"act","n":731,"key":"play:13","ms":2833,"wait":1437,"look":["tip:Lamplighter #"]}
+{"t":"act","n":732,"key":"play:24","ms":2442,"wait":504}
+{"t":"act","n":733,"key":"scryPlace:29,22","ms":4098,"wait":1354}
+{"t":"act","n":734,"key":"play:29","ms":3952,"wait":2497,"look":["tip:Lamplighter #"]}
+{"t":"act","n":735,"key":"scryPlace:8,23","ms":6664,"wait":953}
+{"t":"act","n":736,"key":"play:22:e5","ms":4182,"wait":2486,"look":["tip:Lamplighter #","tip:Masked Guest #"]}
+{"t":"act","n":737,"key":"play:8","ms":2833,"wait":1270}
+{"t":"act","n":738,"key":"play:23","ms":6450,"wait":1229,"look":["tip:Lamplighter #"]}
+{"t":"act","n":739,"key":"play:33","ms":7429,"wait":1212,"look":["tip:Lamplighter #"]}
+{"t":"act","n":740,"key":"play:36","ms":9967,"wait":896}
+{"t":"act","n":741,"key":"play:9","ms":4375,"wait":804}
+{"t":"act","n":742,"key":"play:16:e3","ms":2300,"wait":920}
+{"t":"act","n":743,"key":"play:2:e7","ms":22292,"wait":7166,"look":["tip:Guest from Below #","tip:The Honorable Ambrose Hale","tip:The Civic Improvement Ball","tip:What is that","tip:Out of the ballroom","tip:What is that","tip:Out of the ballroom"]}
+{"t":"act","n":744,"key":"takeCard:loose_thread","ms":40543,"wait":2857,"look":["tip:Take Loose Thread","peek:loose_thread","tip:Take Loose Thread","tip:Take Black Coffee","tip:Take Loose Thread","peek:loose_thread","tip:Take Loose Thread","peek:loose_thread","tip:Take Loose Thread"]}
+{"t":"act","n":745,"key":"follow:a3_4_ashworths_mirrors","ms":26506,"wait":610,"look":["place:walk","place:office","place:map","tip:Ashworth's Mirrors","tip:Study: closed today","tip:Ashworth's Mirrors"]}
+{"t":"act","n":746,"key":"play:25","ms":4609,"wait":1909}
+{"t":"act","n":747,"key":"play:30","ms":3683,"wait":503}
+{"t":"act","n":748,"key":"play:18","ms":2249,"wait":1319,"look":["tip:the Hill's lamplighter #"]}
+{"t":"act","n":749,"key":"play:35:e1","ms":5591,"wait":503,"look":["tip:the Hill's lamplighter #"]}
+{"t":"act","n":750,"key":"play:22:e1","ms":2750,"wait":1895,"hash":"7010141532f15973"}
+{"t":"act","n":751,"key":"play:2:e1","ms":1675,"wait":787}
+{"t":"act","n":752,"key":"play:1:e2","ms":6050,"wait":1170,"look":["tip:Spend #","tip:Jab","tip:Spend #"]}
+{"t":"act","n":753,"key":"endTurn:","ms":1743,"wait":770}
+{"t":"act","n":754,"key":"play:31","ms":7731,"wait":3110,"look":["tip:Spend #"]}
+{"t":"act","n":755,"key":"play:9","ms":2725,"wait":546}
+{"t":"act","n":756,"key":"play:20","ms":3425,"wait":753}
+{"t":"act","n":757,"key":"play:29","ms":2100,"wait":504}
+{"t":"act","n":758,"key":"scryPlace:13,17","ms":5396,"wait":954}
+{"t":"act","n":759,"key":"play:13","ms":2921,"wait":2100,"look":["tip:the League's brother #"]}
+{"t":"act","n":760,"key":"play:26","ms":4525,"wait":503}
+{"t":"act","n":761,"key":"play:17","ms":6454,"wait":1037,"look":["tip:Lamplighter #"]}
+{"t":"act","n":762,"key":"chooseCard:37","ms":775,"wait":504}
+{"t":"act","n":763,"key":"doneChoosing","ms":1100,"wait":504}
+{"t":"act","n":764,"key":"play:32","ms":1258,"wait":504}
+{"t":"act","n":765,"key":"play:4","ms":3675,"wait":595}
+{"t":"act","n":766,"key":"play:16:e3","ms":3483,"wait":654,"look":["tip:the League's brother #","tip:Lamplighter #","tip:the League's brother #"]}
+{"t":"act","n":767,"key":"endTurn:36,38","ms":4385,"wait":838,"look":["tip:Spend #","tip:Dutch Courage"]}
+{"t":"act","n":768,"key":"play:14","ms":5499,"wait":3303,"look":["tip:the League's brother #","tip:Lamplighter #"]}
+{"t":"act","n":769,"key":"play:27","ms":1000,"wait":504}
+{"t":"act","n":770,"key":"play:8","ms":2208,"wait":503}
+{"t":"act","n":771,"key":"play:28","ms":2342,"wait":1229}
+{"t":"act","n":772,"key":"play:23","ms":2158,"wait":545,"look":["tip:Lamplighter #"]}
+{"t":"act","n":773,"key":"play:19:e3","ms":2900,"wait":1320,"look":["tip:the League's brother #"]}
+{"t":"act","n":774,"key":"scryPlace:9,33","ms":2588,"wait":1854}
+{"t":"act","n":775,"key":"play:9","ms":2475,"wait":1437,"look":["tip:Alderman Ashworth #"]}
+{"t":"act","n":776,"key":"play:33","ms":2495,"wait":912}
+{"t":"act","n":777,"key":"play:23","ms":1434,"wait":896,"look":["tip:Lamplighter #"]}
+{"t":"act","n":778,"key":"play:8","ms":2892,"wait":1387}
+{"t":"act","n":779,"key":"play:24","ms":8612,"wait":1478}
+{"t":"act","n":780,"key":"scryPlace:35,30","ms":5528,"wait":954}
+{"t":"act","n":781,"key":"play:35:e4","ms":7680,"wait":2651,"look":["tip:Alderman Ashworth #","tip:Lamplighter #"]}
+{"t":"act","n":782,"key":"play:6","ms":7529,"wait":3358,"look":["tip:Lamplighter #"]}
+{"t":"act","n":783,"key":"scryPlace:30,16,29","ms":8437,"wait":1396}
+{"t":"act","n":784,"key":"play:16:e4","ms":4080,"wait":2567,"look":["tip:Guest from Below","tip:Lamplighter #"]}
+{"t":"act","n":785,"key":"play:22:e2","ms":5958,"wait":1712}
+{"t":"act","n":786,"key":"play:30","ms":7296,"wait":2229,"look":["tip:Guest from Below #","tip:Next turn · Strikes #","tip:Guest from Below #"]}
+{"t":"act","n":787,"key":"play:29","ms":3654,"wait":1629,"look":["tip:Guest from Below #"]}
+{"t":"act","n":788,"key":"scryPlace:9,6","ms":3843,"wait":954}
+{"t":"act","n":789,"key":"play:9","ms":2640,"wait":2336,"look":["tip:Guest from Below #"]}
+{"t":"act","n":790,"key":"play:35:e5","ms":2283,"wait":979}
+{"t":"act","n":791,"key":"play:6","ms":4117,"wait":1521}
+{"t":"act","n":792,"key":"scryPlace:19,24,22","ms":7049,"wait":1396}
+{"t":"act","n":793,"key":"play:19:e6","ms":3260,"wait":2410}
+{"t":"act","n":794,"key":"scryPlace:22,30","ms":4530,"wait":1095}
+{"t":"act","n":795,"key":"play:22:e6","ms":2841,"wait":1436}
+{"t":"act","n":796,"key":"endTurn:4,10,38","ms":12051,"wait":2237,"look":["tip:Guest from Below #","tip:Spend #","tip:Gumshoe","tip:Guest from Below #","tip:Spend #","tip:Duck"]}
+{"t":"act","n":797,"key":"takeRelic:swizzle_stick","ms":18425,"wait":3402,"look":["tip:Guest from Below #","tip:Take Marked Deck","tip:Take Swizzle Stick"]}
+{"t":"act","n":798,"key":"takeCard:black_coffee","ms":4974,"wait":606,"look":["tip:Take Index Cards","tip:Take Black Coffee"]}
+{"t":"act","n":799,"key":"takeCard:con_artist","ms":8531,"wait":362,"look":["tip:Take Mind Palace","tip:Take Con Artist"]}
+{"t":"act","n":800,"key":"offDuty:fence","ms":29245,"wait":609,"look":["place:walk","place:office","place:map","tip:Study","tip:The Fence","tip:Buy Sacramental Wine","tip:Buy Dead to Rights","tip:Buy Dig Up Dirt","tip:Back","tip:Buy Little Black Book","tip:Buy Press Card"],"hash":"8bd718383606ecba"}
+{"t":"act","n":801,"key":"buyRelic:press_card","ms":6,"wait":5}
+{"t":"act","n":802,"key":"buyCard:dead_to_rights","ms":11689,"wait":905,"look":["tip:Buy Press Card","tip:Buy Flashlight","tip:Buy Sacramental Wine","tip:Buy Dead to Rights"]}
+{"t":"act","n":803,"key":"removeCard:7","ms":15467,"wait":654,"look":["tip:Remove a card"]}
+{"t":"act","n":804,"key":"buyRelic:flashlight","ms":3224,"wait":703,"look":["tip:Buy Flashlight","tip:# gold","tip:Buy Flashlight"]}
+{"t":"act","n":805,"key":"leaveFence","ms":7750,"wait":911,"look":["tip:# gold","tip:Leave"]}
+{"t":"act","n":806,"key":"follow:a3_2_the_lamplighters_round","ms":11035,"wait":1004,"look":["place:map","tip:The Reading Room","tip:The Lamplighters' Round","tip:Tuesday's Tally","tip:The Lamplighters' Round"]}
+{"t":"act","n":807,"key":"play:20","ms":11090,"wait":1357,"look":["tip:Break up the round","tip:Lamplighter #","tip:The Lamplighters' Round"]}
+{"t":"act","n":808,"key":"play:6","ms":2467,"wait":503}
+{"t":"act","n":809,"key":"scryPlace:18,29,19,26,36","ms":14879,"wait":1395,"look":["peek:c29"]}
+{"t":"act","n":810,"key":"play:23","ms":2738,"wait":1483,"look":["tip:Lamplighter #"]}
+{"t":"act","n":811,"key":"play:29","ms":3219,"wait":1928,"look":["tip:Lamplighter #"]}
+{"t":"act","n":812,"key":"scryPlace:36,38,40","ms":3897,"wait":959}
+{"t":"act","n":813,"key":"play:18","ms":6984,"wait":2120,"look":["tip:the gentleman #","tip:Lamplighter #"]}
+{"t":"act","n":814,"key":"play:19:e2","ms":4291,"wait":503,"look":["tip:the gentleman #"]}
+{"t":"act","n":815,"key":"scryPlace:40","ms":4675,"wait":1112}
+{"t":"act","n":816,"key":"play:39","ms":5033,"wait":937,"look":["tip:the gentleman #"]}
+{"t":"act","n":817,"key":"play:40","ms":7313,"wait":1279,"look":["tip:Spend #","tip:Loose Thread"]}
+{"t":"act","n":818,"key":"play:35:e1","ms":3145,"wait":545,"look":["tip:Lamplighter #"]}
+{"t":"act","n":819,"key":"play:5:e2","ms":11400,"wait":2129,"look":["tip:the gentleman #","tip:Ring for the Staff · # Lamplighter comes in"]}
+{"t":"act","n":820,"key":"endTurn:3,26,38","ms":10151,"wait":1738,"look":["tip:Lamplighter #","tip:Next turn · Brass Pole #","tip:Lamplighter #","tip:Loose Thread","tip:Spend #","tip:Black Coffee"]}
+{"t":"act","n":821,"key":"play:27","ms":5391,"wait":3157,"look":["tip:Lamplighter #","tip:Break up the round","tip:Dark"]}
+{"t":"act","n":822,"key":"play:25","ms":783,"wait":504}
+{"t":"act","n":823,"key":"play:28","ms":1009,"wait":504}
+{"t":"act","n":824,"key":"play:9","ms":1058,"wait":545}
+{"t":"act","n":825,"key":"play:14","ms":2493,"wait":921}
+{"t":"act","n":826,"key":"play:24","ms":1066,"wait":503}
+{"t":"act","n":827,"key":"scryPlace:","ms":5626,"wait":954}
+{"t":"act","n":828,"key":"play:8","ms":5357,"wait":3785,"look":["tip:Lamplighter #"]}
+{"t":"act","n":829,"key":"play:41","ms":3700,"wait":2828}
+{"t":"act","n":830,"key":"play:30","ms":1942,"wait":545}
+{"t":"act","n":831,"key":"play:13","ms":5241,"wait":4386}
+{"t":"act","n":832,"key":"play:31","ms":1134,"wait":504}
+{"t":"act","n":833,"key":"play:22:e4","ms":6521,"wait":545,"look":["tip:The Lamplighters' Round","tip:Fight through: # standing","tip:Lamplighter #"]}
+{"t":"act","n":834,"key":"play:16:e4","ms":1699,"wait":794}
+{"t":"act","n":835,"key":"play:2:e5","ms":3584,"wait":1712,"look":["tip:the gentleman's man #"]}
+{"t":"act","n":836,"key":"play:1:e5","ms":1308,"wait":795}
+{"t":"act","n":837,"key":"takeCard:spit_on_your_hands","ms":22317,"wait":2820,"look":["tip:Take Make the Connection","tip:Take Spit on Your Hands"]}
+{"t":"act","n":838,"key":"offDuty:study","ms":17133,"wait":604,"look":["place:walk","place:office","place:map","tip:The Fence","tip:Study","tip:Upgrade Clear Your Head","tip:Upgrade Gumshoe","tip:Upgrade Coffee Royale","tip:Upgrade Con Artist","tip:Upgrade Dead to Rights","tip:Upgrade Double Shift","tip:Upgrade Black Coffee","tip:Upgrade Loose Thread"]}
+{"t":"act","n":839,"key":"upgrade:38","ms":2,"wait":2}
+{"t":"act","n":840,"key":"upgrade:36","ms":8727,"wait":460,"look":["tip:Upgrade Loose Thread","tip:Upgrade Dutch Courage"]}
+{"t":"act","n":841,"key":"follow:a3_midpoint_the_reading_room","ms":9252,"wait":1379,"look":["place:walk","place:office","place:map","tip:The Reading Room"]}
+{"t":"act","n":842,"key":"play:40","ms":24723,"wait":1507,"look":["tip:The Reading Room","tip:Fill this first","tip:Page nine · optional","tip:The reading lamps · # of #","tip:# Lamplighter comes in","tip:The reading lamps · # of #","tip:Tuesday's marks","tip:Lamplighter","tip:Dot Pruitt","tip:the night porter #"]}
+{"t":"act","n":843,"key":"play:31","ms":1442,"wait":545,"look":["tip:the night porter #"]}
+{"t":"act","n":844,"key":"play:19:e3","ms":7833,"wait":545,"look":["tip:Lamplighter #"]}
+{"t":"act","n":845,"key":"scryPlace:30,25","ms":3433,"wait":1154,"look":["tip:Drawn #nd, new"]}
+{"t":"act","n":846,"key":"play:22:e3","ms":2200,"wait":503,"look":["tip:Lamplighter #","tip:the night porter #","tip:Lamplighter #"]}
+{"t":"act","n":847,"key":"play:3","ms":2042,"wait":895}
+{"t":"act","n":848,"key":"endTurn:17:opt","ms":2635,"wait":654,"look":["tip:Spend #","tip:Clear Your Head"]}
+{"t":"act","n":849,"key":"play:13","ms":8011,"wait":5677,"look":["tip:the night porter #","tip:Lamplighter","tip:the night porter #"]}
+{"t":"act","n":850,"key":"play:20","ms":1375,"wait":504,"hash":"2029cc348351ad10"}
+{"t":"act","n":851,"key":"play:25","ms":1266,"wait":503}
+{"t":"act","n":852,"key":"play:24","ms":1492,"wait":504}
+{"t":"act","n":853,"key":"scryPlace:8,18","ms":5361,"wait":954}
+{"t":"act","n":854,"key":"play:30","ms":7765,"wait":6635,"look":["tip:Lamplighter #","tip:the night porter #"]}
+{"t":"act","n":855,"key":"play:8","ms":11475,"wait":7003,"look":["tip:Lamplighter #","tip:the night porter #"]}
+{"t":"act","n":856,"key":"play:18","ms":6799,"wait":5345}
+{"t":"act","n":857,"key":"play:36","ms":1183,"wait":504}
+{"t":"act","n":858,"key":"play:39","ms":3667,"wait":954}
+{"t":"act","n":859,"key":"play:9","ms":2612,"wait":1208}
+{"t":"act","n":860,"key":"play:41","ms":2092,"wait":1079}
+{"t":"act","n":861,"key":"play:33","ms":2409,"wait":546,"look":["tip:the night porter #"]}
+{"t":"act","n":862,"key":"play:23","ms":3775,"wait":895}
+{"t":"act","n":863,"key":"play:27","ms":8116,"wait":6969}
+{"t":"act","n":864,"key":"play:21:e5","ms":15829,"wait":504,"look":["tip:Spend #","tip:Loose Thread","tip:Usher #","tip:Loose Thread","tip:Spend #","tip:Spit on Your Hands"]}
+{"t":"act","n":865,"key":"play:10:e5","ms":6058,"wait":2996,"look":["tip:Usher #"]}
+{"t":"act","n":866,"key":"play:2:e6","ms":2425,"wait":1413}
+{"t":"act","n":867,"key":"play:5:e6","ms":1825,"wait":838}
+{"t":"act","n":868,"key":"play:26","ms":2579,"wait":1238}
+{"t":"act","n":869,"key":"play:29","ms":2542,"wait":1196}
+{"t":"act","n":870,"key":"scryPlace:28,14,6","ms":2308,"wait":955}
+{"t":"act","n":871,"key":"play:16:e7","ms":5041,"wait":4042}
+{"t":"act","n":872,"key":"takeCard:flurry","ms":9122,"wait":2855,"look":["tip:Take Flurry"]}
+{"t":"act","n":873,"key":"follow:a3_6_every_death_in_harrow","ms":20356,"wait":604,"look":["place:walk","place:office","place:map","tip:Every Death in Harrow","place:district:crown_hill","tip:Every Death in Harrow","tip:A relic","tip:# gold","place:map","tip:Every Death in Harrow"]}
+{"t":"act","n":874,"key":"play:14","ms":16603,"wait":1423,"look":["drawer:relics","tip:The office lamps · # of #","tip:Recorder Penhallow #"]}
+{"t":"act","n":875,"key":"play:6","ms":1908,"wait":503}
+{"t":"act","n":876,"key":"scryPlace:41","ms":25346,"wait":1395,"look":["tip:Lamplighter #"]}
+{"t":"act","n":877,"key":"play:41","ms":3816,"wait":1502,"look":["tip:Recorder Penhallow #"]}
+{"t":"act","n":878,"key":"play:10:e2","ms":31330,"wait":546,"look":["tip:Recorder Penhallow #","tip:Long Way Round+","tip:Dead to Rights","tip:Recorder Penhallow #","tip:Log","tip:Recorder Penhallow #","tip:Lamplighter #"]}
+{"t":"act","n":879,"key":"play:43:e2","ms":13245,"wait":795}
+{"t":"act","n":880,"key":"play:21:e1","ms":5583,"wait":1645,"look":["tip:Spend #"]}
+{"t":"act","n":881,"key":"endTurn:1,5","ms":2785,"wait":838,"look":["tip:Spend #","tip:Rough Up"]}
+{"t":"act","n":882,"key":"play:13","ms":6665,"wait":4352,"look":["tip:Lamplighter #","tip:Recorder Penhallow #"]}
+{"t":"act","n":883,"key":"play:28","ms":5775,"wait":504,"look":["tip:Spend #","tip:Lamplighter #"]}
+{"t":"act","n":884,"key":"play:4","ms":1675,"wait":546}
+{"t":"act","n":885,"key":"endTurn:3,38","ms":2431,"wait":654,"look":["tip:Spend #","tip:Duck"]}
+{"t":"act","n":886,"key":"play:31","ms":10948,"wait":5311,"look":["tip:Lamplighter #","tip:Recorder Penhallow #"]}
+{"t":"act","n":887,"key":"play:9","ms":2500,"wait":546}
+{"t":"act","n":888,"key":"play:24","ms":2996,"wait":596}
+{"t":"act","n":889,"key":"scryPlace:17,11","ms":3834,"wait":954}
+{"t":"act","n":890,"key":"play:17","ms":3841,"wait":2887,"look":["tip:Lamplighter #"]}
+{"t":"act","n":891,"key":"chooseCard:11","ms":1025,"wait":504}
+{"t":"act","n":892,"key":"chooseCard:44","ms":843,"wait":513}
+{"t":"act","n":893,"key":"play:8","ms":3299,"wait":757}
+{"t":"act","n":894,"key":"play:18","ms":2724,"wait":1929}
+{"t":"act","n":895,"key":"play:29","ms":1251,"wait":505}
+{"t":"act","n":896,"key":"scryPlace:40,25,23","ms":1927,"wait":954}
+{"t":"act","n":897,"key":"play:40","ms":4598,"wait":3635,"look":["tip:Lamplighter #"]}
+{"t":"act","n":898,"key":"play:25","ms":1116,"wait":545}
+{"t":"act","n":899,"key":"play:30","ms":1192,"wait":504}
+{"t":"act","n":900,"key":"play:20","ms":6700,"wait":3929,"look":["tip:Lamplighter #"],"hash":"460b554bd91fc776"}
+{"t":"act","n":901,"key":"play:23","ms":2025,"wait":504}
+{"t":"act","n":902,"key":"play:22:e1","ms":7062,"wait":4104,"look":["tip:Recorder Penhallow #"]}
+{"t":"act","n":903,"key":"play:19:e1","ms":4967,"wait":838}
+{"t":"act","n":904,"key":"scryPlace:","ms":3957,"wait":1495}
+{"t":"act","n":905,"key":"play:8","ms":3397,"wait":1710}
+{"t":"act","n":906,"key":"play:39","ms":7567,"wait":2829,"look":["tip:Recorder Penhallow #"]}
+{"t":"act","n":907,"key":"play:35:e1","ms":4796,"wait":1996,"look":["tip:Recorder Penhallow #"]}
+{"t":"act","n":908,"key":"play:30","ms":7759,"wait":2953,"look":["tip:Lamplighter #"]}
+{"t":"act","n":909,"key":"play:27","ms":5012,"wait":4249}
+{"t":"act","n":910,"key":"play:16:e3","ms":1425,"wait":504}
+{"t":"act","n":911,"key":"play:24","ms":20571,"wait":3112,"look":["tip:Lamplighter #","tip:Spend #","tip:Everybody Freeze","tip:Every Death in Harrow","tip:The office lamps · # of #","tip:Lamplighter #"]}
+{"t":"act","n":912,"key":"scryPlace:22,23","ms":4650,"wait":953}
+{"t":"act","n":913,"key":"play:22:e5","ms":6199,"wait":5320,"look":["tip:the night clerk #","tip:Lamplighter #","tip:the night clerk #","tip:Lamplighter #"]}
+{"t":"act","n":914,"key":"play:1:e6","ms":5972,"wait":1238,"look":["tip:the night clerk #"]}
+{"t":"act","n":915,"key":"play:23","ms":7158,"wait":2237,"look":["tip:Lamplighter #","tip:Everybody Freeze"]}
+{"t":"act","n":916,"key":"play:26","ms":13275,"wait":3929,"look":["tip:the night clerk #","tip:Everybody Freeze","tip:Spend #"]}
+{"t":"act","n":917,"key":"play:33","ms":6317,"wait":1595,"look":["tip:Lamplighter #","tip:Spend #"]}
+{"t":"act","n":918,"key":"endTurn:3,32,36,38,42","ms":7961,"wait":895,"look":["tip:Spend #","tip:Duck"]}
+{"t":"act","n":919,"key":"endTurn:9,24,29","ms":17001,"wait":2609,"look":["tip:Lamplighter #","tip:Spend #","tip:Coffee Royale"]}
+{"t":"act","n":920,"key":"takeRelic:reading_glasses","ms":16167,"wait":2970,"look":["tip:Lamplighter #","tip:Take Fountain Pen","tip:Take Reading Glasses"]}
+{"t":"act","n":921,"key":"takeCard:fire_escape","ms":12512,"wait":529,"look":["tip:Take Peephole","tip:Take Canvass","tip:Take Peephole","tip:Take Fire Escape"]}
+{"t":"act","n":922,"key":"takeCard:the_long_con","ms":15605,"wait":354,"look":["tip:Take The Long Con"]}
+{"t":"act","n":923,"key":"follow:a3_5_the_athenaeum_choir","ms":11175,"wait":611,"look":["place:walk","place:office","place:map","tip:The Athenaeum Choir"]}
+{"t":"act","n":924,"key":"play:18","ms":12174,"wait":1474,"look":["tip:Honoria Vail #"]}
+{"t":"act","n":925,"key":"play:20","ms":3533,"wait":504}
+{"t":"act","n":926,"key":"play:39","ms":8246,"wait":504}
+{"t":"act","n":927,"key":"play:4","ms":1675,"wait":687}
+{"t":"act","n":928,"key":"play:36","ms":2658,"wait":654}
+{"t":"act","n":929,"key":"play:22:e2","ms":2071,"wait":954,"look":["tip:Chorister #"]}
+{"t":"act","n":930,"key":"endTurn:","ms":2844,"wait":796}
+{"t":"act","n":931,"key":"play:14","ms":6181,"wait":3652,"look":["tip:Honoria Vail #"]}
+{"t":"act","n":932,"key":"play:28","ms":1234,"wait":504}
+{"t":"act","n":933,"key":"play:31","ms":1116,"wait":545}
+{"t":"act","n":934,"key":"play:9","ms":975,"wait":546}
+{"t":"act","n":935,"key":"play:25","ms":2509,"wait":912}
+{"t":"act","n":936,"key":"play:8","ms":950,"wait":502}
+{"t":"act","n":937,"key":"play:43:e2","ms":10720,"wait":3170,"look":["tip:Chorister #"]}
+{"t":"act","n":938,"key":"play:10:e1","ms":2609,"wait":1578}
+{"t":"act","n":939,"key":"endTurn:26,38","ms":4175,"wait":829,"look":["tip:Spend #"]}
+{"t":"act","n":940,"key":"play:41","ms":11450,"wait":3420,"look":["tip:Honoria Vail #","tip:Count the voices","tip:Break the hymn"]}
+{"t":"act","n":941,"key":"play:29","ms":2167,"wait":545}
+{"t":"act","n":942,"key":"scryPlace:35","ms":8684,"wait":952}
+{"t":"act","n":943,"key":"play:17","ms":4920,"wait":3681,"look":["tip:Honoria Vail #"]}
+{"t":"act","n":944,"key":"chooseCard:11","ms":876,"wait":504}
+{"t":"act","n":945,"key":"chooseCard:44","ms":642,"wait":504}
+{"t":"act","n":946,"key":"play:13","ms":2123,"wait":759,"look":["tip:Honoria Vail #"]}
+{"t":"act","n":947,"key":"play:30","ms":3027,"wait":504}
+{"t":"act","n":948,"key":"play:35:e1","ms":5110,"wait":2446}
+{"t":"act","n":949,"key":"play:33","ms":7915,"wait":2822,"look":["tip:the Forty-First #"]}
+{"t":"act","n":950,"key":"play:21:e3","ms":2068,"wait":896,"hash":"08f50083e0074cee"}
+{"t":"act","n":951,"key":"play:1:e3","ms":3067,"wait":1920}
+{"t":"act","n":952,"key":"play:5:e5","ms":4025,"wait":2237,"look":["tip:the second rank #","tip:Chorister #"]}
+{"t":"act","n":953,"key":"endTurn:","ms":2594,"wait":1554,"look":["tip:Spend #"]}
+{"t":"act","n":954,"key":"play:40","ms":2945,"wait":1011,"look":["tip:the second rank #"]}
+{"t":"act","n":955,"key":"play:46","ms":1641,"wait":545}
+{"t":"act","n":956,"key":"play:6","ms":1234,"wait":654}
+{"t":"act","n":957,"key":"scryPlace:24,19,27","ms":8759,"wait":1395}
+{"t":"act","n":958,"key":"play:19:e5","ms":5921,"wait":2687,"look":["tip:the second rank #","tip:Chorister #","tip:the second rank #","tip:Chorister #"]}
+{"t":"act","n":959,"key":"scryPlace:16","ms":2555,"wait":1495}
+{"t":"act","n":960,"key":"play:16:e4","ms":3878,"wait":1869,"look":["tip:the second rank #"]}
+{"t":"act","n":961,"key":"play:27","ms":5525,"wait":3079,"look":["tip:the second rank #"]}
+{"t":"act","n":962,"key":"play:24","ms":1009,"wait":504}
+{"t":"act","n":963,"key":"scryPlace:46,38,6","ms":3767,"wait":1354}
+{"t":"act","n":964,"key":"play:23","ms":8517,"wait":7278,"look":["tip:Chorister #","tip:the second rank #"]}
+{"t":"act","n":965,"key":"play:6","ms":12070,"wait":4086,"look":["tip:the second rank #","tip:Spend #","tip:Loose Thread","tip:the second rank #"]}
+{"t":"act","n":966,"key":"scryPlace:16,22,29,26,30","ms":4100,"wait":1395}
+{"t":"act","n":967,"key":"play:16:e8","ms":4900,"wait":2845,"look":["tip:the second rank #"]}
+{"t":"act","n":968,"key":"play:22:e11","ms":7192,"wait":3112,"look":["tip:the second rank #","tip:Hunch +# wild","tip:the second rank #","tip:Chorister #"]}
+{"t":"act","n":969,"key":"play:46","ms":10858,"wait":837,"look":["tip:the second rank #","tip:Spend #","tip:Jimmy"]}
+{"t":"act","n":970,"key":"endTurn:8,35,38","ms":4920,"wait":654,"look":["tip:Spend #","tip:Shot of Rye"]}
+{"t":"act","n":971,"key":"endTurn:9,30","ms":9989,"wait":2859,"look":["tip:the second rank #","tip:Spend #","tip:Case File","tip:Bourbon"]}
+{"t":"act","n":972,"key":"takeRelic:bellboys_tip","ms":17016,"wait":3411,"look":["tip:the second rank #","tip:Take Bellboy's Tip"]}
+{"t":"act","n":973,"key":"takeCard:needle_beer","ms":11417,"wait":604,"look":["tip:Take Talk Him Down","tip:Take Needle Beer"]}
+{"t":"act","n":974,"key":"skipCard","ms":21998,"wait":354,"look":["tip:Take Night Shift","tip:Take Bad Temper","tip:Skip"]}
+{"t":"act","n":975,"key":"offDuty:rest","ms":13211,"wait":610,"look":["place:walk","place:office","place:map","tip:Rest"]}
+{"t":"act","n":976,"key":"follow:street_paddy_wagon_act3","ms":8512,"wait":1224,"look":["place:map","tip:The Paddy Wagon"]}
+{"t":"act","n":977,"key":"play:27","ms":9471,"wait":1729,"look":["tip:Guest from Below","tip:The drifter","tip:the hearse man #","tip:Lamplighter #"]}
+{"t":"act","n":978,"key":"play:32","ms":5600,"wait":503}
+{"t":"act","n":979,"key":"play:46","ms":2317,"wait":595}
+{"t":"act","n":980,"key":"play:22:e3","ms":4800,"wait":653,"look":["tip:the chalker #","tip:Lamplighter #"]}
+{"t":"act","n":981,"key":"play:35:e3","ms":3146,"wait":890,"look":["tip:the chalker #","tip:Lamplighter #"]}
+{"t":"act","n":982,"key":"play:1:e3","ms":3008,"wait":2002,"look":["tip:Lamplighter #"]}
+{"t":"act","n":983,"key":"endTurn:3,38","ms":5242,"wait":1278,"look":["tip:Spend #"]}
+{"t":"act","n":984,"key":"play:18","ms":5566,"wait":3411,"look":["tip:the hearse man #","tip:Usher","tip:the hearse man #"]}
+{"t":"act","n":985,"key":"play:20","ms":1092,"wait":504}
+{"t":"act","n":986,"key":"play:40","ms":1267,"wait":503}
+{"t":"act","n":987,"key":"play:9","ms":3841,"wait":545}
+{"t":"act","n":988,"key":"play:28","ms":2200,"wait":920}
+{"t":"act","n":989,"key":"play:19:e4","ms":8133,"wait":546,"look":["tip:the hearse man #","tip:the chalker #","tip:Guest from Below #"]}
+{"t":"act","n":990,"key":"scryPlace:8","ms":3569,"wait":1163}
+{"t":"act","n":991,"key":"play:16:e4","ms":11986,"wait":935,"look":["tip:the chalker #","tip:the hearse man #","tip:Usher","tip:the hearse man #","tip:Guest from Below #"]}
+{"t":"act","n":992,"key":"play:26","ms":5708,"wait":2678,"look":["tip:the hearse man #"]}
+{"t":"act","n":993,"key":"play:8","ms":1367,"wait":695}
+{"t":"act","n":994,"key":"play:47","ms":4283,"wait":3169}
+{"t":"act","n":995,"key":"play:23","ms":1000,"wait":504}
+{"t":"act","n":996,"key":"play:29","ms":5241,"wait":3170}
+{"t":"act","n":997,"key":"scryPlace:48","ms":3893,"wait":954}
+{"t":"act","n":998,"key":"play:10:e1","ms":7366,"wait":3870,"look":["tip:the chalker #","tip:the hearse man #"]}
+{"t":"act","n":999,"key":"play:48:e5","ms":3733,"wait":2912,"look":["tip:Usher #"]}
+{"t":"act","n":1000,"key":"play:41","ms":5575,"wait":4387,"look":["tip:Usher #"],"hash":"4ada448095442985"}
+{"t":"act","n":1001,"key":"play:39","ms":1583,"wait":546}
+{"t":"act","n":1002,"key":"play:43:e6","ms":3050,"wait":1454}
+{"t":"act","n":1003,"key":"play:24","ms":3159,"wait":1946}
+{"t":"act","n":1004,"key":"scryPlace:30,25","ms":3335,"wait":954}
+{"t":"act","n":1005,"key":"play:25","ms":4248,"wait":3335}
+{"t":"act","n":1006,"key":"play:30","ms":1217,"wait":504}
+{"t":"act","n":1007,"key":"play:31","ms":4233,"wait":2987}
+{"t":"act","n":1008,"key":"play:13","ms":1013,"wait":546}
+{"t":"act","n":1009,"key":"play:42:e7","ms":2124,"wait":503}
+{"t":"act","n":1010,"key":"takeCard:mean_drunk","ms":7468,"wait":2854,"look":["tip:Take Mean Drunk"]}
+{"t":"act","n":1011,"key":"walkBeat","ms":11893,"wait":611,"look":["place:walk","place:office","place:map","tip:The Fence: closed today","place:district:cut","place:map","place:office"]}
+{"t":"act","n":1012,"key":"play:47","ms":10715,"wait":3594,"look":["tip:Coffee in the Jungle","tip:Share the coffee · optional","step:share_the_coffee","tip:Fill this first","tip:Share the coffee · optional"]}
+{"t":"act","n":1013,"key":"play:8","ms":4225,"wait":504}
+{"t":"act","n":1014,"key":"play:20","ms":3084,"wait":2103,"look":["tip:the new man #"]}
+{"t":"act","n":1015,"key":"play:9","ms":1808,"wait":503}
+{"t":"act","n":1016,"key":"play:49","ms":2308,"wait":920,"look":["tip:the new man #"]}
+{"t":"act","n":1017,"key":"play:27","ms":1050,"wait":503}
+{"t":"act","n":1018,"key":"play:32","ms":2242,"wait":504}
+{"t":"act","n":1019,"key":"play:36","ms":5608,"wait":595}
+{"t":"act","n":1020,"key":"play:26","ms":2217,"wait":954}
+{"t":"act","n":1021,"key":"play:6","ms":2133,"wait":879}
+{"t":"act","n":1022,"key":"scryPlace:23,40,16","ms":6094,"wait":1395}
+{"t":"act","n":1023,"key":"play:40","ms":2610,"wait":1330,"look":["tip:Lamplighter #","tip:Guest from Below","tip:the new man #"]}
+{"t":"act","n":1024,"key":"play:23","ms":1118,"wait":545}
+{"t":"act","n":1025,"key":"play:16:e1","ms":5324,"wait":4319}
+{"t":"act","n":1026,"key":"play:43:e6","ms":11675,"wait":4379,"look":["tip:Sewer Rat #","tip:Guest from Below #"]}
+{"t":"act","n":1027,"key":"play:22:e4","ms":8616,"wait":1645,"look":["tip:Next turn · Bite #","tip:Just in","tip:Spend #"]}
+{"t":"act","n":1028,"key":"endTurn:35,39:opt","ms":4120,"wait":1238,"look":["tip:Black Coffee"]}
+{"t":"act","n":1029,"key":"play:25","ms":5772,"wait":2608,"look":["tip:Sewer Rat #"]}
+{"t":"act","n":1030,"key":"play:24","ms":1366,"wait":504}
+{"t":"act","n":1031,"key":"scryPlace:41","ms":3336,"wait":955}
+{"t":"act","n":1032,"key":"play:41","ms":7365,"wait":5969,"look":["tip:Usher #","tip:Guest from Below #"]}
+{"t":"act","n":1033,"key":"play:29","ms":1208,"wait":545}
+{"t":"act","n":1034,"key":"scryPlace:18,48","ms":2302,"wait":954}
+{"t":"act","n":1035,"key":"play:18","ms":7032,"wait":6235,"look":["tip:Usher #","tip:Guest from Below #"]}
+{"t":"act","n":1036,"key":"play:28","ms":1008,"wait":503}
+{"t":"act","n":1037,"key":"play:48:e8","ms":1833,"wait":545,"look":["tip:Usher #"]}
+{"t":"act","n":1038,"key":"play:10:e9","ms":8975,"wait":5104,"look":["tip:Guest from Below #"]}
+{"t":"act","n":1039,"key":"takeCard:inside_job","ms":11535,"wait":2854,"look":["tip:Take Jimmy","tip:Take Inside Job"]}
+{"t":"act","n":1040,"key":"play:23","ms":35903,"wait":1265,"look":["tip:Leans Closer #","tip:Bite # · Bleeding #","tip:Under Crown Hill","tip:Fill this first","tip:Talk Dot down · optional","tip:Fill this first","tip:Under Crown Hill","tip:Fill this first","tip:The Long Night · # of #","tip:Shut the door","tip:Smash the black lamp","tip:Read the working backwards","tip:Pale Crawler #","tip:Leans Closer #"]}
+{"t":"act","n":1041,"key":"play:24","ms":5509,"wait":1929,"look":["tip:Spend #","tip:Dot Pruitt"]}
+{"t":"act","n":1042,"key":"scryPlace:50,38","ms":12916,"wait":952}
+{"t":"act","n":1043,"key":"play:50","ms":3421,"wait":1953,"look":["tip:Pale Crawler #"]}
+{"t":"act","n":1044,"key":"play:38","ms":2554,"wait":816}
+{"t":"act","n":1045,"key":"play:17","ms":16954,"wait":504,"look":["tip:Bite # · Bleeding #","tip:Pale Crawler #","tip:Bite # · Bleeding #"]}
+{"t":"act","n":1046,"key":"chooseCard:44","ms":742,"wait":504}
+{"t":"act","n":1047,"key":"chooseCard:37","ms":451,"wait":449}
+{"t":"act","n":1048,"key":"play:8","ms":3807,"wait":761,"look":["tip:Pale Crawler #"]}
+{"t":"act","n":1049,"key":"play:41","ms":3017,"wait":1929,"look":["tip:Pale Crawler #"]}
+{"t":"act","n":1050,"key":"play:48:e1","ms":9959,"wait":545,"look":["tip:Pale Crawler #"],"hash":"abbd0f7c15d50dda"}
+{"t":"act","n":1051,"key":"play:18","ms":4591,"wait":3195,"look":["tip:Pale Crawler #"]}
+{"t":"act","n":1052,"key":"play:16:e1","ms":1533,"wait":504}
+{"t":"act","n":1053,"key":"play:19:e2","ms":7183,"wait":1729,"look":["tip:Pale Crawler #","tip:Dot Pruitt","tip:Pale Crawler #"]}
+{"t":"act","n":1054,"key":"scryPlace:14","ms":4052,"wait":1063}
+{"t":"act","n":1055,"key":"play:26","ms":3657,"wait":1369}
+{"t":"act","n":1056,"key":"play:14","ms":2933,"wait":1787}
+{"t":"act","n":1057,"key":"play:40","ms":1900,"wait":504}
+{"t":"act","n":1058,"key":"play:31","ms":1050,"wait":546}
+{"t":"act","n":1059,"key":"play:9","ms":1583,"wait":546}
+{"t":"act","n":1060,"key":"play:10:e2","ms":11725,"wait":1079,"look":["tip:Exposed #"]}
+{"t":"act","n":1061,"key":"play:43:e3","ms":69693,"wait":1888,"look":["tip:Mayor Hale #","tip:Just in","tip:Next turn · Hesitate","tip:Under Crown Hill","tip:Smash the black lamp","tip:Read the working backwards","tip:Next turn · Hesitate","enemy:e3","tip:Harrow Endures","tip:Recites a Struck Name","tip:Gavel","tip:Recites a Struck Name","tip:Harrow Endures","tip:Recites a Struck Name","tip:Gavel","tip:Recites a Struck Name","tip:Harrow Endures","tip:Recites a Struck Name","tip:Gavel","tip:Hesitate","tip:Next turn · Hesitate","tip:Mayor Hale #","tip:Spend #","tip:Everybody Freeze","tip:Mayor Hale #","tip:Everybody Freeze","tip:Spend #","tip:Flurry","tip:Spend #"]}
+{"t":"act","n":1062,"key":"play:33","ms":6150,"wait":1712,"look":["tip:Spend #","tip:Jab"]}
+{"t":"act","n":1063,"key":"endTurn:2,32,39,42:opt","ms":2869,"wait":895,"look":["tip:Paired","tip:Undo"]}
+{"t":"act","n":1064,"key":"play:25","ms":10968,"wait":3058,"look":["tip:Mayor Hale #","tip:Under Crown Hill","tip:Talk Dot down · optional","tip:Dot Pruitt","tip:A Tenant Steps Out · # Guest from Below comes in","tip:Mayor Hale #"]}
+{"t":"act","n":1065,"key":"play:20","ms":984,"wait":503}
+{"t":"act","n":1066,"key":"play:47","ms":825,"wait":503}
+{"t":"act","n":1067,"key":"play:30","ms":817,"wait":503}
+{"t":"act","n":1068,"key":"play:29","ms":4628,"wait":2828}
+{"t":"act","n":1069,"key":"scryPlace:49,27","ms":4409,"wait":954}
+{"t":"act","n":1070,"key":"play:49","ms":5841,"wait":4378,"look":["tip:Mayor Hale #"]}
+{"t":"act","n":1071,"key":"play:27","ms":1225,"wait":504}
+{"t":"act","n":1072,"key":"play:6","ms":2000,"wait":504}
+{"t":"act","n":1073,"key":"scryPlace:22","ms":18668,"wait":1396,"look":["peek:c22"]}
+{"t":"act","n":1074,"key":"play:8","ms":7691,"wait":3086,"look":["tip:Guest from Below","tip:Mayor Hale #"]}
+{"t":"act","n":1075,"key":"play:29","ms":4408,"wait":3253}
+{"t":"act","n":1076,"key":"scryPlace:30,43","ms":4392,"wait":953}
+{"t":"act","n":1077,"key":"play:22:e3","ms":19992,"wait":4645,"look":["tip:Discard pile, #","pile:discard","pile:draw","tip:Mayor Hale #"]}
+{"t":"act","n":1078,"key":"play:43:e3","ms":6416,"wait":836,"look":["tip:Mayor Hale #"]}
+{"t":"act","n":1079,"key":"play:16:e3","ms":2988,"wait":1921}
+{"t":"act","n":1080,"key":"play:30","ms":14151,"wait":4978,"look":["tip:Guest from Below #","tip:Next turn · Strikes #","tip:Smash the black lamp"]}
+{"t":"act","n":1081,"key":"play:36","ms":17928,"wait":4519,"look":["tip:Guest from Below #","tip:Next turn · Strikes #","tip:A Tenant Steps Out","tip:Next turn · Strikes #","tip:A Tenant Steps Out","tip:Guest from Below #"]}
+{"t":"act","n":1082,"key":"play:13","ms":2409,"wait":954}
+{"t":"act","n":1083,"key":"play:32","ms":16683,"wait":502,"look":["tip:Spend #","tip:Loose Thread","tip:Spend #","tip:Needle Beer","tip:Guest from Below #"]}
+{"t":"act","n":1084,"key":"endTurn:38,42,48","ms":1996,"wait":595}
+{"t":"act","n":1085,"key":"play:9","ms":15158,"wait":3157,"look":["tip:Dot Pruitt","tip:Under Crown Hill","tip:Shut the door","tip:Guest from Below #","tip:Under Crown Hill","tip:The Long Night · # of #","tip:Guest from Below #","tip:Spend #"]}
+{"t":"act","n":1086,"key":"play:19:e10","ms":6193,"wait":753}
+{"t":"act","n":1087,"key":"scryPlace:39","ms":3100,"wait":1494}
+{"t":"act","n":1088,"key":"play:24","ms":2769,"wait":1710}
+{"t":"act","n":1089,"key":"scryPlace:23,50","ms":3630,"wait":1354}
+{"t":"act","n":1090,"key":"play:50","ms":6983,"wait":5945}
+{"t":"act","n":1091,"key":"play:43:e13","ms":5308,"wait":970,"look":["peek:c43","tip:Guest from Below #"]}
+{"t":"act","n":1092,"key":"endTurn:28","ms":2910,"wait":1262}
+{"t":"end","n":1092,"hash":"deec1c2169e07a46","endedAt":"2026-12-08T17:33:42.451Z","summary":{"result":"won","act":3,"day":12,"hp":53,"maxHp":70,"gold":129,"deck":["jab","jab","duck","duck","rough_up+","snoop+","shot_of_rye+","case_file+","gumshoe","hangover","filing_system+","long_way_round+","throw_him_out+","clear_your_head","dead_to_rights+","shoe_leather","the_long_con+","get_under_his_skin","smoking_gun","bourbon+","coffee_royale","con_artist+","black_coffee+","method+","airtight_case+","coffee_royale","bourbon+","mind_palace+","everybody_freeze+","double_shift","jimmy","dutch_courage+","chalked_palm","loose_thread+","black_coffee","con_artist","dead_to_rights","spit_on_your_hands+","flurry+","chalked_palm","fire_escape+","the_long_con+","needle_beer+","mean_drunk+","inside_job+"],"relics":["bar_tab","dime_novel","thermos","late_hours","ashtray","union_card","pawn_ticket","blank_check","swizzle_stick","press_card","flashlight","reading_glasses","bellboys_tip"],"cases":[{"case":"somebodys_been_in_her_room","name":"Somebody's Been in Her Room","tier":"normal","act":1,"day":1,"how":"cracked","turns":3,"hpLost":0,"biggest":{"turn":2,"dealt":18}},{"case":"smoke_over_tar_street","name":"Smoke Over Tar Street","tier":"normal","act":1,"day":2,"how":"cracked","turns":5,"hpLost":1,"biggest":null},{"case":"chalk_on_the_water_tower","name":"Chalk on the Water Tower","tier":"normal","act":1,"day":4,"how":"cracked","turns":4,"hpLost":3,"biggest":{"turn":3,"dealt":10}},{"case":"the_school_on_cable_street","name":"The School on Cable Street","tier":"elite","act":1,"day":6,"how":"cracked","turns":14,"hpLost":33,"biggest":{"turn":5,"dealt":48}},{"case":"twelve_dollars_and_a_watch","name":"Twelve Dollars and a Watch","tier":"elite","act":1,"day":8,"how":"cracked","turns":3,"hpLost":1,"biggest":{"turn":3,"dealt":63}},{"case":"big_sals_back_office","name":"Big Sal's Back Office","tier":"elite","act":1,"day":10,"how":"cracked","turns":3,"hpLost":7,"biggest":{"turn":2,"dealt":63}},{"case":"the_jungle_under_the_viaduct","name":"The Jungle Under the Viaduct","tier":"normal","act":1,"day":11,"how":"cracked","turns":4,"hpLost":0,"biggest":{"turn":3,"dealt":57}},{"case":"the_ledger_cage","name":"The Ledger Cage","tier":"boss","act":1,"day":12,"how":"cracked","turns":3,"hpLost":0,"biggest":{"turn":3,"dealt":199}},{"case":"last_call_at_the_gilded_bell","name":"Last Call at the Gilded Bell","tier":"normal","act":2,"day":1,"how":"cracked","turns":3,"hpLost":0,"biggest":{"turn":1,"dealt":58}},{"case":"the_deacons_furnace","name":"The Deacon's Furnace","tier":"elite","act":2,"day":2,"how":"cracked","turns":3,"hpLost":14,"biggest":{"turn":3,"dealt":118}},{"case":"the_steward_in_the_footing","name":"The Steward in the Footing","tier":"normal","act":2,"day":3,"how":"passed","turns":3,"hpLost":0,"biggest":{"turn":3,"dealt":52}},{"case":"union_hall_thursday_night","name":"Union Hall, Thursday Night","tier":"normal","act":2,"day":5,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":1,"dealt":78}},{"case":"bennys_envelope","name":"Benny's Envelope","tier":"elite","act":2,"day":6,"how":"cracked","turns":2,"hpLost":0,"biggest":{"turn":2,"dealt":269}},{"case":"crates_off_the_molly_b","name":"Crates Off the Molly B.","tier":"normal","act":2,"day":8,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":2,"dealt":88}},{"case":"pour_night","name":"Pour Night","tier":"elite","act":2,"day":9,"how":"cracked","turns":2,"hpLost":5,"biggest":{"turn":2,"dealt":165}},{"case":"rosa_hears_things","name":"Rosa Hears Things","tier":"normal","act":2,"day":11,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":2,"dealt":188}},{"case":"sluice_gate_nine","name":"Sluice Gate Nine","tier":"boss","act":2,"day":12,"how":"cracked","turns":4,"hpLost":20,"biggest":{"turn":3,"dealt":385}},{"case":"the_civic_improvement_ball","name":"The Civic Improvement Ball","tier":"normal","act":3,"day":1,"how":"passed","turns":4,"hpLost":15,"biggest":{"turn":4,"dealt":139}},{"case":"ashworths_mirrors","name":"Ashworth's Mirrors","tier":"elite","act":3,"day":2,"how":"cracked","turns":3,"hpLost":10,"biggest":{"turn":3,"dealt":202}},{"case":"the_lamplighters_round","name":"The Lamplighters' Round","tier":"normal","act":3,"day":4,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":2,"dealt":106}},{"case":"the_reading_room","name":"The Reading Room","tier":"normal","act":3,"day":6,"how":"passed","turns":2,"hpLost":19,"biggest":{"turn":2,"dealt":239}},{"case":"every_death_in_harrow","name":"Every Death in Harrow","tier":"elite","act":3,"day":7,"how":"cracked","turns":4,"hpLost":18,"biggest":{"turn":3,"dealt":310}},{"case":"the_athenaeum_choir","name":"The Athenaeum Choir","tier":"elite","act":3,"day":8,"how":"cracked","turns":5,"hpLost":16,"biggest":{"turn":4,"dealt":245}},{"case":"the_paddy_wagon_act3","name":"The Paddy Wagon","tier":"normal","act":3,"day":10,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":2,"dealt":212}},{"case":"coffee_in_the_jungle_act3","name":"Coffee in the Jungle","tier":"normal","act":3,"day":11,"how":"passed","turns":2,"hpLost":0,"biggest":{"turn":1,"dealt":125}},{"case":"the_spur","name":"Under Crown Hill","tier":"boss","act":3,"day":12,"how":"cracked","turns":3,"hpLost":0,"biggest":{"turn":2,"dealt":315}}],"ended":{"screen":"over","act":3,"day":12,"case":null,"turn":null,"by":null}},"ms":0}
