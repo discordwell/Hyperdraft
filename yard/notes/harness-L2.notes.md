@@ -200,3 +200,16 @@ timed the step at 681.6 s before the retune on the same one thread. The census g
 The sweeps run after the census on its slot, so L2's 210 s of sweeps lengthen the soak only when the census plus the
 sweeps outlast every other step: here they ended at about 1777 s, beside the trace gate's 1801. Before L2 the soak was
 already far past its 6 minutes on 4 workers (L1: 721 s before the retune; now the census alone is 1534 s).
+
+## Left
+
+- The fast tier's heaviest files now (thread-s at load 21 to 25): the digest's sample 21.6, runlog-read 17.5 (its
+  futures regression test, 8.5 s at ordinary load), wiki build 16.5 (`wiki:check`'s replacement), lints 16.0, frames
+  12.4, elite take 12.3 (nine loose fights, kept fast as the take's content coverage), verify-4a enemies 11.9 (400
+  fights an enemy, for stated chances), run-policy 10.1. None is a sweep with a natural sample; each would cost
+  coverage or a regression test's input.
+- The soak does not hold 6 minutes on 4 workers (the census 1534 s, the trace gate past its timeouts); the census and
+  the trace gate grew with the retune's runs. L1's lever stands: fold the trace gate's check into the digest's play.
+- The second lever is a design (above), not built.
+- No `notes/owner-late-notes.md` read or written. Nothing pushed. Scratch files and the base worktree were in the
+  session's scratchpad; the worktree is removed.
