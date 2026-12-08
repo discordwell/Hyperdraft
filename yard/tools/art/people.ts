@@ -58,6 +58,12 @@ export type Bystander = {
    * ball from his boss idle, which faces screen-left, after two figures from his bust faced right as the bust does).
    */
   readonly figure?: string;
+  /**
+   * Story v2 (2026-12-07): a figure painted again from its earlier picture, set aside in the style's rejected images
+   * (redo.py reject), passed by path after the face's portrait so the height, stance and scale carry over and the clothes
+   * are the look's (Dot made one person, art-list.md A1).
+   */
+  readonly repaint?: string;
 };
 
 /** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
@@ -217,6 +223,8 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     bust: "first",
   },
   // Acts 2 and 3 (art-acts, 2026-12-05): act2-staged §10.3, act3-staged §8, run-whole §7.1 (eight people).
+  // Story v2 (art-list.md A1, 2026-12-07): "Dot made one person", her one look in every act, in Act 1's core; painted again
+  // from the Act 2 coat-check figure (art-acts), her face from her portrait. Its cases stay the staged ones until v2's land.
   dot: {
     name: "Dot Pruitt",
     who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
@@ -225,10 +233,10 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     share: 0.85,
     why: "story §7: small; a slight young woman a head shorter than the tall detective",
     canvas: "portrait",
-    look: "She is the young woman of her portrait, now a coat-check girl at a speakeasy: the same face, with a black bobbed wig pulled on over her hacked red hair, strands of strong clear red showing at her temples and the nape of her neck. A short-sleeved black satin coat-check girl's dress to the knee with a small white collar, dark stockings and black shoes with a strap. A little black book held to her chest in both hands.",
-    pose: "standing very still with the little black book held tight to her chest in both hands, her shoulders drawn in, her chin down and her eyes watchful, sidelong, three-quarter view facing screen-right",
+    look: "She is the young woman of her portrait, the same face and her self-hacked short hair, a strong clear red, with no wig or hat. A boy's grey tweed coat too big at the shoulders, its sleeves turned back, over a plain dark green jumper; a dark grey skirt to the knee, dark stockings and scuffed black shoes with a strap. A flat green cigarette tin of lockpicks in her left hand.",
+    pose: "standing very still and alert, chin up, the cigarette tin held at her side, her eyes watchful and sidelong, three-quarter view facing screen-right",
     face: "dot",
-    act: 2,
+    repaint: "person.dot.a1.png",
   },
   rosa: {
     name: "Rosa Quill",
@@ -315,6 +323,118 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     look: "A stocky, grey-haired man in his fifties with a tired, ink-smudged face. A green celluloid eyeshade on a band round his head, a white shirt with its sleeves rolled to the elbow, a long apron of dark ink blue-black. A composing stick of grey steel in his left hand.",
     pose: "standing behind a waist-high brass-caged wicket, one hand on its ledge and the composing stick held up in the other, looking at screen-right, wary, three-quarter view facing screen-right. The wicket is part of the figure: a waist-high counter of dark walnut brown with a cage of thin brass bars rising from its top to the height of his chest, about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the waist",
     act: 3,
+  },
+  // Top-up 4 (2026-12-07): the two people content (yard-join act2/people.ts) drew on another's painting or none. The owner,
+  // BRIEF 5.14: "Every new monster needs a new skin"; a recurring person keeps one face. The old sandhog stood as the
+  // Sandhog's idle at bystander scale (run-whole R12), a second man in the enemy's face. Story v2 (art-list.md A6) makes him
+  // the old miner of the same picket line; his look here is that one's, so the two keys can be one man (`old_miner` is
+  // painted from this figure). He stands at 0.07 and the detective, at 0.16, turns left to talk to him: he faces the room.
+  old_sandhog: {
+    name: "The old sandhog",
+    who: "an old tunnel digger of sixty-five on a picket line, a man, an adult",
+    cases: ["picket_coffee"],
+    facing: "right",
+    share: 0.95,
+    why: "an old man standing bent a little over his drum, a little shorter than the detective (story v2 A6: 0.95 with his drum)",
+    canvas: "square",
+    look: "A stooped old working man of sixty-five with a white walrus moustache and a grimed, weathered face under a black cloth cap. A heavy grey wool jacket over a faded blue work shirt, dark trousers caked pale grey at the knees, black boots. A chipped white enamel tin cup of coffee in his hands.",
+    pose: "standing at his oil drum, both hands holding the tin cup out over the drum's small flames for the warmth, not looking up, tired and patient, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, as tall as his hip, its base level with his feet, in front of him at screen-right, a dented tin coffee pot standing on its rim, with a few small flames at its open top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
+    act: 2,
+  },
+  // Content: "painted into the Section Four plate, as Act 1's truck driver is painted into his", staged at 0.72, the
+  // subject of The tapping (Augie at 0.52 in the crouch, facing him). The plate's own fall shows an arm and a helmet high
+  // in the earth; this is one of the four men under it, at the floor, alive and tapping, so the step has a face.
+  trapped_sandhog: {
+    name: "The trapped sandhog",
+    who: "a tunnel digger trapped by a cave-in, a man in his thirties, an adult",
+    cases: ["section_four"],
+    facing: "left",
+    share: 0.5,
+    why: "a man lying pinned under a fallen timber with his head and shoulders raised: the box is about half a standing man's height, his head the size of a standing adult's",
+    canvas: "square",
+    look: "A broad tunnel digger in his thirties with a grimed, sweating, heavy-browed face, his dented steel helmet knocked askew, its carbide lamp dark. A faded blue work shirt torn at one shoulder and smeared with pale grey mud. He lies on his front pinned from the chest down under a fallen square timber beam and a heap of pale lemon-yellow clay and broken boards; the beam and the clay are part of the figure, their base level along the bottom.",
+    pose: "pinned flat under the beam and the clay, raised on one elbow with his head and shoulders free, his free hand knocking a short steel spanner against the iron air line that runs along the floor beside him, his face turned up toward screen-left, his mouth open, calling for help, frightened and alive, three-quarter view facing screen-left",
+    act: 2,
+  },
+  // Story v2 (docs/yard/noir/story-v2/art-list.md A6, 2026-12-07), painted ahead of its build: new people, people who stood
+  // on someone else's picture, and two enemies standing as people (a bystander holds no weapon, so each is painted from
+  // its own figure, as Hale at the ball was).
+  nell: {
+    name: "Nell Pacek",
+    who: "Nell Pacek, a coal miner's wife of thirty-eight, an adult",
+    cases: ["down_number_nine"],
+    facing: "right",
+    share: 0.92,
+    why: "story v2 art-list A6: a woman standing, a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the woman of her portrait: a lean, hard-faced woman of thirty-eight, her dark hair pinned back under a knotted headscarf of strong cornflower blue, steady grey eyes, a man's black pit coat too big for her with its collar turned up, a pencil behind her ear, a dark grey skirt and black boots. A dented tin coffee can held in both hands.",
+    pose: "standing at the cage's gate with the coffee can held in both hands, waiting, her eyes on screen-right, three-quarter view facing screen-right",
+    bust: "first",
+    act: 2,
+  },
+  strikers: {
+    name: "The striking miners",
+    who: "four striking coal miners standing together, adults",
+    cases: ["black_water"],
+    facing: "left",
+    share: 0.95,
+    why: "story v2 art-list A6: four men standing, the box a standing man's height",
+    canvas: "square",
+    look: "Four miners side by side with their arms linked at the elbow, in shirtsleeves and cloth caps, their faces grimed and set: one in a faded red flannel shirt, one in a white undershirt and black braces, one in a grey work shirt, one older man in a brown cardigan; dark canvas trousers and work boots, all soaked dark to the chest. Painted full length; the water is drawn over their legs later.",
+    pose: "standing still together with their arms linked, chins up, looking toward screen-left, three-quarter view facing screen-left",
+    act: 2,
+  },
+  // The same man as the old sandhog (story v2 renames the sandhogs miners), painted from his figure, facing as v2 stands him.
+  old_miner: {
+    name: "The old miner",
+    who: "an old coal miner of sixty-five on a picket line, a man, an adult",
+    cases: ["picket_coffee"],
+    facing: "left",
+    share: 0.95,
+    why: "story v2 art-list A6: an old man standing at his drum, a little shorter than the detective",
+    canvas: "square",
+    look: "He is the old man of the reference: a stooped old miner of sixty-five with a white walrus moustache and a grimed, weathered face under a black cloth cap, a heavy grey wool jacket over a faded blue shirt, dark trousers caked pale grey at the knees, black boots. Beside him, part of the figure, a dented oil drum of plain grey steel as tall as his hip, its base level with his feet, at screen-left in front of him, with small flat flames of white and pale lemon yellow at its top, no glow, no sparks and no smoke.",
+    pose: "standing at his drum with both hands held over it for warmth, not looking up, three-quarter view facing screen-left",
+    act: 2,
+    figure: "person.old_sandhog",
+  },
+  laundry_driver: {
+    name: "The laundry driver",
+    who: "the driver of a laundry truck, a thin man of thirty, an adult",
+    cases: ["a_truck_off_pier_nine_act3"],
+    facing: "left",
+    share: 0.97,
+    why: "story v2 art-list A6: a thin man standing dazed, a little shorter than the detective",
+    canvas: "portrait",
+    look: "A thin, pale man of thirty with a frightened face and wet dark hair plastered flat. A laundry company's driver's jacket of a strong lilac-grey drill buttoned to the neck, dark trousers and black shoes, all soaked through and dripping. Both palms are marked with a pale yellow chalked door, a plain rectangle with a small stick figure in it.",
+    pose: "standing dazed, a step behind where anyone fights, both hands held open at his chest with the palms turned toward us, staring down at them, three-quarter view facing screen-left",
+    act: 3,
+  },
+  ashworth: {
+    name: "Corwin Ashworth at the ball",
+    who: "Alderman Corwin Ashworth at a memorial ball, a lean gentleman in his fifties, an adult",
+    cases: ["the_civic_improvement_ball"],
+    facing: "left",
+    share: 1.03,
+    why: "story v2 art-list A6: his figure's height",
+    canvas: "portrait",
+    look: "He is the man of his figure, at a memorial ball: a lean gentleman in his fifties with a long, pale, handsome face and a clipped grey moustache, bare-headed, his grey hair brushed back; a black evening tailcoat, a white tie and a white waistcoat, a black mourning band on his left sleeve, grey gloves, black patent shoes; a few folded sheets of notes in his left hand. No mirror glass and no hat.",
+    pose: "standing at his ease, the folded notes held at his chest, a thin, courteous smile toward screen-left, three-quarter view facing screen-left",
+    act: 3,
+    figure: "char.ashworth.idle",
+  },
+  dunne: {
+    name: "Harlan Dunne",
+    who: "Harlan Dunne, a big, florid union boss in his fifties, an adult",
+    cases: ["union_hall_thursday_night"],
+    facing: "left",
+    share: 1.05,
+    why: "story v2 art-list A6: his figure's height",
+    canvas: "portrait",
+    look: "He is the man of his figure: a big, florid union boss in his fifties with a red, fleshy face, a thick grey moustache and slicked grey hair, no hat; a three-piece suit of a strong bottle green with a gold watch chain across the waistcoat, a white shirt and a red tie, the trousers tucked into black rubber hip waders. No valve key.",
+    pose: "standing with his feet apart and his arms folded across his chest, smug, looking toward screen-left, three-quarter view facing screen-left",
+    act: 2,
+    figure: "char.dunne.idle",
   },
 };
 

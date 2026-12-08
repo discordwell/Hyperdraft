@@ -116,6 +116,14 @@ const paperCream = (what: string): string => `The ground colour is a pale cream 
  */
 const darkBelow = (part: string, b: Band, plural = false): string =>
   `${part} ${plural ? "stay" : "stays"} unlit, in the band's rich ${b.name} shade, as dark as the wall around ${plural ? "them" : "it"}.`;
+/**
+ * Top-up 4 (2026-12-07; notes/art-hub-asks.md §1, the hub look's defect 7): a district plate fills the whole screen in the
+ * hub (fit: cover), and each was painted only in its top 40 to 48% over one flat band with a hard seam. Painted again from
+ * its earlier picture to the bottom edge: the street level in the band's shade, a calm, even floor strip from 70% to 88% of
+ * the height where the doorways stand (y 0.82), and the floor to the bottom edge, no seam and no flat fill.
+ */
+const STREET_LEVEL = (b: Band): string =>
+  `From the band's top edge down to the bottom edge of the picture the place is painted at street level in the same oil paint, in the band's ${b.name} shade, with no seam where the band begins and no flat fill: from 70% to 88% of the height it is a calm, even floor, plainer than everything above it, so a doorway or anyone standing on it reads plainly.`;
 const LOFT_COATS = "Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them.";
 
 const { prussian, peacock, teal, bottle, seaGreen, indigo, plum, wine, oxblood, bruisedPlum } = BANDS;
@@ -128,18 +136,18 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     focal: "The iron Kessler Viaduct crosses the whole top of the picture above the band, its riveted girders and one great arch lit on their left side; it is the focal point.",
     others: [
       "One laundry line hangs high between the tenements above the band, with three sheets on it as large flat shapes.",
-      "The backs of tall tenements rise on the right, their windows dark, their roofline and chimneys above the band.",
-      "Under the arch, low and dark inside the band, the hobo camp is only the faint shapes of two lean-tos, unlit.",
+      "The backs of tall tenements rise on the right, their windows dark, their roofline and chimneys above the band; at their foot, low and dark in the band, three worn stone stoops with iron railings step down to the yard, and under the arch the hobo camp is only the faint shapes of two lean-tos, unlit.",
       // Top-up 2 (2026-12-04): the School on Cable Street opens on this plate, and the Professor comes in by a cellar door at 0.08 (yard-core2 content); the plate had none.
       "At the far left edge, in the first tenth of the picture's width, a cellar doorway is cut into the foot of the tenement's brick wall, from the floor up to just below the band's top edge, as tall as a man: its plank door stands open inward and beyond it, unlit and dark in the band's Prussian blue shade, worn steps go down out of sight.",
     ],
     ground: chromeYellow("the night sky over the viaduct is a flat, clear chrome yellow, lit by the city below it"),
     band: prussian,
-    floor: "The cinder ground of the rail yard runs straight across the floor in the band's Prussian blue, one plain dark plane.",
+    floor: `${STREET_LEVEL(prussian)} The cobbled yard under the viaduct runs to the bottom edge, its setts laid in with a few broad strokes, worn smooth, with no puddles.`,
+    // Top-up 2 (2026-12-04) painted it again from a1 for the School's cellar door; top-up 4 from a2, to the bottom edge.
     repaint: {
-      from: "bg.district.flats.a1.png",
+      from: "bg.district.flats.a2.png",
       change:
-        "an open cellar doorway now stands at the foot of the brick wall at the far left edge, in the first tenth of the picture's width, from the floor up to just below the band's top edge, with dark steps going down beyond its open door; the street lamp, the viaduct and its arch, the laundry line, the tenements and the floor stay exactly where they are",
+        "the lower half is now painted down to the bottom edge at street level, in the same paint, with no seam and no flat band: the cobbled yard under the viaduct in the Prussian blue shade, the tenements' worn stone stoops with iron railings low and dark at the foot of their walls, and a calm, even floor of worn cobbles from 70% to 88% of the height; the street lamp, the viaduct and its arch, the laundry line with its sheets, the tenements, the cellar doorway at the far left edge, the yellow sky and every colour above the band stay exactly where and as they are",
     },
   },
   "bg/district/narrows": {
@@ -149,11 +157,20 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     others: [
       "The dark funnel and two masts of a moored freighter show above the band on the right.",
       "The pitched roof of the fish market is a dark shape above the band at the left.",
-      "The long warehouse wall runs across the back of the band in shadow, one big door in it shut, low and dark.",
+      "The fronts of the warehouses run across the back of the band in shadow, broken into bays by brick piers, one big plank door shut, and at the right the plain side door of the county morgue under a small dark hood, all low and dark.",
+      "Along the quay's edge, low and dark in the band, stand three squat iron bollards, a coil of heavy rope lying beside one of them.",
     ],
     ground: "The ground colour is a strong sea green: the night sky over the harbour and the upper walls away from the lamp are a clear, saturated sea green.",
     band: teal,
-    floor: planks(teal),
+    floor: `${STREET_LEVEL(teal)} The quay's wet planks run to the bottom edge, laid in with long broad strokes.`,
+    // Top-up 4 (2026-12-07): notes/art-hub-asks.md §1, "Rain only on the Narrows (it rains there in Act 1)": its Act 1 cases
+    // there (the truck off Pier Nine, the two drunks) rain.
+    raining: true,
+    repaint: {
+      from: "bg.district.narrows.a1.png",
+      change:
+        "it is raining now, thin slanted streaks across the whole picture and the planks wet; the lower half is painted down to the bottom edge at street level, in the same paint, with no seam and no flat band: the warehouse fronts in bays with one big plank door and, at the right, the morgue's plain side door, three iron bollards and a coil of rope along the quay's edge, all low and dark in the teal shade, and a calm, even floor of wet quay planks from 70% to 88% of the height; the street lamp, the crane, the freighter's funnel and masts, the fish market's roof, the sea-green sky and every colour above the band stay exactly where and as they are",
+    },
   },
   "bg/district/lantern_row": {
     place: "Lantern Row, the speakeasy street of a 1931 port city, at night",
@@ -163,10 +180,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The upper storeys of brick buildings line both sides of the street above the band, their windows dark.",
       "A fire escape zigzags high on the right-hand wall, above the band.",
       "Far down the street, above the band, a wooden water tower stands on a roof against the night sky.",
+      "At street level, low and dark in the band, shopfronts run along both sides: dark display windows, a recessed door, a striped awning rolled up, a barber's pole unlit.",
     ],
     ground: "The ground colour is a strong rose-magenta, the colour of the street's neon: the night sky and the upper storeys away from the marquee are a clear, saturated rose-magenta.",
     band: wine,
-    floor: "The street is dark asphalt in the band's wine red, one plain, flat plane, with no puddles.",
+    floor: `${STREET_LEVEL(wine)} The pavement and the street's setts run to the bottom edge, laid in with a few broad strokes, dry, with only a soft, low wash of the marquee's light on the setts under it at the far left edge, outside where anyone stands.`,
+    repaint: {
+      from: "bg.district.lantern_row.a1.png",
+      change:
+        "the lower half is now painted down to the bottom edge at street level, in the same paint, with no seam and no flat band: the shopfronts along both sides with their dark windows, a recessed door, a rolled awning and an unlit barber's pole, low and dark in the wine-red shade, the pavement, and a calm, even floor of setts from 70% to 88% of the height, with only a soft low wash of the marquee's light on the setts at the far left edge; the marquee, the bronze bell on its bracket, the fire escape, the water tower, the rose-magenta sky and every colour above the band stay exactly where and as they are",
+    },
   },
   "bg/district/cut": {
     place: "the Cut, the open trench of a subway dig in a 1931 port city, at night",
@@ -177,11 +200,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     others: [
       "The trench's timber-shored walls rise on both sides of the band in shadow, their planks suggested by a few broad strokes.",
       "The brick front of a union hall stands above the trench on the right, its windows dark.",
-      "The trench's far wall runs across the whole back of the band in shadow, plain upright planks, unlit to its top edge.",
+      "The trench's far wall runs across the whole back of the band in shadow, plain upright planks, unlit to its top edge, with timber shores braced against it at an angle and a short ladder leaning on it, all low and dark.",
     ],
     ground: paperCream("the night sky over the trench is a flat, clear cream, lit by the work lamps strung along the dig"),
     band: indigo,
-    floor: "The trench floor is packed mud in the band's indigo, one plain dark plane.",
+    floor: `${STREET_LEVEL(indigo)} The pit floor is packed mud to the bottom edge, with a walk of loose planks laid over it running across the picture, all in the indigo shade, laid in with a few broad strokes.`,
+    repaint: {
+      from: "bg.district.cut.a2.png",
+      change:
+        "the lower half is now painted down to the bottom edge at the pit's floor, in the same paint, with no seam and no flat band: the plank wall with timber shores braced against it and a short ladder, low and dark in the indigo shade, the packed mud of the pit floor with a walk of loose planks laid across it, and a calm, even floor from 70% to 88% of the height; the work lamp, the derrick, the union hall, the cream sky and every colour above the band stay exactly where and as they are",
+    },
   },
   "bg/district/crown_hill": {
     place: "Crown Hill, where the rich live, in a 1931 port city, at dusk",
@@ -191,10 +219,18 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The stone front of a gentlemen's club runs high on the right, a row of carved open-mouthed grotesque faces along its cornice above the band.",
       "The dark roofs and chimneys of mansions stand against the lilac sky on the left, above the band.",
       "The tops of two unlit gas lamps on tall posts stand above the band on the right.",
+      // Top-up 4's look (2026-12-07, try 1): "a low stone balustrade" came back along 0.70-0.80 under a flat plum wall from 0.44 to 0.70, the
+      // old band's seam kept; the band is now said to hold the buildings' feet, so no plain wall spans it.
+      "Inside the band the buildings above come down to the plaza, low and dark in the plum shade, so no plain flat wall spans the middle: at the right the club's ground floor with tall arched doorways and broad stone steps coming down to the plaza; in the middle the base of the clock tower with its closed bronze doors; at the left the mansions' garden walls with iron railings and stone gate piers; and in front of them all, along the plaza's far edge, a low stone balustrade with round balusters.",
     ],
     ground: "The ground colour is a strong pallid lilac: the dusk sky is a clear, saturated lilac, and the old stone of the tower and the club is a sickly bile chartreuse.",
     band: bruisedPlum,
-    floor: cobbles(bruisedPlum),
+    floor: `${STREET_LEVEL(bruisedPlum)} The plaza's paving of big square flagstones runs to the bottom edge, its joints laid in with a few broad strokes.`,
+    repaint: {
+      from: "bg.district.crown_hill.a1.png",
+      change:
+        "the flat plum band across the lower half is gone: the buildings now come down into it to the plaza, painted in the same paint with no seam, low and dark in the plum shade (the club's ground floor with tall arched doorways and broad steps down to the plaza at the right, the clock tower's base with its closed bronze doors in the middle, the mansions' garden walls with iron railings and gate piers at the left, a low stone balustrade along the plaza's far edge in front of them), and below them the plaza's big square flagstones to the bottom edge, a calm, even floor from 70% to 88% of the height; the clock tower's top, the club's upper storey and its grotesques, the mansions' roofs, the gas lamps, the lilac sky and every colour above the band stay exactly where and as they are",
+    },
   },
   "bg/case/somebodys_been_in_her_room": {
     place: "a small rented room in a Flats tenement at night, searched and turned over, empty",
@@ -767,6 +803,22 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     band: prussian,
     floor: "The tunnel floor of trodden clay runs straight across the bottom in the band's Prussian blue, one plain dark plane.",
   },
+  // Story v2 (art-list.md A7, 2026-12-07): Act 2's midpoint, Down Number Nine; the black glass face is Act 2's one tease
+  // every run sees. The list's words, its "small chalked door" on the timbers kept.
+  "bg/case/down_number_nine": {
+    place: "the deep heading of a coal mine below the third level, under a lake, in 1931, at the shift change",
+    light: "A single carbide lamp hung on a timber at the upper left is the one light source, throwing a clear white light across the upper rock and the timbers.",
+    focal: "Between 42% and 58% of the width, above the band, the heading's face: not coal but a great wall of glossy black glass, its surface painted as deep indigo-black with long cold highlights of pale lilac, a faint pale shape in it like a reflection that does not match anything in the room; it is the focal point.",
+    others: [
+      "Square pit-props and cap timbers frame the heading across the top of the picture, above the band, each marked with a small chalked door.",
+      `At the far left, the iron cage of the mine's lift stands open, its top above the band. ${darkBelow("The rest of the cage", seaGreen)}`,
+      "Small carbide lamps hang dark and unlit on hooks along the right wall, above the band.",
+      "A narrow-gauge track runs into the dark at the right, low and dark inside the band.",
+    ],
+    ground: "The ground colour is a strong cold cobalt blue: the rock walls and roof above the band are a clear, saturated cobalt.",
+    band: seaGreen,
+    floor: "The heading's floor of black slack and grit runs straight across the bottom in the band's sea green, one plain dark plane.",
+  },
   "bg/case/the_civic_improvement_ball": {
     place: "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
     light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the walls, the chandeliers and the mirror above the band.",
@@ -848,7 +900,13 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
 };
 
 /** Story panels for a packet that clears its pictures: the act whose core paints each, and its one close subject with its light and ground. */
-export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; readonly scene: string }>> = {
+/**
+ * A story panel's scene: the act whose core paints it, its one close subject with its light and ground, and (story v2) a
+ * panel painted again from its earlier picture, passed by path from the rejected images, with what changes.
+ */
+export type PanelScene = { readonly act: number; readonly scene: string; readonly repaint?: { readonly from: string; readonly change: string } };
+
+export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   // A hanging bulb is a light from above, so Room 9 is painted in the pulp night of Acts 1 and 2, not Act 3's light from below.
   room9: {
     act: 1,
@@ -875,10 +933,13 @@ export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; reado
   // Art-acts look (2026-12-05, try 1): both doorsteps on a "strong brick red" door and wall came back led by red and
   // orange (hue.py red+orange 62 and 84%, the brick and the detective's tan coat together), against the owner's "less
   // orange"; the door is now peacock blue on grey stone.
+  // Story v2 (art-list.md A1, 2026-12-07): Dot is one person in one look in every act, so her coat here is her grey tweed
+  // one; painted again from its picture, changing only her coat.
   doorstep_home: {
     act: 1,
+    repaint: { from: "panel.doorstep_home.a2.png", change: "the young woman's coat is now a boy's grey tweed coat too big at the shoulders, in place of the lilac one" },
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a pallid lilac livery coat with ochre braid much too big for her, its sleeves rolled back, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   doorstep_shut: {
     act: 1,
@@ -895,16 +956,108 @@ export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; reado
     scene:
       "Scene: under an iron railway viaduct on a grey morning in 1931, seen close. At a dented oil drum with small flat flames of white and pale lemon yellow at its top, an old hobo of seventy with wild white hair, a black eyepatch and a long olive-drab army greatcoat, a stub of yellow chalk behind his ear, stands alone turning a small harmonica over in his hands; beside him a second oil drum stands empty. He is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the morning sky through the viaduct's arch, a strong pale rose, the ironwork a deep peacock blue in the shade.",
   },
+  // ------------------------------------------------------------------------------------------------------------------
+  // Story v2 (docs/yard/noir/story-v2/art-list.md, 2026-12-07), painted ahead of its build under the list's keys; the
+  // scenes are the list's words, "never orange" written as the packet's "never orange or amber".
+  // A2: Act 1's closing panels, in Act 1's core.
+  "a1.book": {
+    act: 1,
+    scene:
+      "Scene: the Ragman's loft in the Flats at night in 1931, the moment after a fight, seen close from a little below. A skylight high at the upper left is the one light source, a clear cream night light falling on a tall, badly stooped man of forty-one in a dusty golden-tan overcoat, his tie a dried-blood red, who stands under it with a small black pocket book open in his big taped hands, a short steel chain hanging from its spine; he is the focal point. Behind him at the right, by the open door of a wire cage, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat holds a flat green cigarette tin to her chest and watches him. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, with no heads, hands or faces in them, and an enormous empty coat of many coats lies heaped on the boards at the lower right. The ground is the loft's plank walls and rafters, a strong muted plum, going to a deep Prussian blue in the shade.",
+  },
+  "a1.pages": {
+    act: 1,
+    scene:
+      "Scene: close on the open pages of a small black pocket book held in a man's big hand, its knuckles wound in white tape, in 1931. On the left page, columns of small pencilled names are suggested as soft grey strokes with no letters. Partway down the right page they stop, and below them run marks in another hand: pale, thin strokes that curl back into themselves like hooks and coils, painted twice, doubled and a little out of register, so that the eye slides off them; they are the focal point, and no letter, number or known sign is among them. A match flame just out of frame at the upper left is the one light source, a clear white light on the paper. The ground is the book's black leather and the dark loft beyond, a deep Prussian blue, never black.",
+  },
+  "a1.lighter": {
+    act: 1,
+    scene:
+      "Scene: close on the corner of the same small black pocket book held over a scarred plank floor in 1931. A man's big hand, its knuckles taped, holds a plain brass lighter under the book's corner; the lighter's flame and the fire taking the pages are the one light source and the focal point, painted as flat shapes of white and pale lemon yellow, never orange or amber, never red. The pencilled pages curl and darken first; the pale coiled marks on the last page are the only thing still unburned. The ground is the dark loft, a deep Prussian blue, with the flame's pale light on the hand and the boards.",
+  },
+  "a1.hill": {
+    act: 1,
+    scene:
+      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands with his back to us before a tall gilt mirror in a carved frame; he is the focal point. In the mirror's glass, small and far away, as if at the end of a long dark corridor, a small book is burning with a pale flame, and the man himself is not reflected. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
+  },
+  // A3: Act 2's seams.
+  "a2.home": {
+    act: 1,
+    scene:
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, stands half turned on the threshold, looking back over her shoulder at the man below; behind her in the doorway her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan, has one hand on her daughter's arm. On the step below, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his tie a dried-blood red, his dark brown fedora in his other hand, looks down at a small knotted white handkerchief in his open palm; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+  },
+  "a2.office": {
+    act: 2,
+    scene:
+      "Scene: the one-room office of a down-at-heel private detective above a shoe repair, at night in 1931, rain running down the tall window. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat wet at the shoulders, stands in the open doorway at the left holding a sheaf of printed notices to her chest, their print soft grey bars with no letters; she is the focal point. Across the bottom, the near side of a scarred oak desk, and on it a banker's lamp with a green glass shade, lit, the one light source, its light a clear white and pale cream across the desk and reaching her; on the green felt blotter lies a small knotted white handkerchief. The ground is the walls' worn wallpaper, a strong muted sage green; the rain on the window glass is a deep peacock blue.",
+  },
+  "a2.pithead": {
+    act: 2,
+    scene:
+      "Scene: the pithead of a coal mine on the shore of a great lake at dawn in 1931. A tall steel headframe with its great winding wheel stands against the sky over grey water; it is the focal point. On the brick lamp house at its foot, a large election poster shows the painted face of a smiling silver-haired man in evening dress with a red sash, the poster's lettering left blank. At the shaft gate, a crowd of women in shawls and work coats waits at a wire fence, seen from behind. The one light is the low dawn light from the upper left, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the headframe and the buildings are a deep indigo in the shade.",
+  },
+  "a2.under": {
+    act: 2,
+    scene:
+      "Scene: close on black water in a flooded mine heading in 1931, lit from above. A broad red silk sash is going under the surface with the last of a white-gloved hand above it, and a white carnation turns on the water beside it; they are the focal point. Behind them, a round brass diving helmet with three small round glass ports stands half out of the water, its face port dark. A caged work lamp hanging at the upper left is the one light source, a clear cream-white light on the water. The ground is the water, a deep glossy teal-black with cold teal highlights, never flat black; the brick of the heading above it is a strong viridian.",
+  },
+  "a2.dawn": {
+    act: 2,
+    scene:
+      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards; they are the focal point. At the gate in the foreground at the left stands a lean woman of thirty-eight in a man's black pit coat with her arms folded tight, a cornflower-blue headscarf knotted over her hair, watching their faces. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
+  },
+  "a2.dawn_walt": {
+    act: 2,
+    scene:
+      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards. At the gate in the foreground at the left, a lean woman of thirty-eight in a man's black pit coat, a cornflower-blue headscarf knotted over her hair, holds the hand of a gaunt miner of forty beside her, who stands with an empty, faraway face, his hands black to the wrist as if dipped in ink; the two of them are the focal point. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
+  },
+  // A4: Act 3's opening, the mirror and the ending; the opening's four and the mirror in Act 3's core, the court in Act 1's.
+  "a3.office": {
+    act: 3,
+    scene:
+      "Scene: the one-room office of a private detective above a shoe repair, at night in 1931. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, sits on the near corner of a scarred oak desk with a fat law book open on her knee, one finger on its page, talking; she is the focal point. In the chair behind the desk a tall, stooped man of forty-one in shirtsleeves and his tie a lamp gold listens, his fedora on the desk. Through the tall window behind them, a single gas lamp on an iron post burns in the street. The one light is low at the left, the pale cold glow of the desk lamp from below the desk's edge, raking up across her face and the open book, never orange or amber. The ground is the office wallpaper, a strong pallid lilac, going to bruised plum in the shade; the lamp's glass shade is a sickly bile chartreuse.",
+  },
+  "a3.carbon": {
+    act: 3,
+    scene:
+      "Scene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a young woman's small hand with bitten nails holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.",
+  },
+  "a3.clerk": {
+    act: 3,
+    scene:
+      "Scene: the barred window of a county clerk's counter in 1931, seen close from the public side. On the worn marble counter a small knotted white handkerchief lies open, and in it four worn, creased dollar bills, their printing soft and unreadable; a man's big hand with taped knuckles pushes it under the brass bars, and a young woman's small hand rests on the marble beside it; the handkerchief and the bills are the focal point. Behind the bars a clerk's hand, a black sleeve garter on his arm, reaches for it. The one light is low at the left, a pale cold light on the bills and the brass. The ground is the clerk's office wall, a strong pallid lilac; the brass bars are a sickly chartreuse in the shade.",
+  },
+  "a3.road": {
+    act: 3,
+    scene:
+      "Scene: the switchback road up Crown Hill at dusk in 1931. A tall, badly stooped man of forty-one in a dark, brushed good overcoat buttoned to the neck and a dark fedora walks up the road away from us, one hand pressed to his breast where folded papers stand out of the pocket; he is the focal point. Gas lamps on iron posts climb the hill ahead of him in a line to a great white house at the top with every window lit. The one light is low at the left, the cold glow of the nearest gas lamp just out of frame, raking up across his back. The ground is the dusk sky, a strong pallid lilac; the lawns are a sickly chartreuse in the shade.",
+  },
+  mirror_open: {
+    act: 3,
+    scene:
+      "Scene: a brick vault under a great house in 1931, seen close. A tall gilt mirror as big as a house front fills the picture, and its glass is opening the way a mouth opens: the silver surface parting from the middle into soft dark lips, and behind them, deep inside, rows upon rows of small lit windows, each a clear pale cream square; the opening is the focal point. Before the mirror, small at the bottom left, stands the back of a tall, stooped man in a dusty tan overcoat. The one light is low at the left, just out of frame, a pale cold light raking up the gilt; inside the glass the windows glow a pale cream, never orange or amber. The ground is the vault's old brick, a strong bile chartreuse; the gilt frame is bruised plum in the shade.",
+  },
+  "end.windows": {
+    act: 3,
+    scene:
+      "Scene: behind a mirror, the face of a tall dark house of many windows rising out of sight, seen close from below in 1931. Every blind has been thrown up, and out of the lit windows grown men and women in ordinary 1931 clothes, a stevedore's cap, a laundress's apron, a drifter's patched jacket, a clerk's waistcoat, climb down past a tall, stooped man in a dusty tan overcoat who stands at the bottom reaching up to help them; the people climbing down are the focal point. High up, some windows stay dark. Everyone in the picture is an adult; there are no children. The one light is the windows' own pale cream light, with a cold light low at the left. The ground is the house front, a strong pallid lilac, going to bruised plum in the shade.",
+  },
+  "end.court": {
+    act: 1,
+    scene:
+      "Scene: a county courtroom on a bright morning in 1931, seen close from the rail. At the plaintiffs' table a small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, stands straight; beside her, her mother, a worn woman of forty-six in her one good dark coat and hat, holds her arm; the two of them are the focal point. At the rail before them stand stacks of old leather ledgers, and a clerk in shirtsleeves and sleeve garters passes a small knotted white handkerchief back across the rail to them. The one light is the clear morning light through tall windows at the upper left, a pale cream. The ground is the courtroom's panelling, a strong bottle green, going to a deeper green in the shade.",
+  },
 };
 
 /**
  * The story's people a panel shows, passed by path in order (art-acts): the detective's model sheet and the portraits,
  * so the ending's people are the run's. `who` names each in the reference sentence.
  */
-export const PANEL_CAST: Readonly<Record<string, readonly { readonly file: string; readonly who: string }[]>> = {
+export const PANEL_CAST: Readonly<Record<string, readonly { readonly file: string; readonly who: string; readonly place?: true }[]>> = {
   doorstep_home: [
     { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" },
-    { file: "bust.dot.png", who: "the young woman with the red hair, whose coat in this picture is the lilac one the scene names" },
+    // Story v2 (art-list.md A1): her coat is her grey tweed one, as in her portrait.
+    { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" },
     { file: "bust.ida.png", who: "her mother" },
   ],
   doorstep_shut: [
@@ -913,4 +1066,18 @@ export const PANEL_CAST: Readonly<Record<string, readonly { readonly file: strin
   ],
   last_image: [{ file: "bust.tuesday.png", who: "the old hobo with the eyepatch" }],
   last_image_alone: [{ file: "bust.tuesday.png", who: "the old hobo with the eyepatch" }],
+  // Story v2 (art-list.md, 2026-12-07): the list's casts, in its order.
+  "a1.book": [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }, { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }],
+  "a1.hill": [{ file: "char.ashworth.idle.png", who: "the gentleman in the grey homburg, seen in this picture from behind: his hat, coat and build" }],
+  "a2.home": [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }, { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }, { file: "bust.ida.png", who: "her mother" }],
+  "a2.office": [{ file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }, { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }],
+  "a2.pithead": [{ file: "bust.hale.png", who: "the face on the poster, painted large and smiling; nothing else in the picture comes from it" }],
+  "a2.dawn": [{ file: "bust.nell.png", who: "the woman at the gate, in her headscarf and pit coat" }],
+  "a2.dawn_walt": [{ file: "bust.nell.png", who: "the woman at the gate, in her headscarf and pit coat" }, { file: "panel.a2.dawn.png", who: "the same place and crowd a moment earlier, so the two pictures are one moment", place: true }],
+  "a3.office": [{ file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }, { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }, { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }],
+  "a3.clerk": [{ file: "sheet.augie.png", who: "the man whose taped hand this is, as a model sheet" }],
+  "a3.road": [{ file: "sheet.augie.png", who: "the same tall stooped man, as a model sheet; his coat in this picture is his dark good one" }],
+  mirror_open: [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }],
+  "end.windows": [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }],
+  "end.court": [{ file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }, { file: "bust.ida.png", who: "her mother" }],
 };

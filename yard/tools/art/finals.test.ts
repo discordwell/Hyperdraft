@@ -134,7 +134,8 @@ describe("the cast's heights", () => {
 
   it("gives every bystander a height near a standing adult's, a seated one lower, each with its reason", () => {
     for (const [id, p] of Object.entries(PEOPLE)) {
-      expect(p.share, id).toBeGreaterThan(0.6);
+      // Top-up 4: the trapped sandhog lies pinned under a beam, raised on one elbow; his box is half a standing man's.
+      expect(p.share, id).toBeGreaterThan(id === "trapped_sandhog" ? 0.4 : 0.6);
       expect(p.share, id).toBeLessThan(1.2);
       expect(p.why.length, id).toBeGreaterThan(10);
     }

@@ -230,7 +230,7 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | Plate | Act | Ground | Band | Band colour | Raining |
 |---|---|---|---|---|---|
 | bg/district/flats | 1 | chrome yellow night sky over the viaduct, lemon side | Prussian blue | `#1C4470` | dry |
-| bg/district/narrows | 1, 2 | sea-green night sky and upper walls | teal | `#145A55` | dry |
+| bg/district/narrows | 1, 2 | sea-green night sky and upper walls | teal | `#145A55` | raining |
 | bg/district/lantern_row | 2 | rose-magenta: the neon's colour on the sky and upper storeys | wine red | `#6A1E33` | dry |
 | bg/district/cut | 2 | pale cream night sky over the trench | indigo | `#2A2E78` | dry |
 | bg/district/crown_hill | 3 | pallid lilac dusk sky, bile-chartreuse stone | bruised plum | `#4B2C4E` | dry |
@@ -279,6 +279,7 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | bg/case/the_athenaeum_choir | 3 | corpse-pink marble rotunda | sea green | `#1C5E48` | dry |
 | bg/case/every_death_in_harrow | 3 | bone plaster walls | bottle green | `#1D5A34` | dry |
 | bg/case/under_crown_hill | 3 | bile-chartreuse brick vault | bruised plum | `#4B2C4E` | dry |
+| bg/case/down_number_nine | 2 | cold cobalt rock walls of a deep mine heading | sea green | `#1C5E48` | dry |
 
 ## Legs and shoes
 
@@ -344,7 +345,7 @@ A garment's colour in light and shade together, as the character's line under Ch
 | Honoria Vail | a pale silver satin gown to the floor | `#C8C8CC` | the gown's hem over her feet | `#C8C8CC` | silver |
 | Recorder Josiah Penhallow | black trousers under a rusty black frock coat | `#2A2224` | black shoes | `#171515` | brown |
 | Mayor Ambrose Hale | black evening trousers | `#1C1A1E` | black patent shoes | `#151414` | black and red |
-| Dot Pruitt | dark stockings under a black coat-check dress | `#3A2F2E` | black strap shoes | `#161414` | black |
+| Dot Pruitt | dark stockings under a dark grey skirt | `#3A2F2E` | scuffed black strap shoes | `#161414` | grey |
 | Rosa Quill | sheer stockings under an emerald dress to mid-calf | `#B8907C` | black shoes | `#161414` | green |
 | The chairman | dark grey trousers | `#5A5A5C` | black boots | `#1E1C1B` | white |
 | Emil Ostrow | dark grey trousers | `#5A5A5C` | black shoes | `#1C1A1A` | white |
@@ -354,6 +355,18 @@ A garment's colour in light and shade together, as the character's line under Ch
 | Doc Lyle Hennessy | a black rubber apron to the shins over dark grey trousers | `#2A2A2E` | black shoes | `#171515` | black |
 | Ida Pruitt | thick tan cotton stockings under a faded slate-blue housedress | `#A88C70` | worn black lace-up shoes | `#1C1A1A` | blue |
 | The newsstand man | one leg in mid-grey trousers, the other pinned at the knee | `#7E7A74` | a black boot | `#1E1C1B` | navy blue |
+| The Runner | light grey trousers under the long wine-red coat's hem | `#9A9790` | cracked black boots | `#1E1C1B` | wine red |
+| Debtor | mid-grey trousers, the pockets turned out | `#7E7A74` | worn black boots | `#1E1C1B` | violet |
+| Hale's Shadow | the same plum-black dark as its body | `#18121C` | the dark's feet | `#18121C` | shadow with a wine sash |
+| The old sandhog | dark trousers caked pale grey at the knees | `#5E5A56` | black boots | `#1E1C1B` | grey |
+| The trapped sandhog | the pale lemon-yellow clay heaped over him | `#C8C27A` | the fallen timber beam across him | `#7A5A3A` | blue |
+| The Deep Shift | dark canvas trousers caked pale grey at the knees | `#4E4A48` | black work boots | `#1E1C1B` | dull violet |
+| The Diver | a stiff sage-green rubberised canvas suit | `#7E9070` | heavy lead-soled boots in dull grey | `#6E6E6E` | sage green |
+| Nell Pacek | a dark grey skirt | `#4A4A4E` | black boots | `#1E1C1B` | black and cornflower blue |
+| The striking miners | dark canvas trousers soaked dark | `#3E3A36` | work boots | `#1E1C1B` | mixed |
+| The old miner | dark trousers caked pale grey at the knees | `#5E5A56` | black boots | `#1E1C1B` | grey |
+| The laundry driver | dark trousers soaked through | `#3A3A40` | black shoes | `#1C1A1A` | lilac grey |
+| Corwin Ashworth at the ball | black evening trousers | `#1C1A1E` | black patent shoes | `#151414` | black and white |
 
 ## Character colours
 

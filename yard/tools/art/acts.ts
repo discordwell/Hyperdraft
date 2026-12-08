@@ -220,6 +220,35 @@ export const ACT_FIGURES: Readonly<Record<string, ActFigure>> = {
       defeat: DEFEAT("down on his knees, slumped, his empty hands hanging, the valve key gone"),
     },
   },
+  // Story v2 (docs/yard/noir/story-v2/art-list.md A5, 2026-12-07): Act 2's two new regulars, painted ahead of its build.
+  deep_shift: {
+    act: 2,
+    role: "regular",
+    name: "The Deep Shift",
+    kind: "a coal miner who has worked too deep and is not right in the head, a man",
+    look: "A gaunt miner in his thirties with a slack, empty face, his eyes open too wide and fixed on nothing, his head tilted a little as if listening. A leather miner's cap with its carbide lamp dark and unlit; a collarless work shirt of a strong dull violet with the sleeves torn off at the shoulder, black braces, dark canvas trousers caked pale grey at the knees, black work boots. His hands and forearms are black to the elbow and glossy, as if dipped in ink. A short-handled miner's pick held loosely low in one hand, its point a glossy black.",
+    share: 1,
+    why: "story v2 art-list A5: an ordinary adult, a little shorter than the Miner",
+    poses: {
+      idle: `standing slack with the pick hanging from one hand and his head tilted toward screen-left as if listening, ${LEFT}`,
+      attack: `bringing the short pick down overhand at someone at screen-left with no expression at all, ${LEFT}`,
+      hit: HIT("his cap knocked crooked and his empty face unchanged"),
+    },
+  },
+  diver: {
+    act: 2,
+    role: "regular",
+    name: "The Diver",
+    kind: "a hard-hat diver in old brass diving dress who works a flooded mine, a big man whose face is never seen",
+    look: "A big man entirely in old diving dress: a round brass helmet with three small round glass ports, the face port dark so that no face shows, bolted to a brass breastplate; a heavy suit of stiff rubberised canvas in a strong sage green, creased at the joints; heavy lead-soled boots in dull grey; thick canvas gloves; a coiled black air hose running from the back of the helmet down out of the picture at the right. His gloved hands are empty: he carries no weapon.",
+    share: 1.1,
+    why: "story v2 art-list A5: the helmet raises him a head over an ordinary man",
+    poses: {
+      idle: `standing heavy and still with his gloved hands hanging open at his sides, the helmet turned toward screen-left, ${LEFT}`,
+      attack: `leaning his whole weight forward and shoving with both open gloved hands at someone at screen-left, no weapon, ${LEFT}`,
+      hit: "reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the helmet thrown back and the air hose swinging, no face showing, the body thrown backward toward screen-right and off balance, one arm flung out wide, the weight on the back foot, with no blood, cuts or wounds",
+    },
+  },
   // ------------------------------------------------------------------------------------- Act 3, The Long Night
   lamplighter: {
     act: 3,
@@ -366,6 +395,26 @@ export const ACT_FIGURES: Readonly<Record<string, ActFigure>> = {
       defeat: DEFEAT("down on one knee, slumped, one hand on the floor, the white carnation falling from his lapel in mid-air"),
     },
   },
+  // Top-up 4 (2026-12-07). Story §10: "Hale's sprite filled black, standing at an angle no body holds"; content (yard-join
+  // act3/enemies.ts) counts him with the boss and the client drew Hale's own poses filled plum-black. The owner, BRIEF 5.14:
+  // "Every new monster needs a new skin." His own figure: Hale's outline (the swept hair, the tailcoat's tails, the sash's
+  // edge, the carnation) as a stretched shadow, the act's only near-black things being the Tenants' and his.
+  hales_shadow: {
+    act: 3,
+    role: "boss",
+    name: "Hale's Shadow",
+    kind: "the mayor's shadow, stood up off the floor and walking on its own, a man-shape made of shadow, not a man",
+    look: "A man-shape of flat, deep plum-black dark, the only near-black thing in the picture, stippled at its edges with fine dots of bruised plum, with no face, eyes, teeth, wounds or features of any kind: the outline of Mayor Hale in evening dress, his swept-back hair, the long tails of his tailcoat and his trouser legs all one dark, but stretched too tall and too thin, like a shadow thrown long by a low lamp, its arms too long, its hands hanging past its knees. Across its chest the edge of his sash shows as one dull band of deep wine red, the only colour in the dark, and in its lapel his white carnation stays white.",
+    share: 1.2,
+    why: "story §10: Hale's shadow stood up; stretched a fifth taller than the man, as a shadow thrown long",
+    poses: {
+      idle: `standing at an angle no body holds, leaning far forward from the ankles toward screen-left without falling, its long arms hanging, its blank head turned toward screen-left, ${LEFT}`,
+      attack1: `reaching for someone at screen-left with one arm stretched out far too long, half again as long as a man's arm, its dark fingers spread, its body still leaning from the ankles, ${LEFT}`,
+      attack2: `rising up taller and bending over toward screen-left as a shadow climbs a wall, both long arms spread wide and high over someone at screen-left, standing over them, ${LEFT}, a different action from the first attack`,
+      hit: `recoiling from a blow that came from screen-left, still facing screen-left: its dark body bent back toward screen-right and off balance, its long arms flung out wide, its blank head tipped back, the white carnation knocked from its lapel in mid-air, with no blood or wounds`,
+      defeat: DEFEAT("sinking down into itself as a shadow does when its lamp goes out, slumped low to the floor in a shrinking heap of plum-black dark, its long arms lying limp along the floor, the white carnation lying on top of the heap"),
+    },
+  },
 };
 
 /** A figure's poses, in order: a boss's five, every other enemy's three (the client's BOSS_POSES and ENEMY_POSES). */
@@ -390,6 +439,8 @@ export const ACT_PLATES: Readonly<Record<string, ActId>> = {
   the_athenaeum_choir: 3,
   every_death_in_harrow: 3,
   under_crown_hill: 3,
+  // Story v2 (art-list.md A7): Act 2's midpoint.
+  down_number_nine: 2,
 };
 
 /** A person in a case's picture: a bystander (people.ts) or an enemy's idle at bystander scale (Benny at the Bell's door), at its spot. */
@@ -402,20 +453,28 @@ const P = (id: string): string => `bg/case/${id}`;
 export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   // Act 2 (act2-staged §4 to §8)
   last_call_at_the_gilded_bell: { act: 2, plate: P("last_call_at_the_gilded_bell"), enemies: ["bouncer", "precinct_dick", "flatfoot", "torpedo"], people: [{ id: "dot", x: 0.12 }, { id: "benny", x: 0.96, lift: 0.1, enemy: true }] },
-  union_hall_thursday_night: { act: 2, plate: P("union_hall_thursday_night"), enemies: ["picket_captain", "sandhog", "torpedo", "goon"], people: [{ id: "chairman", x: 0.9, lift: 0.18 }] },
+  union_hall_thursday_night: { act: 2, plate: P("union_hall_thursday_night"), enemies: ["picket_captain", "sandhog", "torpedo", "goon"], people: [{ id: "chairman", x: 0.9, lift: 0.18 }, { id: "dunne", x: 0.58 }] },
   sluice_gate_nine: { act: 2, plate: P("sluice_gate_nine"), enemies: ["dunne", "sandhog", "torpedo"], people: [] },
   crates_off_the_molly_b: { act: 2, plate: "bg/district/narrows", enemies: ["bootlegger", "precinct_dick", "torpedo", "goon"], people: [] },
   the_steward_in_the_footing: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "sandhog", "goon", "torpedo", "flatfoot"], people: [] },
+  // Top-up 4 (2026-12-07): content's Coffee on the Picket Line (yard-join act2/street.ts), the old sandhog at his drum at 0.07.
+  picket_coffee: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "precinct_dick", "flatfoot", "goon", "sandhog", "bootlegger", "torpedo"], people: [{ id: "old_sandhog", x: 0.07 }, { id: "old_miner", x: 0.07 }] },
   rosa_hears_things: { act: 2, plate: P("rosa_hears_things"), enemies: ["bouncer", "bookkeeper", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [{ id: "rosa", x: 0.06 }] },
   the_hill_account: { act: 2, plate: P("the_hill_account"), enemies: ["bouncer", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [] },
   glass_plates: { act: 2, plate: P("glass_plates"), enemies: ["precinct_dick", "picket_captain", "bootlegger", "torpedo", "sandhog", "goon"], people: [{ id: "inspector", x: 0.04 }] },
-  section_four: { act: 2, plate: P("section_four"), enemies: [], people: [] },
+  section_four: { act: 2, plate: P("section_four"), enemies: [], people: [{ id: "trapped_sandhog", x: 0.72 }] },
   the_deacons_furnace: { act: 2, plate: P("the_deacons_furnace"), enemies: ["bootlegger", "bookkeeper", "precinct_dick", "coyle", "torpedo"], people: [] },
   pour_night: { act: 2, plate: P("pour_night"), enemies: ["gus", "sandhog", "precinct_dick", "picket_captain", "torpedo"], people: [{ id: "men_in_the_forms", x: 0.1, lift: 0.04 }] },
   bennys_envelope: { act: 2, plate: P("last_call_at_the_gilded_bell"), enemies: ["flatfoot", "precinct_dick", "benny"], people: [] },
   the_raid_wagon_act2: { act: 2, plate: "bg/case/the_paddy_wagon_act1", enemies: ["flatfoot", "precinct_dick", "torpedo"], people: [{ id: "rosa", x: 0.12 }] },
+  // Story v2 (art-list.md, BUILD.md C4, C5; 2026-12-07): Down Number Nine (two Deep Shift and a Miner, a Pale Crawler from the
+  // old workings, Nell at the cage), Hale's Black Water on the sluice plate (Hale, two Divers, a Deep Shift, Coyle's
+  // Torpedoes; the strikers by the far wall), and Act 3's truck off Pier Nine with its laundry driver.
+  down_number_nine: { act: 2, plate: P("down_number_nine"), enemies: ["deep_shift", "sandhog", "pale_crawler"], people: [{ id: "nell", x: 0.06 }] },
+  black_water: { act: 2, plate: P("sluice_gate_nine"), enemies: ["hale", "diver", "deep_shift", "torpedo"], people: [{ id: "strikers", x: 0.9, lift: 0.1 }] },
+  a_truck_off_pier_nine_act3: { act: 3, plate: "bg/case/a_truck_off_pier_nine_act1", enemies: ["hollow_man", "usher", "lamplighter"], people: [{ id: "laundry_driver", x: 0.14 }] },
   // Act 3 (act3-staged §3)
-  the_civic_improvement_ball: { act: 3, plate: P("the_civic_improvement_ball"), enemies: ["usher", "lamplighter", "masked_guest", "guest_from_below"], people: [{ id: "hale", x: 0.5, lift: 0.08 }] },
+  the_civic_improvement_ball: { act: 3, plate: P("the_civic_improvement_ball"), enemies: ["usher", "lamplighter", "masked_guest", "guest_from_below"], people: [{ id: "hale", x: 0.5, lift: 0.08 }, { id: "ashworth", x: 0.5, lift: 0.08 }] },
   the_reading_room: { act: 3, plate: P("the_reading_room"), enemies: ["usher", "lamplighter", "guest_from_below"], people: [{ id: "dot", x: 0.08 }] },
   the_man_in_the_rain: { act: 3, plate: "bg/case/the_jungle_under_the_viaduct", enemies: ["hollow_man", "usher", "lamplighter", "guest_from_below"], people: [{ id: "tuesday", x: 0.03 }] },
   the_lamplighters_round: { act: 3, plate: "bg/case/chalk_on_the_water_tower", enemies: ["lamplighter", "masked_guest", "guest_from_below"], people: [] },
@@ -423,7 +482,7 @@ export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   ashworths_mirrors: { act: 3, plate: "bg/case/ashworth_study", enemies: ["lamplighter", "masked_guest", "ashworth", "guest_from_below"], people: [] },
   the_athenaeum_choir: { act: 3, plate: P("the_athenaeum_choir"), enemies: ["vail", "chorister", "guest_from_below"], people: [] },
   every_death_in_harrow: { act: 3, plate: P("every_death_in_harrow"), enemies: ["penhallow", "lamplighter", "guest_from_below"], people: [] },
-  under_crown_hill: { act: 3, plate: P("under_crown_hill"), enemies: ["hale", "usher", "pale_crawler", "guest_from_below"], people: [{ id: "dot_league", x: 0.5, lift: 0.1 }] },
+  under_crown_hill: { act: 3, plate: P("under_crown_hill"), enemies: ["hale", "hales_shadow", "usher", "pale_crawler", "guest_from_below"], people: [{ id: "dot_league", x: 0.5, lift: 0.1 }] },
 };
 
 /** The plates each act's street and reused cases stand on (act2-staged §8, act3-staged §3.11, run-whole §7.2), every enemy of the act on each. */

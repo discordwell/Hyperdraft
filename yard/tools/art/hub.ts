@@ -20,7 +20,7 @@ export type HubSize = readonly [width: number, height: number];
 /** A box as shares of a picture: left, top, width, height. */
 export type HubBox = readonly [x: number, y: number, w: number, h: number];
 
-export type HubKind = "map" | "office" | "shop" | "dayoff" | "panel";
+export type HubKind = "map" | "office" | "shop" | "dayoff" | "panel" | "piece";
 
 /**
  * How finals.ts finishes a hub picture's raw image: `flat` whole at the size (its aspect is the raw's), `whole` the
@@ -251,6 +251,18 @@ const LIBRARY = [
   "The ground colour is the plastered walls' strong, clear duck-egg blue, going to a deep teal in the shade; the shelves a cool grey-green.",
 ];
 
+/**
+ * Story v2's five ritual pieces (docs/yard/noir/story-v2/art-list.md A7, 2026-12-07): Act 3 yields them and Augie uses the
+ * run's at the mirror; each one object in the props' frame, in Act 3's core, painted ahead of its build.
+ */
+const PIECES: Readonly<Record<string, string>> = {
+  book: "A thick old ledger bound in faded mauve cloth with worn brass corners, closed, a frayed green ribbon marker hanging from it, its spine and cover plain with no lettering.",
+  bell: "A small brass hand bell with a turned black wooden handle, its brass bright on the lit side, standing upright.",
+  candle: "A short candle of black wax in a plain pewter holder with a ring handle, lit, its flame a small flat shape of white and pale lemon yellow, never orange or amber.",
+  chant: "A folded sheet of old hymn paper tied with a pale thread, half open, its printed lines and notes suggested as soft grey bars with no letters or signs.",
+  chalk: "A stub of yellow chalk lying on a scrap of grey paper on which a door is chalked in simple yellow lines: a plain rectangle with a small stick figure inside it.",
+};
+
 // ---------------------------------------------------------------------------
 // The pictures.
 
@@ -347,6 +359,22 @@ export const HUB: Readonly<Record<string, HubPicture>> = {
         last: "object",
         final: { kind: "crop", max: 512 },
         asks: id === "dollars" ? "the four dollars on Act 1's blotter (§2), a prop because office/base serves every act and Act 2's blotter is bare" : `office/prop/${id}: an arrival prop (§10.1)`,
+      } satisfies HubPicture,
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(PIECES).map(([id, subject]) => [
+      `piece/${id}`,
+      {
+        kind: "piece",
+        act: 3,
+        canvas: "square",
+        transparent: true,
+        lines: [PROP_FRAME, `Object: ${subject}`],
+        closing: { layer: "icon" },
+        last: "object",
+        final: { kind: "crop", max: 512 },
+        asks: `piece/${id}: a ritual piece (story v2 art-list.md A7)`,
       } satisfies HubPicture,
     ]),
   ),

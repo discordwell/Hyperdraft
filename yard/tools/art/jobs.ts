@@ -31,6 +31,8 @@ import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { HubCall, HubLayout } from "./hub.ts";
 import { HUB, HUB_PARTS } from "./hub.ts";
 import type { Story } from "./story.ts";
+import type { OwnSkin } from "./skins.ts";
+import { EXTRA_POSES, OWN_SKINS } from "./skins.ts";
 
 /** Where a row's image stands, read from disk: finished art, a raw generation waiting for its matte, the skin's stand-in, or the code drawing. */
 export type Status = "real" | "generated" | "standin" | "drawn";
@@ -253,6 +255,9 @@ const AUGIE_POSE: Readonly<Record<string, string>> = {
   "lens.left": "crouched low on his heels, a struck match held low to the floor in his taped left hand, peering at the ground ahead of him",
   look: "standing still and watching: his weight on one leg, the other knee easy, his hat brim tipped low, his eyes narrowed at something across the room at screen-right, his taped left hand pushed into his coat pocket and his bare right hand raised to his chin, two fingers along his jaw; a man watching people, not searching the floor",
   "look.left": "standing still and watching: his weight on one leg, the other knee easy, his hat brim tipped low, his eyes narrowed at something across the room at screen-left, his bare right hand pushed into his coat pocket and his taped left hand raised to his chin, two fingers along his jaw; a man watching people, not searching the floor",
+  // Top-up 4 (2026-12-07; yard-anim motion-design.md §4.12): a guard (forearms up, braced) and a heavy-hit stagger (a knee down).
+  guard: "guarding against a blow coming from screen-right, braced: both forearms raised in front of his face and chest with the elbows tucked in, his fists up by his hat brim, the taped left forearm and the bare right forearm side by side like a wall, his chin tucked down behind them, his knees bent and his weight braced forward on his front foot",
+  stagger: "knocked down to one knee by a heavy blow from screen-right: one knee on the floor and the other foot planted, his bare right hand flat on the floor to hold himself up, his taped left arm hugged across his middle, his head hanging, his face screwed up in pain, his hat still on, with no blood, cuts or wounds",
 };
 
 /** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */
@@ -443,6 +448,13 @@ const BUST_REFERENCE =
 const FACE_REFERENCE =
   "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair and build exactly, now seen full length from the top of the head to the feet and dressed as described below, not as in the portrait. This is a new image, not an edit of the reference.";
 
+/**
+ * A figure painted again from its earlier picture (people.ts `repaint`, story v2: Dot made one person): the portrait for
+ * the face, the earlier figure for the height, stance and scale, the clothes the look's.
+ */
+const REPAINT_FIGURE_REFERENCE =
+  "The reference images are two. The first is a head-and-shoulders portrait of this person: match the face, hair and build exactly. The second is an earlier full-length figure of the same person in other clothes: match its height, stance, proportions and scale. Draw the person full length, from the top of the head to the feet, dressed as described below, not as in either reference. This is a new image, not an edit of the references.";
+
 /** A Debtor figure's attack and hit (debtors.ts), painted from its own idle so the three poses are one person. */
 const IDLE_REFERENCE =
   "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.";
@@ -535,9 +547,20 @@ function statusOf(row: ArtRow, byKey: ReadonlyMap<string, ArtRow>, paths: ArtPat
  */
 function castReference(panel: string): string {
   const cast = PANEL_CAST[panel];
-  if (cast === undefined) return "";
-  const named = cast.map((c, i) => `the ${ORDINAL[i]} shows ${c.who}`).join(", ");
-  return `The reference images show the people in this picture: ${named}. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.`;
+  const again = PANEL_SCENES[panel]?.repaint;
+  if (cast === undefined && again === undefined) return "";
+  const named = (cast ?? []).map((c, i) => `the ${ORDINAL[i]} shows ${c.who}`).join(", ");
+  // Story v2: a panel may pass a place (the office, an earlier panel of the same moment) beside its people.
+  const places = (cast ?? []).some((c) => c.place === true);
+  const people =
+    cast === undefined
+      ? ""
+      : places
+        ? `The reference images show who and what is in this picture: ${named}. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise.`
+        : `The reference images show the people in this picture: ${named}. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise.`;
+  // Story v2 (A1): a panel painted again from its earlier picture, passed last.
+  const earlier = again === undefined ? "" : ` The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: ${sentence(again.change)}`;
+  return `${people}${earlier} This is a new image, not an edit of the references.`.trim();
 }
 
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
@@ -556,7 +579,8 @@ export function buildArtCatalog(o: {
   readonly amendments?: Amendments;
 }): ArtCatalog {
   const { content, story, recipe, paths } = o;
-  const rows = artRows(o.rows, (r) => recipe.cleared !== null && PLATE_SCENES[r.key] !== undefined);
+  // A background with a scene, in a packet that clears its pictures, is painted its own; an enemy with a figure of its own (skins.ts OWN_SKINS) always is.
+  const rows = artRows(o.rows, (r) => r.kind === "char" || (recipe.cleared !== null && PLATE_SCENES[r.key] !== undefined));
   const subjects = o.subjects ?? NO_SUBJECTS;
   const amends = o.amendments ?? {};
   const amended = (key: string, text: string): string =>
@@ -608,6 +632,13 @@ export function buildArtCatalog(o: {
     const raining = scene.raining === true;
     return prompt([scene.repaint === undefined ? "" : REPAINT_REFERENCE(scene.repaint.change), scene.likeness === undefined ? "" : LIKENESS_REFERENCE(scene.likeness.sentence), recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
   };
+  /** A panel's cast (scenes.ts PANEL_CAST) by path, then the earlier picture a panel painted again passes (story v2). */
+  const panelRefs = (id: string): { readonly refs?: readonly string[] } => {
+    const rejected = paths.rejectedDir ?? join(dirname(dirname(paths.rawDir)), "rejected", basename(paths.rawDir));
+    const again = PANEL_SCENES[id]?.repaint;
+    const refs = [...(PANEL_CAST[id] ?? []).map((c) => out(c.file)), ...(again === undefined ? [] : [relative(paths.jobsDir, join(rejected, again.from))])];
+    return refs.length > 0 ? { refs } : {};
+  };
   /** The earlier picture a plate painted again passes by path. */
   const repaintRefs = (key: string): { readonly refs?: readonly string[] } => {
     const r = recipe.cleared === null ? undefined : PLATE_SCENES[key]?.repaint;
@@ -637,9 +668,10 @@ export function buildArtCatalog(o: {
    * An Act 2 or 3 enemy (acts.ts), as a Debtor figure is painted: the idle from the client's bust where there is one
    * (Benny, Hale), else from its words alone; every other pose from that idle, so the poses are one person.
    */
-  const actFigureJob = (row: ArtRow, f: ActFigure): Omit<Job, "key" | "kind" | "file" | "status" | "out"> => {
+  const actFigureJob = (row: ArtRow, f: ActFigure | OwnSkin): Omit<Job, "key" | "kind" | "file" | "status" | "out"> => {
     const pose = row.pose ?? "idle";
-    const words = f.poses[pose];
+    // Top-up 4: a pose beyond the figure's own (skins.ts EXTRA_POSES: a contact frame) is painted from its idle as the rest are.
+    const words = f.poses[pose] ?? EXTRA_POSES[row.contentId]?.[pose]?.words;
     if (words === undefined) throw new Error(`acts.ts: ${row.contentId} has no words for pose ${pose}`);
     const ref = pose !== "idle" ? out(`char.${row.contentId}.idle.png`) : f.bust === undefined ? null : out(`bust.${f.bust}.png`);
     return {
@@ -705,7 +737,7 @@ export function buildArtCatalog(o: {
           job(debtorJob(row, debtor));
           break;
         }
-        const actFigure = ACT_FIGURES[row.contentId];
+        const actFigure = ACT_FIGURES[row.contentId] ?? OWN_SKINS[row.contentId];
         if (actFigure !== undefined) {
           job(actFigureJob(row, actFigure));
           break;
@@ -714,11 +746,12 @@ export function buildArtCatalog(o: {
         const name = row.pose ?? "idle";
         const own = row.contentId === "augie" ? recipe.pose(`detective ${name}`) : null;
         const named = story.augiePoses[name];
+        const extra = EXTRA_POSES[row.contentId]?.[name];
         const pose =
           amends[row.key]?.pose ??
           (row.contentId === "augie"
             ? `${own ?? `${named === undefined ? "" : `${named}: `}${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-${row.facing}${row.facing === "left" ? `. ${LEFT_LIGHT}` : ""}`
-            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name)));
+            : (extra?.words ?? enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name))));
         const ref = sheetOf(row.contentId, row.facing);
         job({
           size: c.wide ? SIZE.landscape : SIZE.portrait,
@@ -736,13 +769,16 @@ export function buildArtCatalog(o: {
         const clientBust = (BUSTS as readonly string[]).includes(row.contentId);
         const bust = p.face === undefined && (clientBust || p.bust === "first");
         const who = p.who !== undefined ? sentence(cap(p.who)) : clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.name));
-        const reference = p.figure !== undefined ? IDLE_REFERENCE : p.face !== undefined ? FACE_REFERENCE : bust ? BUST_REFERENCE : "";
+        const reference = p.repaint !== undefined ? REPAINT_FIGURE_REFERENCE : p.figure !== undefined ? IDLE_REFERENCE : p.face !== undefined ? FACE_REFERENCE : bust ? BUST_REFERENCE : "";
         const refFile = p.figure !== undefined ? `${p.figure}.png` : (p.face ?? (bust ? row.contentId : undefined)) === undefined ? undefined : `bust.${p.face ?? row.contentId}.png`;
+        // Story v2: a figure painted again passes its earlier picture after the face's portrait, from the rejected images.
+        const earlier = p.repaint === undefined ? [] : [relative(paths.jobsDir, join(paths.rejectedDir ?? join(dirname(dirname(paths.rawDir)), "rejected", basename(paths.rawDir)), p.repaint))];
+        const refs = [...(refFile !== undefined ? [out(refFile)] : []), ...earlier];
         job({
           size: p.canvas === "square" ? SIZE.square : SIZE.portrait,
           transparent: true,
           prompt: prompt([reference, SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? p.pose}.`, who, p.look, BYSTANDER, ...style("figure", p.act ?? 1, "one small detail of their clothes"), recipe.spriteBackground]),
-          ...(refFile !== undefined ? { refs: [out(refFile)] } : {}),
+          ...(refs.length > 0 ? { refs } : {}),
         });
         break;
       }
@@ -835,11 +871,12 @@ export function buildArtCatalog(o: {
         break;
       }
       case "panel": {
+        // Story v2's panels (rows.ts STORY_PANELS) are painted from their scenes alone, in a packet that clears its pictures.
         const p = PANEL[row.contentId];
-        if (p === undefined) throw new Error(`no story panel ${row.contentId}`);
-        for (const a of p.anchors) story.sentenceWith(a);
+        if (p === undefined && PANEL_SCENES[row.contentId] === undefined) throw new Error(`no story panel ${row.contentId}`);
+        for (const a of p?.anchors ?? []) story.sentenceWith(a);
         const cleared = recipe.cleared === null ? undefined : PANEL_SCENES[row.contentId];
-        if (recipe.cleared !== null && cleared === undefined) {
+        if (cleared === undefined && (recipe.cleared !== null || p === undefined)) {
           skip(NO_SCENE);
           break;
         }
@@ -848,9 +885,9 @@ export function buildArtCatalog(o: {
           transparent: false,
           prompt:
             cleared === undefined
-              ? prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style(p.people ? "card" : "scenery", 3, p.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing])
+              ? prompt([`A full-frame story illustration, wide 16:9 landscape: ${p!.subject}.`, ...style(p!.people ? "card" : "scenery", 3, p!.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing])
               : prompt([castReference(row.contentId), PANEL_FRAME, cleared.scene, ...style("card", cleared.act, CARD_ACCENT), recipe.framing]),
-          ...(cleared === undefined || PANEL_CAST[row.contentId] === undefined ? {} : { refs: PANEL_CAST[row.contentId]!.map((c) => out(c.file)) }),
+          ...(cleared === undefined ? {} : panelRefs(row.contentId)),
         });
         break;
       }

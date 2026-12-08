@@ -55,6 +55,7 @@ import type { SkinId } from "./packets.ts";
 import { SKINS } from "./packets.ts";
 import { ACT_FIGURES } from "./acts.ts";
 import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
+import { OWN_SKINS } from "./skins.ts";
 import { PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
 import { artRows } from "./rows.ts";
@@ -130,6 +131,8 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   ...Object.fromEntries(Object.entries(DEBTOR_FIGURES).map(([id, d]) => [id, { share: d.share, why: d.why }])),
   // Acts 2 and 3 (art-acts, 2026-12-05): each enemy at its own size (acts.ts).
   ...Object.fromEntries(Object.entries(ACT_FIGURES).map(([id, f]) => [id, { share: f.share, why: f.why, ...(f.anchor === undefined ? {} : { anchor: f.anchor }) }])),
+  // Top-up 4 (2026-12-07): an enemy painted a figure of its own (skins.ts), at its own size, over the share of the sprite it wore.
+  ...Object.fromEntries(Object.entries(OWN_SKINS).map(([id, f]) => [id, { share: f.share, why: f.why, ...(f.anchor === undefined ? {} : { anchor: f.anchor }) }])),
 };
 
 /**

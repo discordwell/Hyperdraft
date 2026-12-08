@@ -30,9 +30,10 @@ import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
 import { ACT_CASES, ACT_FIGURES, ACT_PLATES, ACT_REUSED_PLATES, OVERLAYS, posesOf } from "./acts.ts";
 import { BYSTANDER, PEOPLE, VOICES } from "./people.ts";
-import { ACT_PANELS, EXTRA_CARDS, artRows } from "./rows.ts";
+import { ACT_PANELS, EXTRA_CARDS, STORY_PANELS, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
+import { EXTRA_POSES, OWN_SKINS } from "./skins.ts";
 import { COMPOSED, HUB, HUB_PARTS, MAP_CLOSING, ROOM_CLOSING, TILES, hubFile } from "./hub.ts";
 import { HUB_SPOTS, hubSpec, readDesign } from "./hubspots.ts";
 
@@ -42,8 +43,11 @@ const story = readStory(STORY_PATH);
 const enemies = Object.values(content.enemies) as readonly EnemyDef[];
 /** The enemies with art of their own: an enemy drawn on another's sprite (the Runner on the Pickpocket, the Debtor on the Mugger) has none. */
 const drawn = enemies.filter((d) => rows.some((r) => r.key === `char/${d.id}/idle` && r.parent === null));
-/** The sprite an enemy is drawn on: its own, or for one drawn on another's (the Runner) that one's; the Debtor is handled apart. */
-const shownAs = (id: string): string => (id === "debtor" || drawn.some((d) => d.id === id) ? id : (rows.find((r) => r.key === `char/${id}/idle`)?.parent?.split("/")[1] ?? id));
+/**
+ * The sprite an enemy is drawn on: its own, or for one drawn on another's that one's; the Debtor is handled apart. Since
+ * top-up 4 the Runner has a figure of its own (skins.ts OWN_SKINS).
+ */
+const shownAs = (id: string): string => (id === "debtor" || drawn.some((d) => d.id === id) || OWN_SKINS[id] !== undefined ? id : (rows.find((r) => r.key === `char/${id}/idle`)?.parent?.split("/")[1] ?? id));
 /** Cards content has, and the ones the art paints ahead of it. */
 const extraCards = EXTRA_CARDS.filter((id) => content.cards[id as keyof typeof content.cards] === undefined);
 const briefs = readSubjects(SUBJECTS_DIR);
@@ -95,7 +99,8 @@ const art = artRows(rows, (r) => PLATE_SCENES[r.key] !== undefined);
 const raining = (key: string): boolean => PLATE_SCENES[key]?.raining === true;
 /** A plate's prompt lines from its stage line on: a plate painted again opens with the reference sentence for its earlier picture (scenes.ts `repaint`). */
 const plateLines = (j: Job): readonly string[] => j.prompt.split("\n").slice(PLATE_SCENES[j.key]?.repaint === undefined && PLATE_SCENES[j.key]?.likeness === undefined ? 0 : 1);
-const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1"];
+// Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the Narrows' district plate rains, as its Act 1 cases there do.
+const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1", "bg/district/narrows"];
 
 describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic pulp cover)", () => {
   it("are the probe's last round, with the band ruled deeper and Act 3's light pale", () => {
@@ -154,7 +159,8 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
 
   it("never ask for an orange or amber light, a violet shadow or outlines", () => {
     // The packet's own negations, the one orange thing a scene names (Smoke over Tar Street's fire), a brief's chalk outline of a body, and Study's desk (top-up 3).
-    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline", "never red or orange", "the outline of the hair, hat and shoulders"];
+    // Top-up 4: the Deep Shift's shirt is violet and his trousers dark (story v2 art-list A5), no violet shade; Hale's Shadow is his outline.
+    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline", "never red or orange", "the outline of the hair, hat and shoulders", "of a strong dull violet", "the outline of Mayor Hale"];
     for (const j of all) {
       const rest = negations.reduce((p, a) => p.split(a).join(""), j.prompt);
       for (const sentence of rest.split(/(?<=[.;:])\s/)) {
@@ -251,7 +257,8 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
         const move = (pose: string): string => /the move called "([^"]+)"/.exec(poseLine(job(`char/${def.id}/${pose}`)))![1]!;
         expect(move("attack1"), def.id).not.toBe(move("attack2"));
       } else {
-        expect([has("attack"), has("attack1"), has("attack2"), has("defeat")], def.id).toEqual([true, false, false, false]);
+        // Top-up 4 (skins.ts EXTRA_POSES): Big Sal and the Peacoat fall in a defeat painting, as a boss does.
+        expect([has("attack"), has("attack1"), has("attack2"), has("defeat")], def.id).toEqual([true, false, false, EXTRA_POSES[def.id]?.["defeat"] !== undefined]);
       }
     }
     expect(() => enemyPose(content.enemies["ragman" as keyof typeof content.enemies] as EnemyDef, "attack")).toThrow(/no pose "attack"/);
@@ -273,7 +280,7 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
     const own = readPacket("B", packetPath("B")).pose("hit");
     expect(own).toMatch(/the eyes squeezed shut and the mouth open in pain/);
     // Acts 2 and 3's figures (acts.ts) say what their hit does to their own props, after the packet's words.
-    const hits = cat.jobs.filter((j) => j.key.endsWith("/hit") && ACT_FIGURES[j.key.split("/")[1]!] === undefined);
+    const hits = cat.jobs.filter((j) => j.key.endsWith("/hit") && ACT_FIGURES[j.key.split("/")[1]!] === undefined && OWN_SKINS[j.key.split("/")[1]!] === undefined);
     expect(hits.length).toBeGreaterThan(10);
     for (const j of hits) expect(poseLine(j), j.key).toBe(`Pose: ${own}.`);
     expect(poseLine(job("char/nightbird/idle"))).toContain("standing in the stance the description gives");
@@ -447,11 +454,12 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
   it("paints a plate again from its earlier picture, passed by path from the rejected images, so the place stays the same place", () => {
     // Top-up 2 (2026-12-04): Dot's room gains the doorway the landlady stands in; the truck goes off the end of Pier Nine; the Flats gain the school's cellar door.
     const again = Object.entries(PLATE_SCENES).filter(([, s]) => s.repaint !== undefined);
-    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room", "bg/district/flats"]);
+    // Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the five districts painted to the bottom edge; the Flats and the Cut from their second pictures.
+    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows"]);
     for (const [key, s] of again) {
       const j = job(key);
       expect(j.refs, key).toEqual([expect.stringMatching(new RegExp(`/rejected/${s.repaint!.from.replace(/\./g, "\\.")}$`))]);
-      expect(s.repaint!.from, key).toBe(`${j.file.replace(/\.png$/, "")}.a1.png`);
+      expect(s.repaint!.from, key).toBe(`${j.file.replace(/\.png$/, "")}.a${key === "bg/district/flats" || key === "bg/district/cut" ? 2 : 1}.png`);
       const first = j.prompt.split("\n")[0]!;
       expect(first, key).toMatch(/^The reference image is an earlier painting of this same place\. .*change only this: .* This is a new painting, not an edit of the reference\.$/);
       expect(first, key).toContain(s.repaint!.change);
@@ -489,6 +497,12 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
       const bust = p.face ?? ((BUSTS as readonly string[]).includes(id) || p.bust === "first" ? id : undefined);
       expect(j.transparent, id).toBe(true);
       expect(j.file, id).toBe(`person.${id}.png`);
+      // Or painted again from its earlier figure, after the face's portrait (people.ts `repaint`: story v2's Dot).
+      if (p.repaint !== undefined) {
+        expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${bust}\\.png$`)), expect.stringMatching(new RegExp(`/rejected/${p.repaint.replace(/\./g, "\\.")}$`))]);
+        expect(j.prompt.startsWith("The reference images are two. The first is a head-and-shoulders portrait of this person"), id).toBe(true);
+        continue;
+      }
       // Or from a full-length figure of the same person (people.ts `figure`: Hale at the ball from his boss idle).
       if (p.figure !== undefined) {
         expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/${p.figure.replace(/\./g, "\\.")}\\.png$`))]);
@@ -532,13 +546,13 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
     expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
     expect(force.size).toEqual(job("char/augie/boot").size);
-    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left"]);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left", "guard", "stagger"]);
   });
 
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
     // Top-up 2 (2026-12-04): the screen draws a speaker's face from `bust.<id>` (PersonFace); the voices and the landlady and the drifter speak.
     const ahead = Object.entries(PEOPLE).filter(([, p]) => p.bust !== undefined);
-    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "super", "vendor"]);
+    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "nell", "super", "vendor"]);
     // The voices with a bust and no figure (art-acts): each painted from its words alone.
     for (const [id, v] of Object.entries(VOICES)) {
       const b = job(`bust/${id}`);
@@ -614,8 +628,9 @@ describe("top-up 3 (2026-12-05): the detective facing left and watching, the Deb
       }
       expect(poseLine(job(`char/${id}/attack`)), id).toMatch(/shove|push/);
     }
-    // The Debtor's own rows still show the Mugger's art until the screen draws the figures.
-    expect(cat.skipped.some((s) => s.key === "char/debtor/idle")).toBe(true);
+    // Top-up 4 (BRIEF 5.14, "Every new monster needs a new skin"): the Debtor's own rows paint a figure of its own, not the Mugger.
+    expect(cat.skipped.some((s) => s.key === "char/debtor/idle")).toBe(false);
+    expect(job("char/debtor/idle").prompt).toContain(OWN_SKINS["debtor"]!.look);
   });
 
   it("paints Study's tile as Rest's and the Fence's are framed: a square cut-out, a desk at night under a green lamp with no orange light", () => {
@@ -624,6 +639,61 @@ describe("top-up 3 (2026-12-05): the detective facing left and watching, the Deb
     expect([j.transparent, j.size]).toEqual([true, job("bust/doc").size]);
     expect(j.prompt).toMatch(/cut out the way a head-and-shoulders portrait is.*straight horizontal cut/);
     for (const thing of ["green glass shade", "notebook lying open", "index cards pinned", "coffee gone cold, with no steam", "never orange or amber"]) expect(j.prompt).toContain(thing);
+  });
+});
+
+describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own skin, story v2 ahead of its build", () => {
+  it("paints each contact frame and fall from what painted that character's other poses, facing as they face, after its rows", () => {
+    // yard-anim motion-design.md §4.12: seven raises get a frame where the blow lands, Big Sal and the Peacoat a fall.
+    for (const [id, poses] of Object.entries(EXTRA_POSES)) {
+      for (const [pose, x] of Object.entries(poses)) {
+        const j = job(`char/${id}/${pose}`);
+        expect(poseLine(j), `${id} ${pose}`).toBe(`Pose: ${x.words}.`);
+        expect(poseLine(j), `${id} ${pose}`).toMatch(/facing screen-left/);
+        expect(j.refs, `${id} ${pose}`).toEqual([expect.stringMatching(ACT_FIGURES[id] !== undefined ? new RegExp(`/char\\.${id}\\.idle\\.png$`) : new RegExp(`/sheet\\.${id}\\.png$`))]);
+        if (pose === "contact") expect(x.words, id).toMatch(/at the end of its swing, not raised|the bottle already gone/);
+        if (pose === "defeat") expect(x.words, id).toContain("with no blood, cuts or wounds");
+      }
+    }
+    expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bootlegger", "flatfoot", "hale", "picket_captain", "sandhog", "yard_bull"]);
+    for (const pose of ["guard", "stagger"]) {
+      expect(job(`char/augie/${pose}`).refs, pose).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
+      expect(poseLine(job(`char/augie/${pose}`)), pose).toMatch(/facing screen-right\.$/);
+    }
+    expect(poseLine(job("char/augie/guard"))).toMatch(/forearms raised/);
+    expect(poseLine(job("char/augie/stagger"))).toMatch(/one knee on the floor/);
+  });
+
+  it("paints the Runner and the Debtor a figure of their own in place of the Pickpocket's and the Mugger's", () => {
+    // BRIEF 5.14 (owner): "Every new monster needs a new skin." The client's rows draw them on another's (a parent).
+    for (const [id, f] of Object.entries(OWN_SKINS)) {
+      expect(rows.find((r) => r.key === `char/${id}/idle`)?.parent, id).not.toBeNull();
+      // The catalog's rule (jobs.ts): an enemy with a figure of its own is painted, so its rows lose the parent.
+      expect(artRows(rows, (r) => r.kind === "char").find((r) => r.key === `char/${id}/idle`)?.parent, id).toBeNull();
+      for (const pose of posesOf(f as never)) {
+        const j = job(`char/${id}/${pose}`);
+        expect(j.prompt, `${id} ${pose}`).toContain(f.look);
+        expect(j.refs ?? [], `${id} ${pose}`).toEqual(pose === "idle" ? [] : [expect.stringMatching(new RegExp(`/char\\.${id}\\.idle\\.png$`))]);
+      }
+    }
+    expect(OWN_SKINS["runner"]!.look).not.toMatch(/\bcap\b(?! and no)|jade/);
+    expect(OWN_SKINS["debtor"]!.look).toContain(DEBTOR_LINE);
+  });
+
+  it("paints story v2's panels, pieces and plate under the list's keys, a panel passing its cast and any place by path", () => {
+    for (const id of STORY_PANELS) {
+      const j = job(`panel/${id}`);
+      expect(j.prompt, id).toContain(core(PANEL_SCENES[id]!.act === 3 ? 3 : 1));
+      expect(j.refs ?? [], id).toEqual((PANEL_CAST[id] ?? []).map((c) => expect.stringMatching(new RegExp(`/${c.file.replace(/\./g, "\\.")}$`))));
+      if ((PANEL_CAST[id] ?? []).some((c) => c.place === true)) expect(j.prompt.startsWith("The reference images show who and what is in this picture"), id).toBe(true);
+    }
+    for (const id of ["book", "bell", "candle", "chant", "chalk"]) {
+      const j = job(`piece/${id}`);
+      expect([j.transparent, j.file], id).toEqual([true, `piece.${id}.png`]);
+      expect(j.prompt, id).toContain(core(3));
+    }
+    expect(job("bg/case/down_number_nine").prompt).toContain("great wall of glossy black glass");
+    expect(job("person/old_miner").refs).toEqual([expect.stringMatching(/\/person\.old_sandhog\.png$/)]);
   });
 });
 
@@ -646,7 +716,7 @@ const deltaE = (a: string, b: string): number => Math.hypot(...lab(a).map((v, i)
  * The Debtor is drawn on other Act 1 sprites (story §10): Leon on Mack, Haller on the Goon, the yard man on the Mugger,
  * likely Stanley on the Pickpocket and June on the Nightbird; and, since top-up 3, as people of its own (debtors.ts).
  */
-const DEBTOR_SPRITES = ["mack", "goon", "mugger", "pickpocket", "nightbird", ...Object.keys(DEBTOR_FIGURES).map((id) => `debtor:${id}`)];
+const DEBTOR_SPRITES = ["mack", "goon", "mugger", "pickpocket", "nightbird", "debtor", ...Object.keys(DEBTOR_FIGURES).map((id) => `debtor:${id}`)];
 /** The district plates of each act (story §3). */
 const ACT_DISTRICTS: Readonly<Record<number, readonly string[]>> = { 1: ["flats", "narrows"], 2: ["lantern_row", "narrows", "cut"], 3: ["crown_hill"] };
 
@@ -720,6 +790,7 @@ describe("legs and shoes against every band a character can stand on (packet B, 
           ...Object.keys(PEOPLE).map((id) => nameOf(`person:${id}`)),
           ...Object.keys(DEBTOR_FIGURES).map((id) => nameOf(`debtor:${id}`)),
           ...Object.keys(ACT_FIGURES).map((id) => nameOf(id)),
+          ...Object.keys(OWN_SKINS).map((id) => nameOf(id)),
         ]),
       ].sort(),
     );
@@ -1007,7 +1078,8 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
   const recipe = readPacket("B", packetPath("B"));
 
   it("paints every enemy, elite and boss of the two acts in its poses, facing screen-left, the idle first and every other pose from it", () => {
-    expect(Object.keys(ACT_FIGURES).length).toBe(22);
+    // 22 of art-acts, and top-up 4's Hale's Shadow and story v2's Deep Shift and Diver.
+    expect(Object.keys(ACT_FIGURES).length).toBe(25);
     for (const [id, f] of Object.entries(ACT_FIGURES)) {
       expect(posesOf(f), id).toEqual(f.role === "boss" ? ["idle", "attack1", "attack2", "hit", "defeat"] : ["idle", "attack", "hit"]);
       for (const pose of posesOf(f)) {
@@ -1041,13 +1113,15 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
   });
 
   it("paints Dot in each act's dress from her portrait's face, and every person of the two acts in its act's core", () => {
-    for (const id of ["dot", "dot_league"]) {
-      const j = job(`person/${id}`);
-      expect(j.refs, id).toEqual([expect.stringMatching(/\/bust\.dot\.png$/)]);
-      expect(j.prompt, id).toContain("dressed as described below, not as in the portrait");
-      expect(j.prompt, id).toMatch(/strong clear red/);
-    }
-    expect(job("person/dot").prompt).toMatch(/coat-check girl's dress.*little black book/);
+    // Story v2 (art-list.md A1): Dot is one person in one look, painted again from the coat-check figure; the League figure stays as it was.
+    const dot = job("person/dot");
+    expect(dot.refs?.[0]).toMatch(/\/bust\.dot\.png$/);
+    expect(dot.prompt).toContain("dressed as described below, not as in either reference");
+    expect(dot.prompt).toMatch(/self-hacked short hair, a strong clear red, with no wig or hat.*boy's grey tweed coat.*cigarette tin of lockpicks/);
+    expect(dot.prompt).toContain(core(1));
+    const league = job("person/dot_league");
+    expect(league.refs, "dot_league").toEqual([expect.stringMatching(/\/bust\.dot\.png$/)]);
+    expect(league.prompt).toContain("dressed as described below, not as in the portrait");
     expect(job("person/dot_league").prompt).toMatch(/pallid lilac.*much too big for her.*cigarette tin of lockpicks.*not bound/);
     for (const [id, p] of Object.entries(PEOPLE)) if (p.act !== undefined) expect(job(`person/${id}`).prompt, id).toContain(core(p.act));
     expect(job("person/inspector").refs).toEqual([expect.stringMatching(/\/bust\.ostrow\.png$/)]);
@@ -1069,7 +1143,9 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
     for (const id of ACT_PANELS) {
       const j = job(`panel/${id}`);
       expect(j.prompt, id).toContain(core(1));
-      expect(j.refs ?? [], id).toEqual((PANEL_CAST[id] ?? []).map((c) => expect.stringMatching(new RegExp(`/${c.file.replace(/\./g, "\\.")}$`))));
+      // Story v2 (A1): the doorstep painted again from its earlier picture, passed last.
+      const again = PANEL_SCENES[id]!.repaint;
+      expect(j.refs ?? [], id).toEqual([...(PANEL_CAST[id] ?? []).map((c) => expect.stringMatching(new RegExp(`/${c.file.replace(/\./g, "\\.")}$`))), ...(again === undefined ? [] : [expect.stringMatching(new RegExp(`/rejected/${again.from.replace(/\./g, "\\.")}$`))])]);
       if (PANEL_CAST[id] !== undefined) expect(j.prompt.startsWith("The reference images show the people in this picture"), id).toBe(true);
       expect(PANEL_SCENES[id]!.scene, id).not.toMatch(/\b(MAYOR|HEART)\b/);
     }
@@ -1097,8 +1173,8 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
       "panel/intro/city", "panel/intro/four_dollars", "panel/intro/dot", "panel/intro/stairs",
       "shop/pawnshop", "shop/gilded_bell", "dayoff/library",
     ];
-    // And Act 1's four dollars on the blotter (§2), which the office painting leaves bare for Act 2.
-    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/dollars"].sort());
+    // And Act 1's four dollars on the blotter (§2), which the office painting leaves bare for Act 2; and story v2's five ritual pieces (top-up 4).
+    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/dollars", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant"].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);
     expect(job("bust/vendor").prompt).toMatch(/Great War ribbon/);
