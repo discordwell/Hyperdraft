@@ -108,7 +108,7 @@ describe("each shape with stub agents", () => {
 
   it("several: blind drafts side by side (one by another model family), then judges, one synthesis, one referee", async () => {
     const { ran } = await runShape("several", "T2", stub());
-    expect(ran.labels.map(nameOf)).toEqual(["draft-1", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"]);
+    expect(ran.labels.map(nameOf)).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"]);
     const at = (r: string) => ran.calls.filter((c) => roleOf(c) === r).map((c) => c.at);
     expect(new Set(at("draft")).size).toBe(1);
     expect(Math.min(...at("judge"))).toBeGreaterThan(Math.max(...at("draft")));
@@ -213,7 +213,7 @@ describe("each shape with stub agents", () => {
   it("an agent with no result stops the shape after its role: no later seat runs, and `stopped` names it", async () => {
     const answer = stub((c) => (nameOf(c) === "judge-bold" ? null : {}));
     const { ran } = await runShape("several", "T2", answer);
-    expect(ran.labels.filter((l) => !l.startsWith("probe:")).map(nameOf)).toEqual(["draft-1", "draft-codex", "judge-rows", "judge-buildable", "judge-bold"]);
+    expect(ran.labels.filter((l) => !l.startsWith("probe:")).map(nameOf)).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold"]);
     expect(ran.labels).toContain("probe:try1");
     expect(parseResult(ran.result).stopped).toEqual([{ label: "T2.r1.p0:judge:judge-bold", why: "no result (an API error, an outage, or a skip)" }]);
   });
