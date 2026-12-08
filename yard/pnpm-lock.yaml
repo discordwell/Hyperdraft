@@ -140,6 +140,8 @@ importers:
         specifier: workspace:*
         version: link:../content-probe
 
+  packages/lint: {}
+
   packages/lock: {}
 
   packages/mechanics:

@@ -94,7 +94,9 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     expect(row!.fast).toBeGreaterThan(BAND.normal.high);
   });
 
-  it("finds no case more than half above its band", () => {
+  // A sweep, every case version on every seed (about 20 s): `pnpm game:soak` runs it, and `pnpm game` holds the two
+  // tests above as its sample (L1, 2026-12-07; the `sweep` tag, vitest.config.ts).
+  it("finds no case more than half above its band", { tags: ["sweep"], timeout: 300_000 }, () => {
     const rows = incomingTable(noir, caseVersions(content).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
     // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
     const report = process.env["YARD_LINT_REPORT"];
@@ -105,7 +107,7 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     // sits it out, so his Shakedown 8 lands on turn 2 beside the Punch 7, both after a Grab's Exposed: 22, under 33.
     expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(22);
     expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({});
-  }, 300_000);
+  });
 });
 
 /**

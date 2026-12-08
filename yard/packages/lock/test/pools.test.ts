@@ -20,6 +20,8 @@ import { holders, lease } from "../src/index.ts";
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
 let dir = "";
 const started: ChildProcessWithoutNullStreams[] = [];
+// Put back after each test: the game project runs the next file in this process (loops/shared-worker.ts).
+const saved = { ...process.env };
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "yard-lock-pools-"));
@@ -31,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const c of started.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
   rmSync(dir, { recursive: true, force: true });
+  process.env = { ...saved };
 });
 
 const files = (): string[] => readdirSync(dir).filter((n) => n.endsWith(".json"));
