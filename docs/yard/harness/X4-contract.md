@@ -47,8 +47,9 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 - **What a payload would do.** `endTurnPlan(game, state, payload)` carries the modules' events of that turn end
   (`mech`, absent when they say nothing), so a screen shows a row's price before Work.
 - **Left out of A.2:** `legal`, `apply` (mid-turn and between-fight module actions), `won`, `features`,
-  `frameTags`, and the hooks `cardPlayed`, `cardDrawn`, `enemyDefeated`. Neither real mechanic needs them in T4. Each
-  comes back with its first reader and its test.
+  `frameTags`, and the hooks `cardPlayed`, `cardDrawn`, `enemyDefeated`. Each comes back with its first reader and
+  its test. Delve's are named in `yard/notes/harness-X4-check.md`: its forge (promise 23) needs the between-fight
+  action, and its searching player needs a module's value at the leaf before it will dig.
 
 ## The order of play
 
