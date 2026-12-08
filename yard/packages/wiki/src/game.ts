@@ -70,8 +70,10 @@ function enemyLook(id: EnemyId): EnemyLook {
     const figures = [...CAST_FIGURES].sort((x, y) => Number(x.includes("yard_man")) - Number(y.includes("yard_man"))).map((f) => ({ art: `char/${f}/idle`, label: castFigureLabel(f) }));
     return { art: `char/${CAST_FIGURES.find((f) => f.includes("yard_man"))}/idle`, figures, sharesWith: null, shade };
   }
-  const from = DERIVED_ENEMY[id];
-  return { art: `char/${id}/idle`, figures: [], sharesWith: from === undefined ? null : (from as EnemyId), shade };
+  // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55) painted the Runner and the Debtor their own figures, so
+  // no enemy is drawn with another's now; the client's DERIVED_ENEMY is only its fallback for an art set without them.
+  void DERIVED_ENEMY;
+  return { art: `char/${id}/idle`, figures: [], sharesWith: null, shade };
 }
 
 /**
