@@ -130,3 +130,6 @@ storage/
 # A served copy of a client build, made again from the code at any time.
 art-runs/yard-noir/review/play-build-*/
 /roguelike/
+# delve's pictures and their history are kept, in Git LFS (yard new).
+!art-runs/yard-delve/
+art-runs/yard-delve/review/play-build-*/

@@ -1,0 +1,7 @@
+{"at":"2026-12-08T02:15:59.438Z","key":"started|T0|r1|p0|session","event":"started","stage":"T0","round":1,"part":0,"work":"session","run":"session","by":"yard new"}
+{"at":"2026-12-08T02:15:59.438Z","key":"note|LN1","event":"note","row":"LN1","by":"owner","what":"appended to late-notes.md","placed":"T0"}
+{"at":"2026-12-08T02:15:59.438Z","key":"note|LN2","event":"note","row":"LN2","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-08T02:15:59.438Z","key":"note|LN3","event":"note","row":"LN3","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-08T02:15:59.438Z","key":"note|LN4","event":"note","row":"LN4","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-08T02:15:59.438Z","key":"note|LN5","event":"note","row":"LN5","by":"owner","what":"appended to late-notes.md"}
+{"at":"2026-12-08T02:15:59.438Z","key":"intake|2026-12-08T02:15:59.438Z","event":"note","what":"intake","rows":["LN1","LN2","LN3","LN4","LN5"],"fixes":[]}

@@ -190,8 +190,6 @@ export type LaneConfig = {
   readonly play?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
-  /** Words no diff may add: this machine's host names and account names. The OS user and host are always added. */
-  readonly private?: readonly string[];
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */
