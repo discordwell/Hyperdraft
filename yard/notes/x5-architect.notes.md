@@ -68,3 +68,14 @@ BUILD.md's row, commit, push.
   client's `gestures`.
 - `page.ts`: a frame with a null save is the title as the page opens.
 - `tsc -p harness`, `tsc -p loops` clean. `pnpm game --workers 2` running for the first game's gameplay loop.
+
+## Committed and pushed (13:05)
+
+- 8237fa75 on `yard-shell`, pushed (`git push -u origin yard-shell`).
+- The first `pnpm game --workers 2` (507 s, mostly spent waiting for the worker lock) failed one fast test: core's
+  determinism lint read the regex literal `/\.tsx?$/` in `manifest.ts` as a division. Fixed by a suffix test
+  (`isModule`); the lint and the manifest tests pass (38). An existing test caught it; no new test. `pnpm game` running
+  again.
+- `pnpm game --workers 2` on the first game: ok in 492 s (35 steps). `git diff 261e22a7 -- yard/packages/client` is
+  empty. `pnpm gfx` on the first game was not run: nothing under packages/client or its loops changed, and the root
+  `client:build` script is still the client's own until the integrator's line lands.
