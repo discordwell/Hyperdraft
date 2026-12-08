@@ -10,7 +10,9 @@ const check: Check = {
   rows: ["L110"],
   level: "data",
   cls: "gate",
-  stages: ["G1", "G3", "J1", "F1"],
+  // Not G1: its gate holds the pilot (DESIGN 2.2: "the art checks of 7.3 on the pilot"), some 30 pictures, which no
+  // game's every content key fits; G3's gate is "every content key has a picture" (HB, 2026-12-08).
+  stages: ["G3", "J1", "F1"],
   plants: ["art.enemy-standin", "art.place-missing"],
   // Every content key: each enemy, person, card and relic at least.
   least: (plan) => ["enemies", "people", "cards", "relics"].reduce((n, k) => n + (plan.counts[k] ?? 0), 0),

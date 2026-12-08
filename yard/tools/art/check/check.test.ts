@@ -109,6 +109,15 @@ describe("the rules", () => {
     expect(r.line).toMatch(/^coverage: 8 keys \(2 enemies in 8 poses,/);
   });
 
+  // Regression (HB): a second game's art stages run while its pool may still be the scaffold's, and coverage asked a
+  // picture of each scaffold card, enemy and case, which no stage paints, so the art gate could not pass.
+  it("asks no picture of the scaffold's stand-in keys", async () => {
+    const game = { content: { enemies: { eel: { id: "eel", role: "minion" }, scaffold_brute: { id: "scaffold_brute", role: "minion" } }, people: {}, cards: { scaffold_strike: {}, pick: {} }, relics: {}, cases: { scaffold_case: {} } } } as never;
+    expect(wantedFromContent(game).map((w) => w.own[0])).toEqual(["char.eel.idle", "char.eel.attack", "char.eel.hit", "card.pick"]);
+    const delve = await loadGame("delve");
+    expect((await wantedFor("delve", delve)).filter((w) => w.id.startsWith("scaffold_"))).toEqual([]);
+  });
+
   it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
     const root = mkdtempSync(join(tmpdir(), "yard-poses-"));
     try {
