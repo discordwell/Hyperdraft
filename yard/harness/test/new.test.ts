@@ -4,7 +4,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { newGame, type NewOptions } from "../cmd/new.ts";
@@ -241,6 +241,18 @@ describe.skipIf(!LFS)("yard new", () => {
       expect(text, stage).not.toMatch(/noir|Four Dollars|four-dollars/i);
       expect(numbersIn(text), stage).toEqual([]);
     }
+  });
+
+  // Found by the wave's plant (2026-12-07): with the refusal taken out, every test stayed green, since no test wrote a
+  // folder of this machine into a file the start commits. A session's reading that quotes a file under the home
+  // folder is the likely way in: intake writes its rule into the ledger, which the start commits.
+  it("refuses to commit a file that holds a folder of this machine, and commits nothing", async () => {
+    const t = toyRepo();
+    const leaky: Reading = { ...READING, remarks: READING.remarks.map((r) => ({ ...r, rule: `${r.rule.slice(0, -1)}, as written in ${join(homedir(), "notes", "theme")}.` })) };
+    const o = options(t, { judge: recordedJudge("test", [[THEME, leaky]]) });
+    expect(await newGame(o)).toBe(1);
+    expect(o.said.at(-1)).toMatch(/^yard new: refused to commit; these files hold an absolute path of this machine: .*yard\/harness\/ledger\/rows\.json/);
+    expect(git(t.repo, "log", "-1", "--format=%s").trim()).toBe("a toy trunk");
   });
 
   it("starts nothing off the trunk, and never a game whose id another game holds", async () => {
