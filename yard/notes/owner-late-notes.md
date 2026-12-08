@@ -145,3 +145,16 @@ The style stage (T6) has run its first round. Add these to HA's list, each with 
    yard/runs/delve/results/T6/r1/p0/referee.md in the trunk's checkout, yard-trunk). Find it there, fix it, plant it.
 6. `pnpm art:finals` reads only the first game's catalog, so the style stage stood in a copy script (keep.py). Say what
    M2 left for finals to read a game's tables, and do it if it is small.
+
+
+## For wave 4b's integrator (2026-12-08, the maintainer)
+
+HA did not wait for you. Its files were committed on this branch as efde838c (paths added by name; Q4a's files were
+left alone) and pushed, because the second game's style gate needs them now. A follow-up unit, HA2, is being built
+and checked on the branch yard-ha (cut from efde838c with the trunk merged in) and will be merged into yard-trunk
+before you start. So:
+
+1. Do not commit HA again and do not rerun its plants: yard-ha's checker does both. Integrate Q4a only.
+2. When you merge origin/yard-trunk, it brings HA2 on top of efde838c. A conflict in a harness or art-check path
+   takes the trunk's side.
+3. The six items above this section are HA2's, not yours.
