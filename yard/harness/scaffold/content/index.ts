@@ -11,8 +11,8 @@
 // It imports the engine by path, not by package name: the game's folder is not a workspace package, so a lane made
 // before the game existed runs it with the modules it has.
 
-import type { ActionCardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, LeadDef, Op, Tuning } from "../../../packages/core/src/index.ts";
-import { actionId, cardId, caseId, enemyId, indexById, leadId, stepKey } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, LeadDef, Op, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionId, cardId, caseId, enemyId, indexById, leadId, stepKey } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 
 /** The content's name while the pack is the scaffold's. */
@@ -118,5 +118,13 @@ const content: Content = {
   hardJunk: cardId(id("junk")),
 };
 
+// The game's statuses and words (BUILD.md X3), beside the content as the rules are. The scaffold states the engine's
+// stand-ins: the classic four (core statuses.ts) and the chassis's plain words (core text/words.ts). The game states its
+// own here: each status a behaviour from core's list under the game's id, name and note; its hero, its word for a
+// fight, its days off and their actions, its card that stays in play. An operation that applies a status of the game's
+// own id writes `status: ownStatus("<id>")` until the client shell (X5) widens the operation's type.
+const statuses: StatusTable = CLASSIC_STATUSES;
+const words: Words = CHASSIS_WORDS;
+
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules };
+export const game: Game = { content, rules, statuses, words };
