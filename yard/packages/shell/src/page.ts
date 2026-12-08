@@ -23,7 +23,10 @@ export type WordKind = (typeof WORD_KINDS)[number];
 export const ATTR = {
   /** On `<body>`: the PageKind of the page drawn now. */
   pageKind: "data-page-kind",
-  /** On `<body>`: the panel drawn over the page and pressed anywhere to go on, by the game's name for it; absent with none. */
+  /**
+   * On `<body>`: what is drawn over the page, so the page under it is not at rest: a panel pressed anywhere to go on, by
+   * the game's name for it, or an open drawer, as `drawer:<name>`; absent with none.
+   */
   pageOver: "data-page-over",
   /** On `<body>`: the pending choice, by the game's name for it; absent with none. */
   pending: "data-pending",

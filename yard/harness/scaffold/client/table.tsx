@@ -18,8 +18,14 @@ export type Layout = {
   /** Where the hand's band starts. */
   readonly bandTop: number;
   readonly hand: Rect;
+  /** The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn). */
+  slots(n: number): readonly Rect[];
   readonly figures: readonly Placed[];
 };
+
+/** The slots the table always shows, and a slot's size: a card's. */
+export const SLOTS = 5;
+export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 
 const PLATE_W = 230;
 
@@ -46,6 +52,14 @@ export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
     stage,
     bandTop,
     hand: { x: 150, y: bandTop + 18, w: w - 330, h: 186 },
+    slots: (count) => {
+      const k = Math.max(SLOTS, count);
+      const room = w - 330;
+      // A hand wider than the table overlaps its slots, as a fan does, so every card stays on the table.
+      const step = Math.min(SLOT.w + SLOT.gap, (room - SLOT.w) / Math.max(1, k - 1));
+      const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);
+      return Array.from({ length: k }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: SLOT.w, h: SLOT.h }));
+    },
     figures: [place(HERO, w * 0.2, Math.min(300, stage.h * 0.8)), ...enemies.map((uid, i) => place(enemyId(uid), n === 1 ? (left + right) / 2 : left + i * step, Math.min(280, stage.h * 0.72)))],
   };
 }

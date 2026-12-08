@@ -3,7 +3,7 @@
 // `data-value-of` names, the card zones a pending choice must leave uncovered, and the pending choice's name.
 // And the scripted frames (`FrameSource`): states played from the pack by a fixed policy, which need no player.
 
-import type { Action, GameState, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, EncounterState, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -15,9 +15,11 @@ export const facts: FactsTable<Shape> = {
   budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
       Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
     }
     return t;
@@ -26,7 +28,7 @@ export const facts: FactsTable<Shape> = {
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
 };
 
-/** A fixed policy: the first card a play has, else the turn's end with nothing spent, else the first legal action. */
+/** A fixed policy: in a fight the first card a play has, else the turn's end with nothing spent; a card taken; else the first legal action. */
 function next(o: Observation): Action | null {
   const legal = o.legal;
   const play = legal.find((l) => l.action.t === "play");
@@ -35,38 +37,96 @@ function next(o: Observation): Action | null {
   return (play ?? end ?? take ?? legal[0])?.action ?? null;
 }
 
-/** The frames: the title, the new-run page, then the first state of each kind of page a seeded run meets, and the fight a card in. */
+/** The state after one action, or null when the engine refuses it. */
+function after(s: GameState, a: Action): GameState | null {
+  const r = step(game, s, a);
+  return r.ok ? r.state : null;
+}
+
+/** A state with its encounter changed: a frame of a moment the pack's few cards never reach (a status, a choice). */
+function withEncounter(s: GameState, change: (enc: EncounterState) => void): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen === "encounter") change(out.screen.enc);
+  return out;
+}
+
+/** A tag for every frame of a page reached by an action of the run layer (`run:<kind>`), so a reader can find them. */
+const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "page:fight" : `page:${o.screen.view}`);
+
+/**
+ * The frames: the title, its settings and the new-run page; then a seeded run played by the fixed policy, with the
+ * first state of each page it meets (the fight, a card played, the deck, the reward, each row of the run layer, the
+ * fight of two, of three, the ending), every off-duty cell of the run layer taken from its row (a rest, the Fence,
+ * Study), and two fights changed to show what the pack never deals: statuses under the figures, a choice from the hand.
+ */
 function scripted(): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
+    { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
+  const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(game, s)), ...tags], save: s });
   let s: GameState = newRun(game, { seed: seed(1), difficulty: "regular" });
   const seen = new Set<string>();
   for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
     const o = observe(game, s);
     const v = o.screen.view;
-    if (!seen.has(v)) {
+    if (o.screen.view === "encounter") {
+      const enemies = o.screen.enemies.length;
+      const id = enemies === 1 ? "fight" : `fight-${enemies}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        push(id, s);
+        if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
+        if (enemies === 2) {
+          // Statuses under the figures: the classic four, on the hero and on each enemy.
+          push("fight-statuses", withEncounter(s, (enc) => {
+            enc.player.statuses = { ...enc.player.statuses, grit: 2 };
+            enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, exposed: 2 + k, bleeding: k === 0 ? 3 : 0, shaken: k === 1 ? 1 : 0 }));
+          }));
+          // A choice from the hand the engine waits on: one card to exhaust, or none.
+          push("fight-choice", withEncounter(s, (enc) => void (enc.pending = { choice: { choice: "exhaustFromHand", remaining: 1 }, stack: [] })));
+        }
+      } else if (!seen.has("fight-played") && o.screen.hand.length < 5) {
+        seen.add("fight-played");
+        push("fight-played", s);
+      }
+    } else if (v === "board") {
+      // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
+      const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
+      const id = `run-${kinds}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        push(id, s);
+        for (const what of ["rest", "fence", "study"] as const) {
+          const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);
+          const t = l === undefined ? null : after(s, l.action);
+          if (t === null) continue;
+          if (what === "rest") push("rest", t, [`rest:${t.run.hp - s.run.hp}`]);
+          else push(what, t);
+        }
+      }
+    } else if (!seen.has(v)) {
       seen.add(v);
-      out.push({ id: v === "encounter" ? "fight" : v, tags: [], save: s });
-      if (v === "encounter") out.push({ id: "fight-deck", tags: ["drawer:deck"], save: s });
-    } else if (v === "encounter" && !seen.has("fight-played") && o.screen.view === "encounter" && o.screen.hand.length < 5) {
-      seen.add("fight-played");
-      out.push({ id: "fight-played", tags: [], save: s });
+      push(v, s);
     }
     const a = next(o);
     if (a === null) break;
-    const r = step(game, s, a);
-    if (!r.ok) break;
-    s = r.state;
+    const t = after(s, a);
+    if (t === null) break;
+    s = t;
   }
-  out.push({ id: "ending", tags: [], save: s });
+  push("ending", s);
   return out;
 }
 
 export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; the template has no other place.
-  place: () => {},
+  // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
+  // page a rest of n opens.
+  place: (tags, send) => {
+    const rest = tags.find((t) => t.startsWith("rest:"));
+    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(5)) } });
+  },
 };

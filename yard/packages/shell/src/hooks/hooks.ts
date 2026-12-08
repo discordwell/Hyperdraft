@@ -85,8 +85,10 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     facts: (): GamePageFacts => {
       const kind = pageKind();
       const obs = store.obs();
-      // A fight's budget is the owner's, from the targets, never the game's.
-      const budget = !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
+      // A fight's budget is the owner's, from the targets, never the game's. A drawer open over a page is read by its
+      // own rules, not the page's (the first game's live checks did the same): none.
+      const drawer = store.getSnapshot().shell.drawer !== null;
+      const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
       return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),

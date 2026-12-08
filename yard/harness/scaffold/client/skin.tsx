@@ -18,6 +18,8 @@ const INK = {
   violet: "#8d7ad1",
   steel: "#6f93c4",
   gold: "#d8a42b",
+  dusk: "#3d4a5c",
+  depth: "#363c47",
 } as const;
 
 export const plain: Skin = {
@@ -43,7 +45,8 @@ export const plain: Skin = {
     faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: 'Menlo, Consolas, monospace' },
     load: (fonts) => loadFaces(fonts, []),
   },
-  game: { "wall": INK.stone, "floor": INK.slate, "sky": INK.mist },
+  // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug.
+  game: { wall: INK.stone, floor: INK.slate, sky: INK.mist, block: INK.stone, deep: INK.depth, hollow: INK.night, lit: INK.dusk },
 };
 
 /** The drawing inks of the stand-ins (art.tsx), from the skin. */

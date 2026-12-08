@@ -170,7 +170,7 @@ export type NumberFact = {
 export type PageFacts = {
   /** `body[data-page-kind]`, or null when the page does not say. */
   readonly kind: PageKind | null;
-  /** `body[data-page-over]`: the panel over the page, pressed anywhere to go on, or null. */
+  /** `body[data-page-over]`: what is drawn over the page (a panel pressed anywhere to go on, or `drawer:<name>`), or null. */
   readonly over: string | null;
   /** `body[data-pending]`: the pending choice, or null. */
   readonly pending: string | null;

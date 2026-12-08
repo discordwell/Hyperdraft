@@ -45,6 +45,20 @@ function Counter(props: { readonly glyph: string; readonly n: number; readonly t
   );
 }
 
+/**
+ * The pending choice's prompt, drawn in the band above END TURN and never over the hand: what to pick and how many are
+ * left. Its words are the prompt the screen checks read; DONE takes END TURN's place while the engine lets the player
+ * stop.
+ */
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+  return (
+    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
+      {what} <span data-value-of="choice-left">{props.choice.remaining}</span>
+    </span>
+  );
+}
+
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
   const o = m.shown ?? m.obs;
@@ -83,6 +97,9 @@ export function Fight(props: Props) {
     });
   };
   const hero = placed(HERO);
+  // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
@@ -111,11 +128,21 @@ export function Fight(props: Props) {
           <Counter glyph="draw" n={enc.unseenCount} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={enc.discard.length} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>
-        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h, display: "flex", justifyContent: "center", gap: 10 }}>
-          {enc.hand.map((h) => {
-            const plays = playsOf(m.legal, h.uid);
-            const face = <Card face={faceOf(h)} w={CARD.w} h={CARD.h} zone="hand" playable={h.playable} kindWord={false} tips selected={aim === h.uid} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
-            const style = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h }}>
+          {l.slots(enc.hand.length).map((r, i) => {
+            const h = enc.hand[i];
+            const style = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
+            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
+            const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const face = <Card face={faceOf(h)} w={CARD.w} h={CARD.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            if (choice !== null)
+              return (
+                <ActionButton key={h.uid} actionKey={chosen} style={style}>
+                  {face}
+                </ActionButton>
+              );
             return plays.length === 1 ? (
               <ActionButton key={h.uid} actionKey={plays[0]!.key} style={style}>
                 {face}
@@ -127,11 +154,18 @@ export function Fight(props: Props) {
             );
           })}
         </div>
+        {choice !== null && <ChoicePrompt choice={choice} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
           <UndoButton />
-          <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-            END TURN
-          </ActionButton>
+          {done !== null ? (
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              DONE
+            </ActionButton>
+          ) : (
+            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              END TURN
+            </ActionButton>
+          )}
         </div>
       </div>
       <DragLayer faceOf={(uid) => {

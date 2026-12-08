@@ -145,7 +145,8 @@ export function App() {
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
-  useBodyFacts(store, snap, kind, over?.name ?? null);
+  // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
+  useBodyFacts(store, snap, kind, over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`));
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1).
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;

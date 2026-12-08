@@ -13,9 +13,18 @@ import { RunRecorder, actionNames, narrate } from "../../../packages/protocol/sr
 import type { ActionKey, Engine, Legal, Log, Recorder, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
-/** What a view holds before an action: a card picked up, waiting for its target. */
-export type Local = { readonly aim: number | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" };
+/** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
+export type CellKind = "fight" | "find" | "rest" | "on";
+
+/** A row of the run layer's grid already dug: the column the player dug through and what that cell held. */
+export type Dug = { readonly col: number; readonly what: CellKind };
+
+/**
+ * What a view holds before an action: a card picked up, waiting for its target; the rows of the grid dug so far (kept
+ * over a reload); and a rest just taken, shown on its own page until the player goes on.
+ */
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "goOn" };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -26,6 +35,8 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
+  readonly dug: readonly Dug[];
+  readonly rest: { readonly heal: number } | null;
   readonly shell: ShellState;
 };
 

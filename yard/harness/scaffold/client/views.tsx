@@ -1,6 +1,6 @@
-// The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (the
-// board's leads, walking the beat, a day off), the fight (fight.tsx, over the stage), the reward, the two services
-// (the Fence and Study), the ending, and the deck drawer. Plain pages from the shell's parts: a T7 replaces each with the
+// The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
+// grid dug down through, grid.tsx), the fight (fight.tsx, over the stage), the reward, a rest, the two services (the
+// Fence and Study), the ending, and the deck drawer. Plain pages from the shell's parts: a T7 replaces each with the
 // game's own, one at a time. Every legal action has one control on its page.
 
 import type { ReactNode } from "react";
@@ -8,15 +8,19 @@ import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
+import { DigGrid } from "./grid.tsx";
 import { HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
 const CARD = { w: 152, h: 212 } as const;
+const SMALL = { w: 96, h: 134 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -94,35 +98,47 @@ function nameOf(k: string): string {
 }
 
 /** Offered cards, each a button that takes it, drawn as the hand draws them. */
-function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string }) {
+function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly small?: boolean }) {
+  // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
+  // and a new window size never moves a card to another row.
+  const small = props.small === true || props.cards.length > 5;
+  const size = small ? SMALL : CARD;
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 18 }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, width: small ? (SMALL.w + 10) * 9 : undefined }}>
       {props.cards.map((c) => (
-        <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, textTransform: "none" }}>
-          <Card face={faceOf(c.face, c.uid)} w={CARD.w} h={CARD.h} zone={props.zone} tips />
+        <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+          <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
         </ActionButton>
       ))}
     </div>
   );
 }
 
+/** The run layer: the grid dug down through, one cell a legal action (grid.tsx). */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
   return (
     <>
       <Bar {...props} />
-      <Body region="run">
-        {o?.screen.view === "board" && (
-          <div className="col" style={{ gap: 8, alignItems: "center" }}>
-            {o.screen.leads.map((l) => (
-              <span key={l.lead} className="display" data-lead={l.lead} style={{ fontSize: "var(--fs-lg)" }}>
-                {l.title}
-              </span>
-            ))}
-          </div>
-        )}
-        <Actions legal={legal} moveOn={(l) => (l.action.t === "follow" || l.action.t === "walkBeat" ? "go" : undefined)} />
+      <Body region="run">{o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}</Body>
+    </>
+  );
+}
+
+/** A rest just taken: what it healed, and the way on. */
+function Rest(props: Props) {
+  const heal = props.model.rest?.heal ?? 0;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="rest">
+        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
+          <Glyph name="rest" size={64} />
+          <span>+{heal}</span>
+        </span>
+        <button type="button" data-control="go-on" data-move-on="go-on" onClick={() => props.send({ kind: "local", msg: { t: "goOn" } })}>
+          ON
+        </button>
       </Body>
     </>
   );
@@ -148,14 +164,35 @@ function Fence(props: Props) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
   const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
+  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
+  const removing = o !== null && o.screen.view === "fence" && !o.screen.removalUsed;
   return (
     <>
       <Bar {...props} />
       <Body region="fence">
         {o?.screen.view === "fence" && <Offered zone="shop" cards={o.screen.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i }))} />}
-        <Actions legal={legal} except={(l) => l.action.t === "buyCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+        {/* A card of the deck taken out for gold: the deck drawn small, each card the button that removes it. */}
+        {removing && o.screen.view === "fence" && (
+          <div className="col" style={{ alignItems: "center", gap: 8 }}>
+            <Price n={o.screen.removalPrice} />
+            <Offered zone="remove" small cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+          </div>
+        )}
+        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
       </Body>
     </>
+  );
+}
+
+/** What a removal costs: the gold glyph and the number. */
+function Price(props: { readonly n: number }) {
+  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
+  return (
+    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+      <Glyph name="junk" size={22} />
+      <Glyph name="gold" size={22} />
+      <span>{props.n}</span>
+    </span>
   );
 }
 
@@ -212,7 +249,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return { view: "run" };
+      return m.rest !== null ? { view: "rest" } : { view: "run" };
   }
 }
 
@@ -240,7 +277,7 @@ export const views: Views<Shape> = {
   run: Run,
   fight: Fight,
   reward: Reward,
-  rest: null,
+  rest: Rest,
   services: { fence: Fence, study: Study },
   ending: Ending,
   drawers: { deck: Deck },
