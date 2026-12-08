@@ -48,3 +48,8 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
   pnpm typecheck adds it); its non-fight pages are the template's via asTemplate adapter. Fixed a fold mismatch in the
   copied scratch engine (unfired bench cards left without events). play.spec green on bench (54 s) and stub (1.0 m).
 - Next: item 5 (overlap screen check), then gfx/gfx:input/yard check on stub and bench, docs, merge trunk, first game.
+- Item 5 done (805539a8): harness/checks/screen/covered.check.ts (advisory), plant v2-control-covered, Screen.over.
+  First game's current facts (build 59a6c843b34f): 371/1750 pages fail (hand card under next spend bar at 1024; NEXT
+  PAGE over wall map). Stub 0/90. So advisory until the first game passes.
+- Next: pnpm gfx / gfx:input / yard check T7 on bench and stub; docs (X5-shell.md, harness-X5.md recipe); merge
+  origin/yard-trunk; first game: pnpm game, git diff packages/client empty.
