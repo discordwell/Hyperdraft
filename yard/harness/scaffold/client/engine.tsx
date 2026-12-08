@@ -16,6 +16,16 @@ import { game } from "../content/index.ts";
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
 
+/** A cell of the run layer's grid as it is drawn: what it holds, its glyph and number, its words, its column. */
+export type Cell = {
+  readonly kind: CellKind;
+  readonly glyph: string;
+  /** A number drawn in the cell (a rest's heal), or null. */
+  readonly n: number | null;
+  readonly tip: { readonly title: string; readonly line: string };
+  readonly col: number;
+};
+
 /** A row of the run layer's grid already dug: the column the player dug through and what that cell held. */
 export type Dug = { readonly col: number; readonly what: CellKind };
 
@@ -50,6 +60,8 @@ export type Shape = {
   readonly model: Model;
   readonly local: Local;
   readonly msg: Msg;
+  /** A cell of the run layer's grid (grid.tsx). */
+  readonly place: Cell;
 };
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];

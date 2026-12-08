@@ -12,7 +12,7 @@ import type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, 
 export type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe };
 
 export * from "./engine.ts";
-import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
+import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
 import { isBlock } from "./engine.ts";
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,23 @@ export type Envelope<G extends GameShape> = {
   readonly kept: unknown;
   /** The run's record so far (session/record.ts `RunRecord.snapshot`), or null. */
   readonly rec: unknown;
+  /**
+   * What UNDO can take back, or null: the state at the bottom of the undo stack and the keys taken from it since. A
+   * reload steps the keys again from it (the engine is deterministic), so the history costs one state more, not one a
+   * step. A save from before it was kept reads as none.
+   */
+  readonly undo: UndoHistory<G> | null;
 };
+
+export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
+
+/** A save's undo history as written, or null when it is not one. */
+function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const u = raw as Partial<Record<keyof UndoHistory<G>, unknown>>;
+  if (u.base === undefined || u.base === null || !Array.isArray(u.keys) || u.keys.length === 0 || !u.keys.every((k) => typeof k === "string")) return null;
+  return { base: u.base as StateOf<G>, keys: u.keys as string[] };
+}
 
 /** What a page expects of a save: its game, its schema and this build's content hash for each variant it has. */
 export type EnvelopeExpect = { readonly game: Namespace; readonly schema: number; contentHash(variant: string | null): string | null };
@@ -99,7 +115,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (e.contentHash !== hash) return { kind: "stale", why: "the save is of another build's content", profile };
   if (e.state === undefined || e.state === null) return { kind: "stale", why: "the save holds no state", profile };
   // Trusted from here: this build's schema and content hash say this build wrote it.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +253,18 @@ export type DesignBox = {
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
 export type View<G extends GameShape> = ComponentType<ViewProps<G>>;
 
+/**
+ * The run layer as its view reads it (Views.layer): where the run has been, and where it may go now. Each open place
+ * carries the legal action that takes it, and the view sends that action's key (`{ kind: "act", key }`) when it is
+ * picked; the run layer has no other input. What a place is (a cell, a node) is the game's (GameShape.place).
+ */
+export type RunLayer<G extends GameShape> = {
+  /** The places passed through, oldest first. */
+  readonly passed: readonly PlaceOf<G>[];
+  /** The places that may be taken now, each by its legal action, in the order they are drawn. */
+  readonly open: readonly { readonly key: ActionKey; readonly place: PlaceOf<G> }[];
+};
+
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
 export type Route = { readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string };
 
@@ -245,8 +273,14 @@ export type Views<G extends GameShape> = {
   readonly title?: View<G>;
   /** The shell's own when absent: Regular or Hard, and a variant for a game with named tunings. */
   readonly newRun?: View<G>;
-  /** The run layer: where the player stands between fights. */
+  /** The run layer: where the player stands between fights. It draws `layer(model)`: the one place it reads its state. */
   readonly run: View<G>;
+  /**
+   * The run layer's state, as the run view draws it (`RunLayer`): read from the engine's observation once the game's
+   * engine has a run layer, and until then from what the slice keeps over a reload (Slice.kept), as the client
+   * template keeps its dug rows. The game's T7 fills this one function.
+   */
+  readonly layer: (model: ModelOf<G>) => RunLayer<G>;
   /** The fight's table, drawn over the stage the shell draws from `stage`. */
   readonly fight: View<G>;
   readonly reward: View<G>;

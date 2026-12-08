@@ -39,6 +39,8 @@ export type GameShape = {
   readonly local: unknown;
   /** A view's message to its local state. */
   readonly msg: unknown;
+  /** A place of the run layer as the game draws it: a cell of a dug row, a node of a map (game.ts `RunLayer`). */
+  readonly place: unknown;
 };
 
 export type StateOf<G extends GameShape> = G["state"];
@@ -50,6 +52,7 @@ export type ProfileOf<G extends GameShape> = G["profile"];
 export type ModelOf<G extends GameShape> = G["model"];
 export type LocalOf<G extends GameShape> = G["local"];
 export type MsgOf<G extends GameShape> = G["msg"];
+export type PlaceOf<G extends GameShape> = G["place"];
 
 export type Difficulty = "regular" | "hard";
 

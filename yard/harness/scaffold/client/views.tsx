@@ -14,7 +14,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
-import { DigGrid } from "./grid.tsx";
+import { DigGrid, layerOf } from "./grid.tsx";
 import { HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -120,7 +120,7 @@ function Run(props: Props) {
   return (
     <>
       <Bar {...props} />
-      <Body region="run">{o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}</Body>
+      <Body region="run">{o !== null && <DigGrid layer={layerOf(props.model)} />}</Body>
     </>
   );
 }
@@ -137,7 +137,7 @@ function Rest(props: Props) {
           <Glyph name="rest" size={64} />
           <span>+{heal}</span>
         </span>
-        {o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}
+        {o !== null && <DigGrid layer={layerOf(props.model)} />}
       </Body>
     </>
   );
@@ -274,6 +274,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1]): Stag
 
 export const views: Views<Shape> = {
   run: Run,
+  layer: layerOf,
   fight: Fight,
   reward: Reward,
   rest: Rest,

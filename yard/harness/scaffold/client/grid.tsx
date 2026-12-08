@@ -1,17 +1,19 @@
 // The run layer as a grid in cross-section (packages/shell/src/game.ts `Views.run`): the rows already dug above, the
-// row being dug, solid ground below. Each legal action of the chassis's run layer is one cell of the row being dug: a
-// lead is a fight, a day off is a rest or a find (the Fence's goods, Study's lesson), and walking the beat digs on to
-// the next row. A cell is a glyph and at most a number; its words are its tooltip (the owner, BRIEF 5.4). A game's T7
-// keeps the grid and fills its cells from its own run layer.
+// row being dug, solid ground below. The grid draws the run layer's state as `Views.layer` reads it (`layerOf`), and
+// nothing else: the rows dug are its `passed` places, the row being dug its `open` ones, each the legal action that
+// digs it. Here each legal action of the chassis's run layer is one cell: a lead is a fight, a day off is a rest or a
+// find (the Fence's goods, Study's lesson), and walking the beat digs on to the next row. The chassis has no run layer
+// of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game's T7 fills `layerOf` from its engine's run
+// layer, and keeps the grid. A cell is a glyph and at most a number; its words are its tooltip (the owner, BRIEF 5.4).
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import type { CellKind, Dug, Shape } from "./engine.tsx";
+import type { Cell, CellKind, Dug, Model, Shape } from "./engine.tsx";
 
 /** The grid's width in cells, at least: a row with more cells than this is as wide as its cells. */
 export const COLS = 5;
@@ -21,24 +23,15 @@ const BELOW = 1;
 const SIZE = 104;
 const GAP = 8;
 
-/** One cell of the row being dug: the legal action it takes, what it holds, and where it stands. */
-export type Cell = {
-  readonly key: ActionKey;
-  readonly kind: CellKind;
-  readonly glyph: string;
-  /** A number drawn in the cell (a rest's heal), or null. */
-  readonly n: number | null;
-  readonly tip: { readonly title: string; readonly line: string };
-  readonly col: number;
-};
-
 type Leads = typeof game.content.leads;
 
+type Open = RunLayer<Shape>["open"][number];
+
 /** The cells of the row being dug, left to right and centred: one a legal action of the run layer. */
-export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): readonly Cell[] {
+export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): readonly Open[] {
   if (o === null || o.screen.view !== "board") return [];
   const board = o.screen;
-  const cells = legal.flatMap((l): Omit<Cell, "col">[] => {
+  const cells = legal.flatMap((l): (Omit<Cell, "col"> & { readonly key: ActionKey })[] => {
     const a = l.action;
     switch (a.t) {
       case "follow": {
@@ -57,19 +50,29 @@ export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): 
   });
   const width = Math.max(COLS, cells.length);
   const start = Math.floor((width - cells.length) / 2);
-  return cells.map((c, i) => ({ ...c, col: start + i }));
+  return cells.map(({ key, ...c }, i) => ({ key, place: { ...c, col: start + i } }));
 }
 
 /** The column a picked cell stands in, for the row it digs: the step's key among the cells it was picked from. */
 export function dugOf(before: Observation, legal: readonly Legal<Shape>[], key: ActionKey): Dug | null {
   const c = cellsOf(before, legal).find((x) => x.key === key);
-  return c === undefined ? null : { col: c.col, what: c.kind };
+  return c === undefined ? null : { col: c.place.col, what: c.place.kind };
 }
 
-/** The rows dug above the row being dug, newest last: what this page dug, else a tunnel down the middle. */
-export function rowsAbove(day: number, dug: readonly Dug[]): readonly Dug[] {
-  const rows = Math.min(ABOVE, Math.max(0, day - 1));
-  return Array.from({ length: rows }, (_, i) => dug[dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" as const });
+const GLYPH_OF: Readonly<Record<CellKind, string>> = { fight: "hit", find: "gold", rest: "rest", on: "dig" };
+
+/** A row dug, as a cell: hollow, with what it held. */
+const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH_OF[d.what], n: null, tip: { title: "Dug", line: d.what === "fight" ? "A fight was here." : d.what === "rest" ? "You rested here." : d.what === "find" ? "Something was found here." : "The way down." }, col: d.col });
+
+/**
+ * The run layer's state (game.ts `Views.layer`): a row passed for each day gone, each the cell this player dug (kept by
+ * the slice), else a tunnel down the middle; the row being dug from the legal actions.
+ */
+export function layerOf(m: Model): RunLayer<Shape> {
+  const o = m.shown ?? m.obs;
+  const rows = Math.max(0, (o?.run.day ?? 1) - 1);
+  const passed = Array.from({ length: rows }, (_, i) => dugCell(m.dug[m.dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" }));
+  return { passed, open: cellsOf(o, m.legal) };
 }
 
 const cellBox = (extra: CSSProperties = {}): CSSProperties => ({ width: SIZE, height: SIZE, minWidth: 0, minHeight: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 4, ...extra });
@@ -80,23 +83,21 @@ function Solid(props: { readonly deep: boolean }) {
 }
 
 /** A cell already dug: hollow, with what it held drawn faint. */
-function Hollow(props: { readonly what: CellKind }) {
-  const tip = useTip({ title: "Dug", line: props.what === "fight" ? "A fight was here." : props.what === "rest" ? "You rested here." : props.what === "find" ? "Something was found here." : "The way down." });
+function Hollow(props: { readonly cell: Cell }) {
+  const tip = useTip(props.cell.tip);
   return (
     <div {...tip} role="img" aria-label="Dug" data-cell="dug" style={cellBox({ background: "var(--game-hollow)", color: "var(--line)", opacity: 0.7 })}>
-      <Glyph name={GLYPH_OF[props.what]} size={30} />
+      <Glyph name={props.cell.glyph} size={30} />
     </div>
   );
 }
 
-const GLYPH_OF: Readonly<Record<CellKind, string>> = { fight: "hit", find: "gold", rest: "rest", on: "dig" };
-
 /** A cell of the row being dug: a button that takes its action. */
-function Open(props: { readonly cell: Cell }) {
-  const c = props.cell;
+function OpenCell(props: { readonly open: Open }) {
+  const c = props.open.place;
   const tip = useTip(c.tip);
   return (
-    <ActionButton actionKey={c.key} tip={tip} moveOn={c.kind === "fight" ? "dig" : undefined} control={`cell-${c.col}`} style={cellBox({ background: "var(--game-lit)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", textTransform: "none" })}>
+    <ActionButton actionKey={props.open.key} tip={tip} moveOn={c.kind === "fight" ? "dig" : undefined} control={`cell-${c.col}`} style={cellBox({ background: "var(--game-lit)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", textTransform: "none" })}>
       <Glyph name={c.glyph} size={40} />
       {c.n !== null && (
         <span className="display" data-value-of="rest-heal" style={{ fontSize: "var(--fs-xl)" }}>
@@ -107,11 +108,11 @@ function Open(props: { readonly cell: Cell }) {
   );
 }
 
-/** The grid: the rows dug, the row being dug and the ground below, centred in the page's body. */
-export function DigGrid(props: { readonly obs: Observation; readonly legal: readonly Legal<Shape>[]; readonly dug: readonly Dug[] }) {
-  const cells = cellsOf(props.obs, props.legal);
+/** The grid: the last rows dug, the row being dug and the ground below, centred in the page's body. */
+export function DigGrid(props: { readonly layer: RunLayer<Shape> }) {
+  const cells = props.layer.open;
   const width = Math.max(COLS, cells.length);
-  const above = rowsAbove(props.obs.run.day, props.dug);
+  const above = props.layer.passed.slice(-ABOVE);
   const row = (key: string, children: (col: number) => ReactNode) => (
     <div key={key} className="row" style={{ gap: GAP }}>
       {Array.from({ length: width }, (_, col) => children(col))}
@@ -119,10 +120,10 @@ export function DigGrid(props: { readonly obs: Observation; readonly legal: read
   );
   return (
     <div data-region="grid" className="col" style={{ gap: GAP, alignItems: "center" }}>
-      {above.map((d, i) => row(`above-${i}`, (col) => (col === d.col ? <Hollow key={col} what={d.what} /> : <Solid key={col} deep={false} />)))}
+      {above.map((d, i) => row(`above-${i}`, (col) => (col === d.col ? <Hollow key={col} cell={d} /> : <Solid key={col} deep={false} />)))}
       {row("dig", (col) => {
-        const c = cells.find((x) => x.col === col);
-        return c === undefined ? <Solid key={col} deep={false} /> : <Open key={col} cell={c} />;
+        const c = cells.find((x) => x.place.col === col);
+        return c === undefined ? <Solid key={col} deep={false} /> : <OpenCell key={col} open={c} />;
       })}
       {Array.from({ length: BELOW }, (_, i) => row(`below-${i}`, (col) => <Solid key={col} deep />))}
     </div>

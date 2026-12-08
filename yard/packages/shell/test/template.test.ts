@@ -46,6 +46,7 @@ describe("the client template", () => {
     store.setSettings({ speed: "instant" });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     const pages: string[] = [];
+    const layers: number[] = [];
     for (let i = 0; i < 400 && store.getSnapshot().legal.length > 0; i++) {
       const snap = store.getSnapshot();
       const page = template.views.route(snap.model, snap.shell);
@@ -61,12 +62,26 @@ describe("the client template", () => {
         expect(markup).toContain("data-intent-of=");
         expect(template.views.stage(snap.model, { size: { w: 1440, h: 900 }, scale: 1, offset: { x: 0, y: 0 }, fx: 1, fy: 1 })?.figures.length).toBeGreaterThan(1);
       }
+      if (page.view === "run") {
+        // The run layer is drawn from Views.layer alone: each open place is a control taking its legal action, and the
+        // last places passed are the dug cells above it.
+        const layer = template.views.layer(snap.model);
+        const markup = render(store as never);
+        expect(layer.open.length).toBeGreaterThan(0);
+        for (const o of layer.open) {
+          expect(snap.legal.map((l) => l.key)).toContain(o.key);
+          expect(tagsWith(markup, { "data-action-key": o.key })).toHaveLength(1);
+        }
+        expect(tagsWith(markup, { "data-cell": "dug" })).toHaveLength(Math.min(2, layer.passed.length));
+        if (layer.passed.length > 0) layers.push(layer.passed.length);
+      }
       const legal = snap.legal;
       const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0) ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
       expect(store.press(key), key).toBeNull();
       clock.advance(INERT_MS + 1);
     }
     expect(pages.slice(0, 3)).toEqual(["fight", "reward", "run"]);
+    expect(layers.length, "a run page with rows dug above it").toBeGreaterThan(0);
     expect(store.errors).toEqual([]);
     expect(store.replayer.errors).toEqual([]);
   });

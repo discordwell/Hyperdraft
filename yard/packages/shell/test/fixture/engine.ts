@@ -216,6 +216,8 @@ export type TinyShape = {
   readonly model: TinyModel;
   readonly local: TinyLocal;
   readonly msg: TinyMsg;
+  /** The fixture's run layer is one page with no places. */
+  readonly place: never;
 };
 
 export const VARIANTS = [
