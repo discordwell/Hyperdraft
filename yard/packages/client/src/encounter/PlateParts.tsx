@@ -69,11 +69,24 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
   );
 }
 
-/** One status chip with its tooltip; a ghost is a play preview's count after the card (SPEC §6.4), dashed. */
-function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean }) {
-  const tip = useTip(words(STATUS_SYMBOL[props.status], { n: props.n }), { reduced: props.reduced });
-  const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status };
-  return <StatusChip sym={STATUS_SYMBOL[props.status]} n={props.n} kind={statusKind(props.status)} ghost={props.ghost} label={`${props.status} ${props.n}${props.ghost ? " after this card" : ""}`} scale={props.u} attrs={attrs} />;
+/** Rule 76's kept Exposed, as the tooltip says it (gameplay-client-asks.md, EnemyView.exposedFresh). */
+export const EXPOSED_FRESH_LINE = "Lasts through your next turn.";
+
+/**
+ * One status chip with its tooltip; a ghost is a play preview's count after the card (SPEC §6.4), dashed. `fresh`:
+ * Exposed put on since the enemies' statuses last dropped, which loses no stack this enemy turn (rule 76; the owner,
+ * BRIEF 5.8: "the giving one, Expose, that ends after the turn ends, is fairly weak"): a next-turn mark on the chip.
+ */
+function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean; readonly fresh?: boolean }) {
+  const fresh = props.fresh === true && !props.ghost;
+  const base = words(STATUS_SYMBOL[props.status], { n: props.n });
+  const tip = useTip(fresh ? { ...base, line: `${base.line} ${EXPOSED_FRESH_LINE}` } : base, { reduced: props.reduced });
+  const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status, ...(fresh ? { "data-fresh": "true" } : {}) };
+  return (
+    <StatusChip sym={STATUS_SYMBOL[props.status]} n={props.n} kind={statusKind(props.status)} ghost={props.ghost} label={`${props.status} ${props.n}${props.ghost ? " after this card" : ""}${fresh ? `. ${EXPOSED_FRESH_LINE}` : ""}`} scale={props.u} attrs={attrs}>
+      {fresh && <Sym name="next" size={13 * props.u} style={{ color: "var(--glyph)", marginLeft: 1 * props.u }} />}
+    </StatusChip>
+  );
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
@@ -90,7 +103,7 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
  * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
  * chip it changes. `extra` follows (Augie's Drunk chip and marks).
  */
-export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode }) {
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean }) {
   const ghost = props.ghost ?? {};
   return (
     <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
@@ -98,7 +111,7 @@ export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?:
         const now = props.statuses[s];
         const then = ghost[s];
         return [
-          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} />] : []),
+          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} />] : []),
           ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
         ];
       })}

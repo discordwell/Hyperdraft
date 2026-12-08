@@ -18,7 +18,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { rewriteDelta } from "./chips.ts";
+import { clearedFlags, rewriteDelta, setsLine } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -38,8 +38,8 @@ export type Tile = {
   readonly name: string | null;
   readonly ways: readonly Way[];
   readonly tab: readonly TabPart[];
-  /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): its glyph and number ("coin", "+10"); null on a main step. */
-  readonly reward: { readonly sym: SymbolName; readonly n: string | null } | null;
+  /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
+  readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
   /** The staged spend fills it (its last pips are ghosts). */
   readonly ghostDone: boolean;
   readonly tip: TipWords;
@@ -61,7 +61,8 @@ export type Band = {
    */
   readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
   /** Rule 181, ruling 5: null until the last wave is in. */
-  readonly fist: { readonly standing: number; readonly tip: TipWords } | null;
+  /** `sets`: passing the case by fighting puts these in the casebook (IfClearedView.text), drawn as the clue under the fist. */
+  readonly fist: { readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
   readonly tip: TipWords;
 };
 
@@ -94,12 +95,18 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string): strin
   }
 }
 
-/** The glyph and number a reward is drawn with after its tile: the coin and "+10", the clue, the heart and "+4". */
-function rewardMark(parts: readonly PartView[]): Tile["reward"] {
-  const p = parts[0];
-  if (p === undefined) return null;
-  const n = p.part === "reward" && p.grant.grant === "gold" ? `+${p.grant.amount}` : p.part === "heal" ? `+${p.amount}` : null;
-  return { sym: partSymbol(p), n };
+/**
+ * The glyphs and numbers a reward is drawn with after its tile, every part of it (gameplay-client-asks.md; the owner,
+ * BRIEF 5.14: every optional step pays something small, its flag kept beside it): the coin and "+10", a card for an
+ * extra card, the heart and "+3", a relic; then the clue of a flag it sets.
+ */
+export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
+  const mark = (p: PartView): Tile["reward"][number] => {
+    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : "relic", n: null };
+    if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
+    return { sym: partSymbol(p), n: null };
+  };
+  return [...parts.filter((p) => p.part !== "flag"), ...parts.filter((p) => p.part === "flag")].map(mark);
 }
 
 /** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
@@ -205,7 +212,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
         ways: w,
         tab: tabOf(s.onFillParts),
-        reward: null,
+        reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         tip: tileTip(enc, s, state, together, opensAfter, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
@@ -230,7 +237,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             name: null,
             ways: w,
             tab: tabOf(o.onFillParts),
-            reward: rewardMark(o.rewardParts),
+            reward: rewardMarks(o.rewardParts),
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}`,
@@ -257,7 +264,10 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         })();
 
   const f = enc.fightThrough;
-  const fist = f === null ? null : { standing: f.standing, tip: { title: `Fight through: ${f.standing} standing`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case is passed. Nothing extra for it.` } };
+  // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
+  // says so (break-bleed lost 30 HP to the Roofs without a word on any screen).
+  const sets = clearedFlags(enc.ifCleared);
+  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `Fight through: ${f.standing} standing`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case is passed. ${sets.length === 0 ? "Nothing extra for it." : setsLine(sets)}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   return { name: enc.case.name, beats, optional, meter, fist, tip: { title: enc.case.name, line: sentence(summary) } };

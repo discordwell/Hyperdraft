@@ -4,7 +4,10 @@
 // build's commit; a save names its variant and a page of another variant refuses it with a sentence, never a crash;
 // "Play again" keeps the variant; a run's record names it and replays to the same final state.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CardFaceView } from "@yard/core";
 import { contentHash, withNamedTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
@@ -17,6 +20,9 @@ import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.t
 import { saveFormat } from "../../src/shared/session/save-format.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
 import { pageTitle, variantShown } from "../../src/run/variant.ts";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { CardFace } from "../../src/shared/ui/CardFace.tsx";
+import { Card } from "../../src/shared/ui/card/Card.tsx";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 const xl = withNamedTuning(noir, "extra-loose");
@@ -174,5 +180,20 @@ describe("a run's record names its variant", () => {
     expect(log.actions.length).toBe(12);
     const r = replayRunLog(noir, log, { commit: "test0001" });
     expect(r.ok && stateHash(r.state)).toBe(stateHash((again as unknown as { state: Parameters<typeof stateHash>[0] }).state));
+  });
+});
+
+describe("a card's rarity", () => {
+  // Regression (gameplay-client-asks.md, CardFaceView.rarity): the faces looked rarity up by card id in the page's
+  // content, so under extra loose Bad Temper (uncommon there, rare as written) wore the rare mark.
+  it("is the face's own, so a variant that moves it is drawn as it is", async () => {
+    await assets();
+    const { store } = pageStore(null, null);
+    const face: CardFaceView = { card: "bad_temper" as CardFaceView["card"], name: "Bad Temper", type: "habit", rarity: "uncommon", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null };
+    expect(noir.content.cards[face.card]?.rarity).toBe("rare");
+    expect(xl.content.cards[face.card]?.rarity).toBe("uncommon");
+    const wrap = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, el));
+    expect(wrap(createElement(CardFace, { face, act: 1 }))).toContain('data-rarity="uncommon"');
+    expect(wrap(createElement(Card, { face, w: 200, h: 273, act: 1 } as Parameters<typeof Card>[0]))).toContain('data-rarity="uncommon"');
   });
 });

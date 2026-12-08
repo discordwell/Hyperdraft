@@ -21,6 +21,7 @@ import type { Session } from "../../src/shared/session/session.ts";
 import { Session as RunSession } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { bandOf } from "../../src/encounter/band.ts";
+import { aimChip, clearedFlags } from "../../src/encounter/chips.ts";
 import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
@@ -281,5 +282,55 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
     expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
+  });
+
+  // Regression (gameplay-client-asks.md, "optional steps that always pay"): a step that pays and sets a flag (Pocket the
+  // cufflink: 10 gold and *cufflink*) drew only its first part; the band draws each, the flag's clue last.
+  it("draws every part of an optional step's reward, the flag's clue last", () => {
+    const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
+    const parts = [
+      { part: "flag", flag: flagId("cufflink"), meaning: "x" },
+      { part: "reward", grant: { grant: "gold", amount: 10 } },
+      { part: "reward", grant: { grant: "card", tier: "normal" } },
+      { part: "heal", amount: 3 },
+    ] as unknown as NonNullable<EncounterView["optional"]>["rewardParts"];
+    const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
+    expect(band.optional?.reward).toEqual([
+      { sym: "coin", n: "+10" },
+      { sym: "gift", n: null },
+      { sym: "heal", n: "+3" },
+      { sym: "clue", n: null },
+    ]);
+  });
+});
+
+// Regression (gameplay-client-asks.md, act1-tuned: "A pass by fighting that sets a flag says so"): fighting Sorkin's
+// room through warns the Ragman and the boss becomes the Roofs; break-bleed lost 30 HP to the Roofs without a word on
+// any screen. The fist and the aim preview now say it, a clue drawn on each, the flag's meaning in the tooltip.
+describe("a pass by fighting that sets a flag", () => {
+  const passed = { then: "passed" as const, comes: [], text: "the case is passed, which sets *ragman_warned* (The Ragman was warned)" };
+
+  it("reads the flags from IfClearedView.text, and none from any other clear", () => {
+    expect(clearedFlags(passed)).toEqual(["The Ragman was warned"]);
+    expect(clearedFlags({ ...passed, text: "the case is passed" })).toEqual([]);
+    expect(clearedFlags({ ...passed, then: "next", text: "2 Yard Bulls come in" })).toEqual([]);
+    expect(clearedFlags(null)).toEqual([]);
+  });
+
+  it("shows on the aim preview's tooltip in words, never the flag's *name*", () => {
+    const chip = aimChip(passed);
+    expect(chip.tip.title).toBe("Clears the room · the case is passed");
+    expect(chip.tip.line).toContain("In the casebook: The Ragman was warned.");
+    expect(`${chip.tip.title} ${chip.tip.line}`).not.toMatch(/\*\w+\*/);
+  });
+
+  it("shows on the fist: its clue and its tooltip, in place of \"Nothing extra for it\"", () => {
+    const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
+    const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
+    const plain = bandOf({ ...e, fightThrough: { standing: 2 }, ifCleared: { ...passed, text: "the case is passed" } }, inputs);
+    expect(plain.fist?.tip.line).toBe("Beat these 2 and the case is passed. Nothing extra for it.");
+    const warned = bandOf({ ...e, fightThrough: { standing: 1 }, ifCleared: passed }, inputs);
+    expect(warned.fist?.sets).toEqual(["The Ragman was warned"]);
+    expect(warned.fist?.tip.line).toBe("Beat this one and the case is passed. In the casebook: The Ragman was warned.");
   });
 });

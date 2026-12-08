@@ -10,13 +10,13 @@
 
 import { useState } from "react";
 import type { CardFaceView, CardSymbol } from "@yard/core";
-import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { Find, rarityOf } from "../shared/ui/card/rarity.tsx";
+import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { DeckStrip, Fact, RunScreen } from "./parts.tsx";
@@ -48,11 +48,10 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
   const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
-  const content = useStore().game.content;
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
-        <Find rarity={rarityOf(content, props.face.card)}>
+        <Find rarity={props.face.rarity}>
           <ScaledCard face={props.face} act={props.act} />
         </Find>
       </ActionButton>

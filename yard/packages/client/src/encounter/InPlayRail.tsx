@@ -8,7 +8,7 @@ import type { CardFaceView } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
-import { RarityCorner, rarityCornerRoom, rarityFrame, rarityOf } from "../shared/ui/card/rarity.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "../shared/ui/card/rarity.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
@@ -43,14 +43,13 @@ const PLAQUE_CORNER = 20;
  * "Also card rarity should have a visual indication").
  */
 function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
-  const content = useStore().game.content;
   const f = props.face;
   const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
   const tip = useTip({ title: name, line: f?.text ?? "" });
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
   // too (peek look, defect 4: a Habit's long-press opened only its tooltip).
   const peek = usePeek(f);
-  const rarity = f === null ? "special" : rarityOf(content, f.card);
+  const rarity = f === null ? "special" : f.rarity;
   const frame = rarityFrame(rarity);
   return (
     <div

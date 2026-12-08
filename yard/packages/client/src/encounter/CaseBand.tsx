@@ -104,7 +104,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           <div className="enc-beat" data-optional-beat="true">
             <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional onInspect={() => inspect(band.optional!.key)} />
           </div>
-          {band.optional.reward !== null && band.optional.state !== "done" && <Reward reward={band.optional.reward} u={u} />}
+          {band.optional.state !== "done" && band.optional.reward.map((r, i) => <Reward key={i} reward={r} u={u} />)}
           {toggle && <FirstToggle on={snap.staging.optionalFirst} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
         </>
       )}
@@ -283,7 +283,7 @@ function Meter(props: { readonly meter: NonNullable<Band["meter"]>; readonly act
 }
 
 /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): the coin and "+10", the clue, the heart and "+4". */
-function Reward(props: { readonly reward: NonNullable<Tile["reward"]>; readonly u: number }) {
+function Reward(props: { readonly reward: Tile["reward"][number]; readonly u: number }) {
   const { reward, u } = props;
   return (
     <span className="enc-reward" data-reward={reward.sym} data-reward-n={reward.n ?? undefined} aria-hidden="true">
@@ -295,5 +295,5 @@ function Reward(props: { readonly reward: NonNullable<Tile["reward"]>; readonly 
 
 function FistTile(props: { readonly fist: NonNullable<Band["fist"]>; readonly u: number; readonly reduced: boolean }) {
   const tip = useTip(props.fist.tip, { reduced: props.reduced });
-  return <Fist standing={props.fist.standing} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
+  return <Fist standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
 }

@@ -30,7 +30,7 @@ import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 import { usePeek } from "../Peek.tsx";
-import { RarityCorner, rarityCornerRoom, rarityFrame, rarityOf } from "./rarity.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
 
@@ -305,7 +305,8 @@ export function Card(props: CardProps) {
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
-  const rarity = rarityOf(store.game.content, f.card);
+  // The face says its rarity (CardFaceView.rarity): a variant may move it (extra loose: Bad Temper is uncommon).
+  const rarity = f.rarity;
   const junk = f.type === "junk";
   // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
   const bar = skin.parts.cardFrame === "bar";

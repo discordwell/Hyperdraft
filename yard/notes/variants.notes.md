@@ -35,3 +35,13 @@ session continues from the last line.
   mark on it (the fight's 30 words); page title `Four Dollars · Extra loose · <commit>`; the record's header names it.
   save-format.json gains `variants` (each variant's content hash). Rest reads BoardView.restHeals; previewRest and
   restHeal removed.
+- 19:30 Step 3 (the retune's asks), first part: Exposed's fresh mark (EnemyView.exposedFresh: a `next` glyph on the
+  chip, "Lasts through your next turn." in its tooltip, plate and inspect panel); rarity read from CardFaceView.rarity
+  everywhere a face is drawn (CardFace, Card, the rail's Habit, the Fence, the reward; regression test with Bad Temper
+  uncommon under extra loose); an optional step's reward draws every part (coin +10, gift for a card, heal +3, relic,
+  then the clue of a flag; regression test); the fist and the aim preview name the flag a pass by fighting sets
+  (IfClearedView.text: a clue on each, "In the casebook: The Ragman was warned." in place of "Nothing extra for it";
+  regression tests). Rule 101's boss heal: the receipt sums every heal of the close, and closeCase runs inside the
+  encounterEnd block, so the boss's reward screen shows it as it now is (no change). The six new cards resolve to the
+  drawn stand-in (status "drawn": no painting in final/B, no stand-in file), and their art lines are already in
+  notes/art-topup-2.md (card/rub_salt_in, dead_to_rights, on_the_payroll, method, throw_the_book, airtight_case).
