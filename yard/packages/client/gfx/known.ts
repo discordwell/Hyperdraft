@@ -339,6 +339,13 @@ export const KNOWN: readonly Known[] = [
     owner: "screen",
     why: "A hand of nine at 1280 by 720 and 1024 by 768: a card half under the next one, its name and cost read 2.94 to 2.95 to 1 against the edge of the card over it (the class the type ribbon was before the hand dropped it).",
   },
+  {
+    check: "faces",
+    match: /^augie covers \d+% of p:trapped_sandhog's face$/,
+    where: /^run\/expert\/regular\/1056017\/263@/,
+    owner: "staging",
+    why: "Section Four, Dig them out: art top-up 4 painted the trapped sandhog, so he is drawn where the plate had him painted in, and Augie, working the step at him, stands over his face. Where the step stands Augie is content's staging.",
+  },
 ];
 
 export function knownOf(check: string, problem: string, where = ""): Known | null {
