@@ -13,6 +13,7 @@ import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 import type { TuningName } from "./tunings.ts";
+import type { Json, MechanicId } from "./mechanic.ts";
 
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
@@ -130,6 +131,8 @@ export type RunState = {
   fenceVisits: number;
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
+  /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
+  mech?: Record<MechanicId, Json>;
 };
 
 // ---------------------------------------------------------------------------
@@ -438,8 +441,10 @@ export type EncounterState = {
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */
   scried: number;
-  /** Granted by `reward` operations, paid out when the case closes. */
+  /** Granted by `reward` operations (and modules as the fight closes), paid out when the case closes. */
   bonusRewards: RewardGrant[];
+  /** Each module's state in this fight (mechanic.ts), by module id; absent when no module keeps any. */
+  mech?: Record<MechanicId, Json>;
   /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */
   delayed: DelayedEffect[];
   pending: Pending | null;

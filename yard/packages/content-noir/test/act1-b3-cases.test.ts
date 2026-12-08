@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, caseId, contentHash, createLog, initialRun, observe, seed, startEncounter } from "@yard/core";
+import { caseId, contentHash, createLog, initialRun, observe, SCHEMA, seed, spendAction, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
 
@@ -123,7 +123,7 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
   it("talked out, Stanley walks and the other dips stay (rule 146); put down, the talk is over too (ruling 12)", () => {
     // Past the lookouts on turn 1, then three lips on turn 2.
     let s = spendAll(start(noir, { case: "the_school_on_cable_street", deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(2), "sweet_talk", "shot_of_rye", "sweet_talk", ...ducks(10)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
-    const r = act(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), { t: "endTurn", spend: [6 as never, 7 as never, 8 as never], optionalFirst: false });
+    const r = act(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), spendAction([6 as never, 7 as never, 8 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_stanley_out"]);
     expect(onBoard(r.state)).not.toContain(STANLEY);
     expect(onBoard(r.state).filter((e) => e === "pickpocket")).toHaveLength(2);
@@ -174,7 +174,7 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     let s = vault(["gumshoe", "gumshoe", ...ducks(3), "case_file", "case_file", ...ducks(13)]);
     s = end(noir, s, [1, 2]);
     expect(open(s)).toEqual(["The tickets"]);
-    const r = act(noir, s, { t: "endTurn", spend: [6 as never, 7 as never], optionalFirst: false });
+    const r = act(noir, s, spendAction([6 as never, 7 as never]));
     const ev = flatEvents(r.events);
     expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 0, why: "called" });
     s = r.state;
@@ -305,7 +305,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     s = fell(s, 0);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor"]);
     // Snoop [lens] and two Case Files [lens, book]: Which cart's 5 of lens or book.
-    const r = act(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), { t: "endTurn", spend: [2 as never, 3 as never, 4 as never], optionalFirst: false });
+    const r = act(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), spendAction([2 as never, 3 as never, 4 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["which_cart", "the_good_coat"]);
     expect(r.state.screen.screen).not.toBe("encounter");
   });

@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, GameEvent, GameState, LegalAction, LogEntry, PartView } from "@yard/core";
-import { actionId, endTurnPlan, enemyId, legalActions, observe, step } from "@yard/core";
+import { actionId, endTurnPlan, enemyId, legalActions, observe, spendAction, step } from "@yard/core";
 import { act, caseOf, encounterOf, enemy, flat, gameWith, noir, rand, randomAction, randomSetup, skill, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 80);
@@ -242,11 +242,11 @@ describe("an enemy the spend brings in", () => {
     expect(plan.unknown).toEqual([]);
     // Only the Biter's 3 lands, no Block.
     expect(plan.afterBlock).toBe(3);
-    const real = act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    const real = act(g, s, spendAction([1 as never]));
     expect(enemyTurn(real.events)).toEqual({ hits: [3], lost: 3 });
     // On the next turn it is just in no more, and its Swing 6 lands with the Biter's 3.
     expect(endTurnPlan(g, real.state, [], false)!.afterBlock).toBe(9);
-    expect(enemyTurn(act(g, real.state, { t: "endTurn", spend: [], optionalFirst: false }).events)).toEqual({ hits: [3, 6], lost: 9 });
+    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], lost: 9 });
   });
 
   it("whose move is a pick not yet rolled shows no move, and nothing of what lands is unknown", () => {
@@ -256,6 +256,6 @@ describe("an enemy the spend brings in", () => {
     expect([called.justIn, called.unknown, called.acts, called.intent]).toEqual([true, true, false, null]);
     expect(plan.unknown).toEqual([]);
     expect(plan.afterBlock).toBe(3);
-    expect(enemyTurn(act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false }).events).lost).toBe(3);
+    expect(enemyTurn(act(g, s, spendAction([1 as never])).events).lost).toBe(3);
   });
 });

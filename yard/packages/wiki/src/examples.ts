@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, caseDef, caseSteps, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
+import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, observe, runExample, runRunExample, spendAction, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -326,7 +326,7 @@ function toAction(ex: Example, a: ExampleAction): Action {
     case "play":
       return { t: "play", card: card(a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
+      return spendAction(a.spend.map(card).sort((x, y) => x - y), a.optionalFirst);
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
   }

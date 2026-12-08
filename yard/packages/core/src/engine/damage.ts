@@ -11,6 +11,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { runBeforeBlock } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -92,25 +93,28 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
 }
 
 /**
- * One hit: computeHit, Block absorbs (rule 72), HP lost, events `hit`/`block`/`hp`,
- * then encounter.settle (rule 69). Returns the HP lost.
+ * One hit: computeHit; on the player, each module's step before Block
+ * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
+ * with the attack's `flags`; Block absorbs the rest (rule 72); HP lost, events
+ * `hit`/`block`/`hp`, then encounter.settle (rule 69). Returns the HP lost.
  */
-export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean): number {
+export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, flags: readonly string[] = []): number {
   if (es.enc.outcome !== null) return 0;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
+  const passed = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : amount;
   const block = e === null ? es.enc.player.block : e.block;
-  const absorbed = Math.min(block, amount);
-  es.log.emit({ e: "hit", target, amount, attack, absorbed });
+  const absorbed = Math.min(block, passed);
+  es.log.emit(passed === amount ? { e: "hit", target, amount, attack, absorbed } : { e: "hit", target, amount, attack, absorbed, taken: amount - passed });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;
     else e.block -= absorbed;
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
-  const lost = takeHp(es, target, amount - absorbed, "damage");
+  const lost = takeHp(es, target, passed - absorbed, "damage");
   settle(es);
   return lost;
 }

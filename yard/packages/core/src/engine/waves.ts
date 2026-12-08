@@ -116,7 +116,8 @@ export function callWave(es: EncSim): void {
  * Rules 40, 69 and 180-182, after the victory check: in a case with enemies,
  * a room with no enemy on the board brings in the first wave still to come,
  * at once; with none left an ordinary case is passed (rule 181) and an
- * elite's or boss's last wave comes in again (rule 182). A wave that brings
+ * elite's or boss's last wave comes in again (rule 182) when the defining
+ * module has a second way (mechanic.ts), and is passed when it has none. A wave that brings
  * no one (rule 55's cap, an enemy its flag leaves out) leaves the room
  * cleared, so the next is brought, except a last wave coming again.
  */
@@ -133,8 +134,9 @@ export function checkCleared(es: EncSim): void {
       continue;
     }
     // The owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting." The
-    // case closes as cracked does (run/rewards.ts closeCase), so passing pays the same, never more.
-    if (enc.tier === "normal") enc.outcome = "victory";
+    // case closes as cracked does (run/rewards.ts closeCase), so passing pays the same, never more. Rule 182 holds an
+    // elite or boss to the defining module's second way; a module with none (mechanic.ts secondWay) is passed by fighting.
+    if (enc.tier === "normal" || !es.game.rules.mechanics.defining.secondWay) enc.outcome = "victory";
     else if (enc.waves.length > 0) bringIn(es, enc.waves.length - 1, "again");
     return;
   }

@@ -20,7 +20,9 @@ import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
-import { stepSwapChanges, stillToCome } from "./engine/intents.ts";
+import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
+import type { Json } from "./mechanic.ts";
+import { mechRefusal, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -34,7 +36,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { energyCarryCap } from "./engine/turn.ts";
+import { energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
@@ -159,6 +161,8 @@ export type EnemyView = {
    * would land.
    */
   readonly intent: IntentView | null;
+  /** Its intent is hidden now: under hideIntents (V34f, every enemy's), or a module hides it (ask T3-contract 6). Absent when shown. */
+  readonly intentHidden?: true;
   /**
    * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
    * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
@@ -375,6 +379,8 @@ export type EncounterView = {
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
+  /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
+  readonly mech?: Readonly<Record<string, Json>>;
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
   /** V16: "Your next card has Both" while the marker is set. */
@@ -825,7 +831,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
+    return intentHidden(es, e.uid) ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
@@ -861,7 +868,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         key: s.key,
         name: s.def.name,
-        text: game.rules.caseTrack.describeStep(game, s.def),
+        text: game.rules.goals.describeStep(game, s.def),
         goals: goalsOf(es, s.def),
         at: spot.at,
         pose: spot.pose,
@@ -888,7 +895,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       : {
           key: opt.def.key,
           name: opt.def.name,
-          text: game.rules.caseTrack.describeGoal(game, opt.def.goal),
+          text: game.rules.goals.describeGoal(game, opt.def.goal),
           goals: goalsOf(es, { name: opt.def.name, goals: [opt.def.goal], onFill: [], startProgress: [] }),
           placed: opt.placed,
           size: opt.def.goal.count,
@@ -910,7 +917,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
     drunk: enc.player.drunk,
     drinking: drinkingView(es, fc, hidden),
-    spendLimit: game.rules.caseTrack.spendLimit(es),
+    spendLimit: spendLimit(es),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
     hand: enc.piles.hand.map((h) => {
@@ -923,7 +930,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         paired: h.paired,
         miss,
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
-        refused: face !== null && !game.rules.drink.canPlay(es, face),
+        refused: face !== null && mechRefusal(es, h.uid, face) !== null,
         playable: playable.has(h.uid),
         why: cannotPlay(es, h.uid),
       };
@@ -959,6 +966,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
+    ...mechView(es),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
@@ -1080,7 +1088,7 @@ function tuningView(game: Game): RunView["tuning"] {
 
 export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
-  const legal = legalActions(game, state);
+  const legal = namedEndTurns(game, state, legalActions(game, state));
   const wilds = relicWilds(game, run);
   return {
     run: {
@@ -1101,4 +1109,26 @@ export function observe(game: Game, state: GameState): Observation {
     words: wordsOf(game),
     statuses: statusTableOf(game),
   };
+}
+
+/** The modules' views, as a field to spread: none when no module shows anything, so the first game's observation is unchanged. */
+function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>> } {
+  const mech = observeMech(es);
+  return mech === undefined ? {} : { mech };
+}
+
+/** A card as the screen names it: its name, "+" per tier past the first ("+", "++"), and its uid: "Jab+ #3". */
+export function cardOnScreen(name: string, tier: number, uid: CardUid): string {
+  return `${name}${"+".repeat(Math.max(0, tier))} #${uid}`;
+}
+
+/** Each end of the turn among `legal` with its defining module's name for the payload (actions.ts LegalAction.name). */
+export function namedEndTurns(game: Game, state: GameState, legal: readonly LegalAction[]): LegalAction[] {
+  if (!legal.some((l) => l.action.t === "endTurn")) return [...legal];
+  const payloads = payloadsOf(game);
+  const card = (uid: CardUid): string => {
+    const inst = state.run.deck[uid];
+    return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.upgraded ? 1 : 0, uid);
+  };
+  return legal.map((l) => (l.action.t === "endTurn" ? { ...l, name: payloads.name(l.action.payload, card) } : l));
 }

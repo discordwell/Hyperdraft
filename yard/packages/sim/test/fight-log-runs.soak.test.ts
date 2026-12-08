@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
-import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
+import { caseSteps, cloneState, contentHash, createLog, initialRun, observe, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { FightLog, applyOverrides, caseLines, fightBuild, fightTable, flat, growthForDay, growthOf, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, rulingLines, seedsOf } from "../src/index.ts";
 import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
@@ -179,7 +179,7 @@ describe("the fight log's drinking", () => {
 
 type Idle = { readonly log: FightLog; readonly game: Game; state: GameState };
 
-const NOTHING: Action = { t: "endTurn", spend: [], optionalFirst: false };
+const NOTHING: Action = spendAction([]);
 const NO_DECISION: Decision = { key: "" as ActionKey, steps: 0, search: null };
 
 function idleStart(game: Game, c: CaseDef, hp: number): Idle {

@@ -1,7 +1,7 @@
 // Small hand-built states and observations for protocol tests. They use no
 // engine function, so these tests run whatever the engine's state.
 
-import { freshTurnState } from "@yard/core";
+import { freshTurnState, spendAction } from "@yard/core";
 import type {
   ActionKey,
   CardUid,
@@ -147,8 +147,8 @@ export const LEGAL: readonly LegalAction[] = [
   { key: key("play:1:e1"), action: { t: "play", card: uid(1), target: euid(1) } },
   { key: key("play:1:e2"), action: { t: "play", card: uid(1), target: euid(2) } },
   { key: key("play:2"), action: { t: "play", card: uid(2), target: null } },
-  { key: key("endTurn::"), action: { t: "endTurn", spend: [], optionalFirst: false } },
-  { key: key("endTurn:2,3:"), action: { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false } },
+  { key: key("endTurn::"), action: spendAction([]) },
+  { key: key("endTurn:2,3:"), action: spendAction([uid(2), uid(3)]) },
 ];
 
 /** The first game's words and statuses, which `observe` puts on its observations; one written by hand carries them too. */

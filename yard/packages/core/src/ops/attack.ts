@@ -21,7 +21,7 @@ export const attack: OpModule<"attack"> = {
     // The number of hits is read once, as the attack starts (rule 68).
     const hits = evalAmount(es, op.times, ctx);
     if (hits === 1) {
-      dealHit(es, ctx.source, attacker, { unit: "player" }, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "attack"));
+      dealHit(es, ctx.source, attacker, { unit: "player" }, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "attack"), op.flags);
       return;
     }
     const one = { ...op, times: 1 };

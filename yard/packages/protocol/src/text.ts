@@ -387,18 +387,21 @@ function choose(n: number, k: number): number {
 function compactActions(named: readonly NamedAction[]): string[] {
   type Group = { cards: string[]; most: number; count: number; first: number; plain: boolean };
   const groups = new Map<boolean, Group>();
+  // A spend, by its name: "spend Jab #2 + Duck #3[, optional step first]" (the first game's module names it so).
+  const spendOf = (n: NamedAction): { readonly cards: readonly string[]; readonly optionalFirst: boolean } | null => {
+    const m = n.legal.action.t === "endTurn" ? /^spend (.+?)(, optional step first)?(?: \[.*\])?$/.exec(n.name) : null;
+    return m === null ? null : { cards: m[1]!.split(" + "), optionalFirst: m[2] !== undefined };
+  };
   named.forEach((n, i) => {
-    const a = n.legal.action;
-    if (a.t !== "endTurn" || a.spend.length === 0) return;
-    const g = groups.get(a.optionalFirst) ?? { cards: [], most: 0, count: 0, first: i, plain: true };
+    const sp = spendOf(n);
+    if (sp === null) return;
+    const g = groups.get(sp.optionalFirst) ?? { cards: [], most: 0, count: 0, first: i, plain: true };
     // A name made unique with its key cannot be typed from a compact line.
     if (n.name.includes(" [")) g.plain = false;
-    // The name lists the cards in the spend's order: "spend Jab #2 + Duck #3[, optional step first]".
-    const names = n.name.replace(/^spend /, "").replace(/, optional step first$/, "").split(" + ");
-    for (const c of names) if (!g.cards.includes(c)) g.cards.push(c);
-    g.most = Math.max(g.most, a.spend.length);
+    for (const c of sp.cards) if (!g.cards.includes(c)) g.cards.push(c);
+    g.most = Math.max(g.most, sp.cards.length);
     g.count += 1;
-    groups.set(a.optionalFirst, g);
+    groups.set(sp.optionalFirst, g);
   });
   const whole = (g: Group) => {
     if (!g.plain) return false;
@@ -408,15 +411,15 @@ function compactActions(named: readonly NamedAction[]): string[] {
   };
   const lines: string[] = [];
   named.forEach((n, i) => {
-    const a = n.legal.action;
-    const g = a.t === "endTurn" && a.spend.length > 0 ? groups.get(a.optionalFirst) : undefined;
+    const sp = spendOf(n);
+    const g = sp === null ? undefined : groups.get(sp.optionalFirst);
     if (g === undefined || !whole(g)) {
       lines.push(`  ${i + 1}. ${n.name}`);
       return;
     }
     if (g.first !== i) return;
     const how = g.most === 1 ? "1" : `1 to ${g.most}`;
-    const first = a.t === "endTurn" && a.optionalFirst ? ", optional step first" : "";
+    const first = sp?.optionalFirst === true ? ", optional step first" : "";
     const typed = g.most === 1 ? "spend A" : "spend A + B";
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });

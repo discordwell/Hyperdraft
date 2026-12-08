@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EnemyDef, Game, GameState, Op } from "@yard/core";
-import { actionId, enemyId, observe } from "@yard/core";
+import { actionId, enemyId, observe, spendAction } from "@yard/core";
 import { BITER, DUMMY, act, caseOf, edit, enc, flatEvents, gameWith, start, symbolsGoal } from "./verify/helpers.ts";
 
 const GRABBER = enemyId("forecast_grabber");
@@ -42,7 +42,7 @@ const intents = (s: GameState) => screen(s).enemies.map((e) => e.intent?.text);
 
 /** Ends the turn with no spend and returns what the enemy turn did to you: hits before Block, and HP lost to anything. */
 function endTurn(s: GameState): { state: GameState; hits: number[]; lost: number } {
-  const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = act(g, s, spendAction([]));
   const events = flatEvents(r.events);
   const hits = events.filter((e) => e.e === "hit" && (e["target"] as { unit: string }).unit === "player").map((e) => e["amount"] as number);
   return { state: r.state, hits, lost: s.run.hp - r.state.run.hp };

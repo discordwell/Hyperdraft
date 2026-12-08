@@ -25,7 +25,7 @@ import { foldEventsUntilLast, projectView } from "../view.ts";
 import type { Observation } from "../observe.ts";
 import { observe } from "../observe.ts";
 import type { CardLabel, Check, DeckEntry, EnemyLabel, ExampleAction, RunAction, RunCheck, RunExample, RunExampleSetup, StatedEncounter } from "./types.ts";
-import { OBSERVED_CHECKS } from "./types.ts";
+import { OBSERVED_CHECKS, examplePayload } from "./types.ts";
 import type { Labels } from "./checks.ts";
 import { failsCheck } from "./checks.ts";
 import type { ExampleFailure } from "./run.ts";
@@ -205,7 +205,7 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
     case "play":
       return { t: "play", card: cardOfLabel(labels, a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return { t: "endTurn", spend: a.spend.map((l) => cardOfLabel(labels, l)).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
+      return { t: "endTurn", payload: examplePayload(a, (l) => cardOfLabel(labels, l)) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map((l) => cardOfLabel(labels, l)) };
     case "follow":

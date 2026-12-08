@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Effect, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
 import { act, caseOf, notSample, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
@@ -47,7 +47,7 @@ const widestSpend = (s: GameState) => Math.max(...legalActions(g, s).map((l) => 
 const blockGained = (events: ReturnType<typeof act>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const choose = (s: GameState, uid: number) => act(g, s, { t: "chooseCard", card: cardUid(uid) }).state;
-const endSpend = (s: GameState, spend: number[]) => act(g, s, { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false });
+const endSpend = (s: GameState, spend: number[]) => act(g, s, spendAction(spend.map(cardUid)));
 const cost = (id: string, upgraded: boolean) => {
   const d = cardDef(g.content, cardId(id));
   if (d.type === "junk") throw new Error("junk");

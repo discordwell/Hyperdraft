@@ -28,11 +28,11 @@ import type { IntentView, TellView } from "./observe.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
-import { actionDef, effectiveAction } from "./engine/intents.ts";
+import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
-import { actionKey, legalActions } from "./engine/step.ts";
-import { hasStatic } from "./engine/triggers.ts";
+import { legalAction } from "./engine/step.ts";
+import { payloadsOf } from "./mechanic.ts";
 import { actionText, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
@@ -167,10 +167,10 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // It acts when its turn comes on the copy: not when it falls or flees first or the case closes first, Hesitate (whose
   // `nothing` is always null) included.
   const acts = (f: ActorForecast): boolean => f.shown && f.came;
-  const hidden = hasStatic(es, "hideIntents");
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
-    // A hidden intent (V34f) is not known, but whether its enemy is still there as its turn comes is.
+    const hidden = intentHidden(es, e.uid);
+    // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
     return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
@@ -188,7 +188,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
   const unknown: PlanUnknown[] = [];
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
-  if (hidden && board.some((a) => !a.justIn)) unknown.push({ why: "hiddenIntents" });
+  if (board.some((a) => a.unknown && !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
@@ -251,15 +251,15 @@ function onInParts(es: EncSim, i: number): PartView[] {
 const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
 /**
- * What ending your turn now with this spend would do; null when that end of turn is not a legal action. With no spend
- * it is the observation's own plan, so it is there whenever the observation's Incoming is, a choice pending included
- * (its rest is dropped, as the forecast drops it).
+ * What ending your turn now with this payload (mechanic.ts; the first game's spend, engine/turn.ts spendPayload) would
+ * do; null when that end of turn is not a legal action. With the payload of a turn that does nothing it is the
+ * observation's own plan, so it is there whenever the observation's Incoming is, a choice pending included (its rest
+ * is dropped, as the forecast drops it).
  */
-export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
+export function endTurnPlan(game: Game, state: GameState, payload: string): EndTurnPlan | null {
   if (state.screen.screen !== "encounter") return null;
-  const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
-  if ((spend.length > 0 || optionalFirst) && !legalActions(game, state).some((l) => l.key === key)) return null;
   const es = encSim({ game, state, log: quiet });
+  if (payload !== payloadsOf(game).none(es) && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: StepKey; optional: boolean }[] = [];
   let hunch = 0;
@@ -272,8 +272,7 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const fc = forecastTurn(es, {
-    spend,
-    optionalFirst,
+    payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
       if (e.e === "placed") {

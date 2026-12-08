@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
-import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
+import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
 import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryKeep, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
@@ -460,7 +460,7 @@ describe("Junk", () => {
     for (const card of ["bruise", "hangover", "chalked_palm"]) {
       const s = setEnergy(begin("n_post", [card]), 3);
       expect(accepted(game, s, { t: "play", card: cardUid(1), target: null })).toBe(false);
-      expect(accepted(game, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false })).toBe(false);
+      expect(accepted(game, s, spendAction([cardUid(1)]))).toBe(false);
     }
   });
 

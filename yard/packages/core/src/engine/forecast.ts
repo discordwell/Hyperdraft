@@ -48,6 +48,7 @@ import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
+import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechanic.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
@@ -133,8 +134,8 @@ export type TurnForecast = {
 
 /** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
 export type ForecastOpts = {
-  readonly spend?: readonly CardUid[];
-  readonly optionalFirst?: boolean;
+  /** The end-turn payload (mechanic.ts); the defining module's `none` by default. */
+  readonly payload?: string;
   /** Each event of the copy, with whether the enemy turn has begun. */
   readonly listen?: (e: GameEvent, enemyTurn: boolean) => void;
 };
@@ -155,10 +156,14 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
   return { def, ctx };
 }
 
-/** The enemy turn that follows if you end your turn now with `opts.spend` (none by default). Changes nothing in `es`. */
+/** The enemy turn that follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
-  const spend = opts.spend ?? [];
-  const hidden = hasStatic(es, "hideIntents");
+  const payload = opts.payload ?? payloadsOf(es.game).none(es);
+  // V34f: hideIntents hides every enemy's intent, read on the real state; ask T3-contract 6: a module hides one enemy's,
+  // read on the real state for an enemy on the board now and on the copy for one that comes in.
+  const allHidden = hasStatic(es, "hideIntents");
+  const hiddenNow = new Set(es.enc.enemies.filter((e) => allHidden || mechHidesIntent(es, e.uid)).map((e) => e.uid));
+  const hidden = (at: EncSim, uid: EnemyUid): boolean => allHidden || hiddenNow.has(uid) || mechHidesIntent(at, uid);
   // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
   const plays = es.enc.phase === "player" && es.enc.outcome === null;
   // An actor that never comes to act keeps its intent as it stands now.
@@ -199,14 +204,16 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         opts.listen?.(e, enemyTurn);
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
-          pastBlock += e.amount - e.absorbed;
+          // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
+          const past = e.amount - (e.taken ?? 0) - e.absorbed;
+          pastBlock += past;
           acting.hits += e.amount;
-          acting.pastBlock += e.amount - e.absorbed;
+          acting.pastBlock += past;
           const who = acting.actor.actor === "scene" ? null : acting.actor.uid;
           let source = bySource.find((x) => x.actor === who);
           if (source === undefined) bySource.push((source = { actor: who, hits: 0, pastBlock: 0 }));
           source.hits += e.amount;
-          source.pastBlock += e.amount - e.absorbed;
+          source.pastBlock += past;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
@@ -226,23 +233,23 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const sim = encSim({ game: es.game, state, log });
     ended = sim.enc;
     sim.enc.pending = null;
-    if (hidden) for (const e of sim.enc.enemies) e.intent = null;
+    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid)) e.intent = null;
     let mark = { events: 0, swaps: 0 };
-    endTurnThroughEnemyTurn(sim, spend, opts.optionalFirst ?? false, (at, actor, moment) => {
+    endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
       const entry = actor.actor === "scene" ? scene : (enemies.get(actor.uid) ?? arrivals.get(actor.uid));
       if (moment === "comes") {
         const e = actor.actor === "scene" ? null : enemyByUid(at, actor.uid);
         // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no enemy's
         // intent is shown: it does nothing here, so every number after it is what is known, a floor.
-        const unknown = arrived && e !== null && (hidden || pickedLast(at, actor.uid));
+        const unknown = arrived && e !== null && (hidden(at, actor.uid) || pickedLast(at, actor.uid));
         if (unknown && e !== null) e.intent = null;
         const intent = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         if (actor.actor === "scene") scene = snapshot;
         else if (arrived) arrivals.set(actor.uid, snapshot);
-        else if (entry !== undefined && !hidden) enemies.set(actor.uid, snapshot);
+        else if (entry !== undefined && !hiddenNow.has(actor.uid)) enemies.set(actor.uid, snapshot);
         else if (entry !== undefined) entry.came = true;
       } else if (moment === "runs") {
         acting = entry ?? null;
@@ -267,12 +274,12 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
       for (const e of sim.enc.enemies) {
         const entry = enemies.get(e.uid);
         if (entry !== undefined && entry.justIn) {
-          enemies.set(e.uid, { ...entry, intent: hidden ? null : e.intent, at: later });
+          enemies.set(e.uid, { ...entry, intent: hidden(later, e.uid) ? null : e.intent, at: later });
           continue;
         }
         if (!brought.has(e.uid) || entry !== undefined) continue;
         // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no intent shows.
-        const unknown = hidden || pickedLast(later, e.uid);
+        const unknown = hidden(later, e.uid) || pickedLast(later, e.uid);
         arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : e.intent, true), at: later, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
       }
     }
@@ -294,7 +301,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
     const named = x.intent !== null && x.actor.actor === "scene";
-    const visible = x.intent !== null && !(hidden && x.actor.actor === "enemy") && (hesitates || something || named);
+    const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
   /**
@@ -339,7 +346,7 @@ function dryTurnDrunk(sim: EncSim): number {
   enc.turn += 1;
   enc.phase = "player";
   enc.turnState = freshTurnState();
-  sim.game.rules.drink.turnStart(sim);
-  sim.game.rules.caseTrack.endTurnSpend(sim, [], false);
+  runTurnStart(sim);
+  runTurnEnd(sim, payloadsOf(sim.game).none(sim));
   return enc.player.drunk;
 }

@@ -4,7 +4,7 @@
 // every forced roll and the encounter plays on with ordinary rolls.
 
 import type { Action, CardUid, EnemyUid, Example, ExampleAction, ExampleSetup, Game, Observation } from "@yard/core";
-import { actionKey, buildExampleState } from "@yard/core";
+import { actionKey, buildExampleState, spendAction } from "@yard/core";
 import type { Guide } from "../../shared/session/session.ts";
 import { Session } from "../../shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../shared/session/profile.ts";
@@ -25,7 +25,7 @@ export function exampleAction(setup: ExampleSetup, a: ExampleAction): Action {
     case "play":
       return { t: "play", card: card(a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
+      return spendAction(a.spend.map(card).sort((x, y) => x - y), a.optionalFirst);
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
   }

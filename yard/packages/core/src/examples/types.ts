@@ -6,7 +6,8 @@
 // Cards and enemies are named by labels so an example reads like the bible's
 // playtest: "JabA", "R1". Labels resolve to uids when the state is built.
 
-import type { ActionId, CardId, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
+import { spendPayload } from "../engine/turn.ts";
 import type { Difficulty, Rarity, RelicRarity } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
 import type { EncounterWay } from "../events.ts";
@@ -51,7 +52,10 @@ export type ExampleSetup = {
 
 export type ExampleAction =
   | { readonly do: "play"; readonly card: CardLabel; readonly target: EnemyLabel | null }
+  /** The first game's spend (engine/turn.ts spendPayload). */
   | { readonly do: "endTurn"; readonly spend: readonly CardLabel[]; readonly optionalFirst: boolean }
+  /** Any game's end-turn payload (mechanic.ts), with each `{label}` in it read as that card's uid: "{pick}@0,{hone}@1". */
+  | { readonly do: "endTurn"; readonly payload: string }
   /** The one answer to a scry (rules 86-87): the window as it is to be, front first; each card the scry shows and this leaves out is discarded. */
   | { readonly do: "scry"; readonly keep: readonly CardLabel[] };
 
@@ -322,3 +326,9 @@ export type RunExample = {
   readonly setup: RunExampleSetup;
   readonly script: readonly RunExampleStep[];
 };
+
+/** An example's end of the turn as its payload: the spend form's (engine/turn.ts spendPayload), or the payload with each `{label}` read as its card's uid. */
+export function examplePayload(a: Extract<ExampleAction, { readonly do: "endTurn" }>, uidOf: (label: CardLabel) => CardUid): string {
+  if ("spend" in a) return spendPayload(a.spend.map(uidOf), a.optionalFirst);
+  return a.payload.replace(/\{([^{}]+)\}/g, (_, label: string) => String(uidOf(label)));
+}

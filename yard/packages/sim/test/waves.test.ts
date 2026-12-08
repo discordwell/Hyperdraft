@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { caseId, cardId, cloneState, indexById, observe, publicSample, rngKeys, seed, step } from "@yard/core";
+import { cardId, caseId, cloneState, indexById, observe, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
@@ -54,7 +54,7 @@ const view = (s: GameState): EncounterView => {
 };
 
 const endTurn = (s: GameState): GameState => {
-  const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = step(noir, s, spendAction([]));
   if (!r.ok) throw new Error("rejected");
   return r.state;
 };

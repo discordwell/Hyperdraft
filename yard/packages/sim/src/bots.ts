@@ -4,7 +4,7 @@
 // the seed or any hidden state.
 
 import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey } from "@yard/core";
+import { actionKey, spendAction } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import type { RunPolicy } from "./policy.ts";
@@ -207,7 +207,7 @@ export class SearchBot implements Bot {
 /** A plan as actions: its plays, then the end of the turn unless it stops at a chance play or the encounter ends. */
 export function planActions(p: Plan): Action[] {
   const out: Action[] = [...p.plays];
-  if (!p.chance && p.end !== null) out.push({ t: "endTurn", spend: [...p.end.spend].sort((a, b) => a - b), optionalFirst: p.end.optionalFirst });
+  if (!p.chance && p.end !== null) out.push(spendAction([...p.end.spend].sort((a, b) => a - b), p.end.optionalFirst));
   return out;
 }
 

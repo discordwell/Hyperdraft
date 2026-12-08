@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { buildExampleState, cardId, caseId, leadId, observe, relicId, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, leadId, observe, relicId, spendAction, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { NOIR_VOCABULARY, encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
@@ -22,7 +22,7 @@ describe("action names", () => {
     const obs = encounterObservation();
     const twice: Observation = {
       ...obs,
-      legal: [...LEGAL, { key: key("endTurn:::opt"), action: { t: "endTurn", spend: [], optionalFirst: true } }, { key: key("endTurn::b"), action: { t: "endTurn", spend: [], optionalFirst: false } }],
+      legal: [...LEGAL, { key: key("endTurn:::opt"), action: spendAction([], true) }, { key: key("endTurn::b"), action: spendAction([]) }],
     };
     const names = actionNames(twice).map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
@@ -234,7 +234,7 @@ describe("narration", () => {
     const state = buildExampleState(noir, {
       case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 }, picks: [],
     });
-    const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = step(noir, state, spendAction([]));
     if (!r.ok) throw new Error("rejected");
     const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
     expect(lines).toContain("Fritz Haller: you take 3.");

@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CardId, GameState } from "@yard/core";
-import { cardUid, legalActions, step } from "@yard/core";
+import { cardUid, legalActions, spendAction, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { edit, enc, gameWith, start, sym } from "./verify/helpers.ts";
 
@@ -49,7 +49,7 @@ function settle(s: GameState | null): string {
   let x = s;
   for (let i = 0; i < 20 && x !== null && x.screen.screen === "encounter" && x.screen.enc.pending !== null; i++) x = go(x, firstLegal(x));
   const now = unmarked(x);
-  if (x !== null && inPlayerTurn(x)) x = go(x, { t: "endTurn", spend: [], optionalFirst: false });
+  if (x !== null && inPlayerTurn(x)) x = go(x, spendAction([]));
   return `${now}\n${unmarked(x)}`;
 }
 
@@ -72,7 +72,7 @@ function reachedStates(): GameState[] {
         if (s === null || !inPlayerTurn(s)) break;
         out.push(s);
         const ends = legalActions(game, s).map((l) => l.action).filter((a): a is Extract<Action, { t: "endTurn" }> => a.t === "endTurn" && !a.optionalFirst && !a.spend.includes(UID));
-        s = go(s, plays ? ends.reduce((best, a) => (a.spend.length > best.spend.length ? a : best)) : { t: "endTurn", spend: [], optionalFirst: false });
+        s = go(s, plays ? ends.reduce((best, a) => (a.spend.length > best.spend.length ? a : best)) : spendAction([]));
       }
     }
   }

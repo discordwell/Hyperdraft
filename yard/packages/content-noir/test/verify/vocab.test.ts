@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op } from "@yard/core";
-import { cardUid, createLog, economyValue, giveRelic, legalActions, newRun, observe, relicId, seed, triggerFeedsItself } from "@yard/core";
+import { cardUid, createLog, economyValue, giveRelic, legalActions, newRun, observe, relicId, seed, spendAction, triggerFeedsItself } from "@yard/core";
 import { A1_6, A1_MIDPOINT } from "../../src/index.ts";
 import { act, caseShape, edit, enc, end, flatEvents, play, POST, scryKeep, setHand, start } from "./helpers.ts";
 import { on, V_FLAG, vocabGame } from "./vocab-content.ts";
@@ -32,7 +32,7 @@ describe("counts V1-V7", () => {
   });
 
   it("V1 with V20 (order): read at rule 21 step 2, the turn's energy is still there before rule 17 empties it", () => {
-    const { events } = act(G, begin("x_post", ["x_boot"], ["x_rainy"]), { t: "endTurn", spend: [], optionalFirst: false });
+    const { events } = act(G, begin("x_post", ["x_boot"], ["x_rainy"]), spendAction([]));
     expect(blockGained(events)).toEqual([9]);
   });
 
@@ -194,7 +194,7 @@ describe("operations V10-V17", () => {
     let s = begin("x_post", ["x_job2", "x_lens", "x_lips"]);
     for (const uid of [1, 2, 3]) s = play(G, s, uid);
     expect(enc(s).turnState.bothPlayed).toEqual([2]);
-    const spent = flatEvents(act(G, s, { t: "endTurn", spend: [], optionalFirst: false }).events).find((e) => e.e === "spent");
+    const spent = flatEvents(act(G, s, spendAction([])).events).find((e) => e.e === "spent");
     expect(spent?.["cards"]).toEqual([2]);
   });
 
@@ -234,12 +234,12 @@ describe("Spent: text and its hook, V18-V19", () => {
   });
 
   it("V18 (order): Spent: texts run before the rest of the hand is discarded", () => {
-    const { events } = act(G, setHand(begin("x_post", ["x_spenthand", "x_key", "x_lens"]), [1, 2, 3]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    const { events } = act(G, setHand(begin("x_post", ["x_spenthand", "x_key", "x_lens"]), [1, 2, 3]), spendAction([cardUid(1)]));
     expect(blockGained(events)).toEqual([2]);
   });
 
   it("V19: whenever you spend a card, once per spent card", () => {
-    const { events } = act(G, setHand(begin("x_post", ["x_boot", "x_lens"], ["x_filing"]), [1, 2]), { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const { events } = act(G, setHand(begin("x_post", ["x_boot", "x_lens"], ["x_filing"]), [1, 2]), spendAction([cardUid(1), cardUid(2)]));
     expect(blockGained(events)).toEqual([2, 2]);
   });
 
@@ -263,22 +263,14 @@ describe("Spent: text and its hook, V18-V19", () => {
 
 describe("hooks V20-V28", () => {
   it("V21 (order): hunch triggers run after the Hunch and before placement, so their Fill is placed with the turn's symbols", () => {
-    const { events } = act(G, setHand(begin("x_post", ["x_bootlens", "x_lipskey"], ["x_hunchfill", "x_reading"]), [1, 2]), {
-      t: "endTurn",
-      spend: [cardUid(1), cardUid(2)],
-      optionalFirst: false,
-    });
+    const { events } = act(G, setHand(begin("x_post", ["x_bootlens", "x_lipskey"], ["x_hunchfill", "x_reading"]), [1, 2]), spendAction([cardUid(1), cardUid(2)]));
     const flat = flatEvents(events);
     expect(flat.filter((e) => e.e === "placed").map((e) => e["n"])).toEqual([4 + 1 + 1]);
     expect(blockGained(events)).toEqual([4]);
   });
 
   it("V22 (order): floor triggers run right after the Floor's wild is placed", () => {
-    const { events } = act(G, setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), {
-      t: "endTurn",
-      spend: [cardUid(1), cardUid(2)],
-      optionalFirst: false,
-    });
+    const { events } = act(G, setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), spendAction([cardUid(1), cardUid(2)]));
     const order = flatEvents(events).filter((e) => e.e === "floor" || e.e === "placed" || (e.e === "block" && (e["delta"] as number) > 0)).map((e) => e.e);
     expect(order).toEqual(["floor", "placed", "block"]);
   });
@@ -324,12 +316,12 @@ describe("hooks V20-V28", () => {
   });
 
   it("V26 (order): playerStepFilled runs after the enemies' when-any-step-fills reactions", () => {
-    const { events } = act(G, setHand(begin("x_watch", ["x_lips"], ["x_slug"]), [1]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    const { events } = act(G, setHand(begin("x_watch", ["x_lips"], ["x_slug"]), [1]), spendAction([cardUid(1)]));
     expect(blockGained(events)).toEqual([10]);
   });
 
   it("V26: never for the last step, since victory comes first (rule 39)", () => {
-    const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_slug"]), [1]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_slug"]), [1]), spendAction([cardUid(1)]));
     expect(blockGained(events)).toEqual([]);
   });
 
@@ -339,7 +331,7 @@ describe("hooks V20-V28", () => {
   });
 
   it("V27 (order): caseClosed runs after the heal and before the case's gold", () => {
-    const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_pawn"], 50), [1]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_pawn"], 50), [1]), spendAction([cardUid(1)]));
     const order = flatEvents(events).filter((e) => e.e === "gold" || (e.e === "hp" && (e["delta"] as number) > 0)).map((e) => `${e.e}${e["delta"] as number}`);
     expect(order).toEqual(["hp5", "gold10", "gold15"]);
   });
@@ -355,8 +347,8 @@ describe("hooks V20-V28", () => {
     let s = play(G, play(G, begin("x_grab", ["x_badtemper", "x_knuckle"], ["x_mouth"]), 1), 2);
     expect([enc(s).player.statuses.grit, enc(s).player.block]).toEqual([2, 0]);
     // The Grab is an enemy's status: Bad Temper's Grit and the relic's Block.
-    const { events } = act(G, s, { t: "endTurn", spend: [], optionalFirst: false });
-    s = act(G, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const { events } = act(G, s, spendAction([]));
+    s = act(G, s, spendAction([])).state;
     expect(enc(s).player.statuses.grit).toBe(3);
     expect(blockGained(events)).toEqual([3]);
   });
@@ -379,7 +371,7 @@ describe("hooks V20-V28", () => {
 });
 
 describe("statics V29-V34", () => {
-  const spend = (s: GameState, uids: number[]) => act(G, s, { t: "endTurn", spend: uids.map(cardUid), optionalFirst: false }).events;
+  const spend = (s: GameState, uids: number[]) => act(G, s, spendAction(uids.map(cardUid))).events;
   const hunch = (events: ReturnType<typeof spend>) => flatEvents(events).find((e) => e.e === "hunch")?.["wilds"] ?? 0;
   const floor = (events: ReturnType<typeof spend>) => flatEvents(events).find((e) => e.e === "floor")?.["wilds"] ?? 0;
 
@@ -457,7 +449,7 @@ describe("statics V29-V34", () => {
       p.hand[0]!.paired = true;
     });
     expect(legalActions(G, s).some((l) => l.key === "endTurn:1,6")).toBe(true);
-    const r = act(G, s, { t: "endTurn", spend: [cardUid(1), cardUid(6)], optionalFirst: false });
+    const r = act(G, s, spendAction([cardUid(1), cardUid(6)]));
     // The hand card sets Drunk 3, the window card then 1; turn 2 drops it to 0. Only the Paired hand card Fills.
     expect(enc(r.state).player.drunk).toBe(0);
     expect(caseShape(r.state)).toEqual([`${2 + 1}/40`]);
@@ -483,7 +475,7 @@ describe("statics V29-V34", () => {
     expect(keys(deadFirst(begin("x_post", ["x_lens", "x_lips", "x_key"])))).not.toContain("endTurn:1,2");
     const s = deadFirst(begin("x_post", ["x_lens", "x_lips", "x_key"], ["x_rosa"]));
     expect(keys(s)).toContain("endTurn:1,2");
-    const r = act(G, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const r = act(G, s, spendAction([cardUid(1), cardUid(2)]));
     const spent = flatEvents(r.events).find((e) => e.e === "spent");
     expect(spent?.["symbols"]).toEqual(["lips", "wild"]);
     expect(caseShape(r.state)).toEqual(["2/40"]);

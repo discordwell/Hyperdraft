@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
-import { cardUid, legalActions, observe, rngKeys, step } from "@yard/core";
+import { cardUid, legalActions, observe, rngKeys, spendAction, step } from "@yard/core";
 import { narrate, renderObservation } from "../../src/index.ts";
 import { act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
 
@@ -53,7 +53,7 @@ function drunkRead(blocks: readonly EventBlock[]): number {
   return drop?.e === "drunk" ? drop.after + 1 : 0;
 }
 
-const endNow = (s: GameState) => act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+const endNow = (s: GameState) => act(noir, s, spendAction([]));
 
 describe("rule 172: the next turn's Drunk on the screen is the Drunk the next turn reads", () => {
   it("over random encounters: the shown Drunk, and the Drunk after a dry turn when no enemy adds Drunk", () => {
@@ -130,7 +130,7 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
     const s = edit(play(g, start(g, { case: "truth_close", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] }), 1), (c) => void (enc(c).player.drunk = 6));
     expect(screen(g, s).drinking.next).toBeNull();
     expect(screen(g, s).drinking.debuff).toBe("Drunk 6: 40% miss, 40% dead symbols");
-    const closed = act(g, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const closed = act(g, s, spendAction([])).state;
     expect([closed.screen.screen, closed.run.lastEncounter?.result]).toEqual(["reward", "victory"]);
   });
 });
@@ -203,7 +203,7 @@ describe("rules 143 and 172 under Smoked Glasses: hidden intents may add Drunk",
   it("a shown Pour counts in the next turn's Drunk", () => {
     const s = at([], 2);
     expect(screen(g, s).drinking.next).toMatchObject({ drunk: 3, miss: 2000, mayRise: false });
-    expect(drunkRead(act(g, s, { t: "endTurn", spend: [], optionalFirst: false }).events)).toBe(3);
+    expect(drunkRead(act(g, s, spendAction([])).events)).toBe(3);
   });
 
   it("a hidden one does not, and the screen warns that it may", () => {
@@ -217,8 +217,8 @@ describe("rules 143 and 172 under Smoked Glasses: hidden intents may add Drunk",
     const v = screen(g, s).drinking.next!;
     expect(v).toMatchObject({ drunk: 3, then: { drunk: 2 }, thenMayRise: true });
     expect(v.text).toBe("Next turn reads Drunk 3: 20% miss, 0% dead symbols; then Drunk 2: nothing if no enemy adds Drunk");
-    const first = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
-    const second = act(g, first.state, { t: "endTurn", spend: [], optionalFirst: false });
+    const first = act(g, s, spendAction([]));
+    const second = act(g, first.state, spendAction([]));
     expect(drunkRead(second.events)).toBe(3);
   });
 });
