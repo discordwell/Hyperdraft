@@ -493,7 +493,12 @@ None of this touches the run bar, the new-run screen, card faces, reward screens
 ### 4.12 Paintings to ask for, worst gap first
 
 Items 1 to 8 were painted by art top-up 4 (yard/notes/art-topup-4.notes.md) and the stage shows each where the finals'
-manifest lists it (the paintings stage, notes/motion.notes.md). Item 9 is still an ask.
+manifest lists it (the paintings stage, notes/motion.notes.md). Art top-up 5 (main checkout
+yard/notes/art-topup-5.notes.md) painted item 9's recovers for the Mugger, the Goon and the Pickpocket (the frame between
+the hit painting and rest), contact frames for the Chorister, the Bookkeeper, the Professor, Penhallow and Dunne, and falls
+for the Bouncer, the Picket Captain, Gus, Penhallow and the Sandhog; the stage shows each (paintings stage 2,
+notes/motion.notes.md). Still asks: Augie's recovery (three tries rejected), and the blow pulled back for the three
+regulars (attack back to rest; the Mugger's needs a 19 degree lean to blend).
 
 1. **Hale, a contact frame** (the gavel brought down). Both of his attack paintings raise the gavel, so every blow of
    the last fight lands on a raised gavel.

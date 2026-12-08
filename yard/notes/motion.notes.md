@@ -375,3 +375,95 @@ Captain and Penhallow at 21:16): the stage takes those the same way, with no cod
   6 s (the look's defect 8, minor); the 60% hit pause of each blow before a burst's last (the timeline's, left as it was).
   Hit pauses (40 to 140 ms of both figures held at contact) are the design's, not stills.
 - CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
+
+## 2026-12-07, paintings stage 2 (art top-up 5's poses on the stage, the look, the build to play)
+
+Task: wire art top-up 5's paintings (main checkout yard/notes/art-topup-5.notes.md): a recover pose for the Goon, the
+Mugger and the Pickpocket (Augie's was rejected three times and is not in final/B), contact frames for the Chorister, the
+Bookkeeper, the Professor, Penhallow and Dunne, falls for the Bouncer, the Picket Captain, Gus, Penhallow and the Sandhog;
+measure the largest one-frame head move in the hit and attack strips before and after; play three fights at light and
+lively at 1440x900 and one at 1024x768 and judge idle, hit reaction and attack against the owner's sentence; the loops;
+the build to play.
+
+- Base: f21bc8b3 (the paintings stage). The join branch moved on only in tools/art and notes; final/B (YARD_ART_OUT) has
+  top-up 5's 13 paintings and the five grown canvases. The contacts and the falls needed no code: morePoses, `has` and the
+  director's raise and fall paths take any figure the manifest lists (checked in the browser below).
+- The probe now reads the head as drawn (actors.ts `crown`: the painting's head with every lean, scale, breath and
+  return) and capture.ts records at 60 a second without photos (YARD_MOTION_FPS, YARD_MOTION_PHOTOS, YARD_MOTION_TAIL);
+  anim5/jumps.py reads the largest one-frame head move after a blow, split into the blow's follow-through (still in the
+  blow's painting: the striker's recoil, the victim's spring back after the hit pause) and the way back (every frame from
+  the first change of painting after the blow). "Before" is the base built with the probe change alone (97524223).
+- The head proxy is the one the returns already used: the middle of the alpha's top 15% (HEAD). For the Mugger it is the
+  pipe more than the head, for the Goon's hit his flung arms; a centroid is no better (scratchpad geom2.py). Numbers read
+  it; the strips are the check.
+- Built (161cf253): Steps cuts carry a blend (rig.ts: the new painting comes from the old one's head over the blend,
+  smoothstep); the director times a blend by how far the head travels (BLEND: 6 ms a px, 120 to 480 ms; env.head from
+  actors.ts headIn); after a hit the victim goes hit -> recover (held 60 ms as painted) -> rest where it has a recover
+  painting, hurt -> rest blended otherwise, and its knock recovers until it comes into its rest painting; a striker's
+  change back to rest is blended and its step home takes the blend's time (ease.smooth); a Bleeding tick's return is
+  blended; the 3% squash cut in on the change back (itself a 10 px drop in a frame) is gone; the return's head match now
+  reads the figure's own lean and the stretched height (it was 9 px off on a striker), up to 20 degrees and a quarter.
+- Found and fixed (regression test in motion.test.ts): an act's end cut its figure to rest again 80 ms after its blow's
+  return began, and the return started over from rest (Steps.cut: a cut to what already shows from then on is nothing).
+- Found in the look and fixed (each with a regression test in motion.test.ts): Augie's walk back from his blow took ui-v2's
+  200 ms whatever the distance, up to 150 px in a 60 Hz frame, gone from the target in one picture and home in the next:
+  he now walks back at his walk's pace (walkMs), in steps and his walking painting, and takes his step's pose as he
+  arrives (ea940191). Figures on one floor line were drawn in the order placed, so Augie walked behind Dunne to punch the
+  Sandhog and the Goon lunged from the back of the row behind the Mugger: the figure acting (the lamp's holder) is drawn
+  in front of its line (actors.ts depthOf).
+- The browser spec (gfx/input/paintings.spec.ts) takes top-up 5's contacts, falls and recovers; it pressed into a replay
+  (now waits for the page to take presses), counted numbers on the page (missed one that showed as another went), and
+  read a blow of the room as an enemy's when the enemy was cast as nobody (`names` held undefined): fixed.
+
+### The largest one-frame head move (anim5/jumps.py; 60 a second, 1440x900, 11 scenes; px)
+
+"The way back" is every frame from the first change of painting after a blow until the figure stands; "follow-through" is
+the blow's own painting after the hit pause (a striker's recoil, a victim's spring back: fast by design, unchanged).
+Before: the base with the probe alone (97524223). After: ea940191.
+
+| | light before | light after | lively before | lively after |
+|---|---|---|---|---|
+| Victim, the way back: the Mugger (Jab) | 47.1 | 5.7 | 48.1 | 6.6 |
+| the Goon (Jab; Rough Up) | 13.4; 15.4 | 6.0; 6.0 | 14.2; 16.5 | 7.0; 6.9 |
+| the Pickpocket (Rough Up, with Exposed's own stagger on top) | 13.1 | 10.3 | 16.3 | 14.3 |
+| Augie, hurt back to rest (five blows) | 12.0 to 39.9 | 2.2 to 6.4 | 11.8 to 39.9 | 3.0 to 9.0 |
+| the Lamplighter; the Usher (Bleeding ticks) | 37.5; 26.9 | 5.9; 12.8 | 38.8; 28.7 | 6.5; 15.7 |
+| Augie up from one knee into a step that faces left (a turn) | 77.2 | 33.8 | 76.5 | 33.4 |
+| Striker, the way back: the Goon (three blows) | 27.9 to 37.4 | 7.6 to 8.2 | 31.0 to 40.9 | 8.3 to 9.0 |
+| the Peacoat; Dunne; the Professor; Penhallow | 22.9; 26.8; 30.1; 16.2 | 5.7; 6.4; 6.8; 4.3 | 27.4; 31.6; 33.4; 20.7 | 6.7; 7.6; 7.5; 5.2 |
+| the Chorister; the Bookkeeper (against its feet; the rest a row's slide or its walk home) | 21.9; 5.5 | 5.1; 5.4 | 22.6; 6.7 | 5.0; 6.2 |
+| Augie's walk back after his blow (Jab, Gumshoe, Rough Up) | 45.3 to 154.1 | 12.0 to 21.6 | 45.4 to 154.1 | 14.0 to 21.6 |
+| Follow-through, strikers; victims | 14 to 24; 6 to 10 | the same | 17 to 29; 8 to 13 | the same |
+| Any frame of the scene (the cuts into a hit or a strike painting, by design) | 98 to 235 | the same | | |
+
+### The look: three fights played whole (anim5/fight.ts), light and lively at 1440x900, one at 1024x768
+
+Fights, from recorded turn starts, played by a plain policy (an Attack on the weakest enemy, else another card, else end
+the turn) on a held clock, every frame photographed at 30 a second: Act 1's Shell Game (the Pickpocket, the Mugger, the
+Goon; to its end, a loss on turn 3), Act 2's Rosa Hears Things (the Bouncer, the Bookkeeper, a Precinct Dick, the
+Bootlegger; to its end), Act 2's boss, Sluice Gate Nine (Dunne and the Sandhog; five turns). Contact sheets
+(anim5/sheets.py) of the rest and of every blow, cropped to striker and victim; some in notes/motion-paint5/. The
+Rosa and Sluice sheets are from the build before ea940191 (the walk back, the drawing order); Shell Game was played
+again on ea940191 at both sizes.
+
+| The owner's words | Verdict | What the frames show |
+|---|---|---|
+| "light idle animations" | Met | At rest every fighter breathes and sways: a man's head 9.3 to 9.9 px up and down over 3 s at light, 3.5 to 3.9 px across, its lean 0.6 degrees (the Bouncer 7.1 px, the Sandhog 6.8, Dunne 5.1: slower); Rosa, a bystander, 7.4 px with a weight shift; a waiting figure 1.7 px, dark. Lively: 12.1 to 12.8 px, about a degree. Nothing wobbles. (shell-game-rest, rosa-rest) |
+| "reaction animations for when they're being hit" | Met | Every blow that gets through cuts its victim into its hit painting on the number's frame with the paper flash, the star at the contact, a knock and a lean; the Goon, the Mugger and the Pickpocket come back through their recover paintings (hand to the jaw, the watch swinging low) over about 250 ms and stand again by about 550 ms (shell-game-blow00, -01, -06, -07); the Sandhog falls to his knees in his defeat painting and drains (sluice-blow06); 15 or more puts Augie on one knee (sluice-blow07, -17 from Dunne) and a loss leaves him there; a blow Block stops meets his guard (shell-game-blow04). The way back moves a head 2 to 10 px a frame where it jumped up to 47. |
+| "and the same for attacking" | Partly | Every striker winds up (draws back; a raise painter shows its weapon raised), lands in its attack or contact painting on its number (the Bookkeeper's ledger, Dunne's valve key, the Sandhog's pick, the Yard Bull's club, the Bootlegger's empty hand from the release), follows through and steps home with its painting's blend; Augie walks in two steps, strikes, and walks back at his walk's pace. What is not met: a blow from the back of the row lands in the air beside the enemy in front, 300 to 700 px short of Augie, while its star lands on him (the Goon past the Mugger, the Bookkeeper past the Bouncer, the Sandhog's pick beside Dunne, the Yard Bull's club beside the Mugger: shell-game-blow04, rosa-blow04, sluice-blow02, light-1024 shell-game-blow15). Staging (BRIEF 5.4). |
+| 1024x768 | Met as at 1440 | The same moves at the canvas's scale (shell-game at 1024x768, ea940191); nothing clipped, the walk back and the drawing order as at 1440. |
+
+Left, worst first (none is a fault of this stage's code):
+1. A blow from the back of the row strikes the air (above). The reach is its class's (110 to 143 px at 1440), the distance up
+   to 700: an enemy does not walk to Augie the way Augie walks to it. A walk in would lengthen an enemy's act (the
+   timeline's lead, which times the turn), so it is a timeline change, not the stage's alone.
+2. Augie's recover painting: rejected three times by the art run (main checkout notes/art-topup-5.notes.md); his hurt
+   painting comes back to rest blended, 2 to 6 px a frame.
+3. Getting up from one knee into a step that faces left (Sluice Gate Nine's valve wheel) is a turn: 34 px on the cut, 77
+   before. A painting of the turn, or getting up facing right first, would remove it.
+4. The Mugger's attack painting back to idle needs a 19 degree lean on the blend's first frame (his head proxy, the top of
+   the alpha, is his pipe): a brief shear. The in-between painting (the blow pulled back) is still an ask.
+5. The follow-through after the hit pause starts fast by design (a striker's head 14 to 24 px in the first frame at
+   light, a victim's 6 to 10).
+6. As the paintings stage left them: two breaths alike over some 6 s windows (minor); the 60% hit pause of each blow
+   before a burst's last (the timeline's).
