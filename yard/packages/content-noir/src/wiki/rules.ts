@@ -153,7 +153,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and its take, a second card reward of 3 rares, soured or not. A boss case pays 100 gold.",
+  100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured, a power and 2 rares). A boss case pays 100 gold.",
   101: "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
