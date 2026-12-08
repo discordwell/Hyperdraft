@@ -1,7 +1,8 @@
 # Pauses and pops in captured moves (notes/motion-tools/capture.ts records): for every fighter, from a press until the
 # page takes presses again,
-# - a pause: 4 or more frames in a row (133 ms at 30 a second) in a painting that is not its rest, with its feet and
-#   height unmoved (the idles aside, which move neither): a figure held still mid-move;
+# - a pause: 4 or more frames in a row (133 ms at 30 a second) in a painting that is not its rest, with its feet, its
+#   drawn box's height and width unmoved by half a pixel (the idles aside, which move none of them): a figure held
+#   still mid-move;
 # - a pop: a frame where the figure's drawn box jumps, against its feet, more than a tenth of its height at its top or
 #   either side (a walk or a lunge moves the box with the feet, so only the painting's own change counts), with what
 #   painting it came from and went to. A cut into a hit or an attack is a cut by design (notes/motion-design.md
@@ -50,7 +51,7 @@ def scene(path):
             if jump > 0.1 * h and not b["leaving"] and not b["ink"]:
                 kind = "cut in" if b["pose"] in REACT and b["pose"] != a["pose"] else "return" if b["pose"] in (rest, "idle") and a["pose"] != b["pose"] else "pop"
                 out.append(("jump", kind, who, b["id"], i1, round(t1), a["pose"], b["pose"], jump))
-            still = a["pose"] == b["pose"] and b["pose"] != rest and abs(a["x"] - b["x"]) < 0.5 and abs(a["y"] - b["y"]) < 0.5 and not b["leaving"]
+            still = a["pose"] == b["pose"] and b["pose"] != rest and abs(a["x"] - b["x"]) < 0.5 and abs(a["y"] - b["y"]) < 0.5 and abs(ab["h"] - bb["h"]) < 0.5 and abs(ab["w"] - bb["w"]) < 0.5 and not b["leaving"]
             run = run + 1 if still else 0
             if run == 3:
                 out.append(("pause", "hit pause" if since == run else "", who, b["id"], i1 - 3, round(seq[0][1]), b["pose"], "", 0))

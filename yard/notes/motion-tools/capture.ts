@@ -20,6 +20,8 @@ type Act = { readonly t: "play"; readonly card: string; readonly at?: "first" | 
 type Scene = { readonly name: string; readonly spec?: unknown; readonly savePath?: string; readonly acts: readonly Act[]; readonly restMs?: number };
 
 const FRAME = 1000 / 30;
+/** Whether the page takes a press now, read on the held clock (an empty select rebuilds the store's snapshot). */
+const IDLE = "(() => { window.__yard.select(null); return window.__yard.idle(); })()";
 
 /** The fights and moves part 1 measures (each a real engine state from the client's reference states or scenarios). */
 const SCENES: readonly Scene[] = [
@@ -160,6 +162,10 @@ async function run(scene: Scene): Promise<void> {
       for (let i = 0; i < a.ms / FRAME; i++) await frame("wait");
       continue;
     }
+    // A press while a replay runs skips it instead of acting: step on until the page takes presses. The store's idle reads
+    // a snapshot rebuilt on a change, and the 300 ms after a replay end on a timer of real time: an empty select rebuilds
+    // it on the held clock (the motion notes).
+    for (let i = 0; i < 600 && !(await ev<boolean>(page, IDLE)); i++) await frame(rows.length === 0 ? "before" : "waiting");
     const o = await ev<Observation>(page, "window.__yard.observation()");
     const key = keyFor(o, a);
     // Pressed, not awaited: the replay runs only as the clock is stepped.
@@ -173,7 +179,7 @@ async function run(scene: Scene): Promise<void> {
     let was = "";
     for (let i = 0; i < 600 && quiet < 12 && still < 24; i++) {
       await frame(label);
-      quiet = (await ev<boolean>(page, "window.__yard.idle()")) ? quiet + 1 : 0;
+      quiet = (await ev<boolean>(page, IDLE)) ? quiet + 1 : 0;
       const r = rows[rows.length - 1] as { figures: Probe["figures"]; fx: string[]; pops: unknown[] };
       const key = JSON.stringify([r.figures.map((f) => [f.who, f.pose, f.x, f.y, Math.round(f.rotation * 100), f.flash, f.ink, f.drain, Math.round(f.alpha * 100)]), r.fx, r.pops]);
       still = key === was && i > 45 ? still + 1 : 0;

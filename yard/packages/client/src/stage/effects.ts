@@ -196,7 +196,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
           const r = f.size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
@@ -224,7 +224,7 @@ export class FxLayer {
         }
         case "guard": {
           // A paper arc where Block stopped it, facing the blow.
-          const { x, y } = this.at(f, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           // From the arc's own start: an arc goes on from the last point drawn, and after a striker's speed lines it
@@ -284,13 +284,22 @@ export class FxLayer {
     this.drawCurtain(t, fx, spots, stage);
   }
 
-  /** Where a mark struck with a contact painting stands: its striker's weapon end, as first drawn; null for any other mark. */
-  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
+  /**
+   * Where a mark struck with a contact painting stands, as first drawn: its striker's weapon end; or, for a blow from
+   * across the room whose weapon ends short of its victim (`victim`), on the victim's front at the weapon's height, never
+   * in the air between them. Null for any other mark.
+   */
+  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip !== null) this.struck.set(f, tip);
-    return tip;
+    if (tip === null) return null;
+    const short = (tip.x - victim.front) * victim.side > 0;
+    const top = victim.feetY - victim.height * 0.9;
+    const low = victim.feetY - victim.height * 0.2;
+    const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
+    this.struck.set(f, at);
+    return at;
   }
 
   /** Every mark drawn now, as boxes on the canvas, for the probe: none at rest. */

@@ -196,7 +196,7 @@ describe("a raise painter's contact painting", () => {
     expect(look(d, 1, lead + dur).pose).toBe("contact");
   });
 
-  it("puts the mark of a contact blow where the painting's weapon ends, and keeps it there while the striker recoils", () => {
+  it("puts the mark of a contact blow where the painting's weapon ends, on its victim when it ends short, and keeps it there", () => {
     // A contact painting reaching 260 px ahead of its feet, its end 500 px up a 800 px canvas, drawn at a third.
     const contact: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 796, left: 40, right: 560, feetX: 300, headLeft: 260, headRight: 360, ends: { left: 296, right: 400 }, width: 600, height: 800, mask: null, placed: null, poseScale: 1, status: "real" };
     const v = new ActorView();
@@ -218,12 +218,22 @@ describe("a raise painter's contact painting", () => {
       const b = fills[0]!.data.path.bounds;
       return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
     };
-    const striker: Spot = { x: 900, feetY: 590, chestY: 430, headY: 350, front: 860, width: 170, height: 265, side: -1, tip };
+    // Reaching into Augie (his front at 460): the star's middle at the weapon's end, kept there as the striker draws back.
+    const near = { x: 440, y: tip.y };
+    const striker: Spot = { x: 900, feetY: 590, chestY: 430, headY: 350, front: 860, width: 170, height: 265, side: -1, tip: near };
     const first = starAt(10, striker);
-    expect(Math.abs(first.x - tip.x)).toBeLessThan(4);
-    expect(Math.abs(first.y - tip.y)).toBeLessThan(4);
-    const later = starAt(90, { ...striker, x: 960, tip: { x: tip.x + 60, y: tip.y } });
+    expect(Math.abs(first.x - near.x)).toBeLessThan(4);
+    expect(Math.abs(first.y - near.y)).toBeLessThan(4);
+    const later = starAt(90, { ...striker, x: 960, tip: { x: near.x + 60, y: near.y } });
     expect(Math.abs(later.x - first.x)).toBeLessThan(4);
+    // From across the room (the weapon ends at 813, Augie's front at 460): on Augie's front at the weapon's height, not
+    // in the air (the paintings stage's strips: Benny Lusk's star hung 600 px short of Augie).
+    const far = new FxLayer();
+    far.draw(10, [{ ...mark }], new Map<Who, Spot>([["augie", augie], [1, { ...striker, tip }]]), { width: 1440, height: 900 }, false);
+    const fills = (far as unknown as { lines: { context: { instructions: { action: string; data: { path: { bounds: { minX: number; maxX: number; minY: number; maxY: number } } } }[] } } }).lines.context.instructions.filter((i) => i.action === "fill");
+    const b = fills[0]!.data.path.bounds;
+    expect(Math.abs((b.minX + b.maxX) / 2 - augie.front)).toBeLessThan(4);
+    expect(Math.abs((b.minY + b.maxY) / 2 - tip.y)).toBeLessThan(4);
   });
 });
 

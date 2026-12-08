@@ -73,7 +73,7 @@ MOVES = [
     ("debuffs", "marked", lambda rows: first(rows, lambda r: "stamp" in r["fx"]), [0, 2, 4, 5, 6, 8, 10, 13]),
     ("buff", "boss", lambda rows: first(rows, lambda r: "stamp" in r["fx"]), [0, 3, 4, 5, 6, 8, 11, 14]),
     ("boss-blow", "boss-blow", lambda rows: first(rows, lambda r: hurt(r) and fig(r, lambda f: f["id"] in BOSSES and f["pose"].startswith("attack")) is not None), [-8, -6, -4, -2, -1, 0, 2, 6]),
-    ("raise-chop", "raise", lambda rows: first(rows, lambda r: hurt(r) and fig(r, lambda f: f["id"] in RAISES and f["pose"] == "attack") is not None), [-5, -4, -3, -2, -1, 0, 2, 6]),
+    ("raise-chop", "raise", lambda rows: first(rows, lambda r: hurt(r) and fig(r, lambda f: f["id"] in RAISES and f["pose"] in ("attack", "contact")) is not None), [-5, -4, -3, -2, -1, 0, 2, 6]),
     ("rat-killed", "cellar", lambda rows: first(rows, lambda r: len(r["pops"]) > 0), [-1, 0, 1, 2, 4, 6, 9, 12]),
     ("rat-bite", "cellar", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "sewer_rat" and f["pose"] == "attack") is not None, pressed(rows, "end turn")), [-3, -2, -1, 0, 1, 3, 6, 10]),
     ("gun-burst", "gun", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "torpedo" and f["pose"] == "attack") is not None), [-3, -1, 0, 1, 4, 8, 11, 15]),
