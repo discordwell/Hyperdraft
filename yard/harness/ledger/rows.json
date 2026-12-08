@@ -3001,5 +3001,80 @@
       "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
     },
     "proposed": []
+  },
+  {
+    "id": "LN1",
+    "date": "2026-12-08",
+    "quote": "I want to go ahead and make another roguelike three-act structure using the harness tools that you have.",
+    "rule": "This game is a roguelike in three acts, and it is built through the harness's own stages and tools.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T0",
+      "then": "check:gate:content.three-acts-by-harness"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2",
+    "date": "2026-12-08",
+    "quote": "This one should play differently from both SCS and the... It shouldn't just be a basic clone",
+    "rule": "A turn of this game plays differently from a turn of Slay the Spire; it is not a clone of it under new names.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T3",
+      "then": "check:advisory:content.plays-unlike-the-reference-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN3",
+    "date": "2026-12-08",
+    "quote": "it shouldn't have the same symbol mechanic as the detective one",
+    "rule": "This game's defining mechanic is not Four Dollars' symbols filling the steps of a case: no rule completes a typed list by playing matching cards.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T3",
+      "then": "check:gate:content.no-symbol-mechanic"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4",
+    "date": "2026-12-08",
+    "quote": "This one is going to be themed around Minecraft.",
+    "rule": "The game's theme is a block world of Minecraft's kind: digging, crafting, building and surviving.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.theme-block-world-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN5",
+    "date": "2026-12-08",
+    "quote": "I'd like better animations for the detective game that I have: some light idle animations and reaction animations for when they're being hit. Make it feel a little bit more alive, and the same for attacking.",
+    "rule": "In Four Dollars, figures idle lightly, react when hit and move when they attack, so a fight feels more alive.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
   }
 ]

@@ -1,0 +1,54 @@
+{
+  "harness": "422bc2ddcbf5",
+  "plan": {
+    "agentHours": 250,
+    "modelRuns": null,
+    "stages": {}
+  },
+  "restartJob": false,
+  "proved": [],
+  "game": "delve",
+  "theme": "A block-world roguelike deckbuilder in three acts: dig, craft, survive the night and go deeper. The owner's words: themed around Minecraft. It is an original world in every name, creature and picture.",
+  "stops": [
+    1,
+    2,
+    3
+  ],
+  "created": "2026-12-08T02:15:59.438Z",
+  "disk": {
+    "total": 4409261292.28821,
+    "floor": 5368709120,
+    "items": [
+      {
+        "what": "the pictures, 100 of them, held twice (the tree and the art store)",
+        "bytes": 1772925764.1921396,
+        "how": "Four Dollars' art run: 4.06 GB for 458 finished pictures"
+      },
+      {
+        "what": "the art run in 1 lane that holds it",
+        "bytes": 886462882.0960698,
+        "how": "the same run, checked out"
+      },
+      {
+        "what": "the kept builds, 3 of them",
+        "bytes": 285185850,
+        "how": "measured: packages/client/dist"
+      },
+      {
+        "what": "four lanes' checkouts, sparse",
+        "bytes": 242086672,
+        "how": "measured: tracked bytes under yard, docs/yard"
+      },
+      {
+        "what": "four lanes' modules",
+        "bytes": 1172600124,
+        "how": "measured: yard/node_modules, counted whole"
+      },
+      {
+        "what": "sim output, the last two rounds of every job",
+        "bytes": 50000000,
+        "how": "estimate: 50 MB"
+      }
+    ]
+  }
+}
