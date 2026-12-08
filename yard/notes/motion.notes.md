@@ -225,3 +225,14 @@ you can see; (3) Augie's approach timed to his blow, a wind-up he does not stand
 blow, and the -5 on Hale that drew no flinch; (5) heavy and boss wind-ups that never hold; (6) the named beats only when
 motion is on; (7) the cut back to rest; (8) breaths seeded from when a figure is first drawn; (9) the same move twice,
 and Augie flicking between rat bites; (11) the bystander's idle.
+- Done in code with tests (commits e950255b..): the row fit at the slots' ends with the drawn scale eased in the
+  director and the page told the end (the wave-in test reproduces the collapse on the old fit: 0.26 at the wave's first
+  frame); named beats only when motion is on (v2-boss: 2878 ms at off as before the classes, 2998 at light); bigger
+  blows (REACH 110, heavies 1.2 and bosses 1.3 of it, each figure 0.9 to 1.1 its own), knocks (a man 34 at a 12, the
+  commonest 7 on Augie ~31 px), leans 6 degrees, lively 1.5 times; the star 26/34 px with a heavy ink rim, an ink heart
+  and flying lines, 200 ms; the punch a damped shake over 260 ms (heavy 8, boss 10, big blows 4 to 6, every kill 5, lively
+  1.8 times); wind-ups from blow minus the class's lead, never still (a creep and a tremble), bigger; Augie's approach
+  ends on the play's first blow (the driver set blowAt after the null-cue return for the play's start: found by the
+  store-driven test); a Bleeding tick flinches in the hurt painting and the wind-up is laid again after it (rewind);
+  rat bites hold Augie's hurt painting (driver nextOn); idles deeper at light (a man's head ~10 px), the bystander as a
+  man with weight shifts; breaths from first draw with searched steps 0.4925/0.56; a 120 ms dissolve back to rest.
