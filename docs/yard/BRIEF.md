@@ -1308,6 +1308,26 @@ The maintainer's reading:
   listed as soon as it can be played. More games follow.
 - **The second game's playable version is what he wants to see next.**
 
+### 5.20 The owner: carry both games to the end (2026-12-08)
+
+> continue until both games are finished
+
+The maintainer's reading:
+
+- **No stop waits for him.** The three review stops still happen and each still
+  leaves its page and its build to play, but the work carries on past them.
+  What he says at any time changes what follows.
+- **"Finished" for the first game** is what 5.19 set: one tuning, the new title
+  and hook through the whole game, hosted with runs recorded, and the one
+  integration test passed.
+- **"Finished" for the second game** is the harness's last stage passed: three
+  acts, its art, sound, wiki and bots, hosted beside the first, and its own
+  integration test passed.
+- **Choices that were waiting on him are made by the maintainer and reported,**
+  each one reversible: the titles and hooks, the mechanic, the words that tell
+  a player runs are recorded. Things only he can do stay his: the site's name
+  in DNS, spending money, deleting other projects' files.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
