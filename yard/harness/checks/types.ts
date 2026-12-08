@@ -26,11 +26,19 @@ export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 /** Who a play-level check reads: the player, the difficulty, and the acts from and to. */
 export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
 
-/** What a game's plan promises, as counts a check's `least` reads (DESIGN 2.6). */
+/**
+ * What a game's plan promises (DESIGN 2.6, 6.1): counts a check's `least` reads, and the mechanic's parts the contract
+ * check reads. Its one place is `yard/games/<id>/bible/plan.ts` (export `plan`), which T4 writes from the mechanic
+ * document's plan section; until then the counts are derived from the content and the rest is absent.
+ */
 export type Plan = {
-  /** `games/<id>/plan.ts`, or counts derived from the content until the game has one. */
+  /** The plan's file, or how the counts were derived when the game has none. */
   readonly source: string;
   readonly counts: Readonly<Record<string, number>>;
+  /** The game's modules by id (core mechanic.ts): its defining one and its risk one. */
+  readonly mechanics?: { readonly defining: string; readonly risk?: string };
+  /** The growth systems that multiply (ledger L9), by name. */
+  readonly growth?: readonly string[];
 };
 
 export type Check = {

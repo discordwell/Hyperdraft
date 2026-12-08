@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { mechRefusal, observeMech, payloadsOf } from "./mechanic.ts";
+import { mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -384,6 +384,8 @@ export type EncounterView = {
   readonly intentsHidden: boolean;
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
+  /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
+  readonly mechLines?: readonly string[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
   /** V16: "Your next card has Both" while the marker is set. */
@@ -1123,10 +1125,12 @@ export function observe(game: Game, state: GameState): Observation {
   };
 }
 
-/** The modules' views, as a field to spread: none when no module shows anything, so the first game's observation is unchanged. */
-function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>> } {
+/** The modules' views and their lines, as fields to spread: none when no module shows anything, so the first game's observation is unchanged. */
+function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>; readonly mechLines?: readonly string[] } {
   const mech = observeMech(es);
-  return mech === undefined ? {} : { mech };
+  if (mech === undefined) return {};
+  const lines = modulesOf(es.game).flatMap((m) => (m.narrate === undefined || mech[m.id] === undefined ? [] : m.narrate(mech[m.id]!, wordsOf(es.game))));
+  return lines.length === 0 ? { mech } : { mech, mechLines: lines };
 }
 
 /** A card as the screen names it: its name, "+" per tier past the first ("+", "++"), and its uid: "Jab+ #3". */

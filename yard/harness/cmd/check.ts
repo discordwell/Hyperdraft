@@ -31,9 +31,12 @@ export async function loadGame(id: string): Promise<Game> {
   return game;
 }
 
-/** The game's plan: `games/<id>/plan.ts` (its export `plan`), or counts derived from the content until it has one. */
+/** Where a game's plan is: `yard/games/<id>/bible/plan.ts` (ask T3-plan-path), written by T4 (harness/stages/T4.md). */
+export const planFile = (root: string, id: string): string => join(root, "games", id, "bible", "plan.ts");
+
+/** The game's plan: its bible's `plan.ts` (export `plan`), or counts derived from the content until it has one. */
 export async function loadPlan(id: string, game: Game): Promise<Plan> {
-  const file = join(YARD, "games", id, "plan.ts");
+  const file = planFile(YARD, id);
   if (existsSync(file)) {
     const { plan } = (await import(pathToFileURL(file).href)) as { readonly plan?: Plan };
     if (plan !== undefined) return plan;
@@ -43,7 +46,7 @@ export async function loadPlan(id: string, game: Game): Promise<Plan> {
     if (Array.isArray(v)) counts[k] = v.length;
     else if (typeof v === "object" && v !== null && Object.values(v).every((x) => typeof x === "object" && x !== null)) counts[k] = Object.keys(v).length;
   }
-  return { source: `counts derived from the content (games/${id}/plan.ts does not exist)`, counts };
+  return { source: `counts derived from the content (games/${id}/bible/plan.ts does not exist)`, counts };
 }
 
 const pad = (s: string, n: number) => s.padEnd(n);

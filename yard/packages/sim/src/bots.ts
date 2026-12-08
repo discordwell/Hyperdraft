@@ -76,6 +76,8 @@ export function legalFor(obs: Observation, action: Action): LegalAction {
   if (found !== undefined) return found;
   // Any answer to a scry is legal, though the observation lists only a few (core scryMenu); `step` checks it.
   if (action.t === "scryPlace" && obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace") return { key, action };
+  // So is an end-turn payload the defining module's search built (core mechanic.ts `search.grow`) that its menu leaves out.
+  if (action.t === "endTurn" && obs.screen.view === "encounter" && obs.screen.pending === null) return { key, action };
   throw new Error(`bot chose ${key}, which is not legal`);
 }
 

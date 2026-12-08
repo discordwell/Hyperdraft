@@ -1,0 +1,389 @@
+// X4: the mechanic contract (core mechanic.ts), proved on a fixture game whose two modules are written only against
+// it (fixture.ts). Each of the eight things of ask T3-contract has a test here that fails without its extension point;
+// the risk module is shown to write none of the defining module's state, and a planted write is caught; the text game
+// and the sim's greedy and searching players play whole fights of it.
+
+import { describe, expect, it } from "vitest";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, legalAction, legalActions, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
+import { actionNames, narrate, parseCommand, renderObservation } from "@yard/protocol";
+import type { EncounterSetup } from "../../src/index.ts";
+import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel } from "../../src/index.ts";
+import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
+import { DUMMY, ECHO_STEP, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+
+const CASE = (key: string) => caseId(`scaffold_${key}`);
+const STRIKE = "scaffold_strike";
+const GUARD = "scaffold_guard";
+
+/** A fight of the fixture game: the case, and a deck of strikes and guards (or `deck`), on a seed. */
+function fight(key: string, deck: readonly string[] = [STRIKE, GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE, GUARD], runSeed = 7, game: Game = fixture): GameState {
+  const setup: EncounterSetup = { caseId: CASE(key), difficulty: "regular", soured: false, deck: deck.map((card) => ({ card: card as never, upgraded: false })), relics: [], flags: [], hp: 60 };
+  return encounterState(game, setup, runSeed);
+}
+
+/** The state's encounter, as a read-only sim (the log off). */
+const read = (s: GameState, game: Game = fixture): EncSim => encSim({ game, state: s, log: createLog(false) });
+
+/** A copy of `s` with the cairn's or the echo's state changed. */
+function edit(s: GameState, change: (es: EncSim) => void): GameState {
+  const c = cloneState(s);
+  change(read(c));
+  return c;
+}
+
+function act(s: GameState, key: string, game: Game = fixture): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  const l = legalAction(game, s, key);
+  if (l === null) throw new Error(`${key} is not legal`);
+  const r = step(game, s, l.action, { events: true });
+  if (!r.ok) throw new Error(`${key} was rejected`);
+  return { state: r.state, events: r.events };
+}
+
+function flat(entries: readonly LogEntry[]): GameEvent[] {
+  return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+}
+
+const mechEvents = (events: readonly EventBlock[]) => flat(events).flatMap((e) => (e.e === "mech" ? [`${e.by}.${e.ev}`] : []));
+const hand = (s: GameState): CardUid[] => read(s).enc.piles.hand.map((h) => h.uid);
+const cardOf = (s: GameState, uid: CardUid): string => s.run.deck[uid]!.card;
+
+describe("ask 1: a step before Block where a module takes the hit, with flags on the hit", () => {
+  // The Toppler shoves for 4 with `topple`, the Lobber lobs for 3 with `over`; the cairn stands 6 tall.
+  const s0 = edit(fight("flags"), (es) => void (stateOf<CairnState>(es, cairn).height = 6));
+
+  it("the cairn takes a toppling hit twice as hard, an `over` hit passes it, and HP loses only what passed", () => {
+    const hp = s0.run.hp;
+    const { state, events } = act(s0, "endTurn:");
+    const hits = flat(events).filter((e) => e.e === "hit" && e.target.unit === "player");
+    // Shove 4, toppling: the cairn takes 8 of its 6, so 3 of the 4 are taken and 1 passes; Lob 3 passes the cairn.
+    expect(hits).toEqual([
+      { e: "hit", target: { unit: "player" }, amount: 4, attack: true, absorbed: 0, taken: 3 },
+      { e: "hit", target: { unit: "player" }, amount: 3, attack: true, absorbed: 0 },
+    ]);
+    expect(stateOf<CairnState>(read(state), cairn).height).toBe(0);
+    expect(hp - state.run.hp).toBe(4);
+  });
+
+  it("the forecast and Incoming follow it: what the screen says passes Block is what HP loses", () => {
+    const shown = observe(fixture, s0).screen;
+    if (shown.view !== "encounter") throw new Error("not a fight");
+    const { state } = act(s0, "endTurn:");
+    expect(shown.incoming.total).toBe(7);
+    expect(shown.incoming.afterBlock).toBe(s0.run.hp - state.run.hp);
+  });
+
+  it("the text game tells what the cairn took before Block", () => {
+    const before = observe(fixture, s0);
+    const { state, events } = act(s0, "endTurn:");
+    expect(narrate(events, before, observe(fixture, state)).join("\n")).toContain("3 taken before Block");
+  });
+
+  it("with no module step the same hit is taken whole (the planted absence)", () => {
+    const { beforeBlock: _, ...without } = cairn;
+    const noStep: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: without, risk: echo } } };
+    const { state } = act(s0, "endTurn:", noStep);
+    expect(s0.run.hp - state.run.hp).toBe(7);
+  });
+});
+
+describe("ask 2: the end-turn payload, built under the beam and valued by the leaf", () => {
+  // A hand of strikes and guards: the best end stacks guards under a strike, which the menu (one stone at most) never lists.
+  const s0 = fight("first");
+  const leaf = (game: Game) => leafValue(game, s0, T2_DEFAULTS.weights, { steps: 0 }, false, NO_CONTEXT, T2_DEFAULTS.beam);
+
+  it("the turn search grows a stack of more than one stone, which the menu does not list, and step takes it", () => {
+    const best = leaf(fixture).payload;
+    expect(stackOf(best)!.length).toBeGreaterThan(1);
+    expect(legalActions(fixture, s0).map((l) => l.key)).not.toContain(`endTurn:${best}`);
+    expect(legalAction(fixture, s0, `endTurn:${best}`)).not.toBeNull();
+    act(s0, `endTurn:${best}`);
+  });
+
+  it("without `grow` the leaf has only the menu's seeds: one stone at most", () => {
+    const flatSearch: Mechanic = { ...cairn, endTurn: { ...cairn.endTurn!, search: { seeds: cairn.endTurn!.search.seeds } } };
+    const best = leaf({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: flatSearch, risk: echo } } }).payload;
+    expect(stackOf(best)!.length).toBeLessThanOrEqual(1);
+  });
+
+  it("a payload the module refuses is not legal: four stones, a card twice, a card not in hand", () => {
+    const [a, b, c, d] = hand(s0);
+    expect(legalAction(fixture, s0, `endTurn:${a},${b},${c},${d}`)).toBeNull();
+    expect(legalAction(fixture, s0, `endTurn:${a},${a}`)).toBeNull();
+    expect(legalAction(fixture, s0, "endTurn:999")).toBeNull();
+  });
+
+  it("the stack's order is the payload's: the same two cards in the two orders work differently", () => {
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const height = (k: string) => stateOf<CairnState>(read(act(s0, k).state), cairn).stacked;
+    // A guard under a strike stacks 1; a guard on a strike stacks 2.
+    expect([height(`endTurn:${guard},${strike}`), height(`endTurn:${strike},${guard}`)]).toEqual([1, 2]);
+  });
+});
+
+describe("ask 3: the turn's draw set by a module", () => {
+  const drawn = (height: number) => {
+    const s = edit(fight("first"), (es) => {
+      stateOf<CairnState>(es, cairn).height = height;
+      es.enc.piles.discard.push(...es.enc.piles.hand.map((h) => h.uid));
+      es.enc.piles.hand = [];
+    });
+    const es = read(s);
+    startPlayerTurn(es);
+    return es.enc.piles.hand.length;
+  };
+
+  it("a cairn 5 tall draws one more than the chassis's 5; under 5 the chassis's", () => {
+    expect([drawn(4), drawn(5)]).toEqual([5, 6]);
+  });
+
+  it("with no module draw both are 5 (the planted absence)", () => {
+    const { draw: _, ...without } = cairn;
+    const noDraw: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: without, risk: echo } } };
+    const s = edit(fight("first", undefined, 7, noDraw), (es) => {
+      stateOf<CairnState>(es, cairn).height = 5;
+      es.enc.piles.discard.push(...es.enc.piles.hand.map((h) => h.uid));
+      es.enc.piles.hand = [];
+    });
+    const es = read(s, noDraw);
+    startPlayerTurn(es);
+    expect(es.enc.piles.hand.length).toBe(5);
+  });
+});
+
+describe("ask 4: a module's state in the run, and a reward as the fight closes", () => {
+  /** The dummy at 1 HP, the cairn `height` tall with `stacked` stacked this fight; a strike on the stack wins. */
+  const winning = (height: number, stacked: number): GameState =>
+    edit(fight("first"), (es) => {
+      Object.assign(stateOf<CairnState>(es, cairn), { height, stacked });
+      es.enc.enemies[0]!.hp = 1;
+    });
+
+  it("the cairn's stones go on in the run and its height is paid in gold, beside the case's own gold", () => {
+    const s0 = winning(7, 4);
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const { state } = act(s0, `endTurn:${strike}`);
+    expect(state.run.lastEncounter?.result).toBe("victory");
+    expect(runOf<CairnRun>(state.run, cairn).stones).toBe(4);
+    expect(state.run.gold - s0.run.gold).toBe(fixture.content.economy.gold.normal + 7);
+  });
+
+  it("the next fight reads it: ten stones carried start the cairn 2 tall, none 0", () => {
+    const run = newRun(fixture, { seed: seed(3), difficulty: "regular" });
+    expect(runOf<CairnRun>(run.run, cairn)).toEqual({ act: 1, stones: 0 });
+    const opened = (stones: number) => {
+      const s: GameState = { ...cloneState(run), screen: { screen: "board" } };
+      s.run.mech = { ...s.run.mech, cairn: { act: 1, stones } };
+      startEncounter({ game: fixture, state: s, log: createLog(false) }, { caseId: CASE("first"), soured: false, street: null });
+      return stateOf<CairnState>(read(s), cairn).height;
+    };
+    expect([opened(9), opened(10)]).toEqual([0, 2]);
+  });
+});
+
+describe("ask 5: an arrival a module adds, which the cleared room neither waits for nor brings in (no new engine path)", () => {
+  it("an arrival told as a turn ends comes in at the next turn's start, just in, and sits out the enemy turn", () => {
+    const s0 = edit(fight("first"), (es) => void (stateOf<EchoState>(es, echo).owed = 1));
+    // The echo was owed one at the end of turn 1; it comes at the start of turn 2.
+    const { state } = act(s0, "endTurn:");
+    const es = read(state);
+    expect(es.enc.enemies.map((e) => [e.enemy, e.justIn])).toEqual([
+      [DUMMY, false],
+      [DUMMY, true],
+    ]);
+    const hp = state.run.hp;
+    const next = act(state, "endTurn:").state;
+    // Only the first dummy acts in turn 2's enemy turn: its cycle's second action, 3.
+    expect(hp - next.run.hp).toBe(3);
+  });
+
+  it("a room cleared while an arrival is told is won: the told arrival never comes, and the room does not bring it in", () => {
+    const s0 = edit(fight("first"), (es) => {
+      stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1;
+      es.enc.enemies[0]!.hp = 3;
+    });
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    // The guard stacks 1 (the echo tells), the strike kills: the fight ends at once with the arrival still owed.
+    const { state, events } = act(s0, `endTurn:${guard},${strike}`);
+    expect(state.run.lastEncounter?.result).toBe("victory");
+    expect(mechEvents(events)).not.toContain("echo.arrived");
+    expect(flat(events).filter((e) => e.e === "arrived")).toEqual([]);
+  });
+});
+
+describe("ask 6: an intent hidden for one enemy", () => {
+  const two = fight("pair");
+
+  it("under a cairn under 4, the last of two enemies hides its intent and the first shows its own", () => {
+    const v = observe(fixture, two).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.intentsHidden).toBe(false);
+    expect(v.enemies.map((e) => e.intentHidden === true)).toEqual([false, true]);
+    expect(v.enemies[0]!.intent).not.toBeNull();
+    // Incoming counts what is known: the first dummy's 6.
+    expect(v.incoming.total).toBe(6);
+    expect(renderObservation(observe(fixture, two))).toContain("and what the hidden intents bring");
+  });
+
+  it("a cairn 4 tall shows both", () => {
+    const v = observe(fixture, edit(two, (es) => void (stateOf<CairnState>(es, cairn).height = 4))).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.enemies.map((e) => e.intentHidden === true)).toEqual([false, false]);
+  });
+});
+
+describe("ask 7: a tier on the card instance in place of upgraded", () => {
+  it("Study raises a card a tier at a time to the game's top tier, 2, and no further", () => {
+    const board = newRun(fixture, { seed: seed(5), difficulty: "regular" });
+    const study: GameState = { ...board, screen: { screen: "study", left: 3 } };
+    const uid = Object.values(study.run.deck)[0]!.uid;
+    const up = (s: GameState) => act(s, `upgrade:${uid}`).state;
+    const once = up(study);
+    const twice = up(once);
+    expect([once.run.deck[uid]!.tier, twice.run.deck[uid]!.tier]).toEqual([1, 2]);
+    expect(legalActions(fixture, twice).map((l) => l.key)).not.toContain(`upgrade:${uid}`);
+    // The observation shows the tier, and the upgraded face from tier 1 on.
+    const card = observe(fixture, twice).run.deck.find((c) => c.uid === uid)!;
+    expect([card.tier, card.upgraded]).toEqual([2, true]);
+  });
+
+  it("the cairn weighs a stone by its tier: a strike at tiers 0, 1 and 2 strikes for 3, 6 and 9", () => {
+    const s0 = fight("first");
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const dealt = (tier: number) => {
+      const s = edit(s0, (es) => void (es.run.deck[strike] = { ...es.run.deck[strike]!, tier }));
+      const { events } = act(s, `endTurn:${strike}`);
+      return flat(events).find((e) => e.e === "hit" && e.target.unit === "enemy")!;
+    };
+    expect([0, 1, 2].map((t) => (dealt(t) as { amount: number }).amount)).toEqual([3, 6, 9]);
+  });
+});
+
+describe("ask 8: a fixed order between the two modules' hooks at a turn's end and start", () => {
+  it("at the end the cairn works and then the echo hears it; at the next start the echo bills and then the cairn starts", () => {
+    const s0 = edit(fight("first"), (es) => void (stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1));
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const end = act(s0, `endTurn:${guard}`);
+    // The echo heard this turn end's stone and told; the dummy's swing hit the cairn; the next turn's start brought the
+    // arrival before the cairn stood.
+    expect(mechEvents(end.events)).toEqual(["cairn.stacked", "echo.told", "cairn.took", "echo.arrived", "cairn.stands"]);
+  });
+
+  it("a risk hook runs first at the start even when it is listed second", () => {
+    const es = read(cloneState(edit(fight("first"), (x) => void (stateOf<EchoState>(x, echo).owed = 1))));
+    const seen: string[] = [];
+    const log = { ...es.log, enabled: true, emit: (e: GameEvent) => void (e.e === "mech" && seen.push(`${e.by}.${e.ev}`)) };
+    runTurnStart({ ...es, log });
+    expect(seen).toEqual(["echo.arrived", "cairn.stands"]);
+  });
+});
+
+describe("L62: the risk module writes none of the defining module's state", () => {
+  it("the cairn's JSON is the same before and after the echo bills", () => {
+    const s = edit(fight("first"), (es) => {
+      stateOf<EchoState>(es, echo).owed = 1;
+      stateOf<CairnState>(es, cairn).height = 3;
+    });
+    const es = read(cloneState(s));
+    const before = JSON.stringify([es.enc.mech!["cairn"], es.run.mech!["cairn"]]);
+    echo.hooks.turnStart!(es, es.enc.mech!["echo"]!);
+    expect(stateOf<EchoState>(es, echo).arrived).toBe(1);
+    expect(JSON.stringify([es.enc.mech!["cairn"], es.run.mech!["cairn"]])).toBe(before);
+  });
+
+  it("a planted write is caught: an echo that knocks the cairn down as it bills stops the step with L62", () => {
+    const planted: Mechanic = {
+      ...echo,
+      hooks: {
+        ...echo.hooks,
+        turnStart: (es, s) => {
+          echo.hooks.turnStart!(es, s);
+          (es.enc.mech!["cairn"] as unknown as CairnState).height = 0;
+        },
+      },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: planted } } };
+    const s = edit(fight("first", undefined, 7, game), (es) => void (stateOf<CairnState>(es, cairn).height = 9));
+    expect(() => step(game, s, { t: "endTurn", payload: "" })).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in turnStart/);
+  });
+
+  it("the echo declares no write of the cairn's", () => {
+    expect(echo.writes).not.toContain(cairn.id);
+  });
+});
+
+describe("the fixture game plays whole fights", () => {
+  const CASES = ["first", "pair", "last", "flags"] as const;
+
+  it("in the text game, typed by name: every fight ends, and the screens show the cairn", () => {
+    for (const key of CASES) {
+      let s = fight(key);
+      let lines = "";
+      for (let n = 0; s.screen.screen === "encounter"; n++) {
+        if (n > 400) throw new Error(`${key}: no end`);
+        const obs = observe(fixture, s);
+        lines += renderObservation(obs);
+        const named = actionNames(obs);
+        // Type the stack with the most stones listed, by its name.
+        const last = named.filter((x) => x.legal.action.t === "endTurn").at(-1)!;
+        const parsed = parseCommand(last.name, named, obs);
+        if (!parsed.ok) throw new Error(parsed.error);
+        const r = step(fixture, s, parsed.legal.action, { events: true });
+        if (!r.ok) throw new Error("rejected");
+        narrate(r.events, obs, observe(fixture, r.state));
+        s = r.state;
+      }
+      expect(s.run.lastEncounter?.case).toBe(CASE(key));
+      expect(lines).toContain("Cairn:");
+      expect(lines).toContain("stack ");
+    }
+  });
+
+  it("the text game takes a stack typed as its key, though the list does not show it", () => {
+    const s = fight("first");
+    const obs = observe(fixture, s);
+    const [a, b] = hand(s);
+    const parsed = parseCommand(`endTurn:${a},${b}`, actionNames(obs), obs);
+    expect(parsed.ok && parsed.legal.action).toEqual({ t: "endTurn", payload: `${a},${b}` } satisfies Action);
+  });
+
+  for (const bot of ["greedy", "t2"] as const) {
+    it(`the sim's ${bot} player plays every fight to its end, stacking more than one stone`, () => {
+      let wins = 0;
+      let tall = 0;
+      for (const key of CASES) {
+        const player = makeBot(fixture, { bot });
+        player.reset();
+        let s = fight(key);
+        for (let n = 0; s.screen.screen === "encounter"; n++) {
+          if (n > 400) throw new Error(`${bot} ${key}: no end`);
+          const decision = player.decide(observe(fixture, s), publicModel(fixture, s));
+          const l = legalAction(fixture, s, decision.key);
+          if (l === null) throw new Error(`${bot} chose ${decision.key}, which is not legal`);
+          if (l.action.t === "endTurn" && (stackOf(l.action.payload)?.length ?? 0) > 1) tall++;
+          const r = step(fixture, s, l.action);
+          if (!r.ok) throw new Error("rejected");
+          s = r.state;
+        }
+        if (s.run.lastEncounter?.result === "victory") wins++;
+      }
+      expect(tall).toBeGreaterThan(0);
+      expect(wins).toBeGreaterThan(0);
+    });
+  }
+});
+
+// Regression (X4, found building the fixture): the engine's clone copied a module's state by reference, so the
+// forecast's copy of the enemy turn knocked the real cairn down as the screen was read, and a step changed the state it
+// was given. A module's state is copied whole now (core engine/clone.ts).
+describe("an observation and a step leave the state they read as it was, the modules' state included", () => {
+  it("the cairn stands as tall after the screen forecasts the enemy turn and after a step from it", () => {
+    const s0 = edit(fight("flags"), (es) => void (stateOf<CairnState>(es, cairn).height = 6));
+    const before = JSON.stringify(s0);
+    observe(fixture, s0);
+    act(s0, "endTurn:");
+    expect(JSON.stringify(s0)).toBe(before);
+  });
+});

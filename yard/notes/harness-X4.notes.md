@@ -15,3 +15,6 @@ Progress log, appended as work goes. Continue from the last entry.
 - Merged origin/yard-trunk (X5 shell) at 2b6ef653 before touching sim. Payload change reached the client (mechanical
   compile fixes: action.spend -> parseSpendPayload(action.payload); seven cue tables gained "mech"); the template client
   treats payload "" as the plain END TURN. Whole typecheck green.
+- Part 1 committed f1885dc6 (contract, payload, noir behind it; pnpm game green). Part 2: tiers (schema 13, migrateSave,
+  client loader reads old saves through it). Full text digest vs baseline running for part 1.
+- Part 1's full text digest (behaviour lines in it) is the same as the baseline's (21.7 min on 3).

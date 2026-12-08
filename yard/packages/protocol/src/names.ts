@@ -211,6 +211,12 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   if (exact !== undefined) return { ok: true, legal: exact.legal };
   const scry = obs === undefined ? null : scryAnswer(s, obs);
   if (scry !== null) return scry;
+  // An end of the turn typed as its key, with a payload the defining module takes though the list leaves it out (core
+  // mechanic.ts EndTurnPayloads.menu): `step` checks it, as it checks a scry's answer.
+  if (s.startsWith("endTurn:") && obs?.screen.view === "encounter" && obs.screen.pending === null) {
+    const action: Action = { t: "endTurn", payload: s.slice("endTurn:".length) };
+    return { ok: true, legal: { key: actionKey(action), action } };
+  }
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
   // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
   // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).

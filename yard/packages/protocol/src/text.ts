@@ -217,7 +217,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const st = statusText(e.statuses, names.statuses, e.exposedFresh);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
-    const shown = intent(e.intent, v.intentsHidden, names);
+    // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
+    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
     const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
@@ -227,7 +228,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
-  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
+  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
+  for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;

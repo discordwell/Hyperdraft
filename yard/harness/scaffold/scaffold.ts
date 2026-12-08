@@ -56,7 +56,7 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
     "| `game.json` | The manifest: where each part of the game is. Every command takes the game by `--game " + id + "`. | `yard new`; a stage that builds a part names it here |",
     "| `content/` | The pack. Until T4 and A3 replace it, the scaffold's stand-in, marked as such (`harness/scaffold/mark.ts`). | T4, A3, A4 |",
     "| `test/` | The pack's tests, run by `pnpm game`. | the gameplay lane |",
-    "| `bible/` | `story.ts` (T2), `plan.ts` (T3), `rules.json` (A1). | T2, T3, A1 |",
+    "| `bible/` | `story.ts` (T2), `plan.ts` (T4, from the mechanic document's plan section), `rules.json` (A1). | T2, T4, A1 |",
     "| `mechanics/`, `examples/` | The mechanic module and its examples. | T4, A1 |",
     "| `players/`, `variants/` | The pilot's weights; the variants. | A2, F4 |",
     "| `skin/`, `style/`, `art/`, `audio/` | The client's skin, the style packet, the art tables, the cue table. | the graphics lane |",

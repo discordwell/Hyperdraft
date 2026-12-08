@@ -163,7 +163,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   // read on the real state for an enemy on the board now and on the copy for one that comes in.
   const allHidden = hasStatic(es, "hideIntents");
   const hiddenNow = new Set(es.enc.enemies.filter((e) => allHidden || mechHidesIntent(es, e.uid)).map((e) => e.uid));
-  const hidden = (at: EncSim, uid: EnemyUid): boolean => allHidden || hiddenNow.has(uid) || mechHidesIntent(at, uid);
+  const onBoard = new Set(es.enc.enemies.map((e) => e.uid));
+  const hidden = (at: EncSim, uid: EnemyUid): boolean => allHidden || (onBoard.has(uid) ? hiddenNow.has(uid) : mechHidesIntent(at, uid));
   // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
   const plays = es.enc.phase === "player" && es.enc.outcome === null;
   // An actor that never comes to act keeps its intent as it stands now.

@@ -6,6 +6,7 @@
 // in state.ts (content defs, forced rolls, frames' effects and contexts) are
 // never mutated, so they are shared.
 
+import type { Json } from "../mechanic.ts";
 import type {
   EncounterState,
   EnemyState,
@@ -16,9 +17,24 @@ import type {
   Screen,
 } from "../state.ts";
 
+/** A deep copy of plain JSON. */
+function copyJson(v: Json): Json {
+  if (v === null || typeof v !== "object") return v;
+  if (Array.isArray(v)) return v.map(copyJson);
+  const out: Record<string, Json> = {};
+  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
+  return out;
+}
+
+/** A module's state (mechanic.ts) is plain JSON of its own shape, so it is copied whole; absent stays absent. */
+function cloneMech(o: { readonly mech?: Record<string, Json> }): { mech?: Record<string, Json> } {
+  return o.mech === undefined ? {} : { mech: copyJson(o.mech) as Record<string, Json> };
+}
+
 function cloneRun(r: RunState): RunState {
   return {
     ...r,
+    ...cloneMech(r),
     // CardInstance is immutable, so the cards are shared and only the record is copied.
     deck: { ...r.deck },
     relics: [...r.relics],
@@ -72,6 +88,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     bonusRewards: [...enc.bonusRewards],
     delayed: [...enc.delayed],
     pending: enc.pending === null ? null : { ...enc.pending, stack: enc.pending.stack.map((f) => ({ ...f })) },
+    ...cloneMech(enc),
   };
 }
 
