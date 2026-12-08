@@ -57,7 +57,7 @@ describe("Augie's facing", () => {
 // does not paint facing left would draw Augie with his back to what he works, so content may face left only in those.
 describe("the steps that face left", () => {
   it("each stands in a pose the art paints facing left", async () => {
-    const { EXTRA_AUGIE_POSES } = await import("../../../../tools/art/rows.ts");
+    const { EXTRA_AUGIE_POSES } = await import("../../../../games/four-dollars/art/rows.ts");
     const painted = new Set(Object.entries(EXTRA_AUGIE_POSES).flatMap(([p, f]) => (f === "left" ? [p.replace(/\.left$/, "")] : [])));
     expect([...painted].sort()).toEqual(["book", "boot", "force", "lens", "lips", "look"]);
     const left = Object.values(noir.content.cases).flatMap((c) => c.beats.flatMap((b) => b.steps.filter((s) => s.faces === "left").map((s) => `${c.id} ${s.key} ${s.pose}`)));

@@ -6,7 +6,8 @@
 //     content and every content lint, the rules' examples, the text game, the simulated players' and the sims' unit
 //     tests, and the rules' text (packages/wiki/test/build.test.ts builds the wiki and holds every check `pnpm
 //     wiki:check` runs);
-//   - runs the harness's fast checks: the ledger as a test, its own tests, the screen checks' and the art check's.
+//   - runs the harness's fast checks: the ledger as a test, its own tests, the screen checks' and the art check's;
+//   - runs the art tool's and the audio report's tests, and the game's own art and audio tables' where it has them.
 // The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 90 s
 // (DESIGN 2.5): 62 s on 4 workers at ordinary load, from 117 s before L1 (2026-12-07).
 //
@@ -15,7 +16,7 @@
 // --game is read once, here, and handed to the steps that read a game. A step that needs a part the game does not
 // have is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
-import { YARD, finish, forGame, loopGame, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { YARD, finish, forGame, gameTableSteps, loopGame, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const argv = process.argv.slice(2);
@@ -56,6 +57,14 @@ const steps: Step[] = [
   // The tests on the first game's pictures run only when YARD_ART_RUNS names its art run.
   { name: "art check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/art/check/vitest.config.ts"] },
   tsc("tools/art/check"),
+  // The art catalog and plan read from a game's tables through its manifest, and the audio report's rules (BUILD.md M2).
+  // About 1 s each. tools/art's finals.test.ts (about 60 s: it runs python on pictures) is not run here.
+  { name: "art tool tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/art/vitest.config.ts", "catalog.test.ts"] },
+  tsc("tools/art"),
+  { name: "audio report tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/audio/vitest.config.ts"] },
+  tsc("tools/audio"),
+  // The game's own art and audio tables, where it has them (games/<id>/art, games/<id>/audio).
+  ...gameTableSteps(game),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
 ];
 process.exit(finish("pnpm game", t0, await Promise.all(forGame(steps, game).map(runStep))));

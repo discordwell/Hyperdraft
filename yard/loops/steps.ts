@@ -114,6 +114,21 @@ export function needClient(game: Manifest, what: string): void {
   if (game.id !== DEFAULT_GAME) throw new ManifestError(`${game.id} names a client, but the client draws ${DEFAULT_GAME} alone until it takes a game's skin (BUILD.md X5), so ${what} cannot draw ${game.id}`);
 }
 
+/**
+ * The tests and types of a game's own art and audio tables (`yard/games/<id>/art`, `yard/games/<id>/audio`; BUILD.md
+ * M2), where the game has them: a `vitest.config.ts` there is run, a `tsconfig.json` there is typechecked. A game
+ * without the folders has no step, so nothing of one game's tables runs for another.
+ */
+export function gameTableSteps(game: Manifest): Step[] {
+  return (["art", "audio"] as const).flatMap((kind) => {
+    const dir = `games/${game.id}/${kind}`;
+    return [
+      ...(existsSync(join(YARD, dir, "vitest.config.ts")) ? [{ name: `${game.id}'s ${kind} tables' tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
+      ...(existsSync(join(YARD, dir, "tsconfig.json")) ? [tsc(dir)] : []),
+    ];
+  });
+}
+
 /** `--workers N` from the arguments, or the machine's default (packages/sim/src/pool.ts defaultWorkers). */
 export function workersOf(argv: readonly string[]): number {
   const i = argv.indexOf("--workers");
