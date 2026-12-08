@@ -54,14 +54,23 @@ def scene(path):
     return out
 
 
-root = sys.argv[1]
-only = sys.argv[2:]
-for f in sorted(os.listdir(root)):
+def main():
+    root = sys.argv[1]
+    only = sys.argv[2:]
+    for f in sorted(os.listdir(root)):
+        report(root, f, only)
+
+
+def report(root, f, only):
     if not f.endswith(".jsonl") or (only and f[:-6] not in only):
-        continue
+        return
     for o in scene(f"{root}/{f}"):
         kind, sub, who, id_, i, t, p0, p1, jump = o
         if kind == "pause":
             print(f"{f[:-6]:24} pause  {id_:14} from frame {i} in {p0}{' (from its first frame: a hit pause or a held pose)' if sub else ''}")
         elif sub != "cut in":
             print(f"{f[:-6]:24} {sub:6} {id_:14} frame {i} {p0} -> {p1} {jump:.0f} px")
+
+
+if __name__ == "__main__":
+    main()

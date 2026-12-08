@@ -804,7 +804,7 @@ export class Director {
       // Settling into it while the play lasts, never standing frozen in it.
       a.squash.to(t, 90, 0.035, ease.out);
       a.tilt.to(t, 90, -2.5 * DEG, ease.out).to(t + 90, SETTLE_MS, -1 * DEG, ease.linear);
-      a.lunge.to(t, 90, -10 * s, ease.out).to(t + 90, SETTLE_MS, -4 * s, ease.linear);
+      a.lunge.to(t, 90, -12 * s, ease.out).to(t + 90, SETTLE_MS, -2 * s, ease.linear);
       return;
     }
     if (pose === "boot") {
@@ -1436,9 +1436,10 @@ export class Director {
         r.squash.set(at, 0.02 * k).to(at, 420, 0, ease.out);
         break;
       case "grit":
-        // It grows: a stretch up and a lift, held, then a settle.
-        r.squash.to(at, 120, -0.04 * k, ease.out).to(at + 240, 240, 0, ease.inOut);
-        r.lift.to(at, 120, -4 * s * k, ease.out).to(at + 240, 240, 0, ease.inOut);
+        // It grows: a stretch up and a lift, growing on a little more, then a settle (never held still: the paintings
+        // stage's captures saw 133 ms of Augie frozen tall).
+        r.squash.to(at, 120, -0.04 * k, ease.out).to(at + 120, 120, -0.05 * k, ease.linear).to(at + 240, 240, 0, ease.inOut);
+        r.lift.to(at, 120, -4 * s * k, ease.out).to(at + 120, 120, -5.5 * s * k, ease.linear).to(at + 240, 240, 0, ease.inOut);
         break;
       case "bleeding":
         r.knock.set(at, 6 * s * k).to(at, 200, 0, ease.out);
