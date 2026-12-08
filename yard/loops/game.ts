@@ -28,7 +28,7 @@ const steps: Step[] = [
   // The run log's server (tools/play-server, BRIEF 5.13): its handler is the hosted site's too.
   { name: "play-server tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/play-server/vitest.config.ts"] },
   tsc("tools/play-server"),
-  ...["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock"].map((p) => tsc(`packages/${p}`)),
+  ...["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock", "lint"].map((p) => tsc(`packages/${p}`)),
   tsc("tsconfig.test.json"),
   tsc("loops"),
   // The harness (docs/yard/harness/BUILD.md H1): the ledger as a test (DESIGN 3.8), its own tests, its types.
@@ -43,6 +43,10 @@ const steps: Step[] = [
   { name: "intake, stop page, restart job", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/intake/test/vitest.config.ts"] },
   // The standing screen checks on frame facts and the readers' cache (BUILD.md S2); no browser, no model call.
   { name: "screen check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/screen/test/vitest.config.ts"] },
+  // The story checks (BUILD.md D2): the fifteen rules on Four Dollars' bible and on the trunk's content, each against
+  // its plant, and the story library's own tests. About 2 s; the likeness test runs only when YARD_ART_RUNS names the
+  // art run.
+  { name: "story check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/story/test/vitest.config.ts"] },
   // `art check` (BUILD.md M1): its rules and measure.py on controls it draws (python3 with numpy, scipy and Pillow).
   // The tests on the first game's pictures run only when YARD_ART_RUNS names its art run.
   { name: "art check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/art/check/vitest.config.ts"] },

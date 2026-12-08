@@ -115,8 +115,8 @@ belong to its owner.
   `loops/*.test.ts`, and the wiki built with every check `pnpm wiki:check` runs, in `packages/wiki/test/build.test.ts`),
   less the tests tagged `sweep`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p
   harness`, the shapes' and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks'
-  and readers' tests, the art check's tests and `tsc -p tools/art/check`). It prints one line a step and the output of
-  a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
+  and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
+  tools/art/check`). It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
 - **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
   or thousands of encounters and searches, and `fight-log.test.ts`, slow under its fast name until the retune has
   merged); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the

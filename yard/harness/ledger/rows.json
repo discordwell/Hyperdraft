@@ -221,9 +221,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:A premise in three sentences, one spine an act, and links between some encounters. | observation:spine lines an act and linked encounters, counted from story.ts"
+      "kind": "brief",
+      "line": "A premise in three sentences, one spine an act, and links between some encounters.",
+      "observation": "spine lines an act (story.spine-must's evidence) and cases linked as follow-ups an act (story.pieces-read-as-intended's evidence), counted from story.ts"
     },
     "proposed": []
   },
@@ -236,9 +236,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:A fixed authored spine an act, with a pool of one-off variants around it; Act 1 has the largest pool. | observation:cases by slot (spine or pool) an act, counted from story.ts"
+      "kind": "brief",
+      "line": "A fixed authored spine an act, with a pool of one-off variants around it; Act 1 has the largest pool.",
+      "observation": "cases by slot an act, \"act N: S spine, P pool\" in story.pieces-read-as-intended's evidence, counted from story.ts"
     },
     "proposed": []
   },
@@ -1730,9 +1730,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.pieces-read-as-intended"
+      "kind": "check",
+      "id": "story.pieces-read-as-intended"
     },
     "proposed": []
   },
@@ -2640,9 +2639,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.seams"
+      "kind": "check",
+      "id": "story.seams"
     },
     "proposed": []
   },
@@ -2655,9 +2653,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.cast-wants"
+      "kind": "check",
+      "id": "story.cast-wants"
     },
     "proposed": []
   },
@@ -2670,9 +2667,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.spine-must"
+      "kind": "check",
+      "id": "story.spine-must"
     },
     "proposed": []
   },
@@ -2685,9 +2681,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.pieces-read-as-intended"
+      "kind": "check",
+      "id": "story.pieces-read-as-intended"
     },
     "proposed": []
   },
@@ -2700,9 +2695,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.villain-graph"
+      "kind": "check",
+      "id": "story.villain-graph"
     },
     "proposed": [],
     "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
@@ -2716,9 +2710,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.turn-teased"
+      "kind": "check",
+      "id": "story.turn-teased"
     },
     "proposed": [],
     "otherReading": "An instruction for this story: the occult turn is teased before it comes, with a census and the departure rule."
@@ -2809,9 +2802,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.collectible"
+      "kind": "check",
+      "id": "story.collectible"
     },
     "proposed": [],
     "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
@@ -2825,9 +2817,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.one-face-one-person"
+      "kind": "check",
+      "id": "story.one-face-one-person"
     },
     "proposed": []
   },
@@ -2856,9 +2847,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.no-text-says-no-effect"
+      "kind": "check",
+      "id": "story.no-text-says-no-effect"
     },
     "proposed": [],
     "otherReading": "A complaint about one thing: fixed, and listed. Then section 9's claim for it falls from \"Caught\" to \"Listed\"."
@@ -2872,9 +2862,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.optional-step-pays"
+      "kind": "check",
+      "id": "story.optional-step-pays"
     },
     "proposed": []
   },
@@ -2887,9 +2876,9 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing. | observation:the kinds of reward on optional steps, counted"
+      "kind": "brief",
+      "line": "Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing.",
+      "observation": "the kinds of reward on optional steps, \"pays by kind\" in story.optional-step-pays's evidence, counted from story.ts"
     },
     "proposed": []
   },
@@ -2963,9 +2952,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.hook-fits-tone"
+      "kind": "check",
+      "id": "story.hook-object"
     },
     "proposed": []
   },
