@@ -1,6 +1,8 @@
-// The run's opening (office-and-city.md §1.2): the cold open frozen and graded grey with its opening line, the shock;
-// then on black Augie's line to Strand, "Start with the four dollars."; then the four painted panels, once a profile;
-// then the case card, and the freeze thaws into turn 1. A click moves to the next beat; Esc goes to the card.
+// The run's opening (office-and-city.md §1.2, story v3 7.1): the cold open frozen and graded grey with its opening
+// line, the shock; then on black Augie's line to Strand, every run; then the four painted panels while the profile has
+// not seen this intro (`INTRO_VERSION`); then the case card, and the freeze thaws into turn 1. A click moves to the next
+// beat; Esc takes the freeze to black, and black or a panel to the card. The intro counts as seen once its last panel
+// shows. The owner, 2026-12-08 (BRIEF 5.17): the black line is the new hook's, so no run skips it.
 
 import { noirStory } from "@yard/content-noir";
 import type { Prologue as PrologueState } from "../../shared/app/store.ts";

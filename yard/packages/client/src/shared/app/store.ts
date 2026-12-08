@@ -22,6 +22,7 @@ import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
+import { INTRO_VERSION } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
@@ -544,23 +545,26 @@ export class Store {
   }
 
   /**
-   * The run's opening moves on (§1.2, §1.4): the freeze to the black line, then each panel, the panels only on a
-   * profile that has not seen them; `toCard` (Esc) goes straight to the case card. The panels count as seen once left.
+   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: the hook's black line opens every run):
+   * the freeze always to the black line, Esc too; black to the panels while the profile has not seen this intro
+   * (`INTRO_VERSION`), else to the case card; Esc (`toCard`) on black or a panel to the card. Showing the last panel
+   * marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
     const s = this.session;
     if (p === null || s === null) return;
-    const panels = s.profile.introSeen && p.replay !== true ? 0 : PROLOGUE_PANELS;
-    const more = p.replay === true ? { replay: true as const } : {};
+    const replay = p.replay === true;
+    const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
+    const more = replay ? { replay: true as const } : {};
     let next: Prologue | null;
-    if (toCard) next = null;
-    else if (p.phase === "freeze") next = panels > 0 ? { phase: "black" } : null;
-    else if (p.phase === "black") next = { phase: "panel", panel: 0, ...more };
+    if (p.phase === "freeze") next = { phase: "black" };
+    else if (toCard) next = null;
+    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : null;
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : null;
-    if (next === null && (p.phase !== "freeze" || (toCard && panels > 0))) s.markIntroSeen();
+    if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && p.replay !== true) this.playCaseCard();
+    if (next === null && !replay) this.playCaseCard();
     this.emit();
   }
 

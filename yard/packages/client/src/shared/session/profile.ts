@@ -10,13 +10,16 @@ export type ClientProfile = Profile & {
   readonly deaths: readonly { readonly act: ActNo }[];
   /** Room 9 scenes already played; each plays once. */
   readonly room9Seen: readonly string[];
-  /** The run's opening panels have played (office-and-city.md §1.2): a returning player gets the freeze and the card. */
-  readonly introSeen: boolean;
+  /**
+   * The version of the run's intro last shown to its last panel (story v3 7.1; `INTRO_VERSION`): 0 for none. The panels
+   * play while it is below the content's version, so a new intro reaches every profile once.
+   */
+  readonly introSeen: number;
   /** First-time teaching lines already shown, by id (§8); each shows once a profile. */
   readonly taught: readonly string[];
 };
 
-export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: false, taught: [] };
+export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: 0, taught: [] };
 
 /** The profile once a run has ended. */
 export function afterRunEnded(profile: ClientProfile, state: GameState, result: "won" | "lost"): ClientProfile {
@@ -33,7 +36,14 @@ export function parseProfile(raw: unknown): ClientProfile {
     coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
     deaths: Array.isArray(r.deaths) ? r.deaths : [],
     room9Seen: Array.isArray(r.room9Seen) ? r.room9Seen : [],
-    introSeen: r.introSeen === true,
+    // A profile saved before the intro had versions stored `true`, for the first intro.
+    introSeen: introSeenOf(r.introSeen),
     taught: Array.isArray(r.taught) ? r.taught.filter((t): t is string => typeof t === "string") : [],
   };
+}
+
+/** The intro version a stored profile saw: a count as stored, `true` from the build before versions as 1, else 0. */
+function introSeenOf(v: unknown): number {
+  if (v === true) return 1;
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0;
 }
