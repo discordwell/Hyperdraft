@@ -164,8 +164,8 @@ export async function regretJob(job: RegretJob): Promise<RegretRow[]> {
     const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand : [];
     const tags = new Set<string>();
     for (const h of hand) {
-      const c = (s.run.deck as Record<number, { card: string; upgraded: boolean } | undefined>)[h.uid as number];
-      if (c !== undefined) for (const tag of cardTags(game, c.card, c.upgraded)) tags.add(tag);
+      const c = (s.run.deck as Record<number, { card: string; tier: number } | undefined>)[h.uid as number];
+      if (c !== undefined) for (const tag of cardTags(game, c.card, c.tier > 0)) tags.add(tag);
     }
     rows.push({
       case: fight.case,

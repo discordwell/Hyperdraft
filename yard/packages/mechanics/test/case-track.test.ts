@@ -346,7 +346,7 @@ function setup(spec: Spec) {
     hp: 70,
     maxHp: 70,
     gold: 99,
-    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, upgraded: false, lifetime: "run", origin: `${i + 1}` }])) as RunState["deck"],
+    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, tier: 0, lifetime: "run", origin: `${i + 1}` }])) as RunState["deck"],
     nextCardUid: cards.length + 1,
     relics: relics.map((r) => r.id),
     flags: (spec.flags ?? []).map(flagId),
@@ -393,7 +393,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 12, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 13, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

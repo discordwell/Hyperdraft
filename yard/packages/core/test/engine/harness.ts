@@ -446,7 +446,7 @@ export function runState(spec: Spec = {}): RunState {
     const uid = cardUid(i + 1);
     const def = content.cards[c];
     // A starting deck: each card is named by its place in it (lookup.ts createCard).
-    deck[uid] = { uid, card: c, upgraded: false, lifetime: def?.type === "junk" ? "encounter" : "run", origin: `${uid}` as CardOrigin };
+    deck[uid] = { uid, card: c, tier: 0, lifetime: def?.type === "junk" ? "encounter" : "run", origin: `${uid}` as CardOrigin };
   });
   return {
     seed: seed(11), forced: {}, difficulty: "regular", coldOpen: K.plain, act: 1, day: 1,
@@ -490,7 +490,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 12, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 13, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

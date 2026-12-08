@@ -123,7 +123,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     fenceVisits: 0,
     lastEncounter: null,
   };
-  for (const c of deck) createCard(run, c.card, c.upgraded, lifetimeOf(cardDef(content, c.card)), "start");
+  for (const c of deck) createCard(run, c.card, c.upgraded ? 1 : 0, lifetimeOf(cardDef(content, c.card)), "start");
   return run;
 }
 

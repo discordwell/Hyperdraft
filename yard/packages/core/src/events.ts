@@ -56,7 +56,7 @@ export type GameEvent =
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
-  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly upgraded: boolean; readonly lifetime: CardLifetime }
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
   | { readonly e: "cardRemoved"; readonly card: CardUid }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
   // Units

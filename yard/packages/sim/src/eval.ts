@@ -342,7 +342,7 @@ function deckDamage(es: EncSim): { readonly damage: number; readonly cards: numb
     const def = content.cards[c.card];
     if (def === undefined || def.type === "junk") continue;
     cards++;
-    damage += damageOf((c.upgraded ? def.upgraded : def.base).effect, enemies);
+    damage += damageOf((c.tier > 0 ? def.upgraded : def.base).effect, enemies);
   }
   lastDeck = { content, enemies, instances, damage, cards };
   return lastDeck;
@@ -612,7 +612,7 @@ export function drunkCost(es: EncSim, w: EvalWeights): number {
   for (const c of Object.values(es.run.deck)) {
     const def = content.cards[c.card];
     if (def === undefined || def.type === "junk") continue;
-    const face = c.upgraded ? def.upgraded : def.base;
+    const face = c.tier > 0 ? def.upgraded : def.base;
     cards++;
     if (def.type === "attack") {
       attacks++;

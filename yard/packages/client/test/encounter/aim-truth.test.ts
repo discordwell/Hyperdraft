@@ -108,7 +108,7 @@ function withThrow(s: GameState): GameState {
   if (c.screen.screen !== "encounter") return c;
   const uid = cardUid(c.run.nextCardUid);
   c.run.nextCardUid += 1;
-  c.run.deck[uid] = { ...Object.values(c.run.deck)[0]!, uid, card: cardId("throw_him_out"), upgraded: false };
+  c.run.deck[uid] = { ...Object.values(c.run.deck)[0]!, uid, card: cardId("throw_him_out"), tier: 0 };
   c.screen.enc.piles.hand.push({ uid, paired: false });
   c.screen.enc.player.energy = Math.max(2, c.screen.enc.player.energy);
   return c;

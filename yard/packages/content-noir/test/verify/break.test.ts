@@ -56,7 +56,7 @@ describe("actions at the wrong time are rejected and change nothing", () => {
   });
   it("Junk can be neither played nor spent", () => {
     const j = setHand(edit(start(g, { case: "b_post", deck: deck("v_lips") }), (c) => {
-      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, upgraded: false, lifetime: "encounter", origin: "2" as never };
+      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, tier: 0, lifetime: "encounter", origin: "2" as never };
     }), [1, 2]);
     expect(rejected(j, { t: "play", card: cardUid(2), target: null })).toBe(true);
     expect(rejected(j, spendAction([cardUid(2)]))).toBe(true);

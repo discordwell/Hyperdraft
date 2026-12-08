@@ -38,7 +38,7 @@ const fake = vi.hoisted(() => {
     for (const uid of es.enc.piles.habits) {
       const inst = es.run.deck[uid]!;
       const def = es.game.content.cards[inst.card]!;
-      if (def.type === "habit") out.push({ source: { src: "habit", card: uid }, p: (inst.upgraded ? def.upgraded : def.base).passives });
+      if (def.type === "habit") out.push({ source: { src: "habit", card: uid }, p: (inst.tier > 0 ? def.upgraded : def.base).passives });
     }
     return out;
   }
@@ -156,7 +156,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 12,
+    schema: 13,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -176,7 +176,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
     },
   };
   const labels = new Map<string, CardUid>();
-  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run", "start"));
+  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), 0, "run", "start"));
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");
@@ -391,8 +391,8 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
     const b = build(CELLAR_DECK);
     put(b, "window", ["JabA"]);
     put(b, "discard", ["DuckA"]);
-    const one = createCard(b.es.run, cardId("bruise"), false, "encounter", gainPlace(b.es.state));
-    const two = createCard(b.es.run, cardId("bruise"), false, "encounter", gainPlace(b.es.state));
+    const one = createCard(b.es.run, cardId("bruise"), 0, "encounter", gainPlace(b.es.state));
+    const two = createCard(b.es.run, cardId("bruise"), 0, "encounter", gainPlace(b.es.state));
     expect(zoneOf(b.es.enc, one)).toBe("deck");
     toDiscard(b.es, one);
     toDrawTop(b.es, two);
@@ -407,12 +407,12 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
   it("rule 144: an added card goes to the right end of the hand unpaired, or to the discard pile when the hand is full", () => {
     const b = build(CELLAR_DECK);
     putHand(b, ["JabA"]);
-    const jab = createCard(b.es.run, cardId("jab"), false, "encounter", gainPlace(b.es.state));
+    const jab = createCard(b.es.run, cardId("jab"), 0, "encounter", gainPlace(b.es.state));
     toHandOrDiscard(b.es, jab);
     // It shares boot with Jab A, but rule 91 pairs only drawn cards.
     expect(b.es.enc.piles.hand).toEqual([{ uid: b.u("JabA"), paired: false }, { uid: jab, paired: false }]);
     putHand(b, ["JabA", "JabB", "DuckA", "DuckB", "RoughUp", "Snoop", "Shot", "CaseFile", "Gumshoe", "SweetTalk"]);
-    const extra = createCard(b.es.run, cardId("jab"), false, "encounter", gainPlace(b.es.state));
+    const extra = createCard(b.es.run, cardId("jab"), 0, "encounter", gainPlace(b.es.state));
     toHandOrDiscard(b.es, extra);
     expect(b.es.enc.piles.hand).toHaveLength(10);
     expect(b.es.enc.piles.discard).toEqual([extra]);

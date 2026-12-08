@@ -486,7 +486,7 @@ export function runAccount(run: ReadRun): RunAccount {
             break;
           case "cardGained":
             if (e.lifetime === "encounter") passing.add(e.card);
-            else deck.push({ ...where, change: `+${e.def}${e.upgraded ? "+" : ""}`, via });
+            else deck.push({ ...where, change: `+${e.def}${e.tier > 0 ? "+" : ""}`, via });
             break;
           case "cardRemoved":
             if (!passing.has(e.card) && s.run.deck[e.card]?.lifetime !== "encounter") deck.push({ ...where, change: `-${id(e.card)}`, via });

@@ -66,7 +66,10 @@ export type CardFaceView = {
   readonly cost: number | null;
   /** After symbolIsWild statics, as the case will read them. */
   readonly symbols: readonly CardSymbol[];
+  /** Its tier is above 0: it plays its upgraded face. */
   readonly upgraded: boolean;
+  /** Its tier (CardInstance.tier): 0 as made, 1 upgraded, more where a game's module reads them. */
+  readonly tier: number;
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
   /**
@@ -556,27 +559,28 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
   return u;
 }
 
-function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
+function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardText(tc, def, tier > 0)): CardFaceView {
+  const upgraded = tier > 0;
   const upgrade = upgraded || def.type === "junk" ? null : upgradeOf(tc.game, def);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, text, upgrade };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, tier, text, upgrade };
 }
 
-function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
-  return { uid, ...faceViewOf(tc, def, upgraded, symbols) };
+function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
+  return { uid, ...faceViewOf(tc, def, tier, symbols) };
 }
 
 /** A deck card outside an encounter (the run's deck list). */
 function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>): CardView {
   const def = defOf(game, run, uid);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.upgraded, symbols);
+  return cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.tier, symbols);
 }
 
 /** An offered card (reward or Fence): no uid until it is taken. */
 function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return faceViewOf({ game, combat: null }, def, offer.upgraded, symbols);
+  return faceViewOf({ game, combat: null }, def, offer.tier, symbols);
 }
 
 /** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
@@ -595,8 +599,8 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardText(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.upgraded));
-  const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, text(es)) };
+  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardText(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier > 0));
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.tier, symbols, text(es)) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
@@ -616,7 +620,7 @@ function combatTextCtx(es: EncSim, uid: CardUid, def: CardDef, where: "habits" |
 /** The encounter as it stands with `uid` upgraded: only the deck entry is new, so reading it is as cheap as reading `es`. */
 function upgradedCopy(es: EncSim, uid: CardUid): EncSim {
   const run = es.state.run;
-  const state: GameState = { ...es.state, run: { ...run, deck: { ...run.deck, [uid]: { ...run.deck[uid]!, upgraded: true } } } };
+  const state: GameState = { ...es.state, run: { ...run, deck: { ...run.deck, [uid]: { ...run.deck[uid]!, tier: run.deck[uid]!.tier + 1 } } } };
   return encSim({ game: es.game, state, log: quietLog });
 }
 
@@ -1078,7 +1082,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const uid = l.action.card;
         const def = defOf(game, run, uid);
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null }, uid, def, true, symbols)];
+        return [cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.tier + 1, symbols)];
       });
       return { view: "study", left: screen.left, upgrades };
     }
@@ -1136,7 +1140,7 @@ export function endTurnNames(game: Game, state: GameState, legal: readonly Legal
   const payloads = payloadsOf(game);
   const card = (uid: CardUid): string => {
     const inst = state.run.deck[uid];
-    return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.upgraded ? 1 : 0, uid);
+    return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.tier, uid);
   };
   const out: Record<string, string> = {};
   for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);

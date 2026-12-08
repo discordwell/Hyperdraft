@@ -192,7 +192,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
   const deck: GameState["run"]["deck"] = {};
   (opts.deck ?? []).forEach((id, i) => {
     const uid = cardUid(i + 1);
-    deck[uid] = { uid, card: cardId(id), upgraded: false, lifetime: "run", origin: `${uid}` as CardOrigin };
+    deck[uid] = { uid, card: cardId(id), tier: 0, lifetime: "run", origin: `${uid}` as CardOrigin };
   });
   const enemies = (opts.enemies ?? [{}, {}]).map((spec, i) => {
     const type = spec.enemy ?? RAT;
@@ -243,7 +243,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 12,
+    schema: 13,
     contentHash: "test",
     run: {
       seed: seed(1),

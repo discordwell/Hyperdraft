@@ -162,7 +162,7 @@ export class ForkMeter {
 
   cardKey(state: GameState, uid: CardUid): string {
     const card = state.run.deck[uid];
-    return card === undefined ? "?" : `${card.card}${card.upgraded ? "+" : ""}`;
+    return card === undefined ? "?" : `${card.card}${card.tier > 0 ? "+" : ""}`;
   }
 
   readonly onStep = (s: StepSeen): void => {

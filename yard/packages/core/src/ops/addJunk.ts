@@ -25,8 +25,8 @@ export const addJunk: OpModule<"addJunk"> = {
     const here = `${es.enc.key}/`;
     const again = def.leaves === "act" && Object.values(es.run.deck).some((c) => c.card === op.card && c.lifetime === "act" && String(c.origin).startsWith(here));
     const lifetime = again ? "encounter" : LIFETIME[def.leaves];
-    const uid = createCard(es.run, op.card, false, lifetime, gainPlace(es.state));
-    es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: false, lifetime });
+    const uid = createCard(es.run, op.card, 0, lifetime, gainPlace(es.state));
+    es.log.emit({ e: "cardGained", card: uid, def: op.card, tier: 0, lifetime });
     if (op.to === "discard") toDiscard(es, uid);
     else toDrawTop(es, uid);
   },

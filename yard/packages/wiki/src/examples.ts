@@ -95,7 +95,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
     case "takeCard": {
       const s = before?.screen;
       const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
-      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.upgraded ? "+" : ""})`;
+      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.tier > 0 ? "+" : ""})`;
       return `Take the ${ordinal(a.at)} card offered${name}.`;
     }
     case "skipCard":

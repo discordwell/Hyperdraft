@@ -306,7 +306,7 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
       const card = run.deck[uid];
       if (card === undefined) return check.inDeck ? `${check.card} is not in the deck` : null;
       if (!check.inDeck) return `${check.card} is in the deck`;
-      return check.upgraded === undefined ? null : differs(`${check.card} upgraded ${card.upgraded}`, `${check.card} upgraded ${check.upgraded}`);
+      return check.upgraded === undefined ? null : differs(`${check.card} upgraded ${card.tier > 0}`, `${check.card} upgraded ${check.upgraded}`);
     }
     case "offer": {
       if (screen.view !== "reward" || screen.choice.choice !== "card") return `no card choice (screen ${screen.view})`;
@@ -323,7 +323,7 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
         const found = ids.map((id) => cardDef(game.content, id).rarity);
         if (list(found) !== list(check.rarities)) bad.push(`rarities ${list(found)}`);
       }
-      const up = options.filter((o) => o.upgraded).length;
+      const up = options.filter((o) => o.tier > 0).length;
       if (check.upgraded !== undefined && up !== check.upgraded) bad.push(`${up} upgraded`);
       return bad.length === 0 ? null : `offer: ${bad.join(", ")}`;
     }
@@ -380,7 +380,7 @@ function nameCreated(game: Game, labels: RunLabels, cards: Map<CardLabel, DeckEn
     let label = base;
     for (let n = 2; labels.cards.has(label); n++) label = `${base}${n}`;
     labels.cards.set(label, c.uid);
-    cards.set(label, { label, card: c.card, upgraded: c.upgraded });
+    cards.set(label, { label, card: c.card, upgraded: c.tier > 0 });
   }
 }
 
@@ -435,7 +435,7 @@ export function runRunExample(game: Game, example: RunExample): RunExampleReport
           const uid = cardUid(gained[0]!);
           labels.cards.set(s.act.label, uid);
           const got = result.state.run.deck[uid]!;
-          cards.set(s.act.label, { label: s.act.label, card: got.card, upgraded: got.upgraded });
+          cards.set(s.act.label, { label: s.act.label, card: got.card, upgraded: got.tier > 0 });
         }
         nameCreated(game, labels, cards, result.state);
         trace.push({ at, before: state, after: result.state, events: result.events });

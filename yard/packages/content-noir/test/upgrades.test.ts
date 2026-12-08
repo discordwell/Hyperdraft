@@ -41,7 +41,7 @@ const unmarked = (x: GameState | null): string =>
     ? "rejected"
     : JSON.stringify(edit(x, (c) => {
         const card = c.run.deck[UID];
-        if (card !== undefined) c.run.deck[UID] = { ...card, upgraded: false };
+        if (card !== undefined) c.run.deck[UID] = { ...card, tier: 0 };
       }));
 
 /** Answers any choice the same way for both faces; the state then, and after holding the rest of the turn. */
@@ -83,7 +83,7 @@ function reachedStates(): GameState[] {
 /** The state with uid 1 as `card` at an upgrade level, in the hand, with 3 energy. */
 function holding(s: GameState, card: CardId, upgraded: boolean): GameState {
   return edit(s, (c) => {
-    c.run.deck[UID] = { ...c.run.deck[UID]!, card, upgraded };
+    c.run.deck[UID] = { ...c.run.deck[UID]!, card, tier: upgraded ? 1 : 0 };
     const p = enc(c).piles;
     for (const pile of [p.window, p.unseen, p.discard, p.exhausted, p.habits]) {
       const at = pile.indexOf(UID);
