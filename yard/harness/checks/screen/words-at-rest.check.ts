@@ -1,6 +1,7 @@
 // Words at rest on every screen that is not a fight (DESIGN 7.4: advisory there; L60, the owner 2026-12-03: "It
-// doesn't need to say 'The CASE' in capital letters."). A census: each page over its screen's budget (the client's
-// RUN_TARGETS, an invented target) is listed, and nothing else is done with the list.
+// doesn't need to say 'The CASE' in capital letters."). A census: each page over its screen's budget (its client's: the
+// first game's RUN_TARGETS, an invented target; a shell game's `facts().budget`) is listed, and nothing else is done
+// with the list.
 
 import type { Check } from "../types.ts";
 import { GRID_NAMES, noFacts, openFacts } from "./facts.ts";
@@ -13,7 +14,7 @@ const check: Check = {
   cls: "advisory",
   stages: ["T7", "G2", "G4", "J1", "F1", "F5", "F6"],
   target: "screen.words-at-rest-other",
-  plants: ["screen.words-board"],
+  plants: ["screen.words-board", "screen.v2-words-page"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

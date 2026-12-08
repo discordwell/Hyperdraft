@@ -1,7 +1,7 @@
 // L100's other form: a choice pending and its panel not drawn, so the turn looks over. On an exhaust choice at 1024 by
 // 768, the prompt's words are gone from the screen and END TURN's disabled state has only its tooltip to say why.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

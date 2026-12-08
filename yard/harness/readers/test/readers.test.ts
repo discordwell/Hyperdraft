@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import firstLook from "../../checks/screen/first-look.check.ts";
-import { FACTS_SUBDIR, openFacts } from "../../checks/screen/facts.ts";
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import { factsSubdir, openFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Mutable } from "../../plants/screen/base.ts";
 import { baseFrame, plantRoot } from "../../plants/screen/base.ts";
 import { layTray } from "../../plants/screen/hand-covered.plant.ts";
@@ -63,7 +63,7 @@ describe("the cache", () => {
     const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
     expect([again.asked, again.cached]).toEqual([0, 15]);
     // The same frame drawn with a tray over the hand at one size is another picture: that page alone is asked again.
-    const file = join(ctx.root, FACTS_SUBDIR, "0-1440x900.json");
+    const file = join(ctx.root, factsSubdir(ctx.gameId), "0-1440x900.json");
     const page = JSON.parse(readFileSync(file, "utf8")) as Mutable<FrameFacts>;
     layTray(page);
     writeFileSync(file, JSON.stringify(page));

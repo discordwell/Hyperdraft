@@ -1,0 +1,88 @@
+// The stage without Pixi: its clock and its beat dispatch. StageApp draws what this drives, and the tests run it
+// against a real replayer.
+//
+// Stage time: while a replay runs it is the replay's own clock divided by its speed factor, so Fast halves every move
+// and a skip's 4 times speed carries the stage with it; between replays it follows the page's clock. No motion reads
+// performance.now(), so a frozen clock freezes the stage for a picture.
+
+import type { Clock, Delivered, GameEvent, Replayer, StageScene } from "../game.ts";
+import type { DirectorEnv } from "./director.ts";
+import { Director } from "./director.ts";
+
+/** The replayer as the stage reads it. */
+export type ReplayClock = Pick<Replayer<never>, "progress">;
+
+/** Maps the replay's clock onto stage time (see the header). */
+export class StageClock {
+  private st = 0;
+  private lastNow: number;
+  private replay = -1;
+  private base = 0;
+  private readonly clock: Clock;
+  private readonly replayer: ReplayClock;
+
+  constructor(clock: Clock, replayer: ReplayClock) {
+    this.clock = clock;
+    this.replayer = replayer;
+    this.lastNow = clock.now();
+  }
+
+  /** Stage time now. */
+  now(): number {
+    const now = this.clock.now();
+    const p = this.replayer.progress();
+    if (p !== null) {
+      const at = p.t / (p.factor || 1);
+      if (p.replay !== this.replay) {
+        this.replay = p.replay;
+        this.base = this.st - at;
+      }
+      this.st = Math.max(this.st, this.base + at);
+    } else this.st += Math.max(0, now - this.lastNow);
+    this.lastNow = now;
+    return this.st;
+  }
+
+  /** A delivered cue's start and length in stage time. */
+  of(d: Pick<Delivered<GameEvent>, "at" | "dur" | "replay">): { readonly t: number; readonly dur: number } {
+    this.now();
+    const p = this.replayer.progress();
+    const f = (p?.replay === d.replay ? p.factor : 1) || 1;
+    if (d.replay !== this.replay) {
+      // A replay's first cue lands before the stage has read its clock.
+      this.replay = d.replay;
+      this.base = this.st - (p?.replay === d.replay ? p.t : d.at) / f;
+    }
+    return { t: this.base + d.at / f, dur: d.dur / f };
+  }
+}
+
+export class StageDriver {
+  readonly director: Director;
+  readonly time: StageClock;
+
+  constructor(clock: Clock, replayer: ReplayClock, env: DirectorEnv) {
+    this.time = new StageClock(clock, replayer);
+    this.director = new Director(env);
+  }
+
+  /**
+   * A cue from the replay: each of its beats, at its stage time. A snap (a skip to the end, or Instant) shows the end
+   * state with no motion.
+   */
+  onCue(d: Delivered<GameEvent>): void {
+    if (d.snap) {
+      this.director.snap();
+      return;
+    }
+    if (d.beats.length === 0) return;
+    const { t, dur } = this.time.of(d);
+    for (const b of d.beats) this.director.beat(b, t, dur);
+  }
+
+  /** The scene from the page's latest render. `playing`: a replay is under way, and its beats move the light. */
+  place(scene: StageScene, reduced: boolean, playing: boolean): void {
+    this.director.reduced = reduced;
+    this.director.place(scene, this.time.now(), playing);
+  }
+}

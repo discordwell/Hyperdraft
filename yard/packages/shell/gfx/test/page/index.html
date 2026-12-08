@@ -1,0 +1,166 @@
+<!doctype html>
+<!--
+  The contract page: a page drawn by hand on the shell's page contract (packages/shell/src/page.ts), with the hooks a
+  shell page offers (`window.__yard`, ShellHooks version 2) on `?hooks=1`. It stands for any game on the shell where the
+  graphics loop's own parts are proved: the facts walker (gfx/test/facts.test.ts), the frames pass and the facts step
+  (`node loops/facts.ts --contract`), the resize sweep (`node loops/resize.ts --contract`), and the screen plants' v2
+  base (harness/plants/screen/make-base.ts). It names no game. Its frames: the title as the page opens, a fight at rest,
+  the same fight with a choice pending, and a page between fights.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>contract page</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2a33; color: #e8eef2; font: 16px/1.2 sans-serif; }
+      [data-region="app"] { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+      [data-region="stage"] { position: absolute; left: 0; top: 0; width: 100%; height: 62%; }
+      [data-region="stage"] canvas { width: 100%; height: 100%; display: block; }
+      .plate { position: absolute; width: 220px; padding: 8px; background: #2e4250; border: 2px solid #8fb3c7; }
+      .chip { display: inline-block; margin-right: 6px; padding: 2px 6px; background: #12202a; border: 1px solid #8fb3c7; }
+      .row { position: absolute; display: flex; gap: 16px; }
+      .card { width: 150px; height: 210px; background: #f2ecd9; color: #1d2a33; border: 3px solid #12202a; padding: 8px; box-sizing: border-box; }
+      button { font: 18px sans-serif; padding: 10px 18px; background: #f2ecd9; color: #1d2a33; border: 3px solid #12202a; }
+      button:disabled { opacity: 0.6; }
+      .prompt { position: absolute; left: 30%; top: 66%; width: 40%; text-align: center; font-size: 22px; }
+      .title { position: absolute; left: 0; right: 0; top: 33%; text-align: center; font-size: 64px; }
+    </style>
+  </head>
+  <body>
+    <div data-region="app"></div>
+    <script>
+      (() => {
+        const app = document.querySelector("[data-region=app]");
+        const KINDS = { title: "title", fight: "fight", choice: "fight", between: "reward" };
+        const BUDGETS = { title: 12, reward: 20 };
+        let current = null;
+        const errors = [];
+        addEventListener("error", (e) => errors.push(`page: ${e.message}`));
+
+        // The design box, as the shell's (src/layout/screens.ts boxFor): each side the window's, held between 1024 by
+        // 768 and 1440 by 900, scaled to fit the window whole and centred. What it holds is placed in parts of it.
+        const fit = () => {
+          const w = Math.min(1440, Math.max(1024, innerWidth));
+          const h = Math.min(900, Math.max(768, innerHeight));
+          const k = Math.min(innerWidth / w, innerHeight / h);
+          app.style.width = `${w}px`;
+          app.style.height = `${h}px`;
+          app.style.transform = `translate(${(innerWidth - w * k) / 2}px, ${(innerHeight - h * k) / 2}px) scale(${k})`;
+          draw();
+        };
+
+        // The stage: a WebGL canvas, drawn again whenever its buffer is resized.
+        let gl = null;
+        const draw = () => {
+          const c = document.querySelector("[data-region=stage] canvas");
+          if (c === null) return;
+          // Its buffer at the stage's resolution (src/stage/resolution.ts): the window's pixel ratio times the box's scale.
+          const r = c.getBoundingClientRect();
+          const k = c.offsetWidth > 0 ? r.width / c.offsetWidth : 1;
+          const res = Math.min(2.5, (devicePixelRatio || 1) * k);
+          const w = Math.max(1, Math.round(c.offsetWidth * res));
+          const h = Math.max(1, Math.round(c.offsetHeight * res));
+          if (c.width !== w || c.height !== h) {
+            c.width = w;
+            c.height = h;
+          }
+          gl = c.getContext("webgl");
+          if (gl === null) return;
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0.23, 0.33, 0.4, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          const vs = gl.createShader(gl.VERTEX_SHADER);
+          gl.shaderSource(vs, "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }");
+          gl.compileShader(vs);
+          const fs = gl.createShader(gl.FRAGMENT_SHADER);
+          gl.shaderSource(fs, "precision mediump float; void main(){ gl_FragColor = vec4(0.56, 0.7, 0.78, 1.0); }");
+          gl.compileShader(fs);
+          const prog = gl.createProgram();
+          gl.attachShader(prog, vs);
+          gl.attachShader(prog, fs);
+          gl.linkProgram(prog);
+          gl.useProgram(prog);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 0, -0.6]), gl.STATIC_DRAW);
+          const loc = gl.getAttribLocation(prog, "p");
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+
+        const card = (uid, zone, name, cost) =>
+          `<div class="card" data-card data-card-uid="${uid}" data-card-zone="${zone}" aria-label="${name}"><div>${name}</div><div data-tip="Cost">${cost}</div></div>`;
+        const glyph = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L20 4" stroke="currentColor" stroke-width="4"/></svg>';
+        const fight = (pending) => `
+          <div data-region="stage"><canvas></canvas></div>
+          <div class="plate" style="left: 70%; top: 42%" data-plate-of="e1">
+            <div data-intent-of="e1"><span class="chip" data-chip-glyph="attack" data-chip-n="6" data-chip-times="2" data-tip="Attacks for 6, twice">${glyph}2×6</span></div>
+            <div><span data-value-of="e1.hp">12</span>/20</div>
+            <span class="chip" data-status-of="e1" data-status="weak" data-tip="Weak">${glyph}2</span>
+          </div>
+          <div class="plate" style="left: 12%; top: 42%" data-plate-of="hero">
+            <div><span data-value-of="hero.hp">40</span>/50</div>
+            <span class="chip" data-status-of="hero" data-status="guard" data-tip="Guard">${glyph}5</span>
+          </div>
+          <div class="row" style="left: 30%; top: 72%" data-zone="hand">${card(1, "hand", "Strike", 1)}${card(2, "hand", "Guard", 1)}${card(3, "hand", "Lunge", 2)}</div>
+          ${pending ? '<div class="prompt" data-words="prompt">Discard a card</div>' : ""}
+          <button style="position: absolute; right: 4%; bottom: 6%" data-move-on="end"${pending ? " disabled" : ""} data-tip="End the turn">END</button>
+          <button style="position: absolute; left: 4%; bottom: 6%" data-control="undo" disabled data-tip="Nothing to undo">↶</button>`;
+        const between = () => `
+          <div class="row" style="left: 30%; top: 30%" data-zone="reward">${card(11, "reward", "Cleave", 2)}${card(12, "reward", "Brace", 1)}${card(13, "reward", "Dash", 0)}</div>
+          <button style="position: absolute; left: 45%; top: 66%" data-move-on="skip">SKIP</button>`;
+        const title = () => `<div class="title">CONTRACT</div><button style="position: absolute; left: 44%; top: 52%" data-control="new-run">NEW RUN</button>`;
+
+        const render = (save) => {
+          current = save === null ? "title" : save.page;
+          const kind = KINDS[current];
+          document.body.setAttribute("data-page-kind", kind);
+          if (current === "choice") document.body.setAttribute("data-pending", "discard");
+          else document.body.removeAttribute("data-pending");
+          app.innerHTML = current === "title" ? title() : current === "between" ? between() : fight(current === "choice");
+          fit();
+        };
+
+        const frames = () => [
+          { id: "contract/title", tags: ["page:title"], save: null },
+          { id: "contract/fight", tags: ["page:fight"], save: { page: "fight" } },
+          { id: "contract/choice", tags: ["page:fight", "choice:discard"], save: { page: "choice" } },
+          { id: "contract/between", tags: ["page:reward"], save: { page: "between" } },
+        ];
+        const frameDone = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        addEventListener("resize", fit);
+        render(null);
+        if (!new URLSearchParams(location.search).has("hooks")) return;
+        window.__yard = {
+          version: 2,
+          gameId: "contract",
+          ready: frameDone,
+          frames,
+          loadSave: async (save) => {
+            errors.length = 0;
+            render(save);
+            await frameDone();
+          },
+          place: async () => {},
+          settled: frameDone,
+          facts: () => ({ budget: current === "fight" || current === "choice" ? null : BUDGETS[KINDS[current]] ?? null, reach: ["hand"], truth: { "e1.hp": 12, "hero.hp": 40 } }),
+          legal: () => [],
+          act: async () => ({ ok: false, reason: "the contract page takes no action" }),
+          idle: () => true,
+          settle: async () => {},
+          setSpeed: () => {},
+          clock: { freeze: () => {}, advance: frameDone, release: () => {} },
+          layout: () => Object.fromEntries([...document.querySelectorAll("[data-region]")].map((el) => {
+            const r = el.getBoundingClientRect();
+            return [el.getAttribute("data-region"), { x: r.x, y: r.y, w: r.width, h: r.height }];
+          })),
+          errors: () => [...errors],
+          stage: () => null,
+          game: {},
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,140 @@
+// The press path (SPEC §3.4, §6.3, §6.10; game.ts `Input`): a press during a replay the player did not start skips (4
+// times speed, then the end) and never reaches a control; controls that commit ignore presses for 300 ms after such a
+// replay; a press during the player's own replay ends it and is taken; Escape closes a drawer, then lets go of what a
+// view holds, then ends a replay; a finished run's profile carries into the next; the new-run page's variant.
+
+import { describe, expect, it } from "vitest";
+import { INERT_MS } from "../src/app/store.ts";
+import { memoryStore } from "../src/session/save.ts";
+import { storageKey } from "../src/game.ts";
+import { testStore } from "./helpers.ts";
+
+const key = (s: string) => s as never;
+
+describe("the store", () => {
+  it("opens on the title, starts a run on the fight, and routes by the game's model", () => {
+    const { store } = testStore();
+    expect(store.getSnapshot().shell.screen).toBe("title");
+    store.send({ kind: "newRunPage" });
+    expect(store.getSnapshot().shell.screen).toBe("newRun");
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    const s = store.getSnapshot();
+    expect(s.shell.screen).toBe("game");
+    expect(s.obs?.page).toBe("fight");
+    expect(s.model.obs).toBe(s.obs);
+    expect(store.game.views.route(s.model, s.shell)).toEqual({ view: "fight" });
+  });
+
+  it("turns a press during a replay the player did not start into a skip, then holds commit buttons for 300 ms", () => {
+    const { store, clock } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press("end")).toBeNull();
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    expect(store.getSnapshot().shell.replayKind).toBe("other");
+    const next = store.getSnapshot().legal[0]!.key;
+    expect(store.press(next)).toBe("skipped");
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    expect(store.press(next)).toBe("skipped");
+    expect(store.getSnapshot().shell.busy).toBe(false);
+    expect(store.getSnapshot().shell.inert).toBe(true);
+    expect(store.press(next)).toBe("inert");
+    clock.advance(INERT_MS + 1);
+    expect(store.press(next)).toBeNull();
+  });
+
+  it("ends the player's own replay at a new press, which is taken", () => {
+    const { store } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const plays = store.getSnapshot().legal.filter((l) => l.action.t === "play");
+    expect(store.press(plays[0]!.key)).toBeNull();
+    expect(store.getSnapshot().shell.replayKind).toBe("own");
+    expect(store.press(plays[1]!.key)).toBeNull();
+    expect(store.getSnapshot().obs?.hand.map((h) => h.uid)).not.toContain(plays[1]!.action.t === "play" ? plays[1]!.action.uid : -1);
+  });
+
+  it("says why a key is refused, and never sends one with no run", () => {
+    const { store } = testStore();
+    expect(store.press("end")).toBe("That is no longer possible.");
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.send({ kind: "act", key: key("take:hit") })).toBe("That is no longer possible.");
+    expect(store.getSnapshot().shell.status).toBe("That is no longer possible.");
+  });
+
+  it("Escape closes a drawer first, then lets go of a picked card, then ends a replay", () => {
+    const { store } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const uid = store.getSnapshot().obs!.hand[0]!.uid;
+    store.send({ kind: "local", msg: { t: "pick", uid } });
+    store.send({ kind: "drawer", open: "deck" });
+    expect(store.getSnapshot().shell.drawer).toBe("deck");
+    store.send({ kind: "cancel" });
+    expect(store.getSnapshot().shell.drawer).toBeNull();
+    expect(store.getSnapshot().model.picked).toBe(uid);
+    store.send({ kind: "cancel" });
+    expect(store.getSnapshot().model.picked).toBeNull();
+    store.press("end");
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    store.send({ kind: "cancel" });
+    expect(store.getSnapshot().shell.busy).toBe(false);
+  });
+
+  it("clears a pick the step used (Slice.onStep), and undoes a play", () => {
+    const { store } = testStore();
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    const before = store.getSnapshot().obs;
+    const play = store.getSnapshot().legal.find((l) => l.action.t === "play")!;
+    store.send({ kind: "local", msg: { t: "pick", uid: 1 } });
+    expect(store.press(play.key)).toBeNull();
+    expect(store.getSnapshot().model.picked).toBeNull();
+    expect(store.getSnapshot().shell.undoDepth).toBe(1);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().obs).toEqual(before);
+    expect(store.getSnapshot().shell.undoDepth).toBe(0);
+    expect(store.send({ kind: "undo" })).toBe("nothing to undo");
+  });
+
+  it("carries a finished run's profile into the next, and offers CONTINUE only for this game's save", () => {
+    const storage = memoryStore();
+    const { store, clock } = testStore({ storage });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    // Ending every turn loses the run; each foe's turn holds the controls a moment after it, at Instant too.
+    for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
+      expect(store.press("end")).toBeNull();
+      clock.advance(INERT_MS + 1);
+    }
+    expect(store.getSnapshot().obs?.result).toBe("lost");
+    expect(store.seedIfOver()).toBe(1);
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
+    store.send({ kind: "title" });
+    expect(store.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "base" });
+    // Another game's save in this game's slot is refused.
+    const raw = JSON.parse(storage.getItem(storageKey(store.game.ns, "save"))!) as Record<string, unknown>;
+    storage.setItem(storageKey(store.game.ns, "save"), JSON.stringify({ ...raw, game: "other" }));
+    store.send({ kind: "title" });
+    expect(store.getSnapshot().shell.save.kind).toBe("stale");
+    expect(store.send({ kind: "continue" })).toBe("no save to continue");
+  });
+
+  it("starts a run under the new-run page's variant, and moves the page's address when it names another", () => {
+    const moved: string[] = [];
+    const { store } = testStore({ variant: "base", onVariant: (n) => moved.push(n) });
+    store.send({ kind: "newRunPage" });
+    expect(store.getSnapshot().shell.variant).toBe("base");
+    store.send({ kind: "newRun", difficulty: "hard", variant: "sharp" });
+    expect(store.currentSession()?.variant()).toBe("sharp");
+    expect(moved).toEqual(["sharp"]);
+    // A name the game does not have falls back to the page's choice.
+    store.send({ kind: "newRun", difficulty: "regular", variant: "nonesuch" });
+    expect(store.currentSession()?.variant()).toBe("sharp");
+  });
+
+  it("keeps settings per game and writes them under the game's namespace", () => {
+    const storage = memoryStore();
+    const { store } = testStore({ storage });
+    store.send({ kind: "settings", patch: { speed: "fast", labels: true } });
+    expect(JSON.parse(storage.getItem("yard.tiny.settings")!)).toMatchObject({ speed: "fast", labels: true });
+    const again = testStore({ storage });
+    expect(again.store.getSnapshot().shell.settings.labels).toBe(true);
+  });
+});

@@ -14,7 +14,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { FactsSet } from "../checks/screen/facts.ts";
-import { CLIENT_GAME, openFacts } from "../checks/screen/facts.ts";
+import { DEFAULT_GAME } from "../../packages/core/node/manifest.ts";
+import { openFacts } from "../checks/screen/facts.ts";
 import { openCache } from "./cache.ts";
 import { calibrate, calibrationFrames, distrust } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
@@ -82,7 +83,7 @@ export async function readerStage(opts: { readonly root: string; readonly gameId
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values } = parseArgs({ args: [...argv], options: { question: { type: "string", default: "first-look" }, game: { type: "string", default: CLIENT_GAME }, panel: { type: "string", default: String(PANEL) }, root: { type: "string" } } });
+  const { values } = parseArgs({ args: [...argv], options: { question: { type: "string", default: "first-look" }, game: { type: "string", default: DEFAULT_GAME }, panel: { type: "string", default: String(PANEL) }, root: { type: "string" } } });
   const question = QUESTIONS[values.question];
   if (question === undefined) {
     console.error(`reader stage: no question ${values.question}; the questions are ${Object.keys(QUESTIONS).join(", ")}`);
@@ -93,7 +94,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   // Scripted answers in this tree's runs/ would open screen.first-look on readers that judge nothing: the check trusts
   // any reader that passed calibration, and the scripted ones pass it by design.
   if (root === tree && SCRIPTED_POOL.every((r) => r.version.startsWith("scripted"))) {
-    console.error("reader stage: no model reader is set, so the pool is the scripted readers. Their answers prove the machinery and judge nothing, so they are not written to this tree's runs/. Pass --root <a scratch folder holding loops/.cache/facts> to prove the stage there.");
+    console.error("reader stage: no model reader is set, so the pool is the scripted readers. Their answers prove the machinery and judge nothing, so they are not written to this tree's runs/. Pass --root <a scratch folder holding loops/.cache/<game>/facts> to prove the stage there.");
     return 2;
   }
   const r = await readerStage({ root, gameId: values.game, question, pool: SCRIPTED_POOL, panel: Number(values.panel) });

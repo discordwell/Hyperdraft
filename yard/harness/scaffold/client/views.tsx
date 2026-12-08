@@ -1,0 +1,295 @@
+// The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
+// grid dug down through, grid.tsx), the fight (fight.tsx, over the stage), the reward, a rest, the two services (the
+// Fence and Study), the ending, and the deck drawer. Plain pages from the shell's parts: a T7 replaces each with the
+// game's own, one at a time. Every legal action has one control on its page.
+
+import type { ReactNode } from "react";
+import type { CardFaceView } from "../../../packages/core/src/index.ts";
+import type { ActionKey, Legal, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import type { Model, Shape } from "./engine.tsx";
+import { Fight, endTurnKey } from "./fight.tsx";
+import { DigGrid } from "./grid.tsx";
+import { HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+
+type Props = ViewProps<Shape>;
+
+const CARD = { w: 152, h: 212 } as const;
+const SMALL = { w: 96, h: 134 } as const;
+
+/** The page's observation: the one presented (a step's first, until a cut). */
+const pageObs = (m: Model) => m.shown ?? m.obs;
+
+/** The run bar on a page between fights: health, gold, the deck. */
+function Bar(props: Props) {
+  const o = pageObs(props.model);
+  if (o === null) return null;
+  const hp = props.model.view?.hp ?? o.run.hp;
+  return (
+    <RunBar
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: 36 }}
+      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
+      right={
+        <>
+          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+        </>
+      }
+      variant={o.run.tuning?.name ?? null}
+    />
+  );
+}
+
+/** A page's body under the bar. */
+function Body(props: { readonly region: string; readonly children: ReactNode }) {
+  return (
+    <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: 36, bottom: 0, alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Every legal action the page draws no card for, as a button with its name. */
+function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
+  return (
+    <div className="row" style={{ justifyContent: "center", gap: 10 }}>
+      {props.legal
+        .filter((l) => props.except?.(l) !== true)
+        .map((l) => (
+          <ActionButton key={l.key} actionKey={l.key} moveOn={props.moveOn?.(l)}>
+            <ActionName k={l.key} />
+          </ActionButton>
+        ))}
+    </div>
+  );
+}
+
+/** An action's name as the engine says it (the button's own label). */
+function ActionName(props: { readonly k: ActionKey }) {
+  return <span data-action-label={props.k}>{nameOf(props.k)}</span>;
+}
+
+/** A short label for a chassis action key: what it does, in a word or two. */
+function nameOf(k: string): string {
+  const [t, arg] = k.split(":");
+  switch (t) {
+    case "follow":
+      return "FOLLOW";
+    case "walkBeat":
+      return "WALK";
+    case "offDuty":
+      return (arg ?? "").toUpperCase();
+    case "skipCard":
+      return "SKIP";
+    case "leaveFence":
+      return "LEAVE";
+    case "finishStudy":
+      return "DONE";
+    case "removeCard":
+      return "REMOVE";
+    default:
+      return (t ?? k).toUpperCase();
+  }
+}
+
+/** Offered cards, each a button that takes it, drawn as the hand draws them. */
+function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly small?: boolean }) {
+  // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
+  // and a new window size never moves a card to another row.
+  const small = props.small === true || props.cards.length > 5;
+  const size = small ? SMALL : CARD;
+  return (
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, width: small ? (SMALL.w + 10) * 9 : undefined }}>
+      {props.cards.map((c) => (
+        <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+          <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
+/** The run layer: the grid dug down through, one cell a legal action (grid.tsx). */
+function Run(props: Props) {
+  const o = pageObs(props.model);
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="run">{o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}</Body>
+    </>
+  );
+}
+
+/** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
+function Rest(props: Props) {
+  const o = pageObs(props.model);
+  const heal = props.model.rest?.heal ?? 0;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="rest">
+        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
+          <Glyph name="rest" size={64} />
+          <span>+{heal}</span>
+        </span>
+        {o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}
+      </Body>
+    </>
+  );
+}
+
+function Reward(props: Props) {
+  const o = pageObs(props.model);
+  const legal = props.model.legal;
+  const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
+  const choice = o?.screen.view === "reward" ? o.screen.choice : null;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="reward">
+        {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+        <Actions legal={legal} except={(l) => l.action.t === "takeCard"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : undefined)} />
+      </Body>
+    </>
+  );
+}
+
+function Fence(props: Props) {
+  const o = pageObs(props.model);
+  const legal = props.model.legal;
+  const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
+  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
+  const removing = o !== null && o.screen.view === "fence" && !o.screen.removalUsed;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="fence">
+        {o?.screen.view === "fence" && <Offered zone="shop" cards={o.screen.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i }))} />}
+        {/* A card of the deck taken out for gold: the deck drawn small, each card the button that removes it. */}
+        {removing && o.screen.view === "fence" && (
+          <div className="col" style={{ alignItems: "center", gap: 8 }}>
+            <Price n={o.screen.removalPrice} />
+            <Offered zone="remove" small cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+          </div>
+        )}
+        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+      </Body>
+    </>
+  );
+}
+
+/** What a removal costs: the gold glyph and the number. */
+function Price(props: { readonly n: number }) {
+  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
+  return (
+    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+      <Glyph name="junk" size={22} />
+      <Glyph name="gold" size={22} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+function Study(props: Props) {
+  const o = pageObs(props.model);
+  const legal = props.model.legal;
+  const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="study">
+        {o?.screen.view === "study" && <Offered zone="study" cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        <Actions legal={legal} except={(l) => l.action.t === "upgrade"} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+      </Body>
+    </>
+  );
+}
+
+function Ending(props: Props) {
+  const o = pageObs(props.model);
+  const won = o?.screen.view === "over" && o.screen.result === "won";
+  return (
+    <Body region="ending">
+      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "WON" : "LOST"}</h1>
+      <button type="button" data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+        TITLE
+      </button>
+    </Body>
+  );
+}
+
+function Deck(props: Props) {
+  const o = props.model.obs;
+  return (
+    <div className="row" data-zone="deck" style={{ gap: 6, marginTop: 8 }}>
+      {(o?.run.deck ?? []).map((c) => (
+        <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone="deck" kindWord={false} />
+      ))}
+    </div>
+  );
+}
+
+/** Where the model says the page is: the presented observation's screen. */
+export function route(m: Model): Route {
+  const v = pageObs(m)?.screen.view;
+  switch (v) {
+    case "encounter":
+      return { view: "fight" };
+    case "reward":
+      return { view: "reward" };
+    case "fence":
+    case "study":
+      return { view: "service", service: v };
+    case "over":
+      return { view: "ending" };
+    default:
+      return m.rest !== null ? { view: "rest" } : { view: "run" };
+  }
+}
+
+/** What the stage stands in a fight: the hero and each enemy the replay still shows, where the table puts their plates. */
+export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1]): StageScene | null {
+  const enc = encounterOf(pageObs(m));
+  if (enc === null) return null;
+  const v = m.view?.encounter ?? null;
+  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
+  return {
+    rect: l.stage,
+    backdrop: `bg/${enc.case.id}`,
+    figures: l.figures.map((f) => {
+      const e = enemies.find((x) => enemyId(x.uid) === f.id);
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+    }),
+    acting: null,
+    bandTop: l.bandTop,
+  };
+}
+
+export const views: Views<Shape> = {
+  run: Run,
+  fight: Fight,
+  reward: Reward,
+  rest: Rest,
+  services: { fence: Fence, study: Study },
+  ending: Ending,
+  drawers: { deck: Deck },
+  route,
+  over: () => null,
+  stage: scene,
+  // E ends the turn with nothing spent.
+  keys: (e, m, send) => {
+    const end = endTurnKey(m.legal);
+    if (e.key.toLowerCase() === "e" && end !== null && route(m).view === "fight") {
+      send({ kind: "act", key: end });
+      return true;
+    }
+    return false;
+  },
+};

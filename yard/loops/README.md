@@ -9,7 +9,7 @@ enough to run after every change, and neither needs the other.
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
 | `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
-| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
+| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. On a game the shell draws (`--game <id>`): the shell's typecheck and tests, the game's build, the shell's frames pass over the frames its page scripts, and the facts. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
 | `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
 
@@ -26,10 +26,15 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 - Every loop, sim command, wiki and players command and the text game takes `--game <id>`: the game by its manifest,
   `yard/games/<id>/game.json` (`packages/core/src/manifest.ts`), four-dollars when none is given. A step or command
   that needs a part the game lacks (a wiki, a client, a recorded trace, the STAND-IN bench's cases) says which part:
-  `pnpm game` lists such a step as not run, and a command that needs it refuses. The graphics loops draw four-dollars
-  alone until the client takes a game's skin (BUILD.md X5).
-- The graphics loop draws only what the gameplay loop recorded: run `pnpm game:frames` once first. `pnpm gfx` and
-  `pnpm gfx:input` stop with "run `pnpm game:frames` first" when `loops/frames.jsonl` is missing.
+  `pnpm game` lists such a step as not run, and a command that needs it refuses. The graphics loops draw any game
+  whose manifest names a client (`loops/client.ts`; docs/yard/harness/X5-shell.md): the first game by its own client
+  (`packages/client`), a game whose client is a module by the shell (`packages/shell`). `pnpm gfx --dry-run` and
+  `pnpm gfx:input --dry-run` print what they would run for the game.
+- The first game's graphics loop draws what the gameplay loop recorded (`loops/frames.jsonl`, which its client reads
+  there). Git ignores the file, so a fresh worktree has none: `pnpm gfx` and `pnpm gfx:input` record it first
+  (`pnpm game:frames --game <id>`, a few minutes; seconds when its cache under `loops/.cache` holds the game). A game
+  the shell draws has no recorded frames yet: its page scripts them (`__yard.frames()`), and the loops keep them in
+  `loops/.cache/<id>/frames.jsonl`.
 - The machine is shared. Each sim and gameplay command takes `--workers N`; its default is the fast cores less 4.
   Every sim pool, lab pool and loop test step takes its threads from one worker lock for the machine
   (`packages/lock`, 8 slots here): a job waits for its share and runs on what it is granted, and `--workers` narrows
@@ -229,9 +234,10 @@ expert's choices (in the slow tier).
    gfx:input runs the resize sweep (`loops/resize.ts`, `pnpm gfx:resize` alone, about 2 minutes on 2 pages): every
    kind of screen walked through the grid's five sizes and back a frame at a time and held to three tests (no blank
    frame, the layout after a resize equals a fresh page's, nothing moves farther than the window's edge moved), plus
-   three planted faults that must fail. It writes `loops/.cache/resize/record.json`, which `screen.resize-sweep` reads.
+   three planted faults that must fail. It writes `loops/.cache/<id>/resize/record.json`, which `screen.resize-sweep`
+   reads. On a game the shell draws, the screens are the first frame of each page kind its page scripts.
 6. Frame facts (`loops/facts.ts`, `pnpm gfx:facts` alone) run after the frames pass: one JSON file of facts for every
-   frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/facts/` (not in git), with
+   frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/<id>/facts/` (not in git), with
    `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the
    facts to the live checks (words at rest, a control inside the window, the move-on control, an overlay over the
    hand) and fails on any difference, then lays three planted faults that must show. Cached by the frame, the build

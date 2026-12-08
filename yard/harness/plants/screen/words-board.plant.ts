@@ -1,7 +1,7 @@
 // Too many words between fights (L60, the owner 2026-12-03: "It doesn't need to say 'The CASE' in capital letters."):
 // on the case file at 1920 by 1080, a label and a paragraph that name what the screen already shows.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

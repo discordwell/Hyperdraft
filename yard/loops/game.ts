@@ -67,5 +67,8 @@ const steps: Step[] = [
   // The game's own art and audio tables, where it has them (games/<id>/art, games/<id>/audio).
   ...gameTableSteps(game),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
+  // The shell and the client template a game's T7 copies (X5): both read core's and the protocol's types.
+  tsc("packages/shell"),
+  tsc("harness/scaffold/client"),
 ];
 process.exit(finish("pnpm game", t0, await Promise.all(forGame(steps, game).map(runStep))));

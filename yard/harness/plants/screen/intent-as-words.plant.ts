@@ -1,7 +1,7 @@
 // An intent written out in words (L74, the owner 2026-12-04: "I don't want to read a bunch of language if I don't
 // have to."): on a turn's start at 1440 by 900, the first enemy's hit chip drawn as a sentence with no glyph.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";

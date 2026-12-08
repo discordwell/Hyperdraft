@@ -1,7 +1,7 @@
 // A status as a word and not a chip with a count (L74: "Street Fighter style ... under your character"): on an exhaust
 // choice at 1280 by 720, the first status drawn with no count, as a word away from its owner.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";
