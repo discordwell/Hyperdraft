@@ -13,6 +13,8 @@ import { GiB, testVolume } from "../run/disk.ts";
 import { LANES, readConfig } from "../run/lanes.ts";
 import { readRun, readState } from "../run/state.ts";
 import { recordedJudge } from "../intake/judge.ts";
+import { castOf, seatsOf } from "../brief/cast.ts";
+import { briefIndex, briefText, numbersIn } from "../brief/generate.ts";
 import type { Reading } from "../intake/types.ts";
 import { YARD } from "./toy.ts";
 
@@ -63,6 +65,7 @@ function toyRepo(o: { readonly lfs?: boolean } = {}): { readonly root: string; r
   copyFileSync(join(YARD, "harness", "ledger", "rows.json"), join(harness, "ledger", "rows.json"));
   writeFileSync(join(harness, "intake", "carry.json"), "{\n}\n");
   writeFileSync(join(harness, "targets.ts"), "export const TARGETS = {};\nexport const LIMITS = {};\n");
+  copyFileSync(join(YARD, "harness", "head.md"), join(harness, "head.md"));
   mkdirSync(join(repo, "yard", "packages", "core"), { recursive: true });
   writeFileSync(join(repo, "yard", "packages", "core", "README.md"), "a stand-in for the yard\n");
   git(repo, "add", "-A");
@@ -210,6 +213,26 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(await newGame(o)).toBe(1);
     expect(o.said.join("\n")).toMatch(/staged as the picture itself, not an LFS pointer/);
     expect(existsSync(join(t.repo, "yard", "runs", "lighthouse", "results", "T0"))).toBe(false);
+  });
+
+  it("gives the new game's briefs its theme, its folder, the scaffold's mark, and gates the session judges", async () => {
+    const t = toyRepo();
+    expect(await newGame(options(t))).toBe(0);
+    const index = await briefIndex(t.harness);
+    const dir = join(t.repo, "yard", "runs", "lighthouse");
+    for (const [stage, shape] of [["T1", "build"], ["T2", "several"], ["T6", "several"], ["T3", "several"]] as const) {
+      const cast = castOf(stage, shape, "first");
+      const seat = seatsOf(shape, cast)[0]!;
+      const text = briefText({ game: "lighthouse", dir, id: stage, round: 1, part: 0, role: "first", shape, index, worker: join(t.root, "worker"), harness: t.harness }, cast, seat);
+      expect(text, stage).toContain(`> ${THEME}`);
+      expect(text, stage).toContain("Its folder is `yard/games/lighthouse/`");
+      expect(text, stage).toContain("is still the scaffold's stand-in");
+      expect(text, stage).toContain("The game's brief, `yard/games/lighthouse/brief.md`, and its documents in `docs/yard/lighthouse/`.");
+      expect(text, stage).toMatch(/No check is registered for this stage yet, so the session judges its gate by hand/);
+      expect(text, stage).not.toMatch(/fails until one is/);
+      expect(text, stage).not.toMatch(/noir|Four Dollars|four-dollars/i);
+      expect(numbersIn(text), stage).toEqual([]);
+    }
   });
 
   it("starts nothing off the trunk, and never a game whose id another game holds", async () => {

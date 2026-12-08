@@ -166,9 +166,9 @@ function gate(input: BriefInput): string[] {
   const checks = input.index.checks[input.id] ?? [];
   if (!checks.length) {
     const words = stageOf(input.id).gate;
-    const said = numbersIn(words).length ? "they name a number: read them in its `gate`" : `"${words}"`;
+    const said = numbersIn(words).length ? "the words of its `gate` in `yard/harness/graph.ts` (not copied here: they hold a number)" : `the words of its \`gate\` in \`yard/harness/graph.ts\`: "${words}"`;
     return [
-      `No check is registered for this stage yet, so the session judges its gate by hand, against the stage graph's words for it in \`yard/harness/graph.ts\`: ${said}. The judgment is a \`by hand\` row, counted on every stop page. Your report is what the session reads: say, for each part of those words, what was done and where it is.`,
+      `No check is registered for this stage yet, so the session judges its gate by hand, against ${said}. The judgment is a \`by hand\` row, counted on every stop page. Your report is what the session reads: say, for each part of those words, what was done and where it is.`,
     ];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
