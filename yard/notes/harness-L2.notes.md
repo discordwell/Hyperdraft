@@ -35,3 +35,16 @@ load, for four-dollars and for delve; anchor and probe green and inside the budg
   of 6 differ, needs more than 4). Fast: 19.4 s alone (was 58.6).
 - elite-take.test.ts: closed() caches each game's case (Big Sal's office was fought twice); extra loose on the first
   elite fast, the other eight tagged `sweep`. Fast: 10.4 s (was 22.5).
+- Tried and dropped: memoizing flagRuns' case plays by (case, flags), its set texts and its site names. The model met
+  so many distinct (case, flags) pairs that the memo ran the heap out (4 GB) where the search alone holds about 21 s
+  and less. The helper is back as it was.
+
+### Cuts, unit 2 (00:30 to 00:35)
+
+- After unit 1, the fast tier alone on 3 workers: 97.1 s, 282.7 thread-s (bench 1.21 before; load 13.5 rising to 52.6
+  mid-run, so each file read about 1.37 times its earlier time).
+- spread.test.ts: three runs' cases again on four shuffles (13.4 s) tagged `sweep`; the same test on the third run
+  alone (5 rows in 0.2 s; rows over 2, where the three runs need over 8) is the sample.
+- content.test.ts: lint 6's two tests over the whole content's run model (flagRuns, 18 s at collect) tagged `sweep`,
+  the model built lazily in the first of them; R16's test (the model on Act 1 alone, with the vault first) is the
+  sample. "every flag read has a writer" stays fast. Both files: 1.2 s fast (were 32.4).

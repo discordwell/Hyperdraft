@@ -479,7 +479,11 @@ describe("authoring lints (part 1 section 5)", () => {
   // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
-  const runs = flagRuns(content);
+  // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
+  // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
+  // Act 1 alone, R16's test below, as their sample (L2, 2026-12-08).
+  let model: ReturnType<typeof flagRuns> | undefined;
+  const runs = () => (model ??= flagRuns(content));
   const dead = (m: ReadonlyMap<string, boolean>) => [...m].filter(([, live]) => !live).map(([k]) => k);
 
   it("lint 6: every flag read has a writer", () => {
@@ -487,15 +491,15 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(flagReads().map((f) => f.flag as string).filter((f) => !writes.has(f))).toEqual([]);
   });
 
-  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", () => {
-    expect(dead(runs.writes).filter((w) => !laterAct(w))).toEqual([]);
+  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
+    expect(dead(runs().writes).filter((w) => !laterAct(w))).toEqual([]);
     // The exemptions are still needed: each matches a write no run reads.
-    for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs.writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
+    for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs().writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
   });
 
-  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", () => {
-    expect(dead(runs.reads)).toEqual([]);
-    expect(dead(runs.bosses)).toEqual([]);
+  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
+    expect(dead(runs().reads)).toEqual([]);
+    expect(dead(runs().bosses)).toEqual([]);
   });
 
   it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
