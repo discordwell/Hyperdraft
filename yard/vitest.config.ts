@@ -32,7 +32,9 @@ const fastFiles = globSync(FAST, { cwd: YARD }).filter((f) => !f.endsWith(".soak
 const MOCKS = fastFiles.filter((f) => /\bvi\.(?:do)?[mM]ock\(/.test(read(f))).sort();
 
 // A sweep is one test of a fast file that checks the whole content or many runs, where the file's other tests are its
-// fast sample: lints.test.ts' fast fills over every case version. It carries the `sweep` tag; `pnpm game` skips it
+// fast sample: lints.test.ts' fast fills over every case version, content.test.ts' lint 6 over the whole content's run
+// model. A test can also run twice in its file, on the whole input as a sweep and on a small one as its sample (L2,
+// 2026-12-08: damage-census, behaviour-digest, spread, elite-take). It carries the `sweep` tag; `pnpm game` skips it
 // (`--tags-filter '!sweep'`) and `pnpm game:soak` runs it (`sweeps`, with `--tags-filter sweep`). Its work must be
 // inside the test: a tag cannot skip a describe body.
 const SWEEPS = fastFiles.filter((f) => /tags: \[[^\]]*"sweep"/.test(read(f))).sort();
