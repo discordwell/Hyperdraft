@@ -99,18 +99,22 @@ for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale"]) {
     const errors = await open(page, save!);
     test.skip(!(await listed(page, id)).includes("contact"), `the art has no contact painting for ${id}`);
     await press(page, endKey(await page.evaluate(() => (window as unknown as Win).__yard.observation()))!);
+    const pose = (p: Probe) => p.figures.find((x) => x.id === id && x.kind === "fighter")?.pose;
     let before: Probe = await probe(page);
     let n0 = await pops(page);
+    let raised = false;
     for (let ms = 0; ms < 12000; ms += FRAME) {
       await advance(page, FRAME);
       const now = await probe(page);
       const n = await pops(page);
-      const f = now.figures.find((x) => x.id === id && x.kind === "fighter");
-      if (f?.pose === "contact") {
-        // The contact painting shows on the frame the canvas draws the moment its number first shows, the raise before.
-        expect(n, "a number shows on the contact frame").toBeGreaterThan(n0);
+      // Its raise comes before its contact painting (a thrown bottle's empty hand shows from the release, before it lands).
+      if (pose(now) === "contact" && pose(before) !== "contact") {
+        expect(pose(before)).toMatch(/^attack/);
+        raised = true;
+      }
+      if (raised && n > n0 && pose(now) === "contact") {
+        // The contact painting shows on the frame the canvas draws the moment its number first shows.
         expect(now.drawnAt).toBeCloseTo(now.t, 3);
-        expect(before.figures.find((x) => x.id === id && x.kind === "fighter")?.pose).toMatch(/^attack/);
         expect(["hurt", "stagger", "guard"]).toContain(now.figures.find((x) => x.who === "augie")?.pose);
         expect(errors).toEqual([]);
         return;
@@ -118,7 +122,7 @@ for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale"]) {
       before = now;
       n0 = n;
     }
-    throw new Error(`${id} never showed its contact painting`);
+    throw new Error(`${id} never landed a blow in its contact painting`);
   });
 }
 
