@@ -25,10 +25,9 @@ const SKIP = new Set(["node_modules", "dist", "out", "test-results", "playwright
  * longer names a live game fails the lint, so the list only shrinks.
  */
 const NOT_YET: ReadonlyMap<string, string> = new Map([
-  ["tools/art/catalog.test.ts", "the art tools' tests: the art builder moves them to fixture games"],
-  ["tools/art/check/check.test.ts", "the art tools' tests: the art builder moves them to fixture games"],
+  // HA's record of the second game's research references (references/<id>.json from its research measures): it reads
+  // that game's research file, which no fixture game holds yet.
   ["tools/art/check/references.test.ts", "the art tools' tests: the art builder moves them to fixture games"],
-  ["tools/art/check/screens.test.ts", "the art tools' tests: the art builder moves them to fixture games"],
 ]);
 
 /** What names a live game in code: its id as a word, and its art run's folder. */

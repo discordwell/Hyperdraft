@@ -28,6 +28,7 @@ import { draftName } from "../../../harness/plants/art/partial-read.plant.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { artRows } from "../../../games/four-dollars/art/rows.ts";
+import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -111,11 +112,11 @@ describe("the rules", () => {
 
   // Regression (HB): a second game's art stages run while its pool may still be the scaffold's, and coverage asked a
   // picture of each scaffold card, enemy and case, which no stage paints, so the art gate could not pass.
-  it("asks no picture of the scaffold's stand-in keys", async () => {
+  it("asks no picture of the scaffold's stand-in keys", () => {
     const game = { content: { enemies: { eel: { id: "eel", role: "minion" }, scaffold_brute: { id: "scaffold_brute", role: "minion" } }, people: {}, cards: { scaffold_strike: {}, pick: {} }, relics: {}, cases: { scaffold_case: {} } } } as never;
     expect(wantedFromContent(game).map((w) => w.own[0])).toEqual(["char.eel.idle", "char.eel.attack", "char.eel.hit", "card.pick"]);
-    const delve = await loadGame("delve");
-    expect((await wantedFor("delve", delve)).filter((w) => w.id.startsWith("scaffold_"))).toEqual([]);
+    // The scaffold's own pack, which every new game starts from, asks for nothing.
+    expect(wantedFromContent(scaffoldGame)).toEqual([]);
   });
 
   it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
@@ -361,17 +362,6 @@ Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/bg.fell.ground.png")
     const lk = likeness([{ id: "bust/a", path: join(dir, "face_a.png") }, { id: "bust/b", path: join(dir, "face_b.png") }]);
     expect(lk.faces["bust/a"]).not.toBeNull();
     expect(lk.pairs[0]![2]).toBeGreaterThan(0.95);
-  });
-});
-
-// The second game's own copy of the defect, where its art run is on disk (art-runs/yard-delve/plants/partial-read):
-// eight of its kept pictures, six saved under a draft's names. Its Python test (test_partial_read.py) runs the command.
-const DELVE_PLANT = join(REPO, "art-runs/yard-delve/plants/partial-read/batch");
-describe.skipIf(!existsSync(DELVE_PLANT))("on the second game's partial-read plant", () => {
-  it("fails it and names the six pictures it could not place", () => {
-    const report = artCheck({ batch: readBatch(DELVE_PLANT), refs: referencesFor("four-dollars")!, margin: 0.05, wanted: null, parts: ["hue", "busyness"], workers: 2 });
-    expect(report.verdict).toBe("fail");
-    expect([...report.unnamed].sort()).toEqual(["eel.idle.png", "ground_fell.png", "hungry.idle.png", "stone.idle.png", "stowe.hit.png", "wren.idle.png"]);
   });
 });
 

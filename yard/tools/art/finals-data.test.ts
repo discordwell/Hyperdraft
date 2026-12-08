@@ -2,8 +2,8 @@
 // up here, its pictures painted by Pillow. The finals tool reads the table the catalog plans (catalog.ts
 // tablesFromData) through finals.ts tableFromArt, and finishes each picture as the first game's are: a figure's poses
 // on one canvas at its height share, a bystander on its own, busts and relics on squares, cards, places and panels
-// whole, each place's weather in the manifest. And on the second game itself, through its manifest, before it has an
-// art folder: the table is its content alone, and the tool runs.
+// whole, each place's weather in the manifest. And on a game read through its manifest before it has art tables (the
+// fixture game lamp-lit, and the stub through the command): the table is its content alone, and the tool runs.
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/). Needs python3 with Pillow and scipy.
 
@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest as GameManifest } from "../../packages/core/node/manifest.ts";
-import { readManifest } from "../../packages/core/node/manifest.ts";
+import { fixtureManifest } from "../../harness/test/fixtures/games.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
 import { COUNTING_RECIPE, tablesFromData } from "./catalog.ts";
 import type { Manifest } from "./finals.ts";
@@ -159,19 +159,26 @@ describe("pnpm art:finals on a game whose table is its content and data", () => 
   });
 });
 
-describe("the second game, through its manifest", () => {
-  it("reads its table from its content and data, never the first game's, and the command runs", async () => {
-    const m = readManifest("delve");
-    const { table, source } = await loadFinalsTable(m);
-    expect(source).toMatch(/^yard\/games\/delve\/art\/tables\.ts \(art\)$|^the content alone/);
+describe("a game read through its manifest", () => {
+  // The fixture game lamp-lit (harness/test/fixtures): its style picked, its art tables not written yet.
+  it("reads its table from its content alone, never the first game's", async () => {
+    const { table, source } = await loadFinalsTable(fixtureManifest("lamp-lit"));
+    expect(source).toBe("the content alone (yard/games/lamp-lit/art/tables.ts does not exist)");
     expect(table.styles).toBeNull();
-    const root = mkdtempSync(join(tmpdir(), "yard-finals-delve-"));
+    const root = mkdtempSync(join(tmpdir(), "yard-finals-lit-"));
+    mkdirSync(join(root, "raw"), { recursive: true });
+    const rep = makeFinals({ table, style: "print", from: join(root, "raw"), out: join(root, "out"), j: 1 });
+    expect(rep.written).toEqual([]);
+    expect(JSON.parse(readFileSync(join(root, "out", MANIFEST), "utf8"))).toMatchObject({ style: "print", characters: {}, people: {}, casts: {} });
+  });
+
+  it("runs the command on a game with no art tables and no art run, loading no first-game module", () => {
+    const root = mkdtempSync(join(tmpdir(), "yard-finals-stub-"));
     mkdirSync(join(root, "raw"), { recursive: true });
     const trap = join(YARD, "packages/sim/test/fixtures/game-trap.ts");
-    const r = spawnSync(process.execPath, ["--import", trap, "tools/art/finals.ts", "--game", "delve", "--from", join(root, "raw"), "--out", join(root, "out"), "-j", "1"], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
+    const r = spawnSync(process.execPath, ["--import", trap, "tools/art/finals.ts", "--game", "stub", "plain", "--from", join(root, "raw"), "--out", join(root, "out"), "-j", "1"], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/^delve, style \w+: 0 finals/m);
-    expect(JSON.parse(readFileSync(join(root, "out", MANIFEST), "utf8"))).toMatchObject({ characters: {}, people: {}, casts: {} });
+    expect(r.stdout).toMatch(/^stub, style plain: 0 finals .*\(table: the content alone/m);
   });
 });

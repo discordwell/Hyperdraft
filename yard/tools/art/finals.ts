@@ -734,9 +734,11 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error(`usage: pnpm art:finals [--game <id>] <${table.styles?.join("|") ?? "style"}> [--from <raw dir>] [--out <dir>] [-j N]${style === undefined ? `; ${m.id}'s manifest names no art.style` : ""}`);
     return 2;
   }
-  const paths = artPaths(m, style);
-  const from = resolve(flag("--from") ?? paths.rawDir);
-  const out = resolve(flag("--out") ?? paths.finalDir);
+  // The art run's folders, unless both are given (a game with no art run yet can still be run on folders).
+  const given = { from: flag("--from"), out: flag("--out") };
+  const paths = given.from !== undefined && given.out !== undefined ? null : artPaths(m, style);
+  const from = resolve(given.from ?? paths!.rawDir);
+  const out = resolve(given.out ?? paths!.finalDir);
   if (!existsSync(from) || !statSync(from).isDirectory()) {
     console.error(`no raw folder at ${from}`);
     return 2;

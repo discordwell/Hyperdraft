@@ -1,8 +1,9 @@
 // Composed screens and outlines (asks T6-screens, T6-widths, T6-outline): the art check reads a composed screen whole,
 // against anchors the game's references record; it holds a screen at its own width, so a narrower screen is not read
 // as busier than the same screen at full width; it fails a figure that loses its outline on its ground. Each registered
-// check catches its plant. The rules are tested on made-up readings, screen.py on controls it writes itself, and the
-// rest on the second game's own screens (art-runs/yard-delve, in git) and, where on disk, the first game's accepted ones.
+// check catches its plant. The rules are tested on made-up readings, screen.py and the checks on controls it writes
+// itself, and the anchors against the style stage's measure of the first game's accepted screens and, where they are on
+// disk, those screens themselves. No test reads a game the harness is carrying (harness/test/live-games.test.ts).
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -128,20 +129,41 @@ Image.new("RGB", (64, 64), (200, 30, 30)).save(d / "card.jab.png")
 // The screens the anchors were read on (the first game's accepted three), where they are on disk.
 const RUNS_NOIR = process.env["YARD_ART_RUNS"] ?? join(REPO, "art-runs/yard-noir");
 const HAVE_ACCEPTED = ACCEPTED_SCREENS.every((f) => existsSync(join(RUNS_NOIR, f)));
-// The style stage's own measure of them (art-runs/yard-delve/style/packet/measure/anchors.json, measure_screens.py).
-const STAGE_ANCHORS = join(REPO, "art-runs/yard-delve/style/packet/measure/anchors.json");
+/**
+ * The style stage's own measure of the first game's three accepted screens (the second game's T6, round 2: its
+ * measure_screens.py --anchors, written to its art run's style/packet/measure/anchors.json): each screen's sha256, the
+ * hues it holds and its figure band at 1920, 1440 and 1024 wide.
+ */
+const STAGE_ANCHORS = {
+  "screen_cleared.jpg": { sha256: "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c", hues: 5.74, band: { "1920": 0.1055, "1440": 0.1122, "1024": 0.1206 } },
+  "screen_cleared_office.jpg": { sha256: "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f", hues: 3.83, band: { "1920": 0.0983, "1440": 0.1049, "1024": 0.1129 } },
+  "screen_cleared_rooftop.jpg": { sha256: "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78", hues: 5.38, band: { "1920": 0.099, "1440": 0.1057, "1024": 0.1144 } },
+} as const;
 
 describe("the first game's accepted screens", () => {
-  it.skipIf(!existsSync(STAGE_ANCHORS))("are recorded with the numbers the style stage's script read on them", () => {
-    const stage = JSON.parse(readFileSync(STAGE_ANCHORS, "utf8")) as { screens: Record<string, { sha256: string; hue: { hues: number }; busy_band_at: Record<string, number> }>; line: { hues_min: number; busy_max_at: Record<string, number> } };
-    expect(ANCHORS.hues).toBe(stage.line.hues_min);
-    for (const [w, x] of Object.entries(stage.line.busy_max_at)) expect(ANCHORS.edgeBandAt[w]).toBe(x);
+  it("are recorded with the numbers the style stage's script read on them", () => {
+    expect(ANCHORS.files.map((f) => f.file.split("/").pop())).toEqual(Object.keys(STAGE_ANCHORS));
     for (const f of ANCHORS.files) {
-      const s = stage.screens[f.file.split("/").pop()!]!;
+      const s = STAGE_ANCHORS[f.file.split("/").pop() as keyof typeof STAGE_ANCHORS];
       expect(f.sha256).toBe(s.sha256);
-      expect(f.hues).toBe(s.hue.hues);
-      for (const [w, x] of Object.entries(s.busy_band_at)) expect(f.edgeBand[w]).toBe(x);
+      expect(f.hues).toBe(s.hues);
+      for (const [w, x] of Object.entries(s.band)) expect(f.edgeBand[w]).toBe(x);
     }
+    expect(ANCHORS.hues).toBe(3.83);
+    expect([ANCHORS.edgeBandAt["1920"], ANCHORS.edgeBandAt["1440"], ANCHORS.edgeBandAt["1024"]]).toEqual([0.1055, 0.1122, 0.1206]);
+  });
+
+  // Regression (T6-widths): a narrower screen held to the full width's line. The office, the calmest of the three,
+  // resized to 1024 wide reads 11.29%: over the 10.55% of the accepted screens at their own 1920, under their 12.06% read
+  // at 1024, where it is held.
+  it.skipIf(!HAVE_ACCEPTED)("hold a narrower copy of one at its own width", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-art-narrow-"));
+    const py = "import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert('RGB')\nim.resize((1024, round(im.height * 1024 / im.width)), Image.LANCZOS).save(sys.argv[2])";
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, join(RUNS_NOIR, ACCEPTED_SCREENS[1]!), join(dir, "office.1024.png")], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const rep = artCheck({ batch: readBatch(dir, { screens: true }), refs: REFS, margin: 0.05, wanted: null, parts: ["screens"], workers: 1 });
+    expect(rep.parts.screens?.state).toBe("pass");
+    expect(rep.parts.screens?.printed[0]).toMatch(/office\.1024\.png: 3\.8\d hues, figure band 11\.3% at 1024 wide \(line 12\.1%\)/);
   });
 
   it.skipIf(!HAVE_ACCEPTED)("measure again to the recorded anchors", () => {
@@ -159,70 +181,81 @@ describe("the first game's accepted screens", () => {
   });
 });
 
-// The second game's art run is in git: its style stage's composed screens, their masks, and round 1's busy screens.
-const DELVE = join(REPO, "art-runs/yard-delve");
-const PICKED = join(DELVE, "style/packet/screens/picked");
-const HAVE_DELVE = existsSync(join(PICKED, "masks")) && existsSync(join(DELVE, "style/draft-1/screens"));
-
-describe.skipIf(!HAVE_DELVE)("on the second game's composed screens", () => {
+// The registered checks and their plants, on composed screens this test paints: a quiet screen of eight inks with a lit
+// figure (its mask beside it), the same at three sizes, and a busy one of fine stripes.
+describe("the registered checks on painted screens", () => {
   let dir = "";
   let refsAt = { file: "", shown: "", from: "game" as const };
-  const GROUNDS = ["ground_fell.1440x900", "ground_noon.1440x900", "ground_salt.1440x900"];
-  const ctx = (art: ArtCtx["art"]): ArtCtx => ({ gameId: "delve", plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 2, plant: null, refs: refsAt, ...(art === undefined ? {} : { art }) });
-  const picked = { what: "the picked print's screens, the bare grounds left out", dir: PICKED, screens: true, drop: GROUNDS };
+  const ctx = (art: ArtCtx["art"], gameId = "toy"): ArtCtx => ({ gameId, plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 1, plant: null, refs: refsAt, ...(art === undefined ? {} : { art }) });
+  const quiet = () => ({ what: "quiet screens", dir: join(dir, "quiet", "screens"), screens: true });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-delve-"));
-    // The second game's references with the first game's screen anchors carried, and the outline line recorded on its
-    // picked screens' figures, by the art check's own recorder.
+    dir = mkdtempSync(join(tmpdir(), "yard-art-screens-checks-"));
+    const py = `
+import sys
+from pathlib import Path
+from PIL import Image, ImageDraw
+d = Path(sys.argv[1])
+inks = [(30, 60, 160), (40, 150, 200), (60, 170, 120), (200, 190, 60), (190, 90, 160), (110, 80, 190), (60, 120, 60), (160, 60, 60)]
+for w, h in ((1440, 900), (1024, 768), (1920, 1200)):
+    (d / "quiet" / "screens" / "masks").mkdir(parents=True, exist_ok=True)
+    im = Image.new("RGB", (w, h)); dr = ImageDraw.Draw(im)
+    for i, c in enumerate(inks): dr.rectangle((i * w // 8, 0, (i + 1) * w // 8, h), fill=c)
+    m = Image.new("L", (w, h), 0); dm = ImageDraw.Draw(m)
+    box = (int(w * .2), int(h * .35), int(w * .28), int(h * .8))
+    dr.rectangle(box, fill=(240, 235, 225)); dm.rectangle(box, fill=255)
+    im.save(d / "quiet" / "screens" / f"fight.{w}x{h}.png"); m.save(d / "quiet" / "screens" / "masks" / f"fight.{w}x{h}.png")
+(d / "busy" / "screens").mkdir(parents=True)
+im = Image.new("RGB", (1440, 900)); dr = ImageDraw.Draw(im)
+for i, c in enumerate(inks): dr.rectangle((i * 180, 0, (i + 1) * 180, 900), fill=c)
+for x in range(0, 1440, 6): dr.line((x, 380, x, 680), fill=(250, 250, 240), width=2)
+im.save(d / "busy" / "screens" / "fight.1440x900.png")
+`;
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, dir], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    // The first game's references with the outline line recorded on the quiet screens' lit figures, by the recorder.
     const file = join(dir, "references.json");
-    const refs = readReferences(join(REPO, "docs/yard/delve/style/references.json"));
-    writeFileSync(file, referencesText(withAccepted(refs, { screens: ANCHORS, outline: recordOutline(PICKED, "the picked print's figures", 2) }, "test")));
+    writeFileSync(file, referencesText(withAccepted(FIRST, { outline: recordOutline(join(dir, "quiet", "screens"), "the painted lit figures", 1) }, "test")));
     refsAt = { file, shown: "test/references.json", from: "game" };
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  // Regression (T6-widths): round 2 held a 1024-wide fight to the full width's line. The Noon Hall fight at 1024 wide
-  // reads 11.6%: over the 10.55% of the accepted screens at their own 1920, under their 12.06% read at 1024.
-  it("passes the picked screens, a narrower one held at its own width", async () => {
-    const v = await screensCheck.run({} as never, ctx(picked) as Ctx);
+  it("pass the quiet screens at each of their widths, and their figures", async () => {
+    const v = await screensCheck.run({} as never, ctx(quiet()) as Ctx);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/fight_noon\.1024x768\.png: 4\.63 hues, figure band 11\.6% at 1024 wide \(line 12\.1%\)/);
-    const o = await outlineCheck.run({} as never, ctx(picked) as Ctx);
+    expect(v.evidence).toMatch(/fight\.1024x768\.png: [4-8]\.\d\d hues, figure band [0-9.]+% at 1024 wide \(line 12\.1%\)/);
+    const o = await outlineCheck.run({} as never, ctx(quiet()) as Ctx);
     expect(o.state).toBe("pass");
-    expect(o.examined).toBe(19);
+    expect(o.examined).toBe(3);
   });
 
-  // Its plant reads the game's busy screens where its art run's plants.json names them (the graphics lane's line:
-  // "art.busy-screen": "style/draft-1/screens"); here the folder is given as that line would give it.
-  it("fails round 1's busy, single-ink screens", async () => {
-    const v = await screensCheck.run({} as never, ctx({ what: "round 1", dir: join(DELVE, "style/draft-1/screens"), screens: true, drop: GROUNDS }) as Ctx);
+  it("fail a busy screen", async () => {
+    const v = await screensCheck.run({} as never, ctx({ what: "busy", dir: join(dir, "busy", "screens"), screens: true }) as Ctx);
     expect(v.state).toBe("fail");
-    const faults = (v.faults ?? []).filter((f) => f.code === "art.screens");
-    expect(faults.map((f) => f.path)).toContain("fight_noon.1440x900.png");
-    expect(faults.find((f) => f.path === "fight_noon.1440x900.png" && /figure band/.test(f.message))?.message).toMatch(/17\.3% edges, over the accepted screens' 11\.2% at 1440 wide/);
+    expect(v.faults?.find((f) => f.code === "art.screens")).toMatchObject({ path: "fight.1440x900.png", message: expect.stringMatching(/over the accepted screens' 11\.2% at 1440 wide/) });
   });
 
-  it("fails every figure printed in its ground's colour, naming each", async () => {
-    const planted = await lostOutline.make({} as never, ctx(picked) as Ctx);
+  it("fail every figure printed in its ground's colour, art.outline's plant, naming each", async () => {
+    const planted = await lostOutline.make({} as never, ctx(quiet()) as Ctx);
     const v: Verdict = await outlineCheck.run(planted.game, planted.ctx);
     expect(v.state).toBe("fail");
     const figs = (v.faults ?? []).filter((f) => f.code === "art.outline");
-    expect(figs.length).toBe(19);
+    expect(figs.length).toBe(3);
     expect(figs.every((f) => /loses its outline on its ground/.test(f.message))).toBe(true);
   });
 
-  it("fails a stage that composed no screens, and references that hold no anchors, with the fix", async () => {
-    const none = await runParts("art.screens", ["screens"], { screens: "L57" }, {} as never, { gameId: "delve", plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 2, plant: null, refs: refsAt } as ArtCtx, async () => ({ what: "no screens", dir: join(dir, "final/print/screens"), screens: true, missing: "compose them" }));
-    // The second game's art run is on disk, the folder is not: the stage composed nothing.
+  it("fail references that hold no anchors, with the fix", async () => {
+    const bare = join(dir, "bare.json");
+    writeFileSync(bare, referencesText(withoutScreens(FIRST)));
+    const c = { ...ctx(quiet()), refs: { file: bare, shown: "test/bare.json", from: "game" as const } } as Ctx;
+    expect((await screensCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --screens/);
+    expect((await outlineCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --outline/);
+  });
+
+  // A game whose art run is on disk and whose stage composed no screens (the first game's art run, here).
+  it.skipIf(!existsSync(RUNS_NOIR))("fail a stage that composed no screens, with how to compose them", async () => {
+    const none = await runParts("art.screens", ["screens"], { screens: "L57" }, {} as never, ctx(undefined, "four-dollars"), async () => ({ what: "no screens", dir: join(dir, "final/print/screens"), screens: true, missing: "compose them" }));
     expect(none.state).toBe("fail");
     expect(none.faults?.[0]).toMatchObject({ code: "art.no-screens", fix: "compose them" });
-    const bare = join(dir, "bare.json");
-    writeFileSync(bare, referencesText(withoutScreens(readReferences(refsAt.file))));
-    const noAnchor = await screensCheck.run({} as never, { ...ctx(picked), refs: { file: bare, shown: "test/bare.json", from: "game" } } as Ctx);
-    expect(noAnchor.state).toBe("fail");
-    expect(noAnchor.faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --screens/);
-    const noLine = await outlineCheck.run({} as never, { ...ctx(picked), refs: { file: bare, shown: "test/bare.json", from: "game" } } as Ctx);
-    expect(noLine.faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --outline/);
   });
 });

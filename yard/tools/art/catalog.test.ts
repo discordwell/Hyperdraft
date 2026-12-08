@@ -1,6 +1,7 @@
 // The art catalog for any game (DESIGN 7.1, 7.2): the one packet format; a second game, made up here, whose tables are
-// data, made into jobs and counted into an art plan with no word of the first game in them; delve, still the scaffold,
-// counted as nothing and never as another game; and the tool's own files, which name no game. The first game's catalog
+// data, made into jobs and counted into an art plan with no word of the first game in them; a game still the scaffold's
+// (the fixture games and the stub), counted as nothing and never as another game; and the tool's own files, which name
+// no game. The first game's catalog
 // is tested in its own folder (yard/games/four-dollars/art/art.test.ts).
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
@@ -12,7 +13,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
-import { readManifest } from "../../packages/core/node/manifest.ts";
+import { fixtureManifest } from "../../harness/test/fixtures/games.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
 import { artPlan, catalogFor, contextFor, diskAt, diskFigure, formatPlan, loadGame, packetPath, tablesFromData } from "./catalog.ts";
@@ -341,34 +342,36 @@ describe("where a style's packet is", () => {
 
 // ---------------------------------------------------------------------------
 
-describe("delve, a game at its scaffold", () => {
+describe("a game at its scaffold", () => {
+  // The fixture games (harness/test/fixtures): lamp before its style stage, lamp-lit after it; both still the scaffold.
   it("counts nothing and says why, through its manifest, and never counts another game's", async () => {
-    const plan = artPlan(await loadGame(readManifest("delve")), { style: null, recipe: null });
-    expect(plan.scaffold.length).toBeGreaterThan(0);
-    expect(plan.budget).toBe(0);
-    const text = formatPlan(plan);
-    expect(text).toContain("the content is the scaffold's stand-in");
-    // Before its style stage the plan says "no art run yet"; after it, it names the run (ask T6-pinned-tests).
-    expect(text).toMatch(/no art run yet|art run art-runs\//);
-    expect(text).not.toMatch(FIRST_GAME);
+    for (const [id, run] of [["lamp", /no art run yet/], ["lamp-lit", /art run art-runs\/yard-lamp-lit/]] as const) {
+      const plan = artPlan(await loadGame(fixtureManifest(id)), { style: null, recipe: null });
+      expect(plan.scaffold.length, id).toBeGreaterThan(0);
+      expect(plan.budget, id).toBe(0);
+      const text = formatPlan(plan);
+      expect(text, id).toContain("the content is the scaffold's stand-in");
+      expect(text, id).toMatch(run);
+      expect(text, id).not.toMatch(FIRST_GAME);
+    }
   });
 
-  it("runs the command on it without loading the first game's content, client or tables", () => {
+  it("runs the command on one without loading the first game's content, client or tables", () => {
     const trap = join(YARD, "packages/sim/test/fixtures/game-trap.ts");
     const run = (args: readonly string[]) =>
-      spawnSync(process.execPath, ["--import", trap, "tools/art/catalog.ts", "--game", "delve", ...args], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
+      spawnSync(process.execPath, ["--import", trap, "tools/art/catalog.ts", "--game", "stub", ...args], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
     const plan = run(["--plan"]);
     expect(plan.stderr).toBe("");
     expect(plan.status).toBe(0);
     expect(plan.stdout).toContain("budget: 0 pictures");
+    expect(plan.stdout).toContain("the art plan counts no picture yet, so the run's disk plan stands");
     const jobs = run([]);
-    // No jobs either way while the content is the scaffold's: before a pick it is refused for the missing style,
-    // after a pick it says what the style still lacks or writes none (ask T6-pinned-tests).
     expect(jobs.status).toBe(2);
-    expect(jobs.stderr).toMatch(/delve's manifest names no art\.style|delve has no style packet for /);
+    expect(jobs.stderr).toMatch(/stub's manifest names no art\.style/);
     expect(jobs.stdout + jobs.stderr).not.toMatch(FIRST_GAME);
   });
 });
+
 
 describe("the tool names no game", () => {
   it("imports no game's content, client or tables, and says nothing of the first game", () => {

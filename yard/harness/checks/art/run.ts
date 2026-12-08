@@ -3,7 +3,7 @@
 // imported inside `run`, so loading the registry stays light.
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { BatchManifest } from "../../../tools/art/check/batch.ts";
 import type { RefsAt } from "../../../tools/art/check/game.ts";
 import type { Part, Reading } from "../../../tools/art/check/rules.ts";
@@ -86,8 +86,10 @@ export async function plantSource(ctx: Ctx, make: (runs: string, own: ArtSource)
   // The batch the context already holds (a test's, or another plant's) is the one changed; else the game's own.
   const own = (ctx as ArtCtx).art ?? (await from(ctx.gameId));
   const runs = await runsOf(ctx.gameId);
-  // Without the art on disk the plant cannot be made; the check then reads nothing and the plant is not caught.
-  const art: ArtSource = own === null || runs === null ? { what: `no art run on disk for ${ctx.gameId}`, dir: "" } : await make(runs, own);
+  // Without the art on disk the plant cannot be made; the check then reads nothing and the plant is not caught. A batch
+  // the context holds is planted whether or not the game has an art run (a plant that reads only `own`).
+  const given = (ctx as ArtCtx).art !== undefined;
+  const art: ArtSource = own === null || (runs === null && !given) ? { what: `no art run on disk for ${ctx.gameId}`, dir: "" } : await make(runs ?? dirname(own.dir), own);
   const planted: ArtCtx = { ...ctx, art };
   return { ctx: planted };
 }

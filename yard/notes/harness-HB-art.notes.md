@@ -46,3 +46,29 @@ Builder's progress log. The record for the graphics lane is harness-HB-art.md.
   painted by Pillow (6 pass), and delve through its manifest under the game trap (no first-game import).
 - Byte proof: the old tool's output on the trunk-state raw/B (scratchpad/noir-trunk, materialized) is being written
   to scratchpad/finals-before; the new tool's to finals-after, then cmp every file and the manifest.
+
+## 4. Jobs and catalog at 100 to 500 pictures (done)
+
+- Fixed, each with a test: catalog paints the pose plan (boss attack/contact; defeat in code), a pose with no words
+  waits; packet read from yard/games/<id>/style/packet-<style>.md first (act stages cannot write docs), a packet not in
+  the one format refused with where to write; art check places piece.<id> (class test over the first game's rows);
+  coverage skips scaffold keys and is off G1 (pilot); codex_image.py image lock + --stop-after (python unittest);
+  catalog sizes the disk plan at the art plan's figure and refuses jobs that do not fit (delve: 300 pictures need 17.6
+  GiB on a volume with 13.8 free).
+- Not mine (harness/run, the other builder's): docs not writable at G1 (references `picked` re-record), a recheck at
+  launch, measuredInputs' bytes-per-picture early in a game. Listed in harness-HB-art.md.
+- DESIGN 7.3 lines committed by hunk (the other builder holds open edits in DESIGN.md and BUILD.md). BUILD.md row
+  left in harness-HB-art.md for whoever commits BUILD.md.
+
+## Finals byte proof (done)
+
+- before (13f6cc85's finals.ts) vs after on the trunk-state raw/B: 456 of 456 identical, manifest included.
+- committed final/B vs before: 448 identical; the rest is content and table drift since those finals were written
+  (6 dropped cards, benny_lusk's alias files, 4 re-rendered door-glass figures, manifest entries). Same for both tools.
+
+## The live-games lint (the other builder's, c360858a)
+
+- finals-data.test.ts named the second game: moved to the fixture game lamp-lit and the stub (the CLI now runs on
+  --from/--out without an art run). catalog.test.ts moved to lamp/lamp-lit and the stub; check.test.ts uses the
+  scaffold's own pack, and the second game's partial-read copy is dropped (the control test covers it; its python
+  test lives in its art run). screens.test.ts: moving to controls and the first game.
