@@ -1182,6 +1182,35 @@ What follows: the scry panel loses its after-shuffle marks; every enemy shows
 its pattern on hover and in the wiki, with a check that none is missed; the
 feasibility study is `docs/yard/research/rl-player-feasibility.md`.
 
+### 5.16 The owner on motion in the first game, and a second game (2026-12-07)
+
+> All right can we start building another roguelike? Two requests:
+> 1. I'd like better animations for the detective game that I have: some light
+> idle animations and reaction animations for when they're being hit. Make it
+> feel a little bit more alive, and the same for attacking.
+> 2. I want to go ahead and make another roguelike three-act structure using the
+> harness tools that you have. This one should play differently from both SCS
+> and the... It shouldn't just be a basic clone but it shouldn't have the same
+> symbol mechanic as the detective one. This one is going to be themed around
+> Minecraft.
+
+The maintainer's reading:
+
+- **Motion.** In Four Dollars every figure in a fight idles lightly, reacts when
+  it is hit, and moves when it attacks. "Light" is the owner's word for the
+  idle. The player's figure counts as well as the enemies.
+- **A second game.** Three acts, built through the harness's stages with the
+  default stops (the theme, Act 1, the finished game; 5.11). "SCS" is read as
+  Slay the Spire. Its defining mechanic differs from Slay the Spire's and from
+  Four Dollars' symbols on steps.
+- **The theme.** The game is an original one in the block-world genre: a world
+  of blocks to dig, things to craft, nights to survive, deeper places to reach.
+  It takes none of Minecraft's name, creatures, characters, textures or music.
+  The harness cannot start it by its own command yet (`yard new` is not built),
+  so this run takes the place of the rehearsal game in the harness's build
+  plan, and every stage a missing unit forces the session to run by hand is
+  logged as such.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
