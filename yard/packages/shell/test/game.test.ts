@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Block, Cue, GameEvent, GameShape } from "../src/game.ts";
-import { ENVELOPE_VERSION, PLAYER_KEY, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey } from "../src/game.ts";
+import { ENVELOPE_VERSION, PLAYER_KEY, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey } from "../src/game.ts";
 import { ATTR, attrIs, isPageKind, sel } from "../src/page.ts";
 
 const ns = namespaceOf("toy");
@@ -20,6 +20,15 @@ describe("storage keys", () => {
 
   it("refuse a namespace that could reach into another's keys", () => {
     for (const bad of ["", "Toy", "toy.save", "1toy", "-toy", "to y"]) expect(() => namespaceOf(bad)).toThrow(/namespace/);
+  });
+
+  // Regression (2026-12-08, the X5 check): a second game's client copied with the stub's namespace built, passed every
+  // test and, on the same origin, overwrote the stub's save with its own run. A client's namespace is its manifest's id.
+  it("refuse a client whose namespace is not its id, or whose id is not the build's game", () => {
+    expect(clientRefusal({ id: "toy", ns: "toy" }, "toy")).toBeNull();
+    expect(clientRefusal({ id: "second", ns: "toy" }, "second")).toMatch(/keeps its keys under toy/);
+    expect(clientRefusal({ id: "toy", ns: "toy" }, "second")).toMatch(/the build is of second/);
+    expect(clientRefusal({ id: "toy", ns: "toy" }, undefined)).toMatch(/the build is of undefined/);
   });
 });
 

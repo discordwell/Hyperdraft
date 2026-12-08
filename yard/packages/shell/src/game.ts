@@ -169,6 +169,18 @@ export function namespaceOf(s: string): Namespace {
   return s as Namespace;
 }
 
+/**
+ * Why a page must not run this client, or null: the build is of another game, or the client keeps its keys under a
+ * namespace that is not its manifest's id. Ids are unique (one folder a game), so a namespace equal to the id is one no
+ * other game on the site's origin writes; one copied from another game's client would overwrite that game's save (the
+ * X5 check, 2026-12-08: a second client with the stub's namespace ended the stub's run in progress).
+ */
+export function clientRefusal(client: { readonly id: string; readonly ns: string }, built: string | undefined): string | null {
+  if (client.id !== built) return `the build is of ${String(built)}, its client module says ${client.id}`;
+  if (client.ns !== client.id) return `the client of ${client.id} keeps its keys under ${client.ns}: a game's namespace is its manifest's id, so no two games on one site share a key`;
+  return null;
+}
+
 /** The names a page stores under its namespace. `run.` is a prefix: one key a kept run. */
 export const KEY = { save: "save", settings: "settings", runs: "runs", run: "run.", outbox: "outbox" } as const;
 

@@ -11,6 +11,7 @@ import { trackInput } from "./app/input.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
+import { clientRefusal } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
@@ -20,7 +21,8 @@ import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
-if (game.id !== id) throw new Error(`the build is of ${String(id)}, its client module says ${game.id}`);
+const refused = clientRefusal(game, id);
+if (refused !== null) throw new Error(refused);
 
 const params = new URLSearchParams(location.search);
 const hooks = params.has("hooks");
