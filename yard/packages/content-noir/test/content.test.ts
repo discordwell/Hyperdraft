@@ -9,6 +9,7 @@ import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
+import type { FlagRuns } from "./flag-runs.ts";
 
 // ---------------------------------------------------------------------------
 // Walking the content
@@ -481,7 +482,8 @@ describe("authoring lints (part 1 section 5)", () => {
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
-  // Act 1 alone, R16's test below, as their sample (L2, 2026-12-08).
+  // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
+  // 2026-12-08).
   let model: ReturnType<typeof flagRuns> | undefined;
   const runs = () => (model ??= flagRuns(content));
   const dead = (m: ReadonlyMap<string, boolean>) => [...m].filter(([, live]) => !live).map(([k]) => k);
@@ -513,6 +515,30 @@ describe("authoring lints (part 1 section 5)", () => {
     // the flag's writes are read in whichever of his cases is met; the finding is the dead variant and the dead case.
     expect(dead(old.writes).filter((w) => w.startsWith("ragman_warned"))).toEqual([]);
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
+  });
+
+  // `pnpm game`'s sample of the two sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
+  // an Act 3 case closed passed every fast test). Each act's model alone takes milliseconds. A run never goes back an
+  // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
+  // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site an enemy
+  // shares between acts counts in whichever act serves it.
+  it("lint 6, act by act (pnpm game's sample): every write of a flag has a reader in its act or a later one, and every read a writer in its act or an earlier one", () => {
+    const actOnly = (n: number) => <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === n));
+    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }) }));
+    expect(models.length).toBe(3);
+    type Pick = (m: FlagRuns) => ReadonlyMap<string, boolean>;
+    const flagOf = (site: string) => site.split(" @ ")[0]!;
+    const flagsIn = (pick: Pick, keep: (act: number) => boolean) => new Set(models.filter((x) => keep(x.act)).flatMap((x) => [...pick(x.model).keys()].map(flagOf)));
+    /** Each site, with the acts it is in. */
+    const sites = (pick: Pick) => {
+      const acts = new Map<string, number[]>();
+      for (const { act, model } of models) for (const site of pick(model).keys()) acts.set(site, [...(acts.get(site) ?? []), act]);
+      return [...acts];
+    };
+    const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
+    const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
+    expect(unread.map(([site]) => site)).toEqual([]);
+    expect(unwritten.map(([site]) => site)).toEqual([]);
   });
 
   it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
