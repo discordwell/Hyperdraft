@@ -655,7 +655,7 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
         if (pose === "defeat") expect(x.words, id).toContain("with no blood, cuts or wounds");
       }
     }
-    expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bootlegger", "flatfoot", "hale", "picket_captain", "sandhog", "yard_bull"]);
+    expect(Object.keys(EXTRA_POSES).filter((id) => EXTRA_POSES[id]!["contact"] !== undefined).sort()).toEqual(["benny", "bootlegger", "deep_shift", "flatfoot", "hale", "picket_captain", "sandhog", "yard_bull"]);
     for (const pose of ["guard", "stagger"]) {
       expect(job(`char/augie/${pose}`).refs, pose).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
       expect(poseLine(job(`char/augie/${pose}`)), pose).toMatch(/facing screen-right\.$/);
@@ -917,9 +917,11 @@ describe("cards, objects and panels", () => {
     // Room 9's hanging bulb is a light from above, so it is not painted in Act 3's light from below.
     expect(job("panel/room9").prompt).toContain(core(1));
     expect(job("panel/ball").prompt).toContain(core(3));
+    // An amendment's `replace` (a looker's reject, amendments.json) may change a scene's words in its prompt of record.
+    const amends = readAmendments(AMENDMENTS_PATH, "B");
     for (const [id, p] of Object.entries(PANEL_SCENES)) {
       const j = job(`panel/${id}`);
-      expect(j.prompt, id).toContain(p.scene);
+      expect(j.prompt, id).toContain((amends[`panel/${id}`]?.replace ?? []).reduce((t, r) => t.replace(r.from, r.to), p.scene));
       expect(p.scene, id).toMatch(/The ground is /);
       expect(j.prompt, id).toContain(block("Card closing"));
       expect(j.prompt, id).not.toContain("Stage layout");

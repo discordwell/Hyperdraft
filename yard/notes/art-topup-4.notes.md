@@ -75,3 +75,114 @@ at a time on the machine (pgrep before each).
     planks), Lantern Row 1/1/3 to 5/3/6 (shopfronts, awning, barber's pole, setts), the Cut 4/3/2 to 6/5/4 (shores, a
     ladder, a plank walk): PASS, each top kept. REJECT Crown Hill a2: balustrade and flagstones at 0.70 to 1.0, but the
     old flat plum band kept from 0.44 to 0.70 (0.5 and 1.5%) under the hard seam: the band now holds the buildings' feet.
+- t4c (01:08:03Z-01:11:46Z, 3:43): 10 ok. PASS the Runner's satchel swung out at shoulder height (a contact by its
+  nature) and his hit with slips flying; the Debtor's two-handed shove and his hit, cap flying; Hale's Shadow's reach
+  half again an arm long, his rising over with both arms spread, his hit (the carnation flying) and his defeat sinking
+  into a heap with the carnation on top; Crown Hill a3 (the club's ground floor and steps, the tower's base and bronze
+  doors, garden walls with railings and gate piers, the balustrade, flagstones; edges 16 to 21% in 0.4-0.8 where a2 had
+  0.5 to 14; weakest: the balustrade sits in the calm strip, low in contrast); the trapped sandhog a2 (head and face at the
+  left end, toward the detective). The Runner and the Debtor read as one person in each pose.
+- Tool for story v2 (committed with the rest, e212a7aa): scenes.ts the 17 panels (the list's words; "never orange" as the
+  packet's "never orange or amber"; the tie named for each act) and their casts, a place in a cast (the office, an
+  earlier panel) named as a place; a panel or a figure painted again from its earlier picture passed last (scenes.ts
+  PanelScene.repaint, people.ts repaint: Dot made one person and the doorstep); acts.ts the Deep Shift and the Diver and
+  three v2 stagings (Down Number Nine, Hale's Black Water on the sluice plate, Act 3's truck off Pier Nine) for the legs
+  check; people.ts Nell (bust first), the strikers, the old miner (from the old sandhog's figure: one face), the laundry
+  driver, Ashworth at the ball and Dunne at the rally (each from his own idle); skins.ts Ashworth's attack2 and defeat;
+  hub.ts the five pieces (kind `piece`, the props' frame, Act 3's core); packet B rows. Hale and the Pale Crawler stand on
+  Act 2's plates in those stagings and pass the legs check (ΔE ≥ 20), so the list's "up to 8 more if needed" are not.
+- t4d (01:14:07Z-01:23:15Z, 9:08): 32 ok, 1 failed: person.laundry_driver, code 3, "Codex changed the prompt" (the
+  session reworded the frame line); retried in t4e.
+  - PASS Dot's one look (looks/topup4/alone/v2_dot.png: her portrait's face and hacked red hair, the grey tweed coat,
+    green jumper, grey skirt, strap shoes, the lockpick tin; her old figure's height and stance), the doorstep painted
+    again with only her coat changed (v2_a1.png), a1.book, a1.pages, a1.lighter, a1.hill, a2.office, a2.pithead,
+    a2.under, bust.nell (her pit coat came navy-black, as the housekeeper's dress did), a3.carbon (weakest: the hand is
+    not plainly a young woman's), a3.road, mirror_open, end.windows, end.court, the Deep Shift and the Diver idles,
+    Ashworth's attack2 (the glass held up, reciting) and defeat (on his knees, the coat off one shoulder, the face a
+    silver oval, dust at the cuffs), the strikers, the old miner (the old sandhog's face, facing left), Ashworth at the
+    ball and Dunne at the rally (each his figure's face, facing left: looks/topup4/alone/heads_ashworth_dunne.png),
+    Down Number Nine (the glass face indigo-black with lilac lights and a pale shape, the cage, the lamps, the track;
+    weakest: the set's hard band edge at 0.40, the chalked doors on the timbers too small to see), the five pieces.
+    a2.home weakest: Dot looks off to the right, not back at the man.
+  - REJECT a3.clerk: a whole brown-haired young woman in a green cloche, not Dot (amendments.json: hands and forearms
+    only). REJECT a3.office: the detective's tie came dried-blood red in Act 3 (amendments.json: lamp gold).
+- Hue (hue_one.py, red+orange % saturated): cards 5.6 to 54 (Rub Salt In 54 is its rose-pink ground, red 38 and orange
+  17; On the Payroll 44 its brass bars and brown envelopes, both named); the districts as before but Lantern Row 23.6 ->
+  34.9 at L* >= 20 (78.4 -> 78.9 at any lightness: its rose-magenta and wine, the plate's own ground and band); the
+  Runner 49 (red 40: his wine coat); a1.lighter 43 (the brass lighter and the flame, named). REJECT the trapped sandhog a2:
+  his clay gold-ochre (51%; the Section Four plate's own clay 7%): the clay now named as the plate's.
+- t4e (01:23:58Z-01:27:22Z, 3:24): 10 ok. PASS Nell's figure (her bust's face, the coffee can, facing right), a2.dawn
+  (her at the gate, the blanketed miners out of the cage), the Deep Shift's hit, the Diver's two-handed shove and his hit
+  (the hose swinging, no face), the laundry driver (a chalked door on each palm, head to screen-left), a3.clerk a2 (hands
+  only), a3.office a2 (the tie lamp gold), the trapped sandhog a3 (the plate's lemon clay, red+orange 32%, facing left).
+  The Deep Shift's attack came with the pick raised overhead: a contact frame in item 1's spirit (skins.ts).
+  REJECT card/method a1 at hand size (looks/topup4/in_place/cards_in_hand.png): four things a few pixels each in a violet
+  field at 138 px; the brief now asks them large.
+- t4f (01:27:38Z-01:28:41Z): 2 ok. PASS a2.dawn_walt (the same moment, Nell holding the gaunt miner's ink-black hand),
+  Method a2 (the four large, reading in both windows at hand size: in_place/method_hand.png).
+- t4g (01:28:50Z-01:29:50Z): 1 ok. PASS the Deep Shift's contact (the pick's point swung down ahead at chest height).
+- Matte (matte_gate.py on jobs.json): every new cut-out real alpha, edge_px 1; three hits have more than one component,
+  each throwing something off the body (the Runner's slips, the Debtor's cap, the Shadow's carnation): expected.
+- pnpm art:finals B: 527 finals (459 before). One warning: the Flats' cellar_door way was measured on the old raw, so the
+  finals dropped it; measured again on a 2x grid crop of the new plate (looks/topup4/cuts/flats_cellar.png): the doorway
+  stands where it stood, same polygon; cuts.ts re-pinned to the new raw (f616be571fd2) and the finals run again.
+- Drawn scale: no DRAWN_SCALE entry this run (item 1 above; the falls and stagger and v2's kneeling Ashworth by eye on head
+  crops at canvas scale).
+- In place at game size (looks/topup4/in_place/i1_grid.png, i2_grid.png, i4_grid.png, i5_grid.png): the Runner in
+  Sorkin's back room beside the Pickpocket and the Ragpicker (wine against jade and denim), the Debtor's shove in the
+  ledger cage beside June and the Ragman, Hale's Shadow reaching under Crown Hill beside the Guest and the Usher (weakest:
+  the two plum-black shapes are near in value; the Shadow reads by Hale's tailcoat outline and the white carnation), the
+  old sandhog at his drum at 0.07 with the detective turned to him, the trapped sandhog at the floor of the fall at 0.72
+  with the detective crouched at 0.52; the four districts with the street level under the figures; Down Number Nine
+  (Nell at the cage), Black Water (Hale, the Divers, the strikers), the ball (Ashworth), the rally (Dunne), Act 3's truck
+  (the laundry driver), the Bell (Dot in her tweed coat), the old miner at the picket line.
+- Hue (catalog/B/hue_topup4.py, looks/topup4/hue_topup4.json; red+orange % saturated, any lightness, near-black %): item 1's
+  poses 37.1/40.1 (their characters' own colours: Augie's tan, Big Sal's camel, the Bootlegger's chestnut), own skins
+  18.2/20.1, cards 28.0/28.5, districts 17.0/25.9, story v2 15.5/15.8; whole set 28.9 -> 27.7, near-black 23.9 -> 23.8.
+- Tests: art 97/97 (94 at the base; 3 new: the motion poses and falls, the own skins, story v2's rows), `tsc -p tools/art`
+  exit 0.
+- The finals also re-rendered the four door-glass visitors (office.glass.*) from their raw composites: final/B still held
+  the low, sharp versions art-hub's notes say it raised and frosted before freezing; final/B now matches the raws
+  (B-frozen-hub keeps the old ones). Nothing of mine; the finals converge on the raw folder.
+- The client's own catalog test builds the art catalog for packet A and expects the Debtor never made: the own skins are
+  painted in a packet that clears its pictures (B) only, as hub.ts's pictures are (jobs.ts). Client 284/284,
+  `pnpm typecheck` exit 0, art 97/97.
+- final/B (looks/topup4/final_B_before.sha, final_B_after.sha): 69 files added, 30 changed (the five districts, the doorstep,
+  Dot, the poses re-laid on six grown canvases: Ashworth, the Flatfoot, the Peacoat, the Picket Captain, the Sandhog,
+  the Yard Bull; the four door-glass visitors; manifest.json), none removed. Augie's canvas 737x815 and his sixteen poses'
+  files are unchanged. final/B-frozen-*, B-standin and review/ untouched.
+- qa/B/topup4.json: 76 verdicts, pass, each redo's history; generated.json rebuilt: 535 jobs, 535 ok and pass, top-up 4
+  calls 83 (82 ok, 1 failed and made on its second call).
+- Contact sheets (art-runs/yard-noir/contact/topup-4/, contact.py in catalog/B/topup4tools): item1_poses.png,
+  item2_own_skins.png, item3_cards.png, item4_districts.png, item5_story_v2.png.
+
+## Result
+- 76 pictures in final/B, all passed alone and in place; 83 image calls in 7 batches (t4a to t4g), one failed (Codex
+  reworded a prompt) and made on its retry; no usage limit met.
+- Redone (6): the trapped sandhog twice (faced right; then gold-ochre clay unlike the plate), Crown Hill (the old flat band
+  kept under a seam), a3.clerk (a stranger in a cloche, not Dot), a3.office (Act 1's red tie in Act 3), Method (too small
+  at hand size). Added in item 1's spirit: the Deep Shift's contact (his attack came back a raise).
+- Not painted: Benny Lusk's own idle, attack and hit (`char.benny` is his own painting, from his bust; a second would be a
+  second face); attack and hit for the two sandhogs (people, who never fight); story v2's runner (it is item 2's) and its
+  "up to 8 if needed" (Hale and the Crawler pass Act 2's legs check).
+- For the client, by key (files are keys with dots for slashes; char poses on `characters[<id>]`'s canvas, baseline and
+  anchor):
+  - `char/{hale,yard_bull,flatfoot,benny,picket_captain,sandhog,bootlegger,deep_shift}/contact`: the frame where the blow
+    lands, shown at contact after the raise the attack painting shows (Benny's is his pistol-whip landing).
+  - `char/augie/guard` (blocked hit, Block card) and `char/augie/stagger` (a hit of 15 or more, the loss's last frame).
+  - `char/big_sal/defeat`, `char/peacoat/defeat` (the fall at the kill, named as a boss's is), and story v2's
+    `char/ashworth/{attack2,defeat}`.
+  - `char/runner/{idle,attack,hit}`, `char/debtor/{idle,attack,hit}`: their own figures; `characters.runner` and
+    `characters.debtor` lose `shows` (the client's DERIVED_ENEMY can go); the Debtor's cast figures and `casts.debtor`
+    stand as they were.
+  - `char/hales_shadow/{idle,attack1,attack2,hit,defeat}`: its own figure (the client's ART_OF hales_shadow -> hale can go).
+  - `person/old_sandhog` (faces right), `person/trapped_sandhog` (faces left, height 0.21: a man lying pinned); the client's
+    DRAWN_AS_ENEMY old_sandhog and PAINTED_IN trapped_sandhog can draw these.
+  - `card/{airtight_case,dead_to_rights,method,on_the_payroll,rub_salt_in,throw_the_book}`.
+  - `bg/district/{flats,narrows,lantern_row,cut,crown_hill}` to the bottom edge; `backgrounds["bg/district/narrows"].raining`
+    is now true; the Flats keep their `cellar_door` way.
+  - Story v2: `panel/{a1.book,a1.pages,a1.lighter,a1.hill,a2.home,a2.office,a2.pithead,a2.under,a2.dawn,a2.dawn_walt,
+    a3.office,a3.carbon,a3.clerk,a3.road,mirror_open,end.windows,end.court}`, `panel/doorstep_home` and `person/dot`
+    painted again (Dot's one look), `person/{nell,strikers,old_miner,laundry_driver,ashworth,dunne}`, `bust/nell`,
+    `char/deep_shift/{idle,attack,hit,contact}`, `char/diver/{idle,attack,hit}`, `bg/case/down_number_nine`,
+    `piece/{book,bell,candle,chant,chalk}` (cut-outs, 512 at most).

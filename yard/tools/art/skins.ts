@@ -71,6 +71,14 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
       why: `${MOTION} bottle drawn back; the release frame, the bottle let go (the stage flies its own bottle)`,
     },
   },
+  // Top-up 4's look (2026-12-07): the Deep Shift's attack (story v2 A5, "bringing the short pick down") came back with the pick
+  // raised overhead, as the seven the motion study named did; his contact frame, in its spirit.
+  deep_shift: {
+    contact: {
+      words: `${LANDS}: the short pick brought down overhand so its glossy black point has struck at screen-left at the height of a man's chest, his inked arm swung down ahead of him, his body bent forward behind it, his empty face unchanged, ${LEFT}`,
+      why: "top-up 4 look: his attack painting raises the pick (motion-design.md §4.12's rule for a raise)",
+    },
+  },
   // Story v2 (art-list.md A5, 2026-12-07): Ashworth becomes Act 3's boss, painted ahead of its build; his attack and hit
   // stand, and he gains a second attack and a defeat, from his idle as the others were.
   ashworth: {

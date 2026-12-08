@@ -341,6 +341,8 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     pose: "standing at his oil drum, both hands holding the tin cup out over the drum's small flames for the warmth, not looking up, tired and patient, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, as tall as his hip, its base level with his feet, in front of him at screen-right, a dented tin coffee pot standing on its rim, with a few small flames at its open top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
     act: 2,
   },
+  // Top-up 4's look (2026-12-07): try 1 faced right (amendments.json); try 2's clay came gold-ochre (hue.py red+orange 51%, the
+  // plate's own clay 7%), unlike the plate it lies on; the clay is now named as the plate's.
   // Content: "painted into the Section Four plate, as Act 1's truck driver is painted into his", staged at 0.72, the
   // subject of The tapping (Augie at 0.52 in the crouch, facing him). The plate's own fall shows an arm and a helmet high
   // in the earth; this is one of the four men under it, at the floor, alive and tapping, so the step has a face.
@@ -352,7 +354,7 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     share: 0.5,
     why: "a man lying pinned under a fallen timber with his head and shoulders raised: the box is about half a standing man's height, his head the size of a standing adult's",
     canvas: "square",
-    look: "A broad tunnel digger in his thirties with a grimed, sweating, heavy-browed face, his dented steel helmet knocked askew, its carbide lamp dark. A faded blue work shirt torn at one shoulder and smeared with pale grey mud. He lies on his front pinned from the chest down under a fallen square timber beam and a heap of pale lemon-yellow clay and broken boards; the beam and the clay are part of the figure, their base level along the bottom.",
+    look: "A broad tunnel digger in his thirties with a grimed, sweating, heavy-browed face, his dented steel helmet knocked askew, its carbide lamp dark. A faded blue work shirt torn at one shoulder and smeared with pale grey mud. He lies on his front pinned from the chest down under a fallen square timber beam of brown wood and a heap of the tunnel's clay and broken boards: the clay a cool pale lemon yellow, a little greenish, never gold, ochre or orange; the beam and the clay are part of the figure, their base level along the bottom.",
     pose: "pinned flat under the beam and the clay, raised on one elbow with his head and shoulders free, his free hand knocking a short steel spanner against the iron air line that runs along the floor beside him, his face turned up toward screen-left, his mouth open, calling for help, frightened and alive, three-quarter view facing screen-left",
     act: 2,
   },

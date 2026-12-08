@@ -579,8 +579,9 @@ export function buildArtCatalog(o: {
   readonly amendments?: Amendments;
 }): ArtCatalog {
   const { content, story, recipe, paths } = o;
-  // A background with a scene, in a packet that clears its pictures, is painted its own; an enemy with a figure of its own (skins.ts OWN_SKINS) always is.
-  const rows = artRows(o.rows, (r) => r.kind === "char" || (recipe.cleared !== null && PLATE_SCENES[r.key] !== undefined));
+  // In a packet that clears its pictures (B), a background with a scene is painted its own, and so is an enemy with a figure
+  // of its own (skins.ts OWN_SKINS, written in B's colours, as hub.ts's pictures are B's alone); elsewhere each shows its parent's.
+  const rows = artRows(o.rows, (r) => recipe.cleared !== null && (r.kind === "char" || PLATE_SCENES[r.key] !== undefined));
   const subjects = o.subjects ?? NO_SUBJECTS;
   const amends = o.amendments ?? {};
   const amended = (key: string, text: string): string =>
