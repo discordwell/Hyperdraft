@@ -196,6 +196,14 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(existsSync(join(t.repo, "yard", "runs", "lighthouse"))).toBe(false);
   });
 
+  it("proves the test picture from a sparse checkout whose cones leave the art run out", async () => {
+    const t = toyRepo();
+    git(t.repo, "sparse-checkout", "set", "--cone", "yard");
+    const o = options(t);
+    expect(await newGame(o)).toBe(0);
+    expect(o.said.join("\n")).toMatch(/lfs-test\.png: staged as an LFS pointer/);
+  });
+
   it("fails T0 when the test picture is not an LFS pointer", async () => {
     const t = toyRepo({ lfs: false });
     const o = options(t);

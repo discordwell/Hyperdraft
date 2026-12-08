@@ -73,8 +73,9 @@ export function provePointer(repo: string, id: string): PointerProof {
   try {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(repo, rel), PNG);
-    const add = gitIn(repo, ["add", "--", rel], env);
-    if (add.code !== 0) return { ok: false, lines: [`test picture ${rel}: git would not stage it: ${(add.err || add.out).trim().split("\n")[0]}`] };
+    // --sparse: the trunk's checkout may be sparse, and the art run outside its cones (the scratch index is not).
+    const add = gitIn(repo, ["add", "--sparse", "--", rel], env);
+    if (add.code !== 0) return { ok: false, lines: [`test picture ${rel}: git would not stage it: ${(add.err || add.out).trim().replace(/\s+/g, " ")}`] };
     const staged = gitIn(repo, ["ls-files", "-s", "--", rel], env).out.trim().split(/\s+/)[1];
     const blob = staged === undefined ? "" : gitIn(repo, ["cat-file", "blob", staged], env).out;
     if (POINTER.test(blob)) return { ok: true, lines: [`test picture ${rel}: staged as an LFS pointer (${blob.split("\n")[2]}); removed`] };
