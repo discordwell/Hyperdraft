@@ -94,6 +94,8 @@ export type StageProbe = {
      * weapon end); null until it loads.
      */
     readonly tip: { readonly x: number; readonly y: number } | null;
+    /** How long it would step out of the row to strike Augie from where it stands now, ms at Normal (director.ts `stepOut`). */
+    readonly step: number;
   }[];
   readonly fx: readonly string[];
   /** Every mark the stage draws over the figures now, as boxes on the canvas: none at rest (screen look 1, defect 4). */
@@ -558,7 +560,7 @@ export class StageApp {
         const crown = c === null ? null : { x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10 };
         const e = view?.tip(s, r) ?? null;
         const tip = e === null ? null : { x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10 };
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip, step: typeof r.who === "number" ? d.stepOut(r.who) : 0 };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

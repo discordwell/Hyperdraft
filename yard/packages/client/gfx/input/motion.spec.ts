@@ -16,7 +16,7 @@ import { watchErrors } from "../../e2e/helpers.ts";
 const OUT = new URL("../out/shots/motion/", import.meta.url).pathname;
 const FRAME = 1000 / 60;
 
-type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly skew: number; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null };
+type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly skew: number; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null; readonly step?: number };
 type Probe = { readonly t: number; readonly drawnAt: number; readonly moving: boolean; readonly figures: readonly Figure[]; readonly tickMs: readonly number[]; readonly renders: number; readonly fx: readonly string[] };
 type Yard = {
   ready(): Promise<void>;
@@ -174,7 +174,8 @@ for (const level of ["off", "light", "lively"] as const) {
 /**
  * The time from an action to the next accepted press on the starting commit's build (notes/motion-tools/latency.ts, on
  * this held clock), and what the beats named longer add (notes/motion-design.md 4.10): a boss's wind-up 120 ms, a heavy
- * blow's pause 40. The enemy turn's cap holds a long turn (the Peacoat's, five enemies') to the same length.
+ * blow's pause 40, and each enemy act that strikes Augie from where it cannot reach him its step out of the row (the
+ * stage's measure, read off the probe before the press; the enemy turn's cap holds the steps on top of its 3000 ms).
  */
 const LATENCY: readonly { readonly ref: string; readonly act: { readonly end: true } | { readonly card: string; readonly aimed: boolean }; readonly before: number; readonly named: number }[] = [
   { ref: "v2-sal", act: { end: true }, before: 2583, named: 0 },
@@ -189,6 +190,10 @@ for (const l of LATENCY) {
   const what = "end" in l.act ? "an end of turn" : `a ${l.act.card}`;
   test(`takes the next press after ${what} in ${l.ref} no later than before, but for the beats named longer`, async ({ page }) => {
     await open(page, l.ref);
+    // The steps out of the row of the enemies whose intent strikes Augie, as the stage measures them now.
+    const o = await page.evaluate(() => (window as unknown as Win).__yard.observation());
+    const strikers = o.screen.view === "encounter" ? o.screen.enemies.filter((e) => e.intent?.parts.some((p) => p.part === "hit") === true).map((e) => e.uid as number) : [];
+    const steps = "end" in l.act ? (await probe(page)).figures.reduce((n, f) => n + (typeof f.who === "number" && strikers.includes(f.who) ? (f.step ?? 0) : 0), 0) : 0;
     await press(page, await keyOf(page, l.act));
     // Frame by frame inside the page, one round trip: the timeline and the store run synchronously as the clock steps.
     const ms = await page.evaluate((frame) => {
@@ -200,7 +205,7 @@ for (const l of LATENCY) {
       }
       return Number.POSITIVE_INFINITY;
     }, FRAME);
-    expect(ms).toBeLessThanOrEqual(l.before + l.named + FRAME);
+    expect(ms).toBeLessThanOrEqual(l.before + l.named + steps + FRAME);
     // And the press goes through then, whatever the stage still draws: the game moves on.
     const legal = async () => (await page.evaluate(() => (window as unknown as Win).__yard.observation())).legal.map((x) => x.key).join(" ");
     const before = await legal();
