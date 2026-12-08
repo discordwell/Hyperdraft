@@ -238,7 +238,7 @@ export class Hosted {
       if (this.today.newRuns >= this.limits.runsPerDay) return no(429, "no more new runs today", toMidnight(now));
       if ((this.sourceRuns.get(key) ?? 0) >= this.limits.sourceRunsPerDay) return no(429, "no more new runs from one place today", toMidnight(now));
     }
-    if ((held ?? 0) + req.body.length > this.limits.maxRun) return no(413, `a run is at most ${this.limits.maxRun} bytes`);
+    if ((held ?? 0) + Buffer.byteLength(req.body, "utf8") > this.limits.maxRun) return no(413, `a run is at most ${this.limits.maxRun} bytes`);
     // Held from here, so a chunk racing this one is not a second new run.
     if (fresh) this.sizes.set(chunk.runId, 0);
     const r = await this.store(req.body);

@@ -113,6 +113,18 @@ describe("the hosted run log service", () => {
     expect((await h.take(post(chunk("r-big-0001", 1, [act(2)])))).status).toBe(200);
   });
 
+  // Regression (site check, 2026-12-08): the cap added the body's length in characters to the file's size in bytes, so
+  // a chunk of three-byte characters grew a run a third of a mebibyte past its cap.
+  it("counts a chunk against the run's cap in bytes, not characters", async () => {
+    const { h } = await open({ maxRun: 1500 });
+    expect((await h.take(post(first("r-wide-0001")))).status).toBe(200);
+    const wide = chunk("r-wide-0001", 1, [act(2), { t: "act", n: 3, key: "€".repeat(450), ms: 1 }]);
+    // Under the cap in characters, over it in bytes.
+    expect(h.held.bytes + wide.length).toBeLessThan(1500);
+    expect(h.held.bytes + Buffer.byteLength(wide)).toBeGreaterThan(1500);
+    expect((await h.take(post(wide))).status).toBe(413);
+  });
+
   it("takes at most so many new runs a UTC day from everyone (429 until midnight), and more the next day", async () => {
     const { h, deps } = await open({ runsPerDay: 2 });
     expect((await h.take(post(first("r-day-0001"), "198.51.100.1"))).status).toBe(200);
