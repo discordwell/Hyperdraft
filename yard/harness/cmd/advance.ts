@@ -225,7 +225,7 @@ function openAsks(dir: string, lanes: readonly string[]): string[] {
 const judgedFile = (dir: string, id: StageId, round: number): string => join(dir, "judged", `${id}.r${round}.json`);
 
 /** The id the session's judgment is recorded under in the verdict file, as a gate of its own. */
-export const JUDGED_CHECK = "session.judged";
+const JUDGED_CHECK = "session.judged";
 
 /** What STATUS.md says a stage at a gate with no check waits on. */
 const JUDGE_HOLD = "the session's judgment of its gate (no check is registered)";

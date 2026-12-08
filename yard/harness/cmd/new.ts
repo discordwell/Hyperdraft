@@ -123,9 +123,9 @@ export async function newGame(o: NewOptions): Promise<number> {
     say(`yard new: a game '${id}' exists (${gameFolder(id)}/game.json) and has no run; choose another id`);
     return 2;
   }
-  const head = git(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"]).trim();
+  const head = gitTry(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"]).out.trim();
   if (head !== o.trunk) {
-    say(`yard new: the game's start is committed on the trunk (${o.trunk}), and this checkout is on ${head || "a detached head"}. Run it in the trunk's checkout.`);
+    say(`yard new: the game's start is committed on the trunk (${o.trunk}), and this checkout is on ${head || "a detached head"}. Run it in the trunk's checkout, or name the trunk's branch with --trunk.`);
     return 2;
   }
 
@@ -150,6 +150,8 @@ export async function newGame(o: NewOptions): Promise<number> {
     say("Write the JSON object they ask for to a file outside the repository, then run this command again with --reading <that file>. Nothing else was written.");
     return 2;
   }
+  // The judge reads the message before anything is written, so a reading that does not parse writes nothing.
+  const result = intakeDone === null ? await intake(message, o.judge!, h.rows) : null;
 
   // ---- the run folder ---------------------------------------------------------------------------------------------
   let changed = false;
@@ -179,9 +181,8 @@ export async function newGame(o: NewOptions): Promise<number> {
   parseManifest(JSON.parse(readFileSync(manifestFile, "utf8")), id, `${gameFolder(id)}/game.json`, repo, (p) => existsSync(join(repo, p)));
 
   // ---- intake: the sentence and what was said with it (1.4, 1.5) -----------------------------------------------
-  if (intakeDone !== null) say(`intake: done at ${intakeDone.at}, rows ${intakeDone.rows.join(", ")}`);
+  if (result === null) say(`intake: done at ${intakeDone!.at}, rows ${intakeDone!.rows.join(", ")}`);
   else {
-    const result = await intake(message, o.judge!, h.rows);
     record(message, o.inbox);
     const applied = applyIntake(result, message, { dir, ledger: join(o.harness, "ledger", "rows.json"), carry: join(o.harness, "intake", "carry.json") });
     say("intake: read as");

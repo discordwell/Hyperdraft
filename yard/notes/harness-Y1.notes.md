@@ -27,3 +27,18 @@
 - Bug: after yard new, `pnpm game --game ferry` failed 9 tests: X1's tests pinned the list of games and used 'delve'
   as an unknown id; N5's numbered intake rows from LN1 and counted 197 ledger rows. Starting delve on the trunk
   would have turned pnpm game red. Fixed in the tests (they now read the ledger and gameIds()).
+- 18:58 Scratch ferry: yard new green (proofs: tsc, the text game ran seed 1 to a win in 105 commands, pnpm game
+  --game ferry ok in 238 s at load 99 to 204); committed bb85ad93 on the scratch main; four sparse lanes made. Run
+  again: "nothing changed", HEAD and tree unchanged. advance: "judge T0 r1 ..."; advance twice: state and journal
+  byte-equal. `--judged T0=pass` -> "launch T1 r1 build (first)" with briefs, words lane held by ferry T1.
+- Briefs read as a stage agent: no theme, a gate that said "fails until one is", the words lane's loop named as
+  wiki:check (lanes.ts runs pnpm game), no word of the parts a new game lacks, and game.json in no lane (T6 could
+  not name the art run). Fixed in harness/brief/generate.ts and the scaffold's manifest; stage end's default loop
+  now takes --game. Test: a new game's T1, T2, T6, T3 briefs (fails with the game section taken out).
+- The trunk checkout (yard-trunk) is on branch yard-trunk, sparse (cones .github/workflows, docs/yard, yard); main is
+  the HYPERDRAFT main. So delve's commands pass --trunk yard-trunk. This machine has no lanes.
+- Lane measure (scratch, sparse cones yard + docs/yard + art-runs/yard-ferry): 319 MB by du, 254 MB of it modules,
+  which pnpm clones from its store (an install moved df by 4 MB). A full lane, as `stage lanes --make` makes it, is
+  the whole tracked tree with LFS smudged: 7.8 GiB by git's count (not made: four would be 31 GiB on a volume with
+  about 16 GiB free).
+- 19:03 Fresh session (claude -p, opus, only the skill, scratch y2) started on a beekeeper theme.

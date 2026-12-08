@@ -12,7 +12,7 @@ import { readJournal } from "../run/journal.ts";
 import { GiB, testVolume } from "../run/disk.ts";
 import { LANES, readConfig } from "../run/lanes.ts";
 import { readRun, readState } from "../run/state.ts";
-import { recordedJudge } from "../intake/judge.ts";
+import { readingJudge, recordedJudge } from "../intake/judge.ts";
 import { castOf, seatsOf } from "../brief/cast.ts";
 import { briefIndex, briefText, numbersIn } from "../brief/generate.ts";
 import type { Reading } from "../intake/types.ts";
@@ -120,6 +120,14 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(git(t.repo, "status", "--porcelain")).toBe("");
     expect(readFileSync(join(t.inbox, "intake-prompt.md"), "utf8")).toContain(THEME);
     expect(o.said.join("\n")).toMatch(/--reading <that file>/);
+  });
+
+  it("writes nothing when the reading does not parse", async () => {
+    const t = toyRepo();
+    const bad = join(t.root, "reading.json");
+    writeFileSync(bad, JSON.stringify({ restate: ["a reading with no remarks"] }));
+    await expect(newGame(options(t, { judge: readingJudge(bad) }))).rejects.toThrow(/no remarks/);
+    expect(git(t.repo, "status", "--porcelain")).toBe("");
   });
 
   it("starts a game: its folder, its run, intake's rows, its art lines, T0's result, one commit on the trunk, and sparse lanes", async () => {
