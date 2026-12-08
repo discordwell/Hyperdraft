@@ -15,6 +15,7 @@ import type {
   StepDef,
 } from "@yard/core";
 import { actionId, cardId, caseId, enemyId, noStatuses, seed, stepKey } from "@yard/core";
+import { noirStatuses, noirWords } from "@yard/content-noir";
 
 export const uid = (n: number) => n as CardUid;
 export const euid = (n: number) => n as EnemyUid;
@@ -150,11 +151,15 @@ export const LEGAL: readonly LegalAction[] = [
   { key: key("endTurn:2,3:"), action: { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false } },
 ];
 
+/** The first game's words and statuses, which `observe` puts on its observations; one written by hand carries them too. */
+export const NOIR_VOCABULARY = { words: noirWords, statuses: noirStatuses } as const;
+
 /** The observation of encounterState(), written out by hand. */
 export function encounterObservation(): Observation {
   const hit = (perHit: number) => ({ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }) as const;
   const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, nothing: null, parts: [hit(2)] };
   return {
+    ...NOIR_VOCABULARY,
     run: {
       act: 1,
       day: 1,

@@ -20,14 +20,15 @@ import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, hubManifest, layoutCharacter, layoutFit, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
-import { HUB_SPOTS } from "./hubspots.ts";
+import { HUB_SPOTS } from "../../games/four-dollars/art/hubspots.ts";
 import { STAGE_CUTS } from "./cuts.ts";
-import { ACT_FIGURES } from "./acts.ts";
-import { DEBTOR_FIGURES } from "./debtors.ts";
-import { PEOPLE } from "./people.ts";
-import { artRows } from "./rows.ts";
-import type { Scene } from "./scenes.ts";
-import { PLATE_SCENES } from "./scenes.ts";
+import { ACT_FIGURES } from "../../games/four-dollars/art/acts.ts";
+import { ENEMY_NAMES } from "../../games/four-dollars/art/skins.ts";
+import { DEBTOR_FIGURES } from "../../games/four-dollars/art/debtors.ts";
+import { PEOPLE } from "../../games/four-dollars/art/people.ts";
+import { artRows } from "../../games/four-dollars/art/rows.ts";
+import type { Scene } from "../../games/four-dollars/art/scenes.ts";
+import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
 
 const rows = buildCatalog(noir.content);
 
@@ -102,7 +103,8 @@ describe("a character's poses share one canvas", () => {
         expect(d.raw).toMatch(/^[0-9a-f]{12,64}$/);
         expect(d.ratio).toBeGreaterThan(0.5);
         expect(d.ratio).toBeLessThan(2);
-        expect(Math.abs(d.ratio - 1)).toBeGreaterThanOrEqual(0.15);
+        // A jump of exactly 15% is listed (the rule's "15% or more"); 1.15 - 1 is 0.1499... in floating point.
+        expect(Math.abs(d.ratio - 1)).toBeGreaterThanOrEqual(0.15 - 1e-9);
         expect(d.why.length).toBeGreaterThan(20);
       }
     }
@@ -110,7 +112,8 @@ describe("a character's poses share one canvas", () => {
 });
 
 describe("the cast's heights", () => {
-  const enemies = Object.keys(noir.content.enemies);
+  // An enemy painted under a person's id (skins.ts ENEMY_NAMES: Benny Lusk) takes that person's canvas, not a height of its own.
+  const enemies = Object.keys(noir.content.enemies).filter((id) => ENEMY_NAMES[id] === undefined);
 
   it("has a height for the detective, every enemy in content, every Debtor figure (debtors.ts) and every figure of Acts 2 and 3 (acts.ts)", () => {
     expect(Object.keys(HEIGHTS).sort()).toEqual([...new Set(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES), ...Object.keys(ACT_FIGURES)])].sort());
@@ -134,7 +137,8 @@ describe("the cast's heights", () => {
 
   it("gives every bystander a height near a standing adult's, a seated one lower, each with its reason", () => {
     for (const [id, p] of Object.entries(PEOPLE)) {
-      expect(p.share, id).toBeGreaterThan(0.6);
+      // Top-up 4: the trapped sandhog lies pinned under a beam, raised on one elbow; his box is half a standing man's.
+      expect(p.share, id).toBeGreaterThan(id === "trapped_sandhog" ? 0.4 : 0.6);
       expect(p.share, id).toBeLessThan(1.2);
       expect(p.why.length, id).toBeGreaterThan(10);
     }
@@ -423,6 +427,42 @@ describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () =
     expect([...c.poses].sort()).toEqual(["attack", "hit", "idle"]);
     expect(c.height).toBeCloseTo(DEBTOR_FIGURES["debtor_june"]!.share * DETECTIVE_HEIGHT, 4);
     expect(manifest.characters["debtor_yard_man_2"]!.height).toBeLessThan(manifest.characters["debtor_yard_man_1"]!.height);
+  });
+});
+
+describe("pnpm art:finals on an enemy painted under its person's id (skins.ts ENEMY_NAMES)", () => {
+  // Top-up 4's independent look (2026-12-07): `char.benny.*` is Benny Lusk himself, but the art check reads an enemy's
+  // own picture by the enemy's id, so `enemy/benny_lusk` counted as wearing another's painting.
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-names-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  py(
+    `
+import json, sys
+from PIL import Image, ImageDraw
+for name in sys.argv[2:]:
+    im = Image.new("RGBA", (300, 450), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((100, 40, 179, 370), fill=(220, 30, 30, 255))
+    d.rectangle((120, 371, 139, 399), fill=(40, 200, 40, 255))
+    im.save(f"{sys.argv[1]}/{name}.png")
+print(json.dumps("ok"))
+`,
+    raw,
+    "char.benny.idle",
+    "char.benny.contact",
+  );
+  const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+
+  it("writes the person's poses again under the enemy's id, the same pixels on the same canvas, and keeps the person's", () => {
+    const files = rep.written.map((w) => w.file);
+    const person = files.filter((f) => f.startsWith("char.benny.")).sort();
+    expect(person.map((f) => f.replace(/\.(webp|png)$/, ""))).toEqual(["char.benny.contact", "char.benny.idle"]);
+    for (const f of person) expect(readFileSync(join(out, f.replace("char.benny.", "char.benny_lusk."))).equals(readFileSync(join(out, f))), f).toBe(true);
+    expect(manifest.characters["benny_lusk"]).toEqual(manifest.characters["benny"]);
+    expect(manifest.characters["benny_lusk"]!.shows).toBeUndefined();
   });
 });
 

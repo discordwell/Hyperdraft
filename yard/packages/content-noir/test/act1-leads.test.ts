@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { SCHEMA, actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
-import { noir } from "../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
 import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
@@ -40,7 +40,7 @@ const content: Content = {
   ...noir.content,
   cards: indexById([...Object.values(noir.content.cards), ...testCards]),
 };
-const game: Game = { content, rules: noir.rules };
+const game: Game = { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 
 const SAMPLE_CASES: readonly CaseId[] = [WINE_CELLAR, ANCHOR, ASHWORTH_STUDY, NINTH_STREET, TAR_STREET, BIG_SAL_OFFICE];
 /** Story part 2 section 8's twelve Act 1 variant cases. */

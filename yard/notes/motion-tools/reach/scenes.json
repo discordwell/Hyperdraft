@@ -1,0 +1,87 @@
+[
+ {
+  "name": "reach-small",
+  "savePath": "notes/motion-tools/saves/reach-small.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   3
+  ],
+  "what": "sewer_rat 4 of 5"
+ },
+ {
+  "name": "reach-medium",
+  "savePath": "notes/motion-tools/saves/reach-medium.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   4
+  ],
+  "what": "goon 5 of 5"
+ },
+ {
+  "name": "reach-heavy",
+  "savePath": "notes/motion-tools/saves/reach-heavy.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   3
+  ],
+  "what": "sandhog 4 of 4"
+ },
+ {
+  "name": "reach-boss",
+  "savePath": "notes/motion-tools/saves/reach-boss.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   4
+  ],
+  "what": "ragman 5 of 5"
+ },
+ {
+  "name": "reach-pair",
+  "savePath": "notes/motion-tools/saves/reach-pair.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   0,
+   4
+  ],
+  "what": "mugger 1 of 5, then goon 5 of 5"
+ },
+ {
+  "name": "reach-crowd5",
+  "spec": {
+   "reference": "v2-crowd5"
+  },
+  "acts": [
+   {
+    "t": "end"
+   }
+  ],
+  "strikers": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "what": "goon, goon, big_sal, goon, mugger, one after another"
+ }
+]

@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gameIds, readManifest } from "../packages/core/node/manifest.ts";
-import { forGame, loopGame, needClient, tsc } from "./steps.ts";
+import { forGame, gameTableSteps, loopGame, needClient, tsc } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -27,6 +27,17 @@ describe("forGame", () => {
   it("typechecks the game's pack where the loop's list does not, so a green loop compiled that game", () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     expect(forGame([tsc("packages/core")], readManifest("anchor")).map((s) => s.args)).toEqual([["-p", "packages/core"], ["-p", "packages/content-anchor"]]);
+  });
+});
+
+describe("gameTableSteps", () => {
+  it("runs a game's own art and audio tables' tests and types, and none for a game without them (BUILD.md M2)", () => {
+    expect(gameTableSteps(readManifest("four-dollars")).map((s) => [s.cmd.split("/").at(-1), ...s.args])).toEqual([
+      ["vitest", "run", "--config", "games/four-dollars/art/vitest.config.ts"],
+      ["tsc", "-p", "games/four-dollars/art"],
+      ["tsc", "-p", "games/four-dollars/audio"],
+    ]);
+    for (const id of ["anchor", "probe"]) expect(gameTableSteps(readManifest(id)), id).toEqual([]);
   });
 });
 

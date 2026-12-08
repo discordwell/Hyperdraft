@@ -1,0 +1,193 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mesh prototype</title>
+<style>html, body { margin: 0; background: #1b1d22; } canvas { display: block; }</style>
+</head>
+<body>
+<script type="module">
+// The motion stage's mesh prototype (notes/motion-design.md, part 4): one painted figure drawn two ways side by side at
+// the stage's scale (1440 by 900, the picture 810 high, 1882 texture pixels per unit): on the left as the client draws
+// it today (a Sprite whose whole height scales 1.2% to breathe), on the right as a MeshPlane whose vertices bend so the
+// feet stay planted while the chest rises, the head bobs a beat behind it and the coat's hem lags a move of the body.
+// Pure functions of time: window.proto.at(ms) draws that moment; window.proto.bench(n, frames) times n meshes live.
+import { Application, Assets, Container, Graphics, MeshPlane, Sprite, ColorMatrixFilter } from "./pixi.mjs";
+
+const params = new URLSearchParams(location.search);
+const FIG = params.get("fig") ?? "goon";
+const MAN = await (await fetch("art/manifest.json")).json();
+const K = 810 / MAN.stage.spritePxPerUnit;
+const c = MAN.characters[FIG];
+
+const app = new Application();
+await app.init({ width: 1440, height: 900, background: 0x1b1d22, antialias: true, autoStart: false, preference: "webgl" });
+document.body.appendChild(app.canvas);
+
+const idleTex = await Assets.load(`art/char.${FIG}.idle.webp`);
+const hitTex = await Assets.load(`art/char.${FIG}.hit.webp`).catch(() => idleTex);
+const floor = new Graphics().rect(0, 640, 1440, 2).fill(0x3a3f4a);
+app.stage.addChild(floor);
+
+// The grid: columns across, rows down; at most 100 vertices so Pixi batches it with sprites.
+const VX = 4, VY = 16;
+
+function figureSprite(tex) {
+  const s = new Sprite(tex);
+  s.anchor.set(c.anchor / c.canvas[0], c.baseline / c.canvas[1]);
+  s.scale.set(K);
+  return s;
+}
+
+/** A MeshPlane placed like the sprite: its own (0,0) at the feet. Returns the plane and its rest vertices. */
+function figureMesh(tex) {
+  const m = new MeshPlane({ texture: tex, verticesX: VX, verticesY: VY });
+  m.pivot.set(c.anchor, c.baseline);
+  m.scale.set(K);
+  const rest = Float32Array.from(m.geometry.positions);
+  return { m, rest };
+}
+
+// Where the painted figure is inside its canvas (texture px): its top, for the shares below.
+const H = c.height * MAN.stage.spritePxPerUnit; // the figure's painted height in texture px
+const top = c.baseline - H;
+
+/**
+ * The motion, by time: breath (chest up 1.6% of the height, head with it plus a 0.5% bob a quarter-cycle late),
+ * and a hit at t0 (a lean away that peaks 40 ms in and settles over 360 ms, the hem lagging 70 ms behind the chest).
+ */
+const ease = { out: (u) => 1 - (1 - u) ** 3, inOut: (u) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2) };
+const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+function hitCurve(t, t0) {
+  const u = t - t0;
+  if (u < 0) return 0;
+  if (u < 40) return ease.out(u / 40);
+  if (u < 400) return 1 - ease.inOut((u - 40) / 360);
+  return 0;
+}
+const PERIOD = Number(params.get("period") ?? 3600);
+const BREATH = Number(params.get("breath") ?? 0.016);
+const BOB = Number(params.get("bob") ?? 0.005);
+const LEAN = Number(params.get("lean") ?? 0.09); // of the height, at the head, away from the foe
+const HIT_AT = Number(params.get("hit") ?? 1e9);
+
+function deform(mesh, t, phase) {
+  const p = mesh.m.geometry.positions;
+  const r = mesh.rest;
+  const b = 0.5 * (1 - Math.cos(((t + phase) / PERIOD) * Math.PI * 2)); // 0..1, in at the start
+  const bob = 0.5 * (1 - Math.cos(((t + phase - PERIOD / 4) / PERIOD) * Math.PI * 2));
+  const lean = hitCurve(t, HIT_AT);
+  const hem = hitCurve(t, HIT_AT + 70);
+  for (let i = 0; i < p.length; i += 2) {
+    const x = r[i], y = r[i + 1];
+    const v = (y - top) / H; // 0 at the head, 1 at the feet
+    // Breath: nothing at the feet, rising through the hips to its whole height at the chest and above.
+    const rise = smooth(1.0, 0.45, v) * BREATH * H * b;
+    const nod = smooth(0.25, 0.08, v) * BOB * H * bob;
+    // A hit: the upper body leans away from the foe (+x for a figure facing left), most at the head; the coat's hem
+    // (60% to 92% down) follows late; the feet never move.
+    const upper = smooth(0.95, 0.15, v);
+    const coat = smooth(0.55, 0.75, v) * smooth(0.98, 0.88, v);
+    const dx = LEAN * H * (upper * lean + coat * 0.35 * (hem - lean));
+    p[i] = x + dx;
+    p[i + 1] = y - rise - nod;
+  }
+  mesh.m.geometry.getBuffer("aPosition").update();
+}
+
+const left = new Container();
+const right = new Container();
+left.position.set(470, 640);
+right.position.set(970, 640);
+app.stage.addChild(left, right);
+const sprite = figureSprite(idleTex);
+left.addChild(sprite);
+const one = figureMesh(idleTex);
+right.addChild(one.m);
+const shade = new ColorMatrixFilter();
+right.filters = [shade];
+left.filters = [shade];
+
+window.proto = {
+  fig: FIG,
+  height: H * K,
+  /** Draws the moment `t` (ms): left as today, right as the mesh. */
+  at(t) {
+    const breath = 1 + 0.012 * 0.5 * (1 + Math.sin((t / 3200) * Math.PI * 2));
+    sprite.scale.set(K, K * breath);
+    const swap = HIT_AT <= t && t < HIT_AT + 200;
+    sprite.texture = swap ? hitTex : idleTex;
+    deform(one, t, 0);
+    app.render();
+    return { headSprite: -H * K * breath, rows: VY, cols: VX };
+  },
+  /** n meshes deformed and drawn every animation frame for `frames` frames: the ms of the deform and of the whole tick. */
+  async bench(n, frames) {
+    app.stage.removeChildren();
+    const meshes = [];
+    for (let i = 0; i < n; i++) {
+      const f = figureMesh(idleTex);
+      const holder = new Container();
+      holder.position.set(140 + i * 230, 640);
+      holder.scale.set(0.7);
+      holder.filters = [new ColorMatrixFilter()];
+      holder.addChild(f.m);
+      app.stage.addChild(holder);
+      meshes.push(f);
+    }
+    const deformMs = [], tickMs = [];
+    let t = 0;
+    await new Promise((done) => {
+      const step = () => {
+        const a = performance.now();
+        meshes.forEach((m, i) => deform(m, t, i * 977));
+        const b = performance.now();
+        app.render();
+        const e = performance.now();
+        deformMs.push(b - a);
+        tickMs.push(e - a);
+        t += 1000 / 60;
+        if (deformMs.length < frames) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    });
+    const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)];
+    return { n, frames, deformMedian: q(deformMs, 0.5), deformP95: q(deformMs, 0.95), tickMedian: q(tickMs, 0.5), tickP95: q(tickMs, 0.95), vertices: VX * VY };
+  },
+  /** The same with sprites, for the baseline. */
+  async benchSprites(n, frames) {
+    app.stage.removeChildren();
+    const sprites = [];
+    for (let i = 0; i < n; i++) {
+      const s = figureSprite(idleTex);
+      const holder = new Container();
+      holder.position.set(140 + i * 230, 640);
+      holder.scale.set(0.7);
+      holder.filters = [new ColorMatrixFilter()];
+      holder.addChild(s);
+      app.stage.addChild(holder);
+      sprites.push(s);
+    }
+    const tickMs = [];
+    let t = 0;
+    await new Promise((done) => {
+      const step = () => {
+        const a = performance.now();
+        sprites.forEach((s, i) => s.scale.set(K, K * (1 + 0.006 * (1 + Math.sin(((t + i * 977) / 3200) * Math.PI * 2)))));
+        app.render();
+        tickMs.push(performance.now() - a);
+        t += 1000 / 60;
+        if (tickMs.length < frames) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    });
+    const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)];
+    return { n, frames, tickMedian: q(tickMs, 0.5), tickP95: q(tickMs, 0.95) };
+  },
+};
+window.protoReady = true;
+</script>
+</body>
+</html>

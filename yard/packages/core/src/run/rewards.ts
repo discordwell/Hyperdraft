@@ -22,6 +22,7 @@ import { endDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, shiftOpenLeads } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
+import { wordsOf } from "../text/words.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -295,7 +296,7 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
     if (pick === undefined) return [];
     const who = pick.says?.who;
-    const name = who === undefined ? "" : who.by === "augie" ? "Augie" : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+    const name = who === undefined ? "" : who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
     return [{ panel: pick.panel, line: pick.says === null ? null : { name, says: pick.says.says } }];
   });
 }

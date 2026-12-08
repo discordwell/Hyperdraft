@@ -1,0 +1,156 @@
+{
+ "B": {
+  "char/augie/drink": {
+   "why": "Pulp looker (2026-12-03, chars-1): the white tape came on his near right hand and the flask in his far left; the sheet and every other pose tape the left hand only. Redo attempt 2 (asking for the flask in the near right hand) drew the flask in the far hand again and a third, taped hand beside it: the model raises the flask with the far arm, so the flask goes in the taped left hand.",
+   "pose": "dented flask tipped back: head tipped back, drinking from a dented steel hip flask. He raises the flask to his mouth in his left hand, the far arm, on the screen-right side of his body, the white tape wound round that hand's knuckles as it grips the flask; his bare right hand, the near one on the screen-left side, is pushed into his coat pocket. He has two arms and two hands, no more; three-quarter view facing screen-right"
+  },
+  "char/chorister/attack": {
+   "why": "Pulp looker (2026-12-03, chars-1): the hymnal held low at the hip, the end of a downswing, read at 400 px as a choirboy lowering his book.",
+   "pose": "striking toward screen-left with the move called \"Hymnal\": the hymnal raised high above his head in both hands, about to smash down toward screen-left like a club, his body leaning toward screen-left over his front foot, his mouth still open in song, three-quarter view facing screen-left"
+  },
+  "char/mugger/attack": {
+   "why": "Pulp looker (2026-12-03, chars-1): the pipe held overhead with his weight centred, the top of a wind-up and nearly the idle's silhouette. The story's and the packet's 'lead pipe raised high' fixed the pose, as the Pickpocket's watch line did his.",
+   "pose": "striking toward screen-left with the move called \"Swing\": mid-swing, the lead pipe brought down in front of him in both hands to the height of his chest, aimed at screen-left, his arms reaching toward screen-left and his body lunging forward over his bent front knee; not the pipe held overhead, which is his idle; three-quarter view facing screen-left",
+   "replace": [
+    {
+     "from": "lead pipe raised high.",
+     "to": "lead pipe."
+    },
+    {
+     "from": "A lead pipe raised high in one hand.",
+     "to": "A lead pipe."
+    }
+   ]
+  },
+  "char/pickpocket/attack": {
+   "why": "Pulp looker (2026-12-03, chars-2): from the waist up the idle again (watch held out, the other hand in the pocket); the character line's fixed pose beat the attack words, so this pose drops it.",
+   "pose": "striking toward screen-left with the move called \"Jostle\": his near shoulder driven forward and down into someone at screen-left, his body bent low behind it, his face intent; in this pose the watch is out of sight and neither hand is in a pocket: his reaching hand is open and empty, darting in low at hip height toward a pocket at screen-left, his other arm tucked against his side; three-quarter view facing screen-left",
+   "replace": [
+    {
+     "from": " One arm reaches out ahead of him toward screen-left, its hand holding a lifted brass pocket watch on its chain; his other hand is in his coat pocket.",
+     "to": ""
+    }
+   ]
+  },
+  "bust/lottie": {
+   "why": "Pulp looker (2026-12-03, places): Lottie and Bridget came back as two young brunettes in blue puffed sleeves under white bib aprons; Bridget's uniform is her brief, Lottie's look is not fixed by the story.",
+   "replace": [
+    {
+     "from": "Lottie Brandt, a young woman who boards in a Flats tenement, a laundry worker, an adult.",
+     "to": "Lottie Brandt, a young woman who boards in a Flats tenement, a laundry worker, an adult. She wears a faded rose-pink cotton blouse with its sleeves rolled to the elbow and no apron, her brown hair tied up under a dusty violet kerchief knotted at the front, and holds a wicker laundry basket of white washing at chest height."
+    }
+   ]
+  },
+  "card/closing_in": {
+   "why": "Pulp looker (2026-12-03, cards-1): the cornered man was not the Ragman of his sheet (no grey cap, a young frightened face, small quilt patches for piled whole coats).",
+   "sheets": [
+    "ragman"
+   ]
+  },
+  "card/elementary": {
+   "why": "Pulp looker (2026-12-03, cards-2): the Professor came out plump and jowly, without his spectacles and side-whiskers, in a navy mortarboard with a teal tassel.",
+   "sheets": [
+    "professor"
+   ]
+  },
+  "card/gumshoe": {
+   "why": "Pulp looker (2026-12-03, cards-2): the pickpocket had no tweed cap or lemon scarf, and a sage-olive coat for his jade-green one.",
+   "sheets": [
+    "pickpocket"
+   ]
+  },
+  "card/get_under_his_skin": {
+   "why": "Pulp looker (2026-12-03, cards-2): Big Sal lost the grey fedora and blue tie of his sheet.",
+   "sheets": [
+    "big_sal"
+   ]
+  },
+  "card/low_blow": {
+   "why": "Pulp looker (2026-12-03, cards-2): the mack came out an older, heavier man in indigo pinstripe and a purple tie, not the lean man of his sheet in light slate blue with a yellow tie.",
+   "sheets": [
+    "mack"
+   ]
+  },
+  "card/rough_up": {
+   "why": "Pulp looker (2026-12-03, cards-3): the Mugger came out clean-shaven with a teal collar, where his sheet has a dark unshaven jaw and an off-white undershirt.",
+   "sheets": [
+    "mugger"
+   ]
+  },
+  "card/telegraphed": {
+   "why": "Pulp looker (2026-12-03, cards-3): the Peacoat came out in a white sailor cap with ginger hair and a round face, where his sheet has a red knit watch cap, dark hair and a square jaw.",
+   "sheets": [
+    "peacoat"
+   ]
+  },
+  "bg/case/twelve_dollars_and_a_watch": {
+   "why": "Top-up look (2026-12-03, try 1): the pay office's brick pier wall at the left came back lit from the top of the picture to 60% behind the detective's head and shoulders (behind-heads p95 143), the stairs' lower railings lit behind the first enemy (204), and the lime ground a neon yellow-green. The scene (scenes.ts) now leaves the left open street in shadow, keeps the railings below the band unlit and asks for a spring green. Try 2 fixed those (behind-heads p95 108) but the deck and girders filled the whole top, the green only a corner and grey iron carrying the picture; the deck is now a narrow strip with the wide sky below it."
+  },
+  "bg/case/ninth_street_shakedown": {
+   "why": "Top-up look (2026-12-03, try 1): the magazines hung at counter height, a row of bright colour blocks in the middle of the band; the tenements came back lit red brick under a cerise sky, against the top-up's rule that red and orange may not rise; the band leaned to teal (hue 173). The scene (scenes.ts) now hangs the magazines high under a taller kiosk's roof, paints grey stone fronts under a sweet-pea pink sky and names the band's sea green against teal."
+  },
+  "bg/act/2": {
+   "why": "Top-up look (2026-12-03, try 1): the floor across the bottom came back the sky's bright violet, not the band's teal, so nothing dark stood under the figures' feet; the lit brick was red. The scene (scenes.ts) now says the floor is the band's deep teal and never violet, and the brick sooty grey."
+  },
+  "bg/act/3": {
+   "why": "Top-up look (2026-12-03, try 1): the stone gateposts came back pale lilac from the top of the band to the floor, one right behind the detective and one behind the second enemy (behind-heads p95 181 to 187), and the ironwork gilt. The scene (scenes.ts) now stands the gates between the characters and lights the posts only above the band, the iron plain."
+  },
+  "card/sneaky_pete": {
+   "why": "Top-up 2 (2026-12-04), before the first try: the brief shows the Jungle Buzzard, and cards that showed a cast member without his sheet came back off-model (pulp looker, cards-1 and cards-2: closing_in, elementary, gumshoe, low_blow), so this card passes his sheet from the start.",
+   "sheets": [
+    "jungle_buzzard"
+   ]
+  },
+  "person/desk_sergeant": {
+   "why": "Top-up 2 look (2026-12-04): the figure turned his head and eyes to screen-right, as his portrait bust faces, though the pose asked for screen-left; the manifest says he faces left. The pose now says his head turns away from the way his portrait faces.",
+   "pose": "standing behind a high desk, both forearms resting on an open ledger on the desk top, his head and eyes turned to his right, toward screen-left, the other way from his portrait, looking over the ledger at someone at screen-left, bored and unhelpful, three-quarter view facing screen-left. The desk is part of the figure: a tall plain wooden desk of dark walnut brown, its top at the height of his chest and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the chest"
+  },
+  "char/debtor_stanley/idle": {
+   "why": "Top-up 3's look (2026-12-05): his face, his eyes and his guard turned to screen-right, as his portrait bust faces, though the pose asked screen-left (an enemy faces screen-left, toward the detective); the desk sergeant's figure did the same in top-up 2.",
+   "pose": "standing with his fists raised in a boxer's guard toward screen-left, but badly: his elbows out, his chin up, his guard held too high and shaking, his swollen eye half shut, scared; his face, his chest and his guard all turned toward screen-left, his nose pointing at screen-left, three-quarter view facing screen-left"
+  },
+  "char/debtor_yard_man_1/hit": {
+   "why": "Top-up 3's look (2026-12-05): the hit put his brown felt hat back on his bald head, though his idle and attack hold it crushed in his hands, so the hat would pop on when the pose changes.",
+   "replace": [
+    {
+     "from": "worn black boots, and a brown felt hat.",
+     "to": "worn black boots, and a brown felt hat that is off his bald head and crushed in one hand."
+    }
+   ]
+  },
+  "person/dot_league": {
+   "why": "Art-acts look (2026-12-05): her head and eyes came turned to screen-right, as her portrait faces, though the pose asked screen-left (Augie talks her down from her left on the dais).",
+   "pose": "standing on her own, chin up and defiant, her shoulders squared inside the too-big coat, the cigarette tin of lockpicks held in her left hand at her side; her head and her eyes are turned to screen-left, looking down at someone at screen-left, the side of her face toward screen-left, unlike her portrait, which faces the other way; three-quarter view facing screen-left"
+  },
+  "person/hale": {
+   "why": "Art-acts look (2026-12-05): a1 and a2, both painted from his bust, turned his head and smile to screen-right as the bust faces, the second though the pose said 'unlike his portrait'; the ball stands him facing screen-left toward the detective. a3 is painted from his boss idle (people.ts `figure`), which faces left.",
+   "pose": "standing at his ease, receiving his guests, the champagne glass held up a little in his right hand; his head and his broad smile are turned to screen-left, toward a guest at screen-left, the side of his face toward screen-left, unlike his portrait, which faces the other way; three-quarter view facing screen-left"
+  },
+  "person/inspector": {
+   "why": "Art-acts look (2026-12-05): his head and eyes came turned to screen-left, toward the wall behind him; under the safelight at 0.04 he faces the room and the men smashing his plates at screen-right.",
+   "pose": "standing pressed back in fear, both stained hands raised open at shoulder height, palms out; his head and his frightened eyes are turned to screen-right, toward men at screen-right, the side of his face toward screen-right; three-quarter view facing screen-right"
+  },
+  "person/trapped_sandhog": {
+   "why": "Top-up 4 look (2026-12-07, try 1): his head lay at the right end of the heap and his face looked up to screen-right; at 0.72 he faces the detective at 0.52 and the room at screen-left.",
+   "pose": "pinned flat under the beam and the clay, his head and shoulders free at the LEFT end of the heap and the beam and clay trailing away behind him toward screen-right, raised on one elbow, his free hand knocking a short steel spanner against the iron air line that runs along the floor in front of him; his head and his frightened eyes are turned up toward screen-left, the side of his face toward screen-left, his mouth open, calling for help; three-quarter view facing screen-left"
+  },
+  "panel/a3.clerk": {
+   "why": "Top-up 4 look (2026-12-07, try 1): the young woman's hand came with the whole young woman, a brown-haired stranger in a green cloche who is not Dot; the counter is now seen so close that only hands and forearms show.",
+   "replace": [
+    {
+     "from": "the barred window of a county clerk's counter in 1931, seen close from the public side.",
+     "to": "the barred window of a county clerk's counter in 1931, seen so close from the public side that only hands and forearms are in the picture, with no heads, faces or bodies."
+    }
+   ]
+  },
+  "panel/a3.office": {
+   "why": "Top-up 4 look (2026-12-07, try 1): the detective's tie came dried-blood red, Act 1's; Act 3's tie is lamp gold (story §2).",
+   "replace": [
+    {
+     "from": "in shirtsleeves and his tie a lamp gold listens",
+     "to": "in shirtsleeves, his loosened tie a clear lamp gold, plainly gold and never red, listens"
+    }
+   ]
+  }
+ }
+}

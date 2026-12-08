@@ -10,8 +10,10 @@
 // "Decided in your seat" and both variants (DESIGN 3.2).
 
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import type { Manifest } from "../../../packages/core/src/manifest.ts";
+import { pathIn, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Bible, Story, StoryRule } from "../../../packages/lint/src/story/index.ts";
 import { fromBible, ruleById, viewOfGame } from "../../../packages/lint/src/story/index.ts";
 import type { ContentExtras, ShownPicture } from "../../../packages/lint/src/story/content.ts";
@@ -23,11 +25,28 @@ export type StoryCtx = Ctx & { readonly story?: StorySources };
 
 const YARD = resolve(import.meta.dirname, "../../..");
 
-/** Where each game keeps what its content does not: the telling between cases, and the folders of words a player reads. */
-const GAMES: Readonly<Record<string, { readonly telling: string | null; readonly words: readonly string[] }>> = {
-  "four-dollars": { telling: "packages/content-noir/src/story/index.ts", words: ["packages/client/src", "packages/wiki/src", "packages/protocol/src"] },
-  anchor: { telling: "packages/content-anchor/src/story/index.ts", words: [] },
-};
+/** The text game every game is played in (`pnpm play --game <id>`): its words reach every game's player. */
+const TEXT_GAME = "packages/protocol/src";
+
+/**
+ * Where a game keeps what its content does not, read from its manifest (T1-story-table, 2026-12-08: a table here named
+ * two games, so a third game's gates read no telling and scanned no words): the telling between cases is the export
+ * of its pack's module that its `story` names, and the folders of words a player reads are the text game's, its
+ * client's sources and its wiki's, where it has them. Null when the game has no manifest.
+ */
+export function placesOf(gameId: string): { readonly telling: { readonly module: string; readonly export: string } | null; readonly words: readonly string[] } | null {
+  let m: Manifest;
+  try {
+    m = readManifest(gameId);
+  } catch {
+    return null;
+  }
+  const fromYard = (p: string) => relative(YARD, pathIn(m, p));
+  return {
+    telling: m.story === undefined ? null : { module: pathIn(m, m.pack.module), export: m.story },
+    words: [TEXT_GAME, ...(m.client === undefined ? [] : [join(fromYard(m.client), "src")]), ...(m.wiki === undefined ? [] : [dirname(fromYard(m.wiki))])],
+  };
+}
 
 /** The game's bible, or null when it has none. */
 export async function bibleOf(root: string, gameId: string): Promise<Story | null> {
@@ -106,20 +125,20 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
   const had = byGame.get(key);
   if (had !== undefined) return had;
   const made = (async () => {
-    const where = GAMES[gameId];
-    const art = where === undefined ? null : await artOf(gameId);
+    const where = placesOf(gameId);
+    const art = where === null ? null : await artOf(gameId);
     const { GAME_ART } = await import("../../../tools/art/check/game.ts");
     const fromClient = GAME_ART[gameId]?.table === "noir-client" ? await shownPictures(game, art?.files ?? null) : {};
     const strings: { path: string; text: string; story: boolean }[] = [];
     let telling: ContentExtras["telling"];
     if (where?.telling) {
-      const mod = (await import(pathToFileURL(join(YARD, where.telling)).href)) as { readonly noirStory?: { readonly cases: readonly { readonly case: string; readonly opening: readonly string[]; readonly cracked: readonly string[]; readonly speaker: string }[] } };
-      if (mod.noirStory !== undefined) {
-        telling = { cases: Object.fromEntries(mod.noirStory.cases.map((c) => [c.case, { opening: c.opening.join(" "), close: c.cracked.join(" "), by: c.speaker }])) };
-        stringsIn(mod.noirStory, "telling", strings);
+      const told = ((await import(pathToFileURL(where.telling.module).href)) as Readonly<Record<string, unknown>>)[where.telling.export] as { readonly cases?: readonly { readonly case: string; readonly opening: readonly string[]; readonly cracked: readonly string[]; readonly speaker: string }[] } | undefined;
+      if (told !== undefined) {
+        if (Array.isArray(told.cases)) telling = { cases: Object.fromEntries(told.cases.map((c) => [c.case, { opening: c.opening.join(" "), close: c.cracked.join(" "), by: c.speaker }])) };
+        stringsIn(told, "telling", strings);
       }
     }
-    if (where !== undefined && where.words.length > 0) {
+    if (where !== null && where.words.length > 0) {
       const { sourceStrings } = await import("./scan.ts");
       strings.push(...sourceStrings(YARD, where.words));
     }

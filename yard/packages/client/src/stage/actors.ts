@@ -12,8 +12,8 @@
 // mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the
 // upper left in screen space).
 
-import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { artManifest, catalogRow, leftFacing, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
+import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
@@ -25,7 +25,8 @@ import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { SHADE } from "./figure-shade.ts";
 import { tieFilter } from "./tie.ts";
-import type { Sample } from "./rig.ts";
+import type { Body, Sample } from "./rig.ts";
+import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
 export type PoseArt = {
@@ -42,6 +43,11 @@ export type PoseArt = {
   readonly headRight: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * The height (texture pixels from the top) at which the alpha reaches furthest left and furthest right: where a contact
+   * painting's weapon ends, toward the side the figure faces (art top-up 4; reach.py measures the art the same way).
+   */
+  readonly ends: { readonly left: number; readonly right: number };
   /** The alpha at most 256 px on its long side (`scale` of the texture's pixels), for the test hooks' cover reads. */
   readonly mask: { readonly w: number; readonly h: number; readonly scale: number; readonly solid: Uint8Array } | null;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
@@ -81,7 +87,7 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h, mask: null };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, width: w, height: h, mask: null };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
@@ -121,7 +127,21 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
         if (x < headLeft) headLeft = x;
         if (x > headRight) headRight = x;
       }
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
+  // The ends: the alpha's middle height in the outermost 3% of its width on each side.
+  const edge = Math.max(1, Math.round((right - left) * 0.03));
+  const endAt = (x0: number, x1: number) => {
+    let ys = 0;
+    let k = 0;
+    for (let x = x0; x <= x1; x++)
+      for (let y = top; y <= bottom; y++)
+        if (solid(x, y)) {
+          ys += y;
+          k++;
+        }
+    return (k > 0 ? ys / k + 0.5 : (top + bottom + 1) / 2) / s;
+  };
+  const ends = { left: endAt(left, left + edge - 1), right: endAt(right - edge + 1, right) };
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
 }
 
 /**
@@ -129,13 +149,18 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
  * (`person`) has one figure, `person/<id>`, placed by the manifest's `people` (rule 184).
  */
 export function loadPose(id: string, pose: string, act: number, kind: "char" | "person" = "char"): Promise<PoseArt | null> {
-  const key = kind === "person" ? `person/${id}` : catalogRow(`char/${id}/${pose}`) !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
+  const row = kind === "char" && catalogRow(`char/${id}/${pose}`) !== null;
+  // A pose art top-up 4 painted (a contact frame, a guard, a stagger, a fall): real art with no catalog row, drawn only
+  // where the manifest lists it and its file is on disk (resolve.ts morePoses).
+  const more = kind === "char" && !row && !pose.endsWith(".left") ? morePoseUrl(id, pose) : null;
+  const key = kind === "person" ? `person/${id}` : row || more !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
   const cacheKey = `${key}@${act}`;
   let p = cache.get(cacheKey);
   if (p === undefined) {
     // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
     const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
-    const r = left !== null ? { status: "real" as const, url: left, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
+    const own = left ?? more;
+    const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
     p =
       r === null || r.url === null
         ? Promise.resolve(null)
@@ -154,10 +179,11 @@ export function loadPose(id: string, pose: string, act: number, kind: "char" | "
   return p;
 }
 
+/** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
 export function posesOf(id: string, role: string): readonly string[] {
   if (role === "person") return ["idle"];
-  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`)];
-  return role === "boss" ? BOSS_POSES : ENEMY_POSES;
+  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id)];
+  return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
 const INK = pixiColor(skin.color.ink);
@@ -176,12 +202,79 @@ function shadeFilter(id: string): ColorMatrixFilter {
 
 /** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
 const RIM_PX = 1.6;
+
+/**
+ * The body's mesh (notes/motion-design.md 4.3): a 4 by 16 grid over the painting, 64 vertices, under Pixi's 100 that
+ * batch with sprites. Columns are enough: every deformation is affine across a row.
+ */
+export const MESH = { cols: 4, rows: 16 } as const;
+
+/**
+ * The mesh's vertices for a painting `w` by `h` texture pixels with its feet at (`ax`, `ay`) and the figure `fh` tall:
+ * each grid point moved by the body's deformation (rig.ts `deformAt`), in texture pixels from the canvas's corner.
+ */
+export function meshPositions(out: Float32Array, w: number, h: number, ax: number, ay: number, fh: number, b: Body): Float32Array {
+  let i = 0;
+  for (let row = 0; row < MESH.rows; row++)
+    for (let col = 0; col < MESH.cols; col++) {
+      const x = (col / (MESH.cols - 1)) * w;
+      const y = (row / (MESH.rows - 1)) * h;
+      const d = deformAt(x - ax, ay - y, fh, b);
+      out[i++] = ax + d.x;
+      out[i++] = ay - d.y;
+    }
+  return out;
+}
+
+/**
+ * Where a figure is drawn among the others (Pixi's zIndex): by where its feet meet the floor, further back first; one
+ * seen through an opening behind the room (`floor`); the one acting (the lamp's holder) in front of anyone on its own
+ * line, and one walking home from its blow (`homing`) in front of those standing on it and behind the one acting. Augie
+ * walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the Mugger in front
+ * of it: the move was hidden by the man it passed (this stage's look, 2026-12-07). A striker that went home behind the
+ * row swapped places with the man it had stepped past as its act ended, mid-pass; so it goes home in front of them, and
+ * the next striker stepping out passes in front of it (two blows in a row cross with no muddle).
+ */
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : 0);
+}
+
+/** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */
+export function inRow(r: Rig): boolean {
+  return r.who !== "augie" && r.kind === "fighter" && r.leaveAt === null;
+}
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
+/** A lean this far (radians: a man's blow as it lands at light) stretches the shadow by its whole `SHADOW_WIDEN` toward it. */
+const SHADOW_LEAN = (6 * Math.PI) / 180;
+const SHADOW_WIDEN = 0.25;
+/**
+ * A fall into a painting (a `defeat`, Augie's stagger at a loss) starts the new painting up to this much taller, and a
+ * return to rest from his stagger (one knee down) up to this much shorter; any other return to rest within a fifth.
+ */
+const FALL_STRETCH = 1.5;
+/**
+ * A return into a painting starts it stretched or squashed at most this share, and leaned at most `RETURN_SHEAR`, to put
+ * its head where the one before had its head; a head further over than that lean takes it starts the painting that much
+ * further over, its feet with it, and slides home over the blend. The Mugger's attack painting back to his idle leaned it
+ * 19 degrees on the first frame, a shear the second pass's look saw (his head proxy, the alpha's top, is his raised pipe);
+ * Benny's 18 and the Mack's 17 did the same. Eight degrees is a man's own lean into a blow.
+ */
+const RETURN_SHEAR = (8 * Math.PI) / 180;
+const RETURN_STRETCH = 0.25;
+
+/** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
+function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: number } {
+  const ax = a.placed?.anchor ?? a.feetX;
+  const ay = a.placed?.baseline ?? a.bottom;
+  return { x: ((a.headLeft + a.headRight) / 2 - ax) * k * a.poseScale, up: (ay - a.top) * k * a.poseScale };
+}
 
 export class ActorView {
   readonly root = new Container();
   readonly body = new Sprite();
+  /** The painting as a mesh, drawn in the body's place while it breathes or bends; the sprite at rest. */
+  private mesh: MeshPlane | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
   private readonly pool = new Graphics();
@@ -254,15 +347,51 @@ export class ActorView {
   }
 
   /**
-   * The figure's place on the enemies' row at its own scale at stage time `t` (its slot's x, sliding when the row
-   * changes, and its idle's reach), or null until loaded.
+   * The figure's place on the enemies' row at its own scale: where its slot's move ends, and its idle's reach; null
+   * until loaded. A row in motion (one walking in, a wave crossing the row, the others sliding to make room) passes
+   * through moments where two figures share an x, and a fit read there shrank the whole row to nothing and back, over
+   * and over while a wave walked in (motion look, defects 1 and 10). The fit is the row's where it ends; the director
+   * eases the drawn scale to it (director.ts `fitRow`).
    */
-  rowFigure(r: Rig, t: number): RowFigure | null {
+  rowFigure(r: Rig): RowFigure | null {
     const idle = this.idle;
     const k = this.naturalScale(r);
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
-    return { x: r.slot.at(t), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+    return { x: r.slot.final(), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+  }
+
+  /**
+   * How far its painting in `pose` reaches from its feet toward the other side (`side`), in the canvas's pixels as
+   * drawn at rest, or null until loaded: where a blow's contact is reckoned from (director.ts `blowReach`).
+   */
+  front(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ax = art.placed?.anchor ?? art.feetX;
+    return (r.side === 1 ? art.right - ax : ax - art.left) * k * art.poseScale;
+  }
+
+  /** How far the figure's painting in `pose` reaches behind its feet, away from the other side, in px as drawn, or null until loaded. */
+  back(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ax = art.placed?.anchor ?? art.feetX;
+    return (r.side === 1 ? ax - art.left : art.right - ax) * k * art.poseScale;
+  }
+
+  /**
+   * How high above its feet its painting in `pose` reaches furthest toward the other side (`tip`'s height at rest), in the
+   * canvas's pixels as drawn, or null until loaded: a blow's lean carries its weapon end this high (director.ts `endX`).
+   */
+  endUp(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ay = art.placed?.baseline ?? art.bottom;
+    return (ay - (r.side === 1 ? art.ends.right : art.ends.left)) * k * art.poseScale;
   }
 
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
@@ -287,11 +416,15 @@ export class ActorView {
     this.body.visible = true;
     this.floor.visible = true;
     const ks = k * art.poseScale;
-    this.root.position.set(s.x, s.y);
+    const back = this.returning(s, art, k);
+    this.root.position.set(s.x + back.dx, s.y);
     this.root.rotation = s.rotation;
+    // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
+    this.root.skew.x = -(s.skew + back.lean);
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
-    this.body.scale.set(ks * s.sx, ks * s.sy);
+    this.body.scale.set(ks * s.sx, ks * s.sy * back.sy);
+    this.drawBody(art, ks, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth (ui-v2 D12, D15), as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
@@ -301,6 +434,7 @@ export class ActorView {
     if (want !== this.filter) {
       this.filter = want;
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
+      if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);
@@ -312,9 +446,16 @@ export class ActorView {
     // The floor: overhead light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
-    const shadowW = w * 0.42 * (1 - s.drain * 0.6);
-    this.shadow.position.set(s.x, s.ground);
-    this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
+    // A hop shrinks the shadow (30% for every 20 px off the floor, 4.9); a fall shrinks and fades it with the drain.
+    const off = Math.max(0, s.ground - s.y);
+    const shadowW = w * 0.42 * (1 - s.drain * 0.6) * Math.max(0.4, 1 - (0.3 * off) / (20 * Math.max(0.1, r.height / 340)));
+    // Under the overhead light a lean casts the body's shadow the way it leans (4.9): toward a blow as it lands, back
+    // with a knock or a wind-up. The back edge stays under the feet; the shadow widens by up to a quarter the other way.
+    const lean = Math.max(-1, Math.min(1, -this.root.skew.x / SHADOW_LEAN));
+    const widen = 1 + SHADOW_WIDEN * Math.abs(lean);
+    this.shadow.alpha = 1 - s.drain * 0.5;
+    this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
+    this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
       this.poolColor = poolColor;
       this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor, alpha: skin.stage.poolAlpha });
@@ -327,6 +468,74 @@ export class ActorView {
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
       this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
     }
+  }
+
+  /**
+   * A figure coming into a painting from another (rig.ts `Sample.from`: back to rest, into its recover painting): the
+   * lean, the height and the slide that put the new painting's head where the one it left had its head, `left` of the
+   * way (within `RETURN_SHEAR` and `RETURN_STRETCH`; a fall further), so the change reads as straightening up rather than
+   * a jump.
+   */
+  returning(s: Sample, art: PoseArt, k: number): { readonly lean: number; readonly sy: number; readonly dx: number } {
+    const was = s.from === null ? undefined : this.arts.get(s.from.pose);
+    if (s.from === null || was === undefined || was === art || s.drain > 0) return { lean: 0, sy: 1, dx: 0 };
+    const to = headOf(art, k);
+    const from = headOf(was, k);
+    // Under the figure's own lean (`s.skew`, a skew about the feet) the head stands `up` sin(lean) over and `up` cos(lean)
+    // up: the new painting's lean and height that put its head on the old one's. Reading the lean off the unstretched
+    // height left a striker's head 9 px off on the change back to rest.
+    const over = from.x - to.x + from.up * Math.sin(s.skew);
+    const up = from.up * Math.cos(s.skew);
+    const lean = Math.max(-RETURN_SHEAR, Math.min(RETURN_SHEAR, Math.atan2(over, up) - s.skew));
+    const far = s.from.fall || s.from.pose === "stagger";
+    // The height that puts its head at the old one's height under that lean, and the rest of the way over as a slide.
+    const turn = s.skew + lean;
+    const sy = Math.max(far ? 1 / FALL_STRETCH : 1 - RETURN_STRETCH, Math.min(far ? FALL_STRETCH : 1 + RETURN_STRETCH, up / Math.max(1, Math.cos(turn) * to.up)));
+    const dx = over - Math.sin(turn) * to.up * sy;
+    return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left, dx: dx * s.from.left };
+  }
+
+  /**
+   * Where the top of its head stands in `pose` (its idle until that one loads), from its feet, in the canvas's pixels as
+   * drawn at rest: `x` toward the screen's right, `up` above the feet; null until loaded. The director times a blend
+   * between two paintings by how far apart their heads are (director.ts `blendMs`).
+   */
+  headIn(r: Rig, pose: string): { readonly x: number; readonly up: number } | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    return art === null || k === 0 ? null : headOf(art, k);
+  }
+
+  /**
+   * The painting itself: the sprite at rest, the mesh while the body breathes or bends (rig.ts `Body`). At rest the mesh
+   * hides, so a frozen page draws the sprite exactly as before.
+   */
+  private drawBody(art: PoseArt, ks: number, s: Sample): void {
+    const b = s.body;
+    if (b === null || s.drain > 0) {
+      if (this.mesh !== null) this.mesh.visible = false;
+      this.body.renderable = true;
+      return;
+    }
+    let m = this.mesh;
+    if (m === null) {
+      m = new MeshPlane({ texture: art.texture, verticesX: MESH.cols, verticesY: MESH.rows });
+      m.filters = [...(this.body.filters ?? [])];
+      this.mesh = m;
+      this.fig.addChildAt(m, this.fig.getChildIndex(this.body) + 1);
+    }
+    if (m.texture !== art.texture) m.texture = art.texture;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    m.pivot.set(ax, ay);
+    m.scale.copyFrom(this.body.scale);
+    m.tint = this.body.tint;
+    const geo = m.geometry;
+    meshPositions(geo.positions as Float32Array, art.width, art.height, ax, ay, art.bottom - art.top, b);
+    geo.getBuffer("aPosition").update();
+    m.visible = true;
+    // The sprite stays in the scene (its bounds, its filters' state) but draws nothing while the mesh draws it.
+    this.body.renderable = false;
   }
 
   /**
@@ -419,7 +628,43 @@ export class ActorView {
     const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
-    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };
+    return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
+  }
+
+  /**
+   * Where the painting shown reaches furthest toward the other side, as drawn this frame (its lean included), or null
+   * until loaded: a contact painting's weapon end, where its blow's mark sits (art top-up 4).
+   */
+  tip(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    const up = (ay - (r.side === 1 ? art.ends.right : art.ends.left)) * ks * s.sy;
+    return { x: s.x + ((r.side === 1 ? art.right : art.left) - ax) * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
+  }
+
+  /**
+   * The top of its head as drawn this frame, on the canvas (the stage punch left out), or null until loaded: the middle of
+   * the painting's head at the alpha's top, with every scale, lean, turn and breath `draw` gives it, and the return into
+   * a painting (`returning`). What the motion's measures follow from frame to frame.
+   */
+  crown(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const back = this.returning(s, art, k);
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    const breath = s.body === null || s.drain > 0 ? 0 : (s.body.rise + s.body.nod) * (art.bottom - art.top);
+    const lx = ((art.headLeft + art.headRight) / 2 - ax) * ks * s.sx;
+    const ly = -(ay - art.top + breath) * ks * s.sy * back.sy;
+    // Pixi's transform with a skew on x: (lx, 0) turns by the rotation, (0, ly) by the rotation less the skew.
+    const kx = -(s.skew + back.lean);
+    return { x: s.x + back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
   }
 
   /** The figure's alpha box as drawn this frame, in the canvas's pixels (rotation left out), or null until loaded. */
@@ -430,7 +675,10 @@ export class ActorView {
     const k = k0 * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
-    return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy, w: (art.right - art.left) * k * s.sx, h: (art.bottom - art.top) * k * s.sy };
+    // The body's breath lifts the head (the mesh, rig.ts `deformAt`): the rest shape plus the breath's height.
+    const h = (art.bottom - art.top) * k * s.sy;
+    const up = s.body === null ? 0 : (s.body.rise + s.body.nod) * h;
+    return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy - up, w: (art.right - art.left) * k * s.sx, h: h + up };
   }
 
   /**

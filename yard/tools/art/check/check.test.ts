@@ -16,14 +16,15 @@ import { loadGame, loadPlan } from "../../../harness/cmd/check.ts";
 import { readBatch } from "./batch.ts";
 import { parseName } from "./batch.ts";
 import type { ArtCtx } from "../../../harness/checks/art/run.ts";
-import { runParts } from "../../../harness/checks/art/run.ts";
+import { plantFolder, runParts } from "../../../harness/checks/art/run.ts";
 import { artCheck, compareStyles, formatReport, referencesFor } from "./check.ts";
 import type { Wanted } from "./game.ts";
-import { REPO, wantedFor } from "./game.ts";
+import { REPO, parsePosePlan, posePlanOf, wantedFor, wantedFromContent } from "./game.ts";
 import type { Band, Colour } from "./pixels.ts";
 import { BANDS, likeness, measure } from "./pixels.ts";
 import type { References } from "./rules.ts";
 import { batchVerdict, busyness, consistency, coverage, hueSpread, likenessList, vibrancy, weather } from "./rules.ts";
+import { draftName } from "../../../harness/plants/art/partial-read.plant.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -91,6 +92,35 @@ describe("the rules", () => {
     expect(coverage([want("card", "hook", ["card.hook"])], new Set()).state).toBe("pass");
   });
 
+  // Regression (T1-art-poses, T6-poses): for a game whose art table is its content, coverage asked one idle an enemy,
+  // where every game paints idle, attack and hit and the second game's plan adds a contact frame for the armed.
+  it("asks each enemy for every pose the game's plan paints, and names the pose it lacks", () => {
+    const game = { content: { enemies: { eel: { id: "eel", role: "minion" }, stowe: { id: "stowe", role: "boss" } }, people: {}, cards: {}, relics: {}, cases: {} } } as never;
+    const keys = (ws: readonly Wanted[]) => ws.filter((w) => w.need === "enemy").map((w) => w.own[0]);
+    expect(keys(wantedFromContent(game))).toEqual(["char.eel.idle", "char.eel.attack", "char.eel.hit", "char.stowe.idle", "char.stowe.attack", "char.stowe.hit"]);
+    const plan = parsePosePlan({ painted: ["idle", "attack", "hit"], roles: { boss: ["contact"] }, enemies: { eel: ["guard"] }, code: ["recover", "defeat"] }, "poses.json");
+    expect(keys(wantedFromContent(game, plan))).toEqual(["char.eel.idle", "char.eel.attack", "char.eel.hit", "char.eel.guard", "char.stowe.idle", "char.stowe.attack", "char.stowe.hit", "char.stowe.contact"]);
+    const r = coverage(wantedFromContent(game, plan), new Set(["char.eel.idle", "char.eel.attack", "char.eel.hit", "char.eel.guard", "char.stowe.idle", "char.stowe.hit"]));
+    expect(r.state).toBe("fail");
+    expect(r.faults.map((f) => f.path)).toEqual(["enemy/stowe/attack", "enemy/stowe/contact"]);
+    expect(r.line).toMatch(/^coverage: 8 keys \(2 enemies in 8 poses,/);
+  });
+
+  it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
+    const root = mkdtempSync(join(tmpdir(), "yard-poses-"));
+    try {
+      expect(posePlanOf("toy", root)).toMatchObject({ painted: ["idle", "attack", "hit"], from: expect.stringMatching(/^the default/) });
+      mkdirSync(join(root, "yard/games/toy/style"), { recursive: true });
+      writeFileSync(join(root, "yard/games/toy/style/poses.json"), JSON.stringify({ painted: ["idle", "attack", "hit"], roles: { boss: ["contact"] }, code: ["recover"] }));
+      expect(posePlanOf("toy", root)).toMatchObject({ roles: { boss: ["contact"] }, code: ["recover"], from: "yard/games/toy/style/poses.json" });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    expect(() => parsePosePlan({ painted: ["attack"] }, "p")).toThrow(/must hold idle/);
+    expect(() => parsePosePlan({ painted: ["idle", "defeat"], code: ["defeat"] }, "p")).toThrow(/defeat is both painted and made in code/);
+    expect(() => parsePosePlan({ painted: ["idle", "Attack"] }, "p")).toThrow(/pose names/);
+  });
+
   it("fails a stray piece, a pose off its canvas and a figure facing the wrong way; lists several pieces", () => {
     const fig = (file: string, over: Partial<Parameters<typeof consistency>[0][number]> = {}) => ({ file, id: "mugger", kind: "char" as const, size: [100, 200] as const, pieces: 1, stray: 0, cut: [], ...over });
     const manifest = { characters: { mugger: { facing: "right", canvas: [100, 200] } }, people: {}, backgrounds: {} };
@@ -129,7 +159,12 @@ describe("the rules", () => {
     const pass = { state: "pass" as const, examined: 1, line: "", printed: [], faults: [] };
     expect(batchVerdict({ hue: pass, weather: { ...pass, state: "fail" } })).toBe("pass");
     expect(batchVerdict({ hue: { ...pass, state: "fail" } })).toBe("fail");
-    expect(batchVerdict({ hue: { ...pass, state: "not read" }, busyness: pass })).toBe("pass");
+    // Regression (T6-partial): a part asked for that read nothing (busyness on a batch with no plate) passed beside a
+    // part that read something. A check that looked at too little has not passed; nor has a batch with a picture no
+    // part could place.
+    expect(batchVerdict({ hue: { ...pass, state: "not read" }, busyness: pass })).toBe("fail");
+    expect(batchVerdict({ hue: pass, busyness: pass }, 0, 1)).toBe("fail");
+    expect(batchVerdict({ hue: pass, weather: { ...pass, state: "not read" } })).toBe("pass");
     // A batch that read no part that decides looked at nothing, and a picture that could not be read fails it.
     expect(batchVerdict({ hue: { ...pass, state: "not read" }, weather: pass })).toBe("fail");
     expect(batchVerdict({ weather: pass })).toBe("pass");
@@ -144,6 +179,11 @@ describe("the rules", () => {
     expect(parseName("bg_alley")).toMatchObject({ kind: "plate" });
     expect(parseName("detective_sheet")).toMatchObject({ kind: "sheet", id: "detective" });
     expect(parseName("hoodlum_idle")).toMatchObject({ kind: "char", id: "hoodlum", pose: "idle" });
+    // Every kind the catalog names is placed; a style draft's own names are not (T6-partial).
+    for (const f of ["duty.study", "fx.mirror_door", "scene.landlord"]) expect(parseName(f).kind).not.toBe("other");
+    for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
+    expect(draftName("char.augie.idle")).toBe("augie.idle");
+    expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");
   });
 });
 
@@ -214,7 +254,7 @@ fd.rectangle((185, 300, 215, 380), fill=(232, 180, 150, 255)); face.save(f"{d}/f
     expect(formatReport(p).join("\n")).toMatch(/FAULT 3 of its pictures could not be read/);
     const e = check(empty);
     expect(e.verdict).toBe("fail");
-    expect(formatReport(e).join("\n")).toMatch(/FAULT no part that decides was read/);
+    expect(formatReport(e).join("\n")).toMatch(/FAULT hue read nothing/);
     // A registered check on the same pointers fails with each picture named, and does not settle as a pass.
     const ctx: ArtCtx = { gameId: "four-dollars", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "LFS pointers", dir: pointers } };
     const v = await runParts("art.hue-spread", ["hue"], { hue: "L58" }, {} as never, ctx);
@@ -222,10 +262,95 @@ fd.rectangle((185, 300, 215, 380), fill=(232, 180, 150, 255)); face.save(f"{d}/f
     expect((v.faults ?? []).filter((f) => f.code === "art.unreadable").map((f) => f.path).sort()).toEqual(["bust.dot", "char.mugger.idle"]);
   });
 
+  // Regression (T6-partial; T6 round 1's referee, F1): a style draft's batch, its pictures saved by figure and pose, was
+  // read on its two model sheets and passed, its busyness on no plate. It fails now, and every unread file is named.
+  it("fails a batch it can read only in part, and names each picture no part read", async () => {
+    const part = join(dir, "partial");
+    mkdirSync(part);
+    const py = `
+import sys
+from PIL import Image, ImageDraw
+d = sys.argv[1]
+for name, colour in [("sheet.wren", (40, 90, 200)), ("sheet.stowe", (120, 60, 180)), ("wren.idle", (40, 90, 200)), ("stone.hit", (90, 90, 120))]:
+    im = Image.new("RGBA", (200, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle((50, 40, 150, 290), fill=colour + (255,)); im.save(f"{d}/{name}.png")
+Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/ground_fell.png")
+`;
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, part], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const refs = referencesFor("four-dollars")!;
+    const report = artCheck({ batch: readBatch(part), refs, margin: 0.05, wanted: null, parts: ["hue", "busyness"], workers: 1 });
+    expect(report.parts.hue?.examined).toBe(2);
+    expect(report.unnamed).toEqual(["ground_fell.png", "stone.hit.png", "wren.idle.png"]);
+    expect(report.verdict).toBe("fail");
+    const text = formatReport(report).join("\n");
+    for (const f of report.unnamed) expect(text).toContain(f);
+    expect(text).toMatch(/FAULT busyness read nothing/);
+    // The registered checks fail it the same way, each file a fault.
+    const ctx: ArtCtx = { gameId: "four-dollars", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "a style draft's batch", dir: part } };
+    const v = await runParts("art.hue-spread", ["hue"], { hue: "L58" }, {} as never, ctx);
+    expect(v.state).toBe("fail");
+    expect((v.faults ?? []).filter((f) => f.code === "art.unnamed").map((f) => f.path)).toEqual(["ground_fell.png", "stone.hit.png", "wren.idle.png"]);
+    const b = await runParts("art.vibrancy-and-busyness", ["busyness"], { busyness: "L57" }, {} as never, { ...ctx, art: { what: "sheets only", dir: part, drop: ["wren.idle", "stone.hit", "ground_fell"] } } as ArtCtx);
+    expect(b.state).toBe("fail");
+    expect(b.faults?.[0]?.message).toMatch(/no plates in the batch: a part that read nothing has not passed/);
+  });
+
+  // Regression (the HA2 check, 2026-12-08): the second game's manifest named the harness's research file, which records
+  // no picked style. Vibrancy read undecided, the band was listed, and the style stage's gate would have ended the stage
+  // with its floor of strong colour never read. At a gate it fails, naming where the references came from.
+  it("fails vibrancy at a gate whose references record no picked style, and passes the same batch against a pick", async () => {
+    const kept = join(dir, "kept");
+    mkdirSync(kept);
+    const py = `
+import sys
+from PIL import Image, ImageDraw
+d = sys.argv[1]
+for name, colour in [("char.eel.idle", (40, 90, 200)), ("char.stowe.idle", (150, 60, 190))]:
+    im = Image.new("RGBA", (200, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).rectangle((50, 40, 150, 290), fill=colour + (255,)); im.save(f"{d}/{name}.png")
+Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/bg.fell.ground.png")
+`;
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, kept], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    const write = (name: string, refs: References) => {
+      writeFileSync(join(dir, name), JSON.stringify(refs));
+      return { file: join(dir, name), shown: `test/${name}`, from: "game" as const };
+    };
+    const ctx = (refs: ReturnType<typeof write>): ArtCtx => ({ gameId: "toy", plan: { source: "a test", counts: {} }, root: dir, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null, art: { what: "a kept style", dir: kept }, refs });
+    const lenient: References = { ...REFS, summary: { ...REFS.summary, chroma: s(30, 1, 200) } };
+    const v = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("unpicked.json", { ...lenient, picked: null })));
+    expect(v.state).toBe("fail");
+    expect(v.faults?.find((f) => f.code === "art.no-pick")).toMatchObject({ path: "test/unpicked.json", row: "L57" });
+    const picked = await runParts("art.vibrancy-and-busyness", ["vibrancy", "busyness"], { vibrancy: "L57", busyness: "L57" }, {} as never, ctx(write("picked.json", { ...lenient, picked: { ...REFS.picked!, saturated: { mean: 0.5, se: 0.01, floor: 0 } } })));
+    expect(picked.faults?.some((f) => f.code === "art.no-pick")).toBe(false);
+    expect(picked.state).toBe("pass");
+  });
+
+  // Regression (T6-plant): the art plants read the first game's folders, which a second game's art run lacks, so a plant
+  // on it read nothing and was never caught. A game names its own in its art run's plants.json.
+  it("a plant reads the game's own folder where its art run names one, else the first game's", () => {
+    const runs = join(dir, "runs");
+    mkdirSync(join(runs, "style/draft-2/raw"), { recursive: true });
+    expect(plantFolder(runs, "art.discarded-dull", "raw/C")).toEqual({ dir: join(runs, "raw/C"), what: "raw/C" });
+    writeFileSync(join(runs, "plants.json"), JSON.stringify({ "art.discarded-dull": "style/draft-2/raw", "art.busy-original": "../elsewhere" }));
+    expect(plantFolder(runs, "art.discarded-dull", "raw/C")).toEqual({ dir: join(runs, "style/draft-2/raw"), what: "the game's own (style/draft-2/raw, plants.json)" });
+    expect(plantFolder(runs, "art.busy-original", "style/B/raw").dir).toBe(join(runs, "style/B/raw"));
+  });
+
   it("finds a face, and holds a face and its mirror to be the same", () => {
     const lk = likeness([{ id: "bust/a", path: join(dir, "face_a.png") }, { id: "bust/b", path: join(dir, "face_b.png") }]);
     expect(lk.faces["bust/a"]).not.toBeNull();
     expect(lk.pairs[0]![2]).toBeGreaterThan(0.95);
+  });
+});
+
+// The second game's own copy of the defect, where its art run is on disk (art-runs/yard-delve/plants/partial-read):
+// eight of its kept pictures, six saved under a draft's names. Its Python test (test_partial_read.py) runs the command.
+const DELVE_PLANT = join(REPO, "art-runs/yard-delve/plants/partial-read/batch");
+describe.skipIf(!existsSync(DELVE_PLANT))("on the second game's partial-read plant", () => {
+  it("fails it and names the six pictures it could not place", () => {
+    const report = artCheck({ batch: readBatch(DELVE_PLANT), refs: referencesFor("four-dollars")!, margin: 0.05, wanted: null, parts: ["hue", "busyness"], workers: 2 });
+    expect(report.verdict).toBe("fail");
+    expect([...report.unnamed].sort()).toEqual(["eel.idle.png", "ground_fell.png", "hungry.idle.png", "stone.idle.png", "stowe.hit.png", "wren.idle.png"]);
   });
 });
 
@@ -295,6 +420,13 @@ describe.skipIf(!HAVE_ART)("on the first game's pictures", () => {
     it("hue spread: the discarded orange palette", async () => {
       expect((await run("art.hue-spread", null)).state).toBe("pass");
       expect((await run("art.hue-spread", "art.discarded-orange")).state).toBe("fail");
+    });
+    it("hue spread, vibrancy and busyness: a batch read only in part", async () => {
+      for (const id of ["art.hue-spread", "art.vibrancy-and-busyness"]) {
+        const v = await run(id, "art.partial-read");
+        expect(v.state).toBe("fail");
+        expect(paths(v)).toContain("augie.idle.webp");
+      }
     });
     it("vibrancy and busyness: the discarded dull palette, and B as first drawn", async () => {
       expect((await run("art.vibrancy-and-busyness", null)).state).toBe("pass");

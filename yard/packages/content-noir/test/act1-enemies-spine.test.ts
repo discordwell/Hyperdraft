@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
 import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSlots, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
-import { noir } from "../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
 import { act1Elites, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
@@ -71,7 +71,8 @@ function act1Game(): Game {
     cases: { ...c.cases, ...indexById([...act1SpineCases, ...act1VariantCases, ...lineups]) },
     cards: { ...c.cards, ...indexById([...SYMS.flatMap(monoCards), LIPS]) },
   };
-  return { content, rules: noir.rules };
+  // The first game is its content, its rules, and its words and statuses (words.ts).
+  return { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 }
 const g = act1Game();
 const out = { game: g, combat: null } as const;

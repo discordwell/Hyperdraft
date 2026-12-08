@@ -10,9 +10,13 @@
 //             upgrade, shop and heal, at no cost in survival.
 // The rest are plain cards. `probeAnswers(seed)` names them all. Which id holds which role, and the numbers, are drawn
 // from the seed. Nothing here is a game anyone plays.
+//
+// It states its own words and statuses (BUILD.md X3): the four it plays under other names, with the behaviours they
+// always had, and a fifth, Rush, that no other game has. `probeFive` is the one game of the pack that puts Rush in play,
+// so the lab's games play as they did.
 
-import type { ActDef, ActionCardDef, CardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, Keyword, LeadDef, Op, PatternDef, Tuning } from "@yard/core";
-import { actionId, cardId, caseId, enemyId, indexById, leadId, stepKey } from "@yard/core";
+import type { ActDef, ActionCardDef, CardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, Keyword, LeadDef, Op, PatternDef, StatusTable, Tuning, Words } from "@yard/core";
+import { actionId, cardId, caseId, enemyId, indexById, leadId, ownStatus, stepKey } from "@yard/core";
 import { rules } from "@yard/mechanics";
 
 export type ProbeAnswers = {
@@ -91,6 +95,42 @@ function facesOf(role: Role, j: number): Faces {
 }
 
 const ROLES: readonly Role[] = ["key", "lock", "trio", "trap", "plain0", "plain1", "plain2", "plain3", "plain4", "plain5", "plain6", "plain7", "plain8", "plain9"];
+
+/**
+ * The probe's statuses. The first four keep the ids its cards and enemies apply and the behaviours and ticks they always
+ * had, under its own names. Rush is its own: a bonus to hits that fades at the end of its owner's side's turn and never
+ * goes above 9.
+ */
+export const PROBE_STATUSES: StatusTable = [
+  { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Might" },
+  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Marked" },
+  { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Rattled" },
+  { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Burning" },
+  { id: "rush", behaviour: "hitBonus", ticks: "sideEnd", cap: 9, name: "Rush" },
+];
+
+/** The probe's words: bouts, spare days, the yard's prober. */
+export const PROBE_WORDS: Words = {
+  hero: "The prober",
+  fight: "bout",
+  winFight: "win a bout",
+  fightBegins: "A bout begins",
+  fightWon: "Bout won",
+  fightPassed: "Bout won by outlasting",
+  bossBeaten: "the act's last bout is won",
+  dayOff: "spare day",
+  daysOff: "spare days",
+  dayOffName: { rest: "Nap", study: "Drill", fence: "The Stall" },
+  dayOffAction: { rest: "nap", study: "drill", fence: "stall" },
+  finishUpgrades: "finish drilling",
+  leaveShop: "leave the stall",
+  passDay: "idle",
+  power: "Charm",
+  powers: "Charms",
+};
+
+/** The card that puts Rush on you, in `probeFive`'s starting deck only. */
+export const PROBE_RUSH = "b_rush";
 
 const STRIKE = "b_hit";
 const GUARD = "b_wall";
@@ -221,7 +261,7 @@ function build(seed: number): { game: Game; answers: ProbeAnswers } {
   };
   const id = (role: Role): string => idOf.get(role)!;
   return {
-    game: { content, rules },
+    game: { content, rules, statuses: PROBE_STATUSES, words: PROBE_WORDS },
     answers: {
       lock: [id("key"), id("lock")],
       trio: id("trio"),
@@ -243,6 +283,20 @@ export function probeGame(seed: number): { game: Game; answers: ProbeAnswers } {
 export function probeAnswers(seed: number): ProbeAnswers {
   return probeGame(seed).answers;
 }
+
+/**
+ * The probe of seed 1 with Rush in play: a starting card that costs nothing and gives you 3 Rush in place of one of the
+ * two cards that draw. The lab's games (`probeGame`, `probe1` to `probe4`) never meet it.
+ */
+function withRush(game: Game): Game {
+  const rushCard = card(PROBE_RUSH, 94, "skill", "starter", face(0, [{ op: "applyStatus", status: ownStatus("rush"), stacks: 3, target: { sel: "self" } }]), face(0, [{ op: "applyStatus", status: ownStatus("rush"), stacks: 5, target: { sel: "self" } }]));
+  const c = game.content;
+  const deck = [...c.starterDeck];
+  deck[deck.lastIndexOf(cardId(LOOK))] = cardId(PROBE_RUSH);
+  return { ...game, content: { ...c, name: `${c.name}-rush`, cards: indexById([...Object.values(c.cards), rushCard]), starterDeck: deck } };
+}
+
+export const probeFive: Game = withRush(probeGame(1).game);
 
 // A worker loads a game by module and export name, so a few seeds are exported by name.
 export const probe1: Game = probeGame(1).game;

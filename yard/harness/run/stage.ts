@@ -424,6 +424,32 @@ export function laneStateOf(a: StageArgs): "held" | "ended" | "parked" | "none" 
   return L.sha(a.repo, `refs/heads/${L.branchOf(a.game, a.stage)}`) === null ? "none" : "parked";
 }
 
+/** The subject of the commit `stage end` makes when it merges the trunk into a stage's lane before its loop. */
+export const trunkMergeSubject = (game: string, stage: string): string => `merge(${game} ${stage}): the trunk into the lane`;
+
+/**
+ * What the stage's lane holds that `since` (the lane's head at a round's checkpoint) did not: files not committed, and
+ * commits on its branch other than its end's merges of the trunk. Empty when the lane is as that round's gate left it,
+ * which is when `advance --regate` may read that round again.
+ */
+export function changedSince(a: StageArgs, since: string): readonly string[] {
+  const { c, lanes } = checked(a);
+  const held = heldBy(a, lanes);
+  const wt = c.worktrees[held.primary];
+  const out: string[] = [];
+  for (const l of lanes) for (const f of L.dirtyFiles(c.worktrees[l])) out.push(`${l}:${f} is not committed`);
+  if (currentBranch(wt) !== held.branch) out.push(`the ${held.primary} lane is not on ${held.branch}`);
+  const head = L.sha(a.repo, `refs/heads/${held.branch}`);
+  if (head === null || !L.isAncestor(a.repo, since, head)) return [...out, `${held.branch} no longer holds the round's checkpoint ${since.slice(0, 12)}`];
+  const not = [since, c.trunk, ...(c.remote !== null && L.sha(a.repo, `refs/remotes/${c.remote}/${c.trunk}`) !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])];
+  const merge = trunkMergeSubject(a.game, a.stage);
+  for (const l of L.git(a.repo, ["log", "--format=%H%x09%s", head, "--not", ...not]).split("\n").filter(Boolean)) {
+    const [commit, subject] = l.split("\t") as [string, string];
+    if (subject !== merge) out.push(`${commit.slice(0, 12)} ("${subject}") was committed after the round's checkpoint`);
+  }
+  return out;
+}
+
 /**
  * Sets aside a stage that holds its lanes but no longer runs, so another stage can start there: a step back reopened
  * it, or it waits for a certificate another stage of its lane renews (2.5, 2.6). What its rounds left in its paths
@@ -546,6 +572,43 @@ type Step =
   | { readonly kind: "rejected"; readonly message: string }
   | { readonly kind: "fault"; readonly fault: Fault; readonly merged: string | null };
 
+/**
+ * Fetches the remote's trunk, then merges the trunk and the remote's trunk into the lane's worktree `wt`, each under
+ * the end's own subject (`trunkMergeSubject`), so what runs in the lane next runs the harness the trunk holds now.
+ * Returns null, or the conflict as a fault with the merge undone and the lane as it was.
+ */
+async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[]): Promise<Fault | null> {
+  if (c.remote !== null) {
+    const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
+    if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
+  }
+  for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
+    const s = L.sha(wt, rev);
+    if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
+    const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", trunkMergeSubject(a.game, a.stage), s]);
+    if (m.code !== 0) {
+      const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
+      L.gitTry(wt, ["merge", "--abort"]);
+      return { code: "merge.conflict", path: conflicted.join(", ") || rev, message: `merging the trunk into ${a.stage} conflicts; the merge was undone and the lane is as it was` };
+    }
+    lines.push(`merged ${rev === c.trunk ? "the trunk" : "the remote's trunk"} into the lane`);
+  }
+  return null;
+}
+
+/**
+ * Merges the trunk into a held stage's lane before its gate is read again (`advance --regate`): the gate runs the
+ * lane's own checks, and a regate follows a fix to the harness on the trunk, which the lane otherwise meets only at its
+ * stage's end, after the gate. Without it a fix to a check was read again on the lane's old check and failed as before.
+ */
+export async function mergeTrunkForRegate(a: StageArgs): Promise<{ readonly lines: readonly string[]; readonly fault: Fault | null }> {
+  const { c, lanes } = checked(a);
+  const held = heldBy(a, lanes);
+  const lines: string[] = [];
+  const fault = await trunkIntoLane(a, c, c.worktrees[held.primary], c.push?.limit ?? L.PUSH_LIMIT, lines);
+  return { lines, fault };
+}
+
 /** Merges the stage into the trunk. See the head of this file for the four steps. */
 export async function endStage(a: StageArgs & { readonly runs: string | null }): Promise<EndOut> {
   const began = Date.now();
@@ -580,21 +643,8 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   for (let attempt = 1; done === null; attempt++) {
     if (attempt > tries + 2) return out("failed", null, null, [{ code: "trunk.busy", path: c.trunk, message: `the trunk moved under ${a.stage} ${attempt - 1} times while it merged` }]);
     // 2. Fetch; merge the trunk, and the remote's trunk, into the lane; the loop at the merged head.
-    if (c.remote !== null) {
-      const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
-      if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
-    }
-    for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
-      const s = L.sha(wt, rev);
-      if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
-      const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", `merge(${a.game} ${a.stage}): the trunk into the lane`, s]);
-      if (m.code !== 0) {
-        const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
-        L.gitTry(wt, ["merge", "--abort"]);
-        return out("failed", null, null, [{ code: "merge.conflict", path: conflicted.join(", ") || rev, message: `merging the trunk into ${a.stage} conflicts; the merge was undone and the lane is as it was` }]);
-      }
-      lines.push(`merged ${rev === c.trunk ? "the trunk" : "the remote's trunk"} into the lane`);
-    }
+    const merged = await trunkIntoLane(a, c, wt, limit, lines);
+    if (merged !== null) return out("failed", null, null, [merged]);
     const head = L.sha(wt, "HEAD")!;
     const now1 = L.readRecord(a.repo, lanes[0]!);
     if (!(now1.state === "held" && now1.looped === head)) {

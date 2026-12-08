@@ -48,13 +48,17 @@ export type JobChunk = {
   readonly cmd?: readonly string[];
 };
 
-export type JobSpec = {
+/**
+ * What a job measures (3.6): seeds drawn, a sample with the interval expected at that count; or a fixed set of things
+ * measured whole (a style's pictures), which is no sample and claims no seeds and no interval.
+ */
+export type JobSample = { readonly seeds: number; readonly interval: string } | { readonly fixed: number; readonly of: string };
+
+export type JobSpec = JobSample & {
   /** One line: what is measured. */
   readonly what: string;
-  /** The bill's declared parts (3.6): arms, seeds, and the interval expected at that count. */
+  /** The bill's declared parts (3.6): arms, and the sample. */
   readonly arms: number;
-  readonly seeds: number;
-  readonly interval: string;
   readonly chunks: readonly JobChunk[];
   /** The command every chunk runs unless it names its own. */
   readonly cmd?: readonly string[];
@@ -85,7 +89,11 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
   const num = (k: string, min: number): number => (typeof o[k] === "number" && Number.isFinite(o[k]) && (o[k] as number) >= min ? (o[k] as number) : fail(`'${k}' must be a number of at least ${min}`));
   const argv = (v: unknown, k: string): readonly string[] => (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string") ? (v as string[]) : fail(`'${k}' must be a command: a list of strings`));
   if (typeof o["what"] !== "string" || o["what"] === "") fail("'what' says what is measured");
-  if (typeof o["interval"] !== "string") fail("'interval' says the interval expected at the seed count");
+  if (o["fixed"] !== undefined && (o["seeds"] !== undefined || o["interval"] !== undefined)) fail("a job measures seeds (with an interval) or a fixed set ('fixed', with 'of'), not both");
+  const sample: JobSample =
+    o["fixed"] !== undefined
+      ? { fixed: num("fixed", 1), of: typeof o["of"] === "string" && o["of"] !== "" ? o["of"] : fail("'of' says what the fixed set is: \"pictures of the kept style\"") }
+      : { seeds: num("seeds", 1), interval: typeof o["interval"] === "string" ? o["interval"] : fail("'interval' says the interval expected at the seed count (a fixed set says 'fixed' and 'of' instead)") };
   if (!Array.isArray(o["chunks"]) || o["chunks"].length === 0) fail("'chunks' lists at least one chunk");
   const cmd = o["cmd"] === undefined ? undefined : argv(o["cmd"], "cmd");
   const seen = new Set<string>();
@@ -103,8 +111,7 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
   return {
     what: o["what"] as string,
     arms: num("arms", 1),
-    seeds: num("seeds", 1),
-    interval: o["interval"] as string,
+    ...sample,
     chunks,
     ...(cmd ? { cmd } : {}),
     chunkThreadSeconds: num("chunkThreadSeconds", 0),
@@ -138,7 +145,7 @@ export function billLines(stage: string, round: number, spec: JobSpec, done: rea
   const est = spec.chunkThreadSeconds * n;
   const lines = [
     `job ${stage}, round ${round}: ${spec.what}`,
-    `  the bill: ${spec.arms} arm${spec.arms === 1 ? "" : "s"} x ${spec.seeds} seeds, expected interval ${spec.interval}; ${n} chunk${n === 1 ? "" : "s"} on ${spec.workers} worker${spec.workers === 1 ? "" : "s"} each`,
+    `  the bill: ${spec.arms} arm${spec.arms === 1 ? "" : "s"} x ${"fixed" in spec ? `${spec.fixed} ${spec.of}, a fixed set measured whole: no sample, no interval` : `${spec.seeds} seeds, expected interval ${spec.interval}`}; ${n} chunk${n === 1 ? "" : "s"} on ${spec.workers} worker${spec.workers === 1 ? "" : "s"} each`,
     `  estimate: ${hours(est)} thread-hours (${Math.round(spec.chunkThreadSeconds)} thread-seconds a chunk), about ${hours(est / spec.workers)} h of wall time; wall budget ${hours(spec.wallBudget)} h a start`,
   ];
   if (done.length > 0) {
@@ -344,7 +351,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
         what: spec.what,
         complete: true,
         chunks: n,
-        bill: { arms: spec.arms, seeds: spec.seeds, interval: spec.interval, estimateThreadHours: (spec.chunkThreadSeconds * n) / 3600, measuredThreadHours: threadSeconds / 3600, wallHours: wall / 3600 },
+        bill: { arms: spec.arms, ...("fixed" in spec ? { fixed: spec.fixed, of: spec.of } : { seeds: spec.seeds, interval: spec.interval }), estimateThreadHours: (spec.chunkThreadSeconds * n) / 3600, measuredThreadHours: threadSeconds / 3600, wallHours: wall / 3600 },
       },
       // Each chunk's file, from the result's own folder: no absolute path enters the run folder git tracks.
       chunks: ordered.map((c) => ({ id: c.id, file: relative(dirname(o.out), join(o.chunks, `${c.id}.json`)) })),

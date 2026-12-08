@@ -157,8 +157,11 @@ export type Volumes = { readonly master: number; readonly music: number; readonl
 
 export type Settings = {
   readonly speed: Speed;
-  /** "system" follows prefers-reduced-motion (SPEC §6.13). */
-  readonly motion: "system" | "reduced" | "full";
+  /**
+   * "system" follows prefers-reduced-motion (SPEC §6.13); "full" is the stage's light motion, "lively" one step past it
+   * (stage/level.ts; the owner, 2026-12-07, BRIEF 5.16).
+   */
+  readonly motion: "system" | "reduced" | "full" | "lively";
   readonly volumes: Volumes;
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;

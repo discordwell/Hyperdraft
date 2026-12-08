@@ -18,6 +18,11 @@
 // All of it is recorded in `<runs>/<game>/players/owner-runs.json`. With no person's run on disk it prints one line and
 // writes nothing.
 //
+// A run whose build is not this tree's (its content or schema moved since) is read on the build that wrote it: a
+// scratch copy of the commit its header names, made under the disk plan's floor and removed after, runs that build's
+// own reader (run/on-build.ts). The report says which build each run was read on; only a run whose commit this
+// repository does not hold, or whose build is older than the reader, stays refused.
+//
 // --from DIR      also read this folder (repeatable); YARD_HUMAN_RUNS, a list split by ":", adds folders the same way
 // --players a,b   who plays each person's start: sim skills (expert, mid, newcomer, careless, greedy) or a bot kind
 //                 (random, greedy, t2); the first is the reference. Default: expert
@@ -37,6 +42,8 @@ import type { C0Pair, C0Reading, Claim, HumanRunRead, HumanRunsRead, LabReading,
 import { LIMITS } from "../targets.ts";
 import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { loadGame } from "./check.ts";
+import { type OnBuild, commitOf, readOnBuild } from "../run/on-build.ts";
+import { topOf } from "../run/lanes.ts";
 
 export const about = "every person's run on disk read back: the count first, the deck, the line, the lab, C0";
 
@@ -84,6 +91,11 @@ export type HumanRuns = {
   readonly folders: readonly { readonly dir: string; readonly found: number }[];
   /** Files that hold a run already read from another file (the play copy's log of a run that was also sent as a save). */
   readonly same: readonly string[];
+  /**
+   * Refused runs written by another commit than this tree's, by that commit: each is read on its own build next. A
+   * run refused for anything else (a torn log, this very commit built with changes) is not here.
+   */
+  readonly otherBuilds: ReadonlyMap<string, readonly { readonly path: string; readonly file: string }[]>;
 };
 
 /** Whether `a` is `b` or the start of it: the same start, and `b`'s actions begin with `a`'s. */
@@ -105,6 +117,8 @@ export async function loadHumanRuns(game: Game, root: string, folders: readonly 
   const runs: { run: ReadRun; from: string }[] = [];
   const refused: { file: string; reason: string; shape: Shape | null }[] = [];
   const found: { dir: string; found: number }[] = [];
+  const here = commitOf(commit)?.commit ?? null;
+  const otherBuilds = new Map<string, { path: string; file: string }[]>();
   for (const dir of folders) {
     const before = runs.length + refused.length;
     if (existsSync(dir) && statSync(dir).isDirectory()) {
@@ -114,7 +128,11 @@ export async function loadHumanRuns(game: Game, root: string, folders: readonly 
         if (!sim.isHuman(l.log)) continue;
         const r = sim.readRun(game, l, commit);
         if (r.ok) runs.push({ run: { ...r.run, file: shown(root, l.file) }, from: shown(root, dir) });
-        else refused.push({ file: shown(root, l.file), reason: refusalText(r.refusal), shape: sim.shapeOfLog(l.log) });
+        else {
+          refused.push({ file: shown(root, l.file), reason: refusalText(r.refusal), shape: sim.shapeOfLog(l.log) });
+          const wrote = commitOf(r.refusal.wants.commit)?.commit ?? null;
+          if (wrote !== null && wrote !== here) otherBuilds.set(wrote, [...(otherBuilds.get(wrote) ?? []), { path: l.file, file: shown(root, l.file) }]);
+        }
       }
     }
     found.push({ dir: shown(root, dir), found: runs.length + refused.length - before });
@@ -122,7 +140,34 @@ export async function loadHumanRuns(game: Game, root: string, folders: readonly 
   const longest = [...runs].sort((a, b) => b.run.log.actions.length - a.run.log.actions.length);
   const kept = longest.filter((x, i) => !longest.slice(0, i).some((y) => partOf(x.run, y.run)));
   const same = runs.filter((x) => !kept.includes(x)).map((x) => x.run.file);
-  return { runs: runs.filter((x) => kept.includes(x)), refused, folders: found, same };
+  return { runs: runs.filter((x) => kept.includes(x)), refused, folders: found, same, otherBuilds };
+}
+
+/**
+ * The runs of other builds, each read on its own (run/on-build.ts), one build at a time. What a build read leaves the
+ * refused list; what it could not read stays there with that build's reason.
+ */
+export async function readOtherBuilds(found: HumanRuns, o: { readonly gameId: string; readonly root: string; readonly players: readonly string[]; readonly workers: number }): Promise<{ readonly builds: readonly OnBuild[]; readonly refused: HumanRuns["refused"] }> {
+  if (found.otherBuilds.size === 0) return { builds: [], refused: found.refused };
+  const repo = topOf(o.root);
+  const builds: OnBuild[] = [];
+  for (const [commit, files] of found.otherBuilds)
+    builds.push(await readOnBuild({ repo, commit, gameId: o.gameId, files: files.map((f) => f.path), shown: (p) => shown(o.root, p), players: o.players, workers: o.workers, yard: o.root }));
+  const readThere = new Set(builds.flatMap((b) => b.read.map((r) => r.file)));
+  const why = new Map(builds.flatMap((b) => b.refused.map((r) => [r.file, r.reason] as const)));
+  const refused = found.refused.filter((r) => !readThere.has(r.file)).map((r) => (why.has(r.file) ? { ...r, reason: `${why.get(r.file)!}; ${r.reason}` } : r));
+  return { builds, refused };
+}
+
+/** Which build each run was read on, and each other build's own report. */
+export function otherBuildsText(builds: readonly OnBuild[], here: string | null): string {
+  if (builds.length === 0) return "";
+  const out: string[] = ["", `Read on the build that wrote them (a scratch copy of each commit, removed after; this tree is ${here ?? "an unknown commit"}):`];
+  for (const b of builds) {
+    out.push(`  ${b.commit}: ${b.read.length} read${b.read.length ? ` (${b.read.map((r) => `${r.run}, ${r.result ?? "?"} at act ${r.act ?? "?"} day ${r.day ?? "?"}`).join("; ")})` : ""}${b.refused.length ? `, ${b.refused.length} not read: ${b.refused[0]!.reason}` : ""}`);
+  }
+  for (const b of builds.filter((x) => x.text !== "")) out.push("", `---- the report of build ${b.commit}, by its own reader ----`, b.text);
+  return out.join("\n");
 }
 
 /** The certificate's recorded C0 gap (Z2 writes `<runs>/<game>/cert.json` with `c0.gap`), or null with none. */
@@ -224,8 +269,12 @@ export type OwnerRuns = { readonly text: string; readonly n: number; readonly re
 export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
   const sim = await import("../../packages/sim/src/index.ts");
   const game = await loadGame(o.gameId);
-  const found = await loadHumanRuns(game, o.root, o.folders);
-  if (found.runs.length === 0 && found.refused.length === 0) return { text: sim.noHumanRunsLine(found.folders.map((f) => f.dir)), n: 0, read: null, record: null };
+  const loaded = await loadHumanRuns(game, o.root, o.folders);
+  if (loaded.runs.length === 0 && loaded.refused.length === 0) return { text: sim.noHumanRunsLine(loaded.folders.map((f) => f.dir)), n: 0, read: null, record: null };
+  // A run another build wrote is read on that build; only what no build could read stays refused here.
+  const other = await readOtherBuilds(loaded, o);
+  const found: HumanRuns = { ...loaded, refused: other.refused };
+  const elsewhere = other.builds.flatMap((b) => b.read.map((r) => ({ ...r, build: b.commit })));
 
   let held: StrategyHeld = sim.NOTHING_HELD;
   let strategy = `${shown(o.root, o.strategy)} is not on disk, so it holds nothing and every chosen use is a claim`;
@@ -280,13 +329,17 @@ export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
   }
 
   const read: HumanRunsRead = { folders: found.folders, runs: reads, refused: found.refused, same: found.same, c0, bestFrom, strategy };
+  const here = sim.gitCommit();
   const reopened = reads.filter((x) => typeof x.lab !== "string" && x.lab.beats).map((x) => x.run.log.header.runId);
   const record = {
     at: new Date().toISOString(),
     game: o.gameId,
-    n: c0.n,
+    n: c0.n + elsewhere.length,
     refused: found.refused.length,
-    runs: reads.map((x) => ({ run: x.run.log.header.runId, file: x.run.file, tuning: sim.tuningOfLog(x.run.log), schema: x.run.log.header.build.schema, result: x.run.summary.result, act: x.run.summary.act, day: x.run.summary.day, lab: x.lab, case: x.saved })),
+    runs: [
+      ...reads.map((x) => ({ run: x.run.log.header.runId, file: x.run.file, build: here, tuning: sim.tuningOfLog(x.run.log), schema: x.run.log.header.build.schema, result: x.run.summary.result, act: x.run.summary.act, day: x.run.summary.day, lab: x.lab, case: x.saved })),
+      ...elsewhere.map((x) => ({ run: x.run, file: x.file, build: x.build, result: x.result, act: x.act, day: x.day, lab: "read on its own build, which reads no lab of this tree" })),
+    ],
     discovery: reopened.length > 0 ? { reopened: true, by: reopened } : { reopened: false, by: [] },
     claims: reads.flatMap((x) => x.claims),
     c0: { line: c0.line, measured: c0.measured, gap: c0.gap, moves: c0.moves, acts: c0.acts, bosses: c0.bosses, ahead: c0.ahead.map((a) => ({ run: a.run, player: a.player })) },
@@ -294,7 +347,8 @@ export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
   mkdirSync(playersDir, { recursive: true });
   const recordFile = join(playersDir, "owner-runs.json");
   writeFileSync(recordFile, `${JSON.stringify(record, null, 1)}\n`);
-  return { text: `${sim.humanRunsReport(game, read)}\nRecorded: ${shown(o.root, recordFile)}`, n: c0.n, read, record: recordFile };
+  const head = elsewhere.length === 0 ? "" : `Human runs on disk: ${c0.n + elsewhere.length} read, ${c0.n} on this build and ${elsewhere.length} on the builds that wrote them; ${found.refused.length} refused.\n`;
+  return { text: `${head}${sim.humanRunsReport(game, read)}${otherBuildsText(other.builds, here)}\nRecorded: ${shown(o.root, recordFile)}`, n: c0.n + elsewhere.length, read, record: recordFile };
 }
 
 export async function main(argv: readonly string[]): Promise<number> {

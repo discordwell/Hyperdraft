@@ -8,7 +8,7 @@
 //
 //   [--workers N]                 threads, 2 by default; each plays whole items
 //   [--content path=value]...     play a variant of the content (a rule change shows here), as the sim tools take it
-//   [--tuning path=value]...
+//   [--tuning NAME]               a named tuning (extra-loose); `--tuning path=value` sets one number
 //   [--game ID]                   another game (default four-dollars); one whose content lacks the STAND-IN bench's
 //                                 cases plays every item but the bench, and says so
 
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { CORE, behaviourItems, behaviourLine, compareDigests, digestLines, sameBehaviour } from "../src/behaviour-digest.ts";
 import type { Overrides } from "../src/overrides.ts";
-import { applyOverrides, describeOverrides, parseOverride } from "../src/overrides.ts";
+import { applyOverrides, describeOverrides, parseOverride, tuningFlags } from "../src/overrides.ts";
 import { gitCommit } from "../src/runlog.ts";
 import { DEFAULT_GAME, gameArg } from "@yard/core";
 import type { TraceItem } from "../src/trace.ts";
@@ -50,7 +50,7 @@ if (!isMainThread) {
   const one = (name: string): string | undefined => values(name).at(-1);
   const workers = Math.max(1, Number(one("--workers") ?? 2));
   if (!Number.isInteger(workers)) throw new Error("--workers takes a whole number");
-  const overrides: Overrides = { tuning: values("--tuning").map(parseOverride), content: values("--content").map(parseOverride) };
+  const overrides: Overrides = { ...tuningFlags(values("--tuning")), content: values("--content").map(parseOverride) };
   const out = one("--out");
   const against = one("--against");
 

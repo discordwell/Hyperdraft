@@ -6,7 +6,7 @@
 
 import type { CardSymbol, Content } from "@yard/core";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
-import { parseManifest } from "./catalog.ts";
+import { artIdOf, parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
@@ -97,6 +97,22 @@ export function leftFacing(pose: string): string | null {
   if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
   const file = status.real[`char.augie.${pose}.left`];
   return file === undefined ? null : `${artBase()}${file}`;
+}
+
+/**
+ * The poses the finals' manifest lists for a figure's painting beyond its catalog rows and its left-facing ones, each
+ * with its file on disk: a contact frame, Augie's guard and stagger, a fall (`defeat`), a second attack (art top-up 4).
+ * The stage shows each only where this lists it (the owner, 2026-12-07, BRIEF 5.16); a figure without one moves as before.
+ */
+export function morePoses(id: string): readonly string[] {
+  const art = artIdOf(id);
+  return (manifest?.characters[art]?.poses ?? []).filter((p) => !p.endsWith(".left") && !rows.has(`char/${id}/${p}`) && status.real[`char.${art}.${p}`] !== undefined);
+}
+
+/** The URL of one of a figure's `morePoses`, or null when the manifest does not list it or its file is not on disk. */
+export function morePoseUrl(id: string, pose: string): string | null {
+  if (!morePoses(id).includes(pose)) return null;
+  return `${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`;
 }
 
 /** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */

@@ -3,8 +3,9 @@
 // Unit: operations and text (U2).
 
 import type { Amount, Count, Sel } from "../ops.ts";
-import type { TextCtx } from "../rules.ts";
-import type { StatusId } from "../statuses.ts";
+import type { Game, TextCtx } from "../rules.ts";
+import type { StatusKey } from "../statuses.ts";
+import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
@@ -74,10 +75,14 @@ export function voiceOf(tc: TextCtx): Voice {
 // ---------------------------------------------------------------------------
 // Names
 
-const STATUS_NAMES: Readonly<Record<StatusId, string>> = { grit: "Grit", exposed: "Exposed", shaken: "Shaken", bleeding: "Bleeding" };
+/** A status's name in the game's table (statuses.ts). */
+export function gameStatusName(game: Pick<Game, "statuses">, s: StatusKey): string {
+  return statusNameIn(statusTableOf(game), s);
+}
 
-export function statusName(s: StatusId): string {
-  return STATUS_NAMES[s];
+/** A status's name in the classic four's table, for a reader with no game (the wiki's terms). */
+export function statusName(s: StatusKey): string {
+  return statusNameIn(CLASSIC_STATUSES, s);
 }
 
 // Content names some enemies with an article ("The Peacoat"); the text keeps
@@ -158,7 +163,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = statusName(c.status);
+      const name = gameStatusName(tc.game, c.status);
       return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
     }
     case "filledSteps":
@@ -196,7 +201,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = statusName(c.status);
+      const name = gameStatusName(tc.game, c.status);
       return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
     }
     case "filledSteps":
@@ -243,7 +248,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
       return `if you played ${n} ${more} cards this turn`;
     case "statusStacks": {
-      const name = statusName(c.status);
+      const name = gameStatusName(tc.game, c.status);
       if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
       return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }

@@ -2,7 +2,10 @@
 // skin's inks only. The hit flash turns a figure's own silhouette toward paper
 // (all the way in skin A, half way in B, where it stays a painting); solid ink
 // is the same trick in ink. A smear is a few ink speed lines, never a blur.
-// A status lands as a stamp. Block draws nothing here: it is the shield at the
+// A status lands as a stamp. A blow lands as a paper starburst outlined in ink
+// at the contact point, a blocked one as a paper arc, a shot as a star at the
+// gun's mouth; dust rises at the feet (notes/motion-design.md 4.9; the owner,
+// 2026-12-07, BRIEF 5.16). Block draws nothing here: it is the shield at the
 // left of its owner's plate (ui-v2 D6), and a hit it takes says so in the pop
 // over the plate (screen look 1, defect 4: a shield drawn in front of a figure
 // stood on its neighbour in a row). Pixi draws no text: numbers belong to the
@@ -52,9 +55,24 @@ export function inkFill(): ColorMatrixFilter {
 
 const INK = pixiColor(skin.color.ink);
 const PAPER = pixiColor(skin.color.paper);
+const DUST = pixiColor(skin.stage.shadow);
 
-/** Where a figure stands this frame, for marks drawn over it. */
-export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1 };
+/** A starburst's points: `n` spikes from `r` out, `r * inner` in, the first pointing along `turn` radians. */
+function star(x: number, y: number, r: number, inner: number, n: number, turn: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = turn + (i * Math.PI) / n;
+    const d = i % 2 === 0 ? r : r * inner;
+    out.push(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  return out;
+}
+
+/**
+ * Where a figure stands this frame, for marks drawn over it. `tip`: where the painting it shows reaches furthest toward
+ * the other side (a contact painting's weapon end), or null.
+ */
+export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
 
 const stampTextures = new Map<string, Texture>();
 
@@ -89,6 +107,11 @@ export class FxLayer {
   private readonly stamps = new Container();
   private readonly curtain = new Graphics();
   private readonly stampPool: Sprite[] = [];
+  /**
+   * A blow's mark struck with a contact painting stands where its weapon ended when the mark was first drawn (art top-up
+   * 4), and stays there while the striker recoils.
+   */
+  private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
 
   constructor() {
     this.root.addChild(this.lines, this.stamps, this.curtain);
@@ -111,6 +134,7 @@ export class FxLayer {
   draw(t: number, fx: readonly Fx[], spots: ReadonlyMap<Who, Spot>, stage: { readonly width: number; readonly height: number }, reduced: boolean): void {
     const L = this.lines.clear();
     let si = 0;
+    const k = stage.width / 1440;
     for (const f of fx) {
       const sp = spots.get(f.who);
       if (sp === undefined || t < f.t0) continue;
@@ -165,12 +189,117 @@ export class FxLayer {
             .stroke({ color: PAPER, width: skin.stroke.hair });
           break;
         }
+        case "impact": {
+          // Full for two frames at 30 a second, then shrinking to nothing, with ink lines flying out from it; a kill's
+          // throws ink flecks out along the blow. A heavy ink rim and an ink heart keep it plain on the victim's paper
+          // flash (the motion look: the thin-rimmed paper star vanished into the flash for its first two frames).
+          const e = t - f.t0;
+          const full = 67;
+          const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
+          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const r = f.size * k * grow;
+          if (r > 0.5) {
+            L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
+            L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
+          }
+          const fly = Math.min(1, e / 140);
+          if (fly < 1) {
+            const r0 = f.size * k * (1.1 + 0.9 * ease.out(fly));
+            const len = f.size * k * 0.7 * (1 - fly);
+            for (let i = 0; i < 8; i++) {
+              const a = (i * Math.PI) / 4 + 0.39;
+              L.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0).lineTo(x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len));
+            }
+            L.stroke({ color: INK, width: Math.max(2, 3 * k), cap: "round" });
+          }
+          if (f.kill) {
+            const u = Math.min(1, e / (f.t1 - f.t0));
+            for (let i = 0; i < 6; i++) {
+              const a = (f.toward === 1 ? 0 : Math.PI) + (i - 2.5) * 0.42;
+              const d = (8 + 30 * ease.out(u)) * k;
+              L.circle(x + Math.cos(a) * d, y + Math.sin(a) * d - 10 * k * u * (1 - u), Math.max(1, 3 * k * (1 - u))).fill({ color: INK });
+            }
+          }
+          break;
+        }
+        case "guard": {
+          // A paper arc where Block stopped it, facing the blow.
+          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const r = Math.max(14, sp.height * 0.09);
+          const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
+          // From the arc's own start: an arc goes on from the last point drawn, and after a striker's speed lines it
+          // drew an ink line across the stage from the striker to the guard (the fix stage, Hale's blow on a Block).
+          const sx = x + Math.cos(a0) * r;
+          const sy = y + Math.sin(a0) * r;
+          L.moveTo(sx, sy).arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
+          L.moveTo(sx, sy).arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          break;
+        }
+        case "muzzle": {
+          const x = sp.front + sp.side * 6 * k;
+          const y = sp.feetY - sp.height * 0.62;
+          L.poly(star(x, y, 18 * k, 0.35, 6, 0)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          break;
+        }
+        case "tracer": {
+          const to = spots.get(f.to);
+          if (to === undefined) break;
+          L.moveTo(sp.front + sp.side * 18 * k, sp.feetY - sp.height * 0.62)
+            .lineTo(to.front, to.chestY)
+            .stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          break;
+        }
+        case "bottle": {
+          const to = spots.get(f.to);
+          if (to === undefined || reduced) break;
+          const u = Math.min(1, (t - f.t0) / Math.max(1, f.t1 - f.t0));
+          const x0 = sp.front;
+          const y0 = sp.feetY - sp.height * 0.7;
+          const x = x0 + (to.front - x0) * u;
+          const y = y0 + (to.chestY - y0) * u - 40 * k * 4 * u * (1 - u);
+          const a = u * Math.PI * 3;
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          const hw = 4 * k;
+          const hl = 10 * k;
+          L.poly([x - c * hl - s * hw, y - s * hl + c * hw, x + c * hl - s * hw * 0.6, y + s * hl + c * hw * 0.6, x + c * hl + s * hw * 0.6, y + s * hl - c * hw * 0.6, x - c * hl + s * hw, y - s * hl - c * hw])
+            .fill({ color: INK })
+            .stroke({ color: PAPER, width: skin.stroke.hair });
+          break;
+        }
+        case "dust": {
+          if (reduced) break;
+          // Three puffs in the floor's shadow ink, growing and fading.
+          const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
+          const half = (sp.width / 2) * f.size;
+          const g = half * (0.3 + 0.7 * ease.out(u));
+          for (const dx of [-0.55, 0, 0.55]) L.ellipse(sp.x + dx * half, sp.feetY - g * 0.12, g * 0.45, g * 0.16).fill({ color: DUST, alpha: skin.stage.shadowAlpha * 0.5 * (1 - u) });
+          break;
+        }
         case "iris":
           break;
       }
     }
     for (let i = si; i < this.stampPool.length; i++) this.stampPool[i]!.visible = false;
     this.drawCurtain(t, fx, spots, stage);
+  }
+
+  /**
+   * Where a mark struck with a contact painting stands, as first drawn: its striker's weapon end; or, for a blow from
+   * across the room whose weapon ends short of its victim (`victim`), on the victim's front at the weapon's height, never
+   * in the air between them. Null for any other mark.
+   */
+  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
+    const was = this.struck.get(f);
+    if (was !== undefined) return was;
+    const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
+    if (tip === null) return null;
+    const short = (tip.x - victim.front) * victim.side > 0;
+    const top = victim.feetY - victim.height * 0.9;
+    const low = victim.feetY - victim.height * 0.2;
+    const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
+    this.struck.set(f, at);
+    return at;
   }
 
   /** Every mark drawn now, as boxes on the canvas, for the probe: none at rest. */

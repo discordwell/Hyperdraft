@@ -60,6 +60,10 @@ summary{cursor:pointer;font-weight:600}
 pre{white-space:pre-wrap;font-size:13px;background:var(--code);padding:10px;border-radius:8px}
 ol.q li{margin:8px 0}
 footer{color:var(--muted);font-size:12px;padding-bottom:28px}
+.hook{font-size:20px;line-height:1.35;font-weight:600;margin:4px 0 10px}
+.villain q{font-style:italic;color:var(--muted)}
+.missing{color:var(--warn)}
+.grade-line{margin:2px 0 4px}
 @media (max-width:600px){header h1{font-size:22px}.tile b{font-size:22px}}
 `;
 
@@ -185,10 +189,75 @@ function spoilers(d: StopData): string {
   return section("spoilers", "Spoilers", d.spoilers.length ? `<p class="muted">Folded shut. Play first.</p>${d.spoilers.map(one).join("")}` : '<p class="muted">None for this stop.</p>');
 }
 
+/** A few markdown marks a one page uses: **bold**, *italic*, `code`. Escaped first. */
+const inline = (s: string): string =>
+  esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\*([^*]+)\*/g, "<i>$1</i>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+/** Markdown lines as paragraphs and one level of bullets; a line indented under a bullet continues it. */
+function markdown(lines: readonly string[]): string {
+  const blocks: { kind: "li" | "p"; text: string }[] = [];
+  for (const l of lines) {
+    if (l.trim() === "") blocks.push({ kind: "p", text: "" });
+    else if (/^\s*[-*]\s/.test(l)) blocks.push({ kind: "li", text: l.replace(/^\s*[-*]\s+/, "") });
+    else if (blocks.length > 0 && blocks[blocks.length - 1]!.text !== "") blocks[blocks.length - 1]!.text += ` ${l.trim()}`;
+    else blocks.push({ kind: "p", text: l.trim() });
+  }
+  let out = "";
+  let open = false;
+  for (const b of blocks.filter((x) => x.text !== "")) {
+    if (b.kind === "li" && !open) out += '<ul class="plain">';
+    if (b.kind !== "li" && open) out += "</ul>";
+    open = b.kind === "li";
+    out += b.kind === "li" ? `<li>${inline(b.text)}</li>` : `<p>${inline(b.text)}</p>`;
+  }
+  return open ? `${out}</ul>` : out;
+}
+
+const missingP = (why: string): string => `<p class="missing">${esc(why.charAt(0).toUpperCase() + why.slice(1))}.</p>`;
+
+/** The title, the hook sentence and the villain, before anything else (BRIEF 5.17, LN12). */
+function story(d: StopData): string {
+  const s = d.story;
+  const hook = "text" in s.hook ? `<p class="hook">${esc(s.hook.text)}</p>` : missingP(s.hook.missing);
+  const v = s.villain;
+  const villain =
+    "missing" in v
+      ? missingP(v.missing)
+      : `<p class="villain"><span class="muted">The villain:</span> <b>${esc(v.name)}</b>${v.want ? `. Wants ${esc(v.want)}.` : ""}${v.line ? ` <q>${esc(v.line)}</q>` : ""}</p>`;
+  return section("story", "The story", `${hook}${villain}`);
+}
+
+/** At the theme: the story's one page, then the picked style's composed screens. */
+function onePage(d: StopData): string {
+  const p = d.story.onePage;
+  if (p === null) return "";
+  return section("one-page", "On one page", "missing" in p ? missingP(p.missing) : `${markdown(p.lines)}<p class="muted">From <code>${esc(p.from)}</code>.</p>`);
+}
+
+function screens(d: StopData): string {
+  const sc = d.story.screens;
+  if (sc === null) return "";
+  if ("missing" in sc) return section("screens", "The picked style, composed", missingP(sc.missing));
+  const shown = sc.pictures.filter((p) => p.uri !== null);
+  const left = sc.pictures.filter((p) => p.uri === null);
+  return section(
+    "screens",
+    "The picked style, composed",
+    `<div class="grid">${shown.map((p) => `<figure><img src="${p.uri}" alt="${esc(p.caption)}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>${left.length ? `<p class="muted">Not embedded, over the page's size: ${esc(left.map((p) => p.file).join(", "))}.</p>` : ""}<p class="muted">From <code>${esc(sc.from)}</code>.</p>`,
+  );
+}
+
 /** The page, whole. */
 export function renderStopPage(d: StopData): string {
-  const name = d.game.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const name = "text" in d.story.title ? d.story.title.text : d.game.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const gradeCls = d.grade === null ? "" : d.grade.grade === "tuned" ? "tuned" : d.grade.grade === "not done" ? "notdone" : "untuned";
   const parts = [
+    story(d),
+    onePage(d),
+    screens(d),
     d.marks ? marks(d.marks) : "",
     tiles(d),
     strip(d),
@@ -212,7 +281,7 @@ export function renderStopPage(d: StopData): string {
     `<style>${CSS}</style>`,
     "</head>",
     "<body>",
-    `<header><div><div class="kicker">${esc(name)} · stop ${d.n} · ${esc(d.title)}</div><h1>${esc(d.grade ? `${d.n === 3 ? "Grade" : "Grade so far"}: ${d.grade.grade}` : d.title)}</h1><p class="theme">${esc(d.theme)} <span class="pill${d.standing === "waiting for you" ? " wait" : ""}">${esc(d.standing)}</span></p></div><button id="theme" type="button" aria-label="Light or dark">◐</button></header>`,
+    `<header><div><div class="kicker">stop ${d.n} · ${esc(d.title)}</div><h1>${esc(name)}</h1>${"missing" in d.story.title ? missingP(d.story.title.missing) : ""}${d.grade ? `<p class="grade-line grade ${gradeCls}">${d.n === 3 ? "Grade" : "Grade so far"}: ${esc(d.grade.grade)}</p>` : ""}<p class="theme">${esc(d.theme)} <span class="pill${d.standing === "waiting for you" ? " wait" : ""}">${esc(d.standing)}</span></p></div><button id="theme" type="button" aria-label="Light or dark">◐</button></header>`,
     `<main>${parts.join("")}</main>`,
     `<footer>Built from the run folder at ${esc(day(d.now))}, covering ${esc(day(d.since))} on.${d.unread.length ? ` Not read: ${esc(d.unread.join("; "))}.` : ""}</footer>`,
     `<script>${SCRIPT}</script>`,

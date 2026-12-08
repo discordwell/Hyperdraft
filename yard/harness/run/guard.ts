@@ -5,7 +5,7 @@
 //   check-file       touches a file on the check-files list (3.7) and the stage is not a `harness:` stage
 //   pin.*            moves a game's release pin (2.4; pin.ts)
 //   diff.shrink      shrinks a tracked source file by more than half with no stated reason (P11)
-//   secret.*         adds a key, an address, or one of this machine's host or account names (the repository is public)
+//   secret.*         adds a key or a token (the repository is public; addresses and names are not read, 2026-12-08)
 //
 // `stage end` adds the late-note rows a result leaves unlisted (1.4), by the timing rule of brief/late-notes.ts.
 //

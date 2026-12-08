@@ -10,6 +10,7 @@ import { RunBar } from "../shared/ui/RunBar.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
+import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
@@ -57,7 +58,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.playPoint);
+    fx.setScene(m.enc, m.faceOf, m.playPoint, m.playBehind);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
@@ -82,7 +83,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
-  const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
+  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),

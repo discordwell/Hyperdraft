@@ -11,15 +11,35 @@ export const ease = {
   linear: (u: number) => u,
   /** Fast start, soft landing: pull-backs, returns, slides. */
   out: (u: number) => 1 - (1 - u) ** 3,
+  /** Fast start, a long gentle landing that keeps moving to its end: a recovery drawn out to the next blow. */
+  soft: (u: number) => 1 - (1 - u) ** 2,
   /** Slow start, hard landing: the lunge that ends in a hit. */
   in: (u: number) => u ** 3,
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),
+  /** Slow at both ends and never faster than 1.5 times its mean: a figure coming home with its painting's blend. */
+  smooth: (u: number) => u * u * (3 - 2 * u),
   /** A small overshoot for things that slam into place (SPEC §9.6 --ease-snap). */
   snap: (u: number) => {
     const c = 1.7;
     return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
   },
 } as const satisfies Record<string, Ease>;
+
+/**
+ * A walk in `n` strides: each stride starts from a planted foot, is fastest in the air and lands still, so a figure moved
+ * by it goes in steps, never at an even glide (the join's look, defect 1: a striker walked home 300 to 520 px at one
+ * pace, feet planted, and read as sliding backwards). Pair it with a walk's bob of the same period (rig.ts `walkBob`),
+ * which is off the floor mid-stride and down at each landing.
+ */
+export function strides(n: number): Ease {
+  const k = Math.max(1, Math.round(n));
+  return (u) => {
+    if (u >= 1) return 1;
+    const x = Math.max(0, u) * k;
+    const i = Math.floor(x);
+    return (i + ease.smooth(x - i)) / k;
+  };
+}
 
 type Seg = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly ease: Ease };
 
@@ -53,6 +73,17 @@ export class Channel {
     this.segs = this.segs.filter((s) => s.t0 < t0);
     this.segs.push({ t0, t1: t0 + Math.max(0, ms), from, to, ease: e });
     return this;
+  }
+
+  /**
+   * Moves where the move under way ends to `v`, keeping its timing (with nothing under way, lands there): a target that
+   * shifts by a hair mid-move goes on to it. Restarting an eased slide on every such shift crept a row along for seconds
+   * (motion look, defect 10).
+   */
+  retarget(v: number): void {
+    const last = this.segs[this.segs.length - 1];
+    if (last === undefined) this.place(v);
+    else this.segs[this.segs.length - 1] = { ...last, to: v };
   }
 
   /** Forgets segments that no time from `now` on can see: every one before the last that has started. */
@@ -96,9 +127,12 @@ export class Channel {
   }
 }
 
-/** A value that cuts from one step to the next: a pose, a fill. */
+/**
+ * A value that cuts from one step to the next: a pose, a fill. A pose's cut may name a blend: how long the new painting
+ * takes to come from where the one before had its head to its own (rig.ts `sample`'s `from`).
+ */
 export class Steps<T> {
-  private steps: { readonly t: number; readonly v: T }[] = [];
+  private steps: { readonly t: number; readonly v: T; readonly blend?: number }[] = [];
   private readonly rest: T;
 
   constructor(rest: T) {
@@ -118,18 +152,40 @@ export class Steps<T> {
     return this.steps.length === 0 ? this.rest : this.steps[this.steps.length - 1]!.v;
   }
 
-  /** Cuts to `v` at `t`. Drops every step at or after `t`. */
-  cut(t: number, v: T): this {
+  /**
+   * Cuts to `v` at `t`, blended over `blend` ms when named. Drops every step at or after `t`. A cut to what already shows
+   * from `t` on, with nothing after it, changes nothing: an act's end cutting its figure to rest again 80 ms after its
+   * blow's return began made the return start over from rest, so the head jumped the rest of the way in a frame.
+   */
+  cut(t: number, v: T, blend?: number): this {
+    const last = this.steps[this.steps.length - 1];
+    if (last !== undefined && last.t <= t && last.v === v) return this;
     this.steps = this.steps.filter((s) => s.t < t);
-    this.steps.push({ t, v });
+    this.steps.push(blend === undefined ? { t, v } : { t, v, blend });
     return this;
   }
 
-  /** Forgets steps that no time from `now` on can see. */
+  /** Forgets steps that no time from `now` on can see, keeping the one before the step showing (`cutAt` reads it). */
   prune(now: number): void {
     let last = -1;
     for (let i = 0; i < this.steps.length && this.steps[i]!.t <= now; i++) last = i;
-    if (last > 0) this.steps.splice(0, last);
+    if (last > 1) this.steps.splice(0, last - 1);
+  }
+
+  /** The cut that shows at `t`: when it came, the value before it and its blend; null before the first. */
+  cutAt(t: number): { readonly t: number; readonly from: T; readonly blend?: number } | null {
+    let i = -1;
+    for (let j = 0; j < this.steps.length && this.steps[j]!.t <= t; j++) i = j;
+    if (i < 0) return null;
+    const s = this.steps[i]!;
+    const from = i === 0 ? this.rest : this.steps[i - 1]!.v;
+    return s.blend === undefined ? { t: s.t, from } : { t: s.t, from, blend: s.blend };
+  }
+
+  /** When the last queued cut's blend ends (its time with none), or -Infinity. */
+  settledAt(): number {
+    const s = this.steps[this.steps.length - 1];
+    return s === undefined ? Number.NEGATIVE_INFINITY : s.t + (s.blend ?? 0);
   }
 
   /** Stands at `v` with nothing queued: a snap, or a figure placed in a pose. */

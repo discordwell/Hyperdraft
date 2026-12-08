@@ -11,6 +11,7 @@ import type { JournalRow } from "../../run/journal.ts";
 import { LANES, readRecord } from "../../run/lanes.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 import { HALTS } from "../../run/state.ts";
+import { assignAsk, closeAsk } from "../../cmd/ask.ts";
 import { YARD } from "../toy.ts";
 import { BOUND, CLEAN, NO_STOPS, SHORT_OF_GO, SLOW_GATE, STOPS } from "./scripts.ts";
 import { DryRun, digest, drive, step, walkApart } from "./session.ts";
@@ -349,16 +350,46 @@ describe("what fails a gate besides its checks", () => {
     }
   });
 
-  it("an ask to the stage's lane that is neither closed nor declined fails its gate (2.1)", async () => {
+  // Regression (the second game's style stage, 2026-12-08): T6 was refused at its gate on an ask to its lane written
+  // two stages earlier, which no stage had been told to close. An ask blocks a stage's end only when it is addressed to
+  // the stage's lane AND names the stage (`yard ask --assign`); the stage's briefs and its launch line say so; an ask
+  // to the harness never blocks a game's stage and is listed on STATUS.md.
+  it("an open ask blocks only the stage named to close it, which its briefs and launch say; the rest are listed (2.1)", async () => {
     const run = new DryRun({ ...CLEAN, name: "an open ask" });
     const fails: string[] = [];
     const asks = join(run.dir, "asks.jsonl");
     try {
-      writeFileSync(asks, `${JSON.stringify({ id: "ask-1", to: "gameplay", status: "open", what: "the client needs the intent's target" })}\n`);
+      writeFileSync(
+        asks,
+        [
+          { id: "ask-1", from: "words", to: "gameplay", status: "open", what: "the client needs the intent's target" },
+          { id: "ask-2", from: "words", to: "gameplay", status: "open", what: "no stage owns this one" },
+          { id: "ask-3", from: "gameplay", to: "harness", status: "open", what: "a check the harness must write" },
+        ].map((a) => JSON.stringify(a)).join("\n") + "\n",
+      );
+      expect(assignAsk(run.dir, "ask-1", "T2", run.now()).stage).toBe("T2");
+      expect(() => assignAsk(run.dir, "ask-3", "T2", run.now())).toThrow(/addressed to the harness/);
+      expect(() => assignAsk(run.dir, "ask-2", "T6", run.now())).toThrow(/T6 holds graphics, not gameplay/);
+      const launch = await drive(run, check(fails), (o) => o.launches.some((l) => l.stage === "T2"));
+      expect(launch.lines).toContain("T2 must close 1 open ask before its end: ask-1 (its briefs list them; `pnpm yard ask --game probe --list`)");
+      const brief = readFileSync(join(run.dir, "briefs/T2/r1/p0/synthesis.md"), "utf8");
+      expect(brief).toContain("## Asks this stage must close");
+      expect(brief).toContain("`ask-1` (to gameplay)");
+      expect(brief).not.toContain("ask-2");
       await drive(run, check(fails), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T2"));
-      const blocked = ofKind(run.journal(), "gate").find((r) => r.stage === "T2")!;
-      expect(blocked["blocking"]).toEqual(["asks"]);
-      writeFileSync(asks, `${JSON.stringify({ id: "ask-1", to: "gameplay", status: "closed", what: "the client needs the intent's target" })}\n`);
+      expect(ofKind(run.journal(), "gate").find((r) => r.stage === "T2")!["blocking"]).toEqual(["asks"]);
+      const why = String(run.journal().find((r) => r.key === "round|T2|r2")?.["why"]);
+      expect(why).toContain("ask-1");
+      expect(why).not.toContain("ask-2");
+      const status = readFileSync(join(run.dir, "STATUS.md"), "utf8");
+      expect(status).toContain("## Open asks: 1 to the harness, 1 a stage must close, 1 with no stage named");
+      expect(status).toMatch(/- ask-3 \(to harness\): a check the harness must write/);
+      expect(status).toMatch(/- ask-2 \(to gameplay\): no stage owns this one/);
+      // Answered with the command, not by hand: the line keeps what it held and says who and how; ask-2 stays open
+      // and blocks nothing.
+      expect(closeAsk(run.dir, "ask-1", "closed", "T2 revise", "the intent's target is on the observation", run.now())).toMatchObject({ status: "closed", stage: "T2", by: "T2 revise" });
+      expect(JSON.parse(readFileSync(asks, "utf8").split("\n")[0]!)).toMatchObject({ id: "ask-1", from: "words", what: "the client needs the intent's target", status: "closed" });
+      expect(ofKind(run.journal(), "ask").map((r) => r.key)).toEqual(["ask|ask-1|stage|T2", "ask|ask-1|closed"]);
       await drive(run, check(fails));
       expect(fails).toEqual([]);
       expect(ofKind(run.journal(), "merge").find((r) => r.stage === "T2")).toMatchObject({ round: 2 });

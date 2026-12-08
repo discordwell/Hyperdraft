@@ -133,6 +133,41 @@ describe("the stage's staging", () => {
     expect(landed.y).toBeCloseTo(sceneNow(m.store)!.floor, 3);
   });
 
+  // The join's look (a trunk fault): in a wave of two or more, each figure after the first vanished from its waiting spot
+  // for 199 to 365 ms, the arrivals coming in one by one, before it walked in. Each stands there until it walks in.
+  it("keeps every figure of a wave drawn while its arrivals walk in one by one", () => {
+    const m = at("v2-crowd");
+    const d = m.driver()!.director;
+    const goons = ["w:1:0", "w:1:1"] as const;
+    let seen = 0;
+    for (let turn = 0; turn < 6 && seen === 0; turn++) {
+      const from = m.cues.length;
+      endTurnEmpty(m);
+      for (let i = 0; i < 900 && m.store.getSnapshot().busy; i++) {
+        m.run(16);
+        const cues = m.cues.slice(from);
+        const wave = cues.find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "waveIn" && c.d.cue.event.wave === 1);
+        if (wave === undefined) continue;
+        const arrivals = cues.filter((c) => c.t >= wave.t && c.d.cue.t === "event" && c.d.cue.event.e === "arrived").map((c) => (c.d.cue as { event: { enemy: number } }).event.enemy);
+        // Both drawn: still waiting (fully shown) or come into the fight.
+        const t = m.now();
+        const waiting = goons.filter((k) => {
+          const r = d.rigs.get(k);
+          return r !== undefined && (r.leaveAt === null || r.leaveAt > t) && r.alpha.at(t) > 0.99;
+        }).length;
+        const walking = arrivals.filter((uid) => d.rigs.has(uid)).length;
+        if (arrivals.length < 2 || walking < 2) {
+          expect(waiting + walking, `${Math.round(t - wave.t)} ms after the wave came in`).toBe(2);
+          seen++;
+        }
+      }
+      m.settle();
+      m.run(400);
+    }
+    // The frames between the wave coming in and the second Goon walking in.
+    expect(seen).toBeGreaterThan(5);
+  });
+
   // Regression (screen look 1, 2026-12-04, defect 9): the drain's trickle walked in from the right edge, so a player read
   // the rat as coming through the door; `arrived.from` now says it comes up out of the drain (SceneDef.at).
   it("walks the drain's rats in from the drain, and stands the room's chips over it", () => {
@@ -185,7 +220,8 @@ describe("the stage's staging", () => {
     }
     expect(waveIn).toBeDefined();
     expect(fighters()).toBe(standing);
-    expect([...d.rigs.values()].some((r) => r.kind === "waiting")).toBe(false);
+    // Its waiting figures, if it showed any, faded out: none still stands (the rigs are not pruned here).
+    expect([...d.rigs.values()].some((r) => r.kind === "waiting" && (r.leaveAt === null || r.leaveAt > m.now()))).toBe(false);
     expect(m.store.getSnapshot().stage?.tell ?? null).toBeNull();
     expect(enc(m.store.getSnapshot().obs).scene.tell).toBeNull();
   });
