@@ -1,0 +1,241 @@
+// The course, drawn inside the fight (the T7 fight unit, 2026-12-09; synthesis 2.1 to 2.10, packet sections 6 and 7):
+// a row of carved blocks along the floor from Wren toward the foes, each block a drop target and a card zone. A laid
+// card lies on its blocks and is lifted back with one press; what stands keeps its block and shows its number; frozen
+// blocks show their rime; the last block is the seam's face, with the ore left and the noise as rings. Over each block
+// the forecast of the row as laid: the tier it fires at, and how many times. Work stands at the course's far end.
+// Words at rest are none: numbers and glyphs, their sentences in tooltips (L74).
+
+import type { CSSProperties, ReactNode } from "react";
+import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tierName } from "../mechanics/course/words.ts";
+import { look } from "./art.tsx";
+import type { CourseTurn, CourseView, DelveObs, Laid, Model, NoiseView, Place } from "./shape.tsx";
+import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
+import type { FightLayout } from "./table.tsx";
+import { blockAt, builtLook, cellAt, courseOf, digForecast, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, noiseOf, pageObs, rowShown, standsLook, tierMaterial } from "./table.tsx";
+
+/** A refused lay says why, by the block it was tried on. */
+export type Say = (why: string, at: number) => void;
+
+/** A drawing made in code, at a box's size, never taking a press. */
+export function Drawing(props: { readonly drawn: Drawn; readonly r: Rect; readonly style?: CSSProperties }) {
+  return <span aria-hidden="true" style={{ ...place(props.r), display: "block", lineHeight: 0, pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.drawn({ w: props.r.w, h: props.r.h }) }} />;
+}
+
+/** A glyph and a number in a chip, its words a tooltip; the number names its field when it has one. */
+export function Chip(props: { readonly glyph: string; readonly n?: number | null; readonly field?: string; readonly tip: TipWords; readonly dashed?: boolean; readonly u?: number; readonly style?: CSSProperties; readonly lead?: ReactNode }) {
+  const tip = useTip(props.tip);
+  const u = props.u ?? 0.8;
+  return (
+    <ChipFace glyph={props.glyph} u={u} dashed={props.dashed === true} label={`${props.tip.title}. ${props.tip.line}`} attrs={tip} {...(props.style === undefined ? {} : { style: props.style })}>
+      {props.lead}
+      {props.n != null && <span data-value-of={props.field}>{props.n}</span>}
+    </ChipFace>
+  );
+}
+
+const rel = (r: Rect, within: Rect): Rect => ({ x: r.x - within.x, y: r.y - within.y, w: r.w, h: r.h });
+
+/** One block: its face, what stands on it, its rime, the seam on the face, and while a card is held, whether it takes it. */
+function Block(props: {
+  readonly b: CourseView["blocks"][number];
+  readonly o: DelveObs;
+  readonly course: CourseView;
+  readonly l: FightLayout;
+  readonly aim: number | null;
+  readonly turn: CourseTurn | null;
+  readonly lit: boolean;
+  readonly dig: number | null;
+  /** The noise drawn on the last block, as it will be after the Work as laid; null on every other block. */
+  readonly noise: NoiseView | null;
+  readonly act: (key: ActionKey) => void;
+  readonly say: Say;
+}) {
+  const { b, course, l } = props;
+  const c = l.course;
+  const cell = cellAt(c, b.at);
+  const face = rel(blockAt(c, b.at), cell);
+  const pl = course.place;
+  const held = props.aim !== null && props.turn !== null ? layFor(props.turn, props.aim, b.at) : null;
+  const rest = blockWords(b, course);
+  const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise)}` };
+  const tip = useTip(words, { focusable: false });
+  const s = b.stands;
+  const card = s === null ? null : (props.o.inner.run.deck.find((x) => (x.uid as unknown as number) === s.uid)?.card ?? null);
+  return (
+    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+      <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
+      {props.noise !== null && <Drawing drawn={look.rings(props.noise.rings, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
+      {s !== null && <Built s={s} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} />}
+      {b.rime && <Chip glyph="frozen" tip={{ title: "Frozen", line: "Nothing can be laid here until after your next turn." }} style={{ position: "absolute", left: 4, top: face.y + 4 }} />}
+      {b.face && course.seam.ore > 0 && (
+        <div className="row" style={{ position: "absolute", right: 2, top: face.y - 30, gap: 4, alignItems: "center" }}>
+          {props.dig !== null && <Chip glyph="ore" n={props.dig} tip={{ title: `Digs ${props.dig} ore`, line: "The card laid on the face digs this much this Work." }} dashed />}
+          <Chip glyph="seam" n={course.seam.ore} field={VALUE.seam} tip={{ title: `${course.seam.ore} ${tierName(course.seam.metal)} ore`, line: "The seam's face. A Pick or a Mattock laid here digs ore instead of hitting. Ore is yours when the fight is won." }} />
+        </div>
+      )}
+      {held !== null && (
+        <Aimed cell={cell} held={held} at={b.at} act={props.act} say={props.say} />
+      )}
+    </div>
+  );
+}
+
+/** A block while a card is held: a block that takes it is the button that lays it there; one that does not says why. */
+function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: ActionKey } | { readonly why: string }; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say }) {
+  const style: CSSProperties = { position: "absolute", inset: 0, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", borderRadius: 6 };
+  const h = props.held;
+  if ("key" in h)
+    return (
+      <ActionButton actionKey={h.key} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
+        <span className="sr-only">{`Block ${props.at + 1}`}</span>
+      </ActionButton>
+    );
+  return (
+    <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
+      <span />
+    </UiButton>
+  );
+}
+
+/** A block's words at rest. */
+function blockWords(b: CourseView["blocks"][number], course: CourseView): TipWords {
+  const title = `Block ${b.at + 1}`;
+  if (b.stands !== null) return { title: b.stands.name, line: b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : "It stands here for the fight and fires at every Work." };
+  if (b.rime) return { title, line: "Frozen: nothing can be laid here until after your next turn." };
+  if (b.face && course.seam.ore > 0) return { title, line: "The seam's face. A Pick or a Mattock laid here digs ore instead of hitting." };
+  return { title, line: "Drag a card here to lay it." };
+}
+
+/** What stands on a block: the look's drawing, and its number (a wall's health, a spike's own). */
+function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["stands"]>; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number }) {
+  const s = props.s;
+  return (
+    <>
+      <Drawing drawn={look.built(props.look, props.pl)} r={props.r} />
+      <div className="row" style={{ position: "absolute", left: 2, top: 2, gap: 3 }}>
+        {s.wall && !s.flat && <Chip glyph="wall" n={s.health} field={VALUE.wall(props.at)} tip={{ title: `${s.name}: ${s.health} health`, line: "Hits that pass your Guard strike it before you. It gains health at each Work." }} />}
+        {s.wall && s.flat && <Chip glyph="wall" tip={{ title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work." }} dashed />}
+        {s.spike && <Chip glyph="spike" n={s.n} field={VALUE.spike(props.at)} tip={{ title: `${s.name}: ${s.n}`, line: "Its number grows each time it fires, with no limit." }} />}
+      </div>
+    </>
+  );
+}
+
+/** A card laid on its blocks: one press lifts it back to the hand. */
+function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout }) {
+  const { laid, o } = props;
+  const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
+  const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
+  const faced = c === undefined ? null : faceOf(c, laid.uid, o.inner, width);
+  const r = cellAt(props.l.course, laid.at, width ?? 1);
+  const tip = useTip(faced === null ? { title: "A laid card", line: "Press it to take it back." } : { title: faced.said.title, line: `${faced.said.line} Press it to take it back to your hand.` });
+  if (faced === null) return null;
+  return (
+    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", zIndex: 2 }}>
+      <Card face={faced.face} w={r.w} h={r.h} zone={ZONE.block(laid.at)} kindWord={false} />
+    </ActionButton>
+  );
+}
+
+/** A card that stood up in the Work being replayed, drawn built on its block until the step settles. */
+function BuiltNow(props: { readonly laid: Laid; readonly o: DelveObs; readonly l: FightLayout; readonly pl: Place }) {
+  const card = props.o.inner.run.deck.find((x) => (x.uid as unknown as number) === props.laid.uid)?.card ?? null;
+  return <Drawing drawn={look.built(standsLook(card, props.o.inner), props.pl)} r={cellAt(props.l.course, props.laid.at)} />;
+}
+
+/** The forecast over a block: the tier its last fire is at, as the metal's block and a number, and ×N past one fire. */
+function FireMarkView(props: { readonly at: number; readonly mark: { readonly tier: number; readonly times: number }; readonly l: FightLayout; readonly pl: Place }) {
+  const m = props.mark;
+  const tip = useTip(fireWords({ ...m, uid: 0 }));
+  const r = marksAt(props.l.course, props.at);
+  return (
+    <div {...tip} role="img" aria-label={`${fireWords({ ...m, uid: 0 }).title}, ${tierName(m.tier)}`} className="row display" style={{ ...place(r), justifyContent: "center", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)", lineHeight: 1 }}>
+      <span style={{ position: "relative", width: 18, height: 18, display: "inline-block" }}>
+        <Drawing drawn={look.block({ place: props.pl, face: tierMaterial(m.tier), frozen: false })} r={{ x: 0, y: 0, w: 18, h: 18 }} />
+      </span>
+      <span data-value-of={VALUE.fireTier(props.at)}>{m.tier}</span>
+      {m.times > 1 && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          <Glyph name="twice" size={18} />
+          <span data-value-of={VALUE.fireTimes(props.at)}>{`×${m.times}`}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The noise's words, on the course's last block, where its rings are drawn: never a number (2.10). */
+function noiseWords(n: NoiseView): string {
+  const a = /^[aeiou]/i.test(n.next.name) ? "an" : "a";
+  return `The rings are the noise. Each ore dug and each spike's ring adds to them, and when they close, the dark wakes ${a} ${n.next.name} (${n.next.hp} health).`;
+}
+
+/** What stands beside the course and holds no block: a Lampstone on the Fell, still lighting every foe. */
+function Beside(props: { readonly course: CourseView; readonly l: FightLayout }) {
+  const items = props.course.beside;
+  const tip = useTip({ title: items.map((b) => b.name).join(", "), line: "It stands beside the course and still lights every foe." });
+  if (items.length === 0) return null;
+  return (
+    <div {...tip} data-zone={ZONE.beside} role="img" aria-label={items.map((b) => b.name).join(", ")} style={{ ...place(props.l.beside) }}>
+      <Drawing drawn={look.built("lamp", props.course.place)} r={{ x: 0, y: 0, w: props.l.beside.w, h: props.l.beside.h }} />
+    </div>
+  );
+}
+
+/** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
+function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
+  const won = props.turn?.after.won === true;
+  const tip = useTip({ title: "Work", line: won ? "Your row fires, block by block from the left, and the fight ends." : "Your row fires, block by block from the left. Then the foes act.", key: "W" });
+  return (
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
+      WORK
+    </ActionButton>
+  );
+}
+
+/** The course row: blocks, what stands, laid cards, the forecast's marks, the face's rings, what stands beside, Work. */
+export function Course(props: { readonly m: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say }) {
+  const { m, l } = props;
+  const o = pageObs(m);
+  const course = courseOf(o);
+  if (o === null || course === null) return null;
+  // The turn the page forecasts (the step's first page during a replay) and the newest, which a press reads.
+  const shownTurn = o.turn;
+  const turn = m.obs?.turn ?? null;
+  const fired = m.view?.fired ?? 0;
+  const lit = firingAt(m);
+  const row = rowShown(m);
+  // The blocks a laid card lies on: the card is the control there (a press lifts it), so no block's control lies under it.
+  const under = new Set(row.laid.flatMap((x) => Array.from({ length: turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1 }, (_, i) => x.at + i)));
+  const marks = shownTurn === null ? new Map() : fireMarks(shownTurn.fires);
+  // The rings as the row laid would leave them (2.3: the rim shows what this row's noise would wake), at rest.
+  const noise = noiseOf(o);
+  const rings = noise === null ? null : fired === 0 ? (shownTurn?.after.noise ?? noise) : noise;
+  const dig = fired === 0 ? digForecast(o) : null;
+  return (
+    <div data-region="course">
+      {course.blocks.map((b) => (
+        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? m.aim : null} turn={turn} lit={lit === b.at} dig={b.face ? dig : null} noise={b.at === course.len - 1 ? rings : null} act={props.act} say={props.say} />
+      ))}
+      {[...marks.entries()].map(([at, mark]) => (
+        <FireMarkView key={`fire-${at}`} at={at} mark={mark} l={l} pl={course.place} />
+      ))}
+      {row.built.map((x) => (
+        <BuiltNow key={`built-${x.uid}`} laid={x} o={o} l={l} pl={course.place} />
+      ))}
+      {row.laid.map((x) => (
+        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} />
+      ))}
+      <Beside course={course} l={l} />
+      <Work l={l} turn={turn} />
+    </div>
+  );
+}
