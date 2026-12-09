@@ -281,7 +281,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   const page = {
     screen: body.getAttribute("data-screen") ?? "",
     hub: body.getAttribute("data-hub"),
-    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector(CUTSCENE_REGIONS.map((r) => `[data-region="${r}"]`).join(", ")) !== null ? "cutscene" : document.querySelector('[data-region="intro"]') !== null ? "card" : null) as PageFacts["over"],
+    // A seam's beats (a cutscene, the heal, an act's card), written out: this runs in the page by its source alone.
+    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector('[data-region="cutscene"], [data-region="heal"], [data-region="act-card"]') !== null ? "cutscene" : document.querySelector('[data-region="intro"]') !== null ? "card" : null) as PageFacts["over"],
     pressAnywhere: document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null,
     window: { w: vw, h: vh },
     app: ((): { x: number; y: number; w: number; h: number; k: number } | null => {

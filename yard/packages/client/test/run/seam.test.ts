@@ -239,6 +239,13 @@ describe("the notebook's Scenes and a save on day 1", () => {
     expect(again.getSnapshot().seam).toBeNull();
   });
 
+  it("tells the act's call in its office from a save of its day 1 with no journal (a frame's)", () => {
+    const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
+    store.load(saveSession(noir, actTwo()));
+    store.showSeam({ phase: "office" });
+    expect(store.getSnapshot().told?.office.map((p) => [p.speaker, p.leads])).toEqual([["phone", []]]);
+  });
+
   it("derives the Scenes from the run: none in Act 1, two in Act 2, four in Act 3", () => {
     const run = (act: 1 | 2 | 3) => ({ ...bossReward().run, act });
     expect([1, 2, 3].map((a) => scenesOf(noir, run(a as 1 | 2 | 3)).map((c) => c.id))).toEqual([[], ["1-closing", "2-opening"], ["1-closing", "2-opening", "2-closing", "3-opening"]]);
