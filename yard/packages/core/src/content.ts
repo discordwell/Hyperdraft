@@ -414,8 +414,11 @@ export type CaseDef = {
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
   readonly scene: SceneDef;
-  /** Rules 30, 183: the case's steps in beats that open one after another. */
-  readonly beats: NonEmpty<BeatDef>;
+  /**
+   * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is
+   * won only by clearing the room (rule 181), and the hero stands where `noStepSpot` says.
+   */
+  readonly beats: readonly BeatDef[];
   readonly optional: OptionalStepDef | null;
   readonly rival: RivalDef | null;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */

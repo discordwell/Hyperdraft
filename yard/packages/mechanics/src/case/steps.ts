@@ -68,9 +68,9 @@ export function settle(es: EncSim): void {
   else checkVictory(es);
 }
 
-/** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69). */
+/** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69). A case with no step (X4b) is never cracked: it is won by clearing the room. */
 export function checkVictory(es: EncSim): void {
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
   es.enc.outcome = "victory";
 }

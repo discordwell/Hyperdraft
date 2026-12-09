@@ -46,6 +46,8 @@ import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { EndingPanel } from "./events.ts";
 import { restHealOf, topTier } from "./run/off-duty.ts";
+import type { ChassisPart } from "./chassis.ts";
+import { hasEnergyPool, unusedParts } from "./chassis.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -386,6 +388,11 @@ export type EncounterView = {
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
   readonly mechLines?: readonly string[];
+  /**
+   * The chassis's parts this game does not use (X4b; chassis.ts unusedParts): energy without a pool, Drunk, the spend
+   * limit. A screen leaves each out; their fields above still read 0. Absent when the game uses every one (the first game).
+   */
+  readonly unused?: readonly ChassisPart[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
   /** V16: "Your next card has Both" while the marker is set. */
@@ -549,8 +556,9 @@ function printedSymbols(def: CardDef): readonly CardSymbol[] {
   return def.type === "junk" ? [] : inSymbolOrder(def.symbols);
 }
 
-function faceCost(def: CardDef, upgraded: boolean): number | null {
-  if (def.type === "junk") return null;
+/** A face's cost in energy: null for Junk, and for every card of a game with no energy pool (X4b). */
+function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
+  if (def.type === "junk" || !hasEnergyPool(game)) return null;
   return (upgraded ? def.upgraded : def.base).cost;
 }
 
@@ -563,7 +571,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
   let u = byDef.get(def);
   if (u === undefined) {
     const tc: TextCtx = { game, combat: null };
-    u = { from: { cost: faceCost(def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(def, true), text: cardText(tc, def, true) } };
+    u = { from: { cost: faceCost(game, def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(game, def, true), text: cardText(tc, def, true) } };
     byDef.set(def, u);
   }
   return u;
@@ -571,7 +579,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, tier, text, upgrade: upgradePeek(tc.game, def, tier) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, text, upgrade: upgradePeek(tc.game, def, tier) };
 }
 
 /**
@@ -583,8 +591,8 @@ function upgradePeek(game: Game, def: CardDef, tier: number): CardFaceView["upgr
   const words = mechCardText(game, def, tier);
   if (words === null) return tier > 0 ? null : upgradeOf(game, def);
   if (tier >= topTier(game)) return null;
-  const cost = faceCost(def, tier > 0);
-  return { from: { cost, text: words }, to: { cost: faceCost(def, true), text: mechCardText(game, def, tier + 1) ?? words } };
+  const cost = faceCost(game, def, tier > 0);
+  return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1) ?? words } };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
@@ -627,10 +635,10 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
   const up = upgradedCopy(es, uid);
-  const handCost = (s: EncSim) => playCost(s, uid, faceOf(s.game, s.run, uid)!);
+  const handCost = (s: EncSim) => (hasEnergyPool(s.game) ? playCost(s, uid, faceOf(s.game, s.run, uid)!) : null);
   return {
     ...view,
-    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(def, true), text: text(up) } },
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up) } },
   };
 }
 
@@ -739,7 +747,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
 export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedView | null {
   for (const e of events) {
     if (e.e !== "encounterEnded" || e.result !== "victory") continue;
-    return e.way === "passed" ? { then: "passed", comes: [], text: "the case is passed" } : { then: "cracked", comes: [], text: "the case is cracked" };
+    // In the game's words (X4b): the first game's "case", another game's "fight".
+    const fight = wordsOf(game).fight;
+    return e.way === "passed" ? { then: "passed", comes: [], text: `the ${fight} is passed` } : { then: "cracked", comes: [], text: `the ${fight} is cracked` };
   }
   const comes: ArrivalView[] = [];
   for (const e of events) {
@@ -958,7 +968,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       const miss = h.miss !== true ? null : willMiss(es, h.uid) ? "misses" : "paid";
       return {
         ...combatCardView(es, h.uid, "hand"),
-        cost: face === null ? null : playCost(es, h.uid, face),
+        cost: face === null || !hasEnergyPool(game) ? null : playCost(es, h.uid, face),
         paired: h.paired,
         miss,
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
@@ -999,6 +1009,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
     ...mechView(es),
+    ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
@@ -1154,6 +1165,12 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
   if (mech === undefined) return {};
   const lines = modulesOf(es.game).flatMap((m) => (m.narrate === undefined || mech[m.id] === undefined ? [] : m.narrate(mech[m.id]!, wordsOf(es.game))));
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
+}
+
+/** The chassis's parts the game does not use, as a field to spread: none for a game that uses every one. */
+function unusedView(game: Game): { readonly unused?: readonly ChassisPart[] } {
+  const unused = unusedParts(game);
+  return unused.length === 0 ? {} : { unused };
 }
 
 /** A card as the screen names it: its name, "+" per tier past the first ("+", "++"), and its uid: "Jab+ #3". */

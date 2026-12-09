@@ -22,6 +22,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
+import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 
@@ -127,7 +128,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     waves: initWaves(def),
     progress: game.rules.goals.init(game, def, run),
     // Rule 175: the opening line shows until your first action; Augie stands at the open beat's first step.
-    stage: { augie: def.beats[0].steps[0].key, line: def.opening === null ? null : "opening" },
+    stage: { augie: def.beats[0]?.steps[0].key ?? NO_STEP, line: def.opening === null ? null : "opening" },
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,

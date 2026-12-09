@@ -5,7 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
@@ -593,7 +594,7 @@ describe("X4b 3: the words of a card a module fires", () => {
     if (v.view !== "encounter") throw new Error("not a fight");
     const strike = v.hand.find((h) => h.card === STRIKE)!;
     expect(strike.text).toBe(words(STRIKE, 0));
-    expect(strike.upgrade).toEqual({ from: { cost: strike.cost, text: words(STRIKE, 0) }, to: { cost: expect.any(Number), text: words(STRIKE, 1) } });
+    expect(strike.upgrade).toEqual({ from: { cost: null, text: words(STRIKE, 0) }, to: { cost: null, text: words(STRIKE, 1) } });
     expect(renderObservation(observe(fixture, s0))).toContain(words(GUARD, 0));
   });
 
@@ -619,5 +620,37 @@ describe("X4b 3: the words of a card a module fires", () => {
     const v = observe(game, fight("first", undefined, 7, game)).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     expect(v.hand.find((h) => h.card === STRIKE)!.text).toBe("Deal 6 damage.");
+  });
+});
+
+// X4b (findings 4 and 10): the fixture has no pool to spend, no spend and no Drunk, and its cases have no step. The
+// first game's energy, Drunk, spend limit and steps were printed in every fight of every game.
+describe("X4b 4: a fight screen free of another game's parts", () => {
+  it("the observation names the parts the game does not use, and the first game's names none", () => {
+    const v = observe(fixture, fight("first")).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit"]);
+    expect(unusedParts(noir)).toEqual([]);
+  });
+
+  it("with no pool to spend no card shows a cost in energy or is refused for one: the hand says the cairn's own reason", () => {
+    const s0 = fight("first");
+    const v = observe(fixture, s0);
+    if (v.screen.view !== "encounter") throw new Error("not a fight");
+    expect(v.screen.hand.every((h) => h.cost === null && h.why === "a card is stacked on the cairn as the turn ends, not played")).toBe(true);
+    expect(v.run.deck.every((c) => c.cost === null)).toBe(true);
+  });
+
+  it("the text game's fight prints no energy, Drunk, spend limit or step, and still prints Block", () => {
+    const text = renderObservation(observe(fixture, fight("first")));
+    for (const part of ["Energy", "Drunk", "Spend limit", "energy", "rule 15", "Clear the room:", "Fight:"]) expect(text).not.toContain(part);
+    expect(text).toContain("You: Block 0");
+  });
+
+  it("a case with no step is not won as it opens, and is won by clearing the room, passed", () => {
+    const s0 = fight("first");
+    expect(s0.screen.screen).toBe("encounter");
+    const won = act(edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1)), `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}`);
+    expect(flat(won.events).find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", way: "passed" });
   });
 });

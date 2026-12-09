@@ -33,11 +33,18 @@ export function beatLine(def: CaseDef, beat: number): Line | null {
 }
 
 /** A step's spot and pose, from the case as written: a Rewrite changes the step's goals, never where Augie works it. */
-export function stepStaging(def: CaseDef, key: StepKey): CaseStepDef {
+export function stepStaging(def: CaseDef, key: StepKey): Pick<CaseStepDef, "at" | "pose" | "faces"> {
+  if (key === NO_STEP && def.beats.length === 0) return NO_STEP_SPOT;
   const s = caseSteps(def).find((x) => x.key === key);
   if (s === undefined) throw new Error(`no step ${key} in ${def.id}`);
   return s;
 }
+
+/** The hero's step in a case with no step (X4b; CaseDef.beats): none, and the hero stands at NO_STEP_SPOT. */
+export const NO_STEP = "" as StepKey;
+
+/** Where the hero stands in a case with no step: left of the middle, as a fight's first step stands, in the fight's pose. */
+const NO_STEP_SPOT: Pick<CaseStepDef, "at" | "pose" | "faces"> = { at: 0.2, pose: "boot", faces: "right" };
 
 /** Where Augie stands as a beat opens: at its first step (encounter v2 2.6). */
 export function beatStart(def: CaseDef, beat: number): StepKey {

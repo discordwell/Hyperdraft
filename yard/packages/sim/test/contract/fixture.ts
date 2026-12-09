@@ -22,7 +22,7 @@
 // reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, RunState } from "@yard/core";
-import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, stepKey, topTier } from "@yard/core";
+import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, topTier } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 /** Stones a stack holds at most. */
@@ -272,20 +272,21 @@ const enemy = (key: typeof TOPPLER, name: string, hp: number, action: EnemyDef["
 });
 
 const base = scaffold.content;
-/** Its one step never fills (no card carries a symbol), so a fight is won by clearing the room, at every tier (secondWay false). */
-const cleared = (c: CaseDef): CaseDef => ({
-  ...c,
-  beats: [{ steps: [{ ...c.beats[0].steps[0], key: stepKey("clear"), name: "Clear the room", goals: [{ goal: "symbols", accepts: ["boot"], count: 99 }] }] }],
-});
+/** A case with no step (X4b): a fight is won by clearing the room, at every tier (secondWay false). */
+const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
 const FLAGS_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("flags")), name: "Fixture Flags", enemies: [{ enemy: TOPPLER, cast: null, ownStep: null }, { enemy: LOBBER, cast: null, ownStep: null }] });
 
-/** The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two modules. */
+/**
+ * The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two
+ * modules. No pool to spend and no spend (X4b): no energy and a spend limit of 0, so no screen shows either.
+ */
 export const fixture: Game = {
   ...scaffold,
   content: {
     ...base,
     name: "x4-fixture",
-    tuning: { ...base.tuning, topTier: 2 },
+    economy: { ...base.economy, energy: 0 },
+    tuning: { ...base.tuning, topTier: 2, spendLimit: 0 },
     enemies: { ...base.enemies, ...indexById([enemy(TOPPLER, "Toppler", 20, swing("Shove", 4, ["topple"])), enemy(LOBBER, "Lobber", 20, swing("Lob", 3, ["over"]))]) },
     cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE]) },
   },

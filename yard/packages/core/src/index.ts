@@ -17,6 +17,7 @@ export * from "./actions.ts";
 export * from "./events.ts";
 export * from "./rules.ts";
 export * from "./mechanic.ts";
+export * from "./chassis.ts";
 export * from "./tunings.ts";
 export * from "./variant.ts";
 export * from "./rng-keys.ts";

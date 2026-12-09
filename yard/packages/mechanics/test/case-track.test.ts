@@ -383,7 +383,7 @@ function setup(spec: Spec) {
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     waves: [],
     progress: initCase(game, caseDef, run),
-    stage: { augie: caseDef.beats[0].steps[0].key, line: null },
+    stage: { augie: caseDef.beats[0]!.steps[0].key, line: null },
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
     encounterSpendDelta: 0,

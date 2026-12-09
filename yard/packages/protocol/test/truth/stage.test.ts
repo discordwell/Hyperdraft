@@ -35,7 +35,7 @@ const staged: CaseDef = {
   // Rule 184: the second Biter waits at the window until its turn; rule 179 tells it the turn before.
   waves: [{ enemies: [{ enemy: BITER, cast: null, ownStep: null }], turn: 3, waits: atWindow, via: wayId("window") }],
   beats: [
-    { steps: [{ ...base.beats[0].steps[0], at: 0.4, pose: "lips" }, { ...base.beats[1]!.steps[0], at: 0.36, pose: "lens" }] },
+    { steps: [{ ...base.beats[0]!.steps[0], at: 0.4, pose: "lips" }, { ...base.beats[1]!.steps[0], at: 0.36, pose: "lens" }] },
     { steps: [{ ...base.beats[2]!.steps[0], at: { x: 0.12, lift: 0.1 }, pose: "force", faces: "left" }], place: reverse, people: [], line: { who: { by: "augie" }, says: "Down we go." } },
   ],
 };
@@ -101,7 +101,7 @@ describe("encounter v2 2.6: with only the fight left, Augie stands at the Defeat
     ],
     beats: [[0, 1]],
   });
-  const def: CaseDef = { ...fight, beats: [{ steps: [{ ...fight.beats[0].steps[0], at: 0.24, pose: "lips" }, { ...fight.beats[0].steps[1]!, at: 0.36, pose: "boot" }] }] };
+  const def: CaseDef = { ...fight, beats: [{ steps: [{ ...fight.beats[0]!.steps[0], at: 0.24, pose: "lips" }, { ...fight.beats[0]!.steps[1]!, at: 0.36, pose: "boot" }] }] };
   const gf = gameWith({ cases: [def], cards: [lips, blank] });
 
   it("turns to the Defeat's spot and pose as the step he worked fills, and the screen hears it", () => {
