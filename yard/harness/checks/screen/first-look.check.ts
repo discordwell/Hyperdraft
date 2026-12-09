@@ -53,8 +53,10 @@ const check: Check = {
       const grades = [...cache.answers(q.id, key)].filter(([who]) => panel.has(who)).map(([who, a]) => ({ who, ...q.grade(a, page.facts) }));
       const yes = grades.filter((g) => g.reads);
       const no = grades.filter((g) => !g.reads);
-      if (yes.length >= DECIDE) reads++;
-      else if (no.length >= DECIDE) faults.push(pageFault("screen.first-look", page, `the first look does not read (${no.length} of ${grades.length} trusted readers): ${no[0]!.why}`, "L100", "draw whose turn it is and what the choice asks where the eye lands, beside the hand"));
+      // More than three trusted readers can stand on file for a build (a stage seats the next reader when one does
+      // not answer; a later stage seats the first again): a side decides only when it outnumbers the other.
+      if (yes.length >= DECIDE && yes.length > no.length) reads++;
+      else if (no.length >= DECIDE && no.length > yes.length) faults.push(pageFault("screen.first-look", page, `the first look does not read (${no.length} of ${grades.length} trusted readers): ${no[0]!.why}`, "L100", "draw whose turn it is and what the choice asks where the eye lands, beside the hand"));
       else faults.push(pageFault("screen.no-verdict", page, grades.length < DECIDE ? `no verdict: ${grades.length} trusted readers answered this frame as drawn` : `no verdict: the trusted readers split ${yes.length} to ${no.length}`, "L100", "run the reader stage (node harness/readers/stage.ts)"));
     }
     return gateVerdict(check.id, ctx, set, faults, [`${asked} pages with a pending choice; ${reads} read by ${DECIDE} or more of ${trusted.length} trusted readers (${[...panel].join(", ")})`]);
