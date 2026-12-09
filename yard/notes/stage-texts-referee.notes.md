@@ -41,3 +41,15 @@ Appended as I go. Continue from here if this file exists. The report is `stage-t
     the graphics lane too: ask.
 14. A7: nothing plants the two builds of the blind paired test. Text says where a breaker finds them, or says so.
     Ask.
+15. `A3.md` said `pnpm game` runs each module's `check`. Only `mechanic.contract` calls it. Fixed.
+16. `pnpm discover` takes `--game <module>#<export>`. `A3.md` and `A5.md` now say so.
+17. `A6.md`'s refusal list left out a cut toward an advisory or invented target, the first game's worst tuning
+    loss. Added.
+18. `G1.md`: the image tool's path is from the repository's root, where every other command runs from `yard/`.
+
+## Done
+
+- Text fixes: commits `bbb08c15`, `9ca5ce13`. Every text of A1 to F7 is 500 words or fewer.
+- `origin/yard-trunk` (`059b597d`) merged, no conflict: `28ae50dc`. It held no harness file.
+- On the merged head: brief tests 5 files, 66 tests, green; `tsc -p harness` clean; `yard ledger check` ok.
+- The report is `stage-texts-referee.md`: the verdict by stage, each fix with its reason, twelve asks.
