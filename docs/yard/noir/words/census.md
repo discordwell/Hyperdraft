@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3424 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3461 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -12,35 +12,35 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 |---|---|---|---|
 | page | 1 / 2 |  |  |
 | new-run screen | 1 / 23 |  |  |
-| tooltip | 502 / 2674 | 6 / 66 |  |
+| tooltip | 519 / 2748 | 6 / 66 |  |
 | heading | 9 / 20 |  |  |
-| notice | 121 / 858 |  |  |
-| screen reader | 30 / 74 |  |  |
-| button | 61 / 137 |  |  |
+| notice | 123 / 873 |  |  |
+| screen reader | 33 / 80 |  |  |
+| button | 62 / 138 |  |  |
 | title screen | 3 / 6 |  |  |
-| act card | 6 / 35 | 2 / 9 |  |
-| intro panel | 13 / 57 |  |  |
+| act card | 4 / 9 | 2 / 9 |  |
+| intro panel | 20 / 67 |  |  |
 | black line | 1 / 5 |  |  |
-| act call | 3 / 65 | 2 / 33 |  |
+| act call | 3 / 56 | 1 / 20 |  |
 | case card | 65 / 238 |  |  |
 | case opening | 74 / 1323 | 10 / 217 |  |
-| case line | 82 / 662 | 16 / 163 |  |
+| case line | 82 / 662 | 17 / 173 |  |
 | room name | 65 / 159 |  |  |
 | enemy name | 165 / 399 |  |  |
-| step name | 202 / 626 | 17 / 56 |  |
-| case close | 158 / 3444 | 19 / 473 |  |
-| label | 151 / 294 | 8 / 37 |  |
+| step name | 204 / 631 | 15 / 51 |  |
+| case close | 158 / 3462 | 18 / 432 |  |
+| label | 158 / 312 | 8 / 37 |  |
 | office caption | 5 / 53 | 1 / 10 |  |
 | channel passage | 70 / 1241 |  |  |
 | lead card | 186 / 3751 |  |  |
 | intent name | 165 / 356 | 13 / 33 |  |
-| office passage | 28 / 528 | 7 / 154 |  |
-| day off | 16 / 181 | 4 / 52 |  |
+| office passage | 31 / 586 | 4 / 96 |  |
+| day off | 13 / 142 |  |  |
 | walk line | 3 / 40 |  |  |
 | map | 23 / 94 |  |  |
-| seam panel | 1 / 2 | 15 / 151 |  |
-| log line | 70 / 353 |  |  |
-| rules |  | 2 / 7 | 564 / 8973 |
+| seam panel | 16 / 153 |  |  |
+| log line | 75 / 374 |  |  |
+| rules |  | 2 / 7 | 566 / 9131 |
 | ending | 7 / 32 | 2 / 21 |  |
 | won screen | 2 / 15 |  |  |
 | loss screen | 11 / 35 |  |  |
@@ -48,12 +48,12 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | settings | 25 / 121 |  |  |
 | card name | 112 / 232 |  |  |
 | relic name | 56 / 109 |  |  |
-| person name | 27 / 65 |  |  |
+| person name | 28 / 67 |  |  |
 | wiki | 40 / 851 |  |  |
-| glossary |  |  | 162 / 1488 |
-| **All** | **2574 / 19285** | **124 / 1482** | **726 / 10461** |
+| glossary |  |  | 164 / 1524 |
+| **All** | **2632 / 19590** | **99 / 1172** | **730 / 10655** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **481 strings, 7793 words.** Planned and not built: **124 strings, 1482 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **501 strings, 7956 words.** Planned and not built: **99 strings, 1172 words.**
 
 ### What one run reads
 
@@ -65,15 +65,15 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 447 | 1156 | 3368 |
+| story (narration and speech) | 447 | 1170 | 3394 |
 | the screen's own words (buttons, headings, labels, notices) | 97 | 161 | 281 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 343 | 832 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 343 | 837 |
 | card and relic text | 113 | 436 | 852 |
 | pencil notes (once a profile) | 69 | 82 | 82 |
-| **Words, each string once** | **843** | **2178** | **5415** |
-| Distinct strings | 136 | 307 | 675 |
-| Words as shown, repeats included | 984 | 2770 | 7463 |
-| Screens | 39 | 114 | 316 |
+| **Words, each string once** | **843** | **2192** | **5446** |
+| Distinct strings | 136 | 308 | 679 |
+| Words as shown, repeats included | 984 | 2784 | 7527 |
+| Screens | 39 | 115 | 319 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
 
@@ -772,10 +772,14 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **83. The office: a passage** (Act 1, day 9)
 
+- `act call · 22` Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.
+
+**84. The office: a passage** (Act 1, day 9)
+
 - `channel passage · 8` The telephone. A voice that gave no name:
 - `channel passage · 22` A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch.
 
-**84. The office, day 9** (Act 1, day 9)
+**85. The office, day 9** (Act 1, day 9)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
@@ -791,7 +795,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
-**85. The map** (Act 1, day 9)
+**86. The map** (Act 1, day 9)
 
 - `map · 2` The Flats
 - `map · 2` The Narrows
@@ -801,19 +805,19 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `map · 1` Sorkin's
 - `button · 1` OFFICE
 
-**86. A lead's card: The School on Cable Street** (Act 1, day 9)
+**87. A lead's card: The School on Cable Street** (Act 1, day 9)
 
 - `lead card · 5` The School on Cable Street
 - `lead card · 9` The Professor teaches pickpockets in a Cable Street cellar.
 - `button · 1` FOLLOW
 
-**87. The case card: The School on Cable Street** (Act 1, day 9)
+**88. The case card: The School on Cable Street** (Act 1, day 9)
 
 - `heading · 4` DAY 9 · THE FLATS
 - `case card · 5` The School on Cable Street
 - `case opening · 17` I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.
 
-**88. The fight: The Cellar School** (Act 1, day 9)
+**89. The fight: The Cellar School** (Act 1, day 9)
 
 - `label · 2` ACT 1
 - `label · 1` HARD
@@ -828,21 +832,21 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `card name · 3` Rough Up · ATTACK
 - `label · 2` END TURN
 
-**89. The fight, later turns** (Act 1, day 9)
+**90. The fight, later turns** (Act 1, day 9)
 
 - `case line · 7` Class, we have a visitor. Pockets, please.
 - `step name · 3` Talk Stanley out
 - `step name · 3` Defeat the Professor
 - `enemy name · 2` The Professor
 
-**90. The reward: a relic** (Act 1, day 9)
+**91. The reward: a relic** (Act 1, day 9)
 
 - `relic name · 2` Telephone Slug
 - `rules · 9` Whenever a step fills, next turn, gain 1 energy.
 - `relic name · 2` Marked Deck
 - `rules · 11` Whenever you spend a Paired card, next turn, draw 1 card.
 
-**91. The reward** (Act 1, day 9)
+**92. The reward** (Act 1, day 9)
 
 - `label · 2` CASE CLOSED
 - `heading · 7` The School on Cable Street: the take
@@ -857,20 +861,20 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `card name · 2` Applejack · SKILL
 - `button · 1` SKIP
 
-**92. The close** (Act 1, day 9)
+**93. The close** (Act 1, day 9)
 
 - `case close · 29` Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop.
 
-**93. The walk home** (Act 1, day 9)
+**94. The walk home** (Act 1, day 9)
 
 - `label · 1` OFFICE
 
-**94. The office: a passage** (Act 1, day 10)
+**95. The office: a passage** (Act 1, day 10)
 
 - `channel passage · 10` Tuesday's chalk on my door frame, and a road kid:
 - `channel passage · 24` Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.
 
-**95. The office, day 10** (Act 1, day 10)
+**96. The office, day 10** (Act 1, day 10)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
@@ -886,20 +890,20 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
-**96. Rest** (Act 1, day 10)
+**97. Rest** (Act 1, day 10)
 
 - `button · 1` BACK
 - `button · 1` REST
 
-**97. The close** (Act 1, day 10)
+**98. The close** (Act 1, day 10)
 
 - `case close · 12` I slept on the cot under the map, with my shoes on.
 
-**98. The walk home** (Act 1, day 10)
+**99. The walk home** (Act 1, day 10)
 
 - `label · 1` OFFICE
 
-**99. The office, day 11** (Act 1, day 11)
+**100. The office, day 11** (Act 1, day 11)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
@@ -915,7 +919,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
-**100. The map** (Act 1, day 11)
+**101. The map** (Act 1, day 11)
 
 - `map · 2` The Flats
 - `map · 2` The Narrows
@@ -925,19 +929,19 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `map · 1` Sorkin's
 - `button · 1` OFFICE
 
-**101. A lead's card: Chalk on the Water Tower** (Act 1, day 11)
+**102. A lead's card: Chalk on the Water Tower** (Act 1, day 11)
 
 - `lead card · 5` Chalk on the Water Tower
 - `lead card · 10` Strange chalk on the water tower, and two men gone.
 - `button · 1` FOLLOW
 
-**102. The case card: Chalk on the Water Tower** (Act 1, day 11)
+**103. The case card: Chalk on the Water Tower** (Act 1, day 11)
 
 - `heading · 4` DAY 11 · THE FLATS
 - `case card · 5` Chalk on the Water Tower
 - `case opening · 18` Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.
 
-**103. The fight: The Yard Office** (Act 1, day 11)
+**104. The fight: The Yard Office** (Act 1, day 11)
 
 - `label · 2` ACT 1
 - `label · 1` HARD
@@ -954,13 +958,13 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `label · 2` END TURN
 - `step name · 5` Copy it into the notebook
 
-**104. The fight, later turns** (Act 1, day 11)
+**105. The fight, later turns** (Act 1, day 11)
 
 - `step name · 3` Over the fence
 - `enemy name · 2` Yard Bull
 - `enemy name · 3` the yard boss
 
-**105. The reward** (Act 1, day 11)
+**106. The reward** (Act 1, day 11)
 
 - `label · 2` CASE CLOSED
 - `card name · 4` Pick the Lock · SKILL
@@ -971,21 +975,21 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `rules · 11` Deal 10 damage. If this defeats the target, draw 1 card.
 - `button · 1` SKIP
 
-**106. The close** (Act 1, day 11)
+**107. The close** (Act 1, day 11)
 
 - `case close · 43` By matchlight the mark was a door with a man in it. The brakeman sobered up enough to say the rest: a Packard at two in the morning, a gray homburg chalking the tower. City plate. It slept behind a Pier Nine warehouse.
 
-**107. The walk home** (Act 1, day 11)
+**108. The walk home** (Act 1, day 11)
 
 - `label · 1` OFFICE
 
-**108. The case card: Sorkin's Vault** (Act 1, day 12)
+**109. The case card: Sorkin's Vault** (Act 1, day 12)
 
 - `heading · 4` DAY 12 · THE FLATS
 - `case card · 2` Sorkin's Vault
 - `case opening · 14` Sorkin's tickets put the Ragman's vault under his loft. I went in under it.
 
-**109. The fight: The Ragman's Loft** (Act 1, day 12)
+**110. The fight: The Ragman's Loft** (Act 1, day 12)
 
 - `label · 2` ACT 1
 - `label · 1` HARD
@@ -1001,7 +1005,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `card name · 4` Shot of Rye · SKILL
 - `label · 2` END TURN
 
-**110. The fight, later turns** (Act 1, day 12)
+**111. The fight, later turns** (Act 1, day 12)
 
 - `step name · 2` The tickets
 - `case line · 9` Reading my tickets, Mr. Sloane? Every one's a debt.
@@ -1011,7 +1015,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `enemy name · 2` The Ragman
 - `enemy name · 1` Ragpicker
 
-**111. The reward: a boss's relic** (Act 1, day 12)
+**112. The reward: a boss's relic** (Act 1, day 12)
 
 - `relic name · 2` Desk Drawer
 - `rules · 17` Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn.
@@ -1020,7 +1024,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `relic name · 2` Violin Case
 - `rules · 12` Gain 1 more energy each turn. Your spend limit is 1 lower.
 
-**112. The reward** (Act 1, day 12)
+**113. The reward** (Act 1, day 12)
 
 - `label · 2` CASE CLOSED
 - `card name · 3` Dutch Courage · SKILL
@@ -1031,12 +1035,12 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `rules · 18` Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.
 - `button · 1` SKIP
 
-**113. The close** (Act 1, day 12)
+**114. The close** (Act 1, day 12)
 
-- `case close · 35` Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.
+- `case close · 41` Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.
 
-**114. The act card** (Act 2, day 1)
+**115. The act card** (Act 2, day 1)
 
 - `heading · 2` ACT TWO
-- `act card · 2` DRY WORK
-- `act card · 15` “That book ain't worth what they paid. Somebody up the Hill wants it back bad.”
+- `act card · 2` BLACK WATER
+- `act card · 1` “undefined”

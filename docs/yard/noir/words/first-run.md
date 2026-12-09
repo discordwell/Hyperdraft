@@ -1216,13 +1216,19 @@
 
 ## 83. The office: a passage
 
+*Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
+
+> Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.
+
+## 84. The office: a passage
+
 *Augie's office; a page rises from the notebook, the telephone ringing beside it.*
 
 > The telephone. A voice that gave no name:
 >
 > A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch.
 
-## 84. The office, day 9
+## 85. The office, day 9
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
 
@@ -1252,7 +1258,7 @@
 >
 > INQUIRIES
 
-## 85. The map
+## 86. The map
 
 *a 1931 pictorial city map of Harrow from over the lake at dusk, each district its own colour family, no lettering; closed districts in haze; a pin for each lead with its case's picture; the day strip along the top; the office's sign.*
 
@@ -1270,7 +1276,7 @@
 >
 > OFFICE
 
-## 86. A lead's card: The School on Cable Street
+## 87. A lead's card: The School on Cable Street
 
 *The lead's card over the map: its case's picture, its title ringed in red pencil, a line, its days as dots, its pay as symbols, and FOLLOW.*
 
@@ -1280,7 +1286,7 @@
 >
 > FOLLOW
 
-## 87. The case card: The School on Cable Street
+## 88. The case card: The School on Cable Street
 
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, framed at the left; at the right the case's name, its words, its steps as symbols and what it pays as symbols.*
 
@@ -1290,7 +1296,7 @@
 >
 > I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.
 
-## 88. The fight: The Cellar School
+## 89. The fight: The Cellar School
 
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -1318,7 +1324,7 @@
 >
 > END TURN
 
-## 89. The fight, later turns
+## 90. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
@@ -1330,7 +1336,7 @@
 >
 > The Professor
 
-## 90. The reward: a relic
+## 91. The reward: a relic
 
 *Relics to choose from, each its picture, its name and its text.*
 
@@ -1342,7 +1348,7 @@
 >
 > Whenever you spend a Paired card, next turn, draw 1 card.
 
-## 91. The reward
+## 92. The reward
 
 *The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
 
@@ -1370,19 +1376,19 @@
 >
 > SKIP
 
-## 92. The close
+## 93. The close
 
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; stanley's portrait beside a card of typed words.*
 
 > Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop.
 
-## 93. The walk home
+## 94. The walk home
 
 *The city map, a dotted line from the case to the office.*
 
 > OFFICE
 
-## 94. The office: a passage
+## 95. The office: a passage
 
 *Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
 
@@ -1390,7 +1396,7 @@
 >
 > Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.
 
-## 95. The office, day 10
+## 96. The office, day 10
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
 
@@ -1420,7 +1426,7 @@
 >
 > INQUIRIES
 
-## 96. Rest
+## 97. Rest
 
 *The cot under the map; the heal as a heart and a number.*
 
@@ -1428,19 +1434,19 @@
 >
 > REST
 
-## 97. The close
+## 98. The close
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed; a card of typed words over it.*
 
 > I slept on the cot under the map, with my shoes on.
 
-## 98. The walk home
+## 99. The walk home
 
 *The city map, a dotted line from the case to the office.*
 
 > OFFICE
 
-## 99. The office, day 11
+## 100. The office, day 11
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
 
@@ -1470,7 +1476,7 @@
 >
 > INQUIRIES
 
-## 100. The map
+## 101. The map
 
 *a 1931 pictorial city map of Harrow from over the lake at dusk, each district its own colour family, no lettering; closed districts in haze; a pin for each lead with its case's picture; the day strip along the top; the office's sign.*
 
@@ -1488,7 +1494,7 @@
 >
 > OFFICE
 
-## 101. A lead's card: Chalk on the Water Tower
+## 102. A lead's card: Chalk on the Water Tower
 
 *The lead's card over the map: its case's picture, its title, a line, its days as dots, its pay as symbols, and FOLLOW.*
 
@@ -1498,7 +1504,7 @@
 >
 > FOLLOW
 
-## 102. The case card: Chalk on the Water Tower
+## 103. The case card: Chalk on the Water Tower
 
 *the Kessler rail yards in the Flats at night, by a railway water tower, framed at the left; at the right the case's name, its words, its steps as symbols and what it pays as symbols.*
 
@@ -1508,7 +1514,7 @@
 >
 > Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.
 
-## 103. The fight: The Yard Office
+## 104. The fight: The Yard Office
 
 *the Kessler rail yards in the Flats at night, by a railway water tower; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -1540,7 +1546,7 @@
 >
 > Copy it into the notebook
 
-## 104. The fight, later turns
+## 105. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
@@ -1550,7 +1556,7 @@
 >
 > the yard boss
 
-## 105. The reward
+## 106. The reward
 
 *The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
 
@@ -1570,19 +1576,19 @@
 >
 > SKIP
 
-## 106. The close
+## 107. The close
 
 *the Kessler rail yards in the Flats at night, by a railway water tower, dimmed; the brakeman's portrait beside a card of typed words.*
 
 > By matchlight the mark was a door with a man in it. The brakeman sobered up enough to say the rest: a Packard at two in the morning, a gray homburg chalking the tower. City plate. It slept behind a Pier Nine warehouse.
 
-## 107. The walk home
+## 108. The walk home
 
 *The city map, a dotted line from the case to the office.*
 
 > OFFICE
 
-## 108. The case card: Sorkin's Vault
+## 109. The case card: Sorkin's Vault
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door, framed at the left; at the right the case's name, its words, its steps as symbols.*
 
@@ -1592,7 +1598,7 @@
 >
 > Sorkin's tickets put the Ragman's vault under his loft. I went in under it.
 
-## 109. The fight: The Ragman's Loft
+## 110. The fight: The Ragman's Loft
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -1622,7 +1628,7 @@
 >
 > END TURN
 
-## 110. The fight, later turns
+## 111. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
@@ -1640,7 +1646,7 @@
 >
 > Ragpicker
 
-## 111. The reward: a boss's relic
+## 112. The reward: a boss's relic
 
 *Relics to choose from, each its picture, its name and its text.*
 
@@ -1656,7 +1662,7 @@
 >
 > Gain 1 more energy each turn. Your spend limit is 1 lower.
 
-## 112. The reward
+## 113. The reward
 
 *The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
 
@@ -1676,18 +1682,18 @@
 >
 > SKIP
 
-## 113. The close
+## 114. The close
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; a card of typed words over it.*
 
-> Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.
+> Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.
 
-## 114. The act card
+## 115. The act card
 
 *an alley behind the speakeasies of Lantern Row in 1931, at night, Augie standing in it; the act's number and name at the left, with one quoted line under them.*
 
 > ACT TWO
 >
-> DRY WORK
+> BLACK WATER
 >
-> “That book ain't worth what they paid. Somebody up the Hill wants it back bad.”
+> “undefined”

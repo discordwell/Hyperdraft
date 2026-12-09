@@ -72,55 +72,55 @@
     "why": "first-run.new.md screen 9: not on Act 1's card; \"on account\" is taught only by Sal's ledger page (VOICE screens and terms tables)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:59",
+    "key": "yard/packages/client/src/run/set-words.ts:63",
     "old": "IDA PRUITT,",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:59:2",
+    "key": "yard/packages/client/src/run/set-words.ts:63:2",
     "old": "HER",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:59:3",
+    "key": "yard/packages/client/src/run/set-words.ts:63:3",
     "old": "X",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:59:4",
+    "key": "yard/packages/client/src/run/set-words.ts:63:4",
     "old": "MARK",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:60",
+    "key": "yard/packages/client/src/run/set-words.ts:64",
     "old": "WITNESS",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:60:2",
+    "key": "yard/packages/client/src/run/set-words.ts:64:2",
     "old": "A. SLOANE,",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:60:3",
+    "key": "yard/packages/client/src/run/set-words.ts:64:3",
     "old": "FOURTH PCT.",
     "new": null,
     "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:75",
+    "key": "yard/packages/client/src/run/set-words.ts:79",
     "old": "X",
     "new": "X",
     "why": "first-run.new.md screen 8: Ida's pencil X on the 1921 note, painted large"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:75:2",
+    "key": "yard/packages/client/src/run/set-words.ts:79:2",
     "old": "WITNESS",
     "new": "Witness: A. Sloane, Fourth Pct.",
     "why": "first-run.new.md screen 8: the patrolman has just signed, so the blank now holds his name; it is the line Ida's words and Augie's sit under"
@@ -150,7 +150,7 @@
     "why": "first-run.new.md screen 18: the office has no caption; Ida's paper lies on the blotter and, pointed at, opens large to its witness line"
   },
   {
-    "key": "yard/packages/client/src/run/hub/Office.tsx:351",
+    "key": "yard/packages/client/src/run/hub/Office.tsx:477",
     "old": "I read it to her. Not the last line.",
     "new": null,
     "why": "VOICE rule 6, once: Augie says it on intro panel 4 (new:intro-panel-4:augie); on every later run the paper on the blotter opens to its witness line"
@@ -163,9 +163,9 @@
   },
   {
     "key": "content.acts[1].name",
-    "old": "Dry Work",
+    "old": "Black Water",
     "new": null,
-    "why": "cut on the cold read: \"Black Water\" made sense only after the flood, and VOICE gives an act card a name only when it reads plainly cold; with no name on any card the three cards match, and the picture carries the act"
+    "why": "cut on the cold read: \"Black Water\" made sense only after the flood, and VOICE gives an act card a name only when it reads plainly cold; with no name on any card the three cards match, and the picture carries the act Words build (2026-12-09): yard-story named Act 2 «Black Water»; the cut stands for it, for the reason above."
   },
   {
     "key": "content.acts[1].card.line",
@@ -174,7 +174,7 @@
     "why": "first-run.new.md screen 114: the Ragman says it in his close (act1's row); the plan puts no quoted line on an act card (STORY.md 7, step 5)"
   },
   {
-    "key": "yard/packages/client/src/run/set-words.ts:47",
+    "key": "yard/packages/client/src/run/set-words.ts:51",
     "old": "A. Sloane",
     "new": "A. Sloane",
     "why": "the witness column on Act 1's closing panel 2, painted in pencil on every row; the picture says it, so no line does (VOICE rule 6)"
@@ -186,25 +186,25 @@
     "why": "cut on the cold read (seams.r1): the column of «A. Sloane» on every row is the page's one point, and a second legible row pulls the eye off it; that Dot is on the Hill's list is Act 3's to show (Discovery's \"Page eleven's me, mister.\", act3)"
   },
   {
-    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 1]",
+    "key": "content.acts[0].closing[0][0].says[0].says",
     "old": "Ten years of names. Some marked for the Hill. Hers, too.",
     "new": null,
     "why": "VOICE rule 4 (fragments, a turn on the last) and rule 6: panel 2 shows the names and «A. Sloane» beside every one, with marks in another hand after some and below them; that Dot is on the Hill's list is Act 3's (Discovery); panel 1 is the loft, Dot and the book"
   },
   {
-    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 2]",
+    "key": "content.acts[0].closing[1][0].says[0].says",
     "old": "A. Sloane, every row. Past them, marks that hurt to look at.",
     "new": null,
     "why": "VOICE rule 6, nobody says what the picture shows: the column reads A. Sloane on every row, and the marks below are painted so the eye slides off them"
   },
   {
-    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 3]",
+    "key": "content.acts[0].closing[2][0].says[0].says",
     "old": "I'd witnessed two years of them and never read one.",
     "new": "I signed the Ragman's papers for two years and never read one.",
     "why": "VOICE rule 3: Augie's one plain past-tense sentence beside his portrait, saying what no picture shows (two years, never read). Rewritten on the cold read, which found \"I'd witnessed two years of them\" was not how a man says it (witnessed as a verb, \"them\" with no word to point at) and that it rhymed with panel 4's line. Kept, not cut: without it the reader took him to have known what he signed. act3 cut the last boss's \"This time I read every one\", so this line now stands on its own; act3's court line (\"I swore to what I'd witnessed\") answers it. Stands after cold read r2, which said nobody was in front of him: it is Augie's narration, told to the player across a table (WORDS rule 1, VOICE rule 3), like \"He didn't say a word until his mother's stop.\" The reader took its meaning right (he witnessed the debts without reading them) and called \"papers\" fine; \"his papers\" would point at the empty coat on panel 1"
   },
   {
-    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 4]",
+    "key": "content.acts[0].closing[3][0].says[0].says",
     "old": "Up on the Hill, a man in gray gloves felt it burn.",
     "new": null,
     "why": "the picture carries it: a gray-gloved hand on a gilt mirror's frame in a window above the city, the book burning small in the glass (VOICE rule 6; the gentleman in gray is painted, unnamed)"
@@ -216,19 +216,19 @@
     "why": "the card shows its number only (ActCard.tsx:22); the act's name is cut (content.acts[1].name)"
   },
   {
-    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 1]",
+    "key": "content.acts[1].opening[0][0].says[0].says",
     "old": "Dot went home. Ida wouldn't have her carbon back in the house.",
     "new": "Keep it, Mr. Sloane. I won't have it in the house.",
     "why": "VOICE rules 1 and 2: Ida, in her doorway, says it to Augie as he holds her paper out on its handkerchief; moved here from the Act 2 blotter's tooltip (Office.tsx:354); the picture shows Dot home"
   },
   {
-    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 2]",
+    "key": "content.acts[1].opening[1][0].says[0].says",
     "old": "You know the Ragman's paper, mister. Hale's miners owe on it.",
     "new": "Half the miners at Number Nine signed one of these, mister. They're still paying on them.",
     "why": "VOICE rule 2 and Dot's row: her first words, in his doorway with the miners' papers in her hand. \"The miners at Number Nine\" says what Number Nine is before panel 3 paints it; \"one of these\" points at the paper in her hand. Cold read r2 found \"The Ragman's dead, and they still owe.\" a tidy two-beat tagline, and Sal's close at the Numbers Man (act2) says \"The Ragman's dead\" again; \"They're still paying on them\" says the same thing flat, and who they pay is the act's question, which the Last Rally's stamp and the front page answer. \"My pa died down there\" is cut: it stood beside the debt with nothing joining them"
   },
   {
-    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 3]",
+    "key": "content.acts[1].opening[2][0].says[0].says",
     "old": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
     "new": null,
     "why": "the pithead at dawn with women at the shaft gate shows the fall; Act 2's call (act2's row) tells it next, so a line here would say it twice (VOICE rule 6)"
@@ -288,12 +288,6 @@
     "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_7_bennys_envelope])"
   },
   {
-    "key": "noirStory.daysOff[2/study].line[0]",
-    "old": "The Public Library keeps the dig's contracts in the basement, by a kettle.",
-    "new": null,
-    "why": "VOICE screens table (day off: none); Study is the desk lamp in the office (STORY.md 10.1): the close shows Dot and Augie at the desk at two, the colliery's reports between them"
-  },
-  {
     "key": "noirStory.leads[a2_midpoint_union_hall_thursday_night].arrives[0]",
     "old": "A union handbill under the door, in two languages. Local 12 voted Thursday night on walking out. Dunne's men would line the walls, and the men in the seats knew their faces.",
     "new": null,
@@ -348,7 +342,7 @@
     "why": "VOICE screens table (office, a lead arriving: no page and no line): a folded note pushed under the door, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_picket_coffee_act2])"
   },
   {
-    "key": "yard/packages/client/src/run/hub/Office.tsx:354",
+    "key": "yard/packages/client/src/run/hub/Office.tsx:480",
     "old": "“Keep it, Mr. Sloane. I won't have it in the house.”",
     "new": null,
     "why": "VOICE rule 6, once: Ida says it on Act 2's opening panel 1, in her doorway; pointed at, the paper on the blotter opens to its witness line as in Act 1"
@@ -450,12 +444,6 @@
     "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
   },
   {
-    "key": "noirStory.daysOff[2/rest].line[0]",
-    "old": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
-    "new": null,
-    "why": "VOICE screens table (day off: none); Rest is the cot in the office (STORY.md 10.1): the close shows rain on the glass and Doc at six, sewing Augie's arm by the cot"
-  },
-  {
     "key": "noirStory.daysOff[2/rest].hands",
     "old": "Doc had a toe tag with news on it.",
     "new": null,
@@ -492,13 +480,13 @@
     "why": "painted on the handbill under the door, as Sal's card is in Act 1; its big line, GORSKI FOR MAYOR, reads in the office without pointing. \"Local 12\" is cut: the game never shows what it is, and \"the miners' union hall\" names the room the Last Rally plays in (act2)"
   },
   {
-    "key": "plan:STORY.md §10.1 [Act 2, Rest]",
+    "key": "noirStory.daysOff[2/rest].line[0]",
     "old": "Rain on the glass all night. Doc came up at six and sewed what he could.",
     "new": null,
     "why": "VOICE screens table (day off: none): the cot under the map, rain on the glass, Doc at six with needle and thread"
   },
   {
-    "key": "plan:STORY.md §10.1 [Act 2, Study]",
+    "key": "noirStory.daysOff[2/study].line[0]",
     "old": "Dot brought the colliery's safety reports. We read them under the lamp till two.",
     "new": null,
     "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the colliery's safety reports"
@@ -510,10 +498,10 @@
     "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend"
   },
   {
-    "key": "plan:STORY.md §10.2 [2, day 7, the telephone]",
-    "old": "The telephone. A voice that gave no name: \"The Hill remembers its witnesses, Mr. Sloane.\"",
+    "key": "noirStory.acts[2].days[7].words[0]",
+    "old": "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
     "new": null,
-    "why": "VOICE rule 1 names this voice wrong: a gray kid glove left on Ida's paper on the blotter, across its witness line, carries the threat with no words (the gentleman in gray is painted wherever he is)"
+    "why": "VOICE rule 1 names this voice wrong: a gray kid glove left on Ida's paper on the blotter, across its witness line, carries the threat with no words (the gentleman in gray is painted wherever he is) Words build (2026-12-09): built by stage 4a as Act 2's day-7 passage (single quotes); the cut waits on W4."
   },
   {
     "key": "plan:STORY.md §10.4 [Act 2, the office's caption]",
@@ -534,28 +522,22 @@
     "why": "the plan puts no quoted line on an act card (STORY.md 7, step 5), and the built story it tells (Dot selling the book back) is gone"
   },
   {
-    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 1]",
+    "key": "content.acts[1].closing[0][0].says[0].says",
     "old": "Hale went under like a man going home. He never came up.",
     "new": null,
     "why": "VOICE rule 4 (a simile) and rule 6: black water closing over the red sash, the carnation turning, a diver's helmet behind"
   },
   {
-    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 2]",
+    "key": "content.acts[1].closing[1][0].says[0].says",
     "old": "The men came up at dawn. Most of them.",
     "new": null,
     "why": "VOICE rule 4 (a turn on the last) and rule 6: the cage at dawn full of men in blankets, Nell at the gate, women still waiting behind her"
   },
   {
-    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 3]",
+    "key": "content.acts[1].closing[2][0].says[0].says",
     "old": "Gorski had City Hall by midnight. The Trust still had its paper.",
     "new": null,
     "why": "VOICE rule 6: the front page's headline and the line under it say both halves (new:act2-close-panel-3:*)"
-  },
-  {
-    "key": "new:act2-close-panel-3:headline",
-    "old": null,
-    "new": "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED",
-    "why": "the plan's headline (STORY.md 7.3), set on panel.ledger under the masthead act3 sets; a paper's own register, read at a glance"
   },
   {
     "key": "new:act2-close-panel-3:below",
@@ -570,25 +552,19 @@
     "why": "the card shows its number only (ActCard.tsx:22); the act's name is cut (content.acts[2].name)"
   },
   {
-    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 1]",
+    "key": "content.acts[2].opening[0][0].says[0].says",
     "old": "You burned it? That was evidence. There's a whole legal system.",
     "new": null,
     "why": "cut on the cold read: Dot stood in the loft when he opened the book (Closing Act 1, panel 1), so her surprise does not fit the pictures; the law book on her knee shows the turn to the courts, and panel 2's line gives the plan"
   },
   {
-    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 2]",
+    "key": "content.acts[2].opening[1][0].says[0].says",
     "old": "Ma's carbon. Your name under her mark. That's a case.",
     "new": "We can sue the Ashworth Trust over Ma's paper. You're the witness.",
     "why": "VOICE names the old line wrong (\"Ma's carbon...\"): Dot says what she wants to do, with her hand on the paper whose foot names the Trust and the witness (new:act3-open-panel-2:band); \"over\" in place of \"on\", which the cold read took for \"with\". Cold read r2 met \"the Trust\" with no setup: she names it in full, as the paper under her hand and the front page before it print it, the first time anyone says it. \"You're the witness\" stands, under the painted «Witness: A. Sloane»"
   },
   {
-    "key": "new:act3-open-panel-2:band",
-    "old": null,
-    "new": "Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.",
-    "why": "the paper unfolded at last (STORY.md 7.3, BUILD.md K10), in the same hand as intro panel 4; the whole note is read only here"
-  },
-  {
-    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3]",
+    "key": "content.acts[2].opening[2][0].says[0].says",
     "old": "Plaintiff's name?",
     "new": null,
     "why": "VOICE rule 1: the clerk is a hand behind bars, not a face; his form asks it (new:act3-open-panel-3:form)"
@@ -606,13 +582,13 @@
     "why": "written by the clerk after «PLAINTIFF» on Act 3's opening panel 3, in place of Dot's spoken \"Dorothy Pruitt. Spell it right.\" (cut on cold read r2); \"Dot\" is known from the intro's photograph, and the paper on the marble is Ida Pruitt's"
   },
   {
-    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3] #2",
+    "key": "content.acts[2].opening[2][0].says[1].says",
     "old": "Dorothy Pruitt. Spell it right.",
     "new": null,
     "why": "Cut on cold read r2, which found \"Spell it right.\" a tidy scene-closing slogan and the line one the form could carry. The clerk writes «Dorothy Pruitt» after «PLAINTIFF» (new:act3-open-panel-3:name): the girl Ida's paper put on account sues in her own name, shown, and the panel needs no portrait. Dot's one line of the opening is panel 2's"
   },
   {
-    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 4]",
+    "key": "content.acts[2].opening[3][0].says[0].says",
     "old": "Serve him at the League's ball. By the books, mister.",
     "new": null,
     "why": "VOICE screens table (at most one line a panel, often none): Augie on the Crown Hill road with the papers in his breast pocket; the Ball's lead card (act3's) says where to serve them"
@@ -664,12 +640,6 @@
     "old": "His papers had burned. He had nothing left to fear.",
     "new": null,
     "why": "VOICE rule 6: the lead's card tells the lead once; the burned letter is in the run's casebook; this echo is lost"
-  },
-  {
-    "key": "noirStory.daysOff[3/study].line[0]",
-    "old": "The night porter let me into the reading room. The lamps lit themselves at six.",
-    "new": null,
-    "why": "VOICE screens table (day off: none); Study is the desk in the office (STORY.md 10.1): Dot and the Trust's ledgers under the lamp, the clock at two"
   },
   {
     "key": "noirStory.leads[a3_midpoint_the_reading_room].arrives[0]",
@@ -822,12 +792,6 @@
     "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
   },
   {
-    "key": "noirStory.daysOff[3/rest].line[0]",
-    "old": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
-    "new": null,
-    "why": "VOICE screens table (day off: none); Rest is the cot in the office (STORY.md 10.1): Augie asleep with the blind down and the lamp's light round its edges"
-  },
-  {
     "key": "noirStory.daysOff[3/rest].hands",
     "old": "Doc had a toe tag with news on it.",
     "new": null,
@@ -858,7 +822,7 @@
     "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop, the lamp lit at the office's sign"
   },
   {
-    "key": "plan:STORY.md §5.3 [Day 9] #2",
+    "key": "noirStory.acts[3].days[9].words[0]",
     "old": "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
     "new": null,
     "why": "VOICE rule 6: through the door's glass, a brass lamp burning on the landing with nobody near it; the day-9 calendar flag (act3's) says it on the cards"
@@ -870,25 +834,25 @@
     "why": "VOICE screens table: the Athenaeum's night porter behind the glass and the midpoint's pin; the court's order and Dot are told on Discovery's lead card (act3 writes it; assumed)"
   },
   {
-    "key": "plan:STORY.md §10.1 [Act 3, Rest]",
+    "key": "noirStory.daysOff[3/rest].line[0]",
     "old": "The lamp outside burned till dawn. I slept with the blind down.",
     "new": null,
     "why": "VOICE screens table (day off: none): Augie on the cot, the blind down, the lamp's light round its edges till dawn"
   },
   {
-    "key": "plan:STORY.md §10.1 [Act 3, Study]",
+    "key": "noirStory.daysOff[3/study].line[0]",
     "old": "Dot and the Trust's ledgers, and the lamp until two.",
     "new": null,
     "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the Trust's ledgers"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:214",
+    "key": "yard/packages/client/src/run/Over.tsx:195",
     "old": "CASE CLOSED",
     "new": null,
     "why": "VOICE rule 6, once: the heading \"You won.\" says it; CASE CLOSED is the receipt's word for one case"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:218",
+    "key": "yard/packages/client/src/run/Over.tsx:199",
     "old": "The run is won.",
     "new": "You won.",
     "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is won.\" was nobody's sentence. Stands after cold read r2: a heading read at a glance, not a line anybody says; without it a player who skipped the ending's panels cannot tell the run is over"
@@ -900,63 +864,105 @@
     "why": "Strand, beside his portrait, closing a statement. Shown only on a profile that has lost a run, and so has sat in Room 9 while Strand took the statement from the top (act3): \"keep this one\" answers that. A profile that has never lost sees no line, since nothing has set the statement up. The count is cut: \"once\" contradicted \"keep this one\", and a number dropped into a fixed sentence read as a machine's. Words stand after cold read r2, which met it with no Strand and no Room 9 before it: a player who sees it has sat across from that face in Room 9 (act3 screen 97: \"Take it from the top.\") and met his name at Section Four (act2). The picture now gives \"this one\" its object: Strand's portrait squares the typed statement on Room 9's table"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:228",
+    "key": "yard/packages/client/src/run/Over.tsx:209",
     "old": "LT. ABEL STRAND",
     "new": null,
     "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line, and his name was under it at Section Four (act2)"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:128",
+    "key": "yard/packages/client/src/run/Over.tsx:109",
     "old": "HP {l.hpClose}.",
     "new": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
     "why": "a closed case that cost nothing: \"No HP lost.\" (cold read r2 found \"HP 58.\" said nothing a player needs); a heal comes after, in the order it happened"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:128:2",
+    "key": "yard/packages/client/src/run/Over.tsx:109:2",
     "old": "HP {l.hpIn} to {l.hpClose}.",
     "new": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
     "why": "what the fight cost, then what the close healed, in the order they happened. Cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as a heal of 6 that left him 12 lower; the heal now follows the fight: \"HP 70 to 58, then healed 6.\" (the heal moves here from Over.tsx:129:2)"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:129",
+    "key": "yard/packages/client/src/run/Over.tsx:110",
     "old": "Augie went down.",
     "new": "You died here.",
     "why": "the lost tile's one line, which the screen reader also reads (it has no HP line: the case never closed). Cold read r2: \"The run ended here.\" is nobody's sentence, and a person says \"You died here.\"; Room 9 calls a loss dying (\"You say you died\"). The game's own words, to \"you\" (VOICE rule 7)"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:129:2",
+    "key": "yard/packages/client/src/run/Over.tsx:110:2",
     "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
     "new": "Closed the case.",
     "why": "a closed case's tooltip starts with how it ended; the heal moves after the HP line (Over.tsx:128:2), since cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as numbers that disagree"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:137",
+    "key": "yard/packages/client/src/run/Over.tsx:118",
     "old": "HP {l.hpIn} to {l.hpOut}.",
     "new": "HP {l.hpIn} to {l.hpOut}.",
     "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads. Stands after cold read r2, which saw no rest in it: the tooltip's title over it reads \"Day 10: Rest\" (chrome's), and the rise is the rest's heal"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:218:2",
+    "key": "yard/packages/client/src/run/Over.tsx:199:2",
     "old": "The run is lost.",
     "new": "You lost.",
     "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is lost.\" was nobody's sentence. Stands after cold read r2, which thought the struck tile says it: the tile says where, the heading says that the run is over, in two words"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:220",
+    "key": "yard/packages/client/src/run/Over.tsx:201",
     "old": "Augie went down in {fatal.name} on day {fatal.day}.",
     "new": null,
     "why": "VOICE rule 5: the struck tile in the row of days shows where the run ended, and its tooltip names the case and day"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:237",
+    "key": "yard/packages/client/src/run/Over.tsx:218",
     "old": "SEED {snap.seed}",
     "new": null,
     "why": "Cut on cold read r2 (\"no idea what a seed is for\"). Nowhere in the game takes a seed (NewRun.tsx: the client picks it; only the test hooks take one), so on the summary it is a workshop id (WORDS rule 7). COPY and COPIED (chrome's, Over.tsx:247) go with it"
   },
   {
-    "key": "yard/packages/client/src/run/Over.tsx:274",
+    "key": "yard/packages/client/src/run/Over.tsx:255",
     "old": "×{g.n}",
     "new": "×{g.n}",
     "why": "a count beside a card's name; a label. Cold read r2: needed, the counts"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:97",
+    "old": "IDA PRUITT,",
+    "new": "Ida Pruitt,",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:97:2",
+    "old": "HER",
+    "new": "her",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:97:3",
+    "old": "X",
+    "new": "X",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:97:4",
+    "old": "MARK",
+    "new": "mark",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:100",
+    "old": "WITNESS",
+    "new": "Witness:",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:100:2",
+    "old": "A. SLOANE,",
+    "new": "A. Sloane,",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:100:3",
+    "old": "FOURTH PCT.",
+    "new": "Fourth Pct.",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
   }
 ]

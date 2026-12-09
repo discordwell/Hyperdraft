@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 447 | 190 | 1156 | 541 | 3368 | 1076 |
-| the screen's own words (buttons, headings, labels, notices) | 97 | 58 | 161 | 67 | 281 | 83 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 343 | 339 | 832 | 795 |
+| story (narration and speech) | 447 | 190 | 1170 | 560 | 3394 | 1095 |
+| the screen's own words (buttons, headings, labels, notices) | 97 | 54 | 161 | 63 | 281 | 79 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 343 | 339 | 837 | 800 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 69 | 74 | 82 | 97 | 82 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 13 | 0 | 33 | 0 | 33 |
-| **Words, each string once** | **843** | **563** | **2178** | **1513** | **5415** | **2936** |
-| Distinct strings | 136 | 116 | 307 | 261 | 675 | 498 |
-| Words as shown, repeats included | 984 | 680 | 2770 | 2001 | 7463 | 4535 |
-| Screens | 39 | 36 | 114 | 102 | 316 | 280 |
-| Screens with no words | 0 | 8 | 0 | 19 | 1 | 68 |
+| **Words, each string once** | **843** | **559** | **2192** | **1528** | **5446** | **2956** |
+| Distinct strings | 136 | 114 | 308 | 261 | 679 | 500 |
+| Words as shown, repeats included | 984 | 668 | 2784 | 1980 | 7527 | 4460 |
+| Screens | 39 | 36 | 115 | 103 | 319 | 283 |
+| Screens with no words | 0 | 8 | 0 | 19 | 1 | 70 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,076, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,095, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 8 | 17 | 124 | 10 | 1934 | 241 |
-| act1 | 221 | 138 | 180 | 9 | 5617 | 2281 |
+| seams | 9 | 23 | 115 | 8 | 1827 | 226 |
+| act1 | 221 | 137 | 181 | 9 | 5604 | 2263 |
 | act2 | 150 | 116 | 127 | 27 | 3927 | 1396 |
-| act3 | 123 | 116 | 165 | 20 | 3724 | 1350 |
-| chrome | 849 | 276 | 86 | 2 | 5558 | 5269 |
-| **All** | **1351** | **663** | **682** | **68** | **20760** | **10537** |
+| act3 | 123 | 116 | 164 | 20 | 3696 | 1350 |
+| chrome | 869 | 279 | 99 | 2 | 5701 | 5357 |
+| **All** | **1372** | **671** | **686** | **66** | **20755** | **10592** |
 
 ## The story, in play order
 
@@ -108,6 +108,13 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intro panel | FOURTH PCT. | *cut* |
 | intro panel | X | *kept* |
 | intro panel | WITNESS | Witness: A. Sloane, Fourth Pct. |
+| intro panel | IDA PRUITT, | Ida Pruitt, |
+| intro panel | HER | her |
+| intro panel | X | *kept* |
+| intro panel | MARK | mark |
+| intro panel | WITNESS | Witness: |
+| intro panel | A. SLOANE, | A. Sloane, |
+| intro panel | FOURTH PCT. | Fourth Pct. |
 
 ## Act 1, day 1
 
@@ -387,6 +394,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, day 9
 
+### Act 1
+
+| | Before | After |
+|---|---|---|
+| office passage | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. | Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning. |
+
 ### A Truck Off Pier Nine
 
 | | Before | After |
@@ -479,7 +492,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| case close | Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
+| case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
 
 ## Act 1, not on the walk
 
@@ -496,7 +509,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case card | Night Court | *kept* |
 | new |  | THE HARROW LEDGER |
 | case opening | June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just. | *cut* |
-| case line | June Lacey's on the bench. Ragman's lawyer's on his way. | Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way. |
+| case line | June Lacey's in the dock. Ragman's lawyer's on his way. | Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way. |
 | room name | Night Court | *kept* |
 | enemy name | the lawyer's man | *kept* |
 | step name | June's story | *kept* |
@@ -985,7 +998,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | Fritz Haller | *cut* |
 | enemy name | Stanley Kowalczyk | *cut* |
 | enemy name | a yard man | *cut* |
-| case close | Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
+| case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
 
 ### The Ragman's Loft
 
@@ -1011,7 +1024,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Dot's page | The book on his wrist |
 | step name | Defeat the Ragman | *kept* |
 | step name | Out the rag chute | *kept* |
-| case close | Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
+| case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
 
 ### Act 1, as the plan places it
 
@@ -1021,16 +1034,15 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Sorkin's tickets put the Ragman's vault under his loft, and Dot in it. I went in under. | *cut* |
 | case opening | Somebody had warned the Ragman. He waited on the roofs in the rain, Dot in his pigeon loft. | *cut* |
 | tooltip | The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money. | The Ragman's men have Dot. One of them joins every case. |
-| office passage | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. | Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning. |
 | case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 | new |  | SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN |
 | case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 | case line | Come about a debt, Mr. Sloane? You witnessed hers, at my stove. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | case line | Principal ain't the debt, Mr. Sloane. Interest is. | *cut* |
-| case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
 | case opening | The cellar door sticks, she said, and the one below it doesn't open. | *cut* |
 | case close | Lucky ones learn pockets. The rest went up the Hill in a laundry truck. | *cut* |
 | case close | Hill stakes me. Her paper went back up. | *cut* |
+| case line | June Lacey's on the bench. Ragman's lawyer's on his way. | *cut* |
 
 ### when Pickpocket shows it
 
@@ -1182,8 +1194,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| act card | Dry Work | *cut* |
-| act card | That book ain't worth what they paid. Somebody up the Hill wants it back bad. | *cut* |
+| act card | Black Water | *cut* |
 
 ### every run that wins Act 1
 
@@ -1199,12 +1210,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| act card | ACT TWO · BLACK WATER | *cut* |
 | seam panel | Dot went home. Ida wouldn't have her carbon back in the house. | Keep it, Mr. Sloane. I won't have it in the house. |
 | seam panel | You know the Ragman's paper, mister. Hale's miners owe on it. | Half the miners at Number Nine signed one of these, mister. They're still paying on them. |
 | new |  | HALE COLLIERY · NO. 9 |
 | new |  | RE-ELECT MAYOR HALE |
 | seam panel | Number Nine killed Tom Pruitt in '21. It fell again at dawn. | *cut* |
+| act card | ACT TWO · BLACK WATER | *cut* |
 | act call | The colliery whistle at six, three long blasts: men under a fall. By seven the company was calling it God. | *cut* |
 
 ## Act 2, day 1
@@ -1307,7 +1318,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| day off | The Public Library keeps the dig's contracts in the basement, by a kettle. | *cut* |
+| day off | Dot brought the colliery's safety reports. We read them under the lamp till two. | *cut* |
 
 ## Act 2, day 4
 
@@ -1390,6 +1401,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, day 7
 
+### Act 2
+
+| | Before | After |
+|---|---|---|
+| office passage | The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.' | *cut* |
+
 ### The Fish Trucks
 
 | | Before | After |
@@ -1412,6 +1429,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | Deal the stranger in. His money spends. | *cut* |
 | enemy name | the sergeant | *kept* |
 | step name | Keep up with him | Drink with him |
+| step name | Rosa's tip | *kept* |
 
 ### whenever Bookkeeper is in a case (Act 2)
 
@@ -1929,8 +1947,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | channel passage | The telephone. A voice that gave no name: | *cut* |
 | channel passage | A toe tag through the slot, in Doc's hand: | *cut* |
 | channel passage | The telephone. Rosa, over the band: | *cut* |
-| day off | Doc lent me a slab in the cold room. Nobody looks for a man there. | *cut* |
-| day off | Doc had a toe tag with news on it. | *cut* |
+| day off | Rain on the glass all night. Doc came up at six and sewed what he could. | *cut* |
 | day off | I sell drinks and I sell what I hear. Only one of them's watered. | *cut* |
 | day off | Rosa poured one more and sold me something. | *cut* |
 | walk line | Nothing new on the desk but the rain. I walked the beat. | *cut* |
@@ -1968,7 +1985,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League. | *cut* |
 | case close | Walt came up holding Nell's hand. He never said a word. | *cut* |
 | office passage | A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls. | LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR |
-| new |  | MAYOR LOST IN MINE FLOOD · GORSKI ELECTED |
 | new |  | ASHWORTH TRUST SAYS MINERS STILL OWE |
 | case opening | Local 12's last rally before the vote. Gorski in the chair, special police on the walls, and Dunne telling the floor I was company. | *cut* |
 | case line | A mayor who's been down a shaft. That's the whole platform. | *cut* |
@@ -1990,11 +2006,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Stand Between | *kept* |
 | intent name | Shove | *kept* |
 | case line | Spitting image. | *cut* |
-| day off | Rain on the glass all night. Doc came up at six and sewed what he could. | *cut* |
-| day off | Dot brought the colliery's safety reports. We read them under the lamp till two. | *cut* |
 | office passage | Doc's toe tag, by a boy: "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie." | Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow? |
-| office passage | The telephone. A voice that gave no name: "The Hill remembers its witnesses, Mr. Sloane." | *cut* |
-| step name | Rosa's tip | *kept* |
 | office caption | Rain on Cable Street. Ida's carbon on the blotter, still. | *cut* |
 
 ### when Bootlegger shows it
@@ -2118,7 +2130,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | act card | The Long Night | *cut* |
-| act card | Dot has walked up the Hill to sell the book back. | *cut* |
 
 ### every run that wins Act 2
 
@@ -2132,16 +2143,14 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| act card | ACT THREE · THE LONG NIGHT | *cut* |
 | seam panel | You burned it? That was evidence. There's a whole legal system. | *cut* |
 | seam panel | Ma's carbon. Your name under her mark. That's a case. | We can sue the Ashworth Trust over Ma's paper. You're the witness. |
-| new |  | Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct. |
 | new |  | PLAINTIFF |
 | new |  | Dorothy Pruitt |
 | seam panel | Plaintiff's name? | *cut* |
 | seam panel | Dorothy Pruitt. Spell it right. | *cut* |
 | seam panel | Serve him at the League's ball. By the books, mister. | *cut* |
-| act call | The lamp outside my window lit itself at dusk. Nobody climbed the pole. | *cut* |
+| act card | ACT THREE · THE LONG NIGHT | *cut* |
 
 ## Act 3, day 1
 
@@ -2149,7 +2158,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| act call | A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday. | *cut* |
+| act call | The lamp outside my window lit itself at dusk. Nobody climbed the pole. | *cut* |
 
 ### The Civic Improvement Ball
 
@@ -2241,6 +2250,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards. | *cut* |
 | case line | This copy is the League's, sir. Kindly step back. | The League has paid for this page, sir. Kindly step back. |
 | step name | The reversed type | Read the type backwards |
+| step name | The night wire | Read the telegrams |
 
 ### whenever Usher is in a case (Act 3)
 
@@ -2272,7 +2282,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| day off | The night porter let me into the reading room. The lamps lit themselves at six. | *cut* |
+| day off | Dot and the Trust's ledgers, and the lamp until two. | *cut* |
 
 ## Act 3, day 4
 
@@ -2398,6 +2408,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time. | Last time they lit a new lamp down here, the jungle was empty by spring. |
 
 ## Act 3, day 9
+
+### Act 3
+
+| | Before | After |
+|---|---|---|
+| office passage | Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up. | *cut* |
 
 ### A Truck Off Pier Nine
 
@@ -2768,9 +2784,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | channel passage | A note under the door, in pencil: | *cut* |
 | channel passage | The *Ledger*, a story below the fold: | *cut* |
 | channel passage | The telephone. Rosa, over the band: | *cut* |
-| day off | Doc lent me a slab in the cold room. Nobody looks for a man there. | *cut* |
-| day off | Doc had a toe tag with news on it. | *cut* |
-| day off | A new night porter let me into the reading room. He didn't ask my name. | *cut* |
+| day off | The lamp outside burned till dawn. I slept with the blind down. | *cut* |
 | day off | The Hill drinks here now. They tip in silver. | *cut* |
 | day off | Rosa poured one more and sold me something. | *cut* |
 | walk line | Nothing new on the desk. The lamp outside lit for nobody. I walked the beat. | *cut* |
@@ -2817,7 +2831,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | You're on the roll. | *cut* |
 | tooltip | The League knows who served Ashworth. Its lamps lit the length of Cable Street. | *cut* |
 | tooltip | A lamp was lit on my landing. | *cut* |
-| office passage | Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up. | *cut* |
 | step name | Serve the papers | *cut* |
 | case line | Everyone in Harrow owes somebody, Mr. Sloane. In the end, me. | *cut* |
 | case line | Serve me, by all means. I've waited eighty years for the paperwork. | *cut* |
@@ -2859,9 +2872,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Glass Edge | *cut* |
 | intent name | Show You Yourself | *cut* |
 | label | The Trust's rent roll. The choir's hymn. The Recorder's candle. Tuesday's mark. | *cut* |
-| day off | The lamp outside burned till dawn. I slept with the blind down. | *cut* |
-| day off | Dot and the Trust's ledgers, and the lamp until two. | *cut* |
-| step name | The night wire | Read the telegrams |
 
 ### when Lamplighter shows it
 
@@ -3004,7 +3014,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | tooltip | The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane. | The League knows you served Ashworth his papers. More of its men join every case. |
-| tooltip | The Long Night is close, and the Landlord's Tenants walk Harrow after dark. | A League lamp was lit on your landing. A Faceless Guest joins every case. |
+| tooltip | A lamp was lit on my landing. | A League lamp was lit on your landing. A Faceless Guest joins every case. |
 | tooltip | Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk. | *cut* |
 | tooltip | Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short. | *cut* |
 | tooltip | Augie broke Alderman Ashworth's mirror on Crown Hill. | *cut* |
@@ -3019,10 +3029,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| ending | THE HARROW LEDGER | *kept* |
 | ending | MAYOR HALE DEAD AT 71 | ASHWORTH TRUST CLOSES ITS DOORS |
 | ending | HEART FAILURE | ALDERMAN ASHWORTH MISSING |
 | ending | LEAGUE NAMES NEW CHAIRMAN | *cut* |
+| ending | THE HARROW LEDGER | *kept* |
 | ending | I swore to what I'd witnessed. Every note in his books, void. | I swore to what I'd witnessed, and the court threw out every debt in his books. |
 | ending | What's it say? | *kept* |
 | ending | Nothing now, Ma. | *kept* |

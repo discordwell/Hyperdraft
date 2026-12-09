@@ -1,14 +1,14 @@
 {
  "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
  "section": "act3",
- "rows": 425,
+ "rows": 424,
  "words": {
   "before": 3724,
   "after": 1350
  },
  "entries": [
   {
-   "key": "plan:STORY.md §7.3 [Then the Act 3 office]",
+   "key": "noirStory.acts[3].call.words[0]",
    "old": "The lamp outside my window lit itself at dusk. Nobody climbed the pole.",
    "new": null,
    "why": "the office's window shows it: the new gas lamp outside lights itself at dusk with nobody on the pole (act3.pictures.md); no page and no line in the office (VOICE: Office)"
@@ -18,12 +18,6 @@
    "old": "The Civic Improvement Ball",
    "new": "The Civic Improvement Ball",
    "why": "the title of the office's one pin on day 1 (key new:the-ball:lead-card:speech); it reads cold as a charity ball"
-  },
-  {
-   "key": "noirStory.acts[3].call.words[0]",
-   "old": "A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday.",
-   "new": null,
-   "why": "the Treasury man is cut (STORY.md 6.3); Dot sends Augie to the League's ball in the seams' opening cutscene"
   },
   {
    "key": "noirStory.cases[the_civic_improvement_ball].opening[0]",
@@ -1976,7 +1970,7 @@
    "why": "the boss has no card; the run bar's four slots show the kit, and each ritual step carries its piece's picture and name"
   },
   {
-   "key": "plan:STORY.md §10.3 [Act 3, optional step]",
+   "key": "content.cases[stop_press].optional.name",
    "old": "The night wire",
    "new": "Read the telegrams",
    "why": "a step says what to do; 'the night wire' was a newsroom word nobody had shown (cold2/act3.r2.md); its drawn pay says it brings a lead"
@@ -2247,9 +2241,9 @@
   },
   {
    "key": "content.flags[tenants_out].meaning",
-   "old": "The Long Night is close, and the Landlord's Tenants walk Harrow after dark.",
+   "old": "A lamp was lit on my landing.",
    "new": "A League lamp was lit on your landing. A Faceless Guest joins every case.",
-   "why": "Editor (notes/editor.md): F6: \"joins every case\", as Acts 1 and 2 say it; one Guest comes in on turn 2 (act3/street.ts)"
+   "why": "Editor (notes/editor.md): F6: \"joins every case\", as Acts 1 and 2 say it; one Guest comes in on turn 2 (act3/street.ts) Words build (2026-12-09): stage 4a wrote the plan's day-9 line here; the table's meaning replaces it."
   },
   {
    "key": "content.flags[rent_roll_read].meaning",
@@ -2294,25 +2288,25 @@
    "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:43",
+   "key": "yard/packages/client/src/run/Ledger.tsx:22",
    "old": "THE HARROW LEDGER",
    "new": "THE HARROW LEDGER",
    "why": "the newspaper's masthead, taught on the cobbler's paper in Act 1"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:47",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14",
    "old": "MAYOR HALE DEAD AT 71",
    "new": "ASHWORTH TRUST CLOSES ITS DOORS",
    "why": "the plan's headline (STORY.md 7.4), set on the painted band"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:48",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14:2",
    "old": "HEART FAILURE",
    "new": "ALDERMAN ASHWORTH MISSING",
    "why": "the second line under the headline: what the plan's 'Nobody found Ashworth' said, in a newspaper's words; the boss's close shows his gloves in the dust"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:50",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14:3",
    "old": "LEAGUE NAMES NEW CHAIRMAN",
    "new": null,
    "why": "cut: a sting on the ending's front page (cold2/act3.r2.md: could go); the two lines above say what happened"

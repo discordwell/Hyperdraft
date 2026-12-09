@@ -542,7 +542,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:59",
+   "key": "yard/packages/client/src/run/set-words.ts:63",
    "text": "IDA PRUITT,",
    "words": 2,
    "kind": "intro panel",
@@ -554,7 +554,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:59:2",
+   "key": "yard/packages/client/src/run/set-words.ts:63:2",
    "text": "HER",
    "words": 1,
    "kind": "intro panel",
@@ -566,7 +566,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:59:3",
+   "key": "yard/packages/client/src/run/set-words.ts:63:3",
    "text": "X",
    "words": 1,
    "kind": "intro panel",
@@ -578,7 +578,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:59:4",
+   "key": "yard/packages/client/src/run/set-words.ts:63:4",
    "text": "MARK",
    "words": 1,
    "kind": "intro panel",
@@ -590,7 +590,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:60",
+   "key": "yard/packages/client/src/run/set-words.ts:64",
    "text": "WITNESS",
    "words": 1,
    "kind": "intro panel",
@@ -602,7 +602,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:60:2",
+   "key": "yard/packages/client/src/run/set-words.ts:64:2",
    "text": "A. SLOANE,",
    "words": 2,
    "kind": "intro panel",
@@ -614,7 +614,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:60:3",
+   "key": "yard/packages/client/src/run/set-words.ts:64:3",
    "text": "FOURTH PCT.",
    "words": 2,
    "kind": "intro panel",
@@ -626,7 +626,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:75",
+   "key": "yard/packages/client/src/run/set-words.ts:79",
    "text": "X",
    "words": 1,
    "kind": "intro panel",
@@ -638,9 +638,93 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:75:2",
+   "key": "yard/packages/client/src/run/set-words.ts:79:2",
    "text": "WITNESS",
    "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:97",
+   "text": "IDA PRUITT,",
+   "words": 2,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:97:2",
+   "text": "HER",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:97:3",
+   "text": "X",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:97:4",
+   "text": "MARK",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:100",
+   "text": "WITNESS",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:100:2",
+   "text": "A. SLOANE,",
+   "words": 2,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:100:3",
+   "text": "FOURTH PCT.",
+   "words": 2,
    "kind": "intro panel",
    "screen": "the intro's panels 2 and 4, words set on the painted carbon",
    "who": null,
@@ -746,7 +830,19 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:25",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:27",
+   "text": "{s.charAt(0).toUpperCase()}{s.slice(1)}",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "the case card before a case",
+   "who": null,
+   "when": "before every case",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/CaseCard.tsx:27:2",
    "text": "A symbol this step takes.",
    "words": 5,
    "kind": "tooltip",
@@ -758,7 +854,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:40",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:42",
    "text": "Then",
    "words": 1,
    "kind": "tooltip",
@@ -770,7 +866,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:40:2",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:42:2",
    "text": "The next beat opens when this one is done.",
    "words": 9,
    "kind": "tooltip",
@@ -782,7 +878,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:127",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:129",
    "text": "{followed.pays[0].gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -794,7 +890,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:127:2",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:129:2",
    "text": "Paid when the case closes.",
    "words": 5,
    "kind": "tooltip",
@@ -806,7 +902,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:129",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:131",
    "text": "A card",
    "words": 2,
    "kind": "tooltip",
@@ -818,7 +914,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:129:2",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:131:2",
    "text": "Pick a card when the case closes.",
    "words": 7,
    "kind": "tooltip",
@@ -830,7 +926,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:130",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:132",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -842,7 +938,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:130:2",
+   "key": "yard/packages/client/src/run/CaseCard.tsx:132:2",
    "text": "The case pays a relic as well.",
    "words": 7,
    "kind": "tooltip",
@@ -2462,7 +2558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:171",
+   "key": "yard/packages/client/src/encounter/band.ts:176",
    "text": "{s.text}: whichever comes first.",
    "words": 4,
    "kind": "notice",
@@ -2474,7 +2570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:175",
+   "key": "yard/packages/client/src/encounter/band.ts:180",
    "text": "{s.text}: already down, so it fills as this opens.",
    "words": 9,
    "kind": "notice",
@@ -2486,7 +2582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:176",
+   "key": "yard/packages/client/src/encounter/band.ts:181",
    "text": "Fills once its enemy is down, before or after this opens.",
    "words": 11,
    "kind": "notice",
@@ -2498,7 +2594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:178",
+   "key": "yard/packages/client/src/encounter/band.ts:183",
    "text": "Open together with {and(together.map((t) => `“${t}”`))}, in any order.",
    "words": 7,
    "kind": "notice",
@@ -2510,7 +2606,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:179",
+   "key": "yard/packages/client/src/encounter/band.ts:184",
    "text": "Opens when {and(opensAfter)} {opensAfter.length === 1 ? \"is\" : \"are\"} done.",
    "words": 5,
    "kind": "notice",
@@ -2522,7 +2618,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:181",
+   "key": "yard/packages/client/src/encounter/band.ts:186",
    "text": "{s.name} · either way",
    "words": 3,
    "kind": "tooltip",
@@ -2534,7 +2630,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:181:2",
+   "key": "yard/packages/client/src/encounter/band.ts:186:2",
    "text": "Your staged spend puts {ghost} here.",
    "words": 6,
    "kind": "notice",
@@ -2546,7 +2642,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:186",
+   "key": "yard/packages/client/src/encounter/band.ts:191",
    "text": "Open now.",
    "words": 2,
    "kind": "notice",
@@ -2558,7 +2654,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:242",
+   "key": "yard/packages/client/src/encounter/band.ts:248",
    "text": "{o.name} · optional",
    "words": 2,
    "kind": "tooltip",
@@ -2570,7 +2666,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:242:2",
+   "key": "yard/packages/client/src/encounter/band.ts:248:2",
    "text": "Done: {reward}",
    "words": 2,
    "kind": "tooltip",
@@ -2582,9 +2678,9 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:242:3",
-   "text": "{sentence(o.text)} If it fills: {reward} The case never needs it.",
-   "words": 10,
+   "key": "yard/packages/client/src/encounter/band.ts:248:3",
+   "text": "{sentence(o.text)} If it fills: {reward}",
+   "words": 5,
    "kind": "tooltip",
    "screen": "the fight",
    "who": null,
@@ -2594,7 +2690,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:242:4",
+   "key": "yard/packages/client/src/encounter/band.ts:248:4",
    "text": "Your staged spend puts {ghost} here.",
    "words": 6,
    "kind": "notice",
@@ -2606,7 +2702,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:243",
+   "key": "yard/packages/client/src/encounter/band.ts:249",
    "text": "Optional step {o.name}: {o.text}. {o.placed} of {o.size ?? 0} placed. If filled: {reward}",
    "words": 11,
    "kind": "label",
@@ -2618,7 +2714,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:261",
+   "key": "yard/packages/client/src/encounter/band.ts:267",
    "text": "Beat {who} and it stops.",
    "words": 5,
    "kind": "notice",
@@ -2630,7 +2726,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:263",
+   "key": "yard/packages/client/src/encounter/band.ts:269",
    "text": "{m.name} · {filled} of {m.size}",
    "words": 4,
    "kind": "tooltip",
@@ -2642,7 +2738,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:263:2",
+   "key": "yard/packages/client/src/encounter/band.ts:269:2",
    "text": "Full: {result}{stops}{next > 0 ? ` ${next} more if you end your turn now.` : \"\"}",
    "words": 4,
    "kind": "tooltip",
@@ -2654,7 +2750,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:270",
+   "key": "yard/packages/client/src/encounter/band.ts:276",
    "text": "Fight through: {f.standing} standing",
    "words": 4,
    "kind": "tooltip",
@@ -2666,7 +2762,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/band.ts:270:2",
+   "key": "yard/packages/client/src/encounter/band.ts:276:2",
    "text": "Beat {f.standing === 1 ? \"this one\" : `these ${f.standing}`} and the case is passed. {sets.length === 0 ? \"Nothing extra for it.\" : setsLine(sets)}",
    "words": 8,
    "kind": "tooltip",
@@ -3026,7 +3122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:226",
+   "key": "yard/packages/client/src/encounter/chips.ts:229",
    "text": "A reward.",
    "words": 2,
    "kind": "tooltip",
@@ -3038,7 +3134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:229",
+   "key": "yard/packages/client/src/encounter/chips.ts:232",
    "text": "{i.name} · Heal {p.amount}",
    "words": 3,
    "kind": "tooltip",
@@ -3050,7 +3146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:229:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:232:2",
    "text": "Heals {p.amount}.",
    "words": 2,
    "kind": "tooltip",
@@ -3062,7 +3158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:247",
+   "key": "yard/packages/client/src/encounter/chips.ts:250",
    "text": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the interest starts, and it grows every turn after.",
    "words": 12,
    "kind": "notice",
@@ -3074,7 +3170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:271",
+   "key": "yard/packages/client/src/encounter/chips.ts:274",
    "text": "As they come in",
    "words": 4,
    "kind": "label",
@@ -3086,7 +3182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:284",
+   "key": "yard/packages/client/src/encounter/chips.ts:287",
    "text": "{words(\"folder\").line} {setsLine(sets)}",
    "words": 2,
    "kind": "tooltip",
@@ -3098,7 +3194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:286",
+   "key": "yard/packages/client/src/encounter/chips.ts:289",
    "text": "It fills the case's last steps: the case closes, and nobody comes in.",
    "words": 13,
    "kind": "tooltip",
@@ -3110,7 +3206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:288",
+   "key": "yard/packages/client/src/encounter/chips.ts:291",
    "text": "They come back each time the room is cleared.",
    "words": 9,
    "kind": "notice",
@@ -3122,7 +3218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:288:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:291:2",
    "text": "The room is clear, so the next wave comes in at once.",
    "words": 12,
    "kind": "notice",
@@ -3134,7 +3230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:316",
+   "key": "yard/packages/client/src/encounter/chips.ts:319",
    "text": "Next turn · {c.tip.title}",
    "words": 3,
    "kind": "tooltip",
@@ -3350,7 +3446,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/cues.ts:100",
+   "key": "yard/packages/client/src/encounter/cues.ts:101",
    "text": "MISS",
    "words": 1,
    "kind": "label",
@@ -4286,7 +4382,31 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:230",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:231",
+   "text": "Hot tip, today only",
+   "words": 4,
+   "kind": "tooltip",
+   "screen": "a lead's card (the case file, a district)",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+   "text": "Followed, it is that elite; let go, that elite is lost for the act.",
+   "words": 14,
+   "kind": "tooltip",
+   "screen": "a lead's card (the case file, a district)",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:232",
    "text": "Goes cold",
    "words": 2,
    "kind": "tooltip",
@@ -4298,7 +4418,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:230:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:232:2",
    "text": "After day {l.lastDay} it leaves the board.",
    "words": 7,
    "kind": "tooltip",
@@ -4310,7 +4430,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:231",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:233",
    "text": "Goes sour",
    "words": 2,
    "kind": "tooltip",
@@ -4322,7 +4442,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:233:2",
    "text": "After day {l.lastDay} it stays {c.days} more days, harder, and pays no card.",
    "words": 13,
    "kind": "tooltip",
@@ -4334,7 +4454,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:233",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:235",
    "text": "If it goes cold",
    "words": 4,
    "kind": "tooltip",
@@ -4346,7 +4466,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:233:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:235:2",
    "text": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
    "words": 2,
    "kind": "tooltip",
@@ -4358,7 +4478,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:241",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:243",
    "text": "New today",
    "words": 2,
    "kind": "tooltip",
@@ -4370,7 +4490,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:241:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:243:2",
    "text": "This lead came in this morning.",
    "words": 6,
    "kind": "tooltip",
@@ -4382,7 +4502,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:242",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:244",
    "text": "New today",
    "words": 2,
    "kind": "screen reader",
@@ -4394,7 +4514,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:247",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:249",
    "text": "Follow it this way; the other way closes.",
    "words": 8,
    "kind": "tooltip",
@@ -4406,7 +4526,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:247:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:249:2",
    "text": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
    "words": 14,
    "kind": "tooltip",
@@ -4418,7 +4538,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:250",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:252",
    "text": "FOLLOW",
    "words": 1,
    "kind": "button",
@@ -4430,7 +4550,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:317",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:319",
    "text": "FOLLOW",
    "words": 1,
    "kind": "button",
@@ -4442,7 +4562,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:317:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:319:2",
    "text": "Another lead must be followed today.",
    "words": 6,
    "kind": "button",
@@ -4454,7 +4574,31 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:50",
+   "key": "yard/packages/client/src/run/Ledger.tsx:13",
+   "text": "MAYOR LOST IN MINE FLOOD",
+   "words": 5,
+   "kind": "notice",
+   "screen": "the run's screens",
+   "who": null,
+   "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Ledger.tsx:13:2",
+   "text": "GORSKI ELECTED",
+   "words": 2,
+   "kind": "label",
+   "screen": "the run's screens",
+   "who": null,
+   "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Rest.tsx:60",
    "text": "Heal {heal}",
    "words": 2,
    "kind": "tooltip",
@@ -4466,7 +4610,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:50:2",
+   "key": "yard/packages/client/src/run/Rest.tsx:60:2",
    "text": "A day's rest.",
    "words": 3,
    "kind": "tooltip",
@@ -4478,7 +4622,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:50:3",
+   "key": "yard/packages/client/src/run/Rest.tsx:60:3",
    "text": "Full HP",
    "words": 2,
    "kind": "tooltip",
@@ -4490,7 +4634,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:50:4",
+   "key": "yard/packages/client/src/run/Rest.tsx:60:4",
    "text": "A day's rest, at full HP already.",
    "words": 7,
    "kind": "tooltip",
@@ -4502,7 +4646,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:54",
+   "key": "yard/packages/client/src/run/Rest.tsx:64",
    "text": "HP {run.hp} to {Math.min(run.maxHp, run.hp + heal)}",
    "words": 4,
    "kind": "tooltip",
@@ -4514,7 +4658,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:54:2",
+   "key": "yard/packages/client/src/run/Rest.tsx:64:2",
    "text": "Of {run.maxHp}.",
    "words": 2,
    "kind": "tooltip",
@@ -4526,7 +4670,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:32",
+   "key": "yard/packages/client/src/run/Reward.tsx:33",
    "text": "CASE PASSED",
    "words": 2,
    "kind": "label",
@@ -4538,7 +4682,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:32:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:33:2",
    "text": "CASE CLOSED",
    "words": 2,
    "kind": "label",
@@ -4550,7 +4694,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:39",
+   "key": "yard/packages/client/src/run/Reward.tsx:40",
    "text": "Healed {r.heal}",
    "words": 2,
    "kind": "tooltip",
@@ -4562,7 +4706,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:39:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:40:2",
    "text": "As the case closed. HP {r.hpAfter} of {r.maxHp}.",
    "words": 8,
    "kind": "tooltip",
@@ -4574,7 +4718,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:40",
+   "key": "yard/packages/client/src/run/Reward.tsx:41",
    "text": "{r.gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -4586,7 +4730,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:40:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:41:2",
    "text": "What the case paid.",
    "words": 4,
    "kind": "tooltip",
@@ -4598,7 +4742,19 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:70",
+   "key": "yard/packages/client/src/run/Reward.tsx:61",
+   "text": "{props.name} · optional",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "the reward screen",
+   "who": null,
+   "when": "after every case",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Reward.tsx:87",
    "text": "Take {props.face.name}",
    "words": 2,
    "kind": "tooltip",
@@ -4610,7 +4766,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:70:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:87:2",
    "text": "It goes into your deck.",
    "words": 5,
    "kind": "tooltip",
@@ -4622,7 +4778,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:84",
+   "key": "yard/packages/client/src/run/Reward.tsx:101",
    "text": "Take {props.name}",
    "words": 2,
    "kind": "tooltip",
@@ -4634,7 +4790,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:84:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:101:2",
    "text": "A relic works for the rest of the run.",
    "words": 9,
    "kind": "tooltip",
@@ -4646,7 +4802,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:105",
+   "key": "yard/packages/client/src/run/Reward.tsx:122",
    "text": "Skip",
    "words": 1,
    "kind": "tooltip",
@@ -4658,7 +4814,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:105:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:122:2",
    "text": "Take none of these cards.",
    "words": 5,
    "kind": "tooltip",
@@ -4670,7 +4826,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:107",
+   "key": "yard/packages/client/src/run/Reward.tsx:124",
    "text": "SKIP",
    "words": 1,
    "kind": "button",
@@ -4682,7 +4838,43 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:42",
+   "key": "yard/packages/client/src/run/Seam.tsx:63",
+   "text": "Go on",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the run's screens",
+   "who": null,
+   "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Seam.tsx:86",
+   "text": "Go on",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the run's screens",
+   "who": null,
+   "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Seam.tsx:95",
+   "text": "Go on",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the run's screens",
+   "who": null,
+   "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/Study.tsx:41",
    "text": "Done studying",
    "words": 2,
    "kind": "tooltip",
@@ -4694,7 +4886,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:42:2",
+   "key": "yard/packages/client/src/run/Study.tsx:41:2",
    "text": "{props.left} {props.left === 1 ? \"upgrade goes\" : \"upgrades go\"} unused. The day ends.",
    "words": 6,
    "kind": "tooltip",
@@ -4706,7 +4898,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:42:3",
+   "key": "yard/packages/client/src/run/Study.tsx:41:3",
    "text": "The day ends.",
    "words": 3,
    "kind": "tooltip",
@@ -4718,7 +4910,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:44",
+   "key": "yard/packages/client/src/run/Study.tsx:43",
    "text": "DONE",
    "words": 1,
    "kind": "button",
@@ -4730,7 +4922,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:52",
+   "key": "yard/packages/client/src/run/Study.tsx:51",
    "text": "Upgrade {props.now.name}",
    "words": 2,
    "kind": "tooltip",
@@ -4742,7 +4934,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:52:2",
+   "key": "yard/packages/client/src/run/Study.tsx:51:2",
    "text": "Press it to upgrade it: the struck words and cost become the highlighted ones.",
    "words": 14,
    "kind": "tooltip",
@@ -4754,7 +4946,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:104",
+   "key": "yard/packages/client/src/run/Study.tsx:103",
    "text": "STUDY",
    "words": 1,
    "kind": "heading",
@@ -4766,7 +4958,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:106",
+   "key": "yard/packages/client/src/run/Study.tsx:105",
    "text": "{s.left} {s.left === 1 ? \"upgrade\" : \"upgrades\"} left",
    "words": 3,
    "kind": "tooltip",
@@ -4778,7 +4970,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:106:2",
+   "key": "yard/packages/client/src/run/Study.tsx:105:2",
    "text": "Press a card to upgrade it.",
    "words": 6,
    "kind": "tooltip",
@@ -4790,7 +4982,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:126",
+   "key": "yard/packages/client/src/run/Study.tsx:125",
    "text": "Upgraded",
    "words": 1,
    "kind": "tooltip",
@@ -4802,7 +4994,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:126:2",
+   "key": "yard/packages/client/src/run/Study.tsx:125:2",
    "text": "{now.name} was upgraded on this visit.",
    "words": 6,
    "kind": "tooltip",
@@ -4922,7 +5114,31 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:55",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50",
+   "text": "Hot tip, today only",
+   "words": 4,
+   "kind": "tooltip",
+   "screen": "the map",
+   "who": null,
+   "when": "when the player goes out",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50:2",
+   "text": "Followed, it is that elite; let go, that elite is lost for the act.",
+   "words": 14,
+   "kind": "tooltip",
+   "screen": "the map",
+   "who": null,
+   "when": "when the player goes out",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
    "text": "Hint: {l.hints[0]}",
    "words": 2,
    "kind": "tooltip",
@@ -4934,7 +5150,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:55:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
    "text": "The symbol its case asks for most.",
    "words": 7,
    "kind": "tooltip",
@@ -4946,7 +5162,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67",
    "text": "{pay.gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -4958,7 +5174,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67:2",
    "text": "Paid when the case closes.",
    "words": 5,
    "kind": "tooltip",
@@ -4970,7 +5186,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:62",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68",
    "text": "A card",
    "words": 2,
    "kind": "tooltip",
@@ -4982,7 +5198,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:62:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68:2",
    "text": "Pick a card when the case closes.",
    "words": 7,
    "kind": "tooltip",
@@ -4994,7 +5210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:63",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -5006,7 +5222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:63:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69:2",
    "text": "The case pays a relic as well.",
    "words": 7,
    "kind": "tooltip",
@@ -5018,7 +5234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:64",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
    "text": "Goes cold",
    "words": 2,
    "kind": "tooltip",
@@ -5030,7 +5246,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:64:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
    "text": "After day {l.lastDay} it leaves the board.",
    "words": 7,
    "kind": "tooltip",
@@ -5042,7 +5258,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:65",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
    "text": "Goes sour",
    "words": 2,
    "kind": "tooltip",
@@ -5054,7 +5270,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:65:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
    "text": "Later it comes back harder, with no card.",
    "words": 8,
    "kind": "tooltip",
@@ -5066,7 +5282,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:66",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:72",
    "text": "If it goes cold",
    "words": 4,
    "kind": "tooltip",
@@ -5078,7 +5294,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:108",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114",
    "text": "Soured",
    "words": 1,
    "kind": "tooltip",
@@ -5090,7 +5306,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:108:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114:2",
    "text": "A harder case than it was, and it pays no card.",
    "words": 11,
    "kind": "tooltip",
@@ -5102,7 +5318,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:122",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:128",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -5114,7 +5330,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:127",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:133",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -5126,7 +5342,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:146",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152",
    "text": "Day {props.day} of {DAYS_PER_ACT}",
    "words": 4,
    "kind": "tooltip",
@@ -5138,7 +5354,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:146:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152:2",
    "text": "One lead or one day off a day. Day 12 is the act's last case.",
    "words": 15,
    "kind": "tooltip",
@@ -5150,7 +5366,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:273",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279",
    "text": "OFFICE",
    "words": 1,
    "kind": "button",
@@ -5162,7 +5378,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:273:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:2",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -5174,7 +5390,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:273:3",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:3",
    "text": "Home, over the shoe repair.",
    "words": 5,
    "kind": "tooltip",
@@ -5186,7 +5402,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:302",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:308",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -5198,7 +5414,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:328",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:334",
    "text": "Put the lead back",
    "words": 4,
    "kind": "screen reader",
@@ -5210,7 +5426,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:132",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:134",
    "text": "Go home",
    "words": 2,
    "kind": "screen reader",
@@ -5222,7 +5438,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:186",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:188",
    "text": "Home",
    "words": 1,
    "kind": "screen reader",
@@ -5234,7 +5450,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:204",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:206",
    "text": "OFFICE",
    "words": 1,
    "kind": "label",
@@ -5246,7 +5462,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:204:2",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:206:2",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -5258,7 +5474,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:204:3",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:206:3",
    "text": "Home, over the shoe repair.",
    "words": 5,
    "kind": "tooltip",
@@ -5294,7 +5510,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:121",
+   "key": "yard/packages/client/src/run/hub/District.tsx:122",
    "text": "{pay.gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -5306,7 +5522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:121:2",
+   "key": "yard/packages/client/src/run/hub/District.tsx:122:2",
    "text": "Paid when the case closes.",
    "words": 5,
    "kind": "tooltip",
@@ -5318,7 +5534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:122",
+   "key": "yard/packages/client/src/run/hub/District.tsx:123",
    "text": "A card",
    "words": 2,
    "kind": "tooltip",
@@ -5330,7 +5546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:122:2",
+   "key": "yard/packages/client/src/run/hub/District.tsx:123:2",
    "text": "Pick a card when the case closes.",
    "words": 7,
    "kind": "tooltip",
@@ -5342,7 +5558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:123",
+   "key": "yard/packages/client/src/run/hub/District.tsx:124",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -5354,7 +5570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:123:2",
+   "key": "yard/packages/client/src/run/hub/District.tsx:124:2",
    "text": "The case pays a relic as well.",
    "words": 7,
    "kind": "tooltip",
@@ -5366,7 +5582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:124",
+   "key": "yard/packages/client/src/run/hub/District.tsx:125",
    "text": "Soured",
    "words": 1,
    "kind": "tooltip",
@@ -5378,7 +5594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:124:2",
+   "key": "yard/packages/client/src/run/hub/District.tsx:125:2",
    "text": "Harder, and it pays no card.",
    "words": 6,
    "kind": "tooltip",
@@ -5390,7 +5606,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:199",
+   "key": "yard/packages/client/src/run/hub/District.tsx:200",
    "text": "Nothing doing here today.",
    "words": 4,
    "kind": "notice",
@@ -5402,7 +5618,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:204",
+   "key": "yard/packages/client/src/run/hub/District.tsx:205",
    "text": "THE MAP",
    "words": 2,
    "kind": "button",
@@ -5594,7 +5810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:111",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:135",
    "text": "{d.title}: closed today",
    "words": 3,
    "kind": "tooltip",
@@ -5606,7 +5822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:122",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:146",
    "text": "{d.title}: closed today. {d.whyNot} Look in.",
    "words": 6,
    "kind": "button",
@@ -5618,7 +5834,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:123",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:147",
    "text": "CLOSED",
    "words": 1,
    "kind": "button",
@@ -5630,7 +5846,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:127",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:151",
    "text": "CLOSED",
    "words": 1,
    "kind": "label",
@@ -5642,7 +5858,43 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:139",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:157",
+   "text": "Day 1 is the act's cold open. Follow it first.",
+   "words": 10,
+   "kind": "notice",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:161",
+   "text": "{props.title}: closed today",
+   "words": 3,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:165",
+   "text": "CLOSED",
+   "words": 1,
+   "kind": "label",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:177",
    "text": "OF {DAYS_PER_ACT}",
    "words": 2,
    "kind": "notice",
@@ -5654,7 +5906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:166",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:204",
    "text": "Next page",
    "words": 2,
    "kind": "screen reader",
@@ -5666,7 +5918,91 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:196",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
+   "text": "Hint: {hint}",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
+   "text": "The symbol its case asks for most.",
+   "words": 7,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:249",
+   "text": "Today",
+   "words": 1,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:249:2",
+   "text": "Day 1 is the act's cold open.",
+   "words": 7,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:253",
+   "text": "FOLLOW",
+   "words": 1,
+   "kind": "button",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:275",
+   "text": "Scenes",
+   "words": 1,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:275:2",
+   "text": "The scenes between the acts, to watch again.",
+   "words": 8,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:299",
    "text": "The case file",
    "words": 3,
    "kind": "screen reader",
@@ -5678,7 +6014,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:198",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:301",
    "text": "The case file",
    "words": 3,
    "kind": "tooltip",
@@ -5690,7 +6026,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:198:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:301:2",
    "text": "Today's leads. Follow one, or go out to the map.",
    "words": 10,
    "kind": "tooltip",
@@ -5702,7 +6038,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:217",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:321",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -5714,7 +6050,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:278",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:397",
    "text": "THE MAP",
    "words": 2,
    "kind": "label",
@@ -5726,7 +6062,31 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:278:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:397:2",
+   "text": "The map",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:401",
+   "text": "THE MAP",
+   "words": 2,
+   "kind": "label",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:401:2",
    "text": "The map",
    "words": 2,
    "kind": "screen reader",
@@ -5738,19 +6098,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:284",
-   "text": "WALK THE BEAT",
-   "words": 3,
-   "kind": "button",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:289",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:406",
    "text": "GO OUT",
    "words": 2,
    "kind": "label",
@@ -5762,7 +6110,43 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:289:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:406:2",
+   "text": "Go out",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:410",
+   "text": "WALK THE BEAT",
+   "words": 3,
+   "kind": "button",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+   "text": "GO OUT",
+   "words": 2,
+   "kind": "label",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:415:2",
    "text": "Go out",
    "words": 2,
    "kind": "screen reader",
@@ -5774,7 +6158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:291",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:417",
    "text": "CALENDAR",
    "words": 1,
    "kind": "label",
@@ -5786,7 +6170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:294",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:420",
    "text": "REST",
    "words": 1,
    "kind": "label",
@@ -5798,7 +6182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:295",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:421",
    "text": "STUDY",
    "words": 1,
    "kind": "label",
@@ -5810,7 +6194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:296",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:422",
    "text": "DECK",
    "words": 1,
    "kind": "label",
@@ -5822,7 +6206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:296:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:422:2",
    "text": "Deck",
    "words": 1,
    "kind": "screen reader",
@@ -5834,7 +6218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:298",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:424",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "label",
@@ -5846,7 +6230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:298:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:424:2",
    "text": "Notebook",
    "words": 1,
    "kind": "screen reader",
@@ -5858,7 +6242,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:299",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:425",
    "text": "CASE FILE",
    "words": 2,
    "kind": "label",
@@ -5870,7 +6254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:299:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:425:2",
    "text": "Case file",
    "words": 2,
    "kind": "screen reader",
@@ -5882,7 +6266,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:311",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:437",
    "text": "Put the calendar back",
    "words": 4,
    "kind": "screen reader",
@@ -5894,7 +6278,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:312",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:438",
    "text": "The calendar",
    "words": 2,
    "kind": "screen reader",
@@ -5906,7 +6290,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:337",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:463",
    "text": "A. SLOANE",
    "words": 2,
    "kind": "label",
@@ -5918,7 +6302,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:338",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:464",
    "text": "INQUIRIES",
    "words": 1,
    "kind": "label",
@@ -5930,7 +6314,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:351",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:477",
    "text": "I read it to her. Not the last line.",
    "words": 9,
    "kind": "office caption",
@@ -5942,7 +6326,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:354",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:480",
    "text": "“Keep it, Mr. Sloane. I won't have it in the house.”",
    "words": 11,
    "kind": "office caption",
@@ -5954,7 +6338,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:484",
    "text": "Ida's carbon",
    "words": 2,
    "kind": "tooltip",
@@ -5966,7 +6350,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:359",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:485",
    "text": "Ida's carbon",
    "words": 2,
    "kind": "screen reader",
@@ -5978,7 +6362,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:26",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:29",
    "text": "No days off are left in this act.",
    "words": 8,
    "kind": "notice",
@@ -5990,7 +6374,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:27",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:30",
    "text": "A lead must be followed today.",
    "words": 6,
    "kind": "notice",
@@ -6002,7 +6386,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:28",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:31",
    "text": "Not today.",
    "words": 2,
    "kind": "notice",
@@ -6014,7 +6398,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51",
    "text": "Rest",
    "words": 1,
    "kind": "tooltip",
@@ -6026,7 +6410,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:2",
    "text": "Study",
    "words": 1,
    "kind": "tooltip",
@@ -6038,7 +6422,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48:3",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:3",
    "text": "The Fence",
    "words": 2,
    "kind": "tooltip",
@@ -6050,7 +6434,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:73",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:76",
    "text": "{place}. You are at full HP.",
    "words": 6,
    "kind": "notice",
@@ -6062,7 +6446,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:74",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
    "text": "{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
    "words": 7,
    "kind": "notice",
@@ -6074,7 +6458,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:80",
    "text": "{place}. Buy cards and relics, or get rid of a card. You have {obs.run.gold} gold.",
    "words": 15,
    "kind": "notice",
@@ -6086,7 +6470,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:85",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:88",
    "text": "{line} {off === \"rest\" ? \"Uses\" : off === \"study\" ? \"Free to look; your first upgrade uses\" : \"Free to look; your first buy uses\"} the day and one day off.",
    "words": 8,
    "kind": "tooltip",
@@ -6098,7 +6482,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:86",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:89",
    "text": "Not today.",
    "words": 2,
    "kind": "label",
@@ -6110,7 +6494,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:95",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:98",
    "text": "{d.title}: closed today",
    "words": 3,
    "kind": "tooltip",
@@ -6122,7 +6506,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:109",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:112",
    "text": "{d.title}: closed today. {d.whyNot} Look in.",
    "words": 6,
    "kind": "button",
@@ -6134,7 +6518,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:112",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:115",
    "text": "CLOSED",
    "words": 1,
    "kind": "button",
@@ -6146,7 +6530,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:122",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:125",
    "text": "CLOSED",
    "words": 1,
    "kind": "button",
@@ -6158,7 +6542,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:140",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:143",
    "text": "CLOSED",
    "words": 1,
    "kind": "label",
@@ -6170,7 +6554,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:140:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:143:2",
    "text": "Closed today",
    "words": 2,
    "kind": "tooltip",
@@ -6182,7 +6566,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153",
    "text": "Day off taken",
    "words": 3,
    "kind": "tooltip",
@@ -6194,7 +6578,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:2",
    "text": "It used today and one day off.",
    "words": 7,
    "kind": "tooltip",
@@ -6206,7 +6590,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:3",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:3",
    "text": "Just looking",
    "words": 2,
    "kind": "tooltip",
@@ -6218,7 +6602,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:4",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:4",
    "text": "Nothing is spent until {first}. BACK leaves.",
    "words": 7,
    "kind": "tooltip",
@@ -6230,7 +6614,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:152",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:155",
    "text": "DAY TAKEN",
    "words": 2,
    "kind": "label",
@@ -6242,7 +6626,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:152:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:155:2",
    "text": "LOOKING",
    "words": 1,
    "kind": "label",
@@ -6254,7 +6638,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:160",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:163",
    "text": "Back",
    "words": 1,
    "kind": "tooltip",
@@ -6266,7 +6650,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:160:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:163:2",
    "text": "Leave without taking the day off.",
    "words": 6,
    "kind": "tooltip",
@@ -6278,7 +6662,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:162",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:165",
    "text": "BACK",
    "words": 1,
    "kind": "button",
@@ -6290,7 +6674,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:176",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:179",
    "text": "REST",
    "words": 1,
    "kind": "button",
@@ -6302,7 +6686,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:231",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:234",
    "text": "{left} {left === 1 ? \"day\" : \"days\"} off left",
    "words": 4,
    "kind": "tooltip",
@@ -6314,7 +6698,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:231:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:234:2",
    "text": "{usable < left ? `The days left allow ${usable}. ` : \"\"}Rest, Study or the Fence.",
    "words": 6,
    "kind": "tooltip",
@@ -6345,6 +6729,30 @@
    "screen": "the run's screens",
    "who": null,
    "when": "where used",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:98",
+   "text": "ONE GIRL, ON ACCOUNT",
+   "words": 4,
+   "kind": "label",
+   "screen": "words set on a painting",
+   "who": null,
+   "when": "with the painting",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:99",
+   "text": "PAY TO THE ASHWORTH TRUST",
+   "words": 5,
+   "kind": "label",
+   "screen": "words set on a painting",
+   "who": null,
+   "when": "with the painting",
    "picture": null,
    "status": "built",
    "act": null
@@ -7886,8 +8294,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:406",
-   "text": "The story remembers this.",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:407",
+   "text": "In the casebook: {meaning}",
    "words": 4,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
@@ -7898,7 +8306,43 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:412",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:413",
+   "text": "Hot tip",
+   "words": 2,
+   "kind": "label",
+   "screen": "a symbol's tooltip",
+   "who": null,
+   "when": "on hover",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:414",
+   "text": "Hot tip",
+   "words": 2,
+   "kind": "tooltip",
+   "screen": "a symbol's tooltip",
+   "who": null,
+   "when": "on hover",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:415",
+   "text": "A hot tip: an elite lead tomorrow, for one day.",
+   "words": 10,
+   "kind": "tooltip",
+   "screen": "a symbol's tooltip",
+   "who": null,
+   "when": "on hover",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:421",
    "text": "HP you lose",
    "words": 3,
    "kind": "label",
@@ -7910,7 +8354,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:413",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:422",
    "text": "−{n} if you end now",
    "words": 5,
    "kind": "tooltip",
@@ -7922,7 +8366,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:414",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:423",
    "text": "{sources}; your Block takes {b}.",
    "words": 5,
    "kind": "tooltip",
@@ -7934,7 +8378,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:420",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:429",
    "text": "Heal",
    "words": 1,
    "kind": "label",
@@ -7946,7 +8390,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:421",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:430",
    "text": "Heal {n}",
    "words": 2,
    "kind": "tooltip",
@@ -7958,7 +8402,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:422",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:431",
    "text": "You get {n} HP back.",
    "words": 5,
    "kind": "tooltip",
@@ -7970,7 +8414,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:427",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:436",
    "text": "Fill this first",
    "words": 3,
    "kind": "label",
@@ -7982,7 +8426,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:428",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:437",
    "text": "Fill this first",
    "words": 3,
    "kind": "tooltip",
@@ -7994,7 +8438,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:429",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:438",
    "text": "This turn's symbols go here before the case.",
    "words": 8,
    "kind": "tooltip",
@@ -8006,7 +8450,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:435",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:444",
    "text": "Next turn",
    "words": 2,
    "kind": "label",
@@ -8018,7 +8462,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:436",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:445",
    "text": "Next turn",
    "words": 2,
    "kind": "tooltip",
@@ -8030,7 +8474,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:437",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:446",
    "text": "Happens as your next turn starts.",
    "words": 6,
    "kind": "tooltip",
@@ -8042,7 +8486,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:443",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:452",
    "text": "Draw pile",
    "words": 2,
    "kind": "label",
@@ -8054,7 +8498,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:444",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:453",
    "text": "Draw pile, {n} unseen",
    "words": 4,
    "kind": "tooltip",
@@ -8066,7 +8510,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:445",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:454",
    "text": "Their order is unknown. Cards seen on top stand under the eye.",
    "words": 12,
    "kind": "tooltip",
@@ -8078,7 +8522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:451",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:460",
    "text": "Discard pile",
    "words": 2,
    "kind": "label",
@@ -8090,7 +8534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:452",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:461",
    "text": "Discard pile, {n}",
    "words": 3,
    "kind": "tooltip",
@@ -8102,7 +8546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:453",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:462",
    "text": "Played and spent cards.",
    "words": 4,
    "kind": "tooltip",
@@ -8114,7 +8558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:459",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:468",
    "text": "Seen on top",
    "words": 3,
    "kind": "label",
@@ -8126,7 +8570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:460",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:469",
    "text": "Seen on top, {n}",
    "words": 4,
    "kind": "tooltip",
@@ -8138,7 +8582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:461",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:470",
    "text": "The next {n} cards you will draw, left to right.",
    "words": 10,
    "kind": "tooltip",
@@ -8150,7 +8594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:466",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:475",
    "text": "Exhausted",
    "words": 1,
    "kind": "label",
@@ -8162,7 +8606,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:467",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:476",
    "text": "Exhausted, {n}",
    "words": 2,
    "kind": "tooltip",
@@ -8174,7 +8618,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:468",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:477",
    "text": "Gone until the case ends.",
    "words": 5,
    "kind": "tooltip",
@@ -8186,7 +8630,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:473",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:482",
    "text": "Spend",
    "words": 1,
    "kind": "label",
@@ -8198,7 +8642,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:474",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:483",
    "text": "Spend",
    "words": 1,
    "kind": "tooltip",
@@ -8210,7 +8654,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:475",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:484",
    "text": "Cards here put their symbols on the case when you end your turn.",
    "words": 13,
    "kind": "tooltip",
@@ -8222,7 +8666,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:481",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:490",
    "text": "Undo",
    "words": 1,
    "kind": "label",
@@ -8234,7 +8678,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:482",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:491",
    "text": "Undo",
    "words": 1,
    "kind": "tooltip",
@@ -8246,7 +8690,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:483",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:492",
    "text": "Take back your last action.",
    "words": 5,
    "kind": "tooltip",
@@ -8258,7 +8702,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:489",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:498",
    "text": "Paired",
    "words": 1,
    "kind": "label",
@@ -8270,7 +8714,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:490",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:499",
    "text": "Paired",
    "words": 1,
    "kind": "tooltip",
@@ -8282,7 +8726,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:491",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:500",
    "text": "Shares a symbol with a card beside it, so its Paired text applies.",
    "words": 13,
    "kind": "tooltip",
@@ -8294,7 +8738,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:499",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:508",
    "text": "A relic",
    "words": 2,
    "kind": "label",
@@ -8306,7 +8750,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:500",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:509",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -8318,7 +8762,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:501",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:510",
    "text": "The case pays a relic as well.",
    "words": 7,
    "kind": "tooltip",
@@ -8330,7 +8774,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:507",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:516",
    "text": "Goes cold",
    "words": 2,
    "kind": "label",
@@ -8342,7 +8786,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:508",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:517",
    "text": "Goes cold",
    "words": 2,
    "kind": "tooltip",
@@ -8354,7 +8798,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:509",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:518",
    "text": "After its last day it leaves the board.",
    "words": 8,
    "kind": "tooltip",
@@ -8366,7 +8810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:515",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:524",
    "text": "Goes sour",
    "words": 2,
    "kind": "label",
@@ -8378,7 +8822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:516",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:525",
    "text": "Goes sour",
    "words": 2,
    "kind": "tooltip",
@@ -8390,7 +8834,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:517",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:526",
    "text": "After its last day it stays {days} more days, harder, and pays no card.",
    "words": 14,
    "kind": "tooltip",
@@ -8402,7 +8846,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:523",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:532",
    "text": "If it goes cold",
    "words": 4,
    "kind": "label",
@@ -8414,7 +8858,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:524",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:533",
    "text": "If it goes cold",
    "words": 4,
    "kind": "tooltip",
@@ -8426,7 +8870,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:525",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:534",
    "text": "{says}",
    "words": 1,
    "kind": "tooltip",
@@ -8438,7 +8882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:531",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:540",
    "text": "Upgrades",
    "words": 1,
    "kind": "label",
@@ -8450,7 +8894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:532",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:541",
    "text": "Upgrade {n}",
    "words": 2,
    "kind": "tooltip",
@@ -8462,7 +8906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:533",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:542",
    "text": "Study upgrades {n} of your deck's cards.",
    "words": 7,
    "kind": "tooltip",
@@ -8474,7 +8918,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:539",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:548",
    "text": "Remove a card",
    "words": 3,
    "kind": "label",
@@ -8486,7 +8930,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:540",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:549",
    "text": "Remove a card",
    "words": 3,
    "kind": "tooltip",
@@ -8498,7 +8942,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:541",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:550",
    "text": "Take one card out of your deck for good.",
    "words": 9,
    "kind": "tooltip",
@@ -8510,7 +8954,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:547",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:556",
    "text": "Closed today",
    "words": 2,
    "kind": "label",
@@ -8522,7 +8966,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:548",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:557",
    "text": "Closed today",
    "words": 2,
    "kind": "tooltip",
@@ -8534,7 +8978,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:549",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:558",
    "text": "{why}",
    "words": 1,
    "kind": "tooltip",
@@ -8546,7 +8990,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:555",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:564",
    "text": "Casebook",
    "words": 1,
    "kind": "label",
@@ -8558,7 +9002,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:556",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:565",
    "text": "Casebook",
    "words": 1,
    "kind": "tooltip",
@@ -8570,7 +9014,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:557",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:566",
    "text": "What Augie has learned, and the open leads in full.",
    "words": 10,
    "kind": "tooltip",
@@ -8582,7 +9026,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:563",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:572",
    "text": "Log",
    "words": 1,
    "kind": "label",
@@ -8594,7 +9038,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:564",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:573",
    "text": "Log",
    "words": 1,
    "kind": "tooltip",
@@ -8606,7 +9050,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:565",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:574",
    "text": "Everything that happened, day by day.",
    "words": 6,
    "kind": "tooltip",
@@ -8618,7 +9062,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:567",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:576",
    "text": "Boot",
    "words": 1,
    "kind": "label",
@@ -8630,7 +9074,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:567:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:576:2",
    "text": "Boot",
    "words": 1,
    "kind": "tooltip",
@@ -8642,7 +9086,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:567:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:576:3",
    "text": "Brute strength.",
    "words": 2,
    "kind": "tooltip",
@@ -8654,7 +9098,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:568",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:577",
    "text": "Lens",
    "words": 1,
    "kind": "label",
@@ -8666,7 +9110,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:568:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:577:2",
    "text": "Lens",
    "words": 1,
    "kind": "tooltip",
@@ -8678,7 +9122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:568:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:577:3",
    "text": "Looking.",
    "words": 1,
    "kind": "tooltip",
@@ -8690,7 +9134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:569",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:578",
    "text": "Lips",
    "words": 1,
    "kind": "label",
@@ -8702,7 +9146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:569:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:578:2",
    "text": "Lips",
    "words": 1,
    "kind": "tooltip",
@@ -8714,7 +9158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:569:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:578:3",
    "text": "Talking.",
    "words": 1,
    "kind": "tooltip",
@@ -8726,7 +9170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:570",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:579",
    "text": "Key",
    "words": 1,
    "kind": "label",
@@ -8738,7 +9182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:570:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:579:2",
    "text": "Key",
    "words": 1,
    "kind": "tooltip",
@@ -8750,7 +9194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:570:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:579:3",
    "text": "Getting in.",
    "words": 2,
    "kind": "tooltip",
@@ -8762,7 +9206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:571",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:580",
    "text": "Book",
    "words": 1,
    "kind": "label",
@@ -8774,7 +9218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:571:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:580:2",
    "text": "Book",
    "words": 1,
    "kind": "tooltip",
@@ -8786,7 +9230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:571:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:580:3",
    "text": "Knowing.",
    "words": 1,
    "kind": "tooltip",
@@ -8798,7 +9242,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:572",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:581",
    "text": "Wild",
    "words": 1,
    "kind": "label",
@@ -8810,7 +9254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:572:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:581:2",
    "text": "Wild",
    "words": 1,
    "kind": "tooltip",
@@ -8822,7 +9266,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:572:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:581:3",
    "text": "Counts as any one symbol.",
    "words": 5,
    "kind": "tooltip",
@@ -8834,7 +9278,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:574",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:583",
    "text": "To place",
    "words": 2,
    "kind": "label",
@@ -8846,7 +9290,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:574:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:583:2",
    "text": "{placed} of {count}",
    "words": 3,
    "kind": "tooltip",
@@ -8858,7 +9302,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:574:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:583:3",
    "text": "One pip for each symbol this step needs.",
    "words": 8,
    "kind": "tooltip",
@@ -8870,7 +9314,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:575",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:584",
    "text": "Placed",
    "words": 1,
    "kind": "label",
@@ -8882,7 +9326,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:575:2",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:584:2",
    "text": "{placed} of {count}",
    "words": 3,
    "kind": "tooltip",
@@ -8894,7 +9338,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:575:3",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:584:3",
    "text": "One pip for each symbol this step needs.",
    "words": 8,
    "kind": "tooltip",
@@ -8906,7 +9350,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:581",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:590",
    "text": "Placed if you end now",
    "words": 5,
    "kind": "label",
@@ -8918,7 +9362,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:582",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:591",
    "text": "+{n} if you end now",
    "words": 5,
    "kind": "tooltip",
@@ -8930,7 +9374,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:583",
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:592",
    "text": "Your staged spend puts these here at the end of your turn.",
    "words": 12,
    "kind": "tooltip",
@@ -8942,7 +9386,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:55",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:57",
    "text": "{about ?? \"\"}{BUILD_COMMIT === null ? \"\" : ` Build ${BUILD_COMMIT}.`}",
    "words": 2,
    "kind": "tooltip",
@@ -8954,7 +9398,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:66",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68",
    "text": "Day {props.day} of {DAYS_PER_ACT}",
    "words": 4,
    "kind": "tooltip",
@@ -8966,7 +9410,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:66:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68:2",
    "text": "Day {DAYS_PER_ACT} is the boss's.",
    "words": 5,
    "kind": "tooltip",
@@ -8978,7 +9422,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:97",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:146",
    "text": "ACT {run.act}",
    "words": 2,
    "kind": "notice",
@@ -8990,7 +9434,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:101",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:150",
    "text": "HARD",
    "words": 1,
    "kind": "label",
@@ -9002,7 +9446,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:104",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153",
    "text": "HP {hp} of {run.maxHp}",
    "words": 4,
    "kind": "tooltip",
@@ -9014,7 +9458,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:104:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153:2",
    "text": "At 0 the run is over.",
    "words": 6,
    "kind": "tooltip",
@@ -9026,7 +9470,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:105",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154",
    "text": "{gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -9038,7 +9482,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:105:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154:2",
    "text": "Spent at the Fence.",
    "words": 4,
    "kind": "tooltip",
@@ -9050,7 +9494,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:114",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
    "text": "Your deck, {deck} cards",
    "words": 4,
    "kind": "tooltip",
@@ -9062,7 +9506,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:114:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163:2",
    "text": "Every card you own.",
    "words": 4,
    "kind": "tooltip",
@@ -9074,7 +9518,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:115",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
    "text": "Casebook",
    "words": 1,
    "kind": "label",
@@ -9086,7 +9530,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:115:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:2",
    "text": "Casebook",
    "words": 1,
    "kind": "tooltip",
@@ -9098,7 +9542,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:115:3",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
    "text": "What Augie has learned, and the open leads in full.",
    "words": 10,
    "kind": "tooltip",
@@ -9110,7 +9554,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:116",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165",
    "text": "Log",
    "words": 1,
    "kind": "label",
@@ -9122,7 +9566,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:116:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:2",
    "text": "Log",
    "words": 1,
    "kind": "tooltip",
@@ -9134,7 +9578,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:116:3",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:3",
    "text": "Everything that happened, day by day.",
    "words": 6,
    "kind": "tooltip",
@@ -9146,7 +9590,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:117",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:166",
    "text": "Menu",
    "words": 1,
    "kind": "screen reader",
@@ -9158,7 +9602,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:120",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:169",
    "text": "Not saving: this browser blocked storage.",
    "words": 6,
    "kind": "notice",
@@ -9350,7 +9794,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:563",
+   "key": "yard/packages/core/src/observe.ts:565",
    "text": "Plays this turn: {played} of {limit}",
    "words": 6,
    "kind": "label",
@@ -9362,7 +9806,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:754",
+   "key": "yard/packages/core/src/observe.ts:756",
    "text": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "words": 4,
    "kind": "label",
@@ -9374,7 +9818,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:759",
+   "key": "yard/packages/core/src/observe.ts:761",
    "text": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "words": 2,
    "kind": "label",
@@ -9386,7 +9830,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:774",
+   "key": "yard/packages/core/src/observe.ts:776",
    "text": "the {w.fight} is {w.passed}",
    "words": 4,
    "kind": "label",
@@ -9398,7 +9842,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:774:2",
+   "key": "yard/packages/core/src/observe.ts:776:2",
    "text": "the {w.fight} is cracked",
    "words": 4,
    "kind": "label",
@@ -9410,7 +9854,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:785",
+   "key": "yard/packages/core/src/observe.ts:787",
    "text": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "words": 2,
    "kind": "label",
@@ -9422,7 +9866,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:827",
+   "key": "yard/packages/core/src/observe.ts:831",
    "text": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
    "words": 25,
    "kind": "label",
@@ -9434,7 +9878,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:923",
+   "key": "yard/packages/core/src/observe.ts:927",
    "text": "When it fills, {clauses(tc, all)}.",
    "words": 4,
    "kind": "label",
@@ -9471,7 +9915,7 @@
   },
   {
    "key": "content.cases[night_court].opening.says",
-   "text": "June Lacey's on the bench. Ragman's lawyer's on his way.",
+   "text": "June Lacey's in the dock. Ragman's lawyer's on his way.",
    "words": 10,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
@@ -13970,6 +14414,18 @@
    "act": 1
   },
   {
+   "key": "noirStory.acts[1].days[9].words[0]",
+   "text": "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.",
+   "words": 22,
+   "kind": "office passage",
+   "screen": "the office on Act 1's day 9, a page of its own",
+   "who": "Old Tuesday",
+   "when": "Act 1: day 9 of every run that reaches it",
+   "picture": "a figure's silhouette blurred behind the door's frosted glass",
+   "status": "built",
+   "act": 1
+  },
+  {
    "key": "noirStory.daysOff[1/rest].line[0]",
    "text": "I slept on the cot under the map, with my shoes on.",
    "words": 12,
@@ -14379,8 +14835,8 @@
   },
   {
    "key": "noirStory.cases[the_roofs].cracked[0]",
-   "text": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
-   "words": 35,
+   "text": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "words": 41,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -14763,8 +15219,8 @@
   },
   {
    "key": "noirStory.cases[sorkins_vault].cracked[0]",
-   "text": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
-   "words": 35,
+   "text": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "words": 41,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -15015,8 +15471,8 @@
   },
   {
    "key": "noirStory.cases[the_ledger_cage].cracked[0]",
-   "text": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
-   "words": 35,
+   "text": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "words": 41,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -15074,18 +15530,6 @@
    "act": 1
   },
   {
-   "key": "plan:STORY.md §5.1 [Day 9] #2",
-   "text": "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.",
-   "words": 22,
-   "kind": "office passage",
-   "screen": "the office, a passage",
-   "who": "Tuesday",
-   "when": "Act 1, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 1
-  },
-  {
    "key": "plan:STORY.md §5.1 [Cracked]",
    "text": "Under Dot's lockpicks, a clipping: my picture, from the captain's trial. \"Ragman's kid,\" Tuesday said. \"Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her.\"",
    "words": 36,
@@ -15134,18 +15578,6 @@
    "act": 1
   },
   {
-   "key": "plan:STORY.md §5.1 [The close, for all three (41 words)]",
-   "text": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
-   "words": 41,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": null,
-   "when": "Act 1, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 1
-  },
-  {
    "key": "plan:STORY.md §6.1 [Down in the Wine Cellar (A1-1, 1B), what it reveals]",
    "text": "The cellar door sticks, she said, and the one below it doesn't open.",
    "words": 13,
@@ -15182,7 +15614,19 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:47",
+   "key": "plan:STORY.md §6.5 [Night Court (cold open), the freeze line, the desk sergeant (`content/act1/spine.ts`; was \"Your witness is on the bench. ...\")]",
+   "text": "June Lacey's on the bench. Ragman's lawyer's on his way.",
+   "words": 10,
+   "kind": "case line",
+   "screen": "the fight, a speech bubble",
+   "who": "Augie (narration)",
+   "when": "Act 1, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:51",
    "text": "A. Sloane",
    "words": 2,
    "kind": "seam panel",
@@ -15195,7 +15639,7 @@
   },
   {
    "key": "content.acts[1].name",
-   "text": "Dry Work",
+   "text": "Black Water",
    "words": 2,
    "kind": "act card",
    "screen": "the act card, ACT TWO",
@@ -15206,64 +15650,88 @@
    "act": 2
   },
   {
-   "key": "content.acts[1].card.line",
-   "text": "That book ain't worth what they paid. Somebody up the Hill wants it back bad.",
-   "words": 15,
-   "kind": "act card",
-   "screen": "the act card, the quoted line",
-   "who": null,
-   "when": "every run that reaches Act 2",
-   "picture": "an alley behind the speakeasies of Lantern Row in 1931, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §7.2 [Closing Act 1, panel 1]",
+   "key": "content.acts[0].closing[0][0].says[0].says",
    "text": "Ten years of names. Some marked for the Hill. Hers, too.",
    "words": 11,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 1",
    "picture": "the loft after the fight, rag lines still swaying, the coat of coats empty on the boards",
-   "status": "planned",
+   "status": "built",
    "act": 1
   },
   {
-   "key": "plan:STORY.md §7.2 [Closing Act 1, panel 2]",
+   "key": "content.acts[0].closing[1][0].says[0].says",
    "text": "A. Sloane, every row. Past them, marks that hurt to look at.",
    "words": 12,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 1",
    "picture": "the open pages, close, in Augie's taped hand",
-   "status": "planned",
+   "status": "built",
    "act": 1
   },
   {
-   "key": "plan:STORY.md §7.2 [Closing Act 1, panel 3]",
+   "key": "content.acts[0].closing[2][0].says[0].says",
    "text": "I'd witnessed two years of them and never read one.",
    "words": 10,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 1",
    "picture": "Augie's lighter under the book's corner, the flame taking, the strange marks the last to catch",
-   "status": "planned",
+   "status": "built",
    "act": 1
   },
   {
-   "key": "plan:STORY.md §7.2 [Closing Act 1, panel 4]",
+   "key": "content.acts[0].closing[3][0].says[0].says",
    "text": "Up on the Hill, a man in gray gloves felt it burn.",
    "words": 12,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 1",
    "picture": "a window on Crown Hill at night",
-   "status": "planned",
+   "status": "built",
    "act": 1
+  },
+  {
+   "key": "content.acts[1].opening[0][0].says[0].says",
+   "text": "Dot went home. Ida wouldn't have her carbon back in the house.",
+   "words": 12,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Augie",
+   "when": "every run that reaches Act 2",
+   "picture": "morning on Ida's stoop",
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.acts[1].opening[1][0].says[0].says",
+   "text": "You know the Ragman's paper, mister. Hale's miners owe on it.",
+   "words": 11,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Dot Pruitt",
+   "when": "every run that reaches Act 2",
+   "picture": "the office at night, rain on the window, Dot in the doorway with a sheaf of the Trust's notices",
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.acts[1].opening[2][0].says[0].says",
+   "text": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
+   "words": 12,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Augie",
+   "when": "every run that reaches Act 2",
+   "picture": "Number Nine's headframe against the lake at dawn, a HALE AGAIN poster blank of words on the lamp house, women at the shaft gate",
+   "status": "built",
+   "act": 2
   },
   {
    "key": "plan:STORY.md §7.2 [the act card]",
@@ -15274,42 +15742,6 @@
    "who": null,
    "when": "every run that reaches Act 2",
    "picture": null,
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §7.2 [Opening Act 2, panel 1]",
-   "text": "Dot went home. Ida wouldn't have her carbon back in the house.",
-   "words": 12,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
-   "when": "every run that reaches Act 2",
-   "picture": "morning on Ida's stoop",
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §7.2 [Opening Act 2, panel 2]",
-   "text": "You know the Ragman's paper, mister. Hale's miners owe on it.",
-   "words": 11,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Dot",
-   "when": "every run that reaches Act 2",
-   "picture": "the office at night, rain on the window, Dot in the doorway with a sheaf of the Trust's notices",
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §7.2 [Opening Act 2, panel 3]",
-   "text": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
-   "words": 12,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
-   "when": "every run that reaches Act 2",
-   "picture": "Number Nine's headframe against the lake at dawn, a HALE AGAIN poster blank of words on the lamp house, women at the shaft gate",
    "status": "planned",
    "act": 2
   },
@@ -16364,6 +16796,18 @@
    "kind": "case line",
    "screen": "the fight, a speech bubble as the beat opens",
    "who": "The Honorable Ambrose Hale",
+   "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed",
+   "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.cases[rosa_hears_things].optional.name",
+   "text": "Rosa's tip",
+   "words": 2,
+   "kind": "step name",
+   "screen": "the fight, the case band's optional step",
+   "who": null,
    "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed",
    "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
    "status": "built",
@@ -19274,38 +19718,38 @@
    "act": 2
   },
   {
-   "key": "noirStory.daysOff[2/rest].line[0]",
-   "text": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
+   "key": "noirStory.acts[2].days[7].words[0]",
+   "text": "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
    "words": 15,
-   "kind": "day off",
-   "screen": "the close scene after a day off (rest)",
-   "who": "Doc Hennessy",
-   "when": "Act 2: after a Rest",
-   "picture": "the county morgue in the Narrows at night",
+   "kind": "office passage",
+   "screen": "the office on Act 2's day 7, a page of its own",
+   "who": "Augie (narration)",
+   "when": "Act 2: day 7 of every run that reaches it",
+   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 2
   },
   {
-   "key": "noirStory.daysOff[2/rest].hands",
-   "text": "Doc had a toe tag with news on it.",
-   "words": 9,
+   "key": "noirStory.daysOff[2/rest].line[0]",
+   "text": "Rain on the glass all night. Doc came up at six and sewed what he could.",
+   "words": 16,
    "kind": "day off",
-   "screen": "the close scene after a day off, over the handed-on lead",
-   "who": "Augie (narration)",
-   "when": "Act 2: after rest, when it hands on a drawn lead",
-   "picture": "the county morgue in the Narrows at night",
+   "screen": "the close scene after a day off (rest)",
+   "who": "Augie",
+   "when": "Act 2: after a Rest",
+   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 2
   },
   {
    "key": "noirStory.daysOff[2/study].line[0]",
-   "text": "The Public Library keeps the dig's contracts in the basement, by a kettle.",
-   "words": 13,
+   "text": "Dot brought the colliery's safety reports. We read them under the lamp till two.",
+   "words": 14,
    "kind": "day off",
    "screen": "the close scene after a day off (study)",
    "who": "Augie",
    "when": "Act 2: after a Study",
-   "picture": "the Public Library's basement stacks, ledgers on steel shelves, a reading table under a green lamp, a kettle on a radiator, one high window",
+   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 2
   },
@@ -19994,59 +20438,11 @@
    "act": 2
   },
   {
-   "key": "plan:STORY.md §10.1 [Act 2, Rest]",
-   "text": "Rain on the glass all night. Doc came up at six and sewed what he could.",
-   "words": 16,
-   "kind": "day off",
-   "screen": "the close scene after a day off",
-   "who": "Augie (narration)",
-   "when": "Act 2, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §10.1 [Act 2, Study]",
-   "text": "Dot brought the colliery's safety reports. We read them under the lamp till two.",
-   "words": 14,
-   "kind": "day off",
-   "screen": "the close scene after a day off",
-   "who": "Augie (narration)",
-   "when": "Act 2, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 2
-  },
-  {
    "key": "plan:STORY.md §10.2 [2, day 5, Doc's toe tag]",
    "text": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
    "words": 17,
    "kind": "office passage",
    "screen": "the office, a passage",
-   "who": null,
-   "when": "Act 2, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §10.2 [2, day 7, the telephone]",
-   "text": "The telephone. A voice that gave no name: \"The Hill remembers its witnesses, Mr. Sloane.\"",
-   "words": 15,
-   "kind": "office passage",
-   "screen": "the office, a passage",
-   "who": null,
-   "when": "Act 2, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 2
-  },
-  {
-   "key": "plan:STORY.md §10.3 [Act 2, optional step]",
-   "text": "Rosa's tip",
-   "words": 2,
-   "kind": "step name",
-   "screen": "the fight, the case band",
    "who": null,
    "when": "Act 2, as the plan places it",
    "picture": null,
@@ -20078,52 +20474,100 @@
    "act": 3
   },
   {
-   "key": "content.acts[2].card.line",
-   "text": "Dot has walked up the Hill to sell the book back.",
-   "words": 11,
-   "kind": "act card",
-   "screen": "the act card, the quoted line",
-   "who": null,
-   "when": "every run that reaches Act 3",
-   "picture": "the iron gates of a mansion on Crown Hill, where the rich live, in a 1931 port city, at dusk",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Closing Act 2, panel 1]",
+   "key": "content.acts[1].closing[0][0].says[0].says",
    "text": "Hale went under like a man going home. He never came up.",
    "words": 12,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 2",
    "picture": "black water closing over a red sash, a white carnation turning on the surface, a diver's brass helmet behind",
-   "status": "planned",
+   "status": "built",
    "act": 2
   },
   {
-   "key": "plan:STORY.md §7.3 [Closing Act 2, panel 2]",
+   "key": "content.acts[1].closing[1][0].says[0].says",
    "text": "The men came up at dawn. Most of them.",
    "words": 9,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 2",
    "picture": "the cage coming up Number Nine at dawn, full of miners in blankets",
-   "status": "planned",
+   "status": "built",
    "act": 2
   },
   {
-   "key": "plan:STORY.md §7.3 [Closing Act 2, panel 3]",
+   "key": "content.acts[1].closing[2][0].says[0].says",
    "text": "Gorski had City Hall by midnight. The Trust still had its paper.",
    "words": 12,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie (narration)",
+   "who": "Augie",
    "when": "every run that wins Act 2",
    "picture": "morning at a corner newsstand in the Flats, a 1931 port city's tenement district, seen close",
-   "status": "planned",
+   "status": "built",
    "act": 2
+  },
+  {
+   "key": "content.acts[2].opening[0][0].says[0].says",
+   "text": "You burned it? That was evidence. There's a whole legal system.",
+   "words": 11,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Dot Pruitt",
+   "when": "every run that reaches Act 3",
+   "picture": "the office at night under the green lamp, Dot sitting on the desk's corner in her gray tweed with a fat law book open on her knee, Augie in his chair",
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "content.acts[2].opening[1][0].says[0].says",
+   "text": "Ma's carbon. Your name under her mark. That's a case.",
+   "words": 10,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Dot Pruitt",
+   "when": "every run that reaches Act 3",
+   "picture": "Dot's cigarette tin open on the blotter, and Ida's carbon unfolded under her hand",
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "content.acts[2].opening[2][0].says[0].says",
+   "text": "Plaintiff's name?",
+   "words": 2,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "The clerk",
+   "when": "every run that reaches Act 3",
+   "picture": "a county clerk's barred window",
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "content.acts[2].opening[2][0].says[1].says",
+   "text": "Dorothy Pruitt. Spell it right.",
+   "words": 5,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Dot Pruitt",
+   "when": "every run that reaches Act 3",
+   "picture": "a county clerk's barred window",
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "content.acts[2].opening[3][0].says[0].says",
+   "text": "Serve him at the League's ball. By the books, mister.",
+   "words": 10,
+   "kind": "seam panel",
+   "screen": "a cutscene between acts, a painted panel with its line",
+   "who": "Dot Pruitt",
+   "when": "every run that reaches Act 3",
+   "picture": "Augie in his good coat on the Crown Hill road at dusk, papers in his breast pocket, the gas lamps climbing to a lit house",
+   "status": "built",
+   "act": 3
   },
   {
    "key": "plan:STORY.md §7.3 [the act card]",
@@ -20138,84 +20582,12 @@
    "act": 3
   },
   {
-   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 1]",
-   "text": "You burned it? That was evidence. There's a whole legal system.",
-   "words": 11,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Dot",
-   "when": "every run that reaches Act 3",
-   "picture": "the office at night under the green lamp, Dot sitting on the desk's corner in her gray tweed with a fat law book open on her knee, Augie in his chair",
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 2]",
-   "text": "Ma's carbon. Your name under her mark. That's a case.",
-   "words": 10,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Dot",
-   "when": "every run that reaches Act 3",
-   "picture": "Dot's cigarette tin open on the blotter, and Ida's carbon unfolded under her hand",
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3]",
-   "text": "Plaintiff's name?",
-   "words": 2,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Clerk",
-   "when": "every run that reaches Act 3",
-   "picture": "a county clerk's barred window",
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3] #2",
-   "text": "Dorothy Pruitt. Spell it right.",
-   "words": 5,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Dot",
-   "when": "every run that reaches Act 3",
-   "picture": "a county clerk's barred window",
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 4]",
-   "text": "Serve him at the League's ball. By the books, mister.",
-   "words": 10,
-   "kind": "seam panel",
-   "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Dot",
-   "when": "every run that reaches Act 3",
-   "picture": "Augie in his good coat on the Crown Hill road at dusk, papers in his breast pocket, the gas lamps climbing to a lit house",
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §7.3 [Then the Act 3 office]",
+   "key": "noirStory.acts[3].call.words[0]",
    "text": "The lamp outside my window lit itself at dusk. Nobody climbed the pole.",
    "words": 13,
    "kind": "act call",
-   "screen": "the office, the act's first passage",
-   "who": null,
-   "when": "every run that reaches Act 3",
-   "picture": null,
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "noirStory.acts[3].call.words[0]",
-   "text": "A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday.",
-   "words": 22,
-   "kind": "act call",
    "screen": "the office on Act 3's day 1",
-   "who": "the door channel",
+   "who": "the window channel",
    "when": "every run that reaches Act 3",
    "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
@@ -21067,6 +21439,18 @@
    "words": 3,
    "kind": "step name",
    "screen": "the fight, the case band",
+   "who": null,
+   "when": "Stop Press: when Stop Press (pool) is followed",
+   "picture": "the composing room of a city newspaper in 1931, at midnight",
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "content.cases[stop_press].optional.name",
+   "text": "The night wire",
+   "words": 3,
+   "kind": "step name",
+   "screen": "the fight, the case band's optional step",
    "who": null,
    "when": "Stop Press: when Stop Press (pool) is followed",
    "picture": "the composing room of a city newspaper in 1931, at midnight",
@@ -23510,50 +23894,38 @@
    "act": 3
   },
   {
-   "key": "noirStory.daysOff[3/rest].line[0]",
-   "text": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
-   "words": 15,
-   "kind": "day off",
-   "screen": "the close scene after a day off (rest)",
-   "who": "Doc Hennessy",
-   "when": "Act 3: after a Rest",
-   "picture": "the county morgue in the Narrows at night",
+   "key": "noirStory.acts[3].days[9].words[0]",
+   "text": "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
+   "words": 21,
+   "kind": "office passage",
+   "screen": "the office on Act 3's day 9, a page of its own",
+   "who": "Augie (narration)",
+   "when": "Act 3: day 9 of every run that reaches it",
+   "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
    "act": 3
   },
   {
-   "key": "noirStory.daysOff[3/rest].hands",
-   "text": "Doc had a toe tag with news on it.",
-   "words": 9,
+   "key": "noirStory.daysOff[3/rest].line[0]",
+   "text": "The lamp outside burned till dawn. I slept with the blind down.",
+   "words": 12,
    "kind": "day off",
-   "screen": "the close scene after a day off, over the handed-on lead",
-   "who": "Augie (narration)",
-   "when": "Act 3: after rest, when it hands on a drawn lead",
-   "picture": "the county morgue in the Narrows at night",
+   "screen": "the close scene after a day off (rest)",
+   "who": "Augie",
+   "when": "Act 3: after a Rest",
+   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 3
   },
   {
    "key": "noirStory.daysOff[3/study].line[0]",
-   "text": "The night porter let me into the reading room. The lamps lit themselves at six.",
-   "words": 15,
+   "text": "Dot and the Trust's ledgers, and the lamp until two.",
+   "words": 10,
    "kind": "day off",
    "screen": "the close scene after a day off (study)",
    "who": "Augie",
    "when": "Act 3: after a Study",
-   "picture": "the library of the Athenaeum, a gentlemen's club on Crown Hill in 1931, after hours at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.daysOff[3/study].lineWhen[0].then[0]",
-   "text": "A new night porter let me into the reading room. He didn't ask my name.",
-   "words": 15,
-   "kind": "day off",
-   "screen": "the close scene after a day off (study)",
-   "who": "Augie",
-   "when": "Act 3: after study, with rent_roll_read",
-   "picture": "the library of the Athenaeum, a gentlemen's club on Crown Hill in 1931, after hours at night",
+   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 3
   },
@@ -24098,18 +24470,6 @@
    "act": 3
   },
   {
-   "key": "plan:STORY.md §5.3 [Day 9] #2",
-   "text": "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
-   "words": 21,
-   "kind": "office passage",
-   "screen": "the office, a passage",
-   "who": null,
-   "when": "Act 3, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 3
-  },
-  {
    "key": "plan:STORY.md §5.3 [names]",
    "text": "Serve the papers",
    "words": 3,
@@ -24590,55 +24950,7 @@
    "act": 3
   },
   {
-   "key": "plan:STORY.md §10.1 [Act 3, Rest]",
-   "text": "The lamp outside burned till dawn. I slept with the blind down.",
-   "words": 12,
-   "kind": "day off",
-   "screen": "the close scene after a day off",
-   "who": "Augie (narration)",
-   "when": "Act 3, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §10.1 [Act 3, Study]",
-   "text": "Dot and the Trust's ledgers, and the lamp until two.",
-   "words": 10,
-   "kind": "day off",
-   "screen": "the close scene after a day off",
-   "who": "Augie (narration)",
-   "when": "Act 3, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "plan:STORY.md §10.3 [Act 3, optional step]",
-   "text": "The night wire",
-   "words": 3,
-   "kind": "step name",
-   "screen": "the fight, the case band",
-   "who": null,
-   "when": "Act 3, as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": 3
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:43",
-   "text": "THE HARROW LEDGER",
-   "words": 3,
-   "kind": "ending",
-   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
-   "who": null,
-   "when": "every won run",
-   "picture": null,
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:47",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14",
    "text": "MAYOR HALE DEAD AT 71",
    "words": 5,
    "kind": "ending",
@@ -24650,7 +24962,7 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:48",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14:2",
    "text": "HEART FAILURE",
    "words": 2,
    "kind": "ending",
@@ -24662,9 +24974,21 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:50",
+   "key": "yard/packages/client/src/run/Ledger.tsx:14:3",
    "text": "LEAGUE NAMES NEW CHAIRMAN",
    "words": 4,
+   "kind": "ending",
+   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
+   "who": null,
+   "when": "every won run",
+   "picture": null,
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "yard/packages/client/src/run/Ledger.tsx:22",
+   "text": "THE HARROW LEDGER",
+   "words": 3,
    "kind": "ending",
    "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
    "who": null,
@@ -24746,7 +25070,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:128",
+   "key": "yard/packages/client/src/run/Over.tsx:109",
    "text": "HP {l.hpClose}.",
    "words": 2,
    "kind": "loss screen",
@@ -24758,7 +25082,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:128:2",
+   "key": "yard/packages/client/src/run/Over.tsx:109:2",
    "text": "HP {l.hpIn} to {l.hpClose}.",
    "words": 4,
    "kind": "loss screen",
@@ -24770,7 +25094,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:129",
+   "key": "yard/packages/client/src/run/Over.tsx:110",
    "text": "Augie went down.",
    "words": 3,
    "kind": "loss screen",
@@ -24782,7 +25106,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:129:2",
+   "key": "yard/packages/client/src/run/Over.tsx:110:2",
    "text": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
    "words": 2,
    "kind": "loss screen",
@@ -24794,7 +25118,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:130",
+   "key": "yard/packages/client/src/run/Over.tsx:111",
    "text": "Day {l.day}: {l.beat ? \"on the beat, \" : \"\"}{l.name}",
    "words": 4,
    "kind": "tooltip",
@@ -24806,7 +25130,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:130:2",
+   "key": "yard/packages/client/src/run/Over.tsx:111:2",
    "text": "{how}{hp}",
    "words": 2,
    "kind": "tooltip",
@@ -24818,7 +25142,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:137",
+   "key": "yard/packages/client/src/run/Over.tsx:118",
    "text": "HP {l.hpIn} to {l.hpOut}.",
    "words": 4,
    "kind": "loss screen",
@@ -24830,7 +25154,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:138",
+   "key": "yard/packages/client/src/run/Over.tsx:119",
    "text": "Day {l.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
    "words": 4,
    "kind": "tooltip",
@@ -24842,7 +25166,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:138:2",
+   "key": "yard/packages/client/src/run/Over.tsx:119:2",
    "text": "A day off.",
    "words": 3,
    "kind": "tooltip",
@@ -24854,7 +25178,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:214",
+   "key": "yard/packages/client/src/run/Over.tsx:195",
    "text": "CASE CLOSED",
    "words": 2,
    "kind": "loss screen",
@@ -24866,7 +25190,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:218",
+   "key": "yard/packages/client/src/run/Over.tsx:199",
    "text": "The run is won.",
    "words": 4,
    "kind": "won screen",
@@ -24878,7 +25202,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:218:2",
+   "key": "yard/packages/client/src/run/Over.tsx:199:2",
    "text": "The run is lost.",
    "words": 4,
    "kind": "loss screen",
@@ -24890,7 +25214,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:220",
+   "key": "yard/packages/client/src/run/Over.tsx:201",
    "text": "Augie went down in {fatal.name} on day {fatal.day}.",
    "words": 8,
    "kind": "loss screen",
@@ -24902,7 +25226,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:228",
+   "key": "yard/packages/client/src/run/Over.tsx:209",
    "text": "LT. ABEL STRAND",
    "words": 3,
    "kind": "loss screen",
@@ -24914,7 +25238,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:237",
+   "key": "yard/packages/client/src/run/Over.tsx:218",
    "text": "SEED {snap.seed}",
    "words": 2,
    "kind": "loss screen",
@@ -24926,7 +25250,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:247",
+   "key": "yard/packages/client/src/run/Over.tsx:228",
    "text": "COPIED",
    "words": 1,
    "kind": "button",
@@ -24938,7 +25262,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:247:2",
+   "key": "yard/packages/client/src/run/Over.tsx:228:2",
    "text": "COPY",
    "words": 1,
    "kind": "button",
@@ -24950,7 +25274,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:253",
+   "key": "yard/packages/client/src/run/Over.tsx:234",
    "text": "NEW RUN",
    "words": 2,
    "kind": "button",
@@ -24962,7 +25286,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:253:2",
+   "key": "yard/packages/client/src/run/Over.tsx:234:2",
    "text": "AGAIN, FROM THE TOP",
    "words": 4,
    "kind": "button",
@@ -24974,7 +25298,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:255",
+   "key": "yard/packages/client/src/run/Over.tsx:236",
    "text": "TITLE",
    "words": 1,
    "kind": "button",
@@ -24986,7 +25310,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:267",
+   "key": "yard/packages/client/src/run/Over.tsx:248",
    "text": "Your deck, {run.deck.length} cards",
    "words": 4,
    "kind": "tooltip",
@@ -24998,7 +25322,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:267:2",
+   "key": "yard/packages/client/src/run/Over.tsx:248:2",
    "text": "As it stood at the end.",
    "words": 6,
    "kind": "tooltip",
@@ -25010,7 +25334,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:274",
+   "key": "yard/packages/client/src/run/Over.tsx:255",
    "text": "×{g.n}",
    "words": 1,
    "kind": "loss screen",
@@ -25022,7 +25346,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:282",
+   "key": "yard/packages/client/src/run/Over.tsx:263",
    "text": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "words": 2,
    "kind": "tooltip",
@@ -25034,7 +25358,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:282:2",
+   "key": "yard/packages/client/src/run/Over.tsx:263:2",
    "text": "Point at one for what it does.",
    "words": 7,
    "kind": "tooltip",
@@ -26162,7 +26486,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/App.tsx:169",
+   "key": "yard/packages/client/src/shared/app/App.tsx:184",
    "text": "Turn the device to landscape, or widen the window.",
    "words": 9,
    "kind": "notice",
@@ -26174,7 +26498,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:203",
+   "key": "yard/packages/client/src/shared/app/store.ts:213",
    "text": "{nameIn(enc, uid)} is no longer staged: {where}.",
    "words": 6,
    "kind": "notice",
@@ -26186,7 +26510,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:211",
+   "key": "yard/packages/client/src/shared/app/store.ts:221",
    "text": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
    "words": 13,
    "kind": "notice",
@@ -26198,7 +26522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:213",
+   "key": "yard/packages/client/src/shared/app/store.ts:223",
    "text": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
    "words": 10,
    "kind": "notice",
@@ -26210,7 +26534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:826",
+   "key": "yard/packages/client/src/shared/app/store.ts:967",
    "text": "You are off the notes now. The rats keep coming.",
    "words": 10,
    "kind": "notice",
@@ -26222,7 +26546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:991",
+   "key": "yard/packages/client/src/shared/app/store.ts:1143",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -26234,7 +26558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:993",
+   "key": "yard/packages/client/src/shared/app/store.ts:1145",
    "text": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
    "words": 5,
    "kind": "notice",
@@ -26246,7 +26570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1079",
+   "key": "yard/packages/client/src/shared/app/store.ts:1231",
    "text": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
    "words": 5,
    "kind": "notice",
@@ -26258,7 +26582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/session/session.ts:59",
+   "key": "yard/packages/client/src/shared/session/session.ts:61",
    "text": "That is no longer possible.",
    "words": 5,
    "kind": "notice",
@@ -26558,7 +26882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:232",
+   "key": "yard/packages/protocol/src/narrate.ts:233",
    "text": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, the rest of the text happens.",
    "words": 12,
    "kind": "log line",
@@ -26570,7 +26894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:233",
+   "key": "yard/packages/protocol/src/narrate.ts:234",
    "text": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
    "words": 12,
    "kind": "log line",
@@ -26582,7 +26906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:236",
+   "key": "yard/packages/protocol/src/narrate.ts:237",
    "text": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
    "words": 7,
    "kind": "log line",
@@ -26594,7 +26918,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:267",
+   "key": "yard/packages/protocol/src/narrate.ts:268",
    "text": "You draw {drawn.join(\", \")}.",
    "words": 3,
    "kind": "log line",
@@ -26606,7 +26930,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:312",
+   "key": "yard/packages/protocol/src/narrate.ts:315",
    "text": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "words": 10,
    "kind": "log line",
@@ -26618,7 +26942,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:312:2",
+   "key": "yard/packages/protocol/src/narrate.ts:315:2",
    "text": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "words": 12,
    "kind": "log line",
@@ -26630,7 +26954,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:320",
+   "key": "yard/packages/protocol/src/narrate.ts:323",
    "text": "{n.card(e.card)} gets its symbols back.",
    "words": 5,
    "kind": "log line",
@@ -26642,7 +26966,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:323",
+   "key": "yard/packages/protocol/src/narrate.ts:326",
    "text": "Your hand is full.",
    "words": 4,
    "kind": "log line",
@@ -26654,7 +26978,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:328",
+   "key": "yard/packages/protocol/src/narrate.ts:331",
    "text": "(not an attack)",
    "words": 3,
    "kind": "log line",
@@ -26666,7 +26990,19 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:336",
+   "key": "yard/packages/protocol/src/narrate.ts:340",
+   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} HP.",
+   "words": 11,
+   "kind": "log line",
+   "screen": "the log (L) and the notebook",
+   "who": "the log",
+   "when": "as the run goes, a line for each thing that happens",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:341",
    "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} HP.",
    "words": 9,
    "kind": "log line",
@@ -26678,7 +27014,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:339",
+   "key": "yard/packages/protocol/src/narrate.ts:344",
    "text": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no HP lost.",
    "words": 10,
    "kind": "log line",
@@ -26690,7 +27026,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:340",
+   "key": "yard/packages/protocol/src/narrate.ts:345",
    "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} HP.",
    "words": 11,
    "kind": "log line",
@@ -26702,7 +27038,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:345",
+   "key": "yard/packages/protocol/src/narrate.ts:350",
    "text": "You heal {e.delta}, to {e.after}.",
    "words": 5,
    "kind": "log line",
@@ -26714,7 +27050,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:355",
+   "key": "yard/packages/protocol/src/narrate.ts:362",
    "text": "Drunk {e.after}.",
    "words": 2,
    "kind": "log line",
@@ -26726,7 +27062,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:358",
+   "key": "yard/packages/protocol/src/narrate.ts:365",
    "text": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
    "words": 6,
    "kind": "log line",
@@ -26738,7 +27074,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:385",
+   "key": "yard/packages/protocol/src/narrate.ts:392",
    "text": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "words": 3,
    "kind": "log line",
@@ -26750,7 +27086,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:389",
+   "key": "yard/packages/protocol/src/narrate.ts:396",
    "text": "Hunch: {e.wilds} wild.",
    "words": 3,
    "kind": "log line",
@@ -26762,7 +27098,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:393",
+   "key": "yard/packages/protocol/src/narrate.ts:400",
    "text": "The Floor: {e.wilds} wild.",
    "words": 4,
    "kind": "log line",
@@ -26774,7 +27110,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:405",
+   "key": "yard/packages/protocol/src/narrate.ts:412",
    "text": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
    "words": 9,
    "kind": "log line",
@@ -26786,7 +27122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:412",
+   "key": "yard/packages/protocol/src/narrate.ts:419",
    "text": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "words": 5,
    "kind": "log line",
@@ -26798,7 +27134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:415",
+   "key": "yard/packages/protocol/src/narrate.ts:422",
    "text": "The rival's meter: {e.after}.",
    "words": 4,
    "kind": "log line",
@@ -26810,7 +27146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:418",
+   "key": "yard/packages/protocol/src/narrate.ts:425",
    "text": "The rival's meter is full.",
    "words": 5,
    "kind": "log line",
@@ -26822,7 +27158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:424",
+   "key": "yard/packages/protocol/src/narrate.ts:431",
    "text": "Turn {e.turn}.",
    "words": 2,
    "kind": "log line",
@@ -26834,7 +27170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:429",
+   "key": "yard/packages/protocol/src/narrate.ts:436",
    "text": "You go down{when}.",
    "words": 4,
    "kind": "log line",
@@ -26846,7 +27182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:433",
+   "key": "yard/packages/protocol/src/narrate.ts:440",
    "text": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
    "words": 6,
    "kind": "log line",
@@ -26858,7 +27194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:446",
+   "key": "yard/packages/protocol/src/narrate.ts:453",
    "text": "Relic, drawn at random: {n.relic(e.relic)}.",
    "words": 5,
    "kind": "log line",
@@ -26870,7 +27206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:446:2",
+   "key": "yard/packages/protocol/src/narrate.ts:453:2",
    "text": "Relic: {n.relic(e.relic)}.",
    "words": 2,
    "kind": "log line",
@@ -26882,7 +27218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:449",
+   "key": "yard/packages/protocol/src/narrate.ts:456",
    "text": "(it leaves at the end of the {e.lifetime})",
    "words": 8,
    "kind": "log line",
@@ -26894,7 +27230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:451",
+   "key": "yard/packages/protocol/src/narrate.ts:458",
    "text": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "words": 6,
    "kind": "log line",
@@ -26906,7 +27242,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:455",
+   "key": "yard/packages/protocol/src/narrate.ts:462",
    "text": "Act {e.act}, day {e.day}.",
    "words": 4,
    "kind": "log line",
@@ -26918,7 +27254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:461",
+   "key": "yard/packages/protocol/src/narrate.ts:468",
    "text": "The run is won.",
    "words": 4,
    "kind": "log line",
@@ -26930,7 +27266,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:461:2",
+   "key": "yard/packages/protocol/src/narrate.ts:468:2",
    "text": "The run is over.",
    "words": 4,
    "kind": "log line",
@@ -26942,8 +27278,20 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:476",
-   "text": "{by}you gain {e.delta} {blockWord(w)} ({e.after}).",
+   "key": "yard/packages/protocol/src/narrate.ts:480",
+   "text": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
+   "words": 3,
+   "kind": "log line",
+   "screen": "the log (L) and the notebook",
+   "who": "the log",
+   "when": "as the run goes, a line for each thing that happens",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:488",
+   "text": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "words": 6,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -26954,7 +27302,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:479",
+   "key": "yard/packages/protocol/src/narrate.ts:491",
    "text": "You gain {e.delta} energy ({e.after}).",
    "words": 5,
    "kind": "log line",
@@ -26966,7 +27314,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:500",
+   "key": "yard/packages/protocol/src/narrate.ts:515",
    "text": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "words": 8,
    "kind": "log line",
@@ -26978,9 +27326,21 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:503",
+   "key": "yard/packages/protocol/src/narrate.ts:518",
    "text": "{n.card(e.card)} leaves your deck.",
    "words": 4,
+   "kind": "log line",
+   "screen": "the log (L) and the notebook",
+   "who": "the log",
+   "when": "as the run goes, a line for each thing that happens",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:524",
+   "text": "{raised.name} is raised to {raised.tierMark.word}.",
+   "words": 5,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
    "who": "the log",
@@ -35589,7 +35949,7 @@
    "screen": "a bystander or a voice in a fight, its name",
    "who": null,
    "when": "in the cases they stand in",
-   "picture": "strand's portrait",
+   "picture": "Lt. Abel Strand's portrait",
    "status": "built",
    "act": 2
   },
@@ -35688,6 +36048,18 @@
    "picture": "The night foreman's portrait",
    "status": "built",
    "act": 3
+  },
+  {
+   "key": "content.people[clerk].name",
+   "text": "The clerk",
+   "words": 2,
+   "kind": "person name",
+   "screen": "a bystander or a voice in a fight, its name",
+   "who": null,
+   "when": "in the cases they stand in",
+   "picture": "clerk's portrait",
+   "status": "built",
+   "act": null
   },
   {
    "key": "content.flags[letter_burned].meaning",
@@ -35919,8 +36291,8 @@
   },
   {
    "key": "content.flags[tenants_out].meaning",
-   "text": "The Long Night is close, and the Landlord's Tenants walk Harrow after dark.",
-   "words": 13,
+   "text": "A lamp was lit on my landing.",
+   "words": 7,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -36268,6 +36640,30 @@
   {
    "key": "noirWords.powers",
    "text": "Habits",
+   "words": 1,
+   "kind": "log line",
+   "screen": "the log and the prompts, a word core's sentences use",
+   "who": null,
+   "when": "in the log and on buttons",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "noirWords.actorLead",
+   "text": "kind",
+   "words": 1,
+   "kind": "log line",
+   "screen": "the log and the prompts, a word core's sentences use",
+   "who": null,
+   "when": "in the log and on buttons",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "noirWords.totals",
+   "text": "brackets",
    "words": 1,
    "kind": "log line",
    "screen": "the log and the prompts, a word core's sentences use",
@@ -37551,8 +37947,8 @@
   },
   {
    "key": "wiki.terms[optional-step].short",
-   "text": "A step beside the case with a reward. It takes symbols only if you choose to fill it first.",
-   "words": 19,
+   "text": "A step beside the case that pays something small when it fills. It takes symbols only if you choose to fill it first.",
+   "words": 23,
    "kind": "glossary",
    "screen": "the wiki's glossary, and a keyword's tooltip on a card",
    "who": null,
@@ -38103,7 +38499,7 @@
   },
   {
    "key": "wiki.terms[elite].short",
-   "text": "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 3 rares. On Hard the first must be followed.",
+   "text": "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.",
    "words": 32,
    "kind": "glossary",
    "screen": "the wiki's glossary, and a keyword's tooltip on a card",
@@ -38177,6 +38573,30 @@
    "key": "wiki.terms[follow-up].short",
    "text": "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.",
    "words": 19,
+   "kind": "glossary",
+   "screen": "the wiki's glossary, and a keyword's tooltip on a card",
+   "who": null,
+   "when": "on the wiki, and on hover where the term is used",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
+   "key": "wiki.terms[hot-tip].name",
+   "text": "Hot tip",
+   "words": 2,
+   "kind": "glossary",
+   "screen": "the wiki's glossary, and a keyword's tooltip on a card",
+   "who": null,
+   "when": "on the wiki, and on hover where the term is used",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
+   "key": "wiki.terms[hot-tip].short",
+   "text": "An optional step's pay: an elite lead tomorrow, for one day. Followed, it is that elite; let go, that elite is lost for the act. With none left, 15 gold.",
+   "words": 30,
    "kind": "glossary",
    "screen": "the wiki's glossary, and a keyword's tooltip on a card",
    "who": null,
@@ -38943,8 +39363,8 @@
   },
   {
    "key": "wiki.rules[41]",
-   "text": "An **optional step** sits beside the case, never has to be filled, and is gone when the encounter ends.",
-   "words": 19,
+   "text": "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.",
+   "words": 24,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,
@@ -39639,8 +40059,8 @@
   },
   {
    "key": "wiki.rules[101]",
-   "text": "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
-   "words": 28,
+   "text": "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
+   "words": 32,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,
@@ -39711,8 +40131,8 @@
   },
   {
    "key": "wiki.rules[107]",
-   "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three: rule 150), and day 12 is the act's boss.",
-   "words": 25,
+   "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.",
+   "words": 36,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,
@@ -40023,8 +40443,8 @@
   },
   {
    "key": "wiki.rules[133]",
-   "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.",
-   "words": 20,
+   "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
+   "words": 19,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,
@@ -40587,8 +41007,8 @@
   },
   {
    "key": "wiki.rules[182]",
-   "text": "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
-   "words": 26,
+   "text": "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.",
+   "words": 33,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,
@@ -40625,6 +41045,30 @@
    "key": "wiki.rules[185]",
    "text": "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
    "words": 21,
+   "kind": "rules",
+   "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
+   "who": null,
+   "when": "on the wiki, and on hover where the term is used",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
+   "key": "wiki.rules[186]",
+   "text": "**(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+   "words": 78,
+   "kind": "rules",
+   "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
+   "who": null,
+   "when": "on the wiki, and on hover where the term is used",
+   "picture": null,
+   "status": "rules",
+   "act": null
+  },
+  {
+   "key": "wiki.rules[187]",
+   "text": "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
+   "words": 54,
    "kind": "rules",
    "screen": "the wiki's rule pages, and a keyword's tooltip on a card",
    "who": null,

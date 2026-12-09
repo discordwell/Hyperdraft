@@ -709,9 +709,9 @@
  },
  {
   "key": "noirStory.cases[the_roofs].cracked[0]",
-  "old": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
+  "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
-  "why": "revision 2: the plan's close in every form, rewritten. cold read 2 (cold2/act1.r1.md 48, worst line 2): the built close (Dot traded the book to the Ragman; he sold it to Dunne's people) contradicted Fulton Street (she lifted the Ragman's own book off his wrist, STORY.md 6.1), the plan's day 9, and the seams' Act 1 closing, where Augie burns the book he took off the wrist; it also brought in Dunne and the Cut cold. BUILD.md C1 rewrites this same key. \"Note\" read as a letter, so \"Ida Pruitt's paper\" (her name and her own word for it in the intro; it reads whether or not Dot stands there); the Ragman dying and laughing, his book in Augie's hand, is the picture (first-run.new.md 113 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 48, 88 and the machine list): a dying villain explaining the plot in one tidy sentence, and \"the Hill\" untied; now he mocks the man who beat him, as he talks (VOICE.md), and the facts come out in the dare: the money was not his, and her paper is on Crown Hill (the map's name)"
+  "why": "revision 2: the plan's close in every form, rewritten. cold read 2 (cold2/act1.r1.md 48, worst line 2): the built close (Dot traded the book to the Ragman; he sold it to Dunne's people) contradicted Fulton Street (she lifted the Ragman's own book off his wrist, STORY.md 6.1), the plan's day 9, and the seams' Act 1 closing, where Augie burns the book he took off the wrist; it also brought in Dunne and the Cut cold. BUILD.md C1 rewrites this same key. \"Note\" read as a letter, so \"Ida Pruitt's paper\" (her name and her own word for it in the intro; it reads whether or not Dot stands there); the Ragman dying and laughing, his book in Augie's hand, is the picture (first-run.new.md 113 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 48, 88 and the machine list): a dying villain explaining the plot in one tidy sentence, and \"the Hill\" untied; now he mocks the man who beat him, as he talks (VOICE.md), and the facts come out in the dare: the money was not his, and her paper is on Crown Hill (the map's name) Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
  },
  {
   "key": "content.cases[night_court].name",
@@ -727,9 +727,9 @@
  },
  {
   "key": "content.cases[night_court].opening.says",
-  "old": "June Lacey's on the bench. Ragman's lawyer's on his way.",
+  "old": "June Lacey's in the dock. Ragman's lawyer's on his way.",
   "new": "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.",
-  "why": "the desk sergeant, who knew Augie, tells him why to hurry (rule 2); \"June Lacey's on the bench\" named a stranger the player had not met (rule 5), and her plate names her now. Revision 3: cold read r2 (cold2/act1.r2.md 1 and terms): \"the Lacey girl\" and \"the Pruitt girl\" were two more names for two people; June's plate names her, and Dot is Dot Pruitt everywhere"
+  "why": "the desk sergeant, who knew Augie, tells him why to hurry (rule 2); \"June Lacey's on the bench\" named a stranger the player had not met (rule 5), and her plate names her now. Revision 3: cold read r2 (cold2/act1.r2.md 1 and terms): \"the Lacey girl\" and \"the Pruitt girl\" were two more names for two people; June's plate names her, and Dot is Dot Pruitt everywhere Words build (2026-12-09): stage 4a reworded the built line («in the dock»); the table's line replaces it."
  },
  {
   "key": "content.cases[night_court].scene.name",
@@ -2701,9 +2701,9 @@
  },
  {
   "key": "noirStory.cases[sorkins_vault].cracked[0]",
-  "old": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
+  "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
-  "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
+  "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118 Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
  },
  {
   "key": "content.cases[the_ledger_cage].name",
@@ -2827,9 +2827,9 @@
  },
  {
   "key": "noirStory.cases[the_ledger_cage].cracked[0]",
-  "old": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
+  "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
-  "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
+  "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118 Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
  },
  {
   "key": "plan:STORY.md §5.1 [the Ragman's Loft, The Ledger Cage, opening]",
@@ -2856,7 +2856,7 @@
   "why": "the plan's day-9 flag in the game's words (rule 7): what happened, and what it changes; \"every hard case on the waterfront\" was a story line in a tooltip"
  },
  {
-  "key": "plan:STORY.md §5.1 [Day 9] #2",
+  "key": "noirStory.acts[1].days[9].words[0]",
   "old": "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.",
   "new": "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
   "why": "the plan's day-9 news, said by the boy from Tuesday's fire at the door (rule 1: a face beside every line), with a cage chalked on the door frame. Revision 2: cold read 2 (cold2/act1.r1.md 84): a boy from the jungle would not say \"the Pruitt girl\". Revision 3: cold read r2 (cold2/act1.r2.md 84): \"and his book with her\" was unclear (whose book?) and named a book a run without Fulton Street never met; the book on the Ragman's wrist in every boss form's first frame shows he has it back Ruling (notes/rulings.md, 2026-12-09): the check: \"got ... off the yards\" was clumsy; the boy says it the way the check heard it. \"Old Tuesday sent me\" says Tuesday is a person on a route that has not met him (VOICE rule 5: a line that says what the name is)."
@@ -2884,12 +2884,6 @@
   "old": "Principal ain't the debt, Mr. Sloane. Interest is.",
   "new": null,
   "why": "cut: the Debtors walking out is the picture, and the Ragman already says \"Every one's a debt\" as the beat turns (row 113); the plan's line was a saying (rule 4)"
- },
- {
-  "key": "plan:STORY.md §5.1 [The close, for all three (41 words)]",
-  "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
-  "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
-  "why": "the plan's close, the same words as the built keys it rewrites (rows 118, 450, 471); Dot out of the cage on her own feet with her tin back, not taking the hand Augie holds out, and the book off his wrist in his other hand are the picture; Augie's narration went (rule 3: Act 1 has two). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
  },
  {
   "key": "plan:STORY.md §6.1 [Down in the Wine Cellar (A1-1, 1B), what it reveals]",
@@ -3292,5 +3286,11 @@
   "old": null,
   "new": "TAR STREET · COLLECTED FOR THE RAGMAN",
   "why": "revision 2: cold read 2 (cold2/act1.r1.md 18, not understood): why Sal's ledger held a debt Ida owed the Ragman. Painted at the head of the page in front of Sal's close, over the row (new:sal-close:ledger-row): Sal keeps the Ragman's books"
+ },
+ {
+  "key": "plan:STORY.md §6.5 [Night Court (cold open), the freeze line, the desk sergeant (`content/act1/spine.ts`; was \"Your witness is on the bench. ...\")]",
+  "old": "June Lacey's on the bench. Ragman's lawyer's on his way.",
+  "new": null,
+  "why": "Words build (2026-12-09): the plan's freeze line, built by stage 4a in other words («in the dock») at content.cases[night_court].opening.says, whose entry holds it and words it; one string for one thing"
  }
 ]

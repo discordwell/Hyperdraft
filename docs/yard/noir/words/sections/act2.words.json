@@ -2104,7 +2104,7 @@
    "why": "Replaced: inside Ostrow's line as the beat turns (content.cases[glass_plates].beats[1].line.says)."
   },
   {
-   "key": "plan:STORY.md §10.3 [Act 2, optional step]",
+   "key": "content.cases[rosa_hears_things].optional.name",
    "old": "Rosa's tip",
    "new": "Rosa's tip",
    "why": "Passes: the optional step, a pin drawn on its dotted frame for its pay."
