@@ -85,3 +85,13 @@ Appended as I go. Continue from here if this file exists.
   first unit (the wiki takes a game's rules). Not a few lines.
 - Fix found on the way: advance.ts imported packages/ directly; the brief runner's mirror of advance could not load
   it (c6591a75). Its imports stay inside harness/.
+
+## Finish
+
+- Merged origin/yard-trunk (660a33d0): one comment conflict in loops/game.ts (the budget line), both sides kept.
+- The runner's dry run caught the blind plant printing "planted already" on a second advance (an advance run twice
+  must print the same): fixed, the line is read from the key either way. Dry run 28 of 28 after.
+- tsc clean (harness, players, discover, sim, core, loops, tsconfig.test). Tests green: harness 148, stage 47,
+  lanes-run 13, brief 68, machine job and disk 22, dry run 28.
+- check-files.txt: harness/run/art-disk.ts and harness/run/blind.ts added.
+- yard/notes/harness-HC.md written for a stage's author.
