@@ -60,6 +60,13 @@ export type Manifest = {
   readonly trace?: string;
   /** Paths the game adds to each lane (DESIGN 2.3), as globs; `stage end` reads them at the base (harness/run/guard.ts). */
   readonly lanes?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The game is still in tuning, so its new-run page may offer its named tunings. Absent (false): it shows one tuning,
+   * with Regular and Hard the only choice (the maintainer's ruling for every game, 2026-12-08, from the owner's "we
+   * shouldn't have two selectors", BRIEF 5.19); its variants stay for the harness's own tests, by a blind name or the
+   * page's `?variant=` (the check `screen.one-tuning`).
+   */
+  readonly inTuning?: boolean;
   /** The repository's root, absolute. Not in the file: every path above is relative to it. */
   readonly root: string;
 };
@@ -68,7 +75,7 @@ export type Manifest = {
 export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
-const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", ...PARTS, "lanes"];
+const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", ...PARTS, "lanes", "inTuning"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -139,6 +146,10 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
       lanes[lane] = (globs as unknown[]).map((g, i) => path(g, `lanes.${lane}[${i}]`));
     }
     out.lanes = lanes;
+  }
+  if (m["inTuning"] !== undefined) {
+    if (typeof m["inTuning"] !== "boolean") bad("inTuning must be true or false");
+    out.inTuning = m["inTuning"] as boolean;
   }
   return out;
 }

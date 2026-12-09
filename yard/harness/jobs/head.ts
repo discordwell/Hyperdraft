@@ -27,7 +27,8 @@ export const loopSteps = (game: string, client: boolean): readonly Step[] => [
 ];
 
 export const buildStep = (game: string): Step => ({ id: "build", what: "the build to play", cmd: ["pnpm", "client:build", "--game", game], seconds: 120 * 2 });
-export const fullStep = (game: string): Step => ({ id: "full", what: "the whole game in a real browser, once (`pnpm full`)", cmd: ["pnpm", "full", "--game", game], seconds: 1800 * 2 });
+/** The whole game in a browser, held to the acts `stage` holds built (graph.ts `heldActs`). */
+export const fullStep = (game: string, stage: string): Step => ({ id: "full", what: `the whole game in a real browser, once (\`pnpm full\`), held to the acts ${stage} holds built`, cmd: ["pnpm", "full", "--game", game, "--stage", stage], seconds: 1800 * 2 });
 
 export type HeadStep = { readonly step: string; readonly what: string; readonly green: boolean; readonly code: number | null; readonly seconds: number; readonly failed: readonly string[]; readonly tail: readonly string[] };
 

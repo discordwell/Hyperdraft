@@ -5,14 +5,18 @@
 // of the two window sizes played from the title to an ending in the last act, in step with the headless copy after every
 // action, and its run's record replayed to the copy's final state hash. It also reads the runs the live test planted
 // faults into, and fails when one was not caught: a test blind to a planted fault proves nothing about the real runs.
-// J1 and F6 alone (L87: the whole game in a browser once at a join and once at the integration).
+// J1 and F6 alone (L87: the whole game in a browser once at a join and once at the integration). Each run is held to the
+// acts the stage holds built (graph.ts `heldActs`: the join the first act, the integration every act): it must finish
+// them, and may die in a later act, which the evidence names as only played through. A record held to fewer acts than
+// the stage holds fails.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Check, Fault } from "../types.ts";
 import { MAX_FAULTS, clientOfGame, noFacts, underYard } from "./facts.ts";
 import type { WholeRecord } from "./whole.ts";
-import { PLANTS, WHOLE_VERSION, missingRuns, plantCaught, runFaults, wholeSubpath } from "./whole.ts";
+import { PLANTS, WHOLE_VERSION, heldOf, heldText, missingRuns, plantCaught, runFaults, wholeSubpath } from "./whole.ts";
+import { heldActs } from "../../graph.ts";
 
 const ROW = "B5.13-record";
 
@@ -41,7 +45,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["J1", "F6"],
-  plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind"],
+  plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind", "screen.whole-held-short"],
   least: () => 1,
   async run(_game, ctx) {
     const got = await openRecord(ctx.root, ctx.gameId);
@@ -50,12 +54,18 @@ const check: Check = {
     const faults: Fault[] = [];
     const fault = (code: string, at: string, message: string, fix: string | null): void => void faults.push({ code, path: at, message, row: ROW, fix });
     for (const m of missingRuns(record)) fault("screen.whole-missing", path, `no run ${m}`, `run pnpm full --game ${ctx.gameId}`);
+    // The acts this stage holds, and the acts the record was held to: a record held to fewer proves less than the stage asks.
+    const of = Math.max(1, ...record.runs.map((r) => r.acts.of));
+    const need = heldActs(ctx.stage ?? null, of, ctx.plan.built);
+    const held = heldOf(record);
+    const stageArg = ctx.stage == null ? "" : ` --stage ${ctx.stage}`;
+    if (held < need.held) fault("screen.whole-held", path, `the record was held to ${held} of ${of} acts (${record.held?.why ?? "a record with no bound"}); ${need.why}, ${need.held}`, `run pnpm full --game ${ctx.gameId}${stageArg}`);
     for (const r of record.runs)
-      for (const f of runFaults(r)) {
+      for (const f of runFaults(r, held)) {
         const at = `${r.difficulty}@${r.size}`;
         if (f.kind === "diverged") fault("screen.whole-diverged", at, f.text, "make the page show and take what the engine holds and offers");
         else if (f.kind === "replay") fault("screen.whole-replay", at, f.text, "record every action the page takes, as the engine took it");
-        else if (f.kind === "acts") fault("screen.whole-acts", at, f.text, `pnpm full --game ${ctx.gameId} --seed N with a seed whose run reaches the last act`);
+        else if (f.kind === "acts") fault("screen.whole-acts", at, f.text, `pnpm full --game ${ctx.gameId}${stageArg} --seed N with a seed whose run finishes the held acts, or a player that does`);
         else fault("screen.whole-run", at, f.text, null);
       }
     const plantLines: string[] = [];
@@ -76,7 +86,8 @@ const check: Check = {
       stamp: ctx.stamp,
       faults: faults.slice(0, MAX_FAULTS),
       evidence: [
-        `${record.runs.length} runs (${record.runs.map((r) => `${r.difficulty}@${r.size} ${r.result ?? "no ending"} in ${r.actions}, act ${r.acts.reached} of ${r.acts.of}`).join("; ")}), ${actions} actions in all, at ${record.at}, ${got.build}`,
+        `${record.runs.length} runs (${record.runs.map((r) => `${r.difficulty}@${r.size} ${r.result ?? "no ending"} in ${r.actions}, act ${r.acts.reached} of ${r.acts.of}: ${heldText(r, held)}`).join("; ")}), ${actions} actions in all, at ${record.at}, ${got.build}`,
+        `held to ${held} of ${of} acts (${record.held?.why ?? "a record with no bound: every act"}); this check holds ${need.held} (${need.why})`,
         `player: ${record.player}`,
         faults.length === 0 ? "no fault" : `${faults.length} faults${faults.length > MAX_FAULTS ? `, the first ${MAX_FAULTS} listed` : ""}`,
         `live plants: ${plantLines.join("; ") || "none"}`,

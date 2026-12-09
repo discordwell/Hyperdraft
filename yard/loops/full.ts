@@ -12,9 +12,11 @@
 //   whole game from the title to an ending by the game's own gestures, the sim's expert choosing, in step with a
 //   headless copy of its engine, on each difficulty at two window sizes, each run's record replayed to its final state,
 //   and three planted faults caught. It writes loops/.cache/<id>/full/record.json, which `screen.recording-replays`
-//   reads. Its arguments pass through (--seed N, --no-plants, --plants-only).
+//   reads. Its arguments pass through (--stage ID, --seed N, --no-plants, --plants-only). `--stage` holds the runs to the
+//   acts that stage holds built (harness/graph.ts `heldActs`: the join the first act, the integration every act); a run
+//   may die in a later act, and the report says which acts it held and which it only played through.
 //
-//   pnpm full [--game ID] [--dry-run]     (default four-dollars; --dry-run prints what it would run)
+//   pnpm full [--game ID] [--stage ID] [--dry-run]     (default four-dollars; --dry-run prints what it would run)
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

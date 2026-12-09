@@ -646,6 +646,12 @@ export type SkinSet = {
 /** Glyphs by name: an SVG body drawn in a 24-unit box in the current colour, and its name for a tooltip and label mode. */
 export type GlyphSet = Readonly<Record<string, { readonly svg: string; readonly title: string }>>;
 
+/**
+ * A game's pictures. A final of the art run is drawn by the call its name gives (art/names.ts `callOf`): `figure("hero",
+ * pose)` or `figure("enemy/<id>", pose)` for `char.<id>.<pose>`, `picture` of the name with each dot a slash for the
+ * rest. The wiring check (`screen.wired`) asks the table for every final of the acts built, and fails one it draws a
+ * stand-in or another picture for.
+ */
 export type ArtTable = {
   /** A picture's URL by key (a card's, a backdrop's), or null when the game has none yet. */
   picture(key: string): string | null;
@@ -653,6 +659,8 @@ export type ArtTable = {
   figure(art: string, pose: string): string | null;
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
+  /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */
+  readonly hero?: string;
 };
 
 // ---------------------------------------------------------------------------

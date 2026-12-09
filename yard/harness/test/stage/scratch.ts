@@ -110,7 +110,8 @@ export type Scratch = {
   remove(): void;
 };
 
-export function scratch(): Scratch {
+/** `lanes`: makes the four lanes in the folder, at the trunk (default: full worktrees, `makeLanes`). */
+export function scratch(o: { readonly lanes?: (repo: string, folder: string) => void } = {}): Scratch {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-n2-")));
   const remote = join(root, "remote.git");
   const repo = join(root, "repo");
@@ -136,7 +137,7 @@ export function scratch(): Scratch {
   run(repo, ["remote", "add", "origin", remote]);
   run(repo, ["push", "-q", "origin", "main"]);
   run(repo, ["fetch", "-q", "origin"]);
-  makeLanes(repo, join(root, "lanes"));
+  (o.lanes ?? ((r: string, f: string) => void makeLanes(r, f)))(repo, join(root, "lanes"));
   const loopFile = join(root, "loop-mode");
   process.env["N2_LOOP_FILE"] = loopFile;
   const loops = Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget: 20, what: `the ${l} loop` }]));
