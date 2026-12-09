@@ -10,7 +10,7 @@ export type Said = { readonly key: string; readonly text: string; readonly act: 
 /**
  * VOICE.md's terms and rule 7, and WORDS.md rule 7: words no new string may hold (in Act 1 or 2 where `acts` says).
  * A period word is never banned, in a name or in a mouth: the owner, 2026-12-09, "Period talk is fine, BTW." (VOICE.md
- * rule 4). Whether one stands in a button or a note is a reader's call, not this list's.
+ * rule 4). One on a button, a label or a note is PERIOD's fault, below.
  */
 export const BANNED: readonly { readonly word: RegExp; readonly why: string; readonly acts?: readonly number[] }[] = [
   { word: /\bcarbons?\b/i, why: "Ida's paper is never a carbon (VOICE.md, the story's terms)" },
@@ -24,6 +24,15 @@ export const BANNED: readonly { readonly word: RegExp; readonly why: string; rea
   { word: /\bAlderman\b/, why: "never \"the Alderman\" before Act 3 (VOICE.md, the story's terms)", acts: [1, 2] },
   { word: /\bHale\b/, why: "Hale's name is kept for Act 2 (VOICE.md, the story's terms)", acts: [1] },
 ];
+
+/**
+ * The game's own words stay plain (VOICE.md rule 4; the owner, 2026-12-09, "Period talk is fine, BTW." for names and
+ * mouths only): a period word never stands on a button, a label, a heading, a setting or a note. The words are the ones
+ * the rulings kept in names (sections.ts BREAKS, notes/rulings.md) and the Fence, which the rulings kept off the shop's
+ * label. A tooltip is not held to it, since its title is often a name ("Yard Bull").
+ */
+const PLAIN: ReadonlySet<Kind> = new Set(["button", "label", "heading", "settings", "notice"]);
+const PERIOD = /\b(?:fences?|bulls?|dips?|bindles?|dicks?|flatfoots?|torpedo(?:e?s)?|stoolies?|macks?|nightbirds?|buzzards?|scabs?|holdouts?|slugs?|road kids?|walking delegates?|dry agents?|dry squad)\b/i;
 
 /**
  * The most words a string of each kind may hold, from VOICE.md's screen table: a lead card's one short speech, a
@@ -81,6 +90,7 @@ export function faults(s: Said): string[] {
   const text = s.text.replace(/\{[^{}]*\}/g, "{}"); // a template's code is not words a player reads
   for (const b of BANNED)
     if ((b.acts === undefined || (s.act !== null && b.acts.includes(s.act))) && b.word.test(text)) out.push(`«${s.text}» holds ${b.why}`);
+  if (s.kind !== null && PLAIN.has(s.kind) && PERIOD.test(text)) out.push(`«${s.text}» holds a period word in the game's own words, a ${s.kind} (VOICE.md rule 4)`);
   const most = budgetOf(s);
   const n = words(s.text);
   if (most !== undefined && n > most) out.push(`«${s.text.length > 80 ? `${s.text.slice(0, 77)}...` : s.text}» is ${n} words, more than a ${s.kind ?? "new string"} holds (${most}; VOICE.md, what each screen carries)`);

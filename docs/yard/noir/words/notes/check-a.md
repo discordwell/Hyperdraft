@@ -42,3 +42,20 @@ The independent check of two finished units: the maintainer's rulings
   owner's) would never see the new panels.
 - The Strand swap the report calls a table fault is a plan dependency: the table moves Strand's warning to Section
   Four, whose built opening is still the shift boss's.
+
+## Breaks, plants and fixes
+
+- Break 1 (a key neither old nor new, content and client): both moved, not written. Break 2 (an old text twice in a
+  file): the unreached copy kept. Break 2b (a literal shared with a key the table does not hold): the shared `loft`
+  constant rewritten, the Vault's and the Ledger Cage's scenes renamed "The Roofs", unlisted. Fixed (sharesBlock, the
+  probe reads kinds); real-table counts unchanged. Break 3 (a client file's keys moved by three lines): all moved or
+  gone with their new keys, nothing written.
+- Plants through rewrite-section.ts: carbon line and rule number caught by join --check and the words tests; "THE
+  FENCE" on the calendar label caught by nothing. Added the period-word check to voice.ts with tests; now caught.
+- The carbon regression test passed on the applied tree with the intro's carbon line put back. Replaced its allowance
+  with a list of six built strings and their units that must shrink as units land; proven on the applied tree.
+- Story merge measured (origin/yard-story a17a1dd5b + yard-words, conflicts to this side): 529 rewritten, 99 removed,
+  47 already new, 83 moved, 232 gone, 7 unplaced; 253 client keys, 248 re-keyable by their old text.
+- owner-lines.md: added the end of Act 1 (Augie, closing panel 3, new); the chalk boy is "The boy from Tuesday's fire".
+- BUILD-WORDS W1: moved client keys, INTRO_VERSION 3.
+- Report: check-a.md.

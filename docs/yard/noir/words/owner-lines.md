@@ -1,6 +1,6 @@
 # Her Mark, Act 1: who says what on your run
 
-Your run of Act 1, a new profile on Hard, in the order you play it. Every line a person says is here, with who says it. Where a line is not the one you were sent, the one you were sent is under it, with why it changed. Act 1's plan adds two lines to this run, marked new, and changes Tuesday's close. Write over any line you want worded another way. A line you word is yours, and it stays.
+Your run of Act 1, a new profile on Hard, in the order you play it. Every line a person says is here, with who says it. Where a line is not the one you were sent, the one you were sent is under it, with why it changed. Act 1's plan adds three lines to this run, marked new, and changes Tuesday's close. Write over any line you want worded another way. A line you word is yours, and it stays.
 
 Most screens have no line. The pictures, the board and the numbers carry them.
 
@@ -138,7 +138,7 @@ You were sent: "All right, all right! Some swell in a gray homburg paid me for t
 
 ## Day 9: The School on Cable Street
 
-**The road kid**, at the office door's glass, a cage chalked in yellow on the door frame, the morning the calendar reaches 9 (new):
+**The boy from Tuesday's fire**, at the office door's glass, a cage chalked in yellow on the door frame, the morning the calendar reaches 9 (new). He has no name on screen, only his face; he is not the jungle's road kid:
 
 > Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
 
@@ -170,7 +170,7 @@ No line.
 
 ## Day 11: Chalk on the Water Tower
 
-**The road kid**, on the lead's card:
+**The boy from Tuesday's fire**, on the lead's card:
 
 > Old Tuesday sent me. Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.
 
@@ -205,6 +205,16 @@ Not in what you were sent. Act 1's plan opens every form of the boss on it.
 > You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 
 You were sent: "The Pruitt girl traded me a little black book for a ticket west. I sold it on to Dunne's people out at the Cut, and told them where she sleeps." and "They paid too much. Somebody up the Hill wants that book back bad." That close went against the rest of Act 1: Dot picked the Ragman's own book off his wrist, and Augie takes it off him here. It also brought in Dunne and the Cut before anyone had met them. Now he mocks the man who beat him, and the story comes out in the dare.
+
+## The end of Act 1
+
+After the Ragman's close, four painted panels: Dot with her tin of picks, and Augie with the Ragman's black book open; the book's pages, «A. Sloane» beside every row; the book catching in his lighter's flame; a man in a gray homburg at a gilt mirror, the book burning small in the glass. One line, on the third.
+
+**Augie**, beside his portrait (new):
+
+> I signed the Ragman's papers for two years and never read one.
+
+Not in what you were sent, which ended at the Ragman's close and the ACT TWO card. Act 1's plan closes the act on these panels.
 
 ## The names on this run
 

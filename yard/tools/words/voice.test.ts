@@ -53,6 +53,20 @@ describe("the words check", () => {
     expect(faults(said(text, { kind, act }))).toEqual([]);
   });
 
+  // Regression (check A, 2026-12-09): "THE FENCE" planted back on the calendar's label passed every check.
+  it.each([
+    ["THE FENCE", "label", "yard/packages/client/src/run/account.ts:34"],
+    ["No relics yet. A case can pay one, and the Fence sells them.", "notice", "yard/packages/client/src/run/drawers/Drawers.tsx:77"],
+    ["SPOT THE DIPS", "button", "yard/packages/client/src/run/LeadCard.tsx:1"],
+  ] as const)("catches a period word in the game's own words: %s", (text, kind, key) => {
+    expect(faults(said(text, { key, kind, act: null })).join(" ")).toContain("a period word in the game's own words");
+  });
+
+  it("keeps a period word in a mouth and a name off that list", () => {
+    expect(faults(said("She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it.", { kind: "case close", act: 1 }))).toEqual([]);
+    expect(faults(said("SHOP", { key: "yard/packages/client/src/run/account.ts:34", kind: "label", act: null }))).toEqual([]);
+  });
+
   it("keeps the act a name belongs to: the Alderman in Act 3 only", () => {
     expect(faults(said("Defeat Alderman Ashworth", { kind: "step name", act: 3 }))).toEqual([]);
     expect(faults(said("Defeat Alderman Ashworth", { kind: "step name", act: 1 }))).toHaveLength(1);

@@ -5,6 +5,17 @@
 export type Node = { readonly type: string; readonly start: number; readonly end: number; readonly [k: string]: unknown };
 export type Edit = { readonly start: number; readonly end: number; readonly text: string };
 
+/**
+ * Whether another key that reads a literal the tool would rewrite stops the rewrite: a key the table words otherwise
+ * (`want`, its entry's new text, differs from the text it would show `after`), and a key the table does not hold
+ * (`want` undefined) unless it is rules text, which is built from a name and changes with it. A key the table does not
+ * hold is a string made after the table (a case built since), and rewriting the literal would change it unlisted.
+ */
+export function sharesBlock(after: string, want: string | null | undefined, kind: string | undefined): boolean {
+  if (want === undefined) return kind !== "rules" && kind !== "glossary";
+  return after !== want;
+}
+
 /** The source with the edits made, last first. Edits that overlap throw: two keys never write one place twice. */
 export function applyEdits(src: string, edits: readonly Edit[]): string {
   const sorted = [...edits].sort((a, b) => b.start - a.start || b.end - a.end);

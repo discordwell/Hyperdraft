@@ -294,9 +294,9 @@ describe("the old hook, in no string a player reads", () => {
 // are absolutely insane and you added a whole bunch of claudeslop text as well"; BRIEF 5.21, BUILD-WORDS.md W1): the word
 // "carbon" is in no string a player reads. The table (docs/yard/noir/words/words.json) holds every such string's new
 // words, and join.ts bans the word there. The built game's strings are the content's (its exports, the wiki among them)
-// and the client's as the census reads them (tools/words/client.ts). Until the table is applied (W1, then W3, W4 and W10
-// for the call, the caption and the epigraph, which the screens still show), a built string that says it must be one the
-// table rewrites without it or cuts; once applied, none says it.
+// and the client's as the census reads them (tools/words/client.ts). A built string that says it must be one WAITING names,
+// which the table rewrites without it or cuts, until its unit lands. Check A (2026-12-09): the first form excused any old
+// text the table rewrites, so the intro's carbon line put back after W1 passed; WAITING shrinks as units land instead.
 describe('"carbon", in no string a player reads', () => {
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
   // The word, not a key or a token that holds it (`panel.a3.carbon`, `${P.carbon}`, an ink named carbon).
@@ -305,6 +305,17 @@ describe('"carbon", in no string a player reads', () => {
   const table = (JSON.parse(readFileSync(`${YARD}../docs/yard/noir/words/words.json`, "utf8")) as { entries: Entry[] }).entries;
   /** The old strings the table rewrites without the word, or cuts. */
   const leaving = new Set(table.flatMap((e) => (e.old !== null && e.old !== e.new && (e.new === null || !CARBON.test(e.new)) ? [e.old] : [])));
+  /** The built strings that still say it, each with the unit that rewrites or cuts it (BUILD-WORDS.md). A unit that
+   *  lands takes its strings off this list: the last test below fails while the list names a string the game no longer
+   *  shows, so a line put back after its unit landed is caught. */
+  const WAITING: ReadonlyMap<string, string> = new Map([
+    ["Ida Pruitt can't read. She brought me her carbon from '21.", "W1"],
+    ["Ida's carbon", "W1"],
+    ["Your client. She asks you to read her carbon and bring her daughter Dot home.", "W1"],
+    ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'", "W3"],
+    ["Cable Street. Ida's carbon on the blotter, my name on it.", "W4"],
+    ["The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.", "W10"],
+  ]);
   const content = (): { readonly path: string; readonly text: string }[] => {
     const out: { path: string; text: string }[] = [];
     const seen = new Set<unknown>();
@@ -318,26 +329,35 @@ describe('"carbon", in no string a player reads', () => {
     return out;
   };
   const client = async () => (await clientStrings(YARD)).map((c) => ({ path: c.key, text: c.f.text }));
-  const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !leaving.has(x.text)).map((x) => `${x.path}: ${x.text}`);
+  const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !WAITING.has(x.text)).map((x) => `${x.path}: ${x.text}`);
 
   it("finds the word in a line and passes a key or a token that holds it", () => {
     expect(["Read me this carbon.", "the carbon on the blotter", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
     expect(["panel.a3.carbon", 'fill="${P.carbon}"', "bg/carbon/desk", "carbonated"].filter((t) => CARBON.test(t))).toEqual([]);
-    // A built line the table does not answer is caught; the owner's own line is one the table cuts.
+    // A built line WAITING does not name is caught; the owner's own line waits on W3, which cuts it.
     expect(unanswered([{ path: "plant", text: "Read me this carbon, Mr. Sloane." }])).toEqual(["plant: Read me this carbon, Mr. Sloane."]);
-    expect(leaving.has("Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'")).toBe(true);
+    expect(WAITING.get("Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'")).toBe("W3");
+  });
+
+  it("waits only on strings the table rewrites without it or cuts", () => {
+    expect([...WAITING.keys()].filter((t) => !leaving.has(t))).toEqual([]);
   });
 
   it("is in no new string of the table", () => {
     expect(table.filter((e) => e.new !== null && CARBON.test(e.new)).map((e) => `${e.key}: ${e.new}`)).toEqual([]);
   });
 
-  it("is in a string of the content (the story, the cases, the wiki) only where the table rewrites or cuts it", () => {
+  it("is in a string of the content (the story, the cases, the wiki) only where WAITING names it", () => {
     expect(unanswered(content())).toEqual([]);
   });
 
-  it("is in a string of the client only where the table rewrites or cuts it", async () => {
+  it("is in a string of the client only where WAITING names it", async () => {
     expect(unanswered(await client())).toEqual([]);
+  });
+
+  it("waits only on strings the game still shows: a unit that lands takes its own off WAITING", async () => {
+    const shown = new Set([...content(), ...(await client())].map((x) => x.text));
+    expect([...WAITING].filter(([t]) => !shown.has(t)).map(([t, unit]) => `${unit}: ${t}`)).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, readAs, removeItems, sharesBlock, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { parser } from "./client.ts";
 
 const yard = new URL("../..", import.meta.url).pathname;
@@ -95,6 +95,19 @@ describe("taking a cut string out", () => {
   it("refuses two edits that overlap", () => {
     expect(() => applyEdits("abcdef", [{ start: 1, end: 3, text: "" }, { start: 2, end: 4, text: "" }])).toThrow(/overlap/);
     expect(applyEdits("abcdef", [{ start: 4, end: 6, text: "X" }, { start: 0, end: 1, text: "Y" }])).toBe("YbcdX");
+  });
+});
+
+// Regression (check A, 2026-12-09): with the Vault's and the Ledger Cage's scene names out of the table, the Roofs'
+// entry rewrote the `loft` constant the three forms share and renamed the other two "The Roofs", unlisted.
+describe("a literal two keys read", () => {
+  it("is rewritten only when every other key that reads it shows the same new text, or is rules text", () => {
+    expect(sharesBlock("The Roofs", "The Roofs", "room name")).toBe(false);
+    expect(sharesBlock("The Roofs", "The Ragman's Loft", "room name")).toBe(true);
+    expect(sharesBlock("The Roofs", null, "room name")).toBe(true);
+    expect(sharesBlock("Collect: 4 damage once for each Debtor", undefined, "rules")).toBe(false);
+    expect(sharesBlock("The Roofs", undefined, "room name")).toBe(true);
+    expect(sharesBlock("The Roofs", undefined, undefined)).toBe(true);
   });
 });
 

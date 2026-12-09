@@ -23,9 +23,10 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir, noirStory } from "../../packages/content-noir/src/index.ts";
 import type { Edit, Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, propName, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, propName, readAs, removeItems, sharesBlock, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { clientStrings, parser } from "./client.ts";
 import { walkContent, walkNames, walkWiki } from "./content.ts";
+import type { Kind } from "./rows.ts";
 import { Rows } from "./rows.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -180,7 +181,7 @@ for (const e of entries) {
 // ------------------------------------------------------------------------------------------------ The content's probe
 
 /** Tags every candidate literal in a copy of the content, runs the census's walk there, and reads each key's tags. */
-function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; tagged: Map<string, string>; lits: readonly Lit[] } {
+function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; tagged: Map<string, string>; kinds: Map<string, Kind>; lits: readonly Lit[] } {
   const lits: Lit[] = [];
   const sources = new Map<string, string>();
   for (const rel of filesUnder(CONTENT, /\.ts$/)) {
@@ -210,14 +211,16 @@ function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; ta
     if (run.status !== 0) throw new Error(`apply: the content's probe failed:\n${run.stderr}`);
     const reach = new Map<string, Reach>();
     const tagged = new Map<string, string>();
-    for (const [key, text] of JSON.parse(run.stdout) as [string, string][]) {
+    const kinds = new Map<string, Kind>();
+    for (const [key, text, kind] of JSON.parse(run.stdout) as [string, string, Kind][]) {
       tagged.set(key, text);
+      kinds.set(key, kind);
       const tags = [...text.matchAll(/⟦(\d+)⟧/g)].map((m) => lits[Number(m[1])]!);
       if (tags.length === 0) continue;
       const bare = text.replace(/⟦\d+⟧/g, "").trim();
       reach.set(key, tags.length === 1 && bare === tags[0]!.value.trim() ? { lit: tags[0]! } : { pieces: tags });
     }
-    return { reach, tagged, lits };
+    return { reach, tagged, kinds, lits };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -262,7 +265,7 @@ const unplaced = (e: Entry, why: string) => outcome.set(e.key, { kind: "unplaced
 
 const contentTodo = todo.filter((e) => !e.key.startsWith("yard/"));
 const candidates = new Set(contentTodo.flatMap((e) => (e.old === null ? [] : [e.old.trim()])));
-const { reach, tagged, lits } = probe(candidates);
+const { reach, tagged, kinds, lits } = probe(candidates);
 
 /** What each edited literal becomes, with the keys that asked: a literal two keys reach is written once or not at all. */
 const litWants = new Map<string, { lit: Lit; text: string; keys: string[] }>();
@@ -321,24 +324,23 @@ for (const e of contentTodo) {
   }
 }
 
-// A literal edit stands only when every other key that reads the literal with an entry wants the same text: a key that
-// shares it (a constant used twice) and is kept, waiting or worded otherwise keeps the edit from being made.
+// A literal edit stands only when every other key that reads the literal wants the same text: a key that shares it (a
+// constant used twice) and is kept, waiting or worded otherwise keeps the edit from being made, and so does a key the
+// table does not hold that is not rules text (sharesBlock).
 for (const [id, w] of litWants) {
   const others = [...reach].filter(([k, r]) => !w.keys.includes(k) && ("lit" in r ? r.lit.file === w.lit.file && r.lit.start === w.lit.start : r.pieces.some((p) => p.file === w.lit.file && p.start === w.lit.start)));
   const clash = others.filter(([k, r]) => {
-    const o = entryOf.get(k);
-    if (o === undefined) return false; // rules text built from the name changes with it
     const after = "lit" in r ? w.text : tagged.get(k)!.replace(`${w.lit.value}⟦${w.lit.i}⟧`, w.text).replace(/⟦\d+⟧/g, "");
-    return after !== o.new;
+    return sharesBlock(after, entryOf.get(k)?.new, kinds.get(k));
   });
   if (clash.length > 0) {
-    const also = clash.map(([k2]) => k2).join(", ");
+    const also = clash.map(([k2]) => `${k2}${entryOf.has(k2) ? "" : " (no entry)"}`).join(", ");
     // A string shared only with a thing the story build takes out of the game (the Spur's form) follows it out: run
     // again once yard-story lands.
     const leaving = clash.every(([k2]) => { const o = outcome.get(k2); return o?.kind === "waiting" && o.on === "story"; });
     for (const k of w.keys)
       if (leaving) outcome.set(k, { kind: "waiting", on: "story", what: "a string shared with a thing the story build takes out of the game (run again after it lands)" });
-      else unplaced(entryOf.get(k)!, `its string is also ${also}, which the table keeps or words otherwise; split the constant`);
+      else unplaced(entryOf.get(k)!, `its string is also ${also}, which the table keeps, words otherwise or does not hold; split the constant`);
     litWants.delete(id);
     continue;
   }
