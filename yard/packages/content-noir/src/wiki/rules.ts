@@ -61,13 +61,13 @@ export const playerRules: Readonly<Record<number, string>> = {
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.",
   39: "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
-  41: "An **optional step** sits beside the case, never has to be filled, and is gone when the encounter ends.",
+  41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.",
   42: "The optional step takes symbols only if you choose to fill it first. It then takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case.",
   43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96).",
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
   181: "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
-  182: "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+  182: "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.",
 
   // Enemies, the Scene and rivals
   46: "Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.",
@@ -154,15 +154,17 @@ export const playerRules: Readonly<Record<number, string>> = {
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
   100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays 100 gold.",
-  101: "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+  101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
+  // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
+  186: "**(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
   104: "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold, or a day (rule 185), as each one says.",
   105: "A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.",
 
   // Days and leads
   106: "An act has 12 days, and on each day you do exactly one thing.",
-  107: "Day 1 is the act's cold open, a fixed case (in Act 1, one of three: rule 150), and day 12 is the act's boss.",
+  107: "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.",
   108: "On days 2 to 11 you follow a lead from the board or take an off-duty action.",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop). Looking at one first costs nothing.",
@@ -180,6 +182,9 @@ export const playerRules: Readonly<Record<number, string>> = {
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
   122: "Each case is played at most once in a run, except street cases.",
   158: "A lead that would sour on the boss's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
+  // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
+  // seam's order (186).
+  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
 
   // Rewards, the Fence and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
@@ -196,7 +201,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
   132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 10.",
-  133: "On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.",
+  133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 the largest symbol step of every case asks for 1 more symbol, counting a two-way step's symbol way and taking the earliest on a tie.",

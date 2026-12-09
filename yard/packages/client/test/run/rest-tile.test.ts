@@ -9,6 +9,8 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { restHold, restLine as restWords, wordsIn } from "../../src/shared/app/store.ts";
+import { READ_MS_PER_WORD, beatTimings } from "../../src/shared/timeline/durations.ts";
 
 /** Rest as the cot draws it: its heal a symbol and a number, its words the tooltip; or "closed" when no day off may be taken. */
 const restLine = (markup: string): string | null => {
@@ -42,5 +44,27 @@ describe("Rest at the cot", () => {
     // The next day has no off duty left.
     store.goHub({ at: "office" });
     expect(restLine(render(store))).toBe("closed");
+  });
+
+  // Regression (Her Mark 4a's look, finding 6): Rest's beat held 1.2 s in every act, so its line (story v3 10.1, 12 and
+  // 13 words in Acts 2 and 3) was gone before it could be read. It holds the heal's rise and the line's reading time.
+  it("holds Rest's line on screen for the time it takes to read, in every act", async () => {
+    for (const act of [1, 2, 3]) {
+      expect(wordsIn(restWords(act)), `act ${act}`).toBeGreaterThan(0);
+      expect(restHold(act)).toBe(beatTimings.rest + wordsIn(restWords(act)) * READ_MS_PER_WORD);
+    }
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(exampleSession(noir, "rest-and-walk-the-beat", "start"));
+    clock.advance(400);
+    store.goHub({ at: "office" });
+    const rest = legalOf(store.getSnapshot().obs!, "offDuty").find((l) => l.action.what === "rest")!;
+    expect(store.press(rest.key)).toBeNull();
+    clock.advance(restHold(1) - 100);
+    expect(store.getSnapshot().resting).toBe(true);
+    expect(render(store)).toContain(restWords(1)[0]!.replace(/'/g, "&#x27;"));
+    clock.advance(200);
+    expect(store.getSnapshot().resting).toBe(false);
   });
 });

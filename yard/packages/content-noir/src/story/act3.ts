@@ -4,7 +4,7 @@
 
 import { leadId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED, LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
-import { DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS, RENT_ROLL_READ } from "../act3/flags.ts";
+import { DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS } from "../act3/flags.ts";
 import { LAPEL_LAMP } from "../act2/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_LONG_STAIR, THE_READING_ROOM, THE_SPUR } from "../act3/spine.ts";
@@ -191,18 +191,10 @@ export const act3Leads: readonly LeadStory[] = [
   { lead: street("street_last_car_act3"), channel: "cobbler", circles: ["hill", "street"], about: ["bust/motorman"], what: ["The last trolley up Crown Hill ran empty but for whoever two men in black picked at the bottom. That passenger never rode back down."] },
 ];
 
+// Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.
 export const act3DaysOff: readonly DayOffStory[] = [
-  {
-    act: 3, kind: "rest", speaker: "bust/doc", knows: ["morgue", "river", "docks"],
-    line: ["Doc lent me a slab in the cold room. Nobody looks for a man there."],
-    hands: "Doc had a toe tag with news on it.",
-  },
-  {
-    // The Reading Room's night porter was the League's (he fights there as an Usher), so after it a stranger lets him in.
-    act: 3, kind: "study", speaker: "augie", knows: [],
-    line: ["The night porter let me into the reading room. The lamps lit themselves at six."],
-    lineWhen: [{ when: [on(RENT_ROLL_READ)], then: ["A new night porter let me into the reading room. He didn't ask my name."] }],
-  },
+  { act: 3, kind: "rest", speaker: "augie", knows: [], line: ["The lamp outside burned till dawn. I slept with the blind down."] },
+  { act: 3, kind: "study", speaker: "augie", knows: [], line: ["Dot and the Trust's ledgers, and the lamp until two."] },
   {
     act: 3, kind: "fence", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     line: ["The Hill drinks here now. They tip in silver."],
@@ -213,7 +205,10 @@ export const act3DaysOff: readonly DayOffStory[] = [
 export const act3Story: ActStory = {
   act: 3,
   caption: "A gas lamp outside my window. The Flats never had one.",
-  call: { channel: "door", words: ["A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday."] },
+  // C11 (story v3 7.3, word for word): the call is the lamp outside the window, after Act 3's opening cutscene.
+  call: { channel: "window", words: ["The lamp outside my window lit itself at dusk. Nobody climbed the pole."] },
   beat: ["Nothing new on the desk. The lamp outside lit for nobody. I walked the beat."],
+  // R8 (story v3 10.2 and BUILD C11, word for word).
+  days: { 9: { channel: "cobbler", words: ["Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up."] } },
   hazed: {},
 };

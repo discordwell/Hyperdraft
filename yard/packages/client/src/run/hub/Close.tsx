@@ -114,7 +114,9 @@ export function Close(props: { readonly frame: Frame }) {
   const underAt = how.length === 0 ? 0 : howN + UNDER_PAUSE;
   const total = under.length === 0 ? howN : underAt + typedLength(under);
   const typing = useTyping(total, scene, reduced);
-  const obs = snap.shown;
+  // Between two acts (rule 186) the close is the act's that ended: its bar is the boss's reward's, not the next act's.
+  const before = snap.seam?.phase === "close" ? snap.seam.plan.before : null;
+  const obs = before ?? snap.shown;
   if (scene === null || obs === null) return null;
   const act = obs.run.act;
   const done = typing.chars >= total;
@@ -137,7 +139,7 @@ export function Close(props: { readonly frame: Frame }) {
         <Art assetKey={snap.toldPlace ?? `bg/act/${act}`} act={act} fit="cover" />
       </div>
       <div className="dim" />
-      <RunBar style={{ height: 36 }} />
+      <RunBar style={{ height: 36 }} {...(before === null ? {} : { obs: before })} />
       <div className="close-card" data-region="close-card" data-short={short ? "true" : undefined} style={{ left: (W - cardW) / 2, top: Math.max(70, H * 0.26), width: cardW }}>
         <Face art={speakerArt(scene.speaker)} act={act} className="bust" />
         <div className="words" data-words="story">

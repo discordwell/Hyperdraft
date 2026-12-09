@@ -129,7 +129,10 @@ function flagReads(): { flag: FlagId; where: string }[] {
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
-  for (const act of content.acts) for (const slot of act.ending ?? []) for (const c of slot) conds(`act ${act.act} ending`, c.when);
+  // Rule 186's cutscenes read flags as the ending does.
+  for (const act of content.acts) {
+    for (const [what, slots] of [["ending", act.ending], ["closing", act.closing], ["opening", act.opening]] as const) for (const slot of slots ?? []) for (const c of slot) conds(`act ${act.act} ${what}`, c.when);
+  }
   return out;
 }
 

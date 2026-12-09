@@ -86,6 +86,8 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string): strin
       return `In the casebook: ${p.meaning}`;
     case "reward":
       return p.grant.grant === "gold" ? `${p.grant.amount} gold.` : p.grant.grant === "card" ? "A card." : "A relic.";
+    case "tip":
+      return p.gold === null ? words("tip").line : `${p.gold} gold.`;
     case "heal":
       return words("heal", { n: p.amount }).line;
     case "rewrite":
@@ -98,12 +100,15 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string): strin
 /**
  * The glyphs and numbers a reward is drawn with after its tile, every part of it (gameplay-client-asks.md; the owner,
  * BRIEF 5.14: every optional step pays something small, its flag kept beside it): the coin and "+10", a card for an
- * extra card, the heart and "+3", a relic; then the clue of a flag it sets.
+ * extra card, the heart and "+3", a relic, the hot tip's lead card and clock (or its coin and "+15"); then the clue of
+ * a flag it sets.
  */
 export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
   const mark = (p: PartView): Tile["reward"][number] => {
     if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : "relic", n: null };
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
+    // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
+    if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
     return { sym: partSymbol(p), n: null };
   };
   return [...parts.filter((p) => p.part !== "flag"), ...parts.filter((p) => p.part === "flag")].map(mark);
@@ -239,7 +244,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
-            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
+            // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
+            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}`,
           };
         })();

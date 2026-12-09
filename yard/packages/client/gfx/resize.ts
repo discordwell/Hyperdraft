@@ -381,7 +381,7 @@ export const SCREENS: readonly { readonly name: string; readonly open: (page: Pa
     open: async (page) => {
       await loadFrame(page, ["act-card:2"]);
       const def = noir.content.acts[1]!;
-      await page.evaluate((c) => (window as unknown as Hooks).__yard.actCard(c), { act: 2, name: def.name, line: def.card?.line ?? null });
+      await page.evaluate((c) => (window as unknown as Hooks).__yard.actCard(c), { act: 2, name: def.name });
     },
   },
   {

@@ -3,9 +3,10 @@
 // press_card, umbrella), each from its rendered text in two situations.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
-import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
+import { act, begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
@@ -231,12 +232,20 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("The Float: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then all of the 35 missing (rule 101 since 2026-12-06).
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(70);
-    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["float"], hp: 30 }), [1]);
+  it("The Float: closing a boss case heals nothing, not the 5; the heal between acts still comes (rule 186)", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 5 as the case closes.
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(35);
+    const onBossDay = (st: GameState): GameState => ({ ...st, run: { ...st.run, day: G.content.economy.daysPerAct } });
+    let s = end(onBossDay(begin("v4_boss_three_small", ["f_book"], { relics: ["float"], hp: 30 })), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
+    // The boss relic, then the rare card: then the act ends, and all of the 40 missing heals between the acts.
+    while (s.screen.screen === "reward") {
+      const a = legalActions(G, s)[0]!.action;
+      s = act(s, a.t === "takeCard" ? { t: "skipCard" } : a).state;
+    }
+    expect(s.run).toMatchObject({ act: 2, day: 1, hp: 70 });
+    expect(s.run.relics).toContain("float");
   });
   it("The Float: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
     const s = end(begin("v4_three_small", ["f_book"], { relics: ["float", "shoeshine_kit"], hp: 50 }), [1]);

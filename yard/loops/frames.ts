@@ -135,7 +135,11 @@ for (const a of content.acts.slice(1)) tag(`act-card:${a.act}`);
 for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
 for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "just-in", "dying"]) tag(x);
 for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
-for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
+for (const n of [0, 3, 5]) tag(`drunk:${n}`);
+// Drunk 10 where real play shows it. Since the one tuning (b1635c50) the named skills reach it rarely enough that four
+// records in a row (site2-trunk, harness HD, Her Mark 4a's office and seam, 2026-12-09) found none in up to six rounds,
+// and a record that cannot find a needed item writes no frames at all.
+targets.push({ name: "drunk:10", need: false, test: (t) => has(t, "drunk:10") });
 for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
 for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
 for (const x of ["office", "study", "shop", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
@@ -143,7 +147,16 @@ for (let n = 2; n <= 5; n++) targets.push({ name: `screen:office leads:${n}`, ne
 // Each act's office (office-and-city.md §2: the window and the props change by act); its map and districts are drawn
 // from it below.
 for (const a of content.acts) targets.push({ name: `screen:office act:${a.act}`, need: false, test: (t) => has(t, "screen:office", `act:${a.act}`) });
+// Act 1's office on day 2: the day's passages and the days off shut before any lead is followed (rule 109), which the
+// input specs read (hub.spec's notebook, notes.spec, run-screens.spec); the record of 2026-12-09 kept no such board.
+targets.push({ name: "screen:office act:1 day:2", need: false, test: (t) => has(t, "screen:office", "act:1", "day:2") });
 for (const a of content.acts) targets.push({ name: `screen:shop act:${a.act}`, need: false, test: (t) => has(t, "screen:shop", `act:${a.act}`) });
+// R3 (story v3 10.1): Rest and Study are the office's cot and desk lamp in every act; each act's Study and Rest on screen.
+for (const a of content.acts) targets.push({ name: `screen:study act:${a.act}`, need: false, test: (t) => has(t, "screen:study", `act:${a.act}`) });
+for (const a of content.acts) targets.push({ name: `screen:rest act:${a.act}`, need: false, test: (t) => has(t, "screen:rest", `act:${a.act}`) });
+// R7 (rule 187): the board on the day a hot tip's elite stands on it, open today only; real play reaches it only when a
+// player fills Rosa's tip or The night wire.
+targets.push({ name: "screen:office tip", need: false, test: (t) => has(t, "screen:office", "tip") });
 // Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
 for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
 // Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.
@@ -274,9 +287,13 @@ taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
  * The places between cases drawn from an office frame (office-and-city.md §1.1): the same save, the place in its tags,
  * which the graphics loop opens (`__yard.place`). Of each act, the office with the most leads gives the map
  * (`screen:map`), each district it has a pin in and one it has none in (`screen:district`, `district:<id>`), the
- * close scene (`screen:close`) and the case file (`screen:file`); each act's first case's first turn gives the card
- * before it (`screen:card`); the first run's cold open gives the opening's beats (`screen:prologue`,
- * `prologue:<phase>`). Ids are the source frame's with `#` and the place.
+ * close scene (`screen:close`) and the case file (`screen:file`, with `scenes:<n>` the cutscenes the notebook lists);
+ * each act's first case's first turn gives the card before it (`screen:card`); the first run's cold open gives the
+ * opening's beats (`screen:prologue`, `prologue:<phase>`). A later act's cold open's first turn gives the seam into it
+ * (rule 186; story-v3 BUILD 5, K1 and K2): every picture of the last act's closing and this act's opening
+ * (`screen:cutscene`, `cutscene:<id>`, `panel:<n>`), the heal (`seam:heal`), the act card (`seam:act`), the office on
+ * day 1 with its one pin (`screen:office`, `seam:office`) and its case file (`screen:file`, `seam:office`). Ids are the
+ * source frame's with `#` and the place.
  */
 function placeFrames(from: readonly Frame[]): Frame[] {
   const out: Frame[] = [];
@@ -285,7 +302,9 @@ function placeFrames(from: readonly Frame[]): Frame[] {
     const offices = from.filter((f) => f.tags.includes("screen:office") && f.tags.includes(`act:${a.act}`));
     const best = offices.reduce<Frame | null>((b, f) => (b === null || f.save.run.leads.length > b.save.run.leads.length ? f : b), null);
     if (best !== null) {
-      out.push(derive(best, "map", ["screen:map"]), derive(best, "close", ["screen:close"]), derive(best, "file", ["screen:file", `leads:${best.save.run.leads.length}`]));
+      // The case file lists the cutscenes the run has seen: two a seam crossed (K1).
+      const scenes = content.acts.slice(0, content.acts.findIndex((x) => x.act === a.act)).reduce((n, x, i) => n + (x.closing === undefined ? 0 : 1) + (content.acts[i + 1]?.opening === undefined ? 0 : 1), 0);
+      out.push(derive(best, "map", ["screen:map"]), derive(best, "close", ["screen:close"]), derive(best, "file", ["screen:file", `leads:${best.save.run.leads.length}`, `scenes:${scenes}`]));
       const cases = best.save.run.leads.flatMap((l) => {
         const t = content.leads[l.lead]?.target;
         return t === undefined ? [] : t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
@@ -300,6 +319,17 @@ function placeFrames(from: readonly Frame[]): Frame[] {
     // Her Mark (BUILD.md K9): the intro's panels 2 and 4 (the desk's carbon and the stove), each with words set on it;
     // then Act 1's card after the last panel (story v3 7.1, ACT ONE · ON ACCOUNT).
     if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel1", "panel3", "act"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
+    // Rule 186: the seam into a later act, drawn over its cold open's first turn (the run there has seen both cutscenes).
+    const before = content.acts[content.acts.findIndex((x) => x.act === a.act) - 1];
+    if (first !== undefined && before !== undefined) {
+      const scenes = [
+        { id: `${before.act}-closing`, n: before.closing?.length ?? 0 },
+        { id: `${a.act}-opening`, n: a.opening?.length ?? 0 },
+      ];
+      for (const c of scenes) for (let n = 0; n < c.n; n++) out.push(derive(first, `cutscene-${c.id}-${n}`, ["screen:cutscene", `cutscene:${c.id}`, `panel:${n}`]));
+      out.push(derive(first, "seam-heal", ["screen:heal", "seam:heal"]), derive(first, "seam-act", ["screen:act-card", "seam:act"]));
+      out.push(derive(first, "seam-office", ["screen:office", "seam:office"]), derive(first, "seam-file", ["screen:file", "seam:office"]));
+    }
   }
   return out;
 }
@@ -326,7 +356,7 @@ if (missingNeeded > 0) {
   process.exit(1);
 }
 const places = placeFrames(taken);
-console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue)`);
+console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue, and the seams: screen:cutscene, seam:<beat>)`);
 writeFrames(cached, [...taken, ...places]);
 copyFileSync(cached, OUT);
 // The record is whole: its rounds, and any left by a record of another state of the game, go.

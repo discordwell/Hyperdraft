@@ -132,3 +132,15 @@ describe("the linked-term check", () => {
     expect(unlinkedTerms(model, 'Put a <a data-tip="t:boot">boot</a> or a boot here.')).toEqual(["Boot"]);
   });
 });
+
+// Regression (Her Mark 4a, 2026-12-09): the elite's entry still said "a choice of 3 rares" after the one tuning
+// (2026-12-08) made an elite's card reward and its take one choice of 5 (rule 100), and no check read the glossary's
+// numbers against the game's.
+describe("the elite's glossary line", () => {
+  it("says what an elite pays as the game pays it: its gold, its relic choice and its one card choice", () => {
+    const eco = source.game.content.economy;
+    const elite = wiki.terms.find((t) => t.id === "elite")!;
+    const choice = 2 + eco.offerSize;
+    expect(elite.short).toContain(`It pays ${eco.gold.elite} gold, a choice of ${eco.eliteRelicOffer} relics and a choice of ${choice} cards.`);
+  });
+});

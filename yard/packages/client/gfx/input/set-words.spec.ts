@@ -1,5 +1,5 @@
 // Words set on pictures in a real browser (story v3 section 7, BUILD.md K10): the intro's desk and stove, as the
-// opening plays them, at 1440x900, 1280x720 and 1024x768. On each, every set word's ink lies inside its block's
+// opening plays them, at 1440x900, 1280x720 and 1024x768; the cutscenes' pages and carbon (K1) at 1024 and 1440. On each, every set word's ink lies inside its block's
 // measured blank and the word inside the picture as shown, the hand is the self-hosted face, and the words keep their
 // size against the picture at every window size. The opening's beats are photographed for a look at the size the
 // client plays them (K9: the freeze, black, panels 2 and 4). Fails on any console error.
@@ -106,6 +106,55 @@ test("the words set on the intro's desk and stove stay in their blanks at every 
           else expect(Math.abs(k / scale.get(id)! - 1), `${id} keeps its size against the picture at ${size.width}`).toBeLessThan(0.06);
         }
       }
+      await shot(page, `set-words-${s.key.split("/").at(-1)}`);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+// K1 (story-v3 BUILD 5): the cutscenes' set words, Act 1's closing's pages ("A. Sloane", every row) and Act 3's
+// opening's carbon (its band), at 1024 and 1440, as the notebook plays them on a run in Act 3.
+const CUTSCENE_SET = [
+  { cutscene: "1-closing", panel: 1, key: "panel/a1.pages" },
+  { cutscene: "3-opening", panel: 1, key: "panel/a3.carbon" },
+] as const;
+
+test("the words set on the cutscenes' pages and carbon stay in their blanks at 1024 and 1440", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  // Act 2's boss at its reward; answered, the run is in Act 3 and has seen every cutscene between acts.
+  await hooks(page, (y) => y.load({ seam: { act: 3 } }));
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => {
+      const y = (window as unknown as { __yard: { observation(): { legal: { key: string; action: { t: string } }[] }; act(k: string): Promise<unknown> } }).__yard;
+      const l = y.observation().legal;
+      return y.act((l.find((x) => x.action.t === "takeRelic") ?? l.find((x) => x.action.t === "skipCard"))!.key);
+    });
+  }
+  const scale = new Map<string, number>();
+  for (const size of [SIZES[2], SIZES[0]]) {
+    await page.setViewportSize(size);
+    for (const s of CUTSCENE_SET) {
+      await place(page, ["screen:cutscene", `cutscene:${s.cutscene}`, `panel:${s.panel}`]);
+      await expect(page.locator(`[data-region=cutscene][data-cutscene="${s.cutscene}"][data-panel="${s.panel}"]`)).toBeVisible();
+      const m = await measure(page, s.key);
+      expect(m.handLoaded).toBe(true);
+      expect(m.blocks.length, s.key).toBeGreaterThan(0);
+      for (const b of m.blocks) {
+        expect(inside(b.box, m.picture), `${s.key} at ${size.width}: its blank ${show(b.box)} inside the picture ${show(m.picture)}`).toBe(true);
+        for (const w of b.words) {
+          expect(inside(w.inked, b.box), `${s.key} at ${size.width}: "${w.text}" ${show(w.inked)} inside its blank ${show(b.box)}`).toBe(true);
+          expect(inside(w.r, m.picture), `${s.key} at ${size.width}: "${w.text}" whole on the picture`).toBe(true);
+          expect(w.face, `${s.key}: "${w.text}"'s face`).toMatch(w.ink === "print" ? /League Gothic/ : /Kalam/);
+          const id = `${s.key} ${w.text}`;
+          const k = w.inked.h / m.picture.h;
+          if (!scale.has(id)) scale.set(id, k);
+          else expect(Math.abs(k / scale.get(id)! - 1), `${id} keeps its size against the picture at ${size.width}`).toBeLessThan(0.06);
+        }
+      }
+      // "A. Sloane" read on the pages, and the band on the carbon, by eye in these photographs.
       await shot(page, `set-words-${s.key.split("/").at(-1)}`);
     }
   }

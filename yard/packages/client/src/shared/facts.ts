@@ -175,8 +175,11 @@ export type PageFacts = {
   readonly screen: string;
   /** `body[data-hub]`, or null. */
   readonly hub: string | null;
-  /** The opening or a case's card drawn over the screen (`prologue`, `card`), or null. */
-  readonly over: "prologue" | "card" | null;
+  /**
+   * The opening, a seam's beat (rule 186: a cutscene, the heal, an act's card; `cutscene`, counted under the opening's
+   * target) or a case's card drawn over the screen (`card`), or null.
+   */
+  readonly over: "prologue" | "cutscene" | "card" | null;
   /** A press-anywhere card covers the screen (an act's card, a beat's panel, a case's card, the opening). */
   readonly pressAnywhere: boolean;
   readonly window: { readonly w: number; readonly h: number };
@@ -278,8 +281,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   const page = {
     screen: body.getAttribute("data-screen") ?? "",
     hub: body.getAttribute("data-hub"),
-    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector('[data-region="intro"]') !== null ? "card" : null) as "prologue" | "card" | null,
-    pressAnywhere: document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"]') !== null,
+    // A seam's beats (a cutscene, the heal, an act's card), written out: this runs in the page by its source alone.
+    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector('[data-region="cutscene"], [data-region="heal"], [data-region="act-card"]') !== null ? "cutscene" : document.querySelector('[data-region="intro"]') !== null ? "card" : null) as PageFacts["over"],
+    pressAnywhere: document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null,
     window: { w: vw, h: vh },
     app: ((): { x: number; y: number; w: number; h: number; k: number } | null => {
       const el = document.querySelector<HTMLElement>("[data-region=app]");
@@ -691,6 +695,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   return { page, engine, controls, hand, text, overlays, intents, statuses, numbers };
 }
 
+/** A seam's beats over the screen (rule 186): a cutscene, the heal between acts, an act's card. */
+export const CUTSCENE_REGIONS = ["cutscene", "heal", "act-card"] as const;
+
 // ---------------------------------------------------------------------------
 // Verdicts from facts: the graphics loop's checks (hooks/checks.ts), each reproduced to the sentence.
 
@@ -700,13 +707,15 @@ const round = Math.round;
 export function wordsProblems(f: PageRead): string[] {
   const { page, engine } = f;
   const over = page.over;
-  const runs = over === null ? f.text : f.text.filter((r) => r.regions.includes(over === "prologue" ? "prologue" : "intro"));
+  const runs = over === null ? f.text : f.text.filter((r) => (over === "cutscene" ? CUTSCENE_REGIONS.some((x) => r.regions.includes(x)) : r.regions.includes(over === "prologue" ? "prologue" : "intro")));
   const of = (k: string) => runs.filter((r) => r.kind === k).flatMap((r) => r.tokens);
   const screen = of("screen");
   const cards = of("cards");
   const story = of("story");
   const runWords = screen.length + story.length;
-  if (over !== null) return runWords > runTarget(over) ? [`${runWords} words on ${over} over ${runTarget(over)}: ${[...screen, ...story].join(" ")}`] : [];
+  // A cutscene's picture with its lines is the opening's panel's kind (words.ts has no kind of its own; K1's ruling).
+  const target = over === null ? 0 : runTarget(over === "cutscene" ? "prologue" : over);
+  if (over !== null) return runWords > target ? [`${runWords} words on ${over} over ${target}: ${[...screen, ...story].join(" ")}`] : [];
   const clock = [...page.turnMarks, ...runs.filter((r) => r.clock).map((r) => `"${r.text}"`)];
   if (engine.view === "encounter" && page.screen === "encounter") {
     const atRest = screen.length + cards.length;

@@ -45,7 +45,12 @@ export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_
 
 const poly = (p: Poly) => p.map(([x, y]) => `${x},${y}`).join(" ");
 
-/** The pin's small tag: the hint, the days left, the pay, what going cold does (§3.3), as symbols. */
+/** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
+export function TipMark(props: { readonly size: number }) {
+  return <Fact sym="tip" tone="spot" size={props.size} focusable={false} tip={{ title: "Hot tip, today only", line: "Followed, it is that elite; let go, that elite is lost for the act." }} data={{ "hot-tip": "true" }} />;
+}
+
+/** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
 function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
@@ -58,6 +63,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
           <span key={i} className="day-pip" />
         ))}
       </span>
+      {l.tip === true && <TipMark size={14} />}
       {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
