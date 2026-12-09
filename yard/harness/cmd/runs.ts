@@ -1,22 +1,31 @@
 // `pnpm yard runs`: every run in the folders read back as the numbers a designer tunes from (docs/yard/site/DESIGN.md
 // 5): the site's runs, as scripts/roguelike/fetch-runs.sh copies them, or any folder of run logs.
 //
-//   pnpm yard runs [--from DIR]... [--least N] [--players expert|none] [--workers N] [--out DIR]
+//   pnpm yard runs [--from DIR]... [--builds FILE]... [--least N] [--players expert|none] [--workers N] [--out DIR]
 //   pnpm yard runs --digests DIR --to FILE [--players expert|none]
 //
-// Each run is replayed on the build that wrote it: this tree's runs here; another commit's in a scratch copy of that
-// commit, by its own `yard runs --digests` (run/on-build.ts), removed after. Only a run that replays is counted: anyone
-// can send a well-formed log, and only the replay checks one. A run that does not (a commit this repository does not
-// hold, a build older than this reader, a log that names no commit or does not rebuild) is listed with why. The same
-// start and actions under two ids count once.
+// Each run is replayed on the build that wrote it, through the game its header names (a game the shell draws by its
+// manifest id, through its own engine; the first game by its content's name): this tree's runs here; another commit's
+// in a scratch copy of that commit, by its own `yard runs --digests` (run/on-build.ts), removed after. Only a run that
+// replays is counted: anyone can send a well-formed log, and only the replay checks one. A run that does not (a commit
+// this repository does not hold, a build older than this reader, a game this checkout cannot replay, a log that names
+// no commit or does not rebuild) is listed with its game and why, and the text counts them by game and reason.
 //
-// Then, for each game and tuning (never pooled): runs by build, difficulty and act reached; where runs end; each card
-// and relic offered and taken, with win rates when taken and when passed and the reference player's pick rate on the
-// same offers; the biggest turns; the time a run, a turn and a decision takes; the devices. Every number carries its
-// count; a rate or a time from fewer than --least runs (default 10) is not printed.
+// With the fetched builds.jsonl (the builds the site served), a run whose header names any other build is refused, and
+// runs are handed only to those builds: a forged header cannot make this copy and install the builds it names. A run
+// whose log has a hole (a chunk lost) is counted apart, never as a whole run. The same start and actions under two ids
+// count once, folded among the runs that replayed.
+//
+// Then, for each game, tuning and difficulty (never pooled): runs by who, build and act reached; where runs end; each
+// fight met, won and died in, with its health lost, turns and the cards played in it; each card and relic offered and
+// taken, with win rates when taken and when passed and the reference player's pick rate on the same offers; the biggest
+// turns; the time a run, a turn and a decision takes; the devices. Every number carries its count; a rate or a time
+// from fewer than --least runs (default 10) is not printed.
 //
 // --from DIR      a folder of run logs (*.jsonl); repeatable. Default: the hosted runs' folder ($YARD_HOSTED_RUNS, else
 //                 ~/.yard/hosted-runs) and its runlogs/
+// --builds FILE   the builds the site served (the service's builds.jsonl); repeatable. Default: builds.jsonl in a --from
+//                 folder or beside it. With none, every run is read on this build alone.
 // --players NAME  the player whose picks are set beside the people's (a sim skill), or none. Default: expert
 // --out DIR       where runs.txt, runs.json and runs.html go. Default: report/ beside the first --from
 // --digests DIR   reads DIR's runs on this build alone and writes their digests to --to (what another build asks for)
@@ -33,8 +42,11 @@ import { gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import type { BuildReader, OnBuildOf, OnBuildOptions } from "../run/on-build.ts";
 import { commitOf, runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
-import type { RunsRead, SiteDigest } from "../run/site-runs.ts";
-import { corporaOf, runsHtml, runsText, siteDigest } from "../run/site-runs.ts";
+import type { NotCounted, RunsRead, SiteDigest } from "../run/site-runs.ts";
+import { corporaOf, runsHtml, runsText, shellDigest, siteDigest } from "../run/site-runs.ts";
+import type { ShellClient } from "../../packages/shell/node/load.ts";
+import { loadShellClient, shellGameIds } from "../../packages/shell/node/load.ts";
+import { replayShellRun } from "../../packages/shell/node/replay.ts";
 import { loadGame } from "./check.ts";
 import { playerOf, shown } from "./owner-runs.ts";
 
@@ -59,53 +71,107 @@ function gamesByContent(): (contentName: string) => Promise<Game | null> {
   };
 }
 
-/** Every .jsonl in the folders, each once. */
+/** Every run log in the folders, each once: each `*.jsonl` but the service's builds.jsonl, which names builds, not a run. */
 function runFiles(folders: readonly string[]): string[] {
   const out = new Set<string>();
-  for (const dir of folders) if (existsSync(dir) && statSync(dir).isDirectory()) for (const f of readdirSync(dir).sort()) if (f.endsWith(".jsonl")) out.add(join(dir, f));
+  for (const dir of folders) if (existsSync(dir) && statSync(dir).isDirectory()) for (const f of readdirSync(dir).sort()) if (f.endsWith(".jsonl") && f !== BUILDS_FILE) out.add(join(dir, f));
   return [...out];
+}
+
+/** The service's list of the builds the site served (tools/play-server/hosted.ts `noteBuilds`). */
+export const BUILDS_FILE = "builds.jsonl";
+
+/** Where the fetched runs' builds.jsonl is: in a --from folder or beside it (fetch-runs.sh writes DIR/builds.jsonl and DIR/runlogs/). */
+export function buildsFilesBeside(folders: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const dir of folders) for (const f of [join(dir, BUILDS_FILE), join(dirname(dir), BUILDS_FILE)]) if (existsSync(f)) out.add(f);
+  return [...out];
+}
+
+/** The commits the builds.jsonl files name (each line's `commit`, as a run's header names its build), or null with no file. */
+export function servedBuilds(files: readonly string[]): string[] | null {
+  if (files.length === 0) return null;
+  const out = new Set<string>();
+  for (const f of files)
+    for (const line of readFileSync(f, "utf8").split("\n")) {
+      if (line.trim() === "") continue;
+      try {
+        const c = (JSON.parse(line) as { commit?: unknown }).commit;
+        if (typeof c === "string" && c !== "") out.add(c.toLowerCase());
+      } catch {
+        // A line cut short names no build.
+      }
+    }
+  return [...out].sort();
 }
 
 /** Whether `a` is `b` or the start of it: the same start, and `b`'s actions begin with `a`'s. */
 const partOf = (a: RunLog, b: RunLog): boolean => a.header.start === b.header.start && a.actions.length <= b.actions.length && a.actions.every((x, i) => x.key === b.actions[i]!.key);
 
-type Raw = { readonly path: string; readonly log: RunLog };
+/** A file's log as far as it reads, and what kept it from being whole (a hole: a chunk lost; a line cut short). */
+type Raw = { readonly path: string; readonly log: RunLog; readonly problems: readonly string[] };
 
 /** Each file's log as far as it reads; what holds no log is refused. */
-async function rawLogs(files: readonly string[], root: string): Promise<{ readonly logs: Raw[]; readonly refused: { file: string; reason: string }[] }> {
+async function rawLogs(files: readonly string[], root: string): Promise<{ readonly logs: Raw[]; readonly refused: NotCounted[] }> {
   const { readRunLog } = await import("../../packages/protocol/src/index.ts");
   const logs: Raw[] = [];
-  const refused: { file: string; reason: string }[] = [];
+  const refused: NotCounted[] = [];
   for (const path of files) {
     try {
-      logs.push({ path, log: readRunLog(readFileSync(path, "utf8")).log });
+      const r = readRunLog(readFileSync(path, "utf8"));
+      logs.push({ path, log: r.log, problems: r.problems });
     } catch (e) {
-      refused.push({ file: shown(root, path), reason: e instanceof Error ? e.message : String(e) });
+      refused.push({ file: shown(root, path), game: null, reason: e instanceof Error ? e.message : String(e) });
     }
   }
   return { logs, refused };
 }
 
-/** The digests of the runs that replay on this tree, and the rest with why (each named by its commit when it has one). */
-export async function digestsHere(logs: readonly Raw[], root: string, reference: string | null): Promise<{ readonly digests: SiteDigest[]; readonly refused: { file: string; reason: string; commit: string | null }[] }> {
+type Refused = NotCounted & { readonly commit: string | null };
+
+/**
+ * The digests of the runs that replay on this tree, and the rest with why (each named by its commit when it has one).
+ * A run names its game in its header: a game the shell draws by its manifest id, replayed through that game's own
+ * engine (packages/shell/node/replay.ts, as `pnpm sim:runlog` does); any other by its content's name, on the chassis.
+ */
+export async function digestsHere(logs: readonly { readonly path: string; readonly log: RunLog }[], root: string, reference: string | null): Promise<{ readonly digests: SiteDigest[]; readonly refused: Refused[] }> {
   const sim = await import("../../packages/sim/src/index.ts");
   const { refusalText } = await import("../../packages/protocol/src/index.ts");
   const here = sim.gitCommit();
   const gameOf = gamesByContent();
+  const shellIds = new Set(shellGameIds());
+  const clients = new Map<string, ShellClient | string>();
   const bots = new Map<Game, Bot>();
   const digests: SiteDigest[] = [];
-  const refused: { file: string; reason: string; commit: string | null }[] = [];
+  const refused: Refused[] = [];
   for (const l of logs) {
     const file = shown(root, l.path);
     const commit = commitOf(l.log.header.build.commit)?.commit ?? null;
-    const game = await gameOf(l.log.header.game);
+    const name = l.log.header.game;
+    if (shellIds.has(name)) {
+      if (!clients.has(name))
+        clients.set(
+          name,
+          await loadShellClient(readManifest(name)).catch((e: unknown) => `this build cannot load ${name}'s client (${e instanceof Error ? e.message : String(e)})`),
+        );
+      const client = clients.get(name)!;
+      if (typeof client === "string") {
+        refused.push({ file, game: name, reason: client, commit });
+        continue;
+      }
+      const r = replayShellRun(client, l.log, here);
+      if (!r.ok) refused.push({ file, game: name, reason: refusalText(r.refusal), commit });
+      else digests.push(shellDigest(r.run, file));
+      continue;
+    }
+    const game = await gameOf(name);
     if (game === null) {
-      refused.push({ file, reason: `it names the game ${JSON.stringify(l.log.header.game)}, which this build does not have`, commit });
+      refused.push({ file, game: name, reason: `it names the game ${JSON.stringify(name)}, which this build does not have`, commit });
       continue;
     }
     const r = sim.readRun(game, { file: l.path, log: l.log, converted: false }, here);
     if (!r.ok) {
-      refused.push({ file, reason: refusalText(r.refusal), commit });
+      refused.push({ file, game: name, reason: refusalText(r.refusal), commit });
       continue;
     }
     let bot: Bot | null = null;
@@ -137,26 +203,57 @@ export type ReadRunsOptions = {
   readonly least: number;
   readonly reference: string | null;
   readonly workers: number;
+  /**
+   * The builds the site served (builds.jsonl's commits): a run is read only when its header names one of them, and is
+   * handed to no other build. Null (no builds.jsonl): every run is read on this build, and none is handed out.
+   */
+  readonly builds: readonly string[] | null;
   /** Reads runs on another commit's build (default: a scratch copy of it, run/on-build.ts). */
   readonly onBuild?: (commit: string, files: readonly string[]) => Promise<OnBuildOf<SiteDigest>>;
 };
 
-/** Every run in the folders, read on the build that wrote it, and the tables over them. */
+/**
+ * Every run in the folders, read on the build that wrote it, and the tables over them. In order: a run whose log has a
+ * hole is counted apart; with builds.jsonl, a run naming a build the site never served is refused; the rest are read
+ * here, or on their own build when it is one the site served; and only then are runs held twice folded into one,
+ * among the runs that replayed (site check, 2026-12-08: folded before, a longer forged copy of a real run displaced
+ * it, and the real run was lost when the copy failed its replay).
+ */
 export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
   const files = runFiles(o.folders);
   const raw = await rawLogs(files, o.root);
-  const longest = [...raw.logs].sort((a, b) => b.log.actions.length - a.log.actions.length);
-  const kept = longest.filter((x, i) => !longest.slice(0, i).some((y) => partOf(x.log, y.log)));
-  const same = longest.filter((x) => !kept.includes(x)).map((x) => shown(o.root, x.path));
-  const keptInOrder = raw.logs.filter((x) => kept.includes(x));
-  const here = await digestsHere(keptInOrder, o.root, o.reference);
   const sim = await import("../../packages/sim/src/index.ts");
   const thisCommit = commitOf(sim.gitCommit())?.commit ?? null;
-  const notReplayed = [...raw.refused];
+  const notReplayed: NotCounted[] = [...raw.refused];
+  const short: NotCounted[] = [];
+  const served = o.builds === null ? null : new Set(o.builds.map((b) => b.toLowerCase()));
+  const toRead: Raw[] = [];
+  for (const x of raw.logs) {
+    const file = shown(o.root, x.path);
+    const game = x.log.header.game;
+    if (x.problems.length > 0) {
+      short.push({ file, game, reason: x.problems.join("; ") });
+      continue;
+    }
+    const built = x.log.header.build.commit;
+    if (served !== null && (built === null || !served.has(built.toLowerCase()))) {
+      notReplayed.push({ file, game, reason: built === null ? "it names no build, and builds.jsonl names every build the site served" : `its build, ${built}, is not one the site served (builds.jsonl names ${[...served].join(", ") || "none"})` });
+      continue;
+    }
+    toRead.push(x);
+  }
+  const here = await digestsHere(toRead, o.root, o.reference);
   const others = new Map<string, string[]>();
+  const pathOf = new Map(toRead.map((x) => [shown(o.root, x.path), x.path]));
+  const gameOfFile = new Map(raw.logs.map((x) => [shown(o.root, x.path), x.log.header.game]));
   for (const r of here.refused) {
-    if (r.commit !== null && r.commit !== thisCommit) others.set(r.commit, [...(others.get(r.commit) ?? []), keptInOrder.find((x) => shown(o.root, x.path) === r.file)!.path]);
-    else notReplayed.push({ file: r.file, reason: r.commit === null ? `${r.reason}; it names no build, so no other build can read it` : r.reason });
+    if (r.commit !== null && r.commit !== thisCommit && served !== null) others.set(r.commit, [...(others.get(r.commit) ?? []), pathOf.get(r.file)!]);
+    else
+      notReplayed.push({
+        file: r.file,
+        game: r.game,
+        reason: r.commit === null ? `${r.reason}; it names no build, so no other build can read it` : r.commit !== thisCommit ? `${r.reason}; no builds.jsonl names the builds the site served, so no other build is asked (fetch the runs with fetch-runs.sh, or name the file with --builds)` : r.reason,
+      });
   }
   const digests = [...here.digests];
   const onBuild =
@@ -168,9 +265,20 @@ export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
   for (const [commit, fs] of others) {
     const b = await onBuild(commit, fs);
     digests.push(...b.read);
-    notReplayed.push(...b.refused);
+    notReplayed.push(...b.refused.map((x) => ({ ...x, game: gameOfFile.get(x.file) ?? null })));
   }
-  return { corpora: corporaOf(digests), read: digests.length, same, notReplayed, least: o.least };
+  // One run once, among the runs that replayed: the longest kept, each run it holds the start of counted once.
+  const logOf = new Map(toRead.map((x) => [shown(o.root, x.path), x.log]));
+  const longest = [...digests].sort((a, b) => (logOf.get(b.file)?.actions.length ?? 0) - (logOf.get(a.file)?.actions.length ?? 0));
+  const kept = new Set<SiteDigest>();
+  const same: string[] = [];
+  for (const d of longest) {
+    const l = logOf.get(d.file);
+    if (l !== undefined && [...kept].some((k) => logOf.has(k.file) && partOf(l, logOf.get(k.file)!))) same.push(d.file);
+    else kept.add(d);
+  }
+  const counted = digests.filter((d) => kept.has(d));
+  return { corpora: corporaOf(counted), read: counted.length, same: same.sort(), notReplayed, short, builds: o.builds, least: o.least };
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
@@ -178,6 +286,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     args: [...argv],
     options: {
       from: { type: "string", multiple: true, default: [] },
+      builds: { type: "string", multiple: true, default: [] },
       least: { type: "string", default: "10" },
       players: { type: "string", default: "expert" },
       workers: { type: "string", default: "2" },
@@ -190,7 +299,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const workers = Number(values.workers);
   const reference = values.players === "none" ? null : values.players;
   if (!Number.isInteger(least) || least < 1 || !Number.isInteger(workers) || workers < 0 || (values.digests !== undefined && values.to === undefined)) {
-    console.error("usage: pnpm yard runs [--from DIR]... [--least N] [--players expert|none] [--workers N] [--out DIR]\n       pnpm yard runs --digests DIR --to FILE [--players expert|none]");
+    console.error("usage: pnpm yard runs [--from DIR]... [--builds FILE]... [--least N] [--players expert|none] [--workers N] [--out DIR]\n       pnpm yard runs --digests DIR --to FILE [--players expert|none]");
     return 2;
   }
   if (values.digests !== undefined) {
@@ -203,7 +312,13 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const hosted = hostedRuns();
   const folders = values.from.length > 0 ? values.from.map((d) => resolve(d)) : [hosted, join(hosted, "runlogs")];
-  const r = await readRuns({ folders, root: YARD, least, reference, workers });
+  const given = values.builds.map((f) => resolve(f));
+  const missing = given.filter((f) => !existsSync(f));
+  if (missing.length > 0) {
+    console.error(`yard runs: no such builds file: ${missing.join(", ")}`);
+    return 2;
+  }
+  const r = await readRuns({ folders, root: YARD, least, reference, workers, builds: servedBuilds(given.length > 0 ? given : buildsFilesBeside(folders)) });
   const out = resolve(values.out ?? join(folders[0]!, "report"));
   mkdirSync(out, { recursive: true });
   const text = runsText(r);
