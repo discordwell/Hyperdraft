@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1319,
+  "kept": 1317,
   "rewritten": 689,
-  "cut": 681,
+  "cut": 683,
   "added": 68,
   "before": 20758,
-  "after": 10606
+  "after": 10594
  },
  "entries": [
   {
@@ -8293,8 +8293,8 @@
   {
    "key": "content.cases[the_roofs].opening.says",
    "old": "Heard you were coming, Mr. Sloane.",
-   "new": "Heard you were coming, Mr. Sloane.",
-   "why": "kept: the Ragman would say it, polite and mocking",
+   "new": null,
+   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines.",
    "section": "act1"
   },
   {
@@ -8699,8 +8699,8 @@
   {
    "key": "content.cases[the_ledger_cage].opening.says",
    "old": "Come about a debt, Mr. Sloane?",
-   "new": "Come about a debt, Mr. Sloane?",
-   "why": "kept: the Ragman would say it, polite and mocking",
+   "new": null,
+   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice.",
    "section": "act1"
   },
   {

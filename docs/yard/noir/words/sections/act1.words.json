@@ -2444,8 +2444,8 @@
  {
   "key": "content.cases[the_roofs].opening.says",
   "old": "Heard you were coming, Mr. Sloane.",
-  "new": "Heard you were coming, Mr. Sloane.",
-  "why": "kept: the Ragman would say it, polite and mocking"
+  "new": null,
+  "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines."
  },
  {
   "key": "content.cases[the_roofs].scene.name",
@@ -2720,8 +2720,8 @@
  {
   "key": "content.cases[the_ledger_cage].opening.says",
   "old": "Come about a debt, Mr. Sloane?",
-  "new": "Come about a debt, Mr. Sloane?",
-  "why": "kept: the Ragman would say it, polite and mocking"
+  "new": null,
+  "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice."
  },
  {
   "key": "content.cases[the_ledger_cage].scene.name",

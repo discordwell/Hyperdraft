@@ -4,6 +4,16 @@
    "key": "noirStory.cases[night_court].cracked[0]",
    "new": "A gentleman in gray gloves came looking for her, and she ran for the Viaduct.",
    "why": "June, in her portrait, says what she saw (rule 1). Revision 2: \"mister\" went (cold read 2 (cold2/act1.r1.md, machine tells: a dozen strangers ended on it). Checker (notes/check.md): a run that opens on Night Court and draws the fire heard the same fact in the same shape twice, June's \"It wasn't the Ragman's boys she ran from. It was a gentleman...\" and Lottie's \"It wasn't the Ragman she was scared of, mister. It was some gentleman.\" (VOICE rule 6, once). Lottie's line stands (first-run.new.md 35); June keeps her own facts, the gloves and the Viaduct."
+  },
+  {
+   "key": "content.cases[the_ledger_cage].opening.says",
+   "new": null,
+   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice."
+  },
+  {
+   "key": "content.cases[the_roofs].opening.says",
+   "new": null,
+   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines."
   }
  ]
 }

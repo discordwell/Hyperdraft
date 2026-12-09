@@ -404,11 +404,9 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 46. The fight: The Roofs
 
-*the tenement roofs of the Flats at night in the rain, among the pigeon lofts; the Ragman at the right in his coat of coats, his black book on its chain at his wrist; the room's chip counting down his interest. The case's name lies over the first frame, since the boss has no lead card. [On a run that pocketed the cufflink, the little brass lamp shows on Augie's cuff, and the Ragman's first move reads Hesitate.]*
+*the tenement roofs of the Flats at night in the rain, among the pigeon lofts; the Ragman at the right in his coat of coats, his black book on its chain at his wrist; the room's chip counting down his interest. The case's name lies over the first frame, since the boss has no lead card. [On a run that pocketed the cufflink, the little brass lamp shows on Augie's cuff, and the Ragman's first move reads Hesitate.] [Cut: «Heard you were coming, Mr. Sloane.».]*
 
 > The Roofs
->
-> Heard you were coming, Mr. Sloane.
 >
 > Interest due in 5
 >
@@ -876,10 +874,8 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 80. The Ragman's Loft
 
-*The form a run gets when the Ragman was not warned and holds no tickets: his loft, by the wire cage where his ledgers are kept, his book on its chain at his wrist. The case's name over the first frame. Its close is the same as the other two forms'.*
+*The form a run gets when the Ragman was not warned and holds no tickets: his loft, by the wire cage where his ledgers are kept, his book on its chain at his wrist. The case's name over the first frame. Its close is the same as the other two forms'. [Cut: «Come about a debt, Mr. Sloane?».]*
 
-> Come about a debt, Mr. Sloane?
->
 > The wire cage
 >
 > The book on his wrist

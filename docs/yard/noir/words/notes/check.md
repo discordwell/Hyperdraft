@@ -23,4 +23,8 @@ Started 2026-12-09. Report goes to ../check.md.
 - [x] 3. pieces drafted in head: Jungle is the forced midpoint (core mustFollow), so no run avoids every first-run case.
       Found: Night Court + Fire tell the same fact in the same shape; Steward's Report says "Walt" before Nell's
       midpoint can show him (fix: "My Walt"); day-9 kid's "Old Tuesday" before the Jungle on some routes.
-- [ ] write voice.ts + test, wire into join.ts; small fixes; check.md; commit; push
+- [x] voice.ts + voice.test.ts + vitest.config.ts; join.ts calls voice.faults. All plants caught; 13 tests pass; tsc clean.
+      Committed 5d2b2d911 with June's and Nell's fixes, pushed.
+- [x] Pieces: the Roofs and the Loft opened on two lines once the plan's arrival is built (BUILD-WORDS C1 says cut
+      the built openings; words.json kept them). Cut both via check.act1.answers.json.
+- [x] check.md written; sample verdicts in check.sample.json. Commit and push.

@@ -29,11 +29,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 8 | 17 | 124 | 10 | 1934 | 244 |
-| act1 | 219 | 141 | 179 | 9 | 5617 | 2327 |
+| act1 | 217 | 141 | 181 | 9 | 5617 | 2315 |
 | act2 | 149 | 117 | 127 | 27 | 3927 | 1401 |
 | act3 | 123 | 116 | 165 | 20 | 3724 | 1350 |
 | chrome | 820 | 298 | 86 | 2 | 5556 | 5284 |
-| **All** | **1319** | **689** | **681** | **68** | **20758** | **10606** |
+| **All** | **1317** | **689** | **683** | **68** | **20758** | **10594** |
 
 ## The story, in play order
 
@@ -935,7 +935,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Roofs | *kept* |
 | case opening | Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain. | *cut* |
-| case line | Heard you were coming, Mr. Sloane. | *kept* |
+| case line | Heard you were coming, Mr. Sloane. | *cut* |
 | room name | The Ragman's Loft | The Roofs |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
@@ -991,7 +991,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Ledger Cage | The Ragman's Loft |
 | case opening | Every debt in the Flats was written down in the Ragman's loft. I went up to read mine. | *cut* |
-| case line | Come about a debt, Mr. Sloane? | *kept* |
+| case line | Come about a debt, Mr. Sloane? | *cut* |
 | room name | The Ragman's Loft | *kept* |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
