@@ -72,6 +72,35 @@ describe("the play policy", () => {
     expect(old.taken.includes("fire")).toBe(false);
   });
 
+  // The X5b check, 2026-12-08: with the policy's memory taken out (no state seen since the last commit is barred), every
+  // test above stayed green, because on the bench "only toward fewer choices" alone ends a turn. A page whose steps all
+  // keep the same number of choices (a card marked and unmarked, the way on shown only once two are marked) has only
+  // the memory: without it the policy marks and unmarks the same card for ever.
+  it("leaves a page of marks taken back, where only its memory stops it going round", () => {
+    type Marks = readonly number[];
+    const next = (m: Marks, c: number): Marks => (m.includes(c) ? m.filter((x) => x !== c) : [...m, c].sort());
+    const options = (m: Marks) => 3 + (m.length === 2 ? 1 : 0);
+    const cs = (m: Marks): Choice[] => [
+      ...[1, 2, 3].map((c) => ({ key: `mark:${c}`, drag: false, movesOn: false, state: JSON.stringify(next(m, c)), commits: false, options: options(next(m, c)) })),
+      ...(m.length === 2 ? [{ key: "on", drag: false, movesOn: true, state: "on", commits: true, options: 0 }] : []),
+    ];
+    const p = new Progress();
+    p.dragged = true;
+    let m: Marks = [];
+    const taken: string[] = [];
+    for (let i = 0; i < 50; i++) {
+      const choice = cs(m);
+      const k = choose(choice, { ...p.at(JSON.stringify(m)), options: choice.length });
+      p.took(choice.find((c) => c.key === k)!);
+      taken.push(k);
+      if (k === "on") break;
+      m = next(m, Number(k.slice(5)));
+    }
+    expect(taken.at(-1), taken.join(" ")).toBe("on");
+    // Each state is entered once between commits, so the page ends within its eight states and the way on.
+    expect(taken.length).toBeLessThanOrEqual(9);
+  });
+
   it("plays a hand whose plays commit before the turn's end, as before", () => {
     // Three plays that cannot be taken back, and END TURN.
     const cs = (left: number): Choice[] => [
