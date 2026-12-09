@@ -1,7 +1,7 @@
-// The card between acts (run-whole R8; notes/acts-client-asks.md item 1): the act's painting full bleed, Augie
-// standing in it, laid out like the title: a kicker (ACT TWO), the act's name in display type (DRY WORK) and the act's
-// one quoted line. It stands over the cold open until day 1's intro card takes over; a press skips it. And a beat's
-// wordless panel (core `beatOpened.panel`, the Ball's rupture), full bleed, no words.
+// The card between acts (rule 186; story v3 7: "the kicker and the act's name over bg/act/N, with no quoted line"): the
+// act's painting full bleed, Augie standing in it, laid out like the title: a kicker (ACT TWO) and the act's name in
+// display type (BLACK WATER). And a beat's wordless panel (core `beatOpened.panel`, the Ball's rupture), full bleed, no
+// words.
 
 import type { ActCard as Card, BeatPanel } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -23,11 +23,6 @@ export function ActCard(props: { readonly card: Card }) {
           ACT {ORDINAL[c.act] ?? c.act}
         </div>
         <h1 style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0 }}>{c.name.toUpperCase()}</h1>
-        {c.line !== null && (
-          <blockquote className="serif" style={{ margin: "12px 0 0", fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
-            “{c.line}”
-          </blockquote>
-        )}
       </div>
     </div>
   );

@@ -365,10 +365,14 @@ export class Store<G extends GameShape> {
 
   undo(): boolean {
     const s = this.session;
-    if (s === null || !s.undo()) return false;
+    const key = s?.undoKey() ?? null;
+    if (s === null || key === null || !s.undo()) return false;
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;
+    // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
+    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing). The action is legal again.
+    this.announce = [`Taken back: ${s.nameOf(key)}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
     this.emit();

@@ -4,9 +4,9 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cardLabel, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cardLabel, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
-import { vocabularyOf } from "./names.ts";
+import { foeName, vocabularyOf } from "./names.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -50,7 +50,19 @@ function leadGone(title: string, why: string): string {
   }
 }
 
+/** Every foe either screen stands, once each: whom a foe's name is told apart from (Words.foeNumbers). */
+function standingOf(before: Observation, after: Observation): EncounterView["enemies"] {
+  const out = new Map<number, EncounterView["enemies"][number]>();
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) if (!out.has(e.uid)) out.set(e.uid, e);
+  return [...out.values()];
+}
+
+/** The words the step is told in: the later screen's, else the earlier's. */
+const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf(after.words === undefined ? before : after).words;
+
 function namesOf(before: Observation, after: Observation): Names {
+  const both = standingOf(before, after);
+  const w = wordsAt(before, after);
   const cards = new Map<number, string>();
   const enemies = new Map<number, string>();
   const steps = new Map<string, string>();
@@ -72,7 +84,8 @@ function namesOf(before: Observation, after: Observation): Names {
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
       for (const e of obs.screen.enemies) {
         kinds.set(e.enemy, e.name);
-        enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+        // By the screen's name for it (Words.foeNumbers): numbered where a twin stands on either screen.
+        enemies.set(e.uid, foeName(e, both, w));
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
@@ -194,6 +207,8 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
  * before the enemy turn at its right end (rule 54). Each block takes the next enemy of the row with its type.
  */
 function actingNames(before: Observation, after: Observation, numbered: boolean): (label: string) => string {
+  const both = standingOf(before, after);
+  const w = wordsAt(before, after);
   const row: { readonly type: string; readonly shown: string }[] = [];
   const seen = new Set<number>();
   for (const obs of [before, after]) {
@@ -202,7 +217,7 @@ function actingNames(before: Observation, after: Observation, numbered: boolean)
       if (seen.has(e.uid)) continue;
       seen.add(e.uid);
       // HG (Words.actorLead "name"): led by the name the screen gives it, its number with it, as `namesOf` names it.
-      row.push({ type: e.name, shown: numbered ? `${e.cast ?? e.name} ${e.uid}` : (e.cast ?? e.name) });
+      row.push({ type: e.name, shown: numbered ? foeName(e, both, w) : (e.cast ?? e.name) });
     }
   }
   let at = 0;
@@ -337,12 +352,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
-          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} HP.`);
-          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} HP.`);
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${healthWord(w)}.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${healthWord(w)}.`);
         }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
-        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no HP lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} HP.`);
+        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${healthWord(w)} lost.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${healthWord(w)}.`);
         break;
       }
       case "hp":
@@ -366,7 +381,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "arrived":
         arrivedNow.add(e.enemy);
-        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (HP ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (${healthWord(w)} ${e.hp}).`);
         break;
       case "waveIn":
         // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
@@ -471,9 +486,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // CaseDef.told: what the case's close tells, in the log (run-whole.md R1, R8).
         lines.push(e.says);
         break;
+      case "actEnded":
+        // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
+        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        break;
       case "actStarted":
-        // Run-whole.md R8: the act card, its number, its name and one quoted line.
-        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.${e.line === null ? "" : ` “${e.line}”`}`);
+        // Rule 186: the act card, its number and name, then its opening cutscene.
+        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.`);
+        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
         break;
       case "ending":
         for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);

@@ -71,7 +71,7 @@ function checkOpts(f: Frame): CheckOpts {
 /**
  * The frames photographed at the two smaller sizes and in skin A too: the client's own (the reference states and the
  * examples), each case's first turn (its first frame tagged turn-start and beat:1, else its first), the first of each
- * screen.
+ * screen, and every picture of a cutscene.
  */
 export function sampled(frames: readonly Frame[]): Set<string> {
   const out = new Set<string>();
@@ -86,6 +86,8 @@ export function sampled(frames: readonly Frame[]): Set<string> {
       if (had === undefined || (!opening(had) && opening(f))) byCase.set(c, f);
     }
     const screen = tagValue(f, "screen");
+    // Every picture of a cutscene at every size, 1024 among them (K1: each line under its panel in two lines or fewer).
+    if (screen === "cutscene") out.add(f.id);
     if (screen !== null && !firstOf.has(screen)) {
       firstOf.add(screen);
       out.add(f.id);

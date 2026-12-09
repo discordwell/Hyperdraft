@@ -4,7 +4,9 @@
 // before the case. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
-import type { Observation } from "@yard/core";
+import type { Page } from "@playwright/test";
+import type { ActNo, GameState, Observation } from "@yard/core";
+import { contentHash, migrateSave } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
 import { frameObs, loadFrame } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -156,6 +158,81 @@ test("by touch the office marks every control at rest, and the cot asks before i
   await ctx.close();
 });
 
+/**
+ * An act's office with a day off open: the act's first office frame, on a day no lead must be followed (day 10 at the
+ * latest; Act 3's only office frame is day 11, the midpoint's), a lead followed and a day off left. A state made for
+ * the test, read as this build's save (an older schema migrated) and carrying this build's content hash: the client's
+ * office is what it checks, not the frame's play.
+ */
+function officeWithDaysOff(act: ActNo): GameState {
+  const s = migrateSave(frameObs(["screen:office", `act:${act}`], (o) => o.screen.view === "board").save);
+  const run = { ...s.run, day: Math.min(s.run.day, 10), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
+  return { ...s, contentHash: contentHash(noir.content), run };
+}
+
+/**
+ * Act 1's office on day 9, the morning after a day off, made as `officeWithDaysOff` is: whatever the record keeps, its
+ * first passage is the day's own (R8, Tuesday's chalk), so a spec needs no frame of one day.
+ */
+function act1OfficeOnDay9(): GameState {
+  const s = migrateSave(frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board").save);
+  return { ...s, contentHash: contentHash(noir.content), run: { ...s.run, day: 9, actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 8 } } };
+}
+
+/** Opens a state made for a test in the page, as a frame's save is opened. */
+async function loadState(page: Page, state: GameState): Promise<void> {
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), state as unknown);
+}
+
+// R3 (story v3 10.1): Rest is the cot and Study the desk lamp in the office in every act; the map shows the act's Fence
+// and no day-off sign at the morgue, the library or the Athenaeum.
+for (const act of [1, 2, 3] as const) {
+  test(`in Act ${act} the cot opens Rest and the desk lamp opens Study, at home, and the map signs only the Fence (R3)`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    await loadState(page, officeWithDaysOff(act));
+    expect((await hooks(page, (y) => y.observation())).run.act).toBe(act);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-region=office]")).toBeVisible();
+    // The cot: Rest's look on the office zoomed to the cot, and no one else in it.
+    await page.locator("[data-thing=cot]").click();
+    const rest = page.locator("[data-region=dayoff-look][data-look=rest]");
+    await expect(rest).toBeVisible();
+    await expect(rest.locator(`[data-region=rest-look] [data-asset="${noirCity.office.picture}"]`)).toHaveCount(1);
+    await expect(rest.locator("[data-asset^='bust/']")).toHaveCount(0);
+    // The act's view through the window behind the cot, as the office shows it (regression: a blank pane).
+    const view = rest.locator(`[data-rest-window="${act}"] [data-asset="${noirCity.acts[act].office.window}"]`);
+    await expect(view).toHaveCount(1);
+    const pane = (await view.boundingBox())!;
+    expect(pane.width * pane.height, "the window's view is drawn, not a sliver").toBeGreaterThan(10_000);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `hub-rest-act${act}`);
+    await rest.locator("[data-control=look-back]").click();
+    await expect(rest).toHaveCount(0);
+    // The desk lamp: Study's look over the desk lamp at home.
+    await page.locator("[data-thing=lamp_books]").click();
+    const study = page.locator("[data-region=dayoff-look][data-look=study]");
+    await expect(study).toBeVisible();
+    await expect(study.locator("[data-room='duty/study'] [data-asset='duty/study']")).toHaveCount(1);
+    await expect(study.locator("[data-card-uid]").first()).toBeVisible();
+    await hooks(page, (y) => y.settled());
+    await shot(page, `hub-study-act${act}`);
+    await study.locator("[data-control=look-back]").click();
+    await expect(study).toHaveCount(0);
+    // The map: the act's Fence is the one building with a day off's sign.
+    await page.keyboard.press("m");
+    await expect(page.locator("[data-region=map]")).toBeVisible();
+    await expect(page.locator(`[data-building="${noirCity.acts[act].fence}"] [data-dayoff=fence]`)).toHaveCount(1);
+    for (const gone of ["morgue", "library", "athenaeum"]) await expect(page.locator(`[data-building="${gone}"]`), gone).toHaveCount(0);
+    await expect(page.locator("[data-region=map] [data-dayoff=rest], [data-region=map] [data-dayoff=study]")).toHaveCount(0);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `hub-map-act${act}`);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("the enlarged calendar is a sheet Esc puts away (look defect 6)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
@@ -210,14 +287,20 @@ test("the map's pins carry their hooks in a tooltip, by hover and by long-press 
   }
 });
 
-test("the notebook keeps the day's passages to read again (look defect 4)", async ({ page }) => {
+// Seam's ask 5: the record of 2026-12-09 kept no Act 1 office on day 2, so the state is made (act1OfficeOnDay9), and
+// its first page is the day's own passage (R8) in the office.
+test("the notebook keeps the day's passages to read again, the day's own first (look defect 4, R8)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, [frameObs(["screen:office"], (o) => o.run.day === 2 && o.run.act === 1).id]);
+  await loadState(page, act1OfficeOnDay9());
   const page1 = page.locator("[data-region=passage] [data-words=story]");
   await expect(page1).toBeVisible();
+  await expect(page.locator("[data-region=passage]")).toHaveAttribute("data-speaker", "chalk");
+  await expect(page1).toContainText("Chalk on my door at dawn, in Tuesday's hand: a cage.");
+  // Regression (Her Mark 4a's look, finding 10): the door showed Tuesday's circle and cross under "a cage".
+  await expect(page.locator("[data-prop=chalk]")).toHaveAttribute("data-mark", "cage");
   const said = (await page1.innerText()).trim().slice(0, 40);
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-region=passage]")).toHaveCount(0);

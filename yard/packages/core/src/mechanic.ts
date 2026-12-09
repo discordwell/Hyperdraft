@@ -135,10 +135,21 @@ export type MechRule = { readonly id: string; readonly text: string };
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
 
+/**
+ * Rule 182: the most times an elite's or boss's last wave comes in again; a room cleared after that passes the case
+ * (rule 181). Without a bound the fight had no end for a player who fought and never filled the last steps: in
+ * Ashworth's Mirrors and the Spur two Guests from Below came back at full HP each time the last fell, and the trace's
+ * expert, and greedy in 4 runs of 300, killed them for thousands of turns (notes/her-mark-4a.pays.notes.md, D). It
+ * sits above every fight that ended on its own in the census behind it (1,946 elite and boss fights in 469 runs): most
+ * met 0 to 3 returns, the trace's most is 32 (run expert regular 1063024, the Spur, cracked on turn 34) and the
+ * census's 39 (greedy, the Spur, cracked on turn 80). So a player who closes the case plays it as before.
+ */
+export const LAST_WAVE_AGAIN = 40;
+
 export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly id: MechanicId;
   readonly role: MechanicRole;
-  /** Whether the module alone can finish a fight (DESIGN 6.1, L18). With one, a cleared elite or boss room brings its last wave again (rule 182). */
+  /** Whether the module alone can finish a fight (DESIGN 6.1, L18). With one, a cleared elite or boss room brings its last wave again, up to LAST_WAVE_AGAIN times (rule 182). */
   readonly secondWay: boolean;
   /** What it writes: its own id, chassis parts ("arrivals", "drunk", "hand"). A risk module's may not name the defining module. */
   readonly writes: readonly string[];
@@ -191,6 +202,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * what was told comes. Absent: none.
    */
   readonly coming?: (es: EncSim, s: S) => number;
+  /**
+   * The cards of the exhausted pile that stand on its board now, not spent (HH; ask T5-chassis-text: delve's course
+   * keeps what stands on it in the exhausted pile, so a Cairn standing on the course read "Exhausted: 1"). The screen
+   * counts them apart from the spent. Absent: none stands.
+   */
+  readonly standing?: (es: EncSim, s: S) => readonly CardUid[];
   /**
    * How far its own objective has come in this fight, 0 to 1 (A.2; delve's seam dug over the seam). Nothing a foe or
    * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
@@ -421,6 +438,23 @@ export function mechComing(es: EncSim): number {
     if (coming !== undefined) n += Math.max(0, guarded(es, m, "coming", () => coming(es, mechState(es, m))));
   }
   return n;
+}
+
+/**
+ * The exhausted pile's cards the modules say stand on a board (`standing`), in the pile's order; null when no module
+ * states the member, so a game with none observes as before.
+ */
+export function mechStanding(es: EncSim): readonly CardUid[] | null {
+  let out: CardUid[] | null = null;
+  for (const m of modulesOf(es.game)) {
+    const standing = m.standing;
+    if (standing === undefined) continue;
+    out ??= [];
+    out.push(...guarded(es, m, "standing", () => standing(es, mechState(es, m))));
+  }
+  if (out === null) return null;
+  const said = new Set<CardUid>(out);
+  return es.enc.piles.exhausted.filter((uid) => said.has(uid));
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */

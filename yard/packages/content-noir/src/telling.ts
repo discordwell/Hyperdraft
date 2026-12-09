@@ -51,15 +51,10 @@ export function placeOf(content: Content, did: Did | null, act: ActNo): string |
   return null;
 }
 
-/** A day's arrivals with no scene before them (a day no case or day off told): each by its channel, no act's call. */
-function arrivalsOnly(story: Story, arrivals: readonly Arrival[], flags: readonly FlagId[], act: ActNo): Told {
-  const t = tell(story, { kind: "actStart" }, arrivals, flags, act);
-  return { scene: null, office: t.office.filter((p) => p.leads.length > 0) };
-}
-
 /**
- * The telling of one step, or null for a step that neither turned the day nor started an act. A boss's step tells two
- * things: the case's twist as its scene, in the act it closed, and the next act's call to the office.
+ * The telling of one step, or null for a step that neither turned the day nor started an act. A step that turns the
+ * day tells the new day's passages, its own passage among them on its day (R8). A boss's step tells two things: the
+ * case's twist as its scene, in the act it closed, and the next act's call to the office.
  */
 export function toldOf(story: Story, content: Content, step: { readonly before: Observation; readonly after: Observation; readonly action: Action; readonly events: readonly LogEntry[]; readonly last: EncounterResult | null }): Telling | null {
   const es = [...eventsOf(step.events)];
@@ -70,12 +65,11 @@ export function toldOf(story: Story, content: Content, step: { readonly before: 
   const arrivals = arrivalsOf(content, step.events);
   const did = didOf(step.before, step.action, step.last);
   if (started !== undefined) {
-    const close = did === null ? NOTHING : tell(story, did, [], flags, step.before.run.act);
-    const call = tell(story, { kind: "actStart" }, arrivals, flags, started.act);
+    const close = tell(story, did, [], flags, step.before.run.act, step.before.run.day);
+    const call = tell(story, { kind: "actStart" }, arrivals, flags, started.act, step.after.run.day);
     return { told: { scene: close.scene, office: [...call.office] }, place: placeOf(content, did, step.before.run.act) };
   }
-  const told = did === null ? arrivalsOnly(story, arrivals, flags, step.after.run.act) : tell(story, did, arrivals, flags, step.after.run.act);
-  return { told, place: placeOf(content, did, step.before.run.act) };
+  return { told: tell(story, did, arrivals, flags, step.after.run.act, step.after.run.day), place: placeOf(content, did, step.before.run.act) };
 }
 
 /** The parts of a saved state a telling is rebuilt from (session.ts reads them; nothing else sees the state). */
@@ -105,5 +99,5 @@ export function toldFromState(story: Story, content: Content, s: StateFacts): Te
   const drawn = s.day === 2 ? 3 : 1;
   const recent = s.offered.slice(-(drawn + follow.size));
   const arrivals = recent.filter((l) => s.board.includes(l)).map((l) => ({ lead: l, why: arrivalWhy(content, l), soured: false }));
-  return { told: did === null ? arrivalsOnly(story, arrivals, s.flags, s.act) : tell(story, did, arrivals, s.flags, s.act), place: placeOf(content, did, s.act) };
+  return { told: tell(story, did, arrivals, s.flags, s.act, s.day), place: placeOf(content, did, s.act) };
 }

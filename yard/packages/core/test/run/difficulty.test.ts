@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseDef, EnemyDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
-import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
+import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
 import { caseSteps } from "../../src/query.ts";
 import { withTuning } from "../../src/rules.ts";
@@ -46,14 +46,14 @@ describe("Hard (rules 131-137)", () => {
     expect(lifespans.map((n) => leadLifespan(game, regular, mkLead("x", { lifespan: n })))).toEqual(lifespans);
   });
 
-  it("rule 133: on Hard you heal 3 after a case and 50% of missing HP after a boss, rounded down", () => {
+  it("rule 133: on Hard you heal 3 after a case and 50% of missing HP between acts, rounded down", () => {
     const hard = runAt("hard");
     hard.hp = 31;
     const regular = runAt("regular");
     regular.hp = 31;
     expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
     // 39 missing: 75% is 29.25, 50% is 19.5.
-    expect([healAfterBoss(game, regular), healAfterBoss(game, hard)]).toEqual([29, 19]);
+    expect([healBetweenActs(game, regular), healBetweenActs(game, hard)]).toEqual([29, 19]);
   });
 
   it("rule 135: on Hard the starting deck holds Hangover", () => {

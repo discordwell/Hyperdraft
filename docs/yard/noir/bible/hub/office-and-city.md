@@ -34,9 +34,9 @@ FIGHT closes → CASE CLOSED stamp → REWARD (as today) → CLOSE SCENE (the ho
 
 OFFICE (arrivals: the day's new leads told) ─┬→ MAP ─┬→ pin: lead card → FOLLOW → CASE CARD → FIGHT
                                              │       ├→ DISTRICT → station: lead card → FOLLOW → CASE CARD → FIGHT
-                                             │       └→ BUILDING (day off) → its scene → LEAVE → BUILDING CLOSE (line [+ a what]) → WALK HOME → OFFICE
+                                             │       └→ BUILDING (the Fence) → its scene → LEAVE → BUILDING CLOSE (line [+ a what]) → WALK HOME → OFFICE
                                              ├→ CASE FILE (the board's lead row) → FOLLOW → CASE CARD → FIGHT
-                                             ├→ COT / DESK LAMP (Act 1's Rest and Study, in the office) → scene → OFFICE
+                                             ├→ COT / DESK LAMP (Rest and Study, in the office, every act) → scene → OFFICE
                                              └→ DOOR, when only walking the beat is legal → "I walked the beat." → CASE CARD (street) → FIGHT
 
 DAY 12: WALK HOME → OFFICE (2 s; only the boss's pin on the wall map) → CASE CARD (boss) → FIGHT → REWARD → CLOSE SCENE (the twist)
@@ -63,10 +63,10 @@ Skipping: a click moves to the next beat; Esc goes to the card. The panels play 
 
 | Screen | What the player decides | Where it is specified |
 |---|---|---|
-| Office | Go out (the map), follow from the case file, take an Act 1 day off at home, read the notebook | §2 |
+| Office | Go out (the map), follow from the case file, rest or study at home, read the notebook | §2 |
 | Map | Which lead or building, at a glance; or look into a district | §3 |
 | District | Read what is happening there; follow a lead or enter a building | §4 |
-| Building | Rest, Study or the Fence | §5 |
+| Building | The Fence | §5 |
 | Case card | Nothing; it frames the case | §7 |
 | Fight, reward | As today | — |
 | Close scene | Nothing; the case's how, and maybe the day's what | §11 |
@@ -95,7 +95,7 @@ Reduced motion (the OS setting or Settings): every zoom and pan is a 150 ms cros
 
 ### 1.5 Days off, the act's end, the run's end
 
-- **Days off are places.** Rest, Study and the Fence are buildings on the map (and, in Act 1, the cot and the desk lamp in the office). A building whose day off is not allowed today (rule 109, ruling 22) hangs a CLOSED card on its door with the observation's `offDutyNot` as the tooltip; with none left, the building is dark.
+- **Days off are places.** Rest and Study are the cot and the desk lamp in the office, in every act; the Fence is a building on the map. A place whose day off is not allowed today (rule 109, ruling 22) hangs a CLOSED card on it with the observation's `offDutyNot` as the tooltip; with none left, it is dark.
 - **The act's end.** Day 11's case closes; the walk home; on day 12 the office shows the wall map with only the boss's pin and the calendar's burst for two seconds, then the boss's case card. After the boss: reward, the close scene (the twist, section 11.6), the act card (run-whole R8, unchanged), then the next act's office in its new state with the act's call (section 12.3), then the cold open's card.
 - **The run's end.** Unchanged (run-whole R9): the last boss pays nothing, the ending's panels play, the won Over screen is Room 9's win. A lost run ends on the Over screen as today and the next opens in Room 9.
 
@@ -112,8 +112,8 @@ Augie's office: one room above a Cable Street shoe repair in the Flats (story §
 | The letter slot | x 0.04–0.15, y 0.84–0.90 | Where notes, Doc's toe tags and the paper land. |
 | The calendar, a bank's wall calendar | x 0.61–0.70, y 0.10–0.38 | Today's `Calendar.tsx` drawn as a paper calendar, days crossed in pencil; click enlarges it. |
 | The window | right: x 0.74–0.97, y 0.06–0.56 | The act's weather and Cable Street; the fire bell on Tar Street is heard through it. No click. |
-| The cot | under the window: x 0.72–0.99, y 0.60–0.86 | **Rest, Act 1.** |
-| The green desk lamp and a stack of books | desk, left: x 0.18–0.27, y 0.50–0.70 | **Study, Act 1.** |
+| The cot | under the window: x 0.72–0.99, y 0.60–0.86 | **Rest**, every act. |
+| The green desk lamp and a stack of books | desk, left: x 0.18–0.27, y 0.50–0.70 | **Study**, every act. |
 | The deck: index cards under a rubber band | x 0.28–0.34, y 0.72–0.82 | The deck drawer (as the run bar's deck button). |
 | Four dollars on the blotter | x 0.36–0.44, y 0.65–0.71 | Act 1 only. Tooltip: "Ida Pruitt's four dollars." |
 | The notebook | x 0.45–0.56, y 0.70–0.84 | Today's passages (section 11) rise from it; a click opens every passage of the run (the Log). |
@@ -126,8 +126,8 @@ The run bar stays on top (its words unchanged: 4). Keys: M the map, F the case f
 
 **The office by act** (section 10 has the paintings; section 12.3 the words):
 - Act 1: dusk, dry; four dollars on the blotter; the cot made; the window shows the Flats' roofs and the shoe repair's hanging boot sign.
-- Act 2: night rain on the glass (it rains in Act 2 on Cable Street and Lantern Row only); Coyle's sedan across the street with its parking lights on; the blotter bare. Rest moves to Doc's (story reason: the stairs are watched).
-- Act 3: night, dry; a gas lamp lit on an iron post outside the window, where the Flats never had one (the League's lamps have come down the Hill, A3-2); Study moves to the Athenaeum.
+- Act 2: night rain on the glass (it rains in Act 2 on Cable Street and Lantern Row only); Coyle's sedan across the street with its parking lights on; the blotter bare. Doc comes up the stairs to sew on a Rest day; Dot brings her reading to the desk lamp on a Study day.
+- Act 3: night, dry; a gas lamp lit on an iron post outside the window, where the Flats never had one (the League's lamps have come down the Hill, A3-2). Rest and Study stay at the cot and the desk lamp.
 
 ## 3. The city map (sketches `04-map-act1.svg`, `04-map-act2.svg`, `04-map-act3.svg`)
 
@@ -170,6 +170,7 @@ Each open lead is a **pin** at its case's spot (`where.spot`, section 9): a roun
 - what going cold does: a snowflake (vanishes), a lemon (sours), a warning sign (a consequence; its tooltip names the later case) (`LeadView.goesCold`);
 - **the elite's red pencil**: a hand-drawn red grease-pencil ring round the pin (`redPencil`);
 - a soured lead: the lemon on the ring; a lead pushed off tomorrow (`pushedOutNext`): the pin tilted, loose;
+- the hot tip's elite (`LeadView.tip`, open today only): the tip's glyph beside its one day, "Hot tip, today only" in its tooltip, on the pin and on its district's station alike;
 - two leads to one case (`sameCase`): a red string between the pins.
 
 A district that holds a lead lights its windows (a soft glow on its polygon), so where the day's work is reads from across the screen. A lead that arrived this morning pulses once. The midpoint or Hard's first elite on its must-follow day (`mustFollow`) is the only pin lit; the rest are dimmed.
@@ -215,18 +216,20 @@ Act 1's two Crown Hill cases are why the Hill shows one lit corner in Act 1: Aug
 
 ## 5. The buildings for the days off
 
-Each day off opens its own scene. The rule's effect is unchanged (rule 110); the place changes by act, each for a story reason.
+Each day off opens its own scene. The rule's effect is unchanged (rule 110). Rest and Study are at home in every act (BRIEF 5.14, story v3 10.1), and Dot meets Augie at his desk to study. Only the Fence's place changes by act.
 
 | Day off | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| **Rest** (heal 30%) | **The cot** in the office. Doc "can't be seen letting you in" (A1-5) this act. | **Doc's morgue**, the Narrows. The office stairs are watched; nobody looks for a man in the cold room. | Doc's morgue. |
-| **Study** (upgrade 2) | **The desk lamp** in the office: his own notebooks. | **The Harrow Public Library**, Lantern Row: the dig's contracts and the union minutes are the city's books. | **The Athenaeum's reading room**, Crown Hill: the night porter who carries Dot's word lets him in after hours. |
+| **Rest** (heal 30%) | **The cot** in the office. | The cot. Doc comes up at six and sews what he can. | The cot, the blind down against the new lamp. |
+| **Study** (upgrade 2) | **The desk lamp** in the office: his own notebooks. | The desk lamp: Dot brings the colliery's safety reports. | The desk lamp: Dot and the Trust's ledgers. |
 | **The Fence** (the shop) | **Sorkin's front counter**, the Flats: a pawnshop, before the Bell is met. | **The Gilded Bell**, Rosa's bar, Lantern Row. | The Gilded Bell. |
+
+Doc's morgue, the Public Library and the Athenaeum hold no day off: the map shows no day-off sign at them. Doc stays the morgue's keeper.
 
 ### 5.1 Rest and Study scenes (sketch `08-dayoff.svg`)
 
-- **Rest.** The scene's picture full screen (Act 1: the office zoomed to the cot, lamp dimmed; Acts 2 and 3: the morgue, `bg/case/a_clean_pair_of_hands`, with Doc's bust), the scene's line (section 11.5), and the heal rising into the run bar as a heart and a number for 1.2 s (today's `Rest.tsx` beat). A click continues.
-- **Study.** The scene's picture behind (Act 1: `duty/study`, the green lamp and the notebook; Act 2: the library; Act 3: `bg/case/the_reading_room`), and today's Study panel on a paper sheet over it: the cards upgraded, the upgrades left as pips, DONE.
+- **Rest.** The office zoomed to the cot, lamp dimmed, full screen in every act; the act's line (section 12.3), and the heal rising into the run bar as a heart and a number for 1.2 s (today's `Rest.tsx` beat). A click continues.
+- **Study.** `duty/study` behind, the green lamp and the notebook, in every act; and today's Study panel on a paper sheet over it: the cards upgraded, the upgrades left as pips, DONE.
 
 ### 5.2 The shop (sketch `07-shop-pawnshop.svg`)
 
@@ -357,7 +360,7 @@ Style B, "pulp": authentic pulp-cover gouache, made less busy, not mostly orange
 
 ### 10.2 Reused
 
-The five `bg/district/*` plates are the district views (their floor bands hold the stations; Act 1's Crown Hill view is the plate's iron gate). Every `bg/case/*` plate is its case's card picture, its close scene and its vignette. `duty/study` is Act 1's Study; the office painting zoomed is Act 1's Rest; `bg/case/a_clean_pair_of_hands` and `bust/doc` are the later Rest; `bg/case/the_reading_room` is Act 3's Study; `person/sorkin` and `person/rosa` stand in the shops; the busts are the close scenes' speakers; `bg/act/*` and the ending's panels are unchanged.
+The five `bg/district/*` plates are the district views (their floor bands hold the stations; Act 1's Crown Hill view is the plate's iron gate). Every `bg/case/*` plate is its case's card picture, its close scene and its vignette. `duty/study` is Study and the office painting zoomed to the cot is Rest, in every act; `dayoff/library` is drawn by no screen (story v3 10.1 freed it); `person/sorkin` and `person/rosa` stand in the shops; the busts are the close scenes' speakers; `bg/act/*` and the ending's panels are unchanged.
 
 ### 10.3 Hotspots
 
@@ -373,7 +376,8 @@ The five `bg/district/*` plates are the district views (their floor bands hold t
 - Each what names its **circles** (who in Harrow would know it: the house, the docks, the jungle ...) and one **channel**: how it reaches the office when the last speaker would not know it. A channel's object is in the office and its **joint** is one line ("A note under the door, in pencil:").
 - The midpoint and the elites arrive by their own fixed **arrives** passage; a soured elite by its **soured** line.
 - Each case has an **opening** for its card: why Augie is here, from the lead he followed (a case two leads reach may open two ways).
-- Each day off has a **line** and, where its host would hear things, hands and circles too (Rosa's tip, Doc's toe tag).
+- Each day off has a **line** and, where its host would hear things, hands and circles too (Rosa's tip at the Fence).
+- A day may bring one **day's passage** (R8): a few sentences on a channel, said once, on its day, in its channel's place in the office. It carries its own lead-in, so its channel prints no joint before it. It is never on day 1, whose one leadless office passage is the act's call.
 
 Voice: **Augie telling it to Lieutenant Strand** (story §12: every run is Augie's statement in Room 9). First person, past tense, short declaratives, similes from work, weather and money. Whats are past tense too, and never say how they were heard (the joint does).
 
@@ -425,8 +429,10 @@ type Channel = { readonly id: ChannelId; readonly object: OfficeThing | "door-gl
                  readonly joint: Readonly<Partial<Record<ActNo, string>>>; };   // ≤10 words
 type DayOffStory = { readonly act: ActNo; readonly kind: "rest" | "study" | "fence"; readonly line: Words;
                      readonly lineWhen?: readonly When<Words>[]; readonly hands?: string; readonly knows: readonly Circle[] };
+type DayPassage = { readonly channel: ChannelId; readonly words: Words };            // R8: ≤45 words, its own lead-in
 type ActStory = { readonly act: ActNo; readonly caption: string; readonly call?: { channel: ChannelId; words: Words };
-                  readonly beat: Words; readonly hazed: Readonly<Partial<Record<DistrictId, string>>> };
+                  readonly beat: Words; readonly hazed: Readonly<Partial<Record<DistrictId, string>>>;
+                  readonly days?: Readonly<Partial<Record<number, DayPassage>>> };   // never day 1
 type Story = { cases: readonly CaseStory[]; leads: readonly LeadStory[]; channels: readonly Channel[];
                daysOff: readonly DayOffStory[]; acts: readonly ActStory[]; intro: readonly { panel: ArtKey; line: string }[] };
 ```
@@ -438,15 +444,23 @@ type Did = { kind: "case"; case: CaseId; way: "cracked" | "passed" } | { kind: "
          | { kind: "beat" } | { kind: "actStart" };
 type Arrival = { lead: LeadId; why: "followUp" | "drawn" | "street" | "midpoint" | "elite"; soured: boolean };
 type Passage = { where: "scene" | "office"; speaker: ArtKey | "augie" | ChannelId; lines: string[]; leads: LeadId[] };
-function tell(story: Story, did: Did, arrivals: readonly Arrival[], flags: readonly FlagId[], act: ActNo):
+function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flags: readonly FlagId[], act: ActNo, day: number):
   { scene: Passage | null; office: Passage[] };
 ```
 
-1. **Scene.** The case's how (`passed` when the way was passed and one is written, else `cracked`), then the first `swap` whose flags hold, then every `add` whose flags hold; its `leads` are the follow-ups among the arrivals. For a day off, the building's line.
+1. **Scene.** The case's how (`passed` when the way was passed and one is written, else `cracked`), then the first `swap` whose flags hold, then every `add` whose flags hold; its `leads` are the follow-ups among the arrivals. For a day off, its line. A null `did` (a day no case or day off told) has no scene.
 2. **Hand-on.** If the scene has hands, the first `drawn` or `street` arrival whose circles meet the scene's `knows` is appended: the hands sentence, then the what (with its adds). It becomes the scene's last lines, under a thin rule, its pin dropping beside it.
-3. **Office.** Every other arrival, in arrival order: a midpoint or elite by its `arrives` (a soured elite by `soured`), each through its channel's object; a drawn or street lead by its channel's joint followed by its what.
-4. **Nothing arrives** (days 11 and 12): the scene alone.
-5. A pure function: no rolls, no state; the same inputs always give the same words.
+3. **Office.** The act's call when the act starts; then on its day the day's passage (R8), `{ where: "office", speaker: <its channel>, lines: <its words>, leads: [] }`, with no joint before it; then every other arrival, in arrival order: a midpoint or elite by its `arrives` (a soured elite by `soured`), each through its channel's object; a drawn or street lead by its channel's joint followed by its what.
+4. **Nothing arrives** (days 11 and 12): the scene alone, with the day's passage if the day has one.
+5. A pure function: no rolls, no state; the same inputs always give the same words. The day's passage is said once because one step turns the day: `toldOf` tells it on that step, and `toldFromState` on a save of that day.
+
+The days' passages (story v3 10.2; Act 2's days 5 and 10 come with C6 and C4):
+
+| Act, day | Channel | Passage |
+|---|---|---|
+| 1, day 9 | `chalk` | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. |
+| 2, day 7 | `phone` | The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.' |
+| 3, day 9 | `cobbler` | Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up. |
 
 **Two days of Act 1, joined:**
 
@@ -673,10 +687,10 @@ A street case's how is the same cracked or passed: these are small mercies, and 
 - opening (The Roofs): "Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain."
 - opening (Sorkin's Vault): "Sorkin's tickets put the Ragman's vault under his loft. I went in under it."
 - opening (The Ledger Cage): "Every debt in the Flats was written down in the Ragman's loft. I went up to read mine."
-- cracked: "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept."
+- cracked: "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist." (story v3 C1's close)
 - hands: —
 
-The act card then carries Fenn's own line, as today: "That book ain't worth what they paid. Somebody up the Hill wants it back bad."
+Then the boss's rewards, Act 1's closing cutscene, the heal between acts and Act 2's card, which carries no line (rule 186).
 
 #### The days off (Act 1)
 
@@ -713,12 +727,12 @@ The owner's "few words" holds; the story's words live where nothing is being dec
 | Office, day 2 | ≤115 | run bar 4 + caption 12 + up to three passages |
 | Map at rest | ≤25 | run bar 4 + day line 8 + district names 9 (hooks only on hover, ≤12) |
 | District view | ≤80 | name 3 + tag 6 + up to six hooks of 12 + the back key |
-| Rest | ≤20 | run bar 4 + the line ≤15 |
+| Rest | ≤20 | run bar 4 + the line ≤16 |
 | Study | ≤10 beyond card text | run bar 4 + the line on hover only + DONE |
 | The Fence | ≤25 beyond card and relic text | run bar 4 + the host's line 12 + PAWN IT / WIPE THE SLATE 3 + LEAVE |
 | Teaching line | ≤8 | one line |
 
-Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 45; soured 20; joint 10; day-off line 15; panel line 12; caption 12; teaser 12; an act's call 25; a teaching line 8. Every Act 1 line in section 11.5 is within them.
+Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 45; soured 20; joint 10; day-off line 16 (story v3 10.1's Act 2 Rest is 16 words, and the Rest screen's 20 holds); a day's passage 45; panel line 12; caption 12; teaser 12; an act's call 25; a teaching line 8. Every Act 1 line in section 11.5 is within them.
 
 ### 12.2 The intro's copy
 
@@ -737,9 +751,9 @@ Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 
 |---|---|---|
 | 1 | "Cable Street, over the shoe repair. Four dollars on the blotter." | (the intro) |
 | 2 | "Rain on Cable Street. Coyle's car across the way, motor running." | phone: "The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'" |
-| 3 | "A gas lamp outside my window. The Flats never had one." | door: "A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday." |
+| 3 | "A gas lamp outside my window. The Flats never had one." | window: "The lamp outside my window lit itself at dusk. Nobody climbed the pole." (story v3 7.3: the papers to serve come from Act 3's opening cutscene, where Dot files her case) |
 
-The later acts' days off: Rest at Doc's, line "Doc lent me a slab in the cold room. Nobody looks for a man there.", hands "Doc had a toe tag with news on it.", knows morgue, river, docks. Study at the library (Act 2): "The Public Library keeps the dig's contracts in the basement, by a kettle." Study at the Athenaeum (Act 3): "The night porter let me into the reading room. The lamps lit themselves at six." The Fence at the Bell: Act 2 Rosa's line as today, "I sell drinks and I sell what I hear. Only one of them's watered."; Act 3 "The Hill drinks here now. They tip in silver."; hands "Rosa poured one more and sold me something.", knows lantern, precinct, docks, street.
+The later acts' days off (story v3 10.1): Rest at the cot and Study at the desk lamp, Augie's lines, knowing nothing and handing nothing on. Act 2 Rest: "Rain on the glass all night. Doc came up at six and sewed what he could." Act 2 Study: "Dot brought the colliery's safety reports. We read them under the lamp till two." Act 3 Rest: "The lamp outside burned till dawn. I slept with the blind down." Act 3 Study: "Dot and the Trust's ledgers, and the lamp until two." The Fence at the Bell: Act 2 Rosa's line as today, "I sell drinks and I sell what I hear. Only one of them's watered."; Act 3 "The Hill drinks here now. They tip in silver."; hands "Rosa poured one more and sold me something.", knows lantern, precinct, docks, street.
 
 ### 12.4 The hazed districts' teasers
 
@@ -762,7 +776,7 @@ The later acts' days off: Rest at Doc's, line "Doc lent me a slab in the cold ro
 | "'Oh you go down to the docks,' and then it'll show you what is happening there" | Clicking a district opens its plate with its leads standing in it as people and places, each with its hook, the full text a click away (§3.4). The docks are the Narrows. |
 | "Or you could go down to Uptown or Merchant's District." | Uptown is Crown Hill, the Merchant's District is Lantern Row; the district view gives the owner's word as its subtitle (§3.1). |
 | "The town should have some character." | Each district has its own palette, landmarks and tag; the map changes by act (lights, weather, the Hill lit in Act 3); hazed districts speak a teaser; the office changes by act (§3.2, §2, §12.4). |
-| "you can click on specific buildings for the upgrade, rest, and shop options" | Rest, Study and the Fence are buildings on the map and stations in their districts, each opening its own scene; Act 1's Rest and Study are the cot and the desk lamp at home (§5). |
+| "you can click on specific buildings for the upgrade, rest, and shop options" | The Fence is a building on the map and a station in its district, opening its own scene; Rest and Study are the cot and the desk lamp at home, in every act, as the owner later asked (BRIEF 5.14; §5). |
 | "And then a shop screen obviously." | Sorkin's counter and Rosa's bar, with the wares laid out as cards and relics with prices and a removal named in the world, PAWN IT and WIPE THE SLATE (§5.2). |
 | "it needs some transition" | §1.4. |
 | "especially when you're thrust into the middle of a case ... I almost like that idea." | The run still opens in the middle of the cold open (the freeze), then cuts back to who, where and why, then returns to the same frame (§1.2). |
@@ -780,7 +794,7 @@ The later acts' days off: Rest at Doc's, line "Doc lent me a slab in the cold ro
 - **The freeze-and-cut-back opening** keeps the shock of landing in a case and answers it at once. The alternative, panels first and then the case, loses the shock.
 - **Augie narrates to Strand** in first person, past tense, so the story text and Room 9 are one telling.
 - **The close scene comes after the reward**, "on the way out": the receipt first, then the person who talks. The rules bring the day's new lead after the reward, so this order lets the scene tell it.
-- **Rest is the office cot in Act 1** and Doc's morgue from Act 2, because A1-5 has Doc unable to be seen letting Augie in.
+- **Rest and Study are at home in every act**, the cot and the desk lamp, and the city keeps the Fence: the owner's direction (BRIEF 5.14), built by story v3 10.1. The earlier plan sent Rest to Doc's morgue from Act 2 and Study to the library and the Athenaeum.
 - **Sorkin is Act 1's Fence.** He is the Flats' pawnbroker already, so his front counter is a shop and his back room a case.
 - **No sixth district.** The owner's three names map onto the bible's five districts.
 - **The case file keeps the old board** as the two-click path and the accessible one.

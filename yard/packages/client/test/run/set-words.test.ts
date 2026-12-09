@@ -62,6 +62,26 @@ describe("words set on pictures", () => {
     expect(wordsOf(pages)).toBe("A. Sloane");
   });
 
+  it("sets the carbon's whole band on Act 3's opening, turned along the paper between its folds (story v3 7.3, K1)", () => {
+    const carbon = SET_WORDS["panel/a3.carbon"]!;
+    // Story v3 7.3: IDA PRUITT, HER X MARK · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · WITNESS A. SLOANE, FOURTH PCT.
+    expect(text(carbon)).toEqual(["IDA PRUITT, HER X MARK · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · WITNESS A. SLOANE, FOURTH PCT."]);
+    expect(runs(carbon).filter((r) => r.ink !== "print").map((r) => [r.text.trim(), r.ink])).toEqual([["IDA PRUITT,", "carbon"], ["X", "carbon"], ["A. SLOANE,", "carbon"]]);
+    // Measured on the kept painting: the folds fall 0.13 px a pixel to the right, the upper through (800, 305), the lower
+    // through (800, 583); turned so, the block's corners stay between them and right of Dot's fingertips (x 790).
+    const b = carbon.blocks[0]!;
+    expect(b.turn).toBeCloseTo(7.4, 1);
+    const [x, y, w, h] = b.box;
+    const t = (b.turn! * Math.PI) / 180;
+    const [cx, cy] = [x + w / 2, y + h / 2];
+    const corners = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([dx, dy]) => [cx + dx! * Math.cos(t) - dy! * Math.sin(t), cy + dx! * Math.sin(t) + dy! * Math.cos(t)] as const);
+    for (const [px, py] of corners) {
+      expect(py, `${px},${py} below the upper fold`).toBeGreaterThan(305 + (px - 800) * 0.13 + 20);
+      expect(py, `${px},${py} above the lower fold`).toBeLessThan(583 + (px - 800) * 0.127 - 20);
+      expect(px).toBeGreaterThan(800);
+    }
+  });
+
   it("leaves each set picture's blank empty on its stand-in, where the words go until the painting lands", () => {
     // draw/hub.ts draws the desk's carbon from x 640 to 1080 with folds at y 577 and 693, and the stove's form under the
     // pen at y 438 to 464 and the glove from x 1120: the blocks sit inside the carbon's middle third and below the pen.

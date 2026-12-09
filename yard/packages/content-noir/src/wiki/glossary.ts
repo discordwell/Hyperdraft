@@ -61,7 +61,8 @@ export const glossary: readonly WikiTerm[] = [
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
   { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28] },
   { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat.", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33] },
-  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case with a reward. It takes symbols only if you choose to fill it first.", forms: ["optional steps?"], rules: [41, 42, 43] },
+  // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
+  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes symbols only if you choose to fill it first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
   { id: "passed", name: "Passing by fighting", kind: "term", glyph: "folder", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
@@ -88,10 +89,12 @@ export const glossary: readonly WikiTerm[] = [
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Fence", kind: "term", canonical: "shop", short: "Off duty: the shop. Cards, relics and a card removal, new stock every visit.", forms: ["Fence"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
-  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 3 rares. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
+  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
   { id: "cold-open", name: "Cold open", kind: "term", short: "Day 1's fixed case.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
+  // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
+  { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Followed, it is that elite; let go, that elite is lost for the act. With none left, 15 gold.", forms: ["hot tips?"], rules: [187] },
   { id: "midpoint", name: "Midpoint lead", kind: "term", short: "Day 4's new lead. It never goes cold and must be followed by day 11.", forms: ["midpoint"], rules: [120] },
   { id: "split-lead", name: "Split lead", kind: "term", short: "One lead with two routes, each its own case. Following one closes the other.", forms: ["split leads?"], rules: [147, 119] },
   { id: "street-case", name: "Street case", kind: "term", short: "A random case you play when you walk the beat. Street cases may be played more than once.", forms: ["street cases?", "street leads?"], rules: [111, 122] },

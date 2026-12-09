@@ -34,7 +34,9 @@ export type FixtureSpec =
   /** An Act 1 case on its first turn (firstTurnSession): screen M3's picture of every case. */
   | { readonly firstTurn: string }
   /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
-  | { readonly reference: ReferenceId };
+  | { readonly reference: ReferenceId }
+  /** The last act's boss won on day 12, at its reward (seamSession): the step into `act` is the seam (rule 186). */
+  | { readonly seam: { readonly act: 2 | 3; readonly hp?: number } };
 
 function act(s: Session, key: string): void {
   const r = s.act(key);
@@ -154,6 +156,32 @@ export function firstTurnState(game: Game, id: string, seedValue = 1): GameState
 }
 
 const NIGHT_COURT = "night_court" as CaseId;
+
+/**
+ * The act before `act` at its boss's reward (rule 101), the boss case won on day 12 (its fallback form): answering the
+ * boss relic and the rare card is the step that ends the act (rule 186), so a test or a spec can play the seam in full.
+ * Built by the engine's own run, encounter start and close, so everything after is the engine's.
+ */
+export function seamState(game: Game, act: 2 | 3, hp?: number): GameState {
+  const before = game.content.acts.find((a) => a.act === act - 1);
+  if (before === undefined) throw new Error(`no act before act ${act}`);
+  const run = initialRun(game, { seed: seed(1), difficulty: "regular", forced: {}, hp: hp ?? Math.floor(game.content.economy.maxHp / 2), gold: 99, relics: [], flags: [] });
+  run.act = before.act;
+  run.day = game.content.economy.daysPerAct;
+  run.closed = [NIGHT_COURT];
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: before.boss.fallback, soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error("the boss case did not start");
+  state.screen.enc.outcome = "victory";
+  finishEndedEncounters(sim);
+  if ((state.screen.screen as string) !== "reward") throw new Error(`not at the boss's reward: ${state.screen.screen}`);
+  return state;
+}
+
+export function seamSession(game: Game, act: 2 | 3, hp?: number): Session {
+  return new Session(game, seamState(game, act, hp), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
 
 /**
  * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on

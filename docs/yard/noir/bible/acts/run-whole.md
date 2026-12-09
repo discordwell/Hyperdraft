@@ -17,7 +17,7 @@
 | R5 | The Reading Room passed by fighting sets *rent_roll_read*, as rule 181 says ("the same rewards"). Act 3's open item 1 closes without the owner. |
 | R6 | The curve is ×1.4 a step for regulars and for elites. Act 2's elites are pinned to Act 1's retuned elites times 1.4. Hale stays at 280. Act 3's elite band floor is 16, not 14. |
 | R7 | At most one act-long Chalked Palm joins the deck per case; any other chalk in that encounter is temporary (rule 144). |
-| R8 | Between acts the screen shows the boss's rewards, then an **act card** (the act's painting, its name, the twist in one line), then day 1. |
+| R8 | Between acts, in this order (rule 186): the boss's rewards, the act's **closing cutscene**, the **heal between acts**, the next **act card** (its painting, kicker and name, no quoted line), its **opening cutscene**, then its office with day 1's cold open as the one pin. |
 | R9 | The last boss pays nothing. The ending plays at once, and the won Over screen is Room 9's win. Fenn's line moves to Act 2's act card. |
 | R10 | Two cases changed so no two share one idea: A2-2's delegate keeps calling after the men go home, and the Choir's *Break the hymn* silences the room's growth. Five other overlaps are kept, each with the difference named (section 6). |
 | R11 | Stop Press's *Pull the column* takes key or lens, so its hint computes to lens. As staged it computed to book, and Act 3 had no lens lead. |
@@ -171,28 +171,30 @@ Act 3 estimated 6 to 8 Chalked Palms by the boss. Counted from its own cases, th
 
 | | |
 |---|---|
-| **Heals** | 5 for the case, then 75% of missing HP (Hard 50%), rounded down (rules 96, 101, 133). |
+| **Heals** | 5 for the case as it closes (Hard 3; rule 96), then, after the rewards, all missing HP between the acts (Hard 90%), rounded down (rules 101, 133, 186). The heal between acts is not a heal on closing a case, so The Float does not stop it. |
 | **Carries** | HP, gold, the deck with every upgrade, relics, and every flag (rule 103). |
 | **Leaves** | Act-long cards (rule 145; none exist before Act 3). Leads still open go cold (rule 158), and a consequence no later case reads vanishes (rule 118). |
 | **Resets** | Day 1. Four off-duty actions, none before a lead is followed (rule 109). The Fence's visit count. A fresh board. |
 | **The player chooses** | 1 of 3 boss relics, and 1 of 3 rares or skip (rule 101). The 100 gold is spent at the next Fence. |
 
-The engine already does this (`days.ts` `endDay`). What it lacks is what the player sees (section 4).
+The engine does this in one step (`days.ts` `endDay`, rule 186): the step that answers the boss's last reward choice logs the leads going cold, `actEnded` with the act's closing chosen by the flags then, the heal (an `hp` event, none when nothing is missing), `actStarted` with the next act's name and opening, then day 1 and the cold open. The client plays them in that order and holds the cold open behind the office (section 4.1).
 
 ## 4. The acts on screen (R8, R9)
 
 ### 4.1 Between a boss and the next act's cold open (R8)
 
-1. **The boss's last step fills** and the case closes (rule 39).
-2. **The rewards screen**, as for any case, with rule 101's boss relic and rare.
-3. **The act card (new screen).** Full-bleed, the next act's painting (`bg/act/2` or `bg/act/3`, both painted), with Augie's idle standing in it in the new act's tie colour, laid out like the title screen (`Title.tsx`). It shows a kicker (ACT TWO), the act's name in display type (DRY WORK), and one quoted line: the twist of the act just ended.
-   - Act 1 to 2: Fenn, "That book ain't worth what they paid. Somebody up the Hill wants it back bad." It is today's Act 1 win line, moved.
-   - Act 2 to 3: "Dot has walked up the Hill to sell the book back."
-   - The full twist goes to the log. A press continues.
-4. **Day 1's intro card** (`IntroCard.tsx`, unchanged): "DAY 1" and the cold open's name.
-5. **The cold open's opening tableau**, then turn 1.
+Rule 186 (Her Mark, story v3 7; 2026-12-09, stage 4 wave a):
 
-**Why one line.** The owner: "way too many words". The act card is the only place a twist can be read. A case ends the moment its last step fills, and the combat screen carries no sentences (Act 2 change 17). One quoted line keeps it in a voice. The tie colour is the act's only other change on Augie, and the card is where it is first seen.
+1. **The boss's last step fills** and the case closes (rule 39); its close types in full.
+2. **The rewards screen**, as for any case, with rule 101's boss relic and rare.
+3. **The closing cutscene** of the act that ended (`ActDef.closing`), painted panels with a line or two under each, about 3 seconds a panel or a press, Esc to the end.
+4. **The heal between acts**, shown as the HP bar filling, with no words.
+5. **The act card.** Full-bleed, the next act's painting (`bg/act/2` or `bg/act/3`), with Augie's idle standing in it in the new act's tie colour, laid out like the title screen. It shows a kicker (ACT TWO) and the act's name in display type (BLACK WATER), and no quoted line: the cutscenes carry the twist.
+6. **The opening cutscene** of the next act (`ActDef.opening`).
+7. **The next act's office**, the act's call its first passage and day 1's cold open its only pin. No fight comes before the player follows it; Rest, Study, the Fence and the map are shut on day 1 (rule 109).
+8. **Day 1's case card**, then the cold open's opening tableau, then turn 1.
+
+**Why no line on the card.** The owner: "way too many words". The act card is a title; the closing and opening cutscenes tell the twist in pictures, each line 12 words or fewer. The tie colour is the act's only other change on Augie, and the card is where it is first seen.
 
 ### 4.2 The run's end, both ways (R9)
 

@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -353,6 +353,11 @@ export type EncounterView = {
   readonly unseenCount: number;
   readonly discard: readonly CardView[];
   readonly exhausted: readonly CardView[];
+  /**
+   * Of the exhausted pile, the cards a module says stand on its board, not spent (mechanic.ts `standing`); absent for a
+   * game whose modules state none.
+   */
+  readonly standing?: readonly CardUid[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
@@ -450,6 +455,8 @@ export type LeadView = {
   readonly sameCase: readonly string[];
   /** Rule 116: the lead tomorrow's new lead pushes off the board if the board is still full then. */
   readonly pushedOutNext: boolean;
+  /** The hot tip's elite: open today only, a follow-up that vanishes if it is not followed. Absent on every other lead. */
+  readonly tip?: true;
 };
 
 export type BoardView = {
@@ -458,8 +465,8 @@ export type BoardView = {
   readonly offDutyLeft: number;
   /**
    * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned"): why no off-duty action may be taken today
-   * though some are left, as the board says it ("no day off until you have followed a lead this act"); null when one
-   * may, or none is left.
+   * though some are left, as the board says it ("no day off until you have followed a lead after the cold open"); null
+   * when one may, or none is left.
    */
   readonly offDutyNot: string | null;
   /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
@@ -1006,6 +1013,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
+    ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
@@ -1074,7 +1082,9 @@ export function takeName(game: Game, caseId: CaseId): string {
 function offDutyNotText(game: Game, run: RunState): string | null {
   switch (offDutyBar(game, run)) {
     case "noLeadYet":
-      return "No day off until you have followed a lead this act";
+      // The cold open is not a lead (rule 107), though Acts 2 and 3 follow it from the office: "this act" read false on
+      // the day after it was followed (Her Mark 4a's look, finding 7).
+      return "No day off until you have followed a lead after the cold open";
     case "yesterday":
       return "No day off two days running";
     default:
@@ -1118,6 +1128,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             soured: open.soured,
             sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
             pushedOutNext: info.pushedOutNext,
+            ...(open.tip === true ? { tip: true as const } : {}),
           };
         }),
       };

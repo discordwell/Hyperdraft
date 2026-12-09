@@ -34,9 +34,14 @@ describe("the wiki's pictures", () => {
     expect(pictures.filter((k) => !keys.has(k))).toEqual([]);
   });
 
-  // Every person but one painted into a place has a picture of their own (wiki-v2 look, defect 5).
+  // Every person but one painted into a place has a picture of their own (wiki-v2 look, defect 5). The wiki shows the
+  // people the cases name and its own; a person who only speaks in a cutscene between acts is on no page: the county
+  // clerk of Act 3's opening (story v3 7.3, a speaker only), whose bust the art run has not painted (`bust.clerk`).
   it("leave no person without a picture", () => {
-    const none = Object.keys(c.people).filter((id) => noirArt.person(id) === null && !(id in noirArt.paintedIn));
+    const cases = JSON.stringify(Object.values(c.cases));
+    const onAPage = (id: string) => cases.includes(`"${id}"`) || wiki.people.some((p) => p.id === id);
+    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["clerk"]);
+    const none = Object.keys(c.people).filter((id) => onAPage(id) && noirArt.person(id) === null && !(id in noirArt.paintedIn));
     expect(none).toEqual([]);
   });
 });

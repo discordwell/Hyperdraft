@@ -46,18 +46,20 @@ function arrivalPassage(story: Story, a: Arrival, flags: ReadonlySet<FlagId>, ac
 }
 
 /**
- * The day's passages: the close scene of what the player did (a case's how or a day off's line), at most one drawn or
- * street what handed on by it, and every other arrival through its channel to the office, in arrival order.
+ * The day's passages: the close scene of what the player did (a case's how or a day off's line; none when `did` is
+ * null), at most one drawn or street what handed on by it, then in the office the act's call when the act starts, the
+ * day's own passage on its day (R8), and every other arrival through its channel, in arrival order.
  */
-export function tell(story: Story, did: Did, arrivals: readonly Arrival[], flagList: readonly FlagId[], act: ActNo): Told {
+export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flagList: readonly FlagId[], act: ActNo, day: number): Told {
   const flags = new Set(flagList);
   let scene: Passage | null = null;
   let hands: string | undefined;
   let speaker: Speaker = "augie";
   let knows: readonly string[] = [];
   let closed: CaseId | null = null;
+  const actStory = story.acts.find((s) => s.act === act);
 
-  if (did.kind === "case") {
+  if (did?.kind === "case") {
     const c = caseStory(story, did.case);
     if (c !== undefined) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
@@ -68,7 +70,7 @@ export function tell(story: Story, did: Did, arrivals: readonly Arrival[], flagL
       knows = c.knows;
       closed = c.case;
     }
-  } else if (did.kind === "dayOff") {
+  } else if (did?.kind === "dayOff") {
     const d = story.daysOff.find((o) => o.act === act && o.kind === did.off);
     if (d !== undefined) {
       const line = d.lineWhen?.find((w) => holds(w.when, flags))?.then ?? d.line;
@@ -77,16 +79,15 @@ export function tell(story: Story, did: Did, arrivals: readonly Arrival[], flagL
       speaker = d.speaker;
       knows = d.knows;
     }
-  } else if (did.kind === "beat") {
-    const a = story.acts.find((s) => s.act === act);
-    if (a !== undefined) scene = { where: "scene", speaker: "augie", lines: [...a.beat], leads: [] };
+  } else if (did?.kind === "beat" && actStory !== undefined) {
+    scene = { where: "scene", speaker: "augie", lines: [...actStory.beat], leads: [] };
   }
 
   const office: Passage[] = [];
-  if (did.kind === "actStart") {
-    const call = story.acts.find((s) => s.act === act)?.call;
-    if (call !== undefined) office.push({ where: "office", speaker: call.channel, lines: [...call.words], leads: [] });
-  }
+  if (did?.kind === "actStart" && actStory?.call !== undefined) office.push({ where: "office", speaker: actStory.call.channel, lines: [...actStory.call.words], leads: [] });
+  // R8: the day's own passage carries its lead-in, so no joint goes before it.
+  const passage = actStory?.days?.[day];
+  if (passage !== undefined) office.push({ where: "office", speaker: passage.channel, lines: [...passage.words], leads: [] });
 
   let handed: LeadId | null = null;
   if (scene !== null && hands !== undefined) {

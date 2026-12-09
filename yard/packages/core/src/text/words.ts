@@ -91,10 +91,40 @@ export type Words = {
    * course does.
    */
   readonly hesitates?: string;
+  /**
+   * A figure's health as the screens and the narration name it, mid-sentence ("Wren: health 70/70", "8 off your
+   * health"): absent, "HP", the first game's word. A game whose cards and notes say "health" says it here too (HH; ask
+   * T5-chassis-text: delve's text printed "HP 20/20" beside its own "a Starving Wolf (20 health) wakes").
+   */
+  readonly health?: string;
+  /**
+   * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
+   * foe): absent, "every", the first game's, whose typed actions name a foe by its name and number; "twins", only a foe
+   * that stands beside another of the same name, as a page's controls name it (protocol `spokenName`). A game whose
+   * actions name no foe says "twins". Typed actions keep the number either way, so the parser reads them.
+   */
+  readonly foeNumbers?: "every" | "twins";
+  /**
+   * When a status's note is first printed (HG check; ask T5-chassis-text: "intends Howl: gains 2 Rise" stood a turn
+   * before Rise's note said what Rise is): absent, false, the first game's, once it stands on someone; true, from the
+   * turn an intent the player can read names it.
+   */
+  readonly notesOnIntent?: boolean;
+  /**
+   * When the story between fights first speaks, after "it starts", for the line that says there is none yet (HH; ask
+   * T5-chassis-text): absent, "when the first case closes", the first game's.
+   */
+  readonly storyStarts?: string;
 };
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
+
+/** A figure's health by the game's word for it, mid-sentence (Words.health). */
+export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
+
+/** When the story first speaks, after "it starts" (Words.storyStarts). */
+export const storyStartsWord = (w: Pick<Words, "storyStarts">): string => w.storyStarts ?? "when the first case closes";
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
 export type DayOff = "rest" | "study" | "fence";

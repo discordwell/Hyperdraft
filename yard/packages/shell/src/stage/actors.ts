@@ -7,7 +7,7 @@
 // per figure, from its idle, makes it the height the scene gives it. Nothing is mirrored.
 
 import type { Texture } from "pixi.js";
-import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
 import type { ArtTable, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
@@ -345,7 +345,7 @@ export class ActorView {
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth, as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
-    this.drawOutline(art, k * s.sx, k * s.sy, s.rim);
+    this.drawOutline(art, s.rim);
     this.drawSplit(art, k * s.sx, k * s.sy, s.split, fills);
     const want = s.flash ? "flash" : s.ink ? "ink" : s.stone ? "stone" : r.dark ? "dark" : "none";
     if (want !== this.filter) {
@@ -457,37 +457,69 @@ export class ActorView {
     this.body.renderable = false;
   }
 
-  /** Eight copies of the silhouette in one ink, behind the figure: an outline. */
+  /**
+   * Eight copies of the silhouette in one ink, behind the figure: an outline. Each copy is a sprite and, once the body
+   * has bent, a mesh on the body's own mesh geometry, so it draws what the body draws.
+   */
   private outline(color: string): Container {
     const f = new ColorMatrixFilter();
     f.matrix = towardMatrix(color, 1) as typeof f.matrix;
     const c = new Container();
     c.filters = [f];
-    for (let i = 0; i < 8; i++) c.addChild(new Sprite());
+    for (let i = 0; i < 8; i++) {
+      const copy = new Container();
+      copy.addChild(new Sprite());
+      const a = (i / 8) * Math.PI * 2;
+      copy.position.set(Math.cos(a) * OUTLINE_PX, Math.sin(a) * OUTLINE_PX);
+      c.addChild(copy);
+    }
     this.fig.addChildAt(c, 0);
     return c;
   }
 
-  private placeOutline(c: Container, art: PoseArt, sx: number, sy: number): void {
-    c.children.forEach((child, i) => {
-      const sp = child as Sprite;
-      const a = (i / 8) * Math.PI * 2;
-      sp.texture = art.texture;
-      sp.anchor.copyFrom(this.body.anchor);
-      sp.scale.set(sx, sy);
-      sp.position.set(Math.cos(a) * OUTLINE_PX, Math.sin(a) * OUTLINE_PX);
-    });
+  /**
+   * Each copy as the body is drawn this frame: the sprite at the body's anchor and scale (the return's stretch with it),
+   * or, while the mesh draws the body, the mesh's geometry, pivot and scale (its breath and bend with it). Regression
+   * (ask T7-keyline-walk, the second game's slice, 2026-12-09): the copies were sprites at the pose's scale alone, so
+   * a figure walking back from a blow, stretched to keep its head where the blow left it and breathing on its mesh,
+   * had a dark double behind it, taller than it and offset upward, for about 280 ms.
+   */
+  private placeOutline(c: Container, art: PoseArt): void {
+    const mesh = this.mesh !== null && this.mesh.visible ? this.mesh : null;
+    for (const child of c.children) {
+      const copy = child as Container;
+      const sp = copy.children[0] as Sprite;
+      sp.visible = mesh === null;
+      if (mesh === null) {
+        sp.texture = art.texture;
+        sp.anchor.copyFrom(this.body.anchor);
+        sp.scale.copyFrom(this.body.scale);
+      }
+      let m = copy.children[1] as Mesh | undefined;
+      if (mesh === null) {
+        if (m !== undefined) m.visible = false;
+        continue;
+      }
+      if (m === undefined) {
+        m = new Mesh({ geometry: mesh.geometry, texture: art.texture });
+        copy.addChild(m);
+      }
+      if (m.texture !== art.texture) m.texture = art.texture;
+      m.pivot.copyFrom(mesh.pivot);
+      m.scale.copyFrom(mesh.scale);
+      m.visible = true;
+    }
   }
 
   /**
    * The skin's keyline round every figure (none when the skin has none), and a figure's rim past the light, lit to
    * `lit`.
    */
-  private drawOutline(art: PoseArt, sx: number, sy: number, lit: number): void {
+  private drawOutline(art: PoseArt, lit: number): void {
     if (this.tokens.keyline !== null) {
       this.keyline ??= this.outline(this.tokens.keyline);
       this.keyline.visible = lit < 0.99;
-      if (this.keyline.visible) this.placeOutline(this.keyline, art, sx, sy);
+      if (this.keyline.visible) this.placeOutline(this.keyline, art);
     }
     if (lit <= 0.01) {
       if (this.rim !== null) this.rim.visible = false;
@@ -496,7 +528,7 @@ export class ActorView {
     this.rim ??= this.outline(this.tokens.rim);
     this.rim.visible = true;
     this.rim.alpha = lit;
-    this.placeOutline(this.rim, art, sx, sy);
+    this.placeOutline(this.rim, art);
   }
 
   /** The split defeat: two copies tinted apart, slipping out of register either side as the figure fades. */
@@ -528,14 +560,18 @@ export class ActorView {
 
   /** Whether a fallen figure is drawn draining now: its body masked to the part still standing. */
   draining(): boolean {
-    return this.body.mask != null;
+    return this.fig.mask != null;
   }
 
-  /** A fallen figure drains into the floor from the top: a mask over the part still standing. */
+  /**
+   * A fallen figure drains into the floor from the top: a mask over the part still standing, on the body and what is
+   * drawn round it. Regression (the T7-keyline-walk work, 2026-12-09): masked on the body alone, the keyline's copies
+   * stood whole, a dark silhouette left on the floor as the ink drained away.
+   */
   private drawDrain(art: PoseArt, k: number, drain: number): void {
     if (drain <= 0) {
-      if (this.body.mask != null) {
-        this.body.mask = null;
+      if (this.fig.mask != null) {
+        this.fig.mask = null;
         this.root.removeChild(this.drainMask);
       }
       return;
@@ -543,9 +579,9 @@ export class ActorView {
     const h = (art.bottom - art.top) * k;
     const keep = h * (1 - drain);
     this.drainMask.clear().rect(-art.width * k, -keep, art.width * k * 2, keep + 4).fill({ color: 0xffffff });
-    if (this.body.mask == null) {
+    if (this.fig.mask == null) {
       this.root.addChild(this.drainMask);
-      this.body.mask = this.drainMask;
+      this.fig.mask = this.drainMask;
     }
   }
 

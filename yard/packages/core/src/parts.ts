@@ -25,6 +25,7 @@ import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
+import { TIP_GOLD, tipPays } from "./run/leads.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -76,8 +77,10 @@ export type PartView =
   | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
   /** Rules 138, 176: the next wave comes in now. */
   | { readonly part: "call"; readonly arrivals: readonly ArrivalView[] }
-  /** Rule 103: a flag the story remembers, and what it means in a player's words (the content's `meaning`). */
+  /** Rule 103: a flag the run keeps, and what it means in a player's words (the content's `meaning`). */
   | { readonly part: "flag"; readonly flag: FlagId; readonly meaning: string }
+  /** The hot tip: the act's next elite lead tomorrow, for one day (`gold` null); or, with none left, `gold` at once. */
+  | { readonly part: "tip"; readonly gold: number | null }
   /** Rule 43: a reward. */
   | { readonly part: "reward"; readonly grant: RewardGrant }
   | { readonly part: "heal"; readonly amount: number }
@@ -209,6 +212,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
       return { part: "reward", grant: op.grant };
+    case "tip":
+      return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":

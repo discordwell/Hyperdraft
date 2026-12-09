@@ -83,10 +83,14 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `screen:rest` | The board just after a rest healed: the save is that board, and the client plays its rest beat over it (Rest has no view). |
   | `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file` | A place between cases drawn from an office frame (office-and-city.md §1.1): the same save, opened on the city map, a district, the day's close scene or the case file (`__yard.place`). Of each act, the office with the most leads gives them; its id is the office's with `#` and the place. |
   | `screen:card`, `screen:prologue` with `prologue:<phase>` | The card before a case (each act's first case's first turn) and the run's opening (`freeze`, `black`, `panel0`, `panel1`, `panel3`, `act`; the first run's cold open), drawn over that frame's save. |
+  | `screen:cutscene` with `cutscene:<id>` and `panel:<n>` | A picture of a cutscene between acts (rule 186): `1-closing` (4), `2-opening` (3), `2-closing` (3), `3-opening` (4), drawn over the next act's cold open's first turn as the notebook plays it (`__yard.place`). The graphics loop shoots each at every size, 1024 among them. |
+  | `seam:<beat>` with `screen:heal`, `screen:act-card`, `screen:office`, `screen:file` | The seam into a later act over its cold open's first turn (rule 186): the heal between acts (`heal`, the HP bar filling), the act card with no line (`act`), and the act's office on day 1 with its call and the cold open as its one pin (`office`; with `screen:file`, its case file, whose card follows the pin to `screen:card`). |
+  | `scenes:<n>` | On a `screen:file` frame: the cutscenes its case file lists, to play again (two for each seam crossed). |
   | `day:<n>` | The day of the act. On every frame. |
   | `act:<n>` | The act (1 to 3). On every frame. |
   | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |
   | `leads:<n>` | Leads open on the board (with `screen:board` or `screen:rest`). |
+  | `tip` | The board holds the hot tip's elite, open today only (rule 187). |
 
 Beside the frame file the graphics loop draws the client's own frames (`packages/client/gfx/client-frames.ts`, written
 to `gfx/out/client-frames.jsonl`): the combat screen's reference states (`ref/<id>`, three of them on staged games,
@@ -183,9 +187,9 @@ belong to its owner.
   its rounds; the loop then runs every step but those that read the frames (the client's unit tests, the frames pass,
   the facts, the resize sweep, the input specs), says so, and does not fail for them. Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
-  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3,
-  5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
-  leads; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a
+  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3
+  and 5 (10 where real play shows it), hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
+  leads; each act's office, Fence, Study and Rest where real play shows them; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a
   tell, a wave in, where real play shows them), and Acts 2 and 3's cases' beats and tells where real play shows them; each screen between fights on
   an early, a middle and a late day; and every state of one whole fight of the first case, the wine cellar and Big
   Sal's office (cards played, energy spent, a choice open: what no tag tells apart). The report

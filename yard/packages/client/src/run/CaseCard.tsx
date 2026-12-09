@@ -1,9 +1,9 @@
 // The card before each case (office-and-city.md §7), replacing the black intro band: the case's place as a framed
 // picture, a kicker (HARROW, 1931 · DAY 1 on the run's first case; ON THE BEAT when walked; else the day and the
 // district), the case's name (ringed in red pencil for an elite, the boss's name under a boss case), its opening (why
-// Augie is here, from the lead he followed), its steps in symbols and what it pays. An act's first case carries the
-// act's call above it (Act 1's on the cold open's card). It holds for the intro beat, the run's first a little longer
-// for the call's words; a press skips it, and the picture grows into the stage.
+// Augie is here, from the lead he followed), its steps in symbols and what it pays. The run's first case carries Act
+// 1's call above it; a later act's call is in its office (rule 186). It holds for the intro beat, the run's first a
+// little longer for the call's words; a press skips it, and the picture grows into the stage.
 
 import type { ActNo, BeatView, GoalView } from "@yard/core";
 import { noirCity, noirStory, openingFor } from "@yard/content-noir";
@@ -21,8 +21,10 @@ function Goal(props: { readonly g: GoalView }) {
   if (g.goal === "defeat") return <Fact sym="fist" tone="paper" size={20} focusable={false} tip={{ title: "Defeat", line: "Beat them to fill it." }} />;
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+      {/* The symbol's name capitalized: "key A symbol..." read as a keyboard key to the tooltip's check, and threw on every
+          case card with a key step (Act 2's cold open, which the seam's pin opens). */}
       {g.accepts.map((s, i) => (
-        <Fact key={i} sym={s} tone="paper" size={20} focusable={false} tip={{ title: s, line: "A symbol this step takes." }} />
+        <Fact key={i} sym={s} tone="paper" size={20} focusable={false} tip={{ title: `${s.charAt(0).toUpperCase()}${s.slice(1)}`, line: "A symbol this step takes." }} />
       ))}
       <span className="num" style={{ marginLeft: 3 }}>
         {g.count}
@@ -72,10 +74,10 @@ export function CaseCard(props: { readonly intro: Intro }) {
   const district = caseId === null ? null : (noirCity.where[caseId]?.district ?? null);
   const kicker = i.firstOfRun && act === 1 && i.day === 1 ? `${skin.title.place.toUpperCase()} · DAY ${i.day}` : walked ? `ON THE BEAT · DAY ${i.day}` : `DAY ${i.day}${district !== null ? ` · ${noirCity.districts[district].name.toUpperCase()}` : ""}`;
   const opening = caseId === null ? [] : openingFor(noirStory, caseId, followed?.lead ?? null);
-  // An act's first case: the act's call reached the office before it (§12.3). Act 1 has no office before its cold open,
-  // so its call is on this card, the run's first, straight after the intro (story v3 7.1; the owner, 2026-12-08, BRIEF
-  // 5.17: Ida asks the witness to read her the carbon that names him).
-  const call = (i.firstOfRun ? firstCardCall(act, i.day) : null) ?? (i.day === 1 && act > 1 ? (snap.told?.office.find((p) => p.leads.length === 0)?.lines ?? null) : null);
+  // Act 1 has no office before its cold open, so its call is on this card, the run's first, straight after the intro
+  // (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: Ida asks the witness to read her the carbon that names him). A
+  // later act's call is its office's first passage before the cold open's pin (rule 186), not on this card.
+  const call = i.firstOfRun ? firstCardCall(act, i.day) : null;
   // The big type is the lead the player followed; the case it opens stands under it (hub look, defect 8: The Cigar Box
   // opened NINTH STREET SHAKEDOWN in the big type, which read as the wrong lead clicked).
   const leadTitle = followed === null ? null : (content.leads[followed.lead]?.title ?? null);

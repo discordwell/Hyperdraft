@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EncounterWay, EventBlock, LogEntry, Observation, RelicId } from "@yard/core";
+import type { EncounterWay, EventBlock, LogEntry, Observation, PartView, RelicId } from "@yard/core";
 
 export type CaseReceipt = {
   readonly caseName: string;
@@ -14,6 +14,12 @@ export type CaseReceipt = {
   readonly maxHp: number;
   readonly gold: number;
   readonly relics: readonly RelicId[];
+  /**
+   * The optional step, when it filled, and what it paid (story v3 10.3), as its band showed it. Absent in a receipt saved
+   * before it was kept. Regression (Her Mark 4a's look, finding 9): the step's pay showed during the fight only, so
+   * Learn the marks' card came as a second offer with nothing to say why, and the night wire's 15 gold never showed.
+   */
+  readonly optional?: { readonly name: string; readonly parts: readonly PartView[] };
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -53,5 +59,9 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   }
   if (!victory) return null;
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics };
+  // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
+  const opt = before.screen.view === "encounter" ? before.screen.optional : null;
+  const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
+  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional };
 }

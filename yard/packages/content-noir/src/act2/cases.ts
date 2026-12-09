@@ -122,7 +122,10 @@ export const rosaHearsThings: CaseDef = {
     { steps: [step("read_his_tell", "Read his tell", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" })], line: { who: { by: "person", person: ROSA }, says: "He's on his fourth. Watch his left hand." } },
     { steps: [step("the_payroll_figure", "The payroll figure", [symbols(3, "book")], { at: 0.3, pose: "book" })], line: { who: { by: "person", person: HALE }, says: "Harrow endures. Harrow improves. Harrow remembers its own." } },
   ],
-  optional: null, rival: null, onClose: [setFlag(PAYROLL_FIGURE)], followUps: [],
+  // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; Rosa hears where the act's next elite
+  // will be, and tells it for one day only (the hot tip, ops/tip.ts).
+  optional: { key: stepKey("rosas_tip"), name: "Rosa's tip", goal: symbols(1, "lips"), reward: [{ op: "tip" }] },
+  rival: null, onClose: [setFlag(PAYROLL_FIGURE)], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
