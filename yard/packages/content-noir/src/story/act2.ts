@@ -225,5 +225,8 @@ export const act2Story: ActStory = {
   caption: "Rain on Cable Street. Coyle's car across the way, motor running.",
   call: { channel: "phone", words: ["The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'"] },
   beat: ["Nothing new on the desk but the rain. I walked the beat."],
+  // R8 (story v3 10.2, word for word; speech in single quotes inside a narrated line, as stage 1 ruled). Days 5 and
+  // 10 are C6's and C4's.
+  days: { 7: { channel: "phone", words: ["The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'"] } },
   hazed: { crown_hill: "The Hill's gates were shut, and its lamps unlit." },
 };

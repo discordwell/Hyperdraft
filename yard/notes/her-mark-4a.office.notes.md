@@ -12,6 +12,8 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
 
 ## Asks
 
+0. None of the other parts has asked anything of office (read before each commit).
+
 (Asks I make of the other parts, and asks of me with `done <sha>`.)
 
 1. **To seam: frame targets for R3/K3** (`loops/frames.ts`, `loops/README.md`). After the line
@@ -51,3 +53,23 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
   seam's and pays' edits, and the client's fixture loader refuses a save from other content
   (`client/test/run/her-mark.test.ts` fails 2 on it now, seam's file and not this part's). The new R3 spec builds its
   state from each act's office frame, stamped with this build's content hash, so it runs while the frames are stale.
+- **R3 committed** e6a4bde0.
+- **R8.** `story/types.ts`: `DayPassage` and `ActStory.days`, as the contract. `tell` gains `day` and takes a null
+  `did` (a day no case or day off told: no scene). On its day the office holds the passage once, after the act's call
+  (day 1 only, so never together) and ahead of the arrivals, as `{ where: "office", speaker: <channel>, lines: <words>,
+  leads: [] }`, no joint. `telling.ts`: `arrivalsOnly` is gone, the cause of the filter the split named
+  (`p.leads.length > 0` threw out every leadless passage, the call and now a day's passage alike); `toldOf` and
+  `toldFromState` call `tell` with the null `did` and the day, signatures kept. `joins.ts` prints each day's passage
+  (label `day <n> <channel>`), telling the rest on day 1, which holds none. The three passages: Act 1 day 9 `chalk`,
+  Act 2 day 7 `phone` (single quotes for the voice, as stage 1 ruled), Act 3 day 9 `cobbler`.
+- **R8's test** (`story.test.ts`, "a day's passage (R8)"): the three as written; each ≤45 words, after day 1, its
+  channel with a joint in its act; told on its day only, once, first in the office, its printed text its words alone,
+  after nothing, a day off or the beat; on a real engine step (Act 1's board on day 8, Rest, day 9) through `toldOf`,
+  and from that save through `toldFromState`, but not on day 10; every act's from a save of its day, after a day off
+  and after a day nothing told (the path `arrivalsOnly`'s filter cut); the joins print it as its words. Every old
+  `tell` call takes a day (6, which holds no passage; the calls' tests on day 1). Two of the passages open with their
+  channel's joint word for word ("The telephone. A voice that gave no name:", "Feld the cobbler, up the stairs with a
+  message:"): the test reads the printed text, so a joint added in front would fail it either way. "Chalk" is a known
+  word in the names test.
+- **The bible** office-and-city.md §11.1, §11.3, §11.4 (with the days' table), §12.1 (a day's passage 45; a day-off
+  line 16; Rest's 20).

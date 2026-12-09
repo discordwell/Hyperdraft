@@ -271,6 +271,8 @@ export const act1Story: ActStory = {
   caption: "Cable Street. Ida's carbon on the blotter, my name on it.",
   call: { channel: "ida", words: [`${IDA_ON_THE_LANDING} 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'`] },
   beat: ["Nothing new on the desk, nobody on the stairs. I walked the beat."],
+  // R8 (story v3 10.2, word for word): the day's own passage, its lead-in its own.
+  days: { 9: { channel: "chalk", words: ["Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her."] } },
   hazed: {
     lantern_row: "The Row didn't know the Pruitt girl. Not yet.",
     cut: "A hole in the ground with the city's money in it.",

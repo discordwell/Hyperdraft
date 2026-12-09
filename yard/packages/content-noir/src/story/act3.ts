@@ -207,5 +207,7 @@ export const act3Story: ActStory = {
   caption: "A gas lamp outside my window. The Flats never had one.",
   call: { channel: "door", words: ["A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday."] },
   beat: ["Nothing new on the desk. The lamp outside lit for nobody. I walked the beat."],
+  // R8 (story v3 10.2 and BUILD C11, word for word).
+  days: { 9: { channel: "cobbler", words: ["Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up."] } },
   hazed: {},
 };

@@ -81,6 +81,9 @@ export type DayOffStory = {
   readonly knows: readonly Circle[];
 };
 
+/** A day's office passage (R8): it carries its own lead-in, so no joint is printed before it. */
+export type DayPassage = { readonly channel: ChannelId; readonly words: Words };
+
 export type ActStory = {
   readonly act: ActNo;
   /** The office's caption on the act's first visit, at most 12 words. */
@@ -91,6 +94,11 @@ export type ActStory = {
   readonly beat: Words;
   /** A hazed district's teaser, at most 12 words. */
   readonly hazed: Readonly<Partial<Record<DistrictId, string>>>;
+  /**
+   * A day's office passage (R8), at most 45 words, carrying its own lead-in: said once, on its day, in its channel's
+   * place. Never on day 1, whose one leadless office passage is the act's call.
+   */
+  readonly days?: Readonly<Partial<Record<number, DayPassage>>>;
 };
 
 export type IntroPanel = { readonly panel: ArtKey; readonly line: string };
@@ -108,7 +116,7 @@ export type Story = {
   readonly targets: Readonly<Partial<Record<LeadId, readonly CaseId[]>>>;
 };
 
-/** What the player last did, which tells the day's passages (section 11.4). */
+/** What the player last did, which tells the day's passages (section 11.4); `tell` takes null for a day nothing told. */
 export type Did =
   | { readonly kind: "case"; readonly case: CaseId; readonly way: "cracked" | "passed" }
   | { readonly kind: "dayOff"; readonly off: DayOff }

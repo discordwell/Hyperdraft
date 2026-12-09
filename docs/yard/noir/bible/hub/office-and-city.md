@@ -375,7 +375,8 @@ The five `bg/district/*` plates are the district views (their floor bands hold t
 - Each what names its **circles** (who in Harrow would know it: the house, the docks, the jungle ...) and one **channel**: how it reaches the office when the last speaker would not know it. A channel's object is in the office and its **joint** is one line ("A note under the door, in pencil:").
 - The midpoint and the elites arrive by their own fixed **arrives** passage; a soured elite by its **soured** line.
 - Each case has an **opening** for its card: why Augie is here, from the lead he followed (a case two leads reach may open two ways).
-- Each day off has a **line** and, where its host would hear things, hands and circles too (Rosa's tip, Doc's toe tag).
+- Each day off has a **line** and, where its host would hear things, hands and circles too (Rosa's tip at the Fence).
+- A day may bring one **day's passage** (R8): a few sentences on a channel, said once, on its day, in its channel's place in the office. It carries its own lead-in, so its channel prints no joint before it. It is never on day 1, whose one leadless office passage is the act's call.
 
 Voice: **Augie telling it to Lieutenant Strand** (story §12: every run is Augie's statement in Room 9). First person, past tense, short declaratives, similes from work, weather and money. Whats are past tense too, and never say how they were heard (the joint does).
 
@@ -427,8 +428,10 @@ type Channel = { readonly id: ChannelId; readonly object: OfficeThing | "door-gl
                  readonly joint: Readonly<Partial<Record<ActNo, string>>>; };   // ≤10 words
 type DayOffStory = { readonly act: ActNo; readonly kind: "rest" | "study" | "fence"; readonly line: Words;
                      readonly lineWhen?: readonly When<Words>[]; readonly hands?: string; readonly knows: readonly Circle[] };
+type DayPassage = { readonly channel: ChannelId; readonly words: Words };            // R8: ≤45 words, its own lead-in
 type ActStory = { readonly act: ActNo; readonly caption: string; readonly call?: { channel: ChannelId; words: Words };
-                  readonly beat: Words; readonly hazed: Readonly<Partial<Record<DistrictId, string>>> };
+                  readonly beat: Words; readonly hazed: Readonly<Partial<Record<DistrictId, string>>>;
+                  readonly days?: Readonly<Partial<Record<number, DayPassage>>> };   // never day 1
 type Story = { cases: readonly CaseStory[]; leads: readonly LeadStory[]; channels: readonly Channel[];
                daysOff: readonly DayOffStory[]; acts: readonly ActStory[]; intro: readonly { panel: ArtKey; line: string }[] };
 ```
@@ -440,15 +443,23 @@ type Did = { kind: "case"; case: CaseId; way: "cracked" | "passed" } | { kind: "
          | { kind: "beat" } | { kind: "actStart" };
 type Arrival = { lead: LeadId; why: "followUp" | "drawn" | "street" | "midpoint" | "elite"; soured: boolean };
 type Passage = { where: "scene" | "office"; speaker: ArtKey | "augie" | ChannelId; lines: string[]; leads: LeadId[] };
-function tell(story: Story, did: Did, arrivals: readonly Arrival[], flags: readonly FlagId[], act: ActNo):
+function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flags: readonly FlagId[], act: ActNo, day: number):
   { scene: Passage | null; office: Passage[] };
 ```
 
-1. **Scene.** The case's how (`passed` when the way was passed and one is written, else `cracked`), then the first `swap` whose flags hold, then every `add` whose flags hold; its `leads` are the follow-ups among the arrivals. For a day off, the building's line.
+1. **Scene.** The case's how (`passed` when the way was passed and one is written, else `cracked`), then the first `swap` whose flags hold, then every `add` whose flags hold; its `leads` are the follow-ups among the arrivals. For a day off, its line. A null `did` (a day no case or day off told) has no scene.
 2. **Hand-on.** If the scene has hands, the first `drawn` or `street` arrival whose circles meet the scene's `knows` is appended: the hands sentence, then the what (with its adds). It becomes the scene's last lines, under a thin rule, its pin dropping beside it.
-3. **Office.** Every other arrival, in arrival order: a midpoint or elite by its `arrives` (a soured elite by `soured`), each through its channel's object; a drawn or street lead by its channel's joint followed by its what.
-4. **Nothing arrives** (days 11 and 12): the scene alone.
-5. A pure function: no rolls, no state; the same inputs always give the same words.
+3. **Office.** The act's call when the act starts; then on its day the day's passage (R8), `{ where: "office", speaker: <its channel>, lines: <its words>, leads: [] }`, with no joint before it; then every other arrival, in arrival order: a midpoint or elite by its `arrives` (a soured elite by `soured`), each through its channel's object; a drawn or street lead by its channel's joint followed by its what.
+4. **Nothing arrives** (days 11 and 12): the scene alone, with the day's passage if the day has one.
+5. A pure function: no rolls, no state; the same inputs always give the same words. The day's passage is said once because one step turns the day: `toldOf` tells it on that step, and `toldFromState` on a save of that day.
+
+The days' passages (story v3 10.2; Act 2's days 5 and 10 come with C6 and C4):
+
+| Act, day | Channel | Passage |
+|---|---|---|
+| 1, day 9 | `chalk` | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. |
+| 2, day 7 | `phone` | The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.' |
+| 3, day 9 | `cobbler` | Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up. |
 
 **Two days of Act 1, joined:**
 
@@ -715,12 +726,12 @@ The owner's "few words" holds; the story's words live where nothing is being dec
 | Office, day 2 | ≤115 | run bar 4 + caption 12 + up to three passages |
 | Map at rest | ≤25 | run bar 4 + day line 8 + district names 9 (hooks only on hover, ≤12) |
 | District view | ≤80 | name 3 + tag 6 + up to six hooks of 12 + the back key |
-| Rest | ≤20 | run bar 4 + the line ≤15 |
+| Rest | ≤20 | run bar 4 + the line ≤16 |
 | Study | ≤10 beyond card text | run bar 4 + the line on hover only + DONE |
 | The Fence | ≤25 beyond card and relic text | run bar 4 + the host's line 12 + PAWN IT / WIPE THE SLATE 3 + LEAVE |
 | Teaching line | ≤8 | one line |
 
-Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 45; soured 20; joint 10; day-off line 15; panel line 12; caption 12; teaser 12; an act's call 25; a teaching line 8. Every Act 1 line in section 11.5 is within them.
+Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 45; soured 20; joint 10; day-off line 16 (story v3 10.1's Act 2 Rest is 16 words, and the Rest screen's 20 holds); a day's passage 45; panel line 12; caption 12; teaser 12; an act's call 25; a teaching line 8. Every Act 1 line in section 11.5 is within them.
 
 ### 12.2 The intro's copy
 
