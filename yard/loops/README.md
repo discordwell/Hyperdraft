@@ -90,6 +90,7 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `act:<n>` | The act (1 to 3). On every frame. |
   | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |
   | `leads:<n>` | Leads open on the board (with `screen:board` or `screen:rest`). |
+  | `tip` | The board holds the hot tip's elite, open today only (rule 187). |
 
 Beside the frame file the graphics loop draws the client's own frames (`packages/client/gfx/client-frames.ts`, written
 to `gfx/out/client-frames.jsonl`): the combat screen's reference states (`ref/<id>`, three of them on staged games,

@@ -147,6 +147,9 @@ for (const a of content.acts) targets.push({ name: `screen:shop act:${a.act}`, n
 // R3 (story v3 10.1): Rest and Study are the office's cot and desk lamp in every act; each act's Study and Rest on screen.
 for (const a of content.acts) targets.push({ name: `screen:study act:${a.act}`, need: false, test: (t) => has(t, "screen:study", `act:${a.act}`) });
 for (const a of content.acts) targets.push({ name: `screen:rest act:${a.act}`, need: false, test: (t) => has(t, "screen:rest", `act:${a.act}`) });
+// R7 (rule 187): the board on the day a hot tip's elite stands on it, open today only; real play reaches it only when a
+// player fills Rosa's tip or The night wire.
+targets.push({ name: "screen:office tip", need: false, test: (t) => has(t, "screen:office", "tip") });
 // Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
 for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
 // Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.

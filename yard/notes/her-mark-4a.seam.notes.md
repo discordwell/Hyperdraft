@@ -127,8 +127,9 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 
 ## Asks to seam (from the other parts)
 
-- office 1 (frame targets for `screen:study` and `screen:rest` in each act, and the README row): done in the K1/K2
-  commit (below).
+- office 1 (frame targets for `screen:study` and `screen:rest` in each act, and the README row): done b246d062.
+- pays 1 (a frame target for the `tip` tag, `screen:office` with `tip`, not needed, and its README row): done in the
+  next commit.
 
 ## Report
 
