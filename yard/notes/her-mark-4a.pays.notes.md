@@ -28,9 +28,10 @@ Part: pays (D, R7 with K6, the maintainer's two rulings; keeper of the records a
 - **The maintainer's rulings**: the sergeant's line in the dock; Marked Bill and Marked Deck kept as idioms.
 - **Checks**: the D test passes (fails at b1635c50); the trace holds 101 items; `pnpm game` 35 of 38 (the 3 are not
   this part's: a guarded harness test that expects the old finding, LFS art not smudged here, the anchor's list for
-  the-boss); `pnpm game:soak` below; the story gate passes; the band spec 5 of 5 in a browser; the wiki builds with
-  every check ok. `pnpm gfx` was not run whole: its client tests and its resize sweep read the shared tree's recorded
-  frames, which are older than this wave's content.
+  the-boss); `pnpm game:soak`: the trace gate's check identical (101 of 101), its wrappers and two slow tests over
+  their budgets at 2 workers on this loaded machine (below); the story gate passes; the band and chips specs 7 of 7 in
+  a browser; `pnpm gfx` fails on this worktree's missing art and on screens not this part's (below); the wiki builds
+  with every check ok.
 
 ## D, the Act 3 stall: what it was and the fix
 
@@ -241,6 +242,36 @@ economy (`wiki/test/glossary.test.ts`).
   pointers in this worktree (not smudged; the environment's, not a code fault); (3) fast tests,
   `content-anchor/test/anchor.test.ts` "the-boss passes": the anchor plays the wiki's examples, and the-boss shows the
   heal between acts now (seam's ask 4 to the integrator: the anchor's NO_LONGER_APPLY gains "the-boss").
+- **`pnpm game:soak --workers 2`** in the shared tree at 120803b6 (2,180 s): the harness dry run, stage, lanes-run and
+  machine tests ok; the fire census (300 30 20, 1 worker) ok in 1,667 s; four tests timed out, each on one thread of a
+  loaded machine, as the soak splits 2 workers three ways: the trace gate (`trace.soak.test.ts`, 600 s budget, 1
+  thread), the behaviour digest (`behaviour-digest.soak.test.ts`, 1,200 s, 1 thread), `fight-log-runs.soak.test.ts`
+  "lethal left standing" (60 s budget, 91 s) and the sweep `damage-census.test.ts` "whole runs" (600 s budget, 704 s).
+  Run again alone: **the trace gate's check, `node packages/sim/bin/trace.ts --workers 2`: 101 items, 0 differ,
+  identical (572 s)**. The gate's vitest wrapper alone (`YARD_TRACE_WORKERS=2`, `trace.soak.test.ts`) timed out again
+  at its 600 s at load 10 to 12 (961 s of CPU in 600 s: it never had its two threads), and the behaviour digest, two
+  passes over the same items, at its 1,200 s; both budgets are the soak's at 3 to 8 threads, not the machine's 2.
+  `fight-log-runs.soak.test.ts` "lethal left standing" alone: 74 s against its 60 s; at b1635c50 the same test passes
+  (its two T2 runs on dev 0 and 1 take 8 s and 13 s). Timed by tree: at b1635c50 dev 1000003's T2 run loses in Act 3
+  on day 8 (393 steps, 7.9 s); at seam's R1 (192a6eed) it lives on to win (1,584 steps, 88 s), because its Act 2 boss's
+  heal is no longer lost, and meets Ashworth's Mirrors, which it cracks only after 123 returns over 249 turns; with D
+  (11d96f26, and at R7) the same run passes the Mirrors at 40 returns and wins in 889 steps, 36 s. So the test is slower
+  than b1635c50 because R1's runs live longer, and D makes it faster than R1 alone; its 60 s budget does not hold at
+  this load. The damage census sweep "whole runs" alone: 674 s against its 600 s (load about 8); at b1635c50 the same
+  test did not end in 30 minutes (stopped): its whole runs meet the Act 3 stall that D bounds, and a synchronous loop
+  never lets vitest's timeout fire. So D takes it from no end to 674 s; its 600 s budget is for a quieter machine.
+- **`pnpm gfx:input band.spec.ts` again, at 10:15 with the shared tree's frames recorded afresh by another part
+  (content aad4d23c, this build's)**: the resize sweep ran every screen and caught its three plants, and failed one
+  screen, the scry: Recorder Penhallow's "Enter It in the Book" intent labels move about 50 px between 1280 and 1295 wide
+  (a chip row's reflow), in no file of this part; the lane stopped there, so `band.spec.ts` and `chips.spec.ts` were run
+  straight: 7 of 7 passed.
+- **`pnpm gfx`** at 10:20 (browser lock held): the client typecheck, build and unit tests ok; the facts ok (362 frames
+  at 5 sizes, 0 mismatches, 14 of 14 plants shown); the frames capture FAILED with findings on 553 photographs: 488
+  "the stage drew no picture" and 323 contrast findings, which follow from this worktree's art (Git LFS pointers, not
+  pictures), and a handful more on screens this part does not draw (36 words at rest in one Hard fight's hand, a
+  by-then mark's size, chip rows touching, a line crossing the tell); the drawn specs failed 4 of 20, all in
+  `rarity.spec.ts` (Smoking Gun's rarity mark resolves to two elements), not this part's. Browser and server closed,
+  lock removed.
 - **`pnpm yard check --check story.no-text-says-no-effect --game four-dollars`**: pass (gate, 4,165 strings examined).
   It writes its verdict under `runs/`, which is not this wave's; the file it made was removed.
 - **`pnpm wiki:build`**: every check ok, 360 pages, the manual 11,926 words of 12,000, rule coverage 168 of 187.
@@ -250,8 +281,11 @@ economy (`wiki/test/glossary.test.ts`).
 **For the maintainer.**
 
 - Rule 182's bound is a new number in a rule, 40 (`core/src/mechanic.ts` `LAST_WAVE_AGAIN`), set from the census above
-  so that every fight that ended on its own is untouched; no enemy's or case's number moved. A lower bound (say 12, the
-  bulk's top) would end a stalled fight sooner but would change the trace's 1063024 and the census's long cracks.
+  so that every fight that ended on its own there is untouched; no enemy's or case's number moved. A lower bound (say
+  12, the bulk's top) would end a stalled fight sooner but would change the trace's 1063024 and the census's long
+  cracks. A fight past 40 returns is the stall itself, even when it ends by luck: on seam's R1 content the expert's T2
+  run on dev 1000003 cracks Ashworth's Mirrors after 123 returns over 249 turns; with the bound it passes it at 40, the
+  same pay, and the run still wins.
 - The hot tip's elite vanishes when it goes cold, where the elite's own lead would sour (story v3 10.3's "lost for the
   act" read over rule 118's "does what it showed"); the board shows "vanishes", so rule 118 holds.
 - The save's schema stays 13 though the run state gains `tip` (optional on `RunState` and `OpenLead`), against the
@@ -274,6 +308,16 @@ economy (`wiki/test/glossary.test.ts`).
   needs it") expects `story.no-text-says-no-effect` to fail on `band.ts`; R7 with K6 clears that finding (story v3
   BUILD section 7 says it should), so the gate now passes and that test fails in `pnpm game`'s story check tests until
   the harness expects a pass.
+
+**For the integrator.**
+
+- `packages/content-anchor/test/anchor.test.ts` NO_LONGER_APPLY gains "the-boss" (seam's ask 4; the example now shows
+  the heal between acts, which the anchor's content cannot replay).
+- `harness/checks/story/test/story.test.ts:145` (above, for a harness stage) fails `pnpm game` until it expects a pass.
+- `packages/sim/test/fight-log-runs.soak.test.ts` "lethal left standing" (60 s) runs two T2 whole runs that live longer
+  since R1 (see the soak above); at load it does not fit its budget.
+- Run on 2 workers, `pnpm game:soak`'s trace gate and behaviour digest wrappers cannot meet their 600 s and 1,200 s on
+  this machine; the gate's own check (`node packages/sim/bin/trace.ts --workers 2`) is identical at 406ae456 and after.
 
 **For the players unit** (`packages/players`, `packages/sim`'s policies; not this wave's):
 
