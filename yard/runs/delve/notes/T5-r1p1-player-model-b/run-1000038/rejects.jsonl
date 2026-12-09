@@ -1,0 +1,3 @@
+{"afterLine":24,"command":"Raise Mattock #3 to bluesilver (4 bluesilver ore)","reason":"unknown command \"Raise Mattock #3 to bluesilver (4 bluesilver ore)\": type an action's number, its name, or its key","at":{"act":1,"day":5,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":24,"command":"mech:course:raise:3","reason":"unknown command \"mech:course:raise:3\": type an action's number, its name, or its key","at":{"act":1,"day":5,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":119,"command":"endTurn:5@0,3@3,4@5,2@6","reason":"rejected by the game: illegal","at":{"act":3,"day":6,"hp":70,"screen":"encounter","turn":3,"case":"delve_fight_20"}}

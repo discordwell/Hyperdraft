@@ -1,0 +1,2 @@
+{"afterLine":12,"command":"endTurn:9@0,12@1,8@2,1@3","reason":"rejected by the game: illegal","at":{"act":1,"day":3,"hp":70,"screen":"encounter","turn":1,"case":"delve_fight_5"}}
+{"afterLine":19,"command":"endTurn:6@0,2@1,7@2","reason":"rejected by the game: illegal","at":{"act":1,"day":4,"hp":66,"screen":"encounter","turn":2,"case":"delve_fight_6"}}

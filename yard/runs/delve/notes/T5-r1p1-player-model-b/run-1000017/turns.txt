@@ -1,0 +1,282 @@
+Run 1000017, hard: 72 actions, replayed with every hash checked.
+D1 Wolves at the Fold (cold open) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/16 -> Snap 4x2; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall+(- -) Lampstone+(- -) Rubble(- -) Brace+(- -) Pick+(- -) Swing Through+(- -)
+   did: endTurn:9@0,5@1,2@2,8@3 (10)
+   then: nothing placed; Starving Wolf: you take 4: 4 taken before Block, 0 into Block, 0 off your HP. Starving Wolf: you take 4: 4 taken before Block, 0 into Block, 0 off your HP. Starving Wolf: you take 4: 2 taken before Block, 0 into Block, 2 off your HP. Starving Wolf: you take 4.
+T2 HP 64 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 -> Snap 4x2; Starving Wolf 16/16 -> hidden | incoming 8/3
+   hand: Chisel+(- -) Brace+(- -) Read the Grain+(- -) Mattock+(- -) Pick+(- -) Rubble(- -)
+   did: endTurn:6@1,1@2,4@3 (16)
+   then: nothing placed
+T3 HP 64 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 8/16 [Ris2] -> Snap 6x2 | incoming 12/2
+   hand: Swing Through+(- -) Lampstone+(- -) Pick+(- -) Brace+(- -) Rubble(- -) Mattock+(- -)
+   did: endTurn:5@1,3@2 (12)
+   then: nothing placed
+   END: You heal 6, to 70.
+  take Pail of Daylight -> Pail of Daylight joins your deck. Act 1, day 2.
+  Raise Mattock #3 to bluesilver (4 bluesilver ore) -> Mattock+ is upgraded.
+D2 The Stones Get Up (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Risen Stone 36/36 -> Settle: gains 8 Block and 2 Rise | incoming 0/0
+   hand: Drystone Wall+(- -) Lampstone+(- -) Swing Through+(- -) Mattock+(- -) Brace+(- -) Rubble(- -)
+   did: endTurn:9@0,5@1,3@2 (18)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Risen Stone 18/36 +8b [Ris2] -> Crush 16 | incoming 16/1
+   hand: Brace+(- -) Read the Grain+(- -) Pick+(- -) Pail of Daylight(- -) Pick+(- -) Chisel+(- -)
+   did: endTurn:12@1,4@2,2@3 (23)
+   then: nothing placed
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Risen Stone 3/36 [Ris2] -> Frost Grind 10; Starving Wolf 16/16 -> just in, then hidden | incoming 10/0
+   hand: Mattock+(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -) Rubble(- -) Brace+(- -)
+   did: endTurn:5@1,3@2 (36)
+   then: nothing placed
+   END: 
+  take Topple -> Topple joins your deck. Act 1, day 3.
+  Raise Drystone Wall #9 to bluesilver (4 bluesilver ore) -> Drystone Wall+ is upgraded.
+D3 Three Wolves (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8; Starving Wolf 16/16 -> hidden; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall+(- -) Lampstone+(- -) Pick+(- -) Brace+(- -) Pail of Daylight(- -) Rubble(- -)
+   did: endTurn:9@0,12@1,7@2,2@3 (30)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 -> Howl: gains 2 Rise; Starving Wolf 6/16 -> hidden; Starving Wolf 6/16 -> hidden | incoming 0/0
+   hand: Topple(- -) Chisel+(- -) Brace+(- -) Mattock+(- -) Read the Grain+(- -) Pick+(- -)
+   did: endTurn:6@1,1@2,4@3 (16)
+   then: nothing placed; Starving Wolf: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 -> Snap 4x2 | incoming 8/0
+   hand: Swing Through+(- -) Topple(- -) Rubble(- -) Read the Grain+(- -) Mattock+(- -) Brace+(- -)
+   did: endTurn:5@1,3@2 (18)
+   then: nothing placed
+   END: 
+  take Hone -> Hone joins your deck. Act 1, day 4.
+  Raise Pick #1 to bluesilver (4 bluesilver ore) -> Pick+ is upgraded.
+D4 The Ice Cave (elite) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 86/86 -> Crush 20 | incoming 20/20
+   hand: Drystone Wall+(- -) Lampstone+(- -) Pick+(- -) Swing Through+(- -) Chisel+(- -) Mattock+(- -)
+   did: endTurn:5@0,3@1,9@3 (36)
+   then: nothing placed; Ice-Cave Thing: you take 20: 16 taken before Block, 0 into Block, 4 off your HP.
+T2 HP 66 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 50/86 -> Crush 20; Starving Wolf 16/16 -> just in, then hidden | incoming 20/12
+   hand: Hone(- -) Pick+(- -) Rubble(- -) Read the Grain+(- -) Topple(- -) Brace+(- -)
+   did: endTurn:6@0,2@1,8@2 (8)
+   then: nothing placed; Ice-Cave Thing: you take 20: 12 taken before Block, 8 into Block, 0 off your HP.
+T3 HP 66 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 42/86 -> Crush 20; Starving Wolf 16/16 -> hidden | incoming 20/12
+   hand: Brace+(- -) Pail of Daylight(- -) Swing Through+(- -) Mattock+(- -) Chisel+(- -) Topple(- -)
+   did: endTurn:12@0,3@1 (38)
+   then: nothing placed
+T4 HP 66 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 14/86 -> Shards 6x3; Starving Wolf 6/16 -> hidden | incoming 18/2
+   hand: Lampstone+(- -) Rubble(- -) Pick+(- -) Brace+(- -) Pick+(- -) Hone(- -)
+   did: endTurn:14@0,1@1,2@2 (17)
+   then: nothing placed
+T5 HP 66 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 [Ris2] -> Snap 6x2 | incoming 12/0
+   hand: Read the Grain+(- -) Lampstone+(- -) Pick+(- -) Topple(- -) Chisel+(- -) Mattock+(- -)
+   did: Work: Pick+ on 2 (8)
+   then: nothing placed
+   END: You heal 4, to 70.
+  take Light the Room -> Light the Room joins your deck. Act 1, day 5.
+D5 The Woken Bear (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 47/47 -> Maul 15 | incoming 15/15
+   hand: Hone(- -) Drystone Wall+(- -) Brace+(- -) Pick+(- -) Pick+(- -) Chisel+(- -)
+   did: endTurn:9@0,4@1,1@2,2@3 (17)
+   then: nothing placed; Woken Bear: you take 15: 15 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 30/47 -> Swipe 8x2; Starving Wolf 16/16 -> just in, then hidden | incoming 16/7
+   hand: Pail of Daylight(- -) Read the Grain+(- -) Lampstone+(- -) Brace+(- -) Mattock+(- -) Light the Room(- -)
+   did: endTurn:15@1,12@2,7@3 (30)
+   then: nothing placed
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 15/47 -> Roar: gains 3 Rise; Starving Wolf 1/16 -> Hesitate | incoming 0/0
+   hand: Rubble(- -) Topple(- -) Swing Through+(- -) Pick+(- -) Brace+(- -) Hone(- -)
+   did: endTurn:5@2,1@3 (28)
+   then: nothing placed
+   END: 
+D6 The Great Tor (boss) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: The Great Tor 143/143 -> Slam 18 | incoming 18/18
+   hand: Drystone Wall+(- -) Lampstone+(- -) Mattock+(- -) Swing Through+(- -) Topple(- -) Brace+(- -)
+   did: endTurn:5@0,3@1,9@3 (36)
+   then: nothing placed; The Great Tor: you take 18: 16 taken before Block, 0 into Block, 2 off your HP.
+T2 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 107/143 -> Gather: gains 10 Block and 2 Rise | incoming 0/0
+   hand: Chisel+(- -) Read the Grain+(- -) Pick+(- -) Brace+(- -) Hone(- -) Rubble(- -)
+   did: endTurn:6@0,4@1,1@2 (32)
+   then: nothing placed
+T3 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 75/143 +10b [Ris2] -> Batter 13; Starving Wolf 16/16 -> just in, then hidden | incoming 13/3
+   hand: Pail of Daylight(- -) Light the Room(- -) Pick+(- -) Mattock+(- -) Pick+(- -) Chisel+(- -)
+   did: endTurn:15@0,3@1 (23)
+   then: nothing placed; The Great Tor: you take 13: 10 taken before Block, 0 into Block, 3 off your HP.
+T4 HP 65 B0 E0/0 D0 | case: -
+   foes: The Great Tor 62/143 [Ris2] -> Hail 11x2; Starving Wolf 11/16 -> Hesitate | incoming 22/14
+   hand: Brace+(- -) Lampstone+(- -) Brace+(- -) Rubble(- -) Hone(- -) Topple(- -)
+   did: endTurn:8@1,7@2 (20)
+   then: nothing placed; The Great Tor: you take 11: 8 taken before Block, 3 into Block, 0 off your HP. The Great Tor: you take 11: 9 into Block, 2 off your HP.
+T5 HP 63 B0 E0/0 D0 | case: -
+   foes: The Great Tor 52/143 [Ris2] -> Slam 20; Starving Wolf 1/16 -> Bite 8 | incoming 20/12
+   hand: Swing Through+(- -) Read the Grain+(- -) Mattock+(- -) Brace+(- -) Pail of Daylight(- -) Pick+(- -)
+   did: endTurn:12@1,1@2 (48)
+   then: nothing placed
+T6 HP 63 B0 E0/0 D0 | case: -
+   foes: The Great Tor 19/143 [Ris2] -> Gather: gains 10 Block and 2 Rise | incoming 0/0
+   hand: Hone(- -) Topple(- -) Chisel+(- -) Pick+(- -) Brace+(- -) Lampstone+(- -)
+   did: Work an empty course (20)
+   then: nothing placed
+   END: You heal 7, to 70.
+D1 Salt-Eels (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 50/50 [Rav3] -> Bite 15; Salt-Eel 50/50 [Rav3] -> Coil: gains 10 Block and 2 Rise | incoming 15/15
+   hand: Light the Room(- -) Hone(- -) Chisel+(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Swing Through+(- -)
+   did: endTurn:15@0,5@1,3@2,8@4 (46)
+   then: nothing placed; Salt-Eel: you take 12: 6 into Block, 6 off your HP.
+T2 HP 64 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 9/50 -> Bite 12; Salt-Eel 45/50 +10b [Ris2] -> Bite 14 | incoming 14/14
+   hand: Rubble(- -) Pick+(- -) Pail of Daylight(- -) Topple(- -) Brace+(- -) Read the Grain+(- -) Drystone Wall+(- -)
+   did: endTurn:6@1,9@2,2@3,12@4 (28)
+   then: nothing placed
+T3 HP 64 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 27/50 [Ris2] -> Bite 14 | incoming 14/0
+   hand: Lampstone+(- -) Temper(- -) Chisel+(- -) Topple(- -) Brace+(- -) Mattock+(- -) Hone(- -)
+   did: endTurn:16@1,4@3,7@4 (23)
+   then: nothing placed; Salt-Eel: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 64 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 4/50 [Ris2] -> Bite 12 | incoming 0/0
+   hand: Pick+(- -) Rubble(- -) Brace+(- -) Swing Through+(- -) Read the Grain+(- -) Pick+(- -) Topple(- -)
+   did: endTurn:1@3,8@4 (44)
+   then: nothing placed
+T5 HP 64 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 26/50 -> Bite 12 | incoming 12/0
+   hand: Hone(- -) Chisel+(- -) Brace+(- -) Lampstone+(- -) Mattock+(- -) Pick+(- -) Brace+(- -)
+   did: Work: Chisel+ on 4 (49)
+   then: nothing placed
+   END: You heal 6, to 70.
+  skip the card -> Act 2, day 2.
+  Raise Chisel #4 to bluesilver (4 bluesilver ore) -> Chisel+ is upgraded.
+D2 Road-Crawlers (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Road-Crawler 38/38 [Rav3] -> Bite 13; Road-Crawler 38/38 [Rav3] -> Bite 13; Road-Crawler 38/38 [Rav3] -> Bite 13 | incoming 39/39
+   hand: Drystone Wall+(- -) Hone(- -) Brace+(- -) Brace+(- -) Chisel+(- -) Mattock+(- -) Topple(- -)
+   did: endTurn:14@0,9@1,4@2,7@3,8@4 (8)
+   then: nothing placed; Road-Crawler: you take 13: 13 taken before Block, 0 into Block, 0 off your HP. Road-Crawler: you take 13: 11 taken before Block, 2 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Road-Crawler 38/38 [Rav3] -> Skitter 8x3; Road-Crawler 38/38 [Rav3] -> Bite 13; Road-Crawler 30/38 [Rav3] -> Bite 13 | incoming 50/38
+   hand: Read the Grain+(- -) Pail of Daylight(- -) Light the Room(- -) Temper(- -) Pick+(- -) Pick+(- -) Swing Through+(- -)
+   did: endTurn:15@2,12@3,2@4 (50)
+   then: nothing placed
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Road-Crawler 18/38 -> Bite 10; Road-Crawler 23/38 -> Bite 10; Road-Crawler 15/38 -> Bite 10 | incoming 30/6
+   hand: Lampstone+(- -) Rubble(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -) Mattock+(- -) Pick+(- -)
+   did: endTurn:5@3,4@4 (46)
+   then: nothing placed; Road-Crawler: you take 10: 10 taken before Block, 0 into Block, 0 off your HP. Road-Crawler: you take 10: 10 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Road-Crawler 8/38 -> Skitter 5x3; Road-Crawler 5/38 -> Skitter 5x3 | incoming 0/0
+   hand: Pick+(- -) Topple(- -) Read the Grain+(- -) Temper(- -) Brace+(- -) Swing Through+(- -) Rubble(- -)
+   did: Work an empty course (30)
+   then: nothing placed
+   END: 
+  take Pail of Daylight -> Pail of Daylight joins your deck. Act 2, day 3.
+D3 The Shell-Beast (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 100/100 [Rav3] -> Close Up: gains 16 Block | incoming 0/0
+   hand: Light the Room(- -) Lampstone+(- -) Brace+(- -) Pail of Daylight(- -) Rubble(- -) Topple(- -) Read the Grain+(- -)
+   did: Work: Light the Room on 1 (5)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 95/100 +16b -> Snap 20 | incoming 20/20
+   hand: Swing Through+(- -) Pick+(- -) Temper(- -) Pick+(- -) Chisel+(- -) Brace+(- -) Mattock+(- -)
+   did: endTurn:16@1,4@2,1@3,8@4 (36)
+   then: nothing placed; Coiled Shell-Beast: you take 20: 6 into Block, 14 off your HP.
+T3 HP 56 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 65/100 -> Spines 7x3 | incoming 21/21
+   hand: Hone(- -) Drystone Wall+(- -) Pail of Daylight(- -) Brace+(- -) Chisel+(- -) Lampstone+(- -) Pick+(- -)
+   did: endTurn:4@2,2@3,12@4 (73)
+   then: nothing placed
+   END: You heal 12, to 68.
+  skip the card -> Act 2, day 4.
+D4 The Sea Serpent (elite) HP 68, relics none
+T1 HP 68 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 248/248 [Rav3] -> Coil: gains 12 Block and 3 Rise | incoming 0/0
+   hand: Lampstone+(- -) Temper(- -) Rubble(- -) Drystone Wall+(- -) Topple(- -) Swing Through+(- -) Light the Room(- -)
+   did: endTurn:15@0,16@1,5@3,9@4 (5)
+   then: nothing placed
+T2 HP 68 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 243/248 +12b [Ris3] -> Strike 32; Salt-Eel 50/50 -> just in, then Lash 6x2 | incoming 32/0
+   hand: Brace+(- -) Mattock+(- -) Pick+(- -) Read the Grain+(- -) Pick+(- -) Brace+(- -) Pail of Daylight(- -)
+   did: Work: Mattock++ on 3 (60)
+   then: nothing placed; Sea Serpent: you take 32: 32 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 68 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 195/248 [Ris3] -> Thrash 15x2; Salt-Eel 40/50 -> Lash 6x2 | incoming 42/38
+   hand: Chisel+(- -) Hone(- -) Pail of Daylight(- -) Rubble(- -) Swing Through+(- -) Brace+(- -) Pail of Daylight(- -)
+   did: endTurn:17@2,4@3 (84)
+   then: nothing placed
+T4 HP 68 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 170/248 [Ris3] -> Lunge 19 | incoming 19/19
+   hand: Read the Grain+(- -) Pick+(- -) Topple(- -) Mattock+(- -) Brace+(- -) Pick+(- -) Lampstone+(- -)
+   did: Work: Mattock++ on 3 (110)
+   then: nothing placed; Sea Serpent: you take 19.
+T5 HP 49 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 60/248 [Ris3] -> Coil: gains 12 Block and 3 Rise; Salt-Eel 65/65 [Ris2] -> just in, then Coil: gains 10 Block and 2 Rise; Salt-Eel 80/80 [Ris4] -> just in, then Bite 16 | incoming 0/0
+   hand: Rubble(- -) Topple(- -) Mattock+(- -) Pail of Daylight(- -) Pick+(- -) Brace+(- -) Lampstone+(- -)
+   did: endTurn:1@2,12@3 (149)
+   then: nothing placed
+T6 HP 49 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 30/65 [Ris2] -> Hesitate; Salt-Eel 45/80 [Ris4] -> Hesitate | incoming 0/0
+   hand: Pick+(- -) Swing Through+(- -) Hone(- -) Brace+(- -) Chisel+(- -) Read the Grain+(- -) Rubble(- -)
+   did: Work: Chisel++ on 3 (124)
+   then: nothing placed
+   END: You heal 12, to 61.
+  skip the card -> Act 2, day 5.
+D5 Watch on the Shelf (normal) HP 61, relics none
+T1 HP 61 B0 E0/0 D0 | case: -
+   foes: Stair Watch 65/65 -> Strike 14; Stair Watch 65/65 -> Strike 14 | incoming 28/28
+   hand: Temper(- -) Lampstone+(- -) Pick+(- -) Read the Grain+(- -) Brace+(- -) Pail of Daylight(- -) Topple(- -)
+   did: endTurn:16@0,6@1,1@2,8@3,10@4 (24)
+   then: nothing placed; Stair Watch: you take 14: 9 into Block, 5 off your HP. Stair Watch: you take 14.
+T2 HP 42 B0 E0/0 D0 | case: -
+   foes: Stair Watch 41/65 -> Thrust 8x2; Stair Watch 65/65 -> Thrust 8x2; Salt-Eel 65/65 [Ris2] -> just in, then Lash 8x2 | incoming 32/32
+   hand: Chisel+(- -) Pail of Daylight(- -) Rubble(- -) Swing Through+(- -) Light the Room(- -) Pick+(- -) Mattock+(- -)
+   did: endTurn:5@1,3@2 (100)
+   then: nothing placed; Stair Watch: you take 8. Stair Watch: you take 8.
+T3 HP 26 B0 E0/0 D0 | case: -
+   foes: Stair Watch 15/65 -> Hold the Stair: gains 12 Block; Salt-Eel 65/65 [Ris2] -> Lash 8x2 | incoming 16/16
+   hand: Hone(- -) Brace+(- -) Drystone Wall+(- -) Chisel+(- -) Light the Room(- -) Read the Grain+(- -) Mattock+(- -)
+   did: endTurn:9@1,3@2 (70)
+   then: nothing placed; Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 26 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 65/65 [Ris2] -> Lash 8x2 | incoming 16/8
+   hand: Pick+(- -) Pail of Daylight(- -) Brace+(- -) Pick+(- -) Rubble(- -) Pail of Daylight(- -) Swing Through+(- -)
+   did: endTurn:5@2,1@3 (88)
+   then: nothing placed
+   END: A flat wall stands again with health 8. You heal 12, to 38.
+D6 Maren on the Salt Stair (boss) HP 38, relics none
+T1 HP 38 B0 E0/0 D0 | case: -
+   foes: Maren 413/413 -> Spear 14x2 | incoming 28/28
+   hand: Drystone Wall+(- -) Hone(- -) Topple(- -) Chisel+(- -) Pick+(- -) Temper(- -) Pail of Daylight(- -)
+   did: endTurn:16@0,4@1,2@2,9@4 (24)
+   then: nothing placed; Maren: you take 14. Maren: you take 14.
+T2 HP 10 B0 E0/0 D0 | case: -
+   foes: Maren 389/413 -> Call the Watch: 1 Stair Watch arrives | incoming 0/0
+   hand: Brace+(- -) Rubble(- -) Lampstone+(- -) Sledge(- -) Mattock+(- -) Pick+(- -) Light the Room(- -)
+   did: endTurn:15@1,3@2 (55)
+   then: nothing placed
+T3 HP 10 B0 E0/0 D0 | case: -
+   foes: Maren 334/413 -> Stand: gains 24 Block and 3 Rise; Stair Watch 65/65 -> Strike 14; Salt-Eel 65/65 [Ris2] -> just in, then Bite 14 | incoming 14/0
+   hand: Read the Grain+(- -) Swing Through+(- -) Brace+(- -) Pail of Daylight(- -) Pick+(- -) Chisel+(- -) Pail of Daylight(- -)
+   did: endTurn:6@2,5@3 (30)
+   then: nothing placed; Stair Watch: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 10 B0 E0/0 D0 | case: -
+   foes: Maren 324/413 +24b [Ris3] -> Break 34; Stair Watch 55/65 -> Thrust 8x2; Salt-Eel 55/65 [Ris2] -> Bite 14; Salt-Eel 80/80 [Ris4] -> just in, then Bite 16 | incoming 64/43
+   hand: Topple(- -) Sledge(- -) Lampstone+(- -) Brace+(- -) Mattock+(- -) Pick+(- -) Rubble(- -)
+   did: endTurn:8@2,1@3 (89)
+   then: nothing placed; Maren: you take 34: 21 taken before Block, 6 into Block, 7 off your HP. Stair Watch: you take 8.
+   END: You go down on turn 4.
