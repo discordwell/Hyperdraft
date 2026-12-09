@@ -1356,7 +1356,16 @@ same thing under an older name.
 - **The blind paired test** calibrates the breakers. Each plays two builds
   with no labels: the base, and one planted variant (flattened, with scaling
   removed; or inflated, with one card that wins alone). It must say which went
-  off and where. A breaker that cannot tell is replaced.
+  off and where. A breaker that cannot tell is replaced. No seat of the stage
+  can plant a build blind, so `advance` plants them when it launches a round
+  with breakers (`harness/run/blind.ts`): both builds made from the game's own
+  content by core's shape alone (every scaling amount of the cards and relics
+  set to none; one starter card that deals damage made to outlast every
+  enemy's health, for nothing), kept outside the repository under blind names
+  that the session driver plays (`--build`), the key sealed by its hash in the
+  run folder. The triage unblinds them after the players (`yard blind
+  unblind`). A mechanic module's own growth is code, and the flattened build
+  does not reach it.
 - **Did it get better.** Once a phase the build before tuning and the build
   after are played blind by the breakers. What they say is reported. It does
   not move the grade: a preference is taste, and fun is on the "not measured"

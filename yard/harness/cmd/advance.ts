@@ -89,6 +89,10 @@ import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
+import { plant } from "../run/blind.ts";
+import { castOf, seatsOf } from "../brief/cast.ts";
+import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
+import type { Game } from "../../packages/core/src/index.ts";
 import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
@@ -165,6 +169,8 @@ export type AdvanceOptions = {
   readonly regate?: Regate | null;
   /** How the disk is read when an art batch launches (run/art-disk.ts); a test gives its own. */
   readonly artDisk?: ArtDisk;
+  /** Where blind builds and their sealed keys are kept (run/blind.ts); a test gives its own folder. */
+  readonly blindDir?: string;
 };
 
 /** The session's judgment of a stage's gate where no check is registered: a `by hand` act, counted on every page. */
@@ -828,6 +834,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       lines.push(...trunk.lines);
       if (!trunk.ok) continue;
     }
+    if (st.work[st.part] === "play") lines.push(...(await plantBlindPair(o, dir, g.id, st.round, st.role)));
     launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why, index!, folder));
     const mine = asksOf(readAsks(dir), g.id);
     if (mine.length > 0) lines.push(`${g.id} must close ${mine.length} open ask${mine.length === 1 ? "" : "s"} before its end: ${mine.map((a) => a.id).join(", ")} (its briefs list them; \`pnpm yard ask --game ${o.game} --list\`)`);
@@ -889,6 +896,27 @@ export async function artDiskAtLaunch(s: RunState, t: Tx, run: RunConfig, read: 
     break;
   }
   return out;
+}
+
+/**
+ * The blind paired test (5.6): before a round of players with breakers among them launches, their builds are planted
+ * under blind names (run/blind.ts), so no seat of the stage knows which is which. Run again for the same round, it
+ * plants nothing new. A game whose pack does not load is said so: the breakers then say the test was not run.
+ */
+export async function plantBlindPair(o: AdvanceOptions, dir: string, id: StageId, round: number, role: string): Promise<readonly string[]> {
+  const seats = seatsOf("play", castOf(id, "play", role))
+    .filter((x) => /breaker/.test(x.name))
+    .map((x) => x.name);
+  if (seats.length === 0) return [];
+  try {
+    const m = readManifest(o.game);
+    const pack = (await import(packUrl(m))) as Record<string, unknown>;
+    const game = pack[m.pack.export] as Game | undefined;
+    if (game === undefined) throw new Error(`${m.pack.module} has no export ${m.pack.export}`);
+    return plant({ game: o.game, gameDef: game, stage: id, round, run: dir, seats, now: o.now, ...(o.blindDir ? { dir: o.blindDir } : {}) });
+  } catch (e) {
+    return [`${id} round ${round}: the blind paired test was not planted: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`];
+  }
 }
 
 function reviveLine(game: string, id: StageId, runId: string, stopped: readonly { label: string; why: string }[], failed: number): string {
