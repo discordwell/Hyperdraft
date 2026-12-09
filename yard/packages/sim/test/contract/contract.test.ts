@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { addEnemy, arrivalOrigin, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
+import { SCHEMA, addEnemy, arrivalOrigin, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -722,5 +722,26 @@ describe("X4b 5: the small ones", () => {
     const told = narrate(events, observe(fixture, s0), observe(fixture, state));
     expect(told).toContain("The cairn rises 1.");
     expect(told.some((l) => /^Cairn: stands( \d+)?\.$/.test(l))).toBe(true);
+  });
+});
+
+// X4b (findings 11 and 13): the nits. (12, one key for one spend in the first game, is the case module's: its test is
+// in packages/mechanics/test/case-track.test.ts.)
+describe("X4b 6: the nits", () => {
+  it("an opening may order the draw pile, never change what is in it: an init that takes a card out stops the fight's start", () => {
+    const thief: Mechanic = {
+      ...cairn,
+      init: (es, run) => {
+        es.enc.piles.unseen = es.enc.piles.unseen.slice(1);
+        return cairn.init!(es, run);
+      },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: thief, risk: echo } } };
+    expect(() => fight("first", undefined, 7, game)).toThrow(/^the defining module cairn's init changed the cards in the draw pile/);
+  });
+
+  it("a migration step that leaves a save at its schema is an error, not an endless loop", () => {
+    const stuck = { [SCHEMA - 1]: (save: Record<string, unknown>) => save };
+    expect(() => migrateSave({ schema: SCHEMA - 1 }, stuck)).toThrow(`the step from schema ${SCHEMA - 1} left the save at schema ${SCHEMA - 1}: a step raises the schema`);
   });
 });

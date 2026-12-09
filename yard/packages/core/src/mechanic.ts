@@ -182,7 +182,10 @@ export function initEncMech(es: EncSim): Record<string, Json> | undefined {
   for (const m of modulesOf(es.game)) {
     const init = m.init;
     if (init === undefined) continue;
+    // The opening (delve round 2's first hand): an init may order the draw pile, never change what is in it (X4b).
+    const pile = [...es.enc.piles.unseen].sort((a, b) => a - b).join(",");
     const s = guarded(es, m, "init", () => init(es, mechRunState(es.run, m)));
+    if ([...es.enc.piles.unseen].sort((a, b) => a - b).join(",") !== pile) throw new Error(`the ${m.role} module ${m.id}'s init changed the cards in the draw pile: an opening may only order them`);
     es.enc.mech ??= {};
     es.enc.mech[m.id] = s;
     any = true;
