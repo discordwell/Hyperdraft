@@ -648,9 +648,10 @@ type Step =
 /**
  * Fetches the remote's trunk, then merges the trunk and the remote's trunk into the lane's worktree `wt`, each under
  * the end's own subject (`trunkMergeSubject`), so what runs in the lane next runs the harness the trunk holds now.
- * Returns null, or the conflict as a fault with the merge undone and the lane as it was.
+ * Returns null, or the conflict as a fault with the merge undone and the lane as it was. `skipRunFolders`: a trunk
+ * that holds nothing the lane lacks but run folders is not merged (`trunkIntoHeld`); a stage's end merges it all.
  */
-async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[]): Promise<Fault | null> {
+async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
   if (c.remote !== null) {
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
@@ -658,6 +659,10 @@ async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: n
   for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
     const s = L.sha(wt, rev);
     if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
+    if (skipRunFolders) {
+      const base = L.gitTry(wt, ["merge-base", "HEAD", s]);
+      if (base.code === 0 && onlyRunFolders(wt, base.out.trim(), s)) continue;
+    }
     const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", trunkMergeSubject(a.game, a.stage), s]);
     if (m.code !== 0) {
       const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
@@ -691,6 +696,11 @@ export type TrunkIn =
  * returned, and its work waits for the gate's checkpoint), and a merge is never made over work that is not committed.
  * The round's gate commits that work and then takes the trunk. A merge that conflicts is undone (`git merge --abort`),
  * so no half merge is left, and its fault names the files.
+ *
+ * A trunk that moved only in run folders is not merged, and the lane reads as holding the trunk: `advance` commits the
+ * run's record on the trunk at the end of every pass (run-folder.ts), so merging it made a commit in every ready
+ * stage's lane and a journal row at every advance, and a second advance with nothing new was no longer a no-op (the HB
+ * check's dry run, 2026-12-08). No lane reads `yard/runs/`; the stage's end merges it with the rest.
  */
 export async function trunkIntoHeld(a: StageArgs): Promise<TrunkIn> {
   const { c, lanes } = checked(a);
@@ -703,7 +713,7 @@ export async function trunkIntoHeld(a: StageArgs): Promise<TrunkIn> {
   for (const f of L.dirtyFiles(wt)) reasons.push(`${held.primary}:${f} is not committed`);
   if (reasons.length > 0) return { kind: "waits", reasons };
   const from = L.sha(wt, "HEAD")!;
-  const fault = await trunkIntoLane(a, c, wt, c.push?.limit ?? L.PUSH_LIMIT, []);
+  const fault = await trunkIntoLane(a, c, wt, c.push?.limit ?? L.PUSH_LIMIT, [], true);
   if (fault !== null) return { kind: "conflict", fault };
   const to = L.sha(wt, "HEAD")!;
   return to === from ? { kind: "current" } : { kind: "merged", from, to };

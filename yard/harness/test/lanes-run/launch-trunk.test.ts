@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { JournalRow } from "../../run/journal.ts";
 import { whereStage } from "../../run/stage.ts";
+import { initRun } from "../../run/state.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git, write } from "../stage/scratch.ts";
 
@@ -90,5 +91,27 @@ describe("a lane at a launch", () => {
     expect(readFileSync(join(r.dir, "results/T6/r1/gate.log"), "utf8")).toMatch(/the lane took the trunk before its gate/);
     expect(git(r.lanes.repo, ["show", "main:yard/harness/fixed.txt"])).toBe("the fix\n");
     expect(git(r.lanes.repo, ["show", `main:${wip}`])).toBe("T6 round 1 part 0\n");
+  });
+
+  // Regression (the HB check, 2026-12-08): on a real machine the run folder is in the trunk's checkout, and advance
+  // commits it at the end of every pass. The trunk so moved at every advance, and the next merged it into each ready
+  // stage's lane: a commit there and a journal row for nothing but run folders, so a second advance with nothing new
+  // changed the run folder. The dry run's own run folders are outside the repository, where advance commits nothing.
+  it("is the same the second time when the run folder is in the trunk's checkout and advance commits it", async () => {
+    const r = new DryRun({ name: "the run folder committed", stops: [], verdicts: {}, work: {} });
+    made.push(r);
+    write(r.lanes.repo, ".gitignore", "");
+    git(r.lanes.repo, ["commit", "-qam", "the run folders tracked, as in the repository"]);
+    git(r.lanes.repo, ["push", "-q", "origin", "main"]);
+    const runs = join(r.lanes.repo, "yard", "runs");
+    Object.assign(r, { runs, dir: join(runs, r.game) });
+    initRun(r.dir, { game: r.game, theme: "a dry run: the run folder committed", stops: [], created: r.now() });
+    const fails: string[] = [];
+    await drive(r, collect(fails), (o) => o.launches.some((l) => l.stage === "T2"));
+    expect(fails).toEqual([]);
+    expect(git(r.lanes.repo, ["log", "--format=%s", "main"])).toMatch(/^run\(probe\): the run's record at /m);
+    expect(git(r.lanes.repo, ["status", "--porcelain", "--", "yard/runs"])).toBe("");
+    // Nothing but run folders moved on the trunk while T1 ran: its lane took no merge before its end.
+    expect(ofKind(r.journal(), "trunk")).toEqual([]);
   });
 });

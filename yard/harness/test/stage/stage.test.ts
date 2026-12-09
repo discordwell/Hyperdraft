@@ -529,6 +529,25 @@ describe("the trunk into a held lane", () => {
     expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
   });
+
+  // Regression (the HB check, 2026-12-08): advance commits the run's record on the trunk at the end of every pass, so
+  // the next advance merged the trunk into each ready stage's lane again, for nothing but run folders: a commit in the
+  // lane and a journal row each time, and a second advance with nothing new was no longer a no-op.
+  it("leaves the lane as it is when the trunk moved only in run folders, and merges the next change to the harness", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(s.repo, "yard/runs/demo/journal.jsonl", "{}\n");
+    run(s.repo, ["add", "-f", "yard/runs/demo/journal.jsonl"]);
+    run(s.repo, ["commit", "-qm", "run(demo): the run's record"]);
+    const head = sha(wt, "HEAD");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+    expect(sha(wt, "HEAD")).toBe(head);
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+    expect(readFileSync(join(wt, "yard/harness/fixed.txt"), "utf8")).toBe("the fix\n");
+    expect(readFileSync(join(wt, "yard/runs/demo/journal.jsonl"), "utf8")).toBe("{}\n");
+  });
 });
 
 // Regression (HB, 2026-12-08): a loop at a stage's end left a browser working in the lane (a group of its own, which
