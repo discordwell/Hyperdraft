@@ -3,14 +3,14 @@
 // the lead's words say and what the engine then does (rules 100, 115, 118, 120).
 
 import { describe, expect, it } from "vitest";
-import type { BoardView, Game, GameState, LeadId, LeadView } from "@yard/core";
+import type { BoardView, GameState, LeadId, LeadView } from "@yard/core";
 import { newRun, observe, relicId, seed, step } from "@yard/core";
 import { A1_2, A1_7, A1_9, A1_MIDPOINT, THE_JUNGLE_UNDER_THE_VIADUCT, noir } from "../src/index.ts";
 
 const G = noir;
 
-function board(day: number, leads: readonly { readonly lead: LeadId; readonly lastDay: number; readonly soured?: boolean }[], relics: readonly string[] = [], game: Game = G): GameState {
-  const s = newRun(game, { seed: seed(11), difficulty: "regular", forced: {} });
+function board(day: number, leads: readonly { readonly lead: LeadId; readonly lastDay: number; readonly soured?: boolean }[], relics: readonly string[] = []): GameState {
+  const s = newRun(G, { seed: seed(11), difficulty: "regular", forced: {} });
   s.screen = { screen: "board" };
   s.run.day = day;
   s.run.leads = leads.map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured ?? false }));
@@ -21,8 +21,8 @@ function board(day: number, leads: readonly { readonly lead: LeadId; readonly la
   return s;
 }
 
-const shown = (s: GameState, lead: LeadId, game: Game = G): LeadView => {
-  const v = (observe(game, s).screen as BoardView).leads.find((l) => l.lead === lead);
+const shown = (s: GameState, lead: LeadId): LeadView => {
+  const v = (observe(G, s).screen as BoardView).leads.find((l) => l.lead === lead);
   if (v === undefined) throw new Error(`${lead} is not on the board`);
   return v;
 };
