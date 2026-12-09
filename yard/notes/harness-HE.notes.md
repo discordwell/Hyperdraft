@@ -1,0 +1,57 @@
+# HE: running notes
+
+Branch `yard-he`, worktree `yard-he`. The unit closes the list the HD check left (`harness-HD-check.md`): a gate on the
+one-head jobs, two facts checks (smallest text, what lies over the hand) and their plants in the readers' calibration,
+the codex reader pinned by flags, the intro and staging questions, the small ones, and the jobs' refusals.
+
+## 2026-12-09
+
+- Read worker.md, the HD check, HD's report and the readers' notes. No notes file before: starting fresh at `ec376b7d`.
+- Item 1 done, `e63706dd`: `jobs.one-head` (checks/jobs/one-head.check.ts) at J1, F4, F6. It builds the job the stage
+  defines for the game now (the job file's builder, the given game's variants) and reads the latest result: unknown
+  refusals, red steps, steps with no exit or absent from the result, two heads, variants short or stalled all fail. The
+  known refusals are exported by the job files (JOIN_LACKS, VARIANTS_LACKS, INTEGRATION_LACKS) and listed. With no
+  stage (`yard check --all`, which F6's own job runs) it reads J1's and F4's results, never F6's own. Five plants;
+  `test/one-head.test.ts` 11 green. J1.md, F4.md, F6.md point at it (brief tests 68 green).
+- Item 5, three small ones done: `db17c358` (`screen.wired` fails a final whose name gives no call; `players.ladder`
+  fails a ladder missing any rung of `LADDER_RUNGS`, tied to `rungsOf` by a test); and the push renewal: lanes.json
+  with no `renew` now uses the repository's own helper (`infra/giftless/scripts/issue-token.sh --install
+  <owner/repo>`, which wires a self-minting git credential helper), `yard stage lanes --renew "<cmd>"` names one, and
+  `yard stage lanes` prints which is in use. The live run's lanes.json names none, and this machine's repo already
+  has the helper installed and its `.env`: once the trunk takes this, its pending pushes go through. Regression test
+  in `test/stage/stage.test.ts` (fails on the old stage.ts: no-renew, nothing pushed).
+- `312c0343`: signed answers. The reader stage signs each answer and calibration (HMAC, key in
+  `<git common dir>/yard/reader-key`, made by the stage, 0600, never in a worktree); the cache counts only what
+  verifies; `screen.first-look` says how many lines it did not count. Plant `screen.first-look-forged` (lines appended
+  in the seated readers' names, unsigned and signed-then-edited): without the check every one of its 15 slots read
+  "seen", so the tray page passed. Limit: anything run on this machine as the operator can read the key.
+- The facts step's short photograph, cause found: `photograph` used a DevTools session of its own, and Chromium keeps
+  the size Playwright's `setViewportSize` sets on Playwright's session; the own session photographed the window as
+  the browser sizes it (87 px of the new headless frame short) with the page laid out at that height. With a clip
+  the size came back right and the page was still drawn for the shorter window (the STUB title 33 px higher), so a
+  clip is not a fix. Fixed by setting the page's size on that session before a photograph at a new size: pixel for
+  pixel equal to `page.screenshot()` at all five sizes. The facts step now holds the fast photograph to Playwright's
+  once a size each pass; with the fix removed it fails five sizes ("1024x681, the page 1024x768").
+- Item 2, `ab7593c5`: `screen.text-size` (the smallest drawn text a page shows at each size, against
+  `LIMITS["screen.text-floor"]` = 8.5, 8, 8.5, 10, 13.5 px) and `screen.hand-veiled` (what lies over the cards in
+  reach). The cover reading is new: `packages/shell/gfx/cover.ts` lifts every layer painted over each card in reach
+  (found with `elementsFromPoint` while every element takes pointers, so a layer with `pointer-events: none` is
+  found), the facts step photographs again and puts them back; `shown` is the card's brightness spread as drawn over
+  its spread lifted, times its own opacity. Both walkers (v1 through loops/facts.ts, no edit to the frozen client),
+  and both walker ids hash cover.ts. Live plant in the facts step: a 90% black veil, no pointer: 0.098 on the fixture,
+  0.097 on the first game. Floors measured: first game (facts of its frozen build 11418302ec3f, its 314 recorded frames
+  from yard-story read only, 1570 pages, 0 mismatches, 247 s): smallest 8.51/8.0/8.51/10.21/13.62 px; its scry veil
+  leaves 0.4 on all 100 such cards. Fixture: 11/10.31/11/13.2/17.6 px, cards whole. Cover floor 0.3. Both games pass
+  both checks; both plants fail.
+- The readers' calibration got the two plants (veil, every word at 5 px), and the question can now say it: `glance`
+  has `small`, and `hidden` reads "covers or darkens the hand". Seats, codex at medium first: fixture 3/3/3 (with
+  `--panel 6` five of six pass; haiku fails a known-good page); first game 3/2/3 (opus and the opus newcomer passed
+  the veil in most runs; once codex passed it and sonnet passed the tray). A direct probe on the first game's veil
+  picture: codex at medium said hidden 2 of 3, at xhigh 3 of 3. Pinned xhigh (`df9efd3e`). Again at xhigh: fixture
+  3/3/3; first game 3/3/3 (run 1 without codex: it passed the veil; sonnet-newcomer took its seat).
+- Item 3, `df9efd3e`: codex reader flags `--ignore-user-config --ignore-rules -c model_reasoning_effort="xhigh"` and
+  `--disable` view_image, shell_tool, plugins, apps, hooks, goals, multi_agent, image_generation, shell_snapshot; all
+  in the version hash. Probe: with the user config ignored the model said no AGENTS.md text reached it; tokens in fell
+  from 18.6k (HD) to 14.3k. The `codex` on PATH is the Paradev wrapper, which adds `--enable hooks
+  --dangerously-bypass-hook-trust`; our later `--disable hooks` wins (checked with `codex features list`). Not
+  pinnable: the CLI's version, its system prompt and built-in tools, the model behind the name, the signed-in account.
