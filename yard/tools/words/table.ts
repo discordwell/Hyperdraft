@@ -14,5 +14,8 @@ export const tableEntries: readonly TableEntry[] = (() => {
   }
 })();
 
+/** Each built key's entry. */
+export const entryAt: ReadonlyMap<string, TableEntry> = new Map(tableEntries.filter((e) => !/^(plan|new):/.test(e.key)).map((e) => [e.key, e]));
+
 /** Each built key's old text, where the table rewrote or cut it. */
 export const oldOf: ReadonlyMap<string, string> = new Map(tableEntries.flatMap((e) => (e.old !== null && e.new !== e.old && !/^(plan|new):/.test(e.key) ? [[e.key, e.old] as const] : [])));

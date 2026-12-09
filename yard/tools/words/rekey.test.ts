@@ -77,7 +77,21 @@ describe("planRekey: a built string at a new key", () => {
   it("lists a string whose text stands at two keys of its file", () => {
     const plan = planRekey([row(`${F}:3`, "BACK"), row(`${F}:7`, "BACK")], [entry(`${F}:5`, "BACK", "BACK")]);
     expect(plan.renames).toEqual([]);
-    expect(plan.listed[0]!.why).toMatch(/stands at 2 keys/);
+    expect(plan.listed[0]!.why).toMatch(/stands at 2 keys of its file, for 1 entry/);
+  });
+
+  it("pairs same-worded strings in order when they stand at as many keys: a symbol's name and its tooltip's title", () => {
+    const S = "yard/packages/client/src/shared/theme/symbols.ts";
+    const entries = [entry(`${S}:427`, "Stakeout", "Stakeout"), entry(`${S}:428`, "Stakeout", "Stakeout")];
+    const plan = planRekey([row(`${S}:436`, "Stakeout"), row(`${S}:437`, "Stakeout")], entries);
+    expect(plan.renames.map((r) => [r.from, r.to])).toEqual([
+      [`${S}:427`, `${S}:436`],
+      [`${S}:428`, `${S}:437`],
+    ]);
+    // The same words set once more (three keys, two entries): a person says which two are the table's.
+    const more = planRekey([row(`${S}:436`, "Stakeout"), row(`${S}:437`, "Stakeout"), row(`${S}:612`, "Stakeout")], entries);
+    expect(more.renames).toEqual([]);
+    expect(more.listed.map((l) => l.why)).toEqual([expect.stringMatching(/3 keys of its file, for 2 entries/), expect.stringMatching(/3 keys/)]);
   });
 
   it("lists a string whose text a settled entry shows worded otherwise: which is which is a person's", () => {

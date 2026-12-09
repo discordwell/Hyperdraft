@@ -5,7 +5,8 @@
 // A built entry whose key shows neither its old text nor its new follows its string when that text stands at exactly
 // one other key of its scope (a client key's file; a content key's object: its case, lead, act or list) that no settled
 // entry holds, and no settled entry in that scope shows the same text worded otherwise (which string is which would be a
-// guess). A plan line the story team built (`plan:` keys), or a new string a unit set in code (`new:` keys), takes the
+// guess). Entries with the same old and new texts whose strings stand at as many keys pair in the keys' order, since any
+// pairing gives the same table. A plan line the story team built (`plan:` keys), or a new string a unit set in code (`new:` keys), takes the
 // one built key that shows its text exactly: within its case when the plan's slot names one, else within its section's
 // act. An entry lands on a key another entry holds only when that entry moves too, or is a cut whose string is in the
 // game no more (it is retired: another string now stands at its key). Everything else is listed with what stands there.
@@ -78,6 +79,8 @@ const caseOfKey = (key: string): string | null => /^(?:content|noirStory)\.cases
 const caseNameOf = (slot: string): string => slot.replace(/\*/g, "").split(/[(:,]/)[0]!.trim().toLowerCase();
 const actOf = (s: SectionName): 1 | 2 | 3 | null => (s === "act1" ? 1 : s === "act2" ? 2 : s === "act3" ? 3 : null);
 const kindOf = (key: string): How => (key.startsWith("plan:") ? "plan" : key.startsWith("new:") ? "new" : "moved");
+/** Keys in their file's or list's order: "Margin.tsx:9" before "Margin.tsx:10", ":12" before ":12:2". */
+const byKey = (a: string, b: string): number => a.localeCompare(b, "en", { numeric: true });
 const short = (s: string, n = 60): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const quote = (s: string): string => `«${short(s)}»`;
 const keys = (rs: readonly { readonly key: string }[], n = 4): string => `${rs.slice(0, n).map((r) => r.key).join(", ")}${rs.length > n ? ` and ${rs.length - n} more` : ""}`;
@@ -113,6 +116,8 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
   }
 
   const proposals = new Map<Placed, { to: string; how: How; text: string }>();
+  /** Lost entries whose one text stands at several open keys of their scope, grouped by scope, texts and those keys. */
+  const twins = new Map<string, { entries: Placed[]; free: Row[] }>();
   const listed = new Map<Placed, string>();
   /** Lost entries whose texts stand at no open key of their scope (a cut among them may be retired). */
   const nowhere = new Set<Placed>();
@@ -141,7 +146,10 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
       const free = same.filter((r) => !settledKeys.has(r.key));
       if (otherwise.length > 0) listed.set(e, `its text also stands at ${keys(otherwise)}, which the table words otherwise; which string is which is a person's call`);
       else if (free.length === 1) proposals.set(e, { to: free[0]!.key, how, text: free[0]!.text });
-      else if (free.length > 1) listed.set(e, `its text stands at ${free.length} keys of its ${CLIENT.test(e.key) ? "file" : "object"}: ${keys(free)}`);
+      else if (free.length > 1) {
+        const id = JSON.stringify([scope, e.old, e.new, free.map((r) => r.key)]);
+        twins.set(id, { entries: [...(twins.get(id)?.entries ?? []), e], free });
+      }
       else if (!rowAt.has(e.key) && e.new === null && !written.some((r) => ts.includes(r.text))) gone++;
       else {
         nowhere.add(e);
@@ -179,6 +187,16 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
             : `the plan line is not in the census and no built string shows it${inCase === undefined ? "" : ` in its case (${inCase})`}: STORY.md moved it, or the line was built in other words`,
       );
     }
+  }
+
+  // Entries with the same old and new texts whose strings stand at as many keys of their scope (a symbol's name and its
+  // tooltip's title, both "Clue", two lines down): any pairing gives the same table, so they pair in the keys' order.
+  // Fewer entries than keys (the story team set the same words once more) is a person's.
+  for (const { entries: es, free } of twins.values()) {
+    if (es.length === free.length) {
+      const to = [...free].sort((x, y) => byKey(x.key, y.key));
+      [...es].sort((x, y) => byKey(x.key, y.key)).forEach((e, i) => proposals.set(e, { to: to[i]!.key, how: "moved", text: to[i]!.text }));
+    } else for (const e of es) listed.set(e, `its text stands at ${free.length} keys of its ${CLIENT.test(e.key) ? "file" : "object"}, for ${es.length} ${es.length === 1 ? "entry" : "entries"} with its words: ${keys(free)}`);
   }
 
   // Two entries following to one key: neither moves, unless one is a person's answer, which stands.
