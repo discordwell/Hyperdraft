@@ -193,7 +193,7 @@
       }
     },
     "T4": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -201,9 +201,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7587f059-f56",
+      "started": "2026-12-09T02:52:37.148Z",
+      "progress": "2026-12-09T02:52:37.148Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
