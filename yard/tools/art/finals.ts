@@ -171,7 +171,7 @@ export type FinalsTable = {
  * its body, `Height.anchor`, the middle of all its alpha), and for a pose drawn at another scale than the idle,
  * that scale over the idle's (DrawnScale; 1 when absent).
  */
-export type Figure = { readonly box: Box; readonly feetX: number; readonly drawn?: number };
+export type Figure = { readonly box: Box; readonly feetX: number; readonly drawn?: number; readonly lift?: number };
 
 export type Placement = { readonly box: Box | null; readonly size: Size; readonly canvas: Size; readonly at: Point };
 
@@ -179,7 +179,11 @@ export type CharacterLayout = {
   /** Source pixels to canvas pixels: the idle's, and every pose's but one drawn at another scale (Figure.drawn). */
   readonly scale: number;
   readonly canvas: Size;
-  /** The canvas row the feet stand on: every pose's lowest figure row ends here. */
+  /**
+   * The canvas row the feet stand on: every pose's lowest figure row ends here, but a pose in several pieces whose
+   * largest piece stops above its lowest row (`Figure.lift`, words-art 2, 2026-12-09: a fall with the prop he dropped
+   * lying in front of him) stands that piece's lowest row here, as the art check reads it, the lower piece below.
+   */
   readonly baseline: number;
   /** The canvas column under the middle of the feet in every pose. */
   readonly anchor: number;
@@ -197,17 +201,19 @@ export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figur
     const w = Math.max(1, Math.round((f.box[2] - f.box[0]) * s));
     const h = Math.max(1, Math.round((f.box[3] - f.box[1]) * s));
     const feet = Math.min(w, Math.max(0, Math.round((f.feetX - f.box[0]) * s)));
-    return { pose, box: f.box, w, h, feet };
+    const stand = Math.min(h, Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s)));
+    return { pose, box: f.box, w, h, feet, stand };
   });
   const anchor = PAD + Math.max(...placed.map((p) => p.feet));
-  const baseline = PAD + Math.max(...placed.map((p) => p.h));
-  const canvas: Size = [anchor + Math.max(...placed.map((p) => p.w - p.feet)) + PAD, baseline + PAD];
+  const baseline = PAD + Math.max(...placed.map((p) => p.stand));
+  const below = Math.max(...placed.map((p) => p.h - p.stand));
+  const canvas: Size = [anchor + Math.max(...placed.map((p) => p.w - p.feet)) + PAD, baseline + below + PAD];
   return {
     scale,
     canvas,
     baseline,
     anchor,
-    poses: new Map(placed.map((p) => [p.pose, { box: p.box, size: [p.w, p.h], canvas, at: [anchor - p.feet, baseline - p.h] }])),
+    poses: new Map(placed.map((p) => [p.pose, { box: p.box, size: [p.w, p.h], canvas, at: [anchor - p.feet, baseline - p.stand] }])),
   };
 }
 
@@ -366,7 +372,7 @@ function readOverride(path: string): Record<string, boolean> {
 // The command.
 
 type MeasureJob = { readonly raw: string; readonly alpha: boolean; readonly matte?: string; readonly work?: string };
-type Measured = { readonly src: string; readonly size: Size; readonly box?: Box | null; readonly feet_x?: number; readonly body_x?: number; readonly matte?: "existing" | "made"; readonly cut?: readonly string[] };
+type Measured = { readonly src: string; readonly size: Size; readonly box?: Box | null; readonly feet_x?: number; readonly body_x?: number; readonly lift?: number; readonly stand_x?: number; readonly matte?: "existing" | "made"; readonly cut?: readonly string[] };
 type RenderOp = Placement & { readonly src: string; readonly out: string; readonly alpha: boolean };
 type Rendered = { readonly file: string; readonly bytes: number; readonly size: Size };
 
@@ -469,15 +475,17 @@ export function makeFinals(o: {
         return null;
       }
       if (x.cut !== undefined && x.cut.length > 0) warnings.push(`${r.key}: the figure touches its raw canvas's ${x.cut.join(" and ")} edge (cut by the generator?)`);
-      const feetX = isFigure(r) && t.height(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : x.feet_x;
+      // A fall in several pieces stands on its largest piece (finals.py stand): its feet there, its lowest row on the baseline.
+      const feetX = isFigure(r) && t.height(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : (x.stand_x ?? x.feet_x);
+      const lift = x.lift === undefined ? {} : { lift: x.lift };
       const d = drawnScale[r.key];
-      if (d === undefined) return { box: x.box, feetX };
+      if (d === undefined) return { box: x.box, feetX, ...lift };
       const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
       if (!sha.startsWith(d.raw)) {
         warnings.push(`${r.key}: DRAWN_SCALE's ratio ${d.ratio} was measured on raw ${d.raw}, not this ${sha.slice(0, 12)}; left at the idle's scale, measure it again (finals.py drawn)`);
-        return { box: x.box, feetX };
+        return { box: x.box, feetX, ...lift };
       }
-      return { box: x.box, feetX, drawn: d.ratio };
+      return { box: x.box, feetX, drawn: d.ratio, ...lift };
     };
 
     const characters: Record<string, CharacterEntry> = {};
