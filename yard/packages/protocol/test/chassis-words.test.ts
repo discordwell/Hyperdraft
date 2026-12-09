@@ -70,8 +70,8 @@ describe("a game's words for the chassis's text", () => {
     expect(piles([4])).toBe("Draw pile: 2 (1 unseen). Discard: 0. Exhausted: 0. Standing: 1.");
   });
 
-  it("says when the story starts in the game's words, and the first game's where it states none", () => {
-    expect(storyStartsWord({})).toBe("when the first case closes");
+  it("says when the story starts in the game's words, and nothing where the game states none", () => {
+    expect(storyStartsWord({})).toBeNull();
     expect(storyStartsWord({ storyStarts: "once the first fight is won" })).toBe("once the first fight is won");
   });
 });

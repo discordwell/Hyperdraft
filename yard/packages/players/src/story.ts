@@ -29,5 +29,11 @@ export function storyText(told: Told | null): string[] {
   return out;
 }
 
-/** What `story` says before any passage: when the game's story first speaks, in its own words (core `Words.storyStarts`). */
-export const noStoryYet = (game: Pick<Game, "words">): string => `No story yet: it starts ${storyStartsWord(wordsOf(game))}.`;
+/**
+ * What `story` says before any passage: when the game's story first speaks, in its own words (core `Words.storyStarts`),
+ * or only that there is none yet where the game does not say.
+ */
+export function noStoryYet(game: Pick<Game, "words">): string {
+  const when = storyStartsWord(wordsOf(game));
+  return when === null ? "No story yet." : `No story yet: it starts ${when}.`;
+}

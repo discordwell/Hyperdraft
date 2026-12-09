@@ -112,7 +112,8 @@ export type Words = {
   readonly notesOnIntent?: boolean;
   /**
    * When the story between fights first speaks, after "it starts", for the line that says there is none yet (HH; ask
-   * T5-chassis-text): absent, "when the first case closes", the first game's.
+   * T5-chassis-text): absent, the line says only that there is none yet. The first game states its own ("when the first
+   * case closes"); a default of its words would put "case" before every other game's players (the HH check).
    */
   readonly storyStarts?: string;
 };
@@ -123,8 +124,8 @@ export const blockWord = (w: Words): string => w.block ?? "Block";
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
 
-/** When the story first speaks, after "it starts" (Words.storyStarts). */
-export const storyStartsWord = (w: Pick<Words, "storyStarts">): string => w.storyStarts ?? "when the first case closes";
+/** When the story first speaks, after "it starts" (Words.storyStarts); null where the game does not say. */
+export const storyStartsWord = (w: Pick<Words, "storyStarts">): string | null => w.storyStarts ?? null;
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
 export type DayOff = "rest" | "study" | "fence";

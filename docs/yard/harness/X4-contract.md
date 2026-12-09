@@ -278,7 +278,7 @@ Each is optional. Absent, it says what the first game said, so the first game re
 - **`Words.notesOnIntent`**: true prints a status's note from the turn a readable intent names it; absent, once it
   stands on someone.
 - **`Words.storyStarts`**: when the story between fights first speaks, for the text game's `story` before any passage
-  ("No story yet: it starts ..."); absent, "when the first case closes".
+  ("No story yet: it starts ..."); absent, only "No story yet.". The first game states "when the first case closes".
 - **`CueTable.beats`' `at.level`**: the motion level a beat is timed at, so a game's own holds follow OFF's pace
   (`packages/shell/src/stage/timing.ts`: at OFF nothing waits for a move, and a number holds as long as it takes to
   read).
