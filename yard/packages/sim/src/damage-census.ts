@@ -320,7 +320,7 @@ export type Build = {
 
 export function buildOfRun(run: GameState["run"]): Build {
   return {
-    deck: Object.values(run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.upgraded })),
+    deck: Object.values(run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 })),
     relics: [...run.relics],
   };
 }

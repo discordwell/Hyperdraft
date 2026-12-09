@@ -34,7 +34,7 @@ if (hooks && params.has("frozen")) {
   document.documentElement.dataset["frozen"] = "";
 }
 trackInput();
-const storage = browserStore();
+const storage = browserStore(game.ns);
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
 // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
 // history). A page under test hooks records nothing.

@@ -22,7 +22,8 @@ import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
 import { canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
-import { endTurn, spendSets } from "./turn.ts";
+import { endTurn } from "./turn.ts";
+import { payloadsOf } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
@@ -65,7 +66,7 @@ function encounterAction(es: EncSim, action: Action): void {
       inBlock(es, "play", "choose", () => doneChoosing(es));
       return;
     case "endTurn":
-      endTurn(es, action.spend, action.optionalFirst);
+      endTurn(es, action.payload);
       return;
     default:
       throw new Error(`action ${action.t} is not an encounter action`);
@@ -77,7 +78,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
   const legal = legalActions(game, state);
   const key = actionKey(action);
-  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action)) return { ok: false, rejected: { reason: "illegal", key }, legal };
+  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action) && !payloadLegal(game, state, action)) return { ok: false, rejected: { reason: "illegal", key }, legal };
 
   const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
   const screen = sim.state.screen.screen;
@@ -141,11 +142,7 @@ function encounterActions(es: EncSim): LegalAction[] {
     return handChoiceOptions(enc).map(legal);
   }
   const out: LegalAction[] = playActionsOf(es).map(legal);
-  const optional = es.game.rules.caseTrack.hasOpenOptional(es);
-  for (const spend of spendSets(es)) {
-    out.push(legal({ t: "endTurn", spend, optionalFirst: false }));
-    if (optional) out.push(legal({ t: "endTurn", spend, optionalFirst: true }));
-  }
+  for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));
   return out;
 }
 
@@ -185,14 +182,30 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
 }
 
 /**
- * The legal action with this key, or null: one legalActions lists, or a scry
+ * Whether `action` ends the turn with a payload the defining module takes though its menu does not list it (mechanic.ts
+ * EndTurnPayloads.problem), on a player turn with no choice open.
+ */
+function payloadLegal(game: Game, state: GameState, action: Action): boolean {
+  if (action.t !== "endTurn" || state.screen.screen !== "encounter") return false;
+  const enc = state.screen.enc;
+  if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
+  return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload) === null;
+}
+
+/**
+ * The legal action with this key, or null: one legalActions lists, a scry
  * answer `step` takes that it does not list (`scryPlace:` and the window's
- * uids, front first, joined by commas). A replay or a bot's decision is looked
- * up here, not in legalActions.
+ * uids, front first, joined by commas), or an end of the turn with a payload
+ * the defining module takes (`endTurn:` and the payload). A replay or a bot's
+ * decision is looked up here, not in legalActions.
  */
 export function legalAction(game: Game, state: GameState, key: string): LegalAction | null {
   const listed = legalActions(game, state).find((l) => l.key === key);
   if (listed !== undefined) return listed;
+  if (key.startsWith("endTurn:")) {
+    const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
+    return payloadLegal(game, state, action) ? legal(action) : null;
+  }
   const prefix = "scryPlace:";
   if (!key.startsWith(prefix)) return null;
   const parts = key.length === prefix.length ? [] : key.slice(prefix.length).split(",");
@@ -202,7 +215,7 @@ export function legalAction(game: Game, state: GameState, key: string): LegalAct
   return scryAnswerLegal(state, action) ? legal(action) : null;
 }
 
-/** The canonical key of an action (actions.ts ActionKey). Spend sets are sorted; a scry's window keeps its order. */
+/** The canonical key of an action (actions.ts ActionKey). An end-turn payload is the module's own text; a scry's window keeps its order. */
 export function actionKey(action: Action): ActionKey {
   return keyText(action) as ActionKey;
 }
@@ -212,7 +225,7 @@ function keyText(a: Action): string {
     case "play":
       return a.target === null ? `play:${a.card}` : `play:${a.card}:e${a.target}`;
     case "endTurn":
-      return `endTurn:${[...a.spend].sort((x, y) => x - y).join(",")}${a.optionalFirst ? ":opt" : ""}`;
+      return `endTurn:${a.payload}`;
     case "scryPlace":
       return `scryPlace:${a.window.join(",")}`;
     case "chooseCard":

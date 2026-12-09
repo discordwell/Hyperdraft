@@ -32,7 +32,7 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly
 
 /** END TURN with nothing spent. */
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
-  return legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst)?.key ?? null;
+  return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
 }
 
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */

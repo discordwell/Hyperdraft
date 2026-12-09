@@ -155,25 +155,25 @@
       }
     },
     "T3": {
-      "status": "ready",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 16284 sim runs 1, pid 25943 sim runs 2, pid 91651 sim runs 3 (~/.cache/yard/workers) worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 16284 sim runs 1, pid 25943 sim runs 2, pid )",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The mechanic is chosen (the course, with Dusk as the named alternative) but the gate's first part is not met (the contract is not built: ask T3-contract, unit X4) and the referee's findings 1 to 3 are design faults to mend before T4 builds on them: a spike's own bill, the dig's payoff unmeasured, light worth nothing in Act 1; plus the first minute's likeness to a sequenced budget turn and the row's lost growth. LN20 lists what the revise round owes.)",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-09T01:03:49.674Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-08T21:49:51.337Z",
+      "progress": "2026-12-09T02:25:11.939Z",
+      "merged": "f9e5e76e3774a5a66432d31e79c7f63c9b9e2c0d",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -193,7 +193,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -201,15 +201,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7587f059-f56",
+      "started": "2026-12-09T02:52:37.148Z",
+      "progress": "2026-12-09T02:52:37.148Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

@@ -1,13 +1,56 @@
 // `pnpm client:build [--game <id>]`: builds the client the game's manifest names (packages/core/src/manifest.ts
 // `clientOf`). A client with its own build runs that build where it is, as before the shell (the first game's writes
-// its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/.
+// its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/, with its
+// save-format.json beside the page (`writeSaveFormat`).
 //
 //   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
 
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
+import { ENVELOPE_VERSION, KEY, clientRefusal, namespaceOf, storageKey, storagePrefix } from "../src/game.ts";
+
+/**
+ * What a shell game's build publishes beside its page as `save-format.json`, as the first game's build does
+ * (packages/client/src/shared/session/save-format.ts): where its save lives, what every key it keeps in the browser
+ * starts with, and the envelope fields a save must match to load (game.ts `openEnvelope`). The site reads it to offer
+ * "Continue the run", and its build compares `storage` between games so that no two share a key.
+ */
+export type ShellSaveFormat = {
+  readonly key: string;
+  readonly storage: string;
+  readonly v: typeof ENVELOPE_VERSION;
+  /** The namespace a save names (Envelope.game): the game's manifest id. */
+  readonly game: string;
+  readonly schema: number;
+  /** The default variant's content hash. */
+  readonly contentHash: string;
+  /** Each named variant's content hash. */
+  readonly variants: Readonly<Record<string, string>>;
+};
+
+/**
+ * Writes `<dist>/save-format.json` for a game the shell draws, from its client module as the page runs it. Refuses a
+ * client that is another game's or keeps its keys under another namespace than its id (game.ts `clientRefusal`): the
+ * page would refuse to start, and its keys could be another game's.
+ */
+export async function writeSaveFormat(m: Manifest, dist: string): Promise<ShellSaveFormat> {
+  const { loadShellClient } = await import("../node/load.ts");
+  const client = await loadShellClient(m);
+  const refused = clientRefusal(client, m.id);
+  if (refused !== null) throw new Error(refused);
+  const ns = namespaceOf(m.id);
+  const e = client.engine;
+  const variants = Object.fromEntries(e.variants.flatMap((v) => {
+    const h = e.contentHash(v.name);
+    return h === null ? [] : [[v.name, h] as const];
+  }));
+  const format: ShellSaveFormat = { key: storageKey(ns, KEY.save), storage: storagePrefix(ns), v: ENVELOPE_VERSION, game: ns, schema: e.schema, contentHash: e.contentHash(null) ?? "", variants };
+  writeFileSync(join(dist, "save-format.json"), `${JSON.stringify(format)}\n`);
+  return format;
+}
 
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
@@ -29,10 +72,21 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-function main(argv: readonly string[]): number {
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format; throws on a failure. */
+export async function buildClient(m: Manifest): Promise<BuildCommand> {
+  const b = buildCommand(m);
+  const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
+  if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
+  if (clientOf(m)?.kind === "shell") await writeSaveFormat(m, b.dist);
+  return b;
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  let m: Manifest;
   let b: BuildCommand;
   try {
-    b = buildCommand(readManifest(gameArg(argv)));
+    m = readManifest(gameArg(argv));
+    b = buildCommand(m);
   } catch (e) {
     console.error(`client:build: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
@@ -43,7 +97,13 @@ function main(argv: readonly string[]): number {
     return 0;
   }
   console.log(`client:build: ${shown}`);
-  return spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status ?? 1;
+  try {
+    await buildClient(m);
+    return 0;
+  } catch (e) {
+    console.error(`client:build: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
 }
 
-if (import.meta.main) process.exit(main(process.argv.slice(2)));
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

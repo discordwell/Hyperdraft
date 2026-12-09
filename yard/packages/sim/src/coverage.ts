@@ -6,6 +6,7 @@
 // (bible part 3 section 4: "every card, relic and enemy action fires").
 
 import type { Action, Game, GameState, LogEntry } from "@yard/core";
+import { payloadsOf } from "@yard/core";
 import { flat } from "./bot.ts";
 
 export type Coverage = {
@@ -42,10 +43,10 @@ export function mergeCoverage(into: Coverage, from: Coverage): void {
 }
 
 /** Adds one step: `before` and `after` are the states around `action`, whose events are `entries`. */
-export function recordStep(cov: Coverage, before: GameState, action: Action, after: GameState, entries: readonly LogEntry[]): void {
+export function recordStep(cov: Coverage, game: Game, before: GameState, action: Action, after: GameState, entries: readonly LogEntry[]): void {
   const cardOf = (uid: number): string => before.run.deck[uid as never]?.card ?? after.run.deck[uid as never]?.card ?? "?";
   if (action.t === "play") bump(cov.played, cardOf(action.card));
-  if (action.t === "endTurn") for (const uid of action.spend) bump(cov.spent, cardOf(uid));
+  if (action.t === "endTurn") for (const uid of payloadsOf(game).cards(action.payload)) bump(cov.spent, cardOf(uid));
   recordEvents(cov, before, after, entries);
 }
 

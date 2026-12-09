@@ -52,7 +52,7 @@ describe("Rest and Study (rules 11, 110)", () => {
     studyAction(s, { t: "upgrade", card: cardUid(1) });
     expect(s.state.screen).toEqual({ screen: "study", left: 1 });
     studyAction(s, { t: "upgrade", card: cardUid(3) });
-    expect(Object.values(s.state.run.deck).map((c) => c.upgraded)).toEqual([true, false, true]);
+    expect(Object.values(s.state.run.deck).map((c) => c.tier > 0)).toEqual([true, false, true]);
     expect(s.state.run.day).toBe(6);
   });
 
@@ -70,7 +70,7 @@ describe("Rest and Study (rules 11, 110)", () => {
     boardAction(s, { t: "offDuty", what: "study" });
     studyAction(s, { t: "finishStudy" });
     expect(s.state.run.day).toBe(6);
-    expect(Object.values(s.state.run.deck).every((c) => !c.upgraded)).toBe(true);
+    expect(Object.values(s.state.run.deck).every((c) => c.tier === 0)).toBe(true);
   });
 });
 

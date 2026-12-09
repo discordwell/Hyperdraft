@@ -205,7 +205,7 @@ export function outcomeKey(es: EncSim): string {
   const ts = enc.turnState;
   const card = (uid: CardUid): string => {
     const c = es.run.deck[uid];
-    return c === undefined ? "?" : c.upgraded ? `${c.card}+` : c.card;
+    return c === undefined ? "?" : c.tier > 0 ? `${c.card}+` : c.card;
   };
   const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;

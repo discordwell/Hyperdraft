@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, RelicId } from "@yard/core";
-import { createLog, legalActions, step } from "@yard/core";
+import { createLog, legalActions, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { encounterState, neverFired, newCoverage, recordStart, recordStep } from "../src/index.ts";
 
@@ -40,12 +40,12 @@ describe("the fire census", () => {
     const play = legalActions(noir, s).find((l) => l.action.t === "play")!;
     const r1 = step(noir, s, play.action);
     if (!r1.ok) throw new Error("rejected");
-    recordStep(cov, s, play.action, r1.state, r1.events);
+    recordStep(cov, noir, s, play.action, r1.state, r1.events);
     s = r1.state;
-    const end = legalActions(noir, s).find((l) => l.action.t === "endTurn" && l.action.spend.length === 1)!;
+    const end = legalActions(noir, s).find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 1)!;
     const r2 = step(noir, s, end.action);
     if (!r2.ok) throw new Error("rejected");
-    recordStep(cov, s, end.action, r2.state, r2.events);
+    recordStep(cov, noir, s, end.action, r2.state, r2.events);
     expect([cov.played["jab"], cov.spent["jab"]]).toEqual([1, 1]);
     expect(neverFired(noir, cov).cardsNeverPlayed).not.toContain("jab");
   });

@@ -668,7 +668,7 @@ founder's lines are from `docs/yard/delve/research/parity.json`, marked by hand 
 | 3 | The world, with its bar and meters | **changed.** Health, food, ore, coin and the splinter's light stay on screen. No clock: the sky never changes, so time is not read from it. The noise of the act shows as the tell of what comes, never as a number. |
 | 4 | Inventory and its small grid | **changed.** The deck and the pack, read at a glance from the house. No crafting grid: a typed recipe is Four Dollars' symbols again (finding 1, LN3). |
 | 5 | Crafting table and recipe book | **changed.** Keld's forge lists everything she can make now (edges, lights, props: 6.2) and every upgrade, greys out the ones short of material, says what is missing, and shows the result before taking. No grid and no recipe shape. |
-| 6 | Furnace | **absent as a screen; its job is kept.** Smelting time and batching fuel need a clock between digs, and there is none (L75). Ore goes straight to the forge. The furnace's job in a fight, improving the thing beside it, is offered to T3 as the whetstone (section 13). |
+| 6 | Furnace | **absent as a screen; its job is kept.** Smelting time and batching fuel need a clock between digs, and there is none (L75). Ore goes straight to the forge. The furnace's job in a fight, improving the thing beside it, is offered to T3 as the hone (section 13). |
 | 7 | A chest | **absent.** Nothing carried is ever lost (section 6.3), so no safe store is needed. The house holds everything. |
 | 8 | Sleeping and the night | **changed.** No bed skips the night: the night is the story until its last scene. The need (stop, be safe, a place a run comes back to) is the house's bunk. |
 | 9 | Death and respawn | **changed.** Death ends the run (L42), and the screen names the cause. No respawn, and no run back to dropped things. |
@@ -716,7 +716,7 @@ Round 2 added the names of things made and built (the last rows), each checked t
 | the eastern door, the pin; dew, song, colour, warmth | the kit | plain words |
 | lampstone | ripened quartz that keeps a little light; the maintainer's name (LN14) | Clear: no game item of that name found. Not the founder's glowstone (owned: research.md's list): lampstone is pale green-white quartz in veins, never a glowing block in a ceiling, never yellow or orange. |
 | drystone wall | a wall built in a fight | A plain English term for a wall of stone laid without mortar, as the Fell's fold walls are. *Vintage Story* has a "drystone" block; its owned row in the list names none of its blocks. |
-| whetstone | the forge's job in a fight | a plain word |
+| hone | the forge's job in a fight | a plain word. Not "whetstone": that is a Backpack Hero item that does this job there ("Belongs to one game") |
 | edges, lights, props | what Keld makes | plain words. "Prop" as a roof prop is the generic mining word, not a colliery's alone (LN8). |
 | the lampstone lantern, the larder, the workbench, Tansy's shelves | what can be raised on the house | plain words. "A workbench" is the list's own generic for the founder's crafting grid. |
 
@@ -800,7 +800,7 @@ scenes, 10 people, 24 facts, 2 seams, 2 named objects and the collectible. Its k
   | a wall with health | **a drystone wall** | slate laid without mortar, as the Fell's fold walls are; it stands in its place and takes what is aimed past it | slate, salt-block |
   | a torch that lights hidden intents at night | **lampstone** | set down, it lights what the act's dark hides (5.3) | lampstone |
   | — (a stronger light) | **a pail of daylight** | uncovered, it turns what the dark woke back to stone, and is spent | taken from Stowe's people, never made |
-  | a furnace that improves the card beside it | **a whetstone** | it sets an edge on the tool beside it | slate or quartz |
+  | a furnace that improves the card beside it | **a hone** | it sets an edge on the tool beside it | slate or quartz |
 
   The story asks only that a built thing reads as made from what was dug. How long it stands, and what it does in
   numbers, are T3's. A prop (6.2) is offered beside them.

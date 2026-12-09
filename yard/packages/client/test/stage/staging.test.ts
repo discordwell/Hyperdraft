@@ -24,6 +24,7 @@ import { skin } from "../../src/shared/theme/skin.ts";
 import { beat, walkMs } from "../../src/stage/director.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { endTurnEmpty, mount, sceneNow } from "./stage-harness.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const enc = (o: Observation | null): EncounterView => {
   if (o === null || o.screen.view !== "encounter") throw new Error("not an encounter");
@@ -42,7 +43,7 @@ function at(id: ReferenceId, opts: { readonly reduced?: boolean } = {}): Mounted
 function endSpending(m: Mounted, ...cards: string[]): string {
   const e = enc(m.store.getSnapshot().obs);
   const uids = cards.map((c) => e.hand.find((h) => h.card === c)!.uid);
-  const l = legalOf(m.store.getSnapshot().obs, "endTurn").find((x) => x.action.spend.length === uids.length && uids.every((u) => x.action.spend.includes(u)));
+  const l = legalOf(m.store.getSnapshot().obs, "endTurn").find((x) => parseSpendPayload(x.action.payload)!.spend.length === uids.length && uids.every((u) => parseSpendPayload(x.action.payload)!.spend.includes(u)));
   if (l === undefined) throw new Error(`no end of turn spending ${cards.join(", ")}`);
   return l.key;
 }
@@ -113,7 +114,7 @@ describe("the stage's staging", () => {
     // The two Goons stand side by side at their one spot.
     expect(Math.abs(goons[0]!.slot.final() - goons[1]!.slot.final())).toBeGreaterThan(10);
     const waited = peacoat.slot.final();
-    const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => l.action.spend.length === 0)!;
+    const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(m.store.press(end.key)).toBeNull();
     for (let i = 0; i < 800 && cueAt(m, "waveIn") === undefined; i++) m.run(16);
     const waveIn = cueAt(m, "waveIn")!;
@@ -175,7 +176,7 @@ describe("the stage's staging", () => {
     const drain = enc(m.store.getSnapshot().obs).scene.at!;
     expect(drain).toBe(0.9);
     const pic = picture(m);
-    const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => l.action.spend.length === 0)!;
+    const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(m.store.press(end.key)).toBeNull();
     let arrived: ReturnType<typeof cueAt> = undefined;
     for (let i = 0; i < 1200 && arrived === undefined; i++) {

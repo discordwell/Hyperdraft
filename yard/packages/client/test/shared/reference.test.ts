@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView } from "@yard/core";
-import { endTurnPlan, legalActions, observe } from "@yard/core";
+import { endTurnPlan, legalActions, observe, parseSpendPayload, spendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -91,7 +91,7 @@ describe("the reference states", () => {
   it("v2-pick-arrival: a staged spend fills Not a bull and brings in a Goon whose move is a pick not rolled yet, just in", () => {
     const s = referenceState("v2-pick-arrival");
     const g = referenceGame("v2-pick-arrival");
-    const ends = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 ? [endTurnPlan(g, s, l.action.spend, false)!] : []));
+    const ends = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length > 0 ? [endTurnPlan(g, s, parseSpendPayload(l.action.payload)!.optionalFirst ? spendPayload(parseSpendPayload(l.action.payload)!.spend, false) : l.action.payload)!] : []));
     const brings = ends.find((p) => p.actors.some((a) => a.arrival?.enemy === "goon" && a.unknown));
     const goon = brings?.actors.find((a) => a.arrival !== null);
     expect(goon?.arrival?.enemy).toBe("goon");

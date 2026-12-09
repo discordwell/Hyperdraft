@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
-import { SCHEMA, actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
+import { actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, parseSpendPayload, SCHEMA, seed, spendAction, startEncounter, step, withVoice } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
@@ -72,7 +72,7 @@ function go(s: GameState, a: Action): GameState {
 }
 
 const view = (s: GameState): EncounterView => observe(game, s).screen as EncounterView;
-const pass = (s: GameState): GameState => go(s, { t: "endTurn", spend: [], optionalFirst: false });
+const pass = (s: GameState): GameState => go(s, spendAction([]));
 const enemiesOf = (s: GameState): string[] => enc(s).enemies.map((e) => e.enemy);
 const won = (s: GameState): boolean => s.screen.screen !== "encounter" && s.run.lastEncounter?.result === "victory";
 
@@ -114,8 +114,9 @@ function oneSymbolRun(c: CaseId, symbol: Sym, runSeed: number, guardAt = 5): Gam
       choice = v.incoming.afterBlock >= guardAt && guards.length > 0 ? guards[0] : (attacks[0] ?? guards[0]);
     }
     if (choice === undefined) {
-      const ends = legal.filter((a): a is Extract<Action, { t: "endTurn" }> => a.t === "endTurn" && !a.optionalFirst);
-      choice = ends.reduce((best, a) => (a.spend.length > best.spend.length ? a : best));
+      const size = (a: Extract<Action, { t: "endTurn" }>) => parseSpendPayload(a.payload)!.spend.length;
+      const ends = legal.filter((a): a is Extract<Action, { t: "endTurn" }> => a.t === "endTurn" && !parseSpendPayload(a.payload)!.optionalFirst);
+      choice = ends.reduce((best, a) => (size(a) > size(best) ? a : best));
     }
     s = go(s, choice);
   }
@@ -345,7 +346,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     for (let i = 0; i < 10 && s.screen.screen === "encounter" && enc(s).caseId === C.SORKIN; i++) {
       // Two of the book cards in hand: a Junk card the case adds is never spent (rule 9).
       const books = enc(s).piles.hand.filter((h) => s.run.deck[h.uid]?.card === plain("book"));
-      s = go(s, { t: "endTurn", spend: books.slice(0, 2).map((h) => h.uid), optionalFirst: false });
+      s = go(s, spendAction(books.slice(0, 2).map((h) => h.uid)));
     }
     const flags = [...s.run.flags];
     s = go(s, { t: "skipCard" });

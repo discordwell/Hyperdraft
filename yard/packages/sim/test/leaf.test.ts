@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { actionId, endTurnThroughEnemyTurn, legalAction, observe, progressSteps, step } from "@yard/core";
+import { actionId, endTurnThroughEnemyTurn, legalAction, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import {
@@ -25,7 +25,7 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
     const action: Action = legalAction(game, state, key)!.action;
-    actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
+    actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${parseSpendPayload(action.payload)!.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
     const r = step(game, state, action);
     if (!r.ok) throw new Error(`rejected ${key}`);
     state = r.state;
@@ -248,7 +248,7 @@ describe("the waves still to come are part of the board", () => {
   function turnTwo(): { root: GameState; leaf: GameState } {
     const root = end(noir, start(noir, { case: "somebodys_been_in_her_room", deck: DECK }), []);
     const leaf = simOf(noir, determinize(noir, root, 3));
-    endTurnThroughEnemyTurn(leaf, [], false);
+    endTurnThroughEnemyTurn(leaf, "");
     return { root, leaf: leaf.state };
   }
 

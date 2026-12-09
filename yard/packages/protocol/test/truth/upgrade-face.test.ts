@@ -20,7 +20,7 @@ function viewsOf(v: EncounterView): { where: Where; card: CardView }[] {
 function upgradedView(s: GameState, where: Where, uid: number): CardView {
   const up = edit(s, (c) => {
     const deck = c.run.deck as Record<number, (typeof c.run.deck)[keyof typeof c.run.deck]>;
-    deck[uid] = { ...deck[uid]!, upgraded: true };
+    deck[uid] = { ...deck[uid]!, tier: 1 };
   });
   return (screen(noir, up)[where] as readonly CardView[]).find((c) => c.uid === uid)!;
 }

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { observe, spendAction } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
 
@@ -166,7 +166,7 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
     expect(screen(s).scene.intent?.text).toBe("Fire: 5 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
     // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 8 at once, and burns 8.
-    const r = act(noir, s, { t: "endTurn", spend: [11 as never, 12 as never], optionalFirst: false });
+    const r = act(noir, s, spendAction([11 as never, 12 as never]));
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
     expect(s.run.hp).toBe(52);
@@ -197,7 +197,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   });
 
   it("the talk done, Sal stands at once (rule 176), the camera turns round so the desk is on Augie's side, and he says so", () => {
-    const r = act(noir, office(ducks(10)), { t: "endTurn", spend: [1 as never, 2 as never], optionalFirst: false });
+    const r = act(noir, office(ducks(10)), spendAction([1 as never, 2 as never]));
     const ev = flatEvents(r.events);
     expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 0, why: "called", from: { x: 0.5, lift: 0.1 } });
     expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: { who: { by: "enemy", enemy: "big_sal" }, says: "That's enough talk." } });
@@ -262,7 +262,7 @@ describe("The Ledger Cage (encounter v2 6.5)", () => {
   });
 
   it("reading the debts sends the Debtors out and the camera round to the cage; Dot's page then opens beside his defeat", () => {
-    const r = act(noir, cage(), { t: "endTurn", spend: [1 as never, 2 as never], optionalFirst: false });
+    const r = act(noir, cage(), spendAction([1 as never, 2 as never]));
     const ev = flatEvents(r.events);
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["read_the_debts", "the_wire_cage"]);
     expect(ev.some((e) => e.e === "defeated" && e["how"] === "fled")).toBe(true);

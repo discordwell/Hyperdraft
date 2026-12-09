@@ -18,7 +18,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EnemyUid, GameEvent, GameState, IfClearedView, LegalAction } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
+import { legalActions, observe, parseSpendPayload, step } from "@yard/core";
 import { RAGMAN, THE_LEDGER_CAGE } from "@yard/content-noir";
 import { edit, encounterOf, flat, noir, rand, randomAction, randomSetup, starter } from "./helpers.ts";
 
@@ -89,9 +89,9 @@ describe("what clearing the room brings is what felling the last one standing do
           for (const e of enc.enemies) check(alone(s, e.uid), `seed ${i} turn ${enc.turn} alone ${e.enemy}`, bad, seen);
         const legal = legalActions(noir, s);
         const ends = legal.filter((l) => l.action.t === "endTurn");
-        const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+        const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
         // Spend as much as it can, so symbols are held while only a Defeat is open.
-        const big = ends.filter((l) => l.action.t === "endTurn" && l.action.spend.length === most);
+        const big = ends.filter((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === most);
         const pick = big.length > 0 && r.chance(0.4) ? big[r.below(big.length)]! : randomAction(r, legal);
         const res = step(noir, s, pick.action, { events: false });
         if (!res.ok) throw new Error("rejected");

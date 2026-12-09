@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, observe, scryShown } from "@yard/core";
+import { cardUid, observe, scryShown, spendAction } from "@yard/core";
 import { act, caseShape, enc, end, flatEvents, noir, play, start } from "./helpers.ts";
 
 // Deck order is the stated shuffle 1, so uids are: JabA 1, DuckA 2, RoughUp 3,
@@ -59,7 +59,7 @@ describe("the wine cellar by hand (section 7)", () => {
     s = play(noir, s, RoughUp, 2);
     expect(rats(s)).toEqual([3]);
     expect(enc(s).player.energy).toBe(0);
-    const r = act(noir, s, { t: "endTurn", spend: [Snoop, Shot] as never, optionalFirst: false });
+    const r = act(noir, s, spendAction([Snoop, Shot] as never));
     s = r.state;
     const ev = flatEvents(r.events);
     expect(ev.some((e) => e.e === "hunch")).toBe(false);
@@ -96,7 +96,7 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(view(s).incoming.total).toBe(1);
     // Rule 180: R4 is the last rat, so killing it would bring the drain's backup in now; the screen says so.
     expect(view(s).ifCleared).toMatchObject({ then: "next", text: "3 Sewer Rats come in" });
-    const r = act(noir, s, { t: "endTurn", spend: [CaseFile, Gumshoe] as never, optionalFirst: false });
+    const r = act(noir, s, spendAction([CaseFile, Gumshoe] as never));
     const ev = flatEvents(r.events);
     // Lens, book, lens and key: no Hunch (3 kinds, rule 26). The two lenses fill step 2 (27); the book is lost (28)
     // and the key moves on to step 3 (33).
@@ -130,7 +130,7 @@ describe("the wine cellar by hand (section 7)", () => {
     s = end(noir, s, [CaseFile, Gumshoe]);
     expect(hand(s)).toEqual([Snoop, DuckA, DuckB, JabA, RoughUp]);
     expect(paired(s)).toEqual([DuckA, RoughUp, DuckB, JabA].sort((a, b) => a - b));
-    const r = act(noir, s, { t: "endTurn", spend: [JabA, DuckA] as never, optionalFirst: false });
+    const r = act(noir, s, spendAction([JabA, DuckA] as never));
     expect(flatEvents(r.events).some((e) => e.e === "hit")).toBe(false);
     s = r.state;
     expect(s.screen.screen).toBe("reward");
@@ -165,7 +165,7 @@ describe("the wine cellar by hand (section 7)", () => {
     s = play(noir, s, Shot);
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
-    const r = act(noir, s, { t: "endTurn", spend: [DuckA, Snoop] as never, optionalFirst: false });
+    const r = act(noir, s, spendAction([DuckA, Snoop] as never));
     expect(flatEvents(r.events).filter((e) => e.e === "floor")).toEqual([{ e: "floor", wilds: 1 }]);
     s = r.state;
     expect(caseShape(s)).toEqual(["done", "0/3", "0/2", "0/1"]);

@@ -176,7 +176,7 @@ export function benchBuild(bench: Game, build: BenchBuild, bot: Bot, k: number, 
 /** The build a run's state holds: its run cards (not the act's Junk) and its relics. */
 export function buildOf(state: GameState): BenchBuild {
   return {
-    deck: Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.upgraded] as const),
+    deck: Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.tier > 0] as const),
     relics: [...state.run.relics],
   };
 }

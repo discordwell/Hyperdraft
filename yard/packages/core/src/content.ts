@@ -595,6 +595,12 @@ export type Tuning = {
   readonly missByDrunk: readonly Bps[];
   /** Rule 165: the chance, in basis points, that each card of rule 13's draw has dead symbols, by the Drunk read. */
   readonly deadByDrunk: readonly Bps[];
+  /**
+   * The highest tier a card reaches by upgrades (CardInstance.tier; ask T3-contract 7). Absent: 1, the first game's
+   * once (rule 11). A game whose module reads tiers past the `upgraded` face sets it higher, or leaves upgrades to its
+   * own screen.
+   */
+  readonly topTier?: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**

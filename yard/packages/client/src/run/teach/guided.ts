@@ -4,7 +4,7 @@
 // every forced roll and the encounter plays on with ordinary rolls.
 
 import type { Action, CardUid, EnemyUid, Example, ExampleAction, ExampleSetup, Game, Observation } from "@yard/core";
-import { actionKey, buildExampleState } from "@yard/core";
+import { actionKey, buildExampleState, examplePayload, parseSpendPayload } from "@yard/core";
 import type { Guide } from "../../shared/session/session.ts";
 import { Session } from "../../shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../shared/session/profile.ts";
@@ -25,7 +25,7 @@ export function exampleAction(setup: ExampleSetup, a: ExampleAction): Action {
     case "play":
       return { t: "play", card: card(a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
+      return { t: "endTurn", payload: examplePayload(a, card) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
   }
@@ -93,8 +93,9 @@ export function nextInWords(obs: Observation, a: Action, staged: readonly number
     case "play":
       return a.target === null ? `Play ${card(a.card)}.` : `Play ${card(a.card)} on ${enemyName(a.target)}.`;
     case "endTurn": {
-      const todo = a.spend.filter((u) => !staged.includes(u));
-      if (a.spend.length === 0) return "End the turn.";
+      const spend = parseSpendPayload(a.payload)!.spend;
+      const todo = spend.filter((u) => !staged.includes(u));
+      if (spend.length === 0) return "End the turn.";
       if (todo.length > 0) return `Spend ${list(todo.map(card))}, then end the turn.`;
       return "Now end the turn.";
     }

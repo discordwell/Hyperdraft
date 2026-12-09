@@ -9,7 +9,7 @@ import { noir } from "@yard/content-noir";
 import { renderObservation } from "../src/index.ts";
 
 const base = observe(noir, newRun(noir, { seed: seed(3), difficulty: "regular" }));
-const face = (card: string, rarity: CardFaceView["rarity"]): CardFaceView => ({ card: card as CardFaceView["card"], name: card, type: "skill", rarity, cost: 1, symbols: [], upgraded: false, text: "Draw 1 card.", upgrade: null });
+const face = (card: string, rarity: CardFaceView["rarity"]): CardFaceView => ({ card: card as CardFaceView["card"], name: card, type: "skill", rarity, cost: 1, symbols: [], upgraded: false, tier: 0, text: "Draw 1 card.", upgrade: null });
 const reward = (take: string | null): Observation => ({ ...base, legal: [], screen: { view: "reward", choice: { choice: "card", options: [face("Bad Temper", "uncommon"), face("Airtight Case", "rare"), face("Jab", "starter")], take } } });
 
 describe("the text game's take and rarity", () => {

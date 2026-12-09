@@ -1,0 +1,1572 @@
+{
+ "ablations": {
+  "a hand of six (draw 6)/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 3.0,
+    "stone": 45.4,
+    "tool": 50.1
+   },
+   "dug": 33.2,
+   "fights": 190,
+   "free_ground_mean": 2.57,
+   "ground_binds": 82.6,
+   "hp_lost_mean": 4.9,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 11,
+   "plays_per_turn": 2.35,
+   "root_plays_mean": 7.0,
+   "root_plays_p90": 10,
+   "stalls": 0.0,
+   "turns_mean": 8.76,
+   "won": 97.4
+  },
+  "a hand of six (draw 6)/starter": {
+   "channels": {
+    "cut": 3.2,
+    "pail": 4.3,
+    "tool": 92.5
+   },
+   "dug": 21.6,
+   "fights": 190,
+   "free_ground_mean": 2.68,
+   "ground_binds": 68.8,
+   "hp_lost_mean": 8.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 16,
+   "plays_per_turn": 2.86,
+   "root_plays_mean": 6.5,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.5,
+   "won": 94.7
+  },
+  "a hand of six (draw 6)/walls": {
+   "channels": {
+    "cut": 9.7,
+    "pail": 2.9,
+    "tool": 64.5,
+    "topple": 22.8
+   },
+   "dug": 14.2,
+   "fights": 190,
+   "free_ground_mean": 2.48,
+   "ground_binds": 76.9,
+   "hp_lost_mean": 6.7,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 14,
+   "plays_per_turn": 2.57,
+   "root_plays_mean": 6.3,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.97,
+   "won": 95.3
+  },
+  "a room one pace deeper/lights": {
+   "channels": {
+    "cut": 1.4,
+    "pail": 3.8,
+    "stone": 37.0,
+    "tool": 57.8
+   },
+   "dug": 54.7,
+   "fights": 190,
+   "free_ground_mean": 2.97,
+   "ground_binds": 55.8,
+   "hp_lost_mean": 2.9,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 6,
+   "plays_per_turn": 2.46,
+   "root_plays_mean": 7.0,
+   "root_plays_p90": 10,
+   "stalls": 0.0,
+   "turns_mean": 9.46,
+   "won": 97.9
+  },
+  "a room one pace deeper/starter": {
+   "channels": {
+    "cut": 3.1,
+    "pail": 4.3,
+    "tool": 92.7
+   },
+   "dug": 23.7,
+   "fights": 190,
+   "free_ground_mean": 3.06,
+   "ground_binds": 40.1,
+   "hp_lost_mean": 5.9,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 11,
+   "plays_per_turn": 2.9,
+   "root_plays_mean": 6.8,
+   "root_plays_p90": 10,
+   "stalls": 0.0,
+   "turns_mean": 8.44,
+   "won": 94.2
+  },
+  "digging is silent (no noise bill)/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 2.5,
+    "stone": 43.8,
+    "tool": 52.2
+   },
+   "dug": 48.9,
+   "fights": 190,
+   "free_ground_mean": 2.48,
+   "ground_binds": 72.6,
+   "hp_lost_mean": 9.4,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 23,
+   "plays_per_turn": 2.24,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.84,
+   "won": 94.2
+  },
+  "digging is silent (no noise bill)/starter": {
+   "channels": {
+    "cut": 3.4,
+    "pail": 3.9,
+    "tool": 92.7
+   },
+   "dug": 59.5,
+   "fights": 190,
+   "free_ground_mean": 2.62,
+   "ground_binds": 60.5,
+   "hp_lost_mean": 10.7,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.71,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.83,
+   "won": 93.7
+  },
+  "digging is silent (no noise bill)/walls": {
+   "channels": {
+    "cut": 11.0,
+    "pail": 3.3,
+    "tool": 66.8,
+    "topple": 19.0
+   },
+   "dug": 37.4,
+   "fights": 190,
+   "free_ground_mean": 2.39,
+   "ground_binds": 65.2,
+   "hp_lost_mean": 10.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.37,
+   "root_plays_mean": 5.4,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.89,
+   "won": 92.1
+  },
+  "ground unbound (a pace takes any number of cards a turn)/lights": {
+   "channels": {
+    "cut": 1.6,
+    "pail": 3.8,
+    "stone": 33.8,
+    "tool": 60.8
+   },
+   "dug": 54.7,
+   "fights": 190,
+   "free_ground_mean": 2.6,
+   "ground_binds": 65.6,
+   "hp_lost_mean": 2.6,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 5,
+   "plays_per_turn": 2.74,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.76,
+   "won": 98.4
+  },
+  "ground unbound (a pace takes any number of cards a turn)/starter": {
+   "channels": {
+    "cut": 3.3,
+    "pail": 3.8,
+    "tool": 92.9
+   },
+   "dug": 32.1,
+   "fights": 190,
+   "free_ground_mean": 2.78,
+   "ground_binds": 50.8,
+   "hp_lost_mean": 4.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 1,
+   "plays_per_turn": 3.23,
+   "root_plays_mean": 6.2,
+   "root_plays_p90": 9,
+   "stalls": 1.1,
+   "turns_mean": 8.7,
+   "won": 94.7
+  },
+  "ground unbound (a pace takes any number of cards a turn)/walls": {
+   "channels": {
+    "cut": 8.7,
+    "pail": 3.5,
+    "tool": 63.9,
+    "topple": 23.9
+   },
+   "dug": 28.9,
+   "fights": 190,
+   "free_ground_mean": 2.4,
+   "ground_binds": 61.6,
+   "hp_lost_mean": 4.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 9,
+   "plays_per_turn": 2.88,
+   "root_plays_mean": 5.3,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.2,
+   "won": 97.9
+  },
+  "no digging/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 2.4,
+    "stone": 43.5,
+    "tool": 52.6
+   },
+   "dug": 0.0,
+   "fights": 190,
+   "free_ground_mean": 2.48,
+   "ground_binds": 72.7,
+   "hp_lost_mean": 9.4,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.19,
+   "root_plays_mean": 5.8,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 8.83,
+   "won": 94.2
+  },
+  "no digging/starter": {
+   "channels": {
+    "cut": 3.3,
+    "pail": 4.0,
+    "tool": 92.7
+   },
+   "dug": 0.0,
+   "fights": 190,
+   "free_ground_mean": 2.63,
+   "ground_binds": 60.3,
+   "hp_lost_mean": 11.1,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.65,
+   "root_plays_mean": 5.6,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 8.75,
+   "won": 93.7
+  },
+  "no digging/walls": {
+   "channels": {
+    "cut": 11.0,
+    "pail": 3.2,
+    "tool": 67.0,
+    "topple": 18.8
+   },
+   "dug": 0.0,
+   "fights": 190,
+   "free_ground_mean": 2.38,
+   "ground_binds": 65.3,
+   "hp_lost_mean": 11.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.33,
+   "root_plays_mean": 5.0,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 9.9,
+   "won": 92.1
+  },
+  "no light (light closes no seam and hides nothing)/lights": {
+   "channels": {
+    "cut": 1.6,
+    "pail": 2.7,
+    "stone": 43.4,
+    "tool": 52.3
+   },
+   "dug": 25.3,
+   "fights": 190,
+   "free_ground_mean": 2.48,
+   "ground_binds": 70.0,
+   "hp_lost_mean": 11.2,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 25,
+   "plays_per_turn": 2.21,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.52,
+   "won": 92.1
+  },
+  "no light (light closes no seam and hides nothing)/starter": {
+   "channels": {
+    "cut": 3.6,
+    "pail": 4.4,
+    "tool": 91.9
+   },
+   "dug": 17.9,
+   "fights": 190,
+   "free_ground_mean": 2.59,
+   "ground_binds": 60.0,
+   "hp_lost_mean": 14.1,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 26,
+   "plays_per_turn": 2.63,
+   "root_plays_mean": 5.9,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.17,
+   "won": 90.0
+  },
+  "no light (light closes no seam and hides nothing)/walls": {
+   "channels": {
+    "cut": 11.7,
+    "pail": 3.7,
+    "tool": 67.3,
+    "topple": 17.4
+   },
+   "dug": 11.6,
+   "fights": 190,
+   "free_ground_mean": 2.36,
+   "ground_binds": 65.3,
+   "hp_lost_mean": 12.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 26,
+   "plays_per_turn": 2.34,
+   "root_plays_mean": 5.3,
+   "root_plays_p90": 8,
+   "stalls": 0.5,
+   "turns_mean": 10.19,
+   "won": 90.5
+  },
+  "no press (a crowd waits in the mouth)/lights": {
+   "channels": {
+    "cut": 1.8,
+    "pail": 3.1,
+    "stone": 41.4,
+    "tool": 53.7
+   },
+   "dug": 45.3,
+   "fights": 190,
+   "free_ground_mean": 2.67,
+   "ground_binds": 69.1,
+   "hp_lost_mean": 8.5,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 28,
+   "plays_per_turn": 1.98,
+   "root_plays_mean": 6.3,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 11.32,
+   "won": 95.3
+  },
+  "no press (a crowd waits in the mouth)/starter": {
+   "channels": {
+    "cut": 3.4,
+    "pail": 3.8,
+    "tool": 92.8
+   },
+   "dug": 20.5,
+   "fights": 190,
+   "free_ground_mean": 2.7,
+   "ground_binds": 55.4,
+   "hp_lost_mean": 11.7,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 26,
+   "plays_per_turn": 2.67,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.12,
+   "won": 93.7
+  },
+  "no press (a crowd waits in the mouth)/walls": {
+   "channels": {
+    "cut": 11.5,
+    "pail": 3.3,
+    "tool": 65.7,
+    "topple": 19.6
+   },
+   "dug": 13.2,
+   "fights": 190,
+   "free_ground_mean": 2.4,
+   "ground_binds": 67.2,
+   "hp_lost_mean": 11.1,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 26,
+   "plays_per_turn": 2.33,
+   "root_plays_mean": 5.5,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 10.29,
+   "won": 93.2
+  },
+  "the house's lampstone lantern (the splinter lights one pace more)/lights": {
+   "channels": {
+    "cut": 1.3,
+    "pail": 2.6,
+    "stone": 43.6,
+    "tool": 52.5
+   },
+   "dug": 35.8,
+   "fights": 190,
+   "free_ground_mean": 2.69,
+   "ground_binds": 74.3,
+   "hp_lost_mean": 3.4,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 11,
+   "plays_per_turn": 2.22,
+   "root_plays_mean": 6.5,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.13,
+   "won": 99.5
+  },
+  "the house's lampstone lantern (the splinter lights one pace more)/starter": {
+   "channels": {
+    "cut": 3.0,
+    "pail": 4.1,
+    "tool": 92.9
+   },
+   "dug": 23.2,
+   "fights": 190,
+   "free_ground_mean": 2.82,
+   "ground_binds": 50.8,
+   "hp_lost_mean": 5.6,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 20,
+   "plays_per_turn": 2.7,
+   "root_plays_mean": 6.3,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.82,
+   "won": 98.9
+  },
+  "two cards at Wren's feet (feet 2)/lights": {
+   "channels": {
+    "cut": 1.6,
+    "pail": 2.6,
+    "stone": 35.5,
+    "tool": 60.3
+   },
+   "dug": 35.3,
+   "fights": 190,
+   "free_ground_mean": 2.6,
+   "ground_binds": 67.1,
+   "hp_lost_mean": 4.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 10,
+   "plays_per_turn": 2.59,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.73,
+   "won": 98.4
+  },
+  "two cards at Wren's feet (feet 2)/starter": {
+   "channels": {
+    "cut": 3.2,
+    "pail": 4.0,
+    "tool": 92.8
+   },
+   "dug": 25.3,
+   "fights": 190,
+   "free_ground_mean": 2.72,
+   "ground_binds": 54.0,
+   "hp_lost_mean": 6.6,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 11,
+   "plays_per_turn": 3.06,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.35,
+   "won": 94.7
+  },
+  "two cards at Wren's feet (feet 2)/walls": {
+   "channels": {
+    "cut": 9.8,
+    "pail": 3.5,
+    "tool": 66.3,
+    "topple": 20.4
+   },
+   "dug": 14.7,
+   "fights": 190,
+   "free_ground_mean": 2.41,
+   "ground_binds": 63.8,
+   "hp_lost_mean": 6.3,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 13,
+   "plays_per_turn": 2.69,
+   "root_plays_mean": 5.4,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.4,
+   "won": 97.4
+  },
+  "walls stop Wren's strikes (the rule first tried)/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 2.7,
+    "stone": 43.8,
+    "tool": 51.9
+   },
+   "dug": 22.6,
+   "fights": 190,
+   "free_ground_mean": 2.49,
+   "ground_binds": 70.8,
+   "hp_lost_mean": 9.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 25,
+   "plays_per_turn": 2.18,
+   "root_plays_mean": 5.9,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.44,
+   "won": 94.2
+  },
+  "walls stop Wren's strikes (the rule first tried)/starter": {
+   "channels": {
+    "cut": 3.5,
+    "pail": 4.6,
+    "tool": 91.9
+   },
+   "dug": 19.5,
+   "fights": 190,
+   "free_ground_mean": 2.62,
+   "ground_binds": 60.4,
+   "hp_lost_mean": 10.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.64,
+   "root_plays_mean": 5.9,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.25,
+   "won": 93.7
+  },
+  "walls stop Wren's strikes (the rule first tried)/walls": {
+   "channels": {
+    "cut": 12.3,
+    "pail": 3.7,
+    "tool": 62.6,
+    "topple": 21.5
+   },
+   "dug": 13.7,
+   "fights": 190,
+   "free_ground_mean": 2.35,
+   "ground_binds": 62.8,
+   "hp_lost_mean": 11.5,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 24,
+   "plays_per_turn": 2.23,
+   "root_plays_mean": 5.0,
+   "root_plays_p90": 8,
+   "stalls": 0.5,
+   "turns_mean": 10.92,
+   "won": 92.1
+  }
+ },
+ "beam": {
+  "beam10_worse": 1.9,
+  "decisions": 3337,
+  "gap_median": 10.4,
+  "leaves_max": 159,
+  "leaves_median": 24,
+  "leaves_p90": 61,
+  "roots_max": 18,
+  "roots_median": 6,
+  "roots_p90": 9
+ },
+ "by_band": {
+  "search/edges/act1": {
+   "channels": {
+    "cut": 1.0,
+    "pail": 2.6,
+    "tool": 96.4
+   },
+   "dug": 58.7,
+   "fights": 150,
+   "free_ground_mean": 2.78,
+   "ground_binds": 76.2,
+   "hp_lost_mean": 5.2,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.54,
+   "root_plays_mean": 7.7,
+   "root_plays_p90": 12,
+   "stalls": 0.0,
+   "turns_mean": 6.65,
+   "won": 100.0
+  },
+  "search/edges/act2": {
+   "channels": {
+    "cut": 0.4,
+    "tool": 99.6
+   },
+   "dug": 40.0,
+   "fights": 10,
+   "free_ground_mean": 2.3,
+   "ground_binds": 90.0,
+   "hp_lost_mean": 0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 0,
+   "plays_per_turn": 2.58,
+   "root_plays_mean": 6.5,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8,
+   "won": 100.0
+  },
+  "search/edges/boss": {
+   "channels": {
+    "cut": 1.3,
+    "tool": 98.7
+   },
+   "dug": 40.0,
+   "fights": 10,
+   "free_ground_mean": 3.08,
+   "ground_binds": 58.0,
+   "hp_lost_mean": 33,
+   "hp_lost_won_median": 26,
+   "hp_lost_won_p90": 48,
+   "plays_per_turn": 3.18,
+   "root_plays_mean": 9.8,
+   "root_plays_p90": 14,
+   "stalls": 0.0,
+   "turns_mean": 8.8,
+   "won": 90.0
+  },
+  "search/edges/elite": {
+   "channels": {
+    "cut": 0.8,
+    "pail": 0.9,
+    "tool": 98.3
+   },
+   "dug": 40.0,
+   "fights": 20,
+   "free_ground_mean": 2.57,
+   "ground_binds": 80.9,
+   "hp_lost_mean": 13.1,
+   "hp_lost_won_median": 6,
+   "hp_lost_won_p90": 39,
+   "plays_per_turn": 2.46,
+   "root_plays_mean": 7.4,
+   "root_plays_p90": 12,
+   "stalls": 0.0,
+   "turns_mean": 7.85,
+   "won": 100.0
+  },
+  "search/lights/act1": {
+   "channels": {
+    "cut": 1.6,
+    "pail": 3.6,
+    "stone": 39.5,
+    "tool": 55.3
+   },
+   "dug": 28.0,
+   "fights": 150,
+   "free_ground_mean": 2.52,
+   "ground_binds": 70.6,
+   "hp_lost_mean": 6.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 23,
+   "plays_per_turn": 2.23,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.15,
+   "won": 100.0
+  },
+  "search/lights/act2": {
+   "channels": {
+    "cut": 0.7,
+    "stone": 52.0,
+    "tool": 47.3
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.05,
+   "ground_binds": 95.8,
+   "hp_lost_mean": 0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 0,
+   "plays_per_turn": 1.76,
+   "root_plays_mean": 5.1,
+   "root_plays_p90": 6,
+   "stalls": 0.0,
+   "turns_mean": 11.8,
+   "won": 100.0
+  },
+  "search/lights/boss": {
+   "channels": {
+    "cut": 2.0,
+    "stone": 53.9,
+    "tool": 44.1
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.71,
+   "ground_binds": 52.5,
+   "hp_lost_mean": 58.2,
+   "hp_lost_won_median": 52,
+   "hp_lost_won_p90": 50,
+   "plays_per_turn": 2.35,
+   "root_plays_mean": 6.4,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 10.1,
+   "won": 20.0
+  },
+  "search/lights/elite": {
+   "channels": {
+    "cut": 1.3,
+    "pail": 0.5,
+    "stone": 56.0,
+    "tool": 42.3
+   },
+   "dug": 15.0,
+   "fights": 20,
+   "free_ground_mean": 2.5,
+   "ground_binds": 68.8,
+   "hp_lost_mean": 11.9,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 1,
+   "plays_per_turn": 2.04,
+   "root_plays_mean": 5.9,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 10.25,
+   "won": 85.0
+  },
+  "search/starter/act1": {
+   "channels": {
+    "cut": 3.5,
+    "pail": 4.9,
+    "tool": 91.6
+   },
+   "dug": 24.0,
+   "fights": 150,
+   "free_ground_mean": 2.69,
+   "ground_binds": 56.7,
+   "hp_lost_mean": 7.3,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.71,
+   "root_plays_mean": 6.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 8.53,
+   "won": 100.0
+  },
+  "search/starter/act2": {
+   "channels": {
+    "cut": 1.5,
+    "tool": 98.5
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.13,
+   "ground_binds": 83.5,
+   "hp_lost_mean": 0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 0,
+   "plays_per_turn": 2.36,
+   "root_plays_mean": 4.6,
+   "root_plays_p90": 6,
+   "stalls": 0.0,
+   "turns_mean": 12.7,
+   "won": 100.0
+  },
+  "search/starter/boss": {
+   "channels": {
+    "cut": 4.7,
+    "tool": 95.3
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.89,
+   "ground_binds": 41.4,
+   "hp_lost_mean": 60,
+   "hp_lost_won_median": null,
+   "hp_lost_won_p90": null,
+   "plays_per_turn": 2.77,
+   "root_plays_mean": 6.6,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.9,
+   "won": 0.0
+  },
+  "search/starter/elite": {
+   "channels": {
+    "cut": 3.6,
+    "pail": 5.0,
+    "tool": 91.4
+   },
+   "dug": 0.0,
+   "fights": 20,
+   "free_ground_mean": 2.43,
+   "ground_binds": 71.7,
+   "hp_lost_mean": 18.4,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 28,
+   "plays_per_turn": 2.45,
+   "root_plays_mean": 5.4,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 11.85,
+   "won": 90.0
+  },
+  "search/walls/act1": {
+   "channels": {
+    "cut": 11.4,
+    "pail": 4.1,
+    "tool": 66.5,
+    "topple": 17.9
+   },
+   "dug": 14.0,
+   "fights": 150,
+   "free_ground_mean": 2.43,
+   "ground_binds": 65.3,
+   "hp_lost_mean": 6.5,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.41,
+   "root_plays_mean": 5.5,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.33,
+   "won": 100.0
+  },
+  "search/walls/act2": {
+   "channels": {
+    "cut": 4.4,
+    "tool": 63.9,
+    "topple": 31.7
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.03,
+   "ground_binds": 79.2,
+   "hp_lost_mean": 0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 0,
+   "plays_per_turn": 2.03,
+   "root_plays_mean": 4.2,
+   "root_plays_p90": 6,
+   "stalls": 0.0,
+   "turns_mean": 14.4,
+   "won": 100.0
+  },
+  "search/walls/boss": {
+   "channels": {
+    "cut": 17.6,
+    "tool": 62.3,
+    "topple": 20.1
+   },
+   "dug": 0.0,
+   "fights": 10,
+   "free_ground_mean": 2.48,
+   "ground_binds": 61.6,
+   "hp_lost_mean": 60,
+   "hp_lost_won_median": null,
+   "hp_lost_won_p90": null,
+   "plays_per_turn": 2.29,
+   "root_plays_mean": 5.7,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 12.5,
+   "won": 0.0
+  },
+  "search/walls/elite": {
+   "channels": {
+    "cut": 9.7,
+    "pail": 4.1,
+    "tool": 70.6,
+    "topple": 15.6
+   },
+   "dug": 0.0,
+   "fights": 20,
+   "free_ground_mean": 2.33,
+   "ground_binds": 60.0,
+   "hp_lost_mean": 25.5,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 32,
+   "plays_per_turn": 2.17,
+   "root_plays_mean": 5.0,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 12.25,
+   "won": 75.0
+  }
+ },
+ "kit": {
+  "colour+warmth/edges+spike": {
+   "hp_lost_mean": 64.4,
+   "turns_mean": 10.6,
+   "won": 50.0
+  },
+  "colour+warmth/lights+spike": {
+   "hp_lost_mean": 85,
+   "turns_mean": 13.1,
+   "won": 20.0
+  },
+  "colour+warmth/walls+spike": {
+   "hp_lost_mean": 50,
+   "turns_mean": 15.2,
+   "won": 70.0
+  },
+  "dew+colour/edges+spike": {
+   "hp_lost_mean": 73.7,
+   "turns_mean": 10,
+   "won": 50.0
+  },
+  "dew+colour/lights+spike": {
+   "hp_lost_mean": 85.5,
+   "turns_mean": 11.5,
+   "won": 10.0
+  },
+  "dew+colour/walls+spike": {
+   "hp_lost_mean": 55.7,
+   "turns_mean": 13.9,
+   "won": 60.0
+  },
+  "dew+song+colour/edges+spike": {
+   "hp_lost_mean": 32,
+   "turns_mean": 8.6,
+   "won": 100.0
+  },
+  "dew+song+colour/lights+spike": {
+   "hp_lost_mean": 37.8,
+   "turns_mean": 14.2,
+   "won": 100.0
+  },
+  "dew+song+colour/walls+spike": {
+   "hp_lost_mean": 17.9,
+   "turns_mean": 14.6,
+   "won": 100.0
+  },
+  "dew+song/edges+spike": {
+   "hp_lost_mean": 78.2,
+   "turns_mean": 9.2,
+   "won": 60.0
+  },
+  "dew+song/lights+spike": {
+   "hp_lost_mean": 90,
+   "turns_mean": 11,
+   "won": 0.0
+  },
+  "dew+song/walls+spike": {
+   "hp_lost_mean": 90,
+   "turns_mean": 10.6,
+   "won": 0.0
+  },
+  "song+colour+warmth/edges+spike": {
+   "hp_lost_mean": 20,
+   "turns_mean": 8.6,
+   "won": 100.0
+  },
+  "song+colour+warmth/lights+spike": {
+   "hp_lost_mean": 20,
+   "turns_mean": 13.9,
+   "won": 100.0
+  },
+  "song+colour+warmth/walls+spike": {
+   "hp_lost_mean": 13.1,
+   "turns_mean": 14,
+   "won": 100.0
+  }
+ },
+ "per_fight": {
+  "Bears Awake": {
+   "greedy": 80.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "Noonmen at the Mill": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "Rime in the Vein": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "Salt-Eels": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "Stowe's Letter": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Bread Store": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Dropped Pail": {
+   "greedy": 50.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Frozen Spring": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Frozen Trapper": {
+   "greedy": 90.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Great Tor": {
+   "greedy": 0.0,
+   "random": 0.0,
+   "search": 0.0
+  },
+  "The Ice Cave": {
+   "greedy": 100.0,
+   "random": 20.0,
+   "search": 100.0
+  },
+  "The Noon Captain": {
+   "greedy": 0.0,
+   "random": 0.0,
+   "search": 80.0
+  },
+  "The Old Level": {
+   "greedy": 70.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Ridge Stone": {
+   "greedy": 30.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Shepherds' Hut": {
+   "greedy": 40.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "The Stones Get Up": {
+   "greedy": 100.0,
+   "random": 10.0,
+   "search": 100.0
+  },
+  "The Throat": {
+   "greedy": 50.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "What the Wall Says": {
+   "greedy": 100.0,
+   "random": 0.0,
+   "search": 100.0
+  },
+  "Wolves at the Fold": {
+   "greedy": 0.0,
+   "random": 0.0,
+   "search": 100.0
+  }
+ },
+ "players": {
+  "greedy/edges": {
+   "channels": {
+    "cut": 0.9,
+    "pail": 2.0,
+    "tool": 97.1
+   },
+   "dug": 50.0,
+   "fights": 190,
+   "free_ground_mean": 2.54,
+   "ground_binds": 76.0,
+   "hp_lost_mean": 17.6,
+   "hp_lost_won_median": 10,
+   "hp_lost_won_p90": 33,
+   "plays_per_turn": 2.49,
+   "root_plays_mean": 6.9,
+   "root_plays_p90": 12,
+   "stalls": 0.0,
+   "turns_mean": 7.21,
+   "won": 89.5
+  },
+  "greedy/lights": {
+   "channels": {
+    "cut": 1.2,
+    "pail": 2.6,
+    "stone": 35.1,
+    "tool": 61.1
+   },
+   "dug": 8.9,
+   "fights": 190,
+   "free_ground_mean": 2.12,
+   "ground_binds": 79.1,
+   "hp_lost_mean": 37.3,
+   "hp_lost_won_median": 24,
+   "hp_lost_won_p90": 53,
+   "plays_per_turn": 2.1,
+   "root_plays_mean": 5.1,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 9.2,
+   "won": 66.3
+  },
+  "greedy/starter": {
+   "channels": {
+    "cut": 2.2,
+    "pail": 3.9,
+    "tool": 93.8
+   },
+   "dug": 23.7,
+   "fights": 190,
+   "free_ground_mean": 2.39,
+   "ground_binds": 63.3,
+   "hp_lost_mean": 31.1,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 45,
+   "plays_per_turn": 2.45,
+   "root_plays_mean": 5.2,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 8.84,
+   "won": 68.9
+  },
+  "greedy/walls": {
+   "channels": {
+    "cut": 11.9,
+    "pail": 3.4,
+    "tool": 75.0,
+    "topple": 9.7
+   },
+   "dug": 11.1,
+   "fights": 190,
+   "free_ground_mean": 2.0,
+   "ground_binds": 73.6,
+   "hp_lost_mean": 24.8,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 40,
+   "plays_per_turn": 2.12,
+   "root_plays_mean": 4.4,
+   "root_plays_p90": 7,
+   "stalls": 1.1,
+   "turns_mean": 11.39,
+   "won": 80.5
+  },
+  "random/edges": {
+   "channels": {
+    "cut": 1.3,
+    "pail": 2.6,
+    "tool": 96.1
+   },
+   "dug": 32.6,
+   "fights": 190,
+   "free_ground_mean": 1.91,
+   "ground_binds": 93.8,
+   "hp_lost_mean": 56.3,
+   "hp_lost_won_median": 30,
+   "hp_lost_won_p90": 57,
+   "plays_per_turn": 1.49,
+   "root_plays_mean": 5.7,
+   "root_plays_p90": 9,
+   "stalls": 1.1,
+   "turns_mean": 8.35,
+   "won": 10.0
+  },
+  "random/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 1.8,
+    "stone": 28.8,
+    "tool": 67.9
+   },
+   "dug": 26.8,
+   "fights": 190,
+   "free_ground_mean": 1.91,
+   "ground_binds": 87.4,
+   "hp_lost_mean": 57.6,
+   "hp_lost_won_median": 39,
+   "hp_lost_won_p90": 49,
+   "plays_per_turn": 1.35,
+   "root_plays_mean": 4.7,
+   "root_plays_p90": 7,
+   "stalls": 2.6,
+   "turns_mean": 9.64,
+   "won": 7.9
+  },
+  "random/starter": {
+   "channels": {
+    "cut": 3.2,
+    "pail": 2.7,
+    "tool": 94.1
+   },
+   "dug": 27.9,
+   "fights": 190,
+   "free_ground_mean": 1.89,
+   "ground_binds": 83.9,
+   "hp_lost_mean": 59.7,
+   "hp_lost_won_median": 35,
+   "hp_lost_won_p90": 35,
+   "plays_per_turn": 1.31,
+   "root_plays_mean": 4.3,
+   "root_plays_p90": 7,
+   "stalls": 5.3,
+   "turns_mean": 9.05,
+   "won": 1.6
+  },
+  "random/walls": {
+   "channels": {
+    "cut": 11.1,
+    "pail": 3.1,
+    "tool": 79.5,
+    "topple": 6.3
+   },
+   "dug": 22.1,
+   "fights": 190,
+   "free_ground_mean": 1.84,
+   "ground_binds": 74.0,
+   "hp_lost_mean": 59.3,
+   "hp_lost_won_median": 30,
+   "hp_lost_won_p90": 30,
+   "plays_per_turn": 1.23,
+   "root_plays_mean": 3.9,
+   "root_plays_p90": 6,
+   "stalls": 5.3,
+   "turns_mean": 9.75,
+   "won": 2.1
+  },
+  "search/edges": {
+   "channels": {
+    "cut": 0.9,
+    "pail": 2.0,
+    "tool": 97.1
+   },
+   "dug": 54.7,
+   "fights": 190,
+   "free_ground_mean": 2.75,
+   "ground_binds": 76.4,
+   "hp_lost_mean": 7.2,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.57,
+   "root_plays_mean": 7.7,
+   "root_plays_p90": 12,
+   "stalls": 0.0,
+   "turns_mean": 6.96,
+   "won": 99.5
+  },
+  "search/lights": {
+   "channels": {
+    "cut": 1.5,
+    "pail": 2.7,
+    "stone": 43.5,
+    "tool": 52.3
+   },
+   "dug": 23.7,
+   "fights": 190,
+   "free_ground_mean": 2.5,
+   "ground_binds": 71.0,
+   "hp_lost_mean": 9.7,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 23,
+   "plays_per_turn": 2.19,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.45,
+   "won": 94.2
+  },
+  "search/starter": {
+   "channels": {
+    "cut": 3.4,
+    "pail": 4.3,
+    "tool": 92.3
+   },
+   "dug": 18.9,
+   "fights": 190,
+   "free_ground_mean": 2.62,
+   "ground_binds": 59.8,
+   "hp_lost_mean": 10.8,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.66,
+   "root_plays_mean": 5.9,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.17,
+   "won": 93.7
+  },
+  "search/walls": {
+   "channels": {
+    "cut": 11.0,
+    "pail": 3.6,
+    "tool": 66.6,
+    "topple": 18.8
+   },
+   "dug": 11.1,
+   "fights": 190,
+   "free_ground_mean": 2.39,
+   "ground_binds": 65.4,
+   "hp_lost_mean": 11.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 22,
+   "plays_per_turn": 2.35,
+   "root_plays_mean": 5.4,
+   "root_plays_p90": 8,
+   "stalls": 0.0,
+   "turns_mean": 10.07,
+   "won": 92.1
+  }
+ },
+ "population": {
+  "each_cell": "19 fights x 10 seeds = 190 fights a player and deck",
+  "fights": "20 fights: the story's 18 Act 1 fights, Salt-Eels (Act 2) and, for the kit only, Aldous Stowe (Act 3)",
+  "search": "one turn, beam 10, every prefix scored after playing the dark's turn out; hidden strikes at their mean",
+  "seeds": "dev seeds 0 to 9 of this sim (deck shuffle and arrival jitter keyed by fight name and seed)",
+  "start": "every fight starts at 60 health with the named deck; no run, no rewards between fights",
+  "wall_seconds": 41
+ },
+ "spikes": {
+  "edges": {
+   "big_turn_median": 30.0,
+   "channels": {
+    "cut": 1.0,
+    "pail": 0.5,
+    "tool": 98.5
+   },
+   "dug": 40.0,
+   "fights": 30,
+   "free_ground_mean": 2.75,
+   "ground_binds": 72.7,
+   "growth_median": 0.9,
+   "hp_lost_mean": 19.7,
+   "hp_lost_won_median": 16,
+   "hp_lost_won_p90": 45,
+   "plays_per_turn": 2.72,
+   "root_plays_mean": 8.2,
+   "root_plays_p90": 14,
+   "stalls": 0.0,
+   "turns_mean": 8.17,
+   "won": 96.7
+  },
+  "edges+spike": {
+   "big_turn_median": 37.0,
+   "channels": {
+    "cut": 0.9,
+    "pail": 0.6,
+    "tool": 98.5
+   },
+   "dug": 33.3,
+   "fights": 30,
+   "free_ground_mean": 2.77,
+   "ground_binds": 72.7,
+   "growth_median": 1.05,
+   "hp_lost_mean": 17.0,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 43,
+   "plays_per_turn": 2.72,
+   "root_plays_mean": 8.2,
+   "root_plays_p90": 13,
+   "stalls": 0.0,
+   "turns_mean": 7.2,
+   "won": 96.7
+  },
+  "lights": {
+   "big_turn_median": 20.0,
+   "channels": {
+    "cut": 1.5,
+    "pail": 0.3,
+    "stone": 55.3,
+    "tool": 42.9
+   },
+   "dug": 10.0,
+   "fights": 30,
+   "free_ground_mean": 2.57,
+   "ground_binds": 63.4,
+   "growth_median": 1.07,
+   "hp_lost_mean": 27.4,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 37,
+   "plays_per_turn": 2.14,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 10.2,
+   "won": 63.3
+  },
+  "lights+spike": {
+   "big_turn_median": 26.0,
+   "channels": {
+    "cut": 1.1,
+    "pail": 1.3,
+    "stone": 62.3,
+    "tool": 35.4
+   },
+   "dug": 30.0,
+   "fights": 30,
+   "free_ground_mean": 2.7,
+   "ground_binds": 66.8,
+   "growth_median": 1.29,
+   "hp_lost_mean": 8.7,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 23,
+   "plays_per_turn": 2.16,
+   "root_plays_mean": 6.6,
+   "root_plays_p90": 10,
+   "stalls": 0.0,
+   "turns_mean": 9.43,
+   "won": 93.3
+  },
+  "starter": {
+   "big_turn_median": 18.0,
+   "channels": {
+    "cut": 3.9,
+    "pail": 3.6,
+    "tool": 92.5
+   },
+   "dug": 0.0,
+   "fights": 30,
+   "free_ground_mean": 2.56,
+   "ground_binds": 62.8,
+   "growth_median": 0.8,
+   "hp_lost_mean": 32.2,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 28,
+   "plays_per_turn": 2.54,
+   "root_plays_mean": 5.8,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 11.2,
+   "won": 60.0
+  },
+  "starter+Coursing": {
+   "big_turn_median": 24.5,
+   "channels": {
+    "cut": 37.9,
+    "pail": 2.5,
+    "tool": 59.6
+   },
+   "dug": 3.3,
+   "fights": 30,
+   "free_ground_mean": 2.29,
+   "ground_binds": 65.0,
+   "growth_median": 1.7,
+   "hp_lost_mean": 15.0,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 14,
+   "plays_per_turn": 2.16,
+   "root_plays_mean": 5.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.33,
+   "won": 83.3
+  },
+  "starter+Ripening": {
+   "big_turn_median": 24.0,
+   "channels": {
+    "cut": 2.3,
+    "pail": 3.0,
+    "stone": 25.3,
+    "tool": 69.4
+   },
+   "dug": 43.3,
+   "fights": 30,
+   "free_ground_mean": 2.8,
+   "ground_binds": 48.7,
+   "growth_median": 1.31,
+   "hp_lost_mean": 16.8,
+   "hp_lost_won_median": 6,
+   "hp_lost_won_p90": 18,
+   "plays_per_turn": 2.46,
+   "root_plays_mean": 6.3,
+   "root_plays_p90": 10,
+   "stalls": 0.0,
+   "turns_mean": 10.13,
+   "won": 86.7
+  },
+  "starter+Temper": {
+   "big_turn_median": 32.5,
+   "channels": {
+    "cut": 2.0,
+    "pail": 2.4,
+    "tool": 95.6
+   },
+   "dug": 13.3,
+   "fights": 30,
+   "free_ground_mean": 2.66,
+   "ground_binds": 56.3,
+   "growth_median": 1.76,
+   "hp_lost_mean": 19.7,
+   "hp_lost_won_median": 14,
+   "hp_lost_won_p90": 41,
+   "plays_per_turn": 2.63,
+   "root_plays_mean": 6.0,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.3,
+   "won": 93.3
+  },
+  "walls": {
+   "big_turn_median": 20.0,
+   "channels": {
+    "cut": 12.4,
+    "pail": 2.7,
+    "tool": 67.8,
+    "topple": 17.1
+   },
+   "dug": 0.0,
+   "fights": 30,
+   "free_ground_mean": 2.38,
+   "ground_binds": 60.5,
+   "growth_median": 0.86,
+   "hp_lost_mean": 37,
+   "hp_lost_won_median": 11,
+   "hp_lost_won_p90": 32,
+   "plays_per_turn": 2.21,
+   "root_plays_mean": 5.2,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 12.33,
+   "won": 50.0
+  },
+  "walls+spike": {
+   "big_turn_median": 31.0,
+   "channels": {
+    "cut": 48.3,
+    "pail": 0.7,
+    "tool": 36.7,
+    "topple": 14.3
+   },
+   "dug": 3.3,
+   "fights": 30,
+   "free_ground_mean": 2.25,
+   "ground_binds": 68.5,
+   "growth_median": 1.85,
+   "hp_lost_mean": 10.9,
+   "hp_lost_won_median": 0,
+   "hp_lost_won_p90": 23,
+   "plays_per_turn": 2.16,
+   "root_plays_mean": 5.1,
+   "root_plays_p90": 9,
+   "stalls": 0.0,
+   "turns_mean": 9.53,
+   "won": 93.3
+  }
+ }
+}

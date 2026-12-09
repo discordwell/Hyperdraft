@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Deps, Limits, Request } from "../hosted.ts";
-import { Hosted, LIMITS, hostedHandler, limitsFrom, sourceOf } from "../hosted.ts";
+import { Hosted, LIMITS, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
 import { MAX_BODY } from "../handler.ts";
 
 const dirs: string[] = [];
@@ -96,6 +96,59 @@ describe("the hosted run log service", () => {
       expect(a.status, JSON.stringify(head)).toBe(400);
     }
     expect(h.held.runs).toBe(0);
+  });
+
+  // Regression (site check, 2026-12-08, "Open"): a hand-made header carrying email, ip and userAgent was stored as sent.
+  it("takes a header's keys from an allowlist: a key no browser sends, at any level, refuses the chunk (400)", async () => {
+    const { h, dir } = await open();
+    const refused = [
+      header("r-key-0001", { email: "someone@example.org" }),
+      header("r-key-0002", { ip: "203.0.113.9" }),
+      header("r-key-0003", { build: { commit: "abc12345", contentHash: "c0ffee", schema: 12, tuning: null, host: "x" } }),
+      header("r-key-0004", {}, { note: "hello" }),
+      header("r-key-0005", { who: { kind: "human", name: "Someone" } }),
+      header("r-key-0006", { client: { speed: "normal", input: "mouse", width: 1440, height: 900, dpr: 2, userAgent: "Mozilla" } }),
+      header("r-key-0007", { client: "Mozilla" }),
+    ];
+    for (const head of refused) {
+      const a = await h.take(post(chunk(head.runId, 0, [head, act(1)])));
+      expect(a.status, JSON.stringify(head)).toBe(400);
+      expect(a.body.error).toMatch(/key no browser sends|client is not an object/);
+    }
+    expect(h.held.runs).toBe(0);
+    expect(readdirSync(join(dir, "runlogs"))).toEqual([]);
+    // What the two clients send is taken: the first game's header with its profile, a shell game's with its own.
+    const firstGame = header("r-key-0101", {}, { tuning: "loose", profile: { runsPlayed: 3, coldOpensSeen: ["night_court"] } });
+    const shellGame = header("r-key-0102", { game: "stub" }, { coldOpen: "", profile: { runs: 2, seen: ["a"] } });
+    for (const head of [firstGame, shellGame]) expect((await h.take(post(chunk(head.runId, 0, [head, act(1)])))).status).toBe(200);
+    // And the headers real browsers wrote: the site's recorded runs and the owner's.
+    const yard = join(import.meta.dirname, "..", "..", "..");
+    const real = ["harness/test/fixtures/site-runs", "playtests/runlogs"].flatMap((d) => readdirSync(join(yard, d)).filter((f) => f.startsWith("r-") && f.endsWith(".jsonl")).map((f) => join(yard, d, f)));
+    expect(real.length).toBeGreaterThanOrEqual(5);
+    for (const f of real) expect(notAPerson(JSON.parse(readFileSync(f, "utf8").split("\n")[0]!) as Parameters<typeof notAPerson>[0]), f).toBeNull();
+  });
+
+  // Regression (site check, 2026-12-08, "Open"): lines after a run's footer were appended, and the reader then dropped
+  // the footer and read the run as still in play.
+  it("appends nothing past a run's footer (409); a resend of the last chunk is 0 appended, and a late action of the run still lands", async () => {
+    const { h, dir } = await open();
+    const end = (n: number) => ({ t: "end", n, hash: "h", endedAt: null, summary: { result: "abandoned" } });
+    const file = join(dir, "runlogs", "r-end-0001.jsonl");
+    expect((await h.take(post(chunk("r-end-0001", 0, [header("r-end-0001"), act(1), act(2), end(2)])))).body).toEqual({ ok: true, appended: 4 });
+    const closed = readFileSync(file, "utf8");
+    const past = await h.take(post(chunk("r-end-0001", 1, [act(3)])));
+    expect(past.status).toBe(409);
+    expect(past.body.error).toMatch(/ended at action 2/);
+    expect(readFileSync(file, "utf8")).toBe(closed);
+    expect((await h.take(post(chunk("r-end-0001", 0, [header("r-end-0001"), act(1), act(2), end(2)])))).body).toEqual({ ok: true, appended: 0 });
+    // A footer that counts fewer actions than the chunk holds: refused whole, nothing stored.
+    expect((await h.take(post(chunk("r-end-0002", 0, [header("r-end-0002"), act(1), act(2), end(1)])))).status).toBe(409);
+    expect(readdirSync(join(dir, "runlogs"))).toEqual(["r-end-0001.jsonl"]);
+    // Beacons that land out of order: the footer's chunk before an action of the run. The action still lands.
+    expect((await h.take(post(chunk("r-end-0003", 0, [header("r-end-0003"), act(1)])))).status).toBe(200);
+    expect((await h.take(post(chunk("r-end-0003", 2, [act(3), end(3)])))).status).toBe(200);
+    expect((await h.take(post(chunk("r-end-0003", 1, [act(2)])))).body).toEqual({ ok: true, appended: 1 });
+    expect((await h.take(post(chunk("r-end-0003", 3, [act(4)])))).status).toBe(409);
   });
 
   it("refuses a new run's first chunk without its header (409), and takes the header when it comes", async () => {

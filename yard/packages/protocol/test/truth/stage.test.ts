@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameEvent, GameState, Line, Place } from "@yard/core";
-import { observe, personId, stepKey, wayId } from "@yard/core";
+import { observe, personId, spendAction, stepKey, wayId } from "@yard/core";
 import { BITER, POST, act, caseOf, enc, encounterOf, flat, gameWith, noir, play, rand, randomAction, screen, skill, start, starter } from "./helpers.ts";
 
 const LANDLADY = personId("landlady");
@@ -48,7 +48,7 @@ const g = gameWith({ cases: [staged], cards: [lips, lens, blank] });
 /** Cards 1 to 5 are drawn on turn 1, 6 to 10 on turn 2. */
 const opened = (): GameState => start(g, { case: "truth_staged", deck: ["truth_lens", "truth_book", "truth_book", "truth_book", "truth_book", "truth_lips", "truth_lens", "truth_book", "truth_book", "truth_book"] });
 
-const endTurn = (s: GameState, spend: number[]) => act(g, s, { t: "endTurn", spend: spend.map((n) => n as never), optionalFirst: false });
+const endTurn = (s: GameState, spend: number[]) => act(g, s, spendAction(spend.map((n) => n as never)));
 const events = (r: { events: Parameters<typeof flat>[0] }, kind: GameEvent["e"]) => flat(r.events).filter((e) => e.e === kind);
 
 describe("rule 175: the opening line", () => {
@@ -107,7 +107,7 @@ describe("encounter v2 2.6: with only the fight left, Augie stands at the Defeat
   it("turns to the Defeat's spot and pose as the step he worked fills, and the screen hears it", () => {
     const s = start(gf, { case: "truth_fight", deck: ["truth_lips", "truth_book", "truth_book", "truth_book", "truth_book"] });
     expect(screen(gf, s).stage.augie).toEqual({ step: stepKey("who_paid_him"), at: 0.24, pose: "lips", faces: "right" });
-    const r = act(gf, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    const r = act(gf, s, spendAction([1 as never]));
     expect(flat(r.events).filter((e) => e.e === "stepWorked")).toEqual([{ e: "stepWorked", step: stepKey("defeat_him") }]);
     expect(screen(gf, r.state).stage.augie).toEqual({ step: stepKey("defeat_him"), at: 0.36, pose: "boot", faces: "right" });
   });

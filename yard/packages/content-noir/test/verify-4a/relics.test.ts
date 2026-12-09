@@ -3,7 +3,7 @@
 // press_card, umbrella), each from its rendered text in two situations.
 
 import { describe, expect, it } from "vitest";
-import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
+import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
 import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
@@ -385,7 +385,7 @@ describe("relics with part 4 vocabulary", () => {
   it("Hair of the Dog: a Shot of Rye gives a Jab with dead symbols its boot back, and Drunk still drops each turn", () => {
     let s = play(edit(begin("v4_steps", ["shot_of_rye", "jab"], { relics: ["hair_of_the_dog"] }), (e) => void (e.piles.hand[1]!.dead = true)), 1);
     expect([enc(s).piles.hand[0]!.dead, drunk(s)]).toEqual([undefined, 1]);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(2)], optionalFirst: false })).toBe(true);
+    expect(ok(s, spendAction([cardUid(2)]))).toBe(true);
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
@@ -393,7 +393,7 @@ describe("relics with part 4 vocabulary", () => {
   // "Cards with dead symbols can be spent, and each shows 1 wild." (drinking's third design, 2026-12-04)
   it("Rosa's Tab: a Jab with dead symbols spent shows a wild, which fills the lips step", () => {
     const deadJab = (relics: string[]) => edit(begin("v4_steps", ["jab"], { relics }), (e) => void (e.piles.hand[0]!.dead = true));
-    expect(ok(deadJab([]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false })).toBe(false);
+    expect(ok(deadJab([]), spendAction([cardUid(1)]))).toBe(false);
     const r = endR(deadJab(["rosas_tab"]), [1]);
     expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["wild"]);
     expect(placed(r.state)).toEqual(["done", 0, 0]);

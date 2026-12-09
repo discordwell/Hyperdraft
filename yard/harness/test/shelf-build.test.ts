@@ -1,21 +1,19 @@
 // One game's build for the site's shelf (harness/cmd/shelf-build.ts; docs/yard/site/DESIGN.md 3.3): the entry reads
-// the manifest and the build, a game the shell draws publishes the save format the shell keeps, and a game with no
-// client is refused before anything is built.
+// the manifest and the build, and a game with no client is refused before anything is built. Two games the shell draws
+// build side by side into one site folder, each keeping every key under its own id.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
-import { loadShellClient } from "../../packages/shell/node/load.ts";
-import { ENVELOPE_VERSION } from "../../packages/shell/src/game.ts";
-import { shelfBuild, shelfEntry, shellSaveFormat } from "../cmd/shelf-build.ts";
+import { shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
 
 describe("shelf-build", () => {
   it("writes the shelf's entry from the manifest and the build: title, hook, cover, save key, content, format", () => {
     const m = readManifest("four-dollars");
-    const e = shelfEntry(m, { game: "noir", format: { key: "yard.noir.save", contentHash: "abc" }, screen: { width: 615, height: 461 }, cover: "cover.webp" });
+    const e = shelfEntry(m, { game: "noir", format: { key: "yard.noir.save", storage: "yard.noir.", contentHash: "abc" }, screen: { width: 615, height: 461 }, cover: "cover.webp" });
     expect(e).toEqual({
       id: "four-dollars",
       game: "noir",
@@ -28,31 +26,31 @@ describe("shelf-build", () => {
       screen: { width: 615, height: 461 },
       contentHash: "abc",
       saveKey: "yard.noir.save",
+      storage: "yard.noir.",
       runlogFormat: RUNLOG_FORMAT,
     });
   });
 
-  // The shelf offers "Continue the run" when the save under the format's key carries its version, schema and content
-  // hash (frontend/src/roguelike/visit.ts). The shell's build publishes no format of its own, so the site's build writes
-  // it: it must be the save the shell writes for that game (packages/shell/src/session/save.ts), or a run in progress
-  // is never offered, or one the game refuses is.
-  it("gives a game the shell draws the save format the shell keeps: its own key, the shell's envelope, every tuning", async () => {
-    const stub = (await loadShellClient(readManifest("stub"))) as Awaited<ReturnType<typeof loadShellClient>> & { readonly ns: string };
-    const format = shellSaveFormat(stub);
-    expect(format.key).toBe("yard.stub.save");
-    expect(format.v).toBe(ENVELOPE_VERSION);
-    expect(format.schema).toBe(stub.engine.schema);
-    expect(format.contentHash).toBe(stub.engine.contentHash(null));
-    expect(Object.keys(format.variants)).toEqual(stub.engine.variants.map((v) => v.name));
-    for (const v of stub.engine.variants) expect(format.variants[v.name]).toBe(stub.engine.contentHash(v.name));
-
-    const e = shelfEntry(readManifest("stub"), { game: "stub", format, screen: null, cover: null });
-    expect([e.id, e.game, e.title, e.saveKey, e.artStyle]).toEqual(["stub", "stub", "Stub", "yard.stub.save", null]);
-  }, 60_000);
-
-  it("refuses a tuning whose content hash the engine does not give", () => {
-    const engine = { schema: 3, contentHash: (v: string | null) => (v === null ? "h" : null), variants: [{ name: "loose", title: "Loose", isDefault: false }] };
-    expect(() => shellSaveFormat({ ns: "toy", engine } as never)).toThrow("no content hash for the variant loose");
+  // The site check, 2026-12-08: a second game's storage keys beyond the save key were not checked, and every shell
+  // game kept its player id under one key for the whole site. Each game's entry now names the prefix of every key it
+  // keeps, the player id's too, and the site's build compares them.
+  it("builds the stub and the bench side by side into one site folder, each keeping every key under its own id", { timeout: 300_000 }, async () => {
+    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    try {
+      const entries = [await shelfBuild("stub", join(out, "stub")), await shelfBuild("bench", join(out, "bench"))];
+      for (const e of entries) {
+        expect(existsSync(join(out, e.id, "index.html"))).toBe(true);
+        expect(e.game).toBe(e.id);
+        expect(e.storage).toBe(`yard.${e.id}.`);
+        expect(e.saveKey).toBe(`yard.${e.id}.save`);
+        expect(JSON.parse(readFileSync(join(out, e.id, "entry.json"), "utf8"))).toEqual(e);
+        const format = JSON.parse(readFileSync(join(out, e.id, "save-format.json"), "utf8")) as Record<string, unknown>;
+        expect(format).toMatchObject({ key: e.saveKey, storage: e.storage, v: 2, game: e.id, contentHash: e.contentHash });
+      }
+      expect(new Set(entries.map((e) => e.storage)).size).toBe(2);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 
   it("refuses a game with no client before it builds anything", async () => {

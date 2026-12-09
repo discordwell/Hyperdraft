@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { Action } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 
 const sel = (key: string): string => `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
@@ -44,11 +45,12 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       return;
     }
     case "endTurn": {
-      for (const uid of action.spend) {
+      const sp = parseSpendPayload(action.payload)!;
+      for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
         await page.locator(`[data-spend="${uid}"]`).first().click();
       }
-      if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
+      if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
       if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
       await pressKey(page, key);

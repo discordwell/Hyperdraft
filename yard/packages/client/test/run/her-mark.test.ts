@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -108,7 +109,7 @@ describe("Her Mark on the client", () => {
     const { store, clock } = testStore();
     store.load(exampleSession(noir, "run-lost", "start"));
     clock.advance(400);
-    const end = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => l.action.spend.length === 0)!;
+    const end = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(store.press(end.key)).toBeNull();
     store.timeline.finish();
     clock.advance(400);

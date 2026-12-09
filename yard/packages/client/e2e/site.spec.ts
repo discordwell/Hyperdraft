@@ -6,7 +6,7 @@
 import { writeFileSync } from "node:fs";
 import type { Request } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { RECORD_NOTICE } from "../src/run/Settings.tsx";
+import { RECORD_NOTICE } from "@yard/protocol";
 import { hooks, watchErrors } from "./helpers.ts";
 
 const SITE = process.env["YARD_SITE_URL"];

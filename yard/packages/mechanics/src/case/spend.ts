@@ -2,23 +2,11 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
+import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, spendLimit, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
-
-/**
- * Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways
- * statics (V33's read live), never below 1, so every turn can spend (ruling
- * 11, 2026-12-04: "Every fight can end, with no clock"). Drunk no longer
- * lowers it: the owner's bill replaced the penalty (rule 84 retired,
- * 2026-12-03).
- */
-export function spendLimit(es: EncSim): number {
-  const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
-  return Math.max(1, limit);
-}
 
 /**
  * Rule 26: wilds from a turn's spent symbols (Both cards included); wilds

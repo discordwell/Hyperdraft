@@ -307,7 +307,7 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
     if (s.screen.screen === "over" || s.run.act !== act) break;
   }
   const died = s.screen.screen === "over" && s.screen.result === "lost";
-  const deck = Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.upgraded] as const);
+  const deck = Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.tier > 0] as const);
   return { lost, died, end: died ? null : { deck, relics: [...s.run.relics] } };
 }
 

@@ -94,7 +94,7 @@ describe("foldEvents", () => {
     // Window [4]; scry reveals 5 and puts it behind 4; a Junk card goes on top; the front card is drawn.
     a.piles.unseen = [];
     a.piles.window = [uid(4), uid(5)];
-    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter", origin: "wine_cellar/t1p/jab#0" as never };
+    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, tier: 0, lifetime: "encounter", origin: "wine_cellar/t1p/jab#0" as never };
     a.piles.window.unshift(uid(7));
     a.piles.window.shift();
     a.piles.hand.push({ uid: uid(7), paired: true });
@@ -102,7 +102,7 @@ describe("foldEvents", () => {
       block("play", [
         { e: "cardMoved", card: uid(5), from: "unseen", to: "revealed", index: 0 },
         { e: "cardMoved", card: uid(5), from: "revealed", to: "window", index: 1 },
-        { e: "cardGained", card: uid(7), def: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter" },
+        { e: "cardGained", card: uid(7), def: after.run.deck[uid(1)]!.card, tier: 0, lifetime: "encounter" },
         { e: "cardMoved", card: uid(7), from: "deck", to: "window", index: 0 },
         { e: "cardMoved", card: uid(7), from: "window", to: "hand", index: 3 },
         { e: "paired", cards: [uid(3), uid(7)] },

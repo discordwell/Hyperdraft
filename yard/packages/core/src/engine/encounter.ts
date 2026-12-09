@@ -1,5 +1,6 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
+import { initEncMech, mechRefusal, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark } from "../content.ts";
@@ -100,7 +101,8 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
  * Block and statuses cleared; start-of-encounter triggers (relics in the order
  * got); every enemy and the Scene show their first intents; turn 1 starts.
  * The case is adjusted first (run/difficulty.ts effectiveCase) and its
- * progress built by `game.rules.caseTrack.init`. Sets the screen to the encounter.
+ * progress built by `game.rules.goals.init`; each module's fight state
+ * (mechanic.ts) is made before the first intents show. Sets the screen to the encounter.
  */
 export function startEncounter(sim: Sim, start: EncounterStart): void {
   const { game, state, log } = sim;
@@ -123,7 +125,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     waves: initWaves(def),
-    progress: game.rules.caseTrack.init(game, def, run),
+    progress: game.rules.goals.init(game, def, run),
     // Rule 175: the opening line shows until your first action; Augie stands at the open beat's first step.
     stage: { augie: def.beats[0].steps[0].key, line: def.opening === null ? null : "opening" },
     swaps: flagSwaps(sim, start.caseId),
@@ -146,6 +148,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
   });
   formDrawPile(es);
+  initEncMech(es);
   fireHook(es, { on: "encounterStart" });
   drive(es);
   // Rules 35 and 141: a step of the open beat that is already complete at the
@@ -180,6 +183,8 @@ export function finishEncounter(es: EncSim): void {
   }
   enc.pending = null;
   if (result === "victory") {
+    // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
+    runFightClose(es);
     closeCase(es);
   } else {
     // Rule 99.
@@ -189,7 +194,7 @@ export function finishEncounter(es: EncSim): void {
   log.close();
 }
 
-/** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), 160, 167, and no pending choice. */
+/** Whether the card in hand can be played now: rules 9, 15, 71, 160, 167, each module's refusal (rule 81 is the first game's), and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
   return cannotPlay(es, uid) === null;
 }
@@ -213,9 +218,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy} (rule 15)`;
   if (needsTarget(face) && enc.enemies.length === 0) return "it targets an enemy and none is on the board (rule 71)";
-  // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten."
-  if (!es.game.rules.drink.canPlay(es, face)) return `you refuse another drink at Drunk ${es.game.content.tuning.drunkCap} (rule 81)`;
-  return null;
+  return mechRefusal(es, uid, face);
 }
 
 /**
@@ -327,7 +330,7 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 
 /**
  * Rule 69 after each hit: a player at 0 HP sets outcome "loss" (checked
- * first); enemies at 0 HP are removed (rule 58); then caseTrack.settle fills
+ * first); enemies at 0 HP are removed (rule 58); then goals.settle fills
  * Defeat steps and checks victory (rule 40); then whether the room is cleared
  * (rules 180-182, engine/waves.ts). Then, on your turn and unless the
  * encounter was won, `enemyDefeated` fires once for each enemy removed here
@@ -345,7 +348,7 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
     defeatEnemy(es, dead.uid, "killed");
     gone.push(dead.uid);
   }
-  es.game.rules.caseTrack.settle(es);
+  es.game.rules.goals.settle(es);
   checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
   // Pushed in reverse, so the first defeated enemy's triggers run first.

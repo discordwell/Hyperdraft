@@ -9,7 +9,7 @@
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../packages/core/src/index.ts";
-import { actionNames, narrate } from "../../../packages/protocol/src/index.ts";
+import { actionNames, coreMarks, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
@@ -109,7 +109,7 @@ export const engine: Engine<Shape> = {
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
-  legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && (l.action.spend.length > 0 || l.action.optionalFirst) ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
+  legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
     const l = legalAction(g, state, key);
@@ -139,6 +139,9 @@ export const engine: Engine<Shape> = {
     return out;
   },
   closesChunk: (log) => walk(asBlocks(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
+  // Each fight, each card played in it and the hero's health, for `pnpm yard runs`: the chassis's events say them. A game
+  // with its own fight says them from its own events.
+  marks: (log, before) => coreMarks(game, asBlocks(log), before),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

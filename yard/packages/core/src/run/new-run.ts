@@ -10,6 +10,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { contentHash, rollBelow } from "../rng.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
+import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
@@ -123,7 +124,10 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     fenceVisits: 0,
     lastEncounter: null,
   };
-  for (const c of deck) createCard(run, c.card, c.upgraded, lifetimeOf(cardDef(content, c.card)), "start");
+  for (const c of deck) createCard(run, c.card, c.upgraded ? 1 : 0, lifetimeOf(cardDef(content, c.card)), "start");
+  // Each module's state in the run (core mechanic.ts, ask T3-contract 4), absent when no module keeps any.
+  const mech = initRunMech(game, run);
+  if (mech !== undefined) run.mech = mech;
   return run;
 }
 

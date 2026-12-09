@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Action, EventBlock, Example, Game, GameState, RunState, StepResult } from "@yard/core";
-import { actionId, buildExampleState, cardId, caseId, runExample } from "@yard/core";
+import { actionId, buildExampleState, cardId, caseId, runExample, spendAction } from "@yard/core";
 import { copy, encounterState, euid, key, uid } from "./fixtures.ts";
 
 const engine = vi.hoisted(() => ({
@@ -127,7 +127,7 @@ describe("runExample", () => {
     const report = runExample(game, example);
     expect(engine.actions).toEqual([
       { t: "play", card: uid(1), target: euid(1) },
-      { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false },
+      spendAction([uid(2), uid(3)]),
       { t: "play", card: uid(4), target: null },
     ]);
     expect(report.ok).toBe(false);

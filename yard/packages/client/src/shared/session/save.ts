@@ -1,7 +1,9 @@
 // Saves (SPEC §3.5): one localStorage slot, written synchronously with every
 // accepted step and every undo, holding the state as plain data with its
-// schema and content hash. A save from another build is refused on load, and
-// its profile is still read, so a new build keeps the player's history.
+// schema and content hash. A save of an older schema this build reads (core
+// migrateSave) is read as this build's; any other save from another build is
+// refused on load, and its profile is still read, so a new build keeps the
+// player's history.
 //
 // A save names its variant (BUILD.md V1; the named tunings of BRIEF 5.11) and
 // its content hash is that variant's, so it loads under no other: a page that
@@ -10,7 +12,7 @@
 
 import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
-import { SCHEMA, contentHash, gameForRun, tuningOf } from "@yard/core";
+import { SCHEMA, contentHash, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
@@ -18,8 +20,13 @@ import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
 import type { SkinId } from "../theme/skin.ts";
 
-export const SAVE_KEY = "yard.noir.save";
-export const SETTINGS_KEY = "yard.noir.settings";
+/**
+ * What every key this client keeps in the browser starts with (the save, the settings, the run log box's: runlog.ts).
+ * localStorage is the whole site's, so the site's build refuses two games with one prefix (save-format.json `storage`).
+ */
+export const STORAGE_PREFIX = "yard.noir.";
+export const SAVE_KEY = `${STORAGE_PREFIX}save`;
+export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
 
 export type KeyValueStore = {
   getItem(key: string): string | null;
@@ -35,8 +42,12 @@ export type Envelope = {
   readonly journal: readonly JournalEntry[];
   readonly profile: ClientProfile;
   readonly receipt: CaseReceipt | null;
-  /** The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder), absent in a save from before it. */
-  readonly rec?: RecorderState;
+  /**
+   * The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder); "off" for a run that is not recorded (started
+   * while RECORD RUNS was off, or switched off since: session.ts `stopRecording`), so a reload never rebuilds its
+   * record from the journal; absent in a save from before the record.
+   */
+  readonly rec?: RecorderState | "off";
   /** The variant the run plays (core variant.ts; its state's `run.tuning`, spelled out); absent in a save from before it: the default. */
   readonly variant?: TuningName;
 };
@@ -72,7 +83,7 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | null = null): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null): Envelope {
   const variant = tuningOf(game);
   return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }) };
 }
@@ -117,12 +128,19 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   if (typeof parsed !== "object" || parsed === null) return { kind: "stale", profile: NEW_CLIENT_PROFILE };
   const env = parsed as Partial<Envelope>;
   const profile = parseProfile(env.profile);
-  if (env.v !== 1 || env.schema !== SCHEMA || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
-  const played = savedGame(game, env.state);
+  if (env.v !== 1 || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
+  // A save of an older schema this build can read is read as this build's (core migrateSave; X4 gave cards a tier).
+  let state: GameState;
+  try {
+    state = migrateSave(env.state);
+  } catch {
+    return { kind: "stale", profile };
+  }
+  const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }
@@ -131,7 +149,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
 export function browserStore(): KeyValueStore | null {
   try {
     const s = globalThis.localStorage;
-    const probe = "yard.noir.probe";
+    const probe = `${STORAGE_PREFIX}probe`;
     s.setItem(probe, "1");
     s.removeItem(probe);
     return s;
@@ -172,7 +190,7 @@ export type Settings = {
   /**
    * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
    * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
-   * off, nothing is sent.
+   * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
 };
