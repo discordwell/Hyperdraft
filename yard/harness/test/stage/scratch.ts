@@ -39,6 +39,16 @@ const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pas
 if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
 if (mode === "sleep") setTimeout(() => {}, 60000);
 if (mode.startsWith("wait ")) setTimeout(() => {}, Number(mode.slice(5)));
+if (mode.startsWith("lockwait ")) {
+  // A step that stands waiting for the machine's worker lock, then works: it notes the wait as loops/steps.ts does.
+  const { appendFileSync } = await import("node:fs");
+  const [, wait, work] = mode.split(" ");
+  const waits = process.env.YARD_LOOP_WAITS;
+  if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(wait)));
+  if (waits) appendFileSync(waits, "- " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(work)));
+}
 if (mode.startsWith("race ")) {
   const [, remote, other, marker] = mode.split(" ");
   if (!existsSync(marker)) {

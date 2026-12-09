@@ -294,6 +294,28 @@ describe("the bench before the loop", () => {
     expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
   });
 
+  // 2026-12-08: a stage's end stopped its loop at its budget twice while the loop's test step stood waiting for the
+  // machine's worker lock, which long sims of other runs held. Waiting on the lock is not the loop's work.
+  it("a loop's wait for the machine's worker lock is not counted in its budget, and its own work still is", async () => {
+    const s = fresh();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    s.loop("lockwait 3000 500");
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, with [\d.]+ s more spent waiting for the machine's worker lock, which the budget does not count/);
+
+    const t = fresh();
+    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    t.loop("lockwait 1500 4000");
+    slowStage(t);
+    const slow = await end(t, "A3");
+    expect(slow.state).toBe("failed");
+    expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
+    expect(slow.faults[0]!.message).toMatch(/ran past its budget of 2 s, with [\d.]+ s more spent waiting for the machine's worker lock/);
+    expect(processesUnder([t.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
   it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
     const s = fresh();
     s.config({ play: [process.execPath, "-e", "process.exit(0)"] });

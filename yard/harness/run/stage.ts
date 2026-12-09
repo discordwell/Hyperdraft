@@ -37,6 +37,7 @@ import { type Fault, declaredPaths, guard, matchesAny } from "./guard.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
+import { WAITS_ENV, waitedMs } from "../../packages/lock/src/waits.ts";
 import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
 
@@ -367,12 +368,24 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
 const leftFile = (a: StageArgs, what: "gating" | "ending"): string => join(L.yardDir(a.repo), what, a.game, `${a.stage.replace(":", "-")}.pid`);
 
 /** `runTimed`, with the command's process id in `file` while it runs. */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number): Promise<Awaited<ReturnType<typeof runTimed>>> {
+/** The most of a loop's waiting for the machine's worker lock that its budget forgives: past it the loop is stopped. */
+const WAIT_CAP_MS = 30 * 60_000;
+
+/**
+ * Runs a loop under its budget, its process recorded in `file`. The time its steps stand waiting for the machine's
+ * worker lock (packages/lock/src/waits.ts) is not counted, up to WAIT_CAP_MS: `waited` is that time.
+ */
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number }> {
   mkdirSync(dirname(file), { recursive: true });
+  const waits = `${file}.waits`;
+  rmSync(waits, { force: true });
+  const waited = (): number => Math.min(WAIT_CAP_MS, existsSync(waits) ? waitedMs(readFileSync(waits, "utf8"), Date.now()) : 0);
   try {
-    return await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs);
+    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits }, waited);
+    return { ...r, waited: waited() };
   } finally {
     rmSync(file, { force: true });
+    rmSync(waits, { force: true });
   }
 }
 
@@ -570,9 +583,10 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     }
     const cmd = run.cmd;
     const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
-    if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)} at the merged head and was stopped (L86)` };
+    const waited = r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "";
+    if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };
-    lines.push(`${loop.what}: green in ${Math.round(r.ms / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}`);
+    lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
   if (L.isHarnessStage(a.stage)) {
     for (const cmd of ["selftest", "backtest"]) {
