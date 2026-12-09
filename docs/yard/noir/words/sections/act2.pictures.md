@@ -1,6 +1,6 @@
 # Act 2: what the pictures must now carry
 
-One line each for the art list and the client, in the manner of `../voice-decision.md`'s list. Each line is what a cut line's words now leave to a picture or to the interface. Painted words are between « and »; their strings are the `new:` entries of `act2.words.json`, set in code over a blank where the client sets words (story-v3/BUILD.md K10). Revised in round 2, after the cold read (`../cold2/act2.r1.md`).
+One line each for the art list and the client, in the manner of `../voice-decision.md`'s list. Each line is what a cut line's words now leave to a picture or to the interface. Painted words are between « and »; their strings are the `new:` entries of `act2.words.json`, set in code over a blank where the client sets words (story-v3/BUILD.md K10). Revised in round 2, after the cold read (`../cold2/act2.r1.md`), and in round 3, after the second (`../cold2/act2.r2.md`).
 
 ## Lead cards
 
@@ -10,7 +10,7 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 - Pour Night's card: no portrait; the note in its corner in a miner's block capitals, legible: «GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.»
 - Glass Plates' card: no portrait; the receipt from the Steward's close in its corner, legible: «E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek».
 - The cards with no line say it in their picture: The Fish Trucks (three trucks lettered COYLE BROS. FRESH FISH on the mine road at night), The Numbers Man (a man on a Lantern Row corner with slips tucked in his hatband), The Pit Mouth (crates coming up Number Nine's shaft at night), The Raid Wagon (Rosa held against a police wagon in the rain), Coffee on the Picket Line (strikers at a burn barrel at the pithead), Rye on the Trolley (two men with suitcases on the night car). Their corners hold what brought them: the paper, a folded note, or Feld's face.
-- The calendar's marks on every lead card from their day. Day 5: an armband lettered «SPECIAL POLICE», the one the Hired Guns wear; under the pointer, "Special police now come into your cases." Day 9: a gavel, Hale's; under the pointer, "The mayor's men now come into your cases, too." The marks say what they do to play; the story's facts are in the fights.
+- The calendar's marks on every lead card from their day. Day 5: an armband lettered «SPECIAL POLICE», the one the Hired Guns wear; under the pointer, "The company has hired gunmen as special police. One of them joins each case." Day 9: a gavel, Hale's; under the pointer, "One more man joins each case." Day 5's words say once what special police are; day 9's say only what the mark adds to play, and the gavel says whose.
 
 ## The special police (every Act 2 fight they stand in)
 
@@ -19,7 +19,7 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 ## Section Four (day 1)
 
 - The plate: Section Four's heading in Number Nine, a coal mine, not a subway tunnel: snapped props, a pipe running into the rubble, a miner's arm at its edge (the trapped miner, chrome's name). The seams' pithead panel, its headframe painted HALE COLLIERY · NO. 9, comes just before.
-- The fight: at the gate at the left, a company guard with a rifle and Strand in plain clothes, Strand's portrait beside his line and his name under it; the Fall's moves, Rockfall and then Loose Stones, as symbols over the rubble; five tap-marks along the pipe when the shift boss listens, one of them deeper than the rest.
+- The fight: at the gate at the left, a company guard with a rifle and Strand in plain clothes, Strand's portrait beside his line and his name under it; the roof's moves, Rockfall and then Loose Stones, as symbols over the rubble, the room's name The Roof beside them; five tap-marks along the pipe when the shift boss listens, one of them deeper than the rest.
 - The close: the shift boss's portrait; four men in blankets on the boards; at the top of the heading, Hale in white tie under photographers' flashbulbs, his shoes wet on dry boards.
 
 ## Last Call at the Gilded Bell (pool)
@@ -29,7 +29,7 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 
 ## Down Number Nine (the midpoint, a new plate)
 
-- The fight: below the third level every lamp out but Augie's; the deep shift with their lamps dark and their mouths shut, a hum-mark over each; Nell at the cage at the left; the honest miner apart from them, his portrait beside the opening line.
+- The fight: below the third level every lamp out but Augie's; the deep shift with their lamps dark and their mouths shut, a hum-mark over each; Nell at the cage at the left; the honest miner apart from them, his portrait beside the opening line and his name plate, Miner, under his figure, so a player sees who is speaking.
 - The heading's face behind them is glossy black glass, not coal.
 - The Pale Crawler comes out of the old workings at the left on turn 3: long, white, blind.
 - The close carries the case alone, with no portrait and no line: in front, a lump of black glass in Augie's taped hand with his face in it turned a little the wrong way; if the close can move, the face in the glass turns a moment after he does; behind, crates on the cage, stenciled legibly: «Consigned to C. Ashworth · Civic Improvement League · Crown Hill».
@@ -43,7 +43,7 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 
 ## The Sergeant's Game, Rosa Hears Things (pool)
 
-- The fight: the bookkeeper holding his glass in his left hand (his tell); a radio on the bar shelf, Hale's portrait (his billboard face) beside its line, with his name, Mayor Hale, under it the first time.
+- The fight: the bookkeeper holding his glass in his left hand (his tell). No radio: Hale's slogan is cut, and his name and face come from the seams' poster and the Rally's plaques.
 - The close: Rosa's portrait, wiping the table; the bookkeeper under it.
 
 ## Pour Night (late elite)
@@ -70,6 +70,7 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 - The first frame: the gate open; Dunne's green hat turning on the water by the valve wheel, and no Dunne. After his shout at the Rally, this is how a player learns he opened it and the water took him.
 - The water drawn up every figure's legs, Hale's too; Hale in white tie and red sash, his carnation dry, standing as if on a dais; two divers in brass helmets beside him; the striking miners waist-deep by the far wall, who climb out when Get the men out fills.
 - Each tick, a damage number over each head the water hurts and a flinch; over Hale and the divers nothing, and Hale never flinches.
+- When the paymaster's book fills: the book open in Augie's hands, Hale's line beside his portrait.
 - The close: no portrait; the paymaster's book floating open in front, every page stamped «Ashworth Trust», the water going down.
 
 ## The rest of the pool and the street
@@ -78,8 +79,9 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 - Crates Off the Molly B.: COYLE BROS. on the trucks at the pier; the close: a stevedore's portrait (new); a cracked crate, rye in straw under the fish, its lid plain.
 - The Steward's Report's close: no portrait; Walt's fourth report on the drafting table over a survey map of Number Nine, the lake's shore inked, the survey's limit dotted, Walt's pencil line running out past both under the lake; its head legible: «Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward»; the receipt pinned to it.
 - Glass Plates: Ostrow holding an old plate to the red light, forty men laid out on boards and a man in white tie with Hale's face dry at the gate, scratched on its edge «Number Nine · 1889»; the close: Ostrow's portrait with the plates wrapped in his undershirt.
-- The Numbers Man's close: Big Sal's portrait at the barbershop door; the slips spilled from the hat, every one «417».
+- The Numbers Man's close: Big Sal's portrait at the barbershop door, his name under it the first time (a run that skipped Act 1's Big Sal never met him); the slips spilled from the hat, every one «417».
 - The Pit Mouth's close: a miner off the night shift, his portrait (new); behind him two haulers in brass diving helmets among the crates.
+- Coffee on the Picket Line's fight: the strikers' coffee urn up on the strikebreakers' wagon behind the special policeman, so the step Get the coffee back has something to point at.
 - Closes that are now a picture only, each carrying its whole close: Rye Under the Bread (the driver, blue, in a blanket on the pier); the Wake (the brother and Feeney drinking together by the coffin); the Raid Wagon (Rosa fixing her hair in the wagon's side mirror); Coffee on the Picket Line (the old miner, `person.old_miner`, pouring Augie the first cup); Rye on the Trolley (the motorman winking as dry agents board behind him and find two men with nothing to carry).
 - The Bag Man's close: no portrait; the right bag open, cash and a slip legible: «Deposit · Hale-for-Mayor Committee».
 
@@ -92,4 +94,6 @@ One line each for the art list and the client, in the manner of `../voice-decisi
 - Openings now cut, so these fights start with no line: Rosa Hears Things, The Hill Account, The Steward's Report, The Bag Man, Rye on the Trolley. Cast names cut to the kind's own: "Dunne's gunman" (a Hired Gun) and "the Bell's doorman" (a Bouncer).
 - The case and lead "The Deacon's Furnace" are named "Coyle's Furnace" (ids unchanged). The Picket Captain kind is named "Union Man", with the moves Call a Miner Over, Picket Sign and Stir Them Up.
 - Closes that had no portrait and now have a speaker: the Hill Account (the night man), Crates Off the Molly B. (a stevedore), Pour Night (one of the three), the Numbers Man (Big Sal), the Pit Mouth (a miner). Closes with no line: Down Number Nine, Coyle's Furnace, the Steward's Report, Rye Under the Bread, the Wake, the Raid Wagon, the Bag Man, Coffee on the Picket Line, Rye on the Trolley, Sluice Gate Nine.
+- Round 3 renames (ids unchanged): Section Four's room The Fall is The Roof; Rosa Hears Things' room Rosa Pours is Rosa's Back Room; Hale's moves Harrow Endures and Harrow Remembers are Speech and Hold Him Under; Down Number Nine's step What they're digging is What the deep shift digs; Coffee on the Picket Line's step Off the scabs' wagon is Get the coffee back; the Numbers Man's "Sal's collector" is "the collector". Rosa Hears Things loses its radio beat line (no line as the last beat opens).
+- The day 5 mark's words say one special policeman joins each case. As built, the *coyle_asking* extra is a mix of kinds (Bootlegger, Goon, Union Man, detective, Miner, Hired Gun); to match the words and the armband, make it a Hired Gun. The day 9 words ("One more man joins each case.") hold for the built Hired Gun and for the plan's Union Man alike.
 - The black book's thread is cut in the plan (`dunne_paying`, Last Call's close, the gate's `told`), but Act 1's Ragman close in `first-run.new.md` (screen 113) still says he sold the book to Dunne's people. Under the plan nothing in Act 2 pays that off, and Act 2 no longer needs Dunne known before the Rally; the act1 and seams writers should know.

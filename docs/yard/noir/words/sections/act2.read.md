@@ -4,7 +4,9 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 **Round 2.** Revised after a cold read (`../cold2/act2.r1.md`); each changed row's `why` in `act2.words.json` starts "Round 2", and `../notes/act2-r2.md` answers every point the reader raised.
 
-**Words, before and after**, by the census's rule (a word is a run between spaces holding a letter or a digit), over the section's 393 rows and 28 new strings: 3927 words a row before (3530 built, 397 planned) and 1455 after; each string once, 3805 before and 1296 after (round 1 had 1663 and 1471). Of the 1296 (`yard/tools/words/tally.ts` on this file), 591 are in sentences, 128 are painted and 577 are names and labels; before, 3242 were in sentences and 563 in names. 162 rows are kept as they were, 105 changed, 126 cut; 27 new strings stand and one is cut. On Part 1's route, tally.ts counts 662 words, each string once, 315 of them in sentences (round 1: 747 and 400); the census walk's Act 2 as built (screens 115 to 212) showed 923 of this section's words, 750 in sentences.
+**Round 3**, the last revision, after a second cold read by a different reader (`../cold2/act2.r2.md`); each row it changed has a `why` starting "Round 3", and `../notes/act2-r3.md` answers every point. Most speakers no longer say Augie's name; the two calendar marks say plainly what they do; Hale's radio slogan and the moves named for it are gone; the Casebook's entries are names.
+
+**Words, before and after**, by the census's rule (a word is a run between spaces holding a letter or a digit), over the section's 393 rows and 28 new strings: 3927 words a row before (3530 built, 397 planned) and 1396 after; each string once, 3805 before and 1242 after (round 1 had 1663 and 1471, round 2 1455 and 1296). Of the 1242 (`yard/tools/words/tally.ts` on this file), 553 are in sentences, 128 are painted and 561 are names and labels; before, 3242 were in sentences and 563 in names. 153 rows are kept as they were, 113 changed, 127 cut; 27 new strings stand and one is cut. On Part 1's route, tally.ts counts 641 words, each string once, 291 of them in sentences (round 1: 747 and 400; round 2: 662 and 315); the census walk's Act 2 as built (screens 115 to 212) showed 923 of this section's words, 750 in sentences.
 
 **Part 1** is one likely route: the owner's run (Hard), carried into the plan's Act 2. Day 1 Section Four; day 2 Last Call at the Gilded Bell; day 3 off; day 4 Down Number Nine; day 5 Benny's Envelope; day 6 off; day 7 The Sergeant's Game; day 8 Pour Night; day 9 off; day 10 Coyle's Furnace; day 11 The Last Rally; day 12 Sluice Gate Nine. **Part 2** gives every other case's lines, and the lines a route shows only sometimes, once each.
 
@@ -12,7 +14,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 1. The office, day 1
 
-*[Not shown. Day 1 holds the act's cold open and nothing else to choose, so neither the office nor a lead card comes (WORDS rule 8), as in Act 1. The seams' opening ends on Dot's "Half the men at Number Nine owe on the Ragman's notes, mister. My pa died down there." and then Number Nine's pithead at dawn, its headframe painted HALE COLLIERY · NO. 9, women waiting at the shaft gate; that panel goes straight into the fight.]*
+*[Not shown. Day 1 holds the act's cold open and nothing else to choose, so neither the office nor a lead card comes (WORDS rule 8), as in Act 1. The seams' opening ends on Dot's "Half the miners at Number Nine signed one of these, mister. They're still paying on them." and then Number Nine's headframe at dawn, painted HALE COLLIERY · NO. 9, with a poster on the lamp house (the billboard's face, RE-ELECT MAYOR HALE) and women waiting at the shaft gate; that panel goes straight into the fight. The seams' read-through still shows a day-1 office (their screen 21); under rule 8 it should not.]*
 
 ## 2. A lead's card: Section Four
 
@@ -20,7 +22,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 3. The fight: Section Four
 
-*the heading of Section Four in Number Nine after a fall, lamps on the props; no enemies; the Fall's move over the rubble as a symbol and a number; the case's steps across the top, the hand along the bottom, END TURN. [At the left, at the gate, a company guard with a rifle and Strand in plain clothes, his portrait beside his line and his name under it. A miner's arm and the pipe show at the edge of the rubble, where the trapped man lies.]*
+*the heading of Section Four in Number Nine after a fall, lamps on the props; no enemies; over the rubble, the roof's move as a symbol and a number, the roof's name beside it; the case's steps across the top, the hand along the bottom, END TURN. [At the left, at the gate, a company guard with a rifle and Strand in plain clothes, his portrait beside his line and his name under it. A miner's arm and the pipe show at the edge of the rubble, where the trapped man lies.]*
 
 > Section Four
 >
@@ -28,7 +30,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > This is company business, Sloane. Go home.
 >
-> The Fall
+> The Roof
 >
 > Rockfall
 >
@@ -90,7 +92,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 10. The fight, later turns
 
-*The raid comes in at the front door: the dry squad, and a Hired Gun (chrome's name for the kind) with «SPECIAL POLICE» lettered on his armband, as every Hired Gun in Act 2 has it.*
+*The raid comes in at the front door: the dry squad, and a gunman with «SPECIAL POLICE» lettered on his armband and his kind's name, Hired Gun (chrome's), on his plate, as every Hired Gun in Act 2 has it. This is the first time a run sees the term, on a man.*
 
 > Out the back
 
@@ -102,7 +104,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *the alley behind the Gilded Bell, dimmed; Rosa's portrait beside her words. [In front: the briefcase open on a crate, its seal and the head of a pay list legible: «Office of the Mayor, City of Harrow · Special police: one week paid in advance»]*
 
-> Take it with you, Sloane. I never saw it.
+> Take it with you. I never saw it.
 
 ## 13. Day 3: Study
 
@@ -124,9 +126,9 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 16. The fight: Down Number Nine
 
-*the heading below the third level, every lamp out but Augie's; Nell at the cage at the left; two men of the deep shift and an honest miner (his kind's name, Miner, is chrome's) at the right, the miner's portrait beside his line. [The deep shift stand with their lamps dark, their mouths closed, humming: drawn as a hum-mark over each.]*
+*the heading below the third level, every lamp out but Augie's; Nell at the cage at the left; two men of the deep shift and an honest miner at the right; the line is the miner's, his portrait beside it and his name plate, Miner (chrome's), under his figure. [The deep shift stand with their lamps dark, their mouths closed, humming: drawn as a hum-mark over each.]*
 
-> Turn that lamp out, mister. They don't like the light down here.
+> Turn that lamp out. They don't like the light down here.
 >
 > Down the cage
 >
@@ -140,7 +142,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *The heading opens out. On turn 3 something long and white comes out of the old workings at the left (the Pale Crawler, chrome's name). [The heading's face, behind them, is glossy black glass, not coal.]*
 
-> What they're digging
+> What the deep shift digs
 >
 > Talk the miner out
 >
@@ -162,7 +164,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 21. A lead's card: Benny's Envelope
 
-*The lead's card: the Gilded Bell's corner table. [Benny Lusk's portrait in its corner, his name under it. The day 5 mark on the card: an armband lettered «SPECIAL POLICE»; pointed at, it says its line.]*
+*The lead's card: the Gilded Bell's corner table. [Benny Lusk's portrait in its corner, his name under it. The day 5 mark on the card: the same armband, lettered «SPECIAL POLICE»; pointed at, it says its line, in the game's own words.]*
 
 > Benny's Envelope
 >
@@ -170,13 +172,13 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Let me buy you a drink at the Gilded Bell tonight, Augie. My treat.
 >
-> Special police now come into your cases.
+> The company has hired gunmen as special police. One of them joins each case.
 
 ## 22. The fight: The Gilded Bell
 
 *the Gilded Bell's corner table, an envelope half out of Benny's pocket and two men standing behind him; two beat cops and a detective first (their kinds' names are chrome's). Benny waits at the table, his line beside him, and comes in on turn 2.*
 
-> Sit down, Augie. Let's talk about your pension.
+> Sit down. Let's talk about your pension.
 >
 > The envelope
 >
@@ -194,7 +196,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *Benny stands up and comes round the table.*
 
-> I got three kids, Augie. Don't make me do this.
+> I got three kids. Don't make me do this.
 >
 > Defeat Benny Lusk
 >
@@ -226,13 +228,13 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > The Sergeant's Game
 >
-> A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight. Come sit in, Sloane.
+> A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight. Come sit in.
 
-## 29. The fight: Rosa Pours
+## 29. The fight: Rosa's Back Room
 
 *the Gilded Bell's back room; Rosa behind the bottle at the left; the bookkeeper, a bouncer and the sergeant at the table; no line as it opens. [The bookkeeper holds his glass in his left hand.]*
 
-> Rosa Pours
+> Rosa's Back Room
 >
 > A Round
 >
@@ -252,10 +254,8 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 30. The fight, later turns
 
-*A radio on the bar shelf. [Hale's portrait, his billboard face, beside the radio's line, and under it the first time his name, Mayor Hale (chrome's string).]*
+*The same back room as the next steps open. [No line: Hale's radio slogan is cut, and no radio is drawn.]*
 
-> Harrow endures. Harrow improves. Harrow remembers its own.
->
 > Read his tell
 >
 > The payroll figure
@@ -330,7 +330,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *the site, dimmed; the portrait of one of the three, gray to the knees. [Gus face down in his own wet concrete; the man holding Augie's hand.]*
 
-> We only talked to the union's lawyer, mister. That's all we did.
+> We only talked to the union's lawyer. That's all we did.
 
 ## 39. Day 9: off
 
@@ -348,9 +348,9 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Matt Gorski
 >
-> Leland Coyle is burning the special police payroll at his bottling plant tonight. The union needs those pages, Mr. Sloane.
+> Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages.
 >
-> The mayor's men now come into your cases, too.
+> One more man joins each case.
 
 ## 42. The fight: The Bottling Plant
 
@@ -426,7 +426,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *the emptying hall, dimmed; Gorski's portrait beside his words, the three portraits behind him. [In front: a miner's note turned over in Augie's hand, its stamp legible: «Pay to the order of the Ashworth Trust»]*
 
-> We're going down to sit in Number Nine until election day, Mr. Sloane. Nobody digs for Hale till then.
+> We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.
 
 ## 50. The fight: Sluice Gate Nine
 
@@ -456,19 +456,19 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Gavel
 >
-> Harrow Endures
+> Speech
 
 ## 51. The fight, later turns
 
-*The paymaster's book fills; then the gate. A man of the deep shift comes up out of the water on turn 3; special police come down the catwalk when the room is cleared.*
+*The paymaster's book fills, open in Augie's hands, and Hale's line comes as it does; then the gate. A man of the deep shift comes up out of the water on turn 3; special police come down the catwalk when the room is cleared.*
 
-> Mr. Ashworth gives to every good cause in Harrow, Mr. Sloane, and I'm proud to take his money.
+> Mr. Ashworth has been very generous to this city.
 >
 > Close the gate
 >
 > Draining
 >
-> Harrow Remembers
+> Hold Him Under
 >
 > Get the men out
 >
@@ -494,7 +494,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > The Hill Account
 >
-> Every Friday the company banks silver at the Lantern Row Savings Bank, in an account called the Hill. I want to know who signs for it, mister.
+> Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who.
 
 ## 56. The Hill Account: the fight
 
@@ -518,7 +518,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *the hall, dimmed; the night man's portrait, sitting up on the marble. [In front: the deposit book open at a Friday, in one careful hand: «Received in silver · C. Ashworth, for the Civic Improvement League»]*
 
-> It all goes out again on Monday, pal, to the mayor's campaign.
+> It all goes out again on Monday, to the mayor's campaign.
 
 ## 58. Crates Off the Molly B.: the lead's card
 
@@ -526,7 +526,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > Crates Off the Molly B.
 >
-> Those fish crates off the Molly B. clink when they set them down, Mr. Sloane.
+> Those fish crates off the Molly B. clink when they set them down.
 
 ## 59. The Fish Trucks: the lead's card
 
@@ -538,7 +538,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *Pier Nine, the dock lights out, men unloading by hand; the dock boss's line beside him.*
 
-> It's fish, mister. Keep walking.
+> It's fish. Keep walking.
 >
 > Pier Nine
 >
@@ -618,7 +618,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *the darkroom, dimmed; Ostrow's portrait, the plates wrapped in his undershirt.*
 
-> Take them, Mr. Sloane. Nobody at City Hall ever looked at them.
+> You keep the plates. Those men will be back for them.
 
 ## 69. Rosa Hears Things: the lead's card
 
@@ -626,11 +626,11 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > Rosa Hears Things
 >
-> I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him, Sloane?
+> I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?
 
 ## 70. The Numbers Man
 
-*Lead's card: a corner of Lantern Row by a barbershop, a man with slips tucked in his hatband; the evening paper in its corner; no line. The fight: the numbers man, his line beside him, his muscle, a lookout; later a beat cop and Sal's collector. The close: Big Sal's portrait at the barbershop door; in front, the slips spilled from the hat, every one the same number: «417»*
+*Lead's card: a corner of Lantern Row by a barbershop, a man with slips tucked in his hatband; the evening paper in its corner; no line. The fight: the numbers man, his line beside him, his muscle, a lookout; later a beat cop and a collector. The close: Big Sal's portrait at the barbershop door, his name under it the first time (a run that skipped Act 1's Big Sal never saw him), his line beside it; in front, the slips spilled from the hat, every one the same number: «417»*
 
 > The Numbers Man
 >
@@ -644,11 +644,11 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > the lookout
 >
-> Sal's collector
+> the collector
 >
 > The day's take
 >
-> The Ragman's dead, Sloane, but his paper's still good. I collect it for the Ashworth Trust now.
+> That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead.
 
 ## 71. The Pit Mouth
 
@@ -674,7 +674,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > The crates
 >
-> Those are company divers, mister. They work the old flooded tunnels.
+> Those are company divers. They work the old flooded tunnels.
 
 ## 72. Rye Under the Bread
 
@@ -754,11 +754,11 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 76. Coffee on the Picket Line
 
-*Lead's card: a picket line at the pithead, a burn barrel; a folded note in its corner; no line. The fight: a special policeman drinking the strikers' coffee, his line beside him. The close: no line; the old miner's portrait, pouring the first cup.*
+*Lead's card: a picket line at the pithead, a burn barrel; a folded note in its corner; no line. The fight: a special policeman, his armband on, drinking the strikers' coffee off the strikebreakers' wagon, his line beside him. The close: no line; the old miner's portrait, pouring the first cup.*
 
 > Coffee on the Picket Line
 >
-> Coffee's for working men. You working, mister?
+> Coffee's for working men. You working?
 >
 > The Picket Line
 >
@@ -766,7 +766,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Ask the old man
 >
-> Off the scabs' wagon
+> Get the coffee back
 >
 > Share the coffee
 
@@ -790,19 +790,19 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > This is company business, Sloane. Go home, and stay out of Number Nine.
 >
-> Walt Pacek's reports on Number Nine
+> Walt Pacek's reports
 >
 > What the city pays its special police
 >
-> Emil Ostrow's plates of Number Nine
+> Ostrow's plates
 >
-> A brass lamp pin from under the union hall's seats
+> A brass lamp pin
 >
-> C. Ashworth's signature on the Hill Account
+> C. Ashworth's signature
 >
-> Leland Coyle's unburned payroll pages
+> Coyle's payroll pages
 >
-> You brought Walt Pacek up to Nell.
+> Walt Pacek is home.
 
 ## 79. The act's kinds, wherever they stand
 
