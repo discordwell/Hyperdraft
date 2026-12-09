@@ -756,9 +756,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
 export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedView | null {
   for (const e of events) {
     if (e.e !== "encounterEnded" || e.result !== "victory") continue;
-    // In the game's words (X4b): the first game's "case", another game's "fight".
-    const fight = wordsOf(game).fight;
-    return e.way === "passed" ? { then: "passed", comes: [], text: `the ${fight} is passed` } : { then: "cracked", comes: [], text: `the ${fight} is cracked` };
+    // In the game's words (X4b, X4c): the first game's "the case is passed", another game's "the fight is won".
+    const w = wordsOf(game);
+    return e.way === "passed" ? { then: "passed", comes: [], text: `the ${w.fight} is ${w.passed}` } : { then: "cracked", comes: [], text: `the ${w.fight} is cracked` };
   }
   const comes: ArrivalView[] = [];
   for (const e of events) {

@@ -21,6 +21,14 @@ export type Words = {
   readonly fightWon: string;
   /** The log's line as one is won by fighting through, the second way's other end (rule 181). */
   readonly fightPassed: string;
+  /** Winning one by clearing the room, as a verb and after "the fight is": "win", "won" (X4c; the first game: "pass", "passed"). */
+  readonly pass: string;
+  readonly passed: string;
+  /**
+   * Whether the text game names the rule a fight's room line follows, "(rule 181)" (X4c): the first game's players read
+   * its numbered rules; another game's lines name none.
+   */
+  readonly ruleNumbers: boolean;
   /** When a junk card that lasts the act leaves: "the act's boss is beaten". */
   readonly bossBeaten: string;
   /** A day off, one and several: "day off", "days off". */
@@ -50,6 +58,9 @@ export const CHASSIS_WORDS: Words = {
   fightBegins: "A fight begins",
   fightWon: "Fight won",
   fightPassed: "Fight won by fighting through",
+  pass: "win",
+  passed: "won",
+  ruleNumbers: false,
   bossBeaten: "the act's boss is beaten",
   dayOff: "day off",
   daysOff: "days off",

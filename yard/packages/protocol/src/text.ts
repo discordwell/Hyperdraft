@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { cardLabel, midSentence, statusNameIn } from "@yard/core";
 import { actionNames, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -167,12 +167,17 @@ function stageLines(v: EncounterView, w: Words): string[] {
   const out: string[] = [];
   const st = v.stage;
   if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
-  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")} (rule 184).`);
-  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")} (rule 184).`);
+  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")}${rule(w, 184)}.`);
+  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
-  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
-  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to pass the ${w.fight} (rule 181).`);
+  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
+  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
   return out;
+}
+
+/** " (rule 181)": the rule a room line follows, for a game whose words name its rules (Words.ruleNumbers, X4c); else nothing. */
+function rule(w: Words, n: number): string {
+  return w.ruleNumbers ? ` (rule ${n})` : "";
 }
 
 /** "40%": basis points as a whole percentage (the owner's numbers are whole). */
@@ -196,7 +201,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
   const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
-  const uses = (p: "energy" | "drunk" | "spendLimit") => !(v.unused ?? []).includes(p);
+  const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
     ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
     `Block ${v.block}`,
@@ -228,11 +233,11 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
-    const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
+    const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
@@ -248,7 +253,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
-  lines.push(...cardList("Window", v.window, card));
+  // X4c: a game with no card that scries has no window to show.
+  if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
   for (const n of v.nextTurn) lines.push(n);

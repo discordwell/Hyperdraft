@@ -69,7 +69,7 @@ describe("promise 2: a card's width is its only cost", () => {
     const o = observe(fixture, fightOf("pack", ["pick", "mattock", ...BRACES]));
     const v = o.screen;
     if (v.view !== "encounter") throw new Error("not a fight");
-    expect(v.unused).toEqual(["energy", "drunk", "spendLimit"]);
+    expect(v.unused).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     const text = renderObservation(o);
     expect(text).not.toMatch(/Energy|energy|Spend limit|Drunk/);
   });

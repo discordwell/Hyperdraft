@@ -9,7 +9,7 @@ import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
-import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
+import { NO_CONTEXT, T2_DEFAULTS, encounterState, evaluate, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
 import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TEND, TENDER, TIER_WORDS, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
@@ -648,7 +648,8 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
   it("the observation names the parts the game does not use, and the first game's names none", () => {
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
-    expect(v.unused).toEqual(["energy", "drunk", "spendLimit"]);
+    // X4c: no card of the fixture scries, so it has no window either.
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window"]);
     expect(unusedParts(noir)).toEqual([]);
   });
 
@@ -671,9 +672,10 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
     expect(s0.screen.screen).toBe("encounter");
     const won = act(edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1)), `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}`);
     expect(flat(won.events).find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", way: "passed" });
-    // The screen's line for a cleared room is in the game's words (the fixture's "fight"), not the first game's "case" (X4b check).
+    // The screen's line for a cleared room is in the game's words (the fixture's "fight", the chassis's "won"), not the
+    // first game's "case is passed" (X4b check, X4c).
     const v = observe(fixture, s0).screen;
-    expect(v.view === "encounter" && v.ifCleared?.text).toBe("the fight is passed");
+    expect(v.view === "encounter" && v.ifCleared?.text).toBe("the fight is won");
   });
 });
 
@@ -983,5 +985,42 @@ describe("X4c 3: a module's say as a cleared room would end", () => {
     const game = withEcho(sly);
     const { s0, key } = felling(game);
     expect(() => act(s0, key, game)).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in cleared/);
+  });
+});
+
+// X4c: the X4b check's nits (yard/notes/harness-X4b-check.md, open items 5 and the plants its tests missed).
+describe("X4c 7: the nits", () => {
+  it("the room's lines name no rule and say the game's word for winning a fight; the first game's say its own", () => {
+    // The dummy just in, beside one that stands: the room's line, the just-in line.
+    const s0 = edit(fight("first"), (es) => void addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null }));
+    const text = renderObservation(observe(fixture, s0));
+    expect(text).toContain("The last of them are in: beat the 2 standing to win the fight.");
+    expect(text).toMatch(/just in, does not act this turn; next turn: /);
+    expect(text).not.toMatch(/\(rule \d+\)/);
+    const one = renderObservation(observe(fixture, fight("first")));
+    expect(one).toContain("Clear the room and the fight is won.");
+    // The first game's words keep its rules' numbers and its "passed" (its text digest holds every line).
+    expect([noir.words?.ruleNumbers, noir.words?.pass, noir.words?.passed]).toEqual([true, "pass", "passed"]);
+  });
+
+  it("a game with no card that scries shows no window", () => {
+    expect(renderObservation(observe(fixture, fight("first")))).not.toContain("Window");
+  });
+
+  it("a module's value counts in full at an open leaf however large: two leaves 1000 HP of it apart are 1000 apart (the won leaf's target holds it)", () => {
+    const leafAt = (stacked: number) => evaluate(read(edit(fight("first"), (es) => void (stateOf<CairnState>(es, cairn).stacked = stacked))));
+    // The cairn prices a stacked stone at STONE_WORTH: 5000 stones more are 1000 HP more.
+    expect(leafAt(15_000) - leafAt(10_000)).toBeCloseTo(1000, 6);
+  });
+
+  it("a module's acts between fights come after the day's own actions, after letting the day pass too", () => {
+    const s: GameState = { ...cloneState(newRun(fixture, { seed: seed(3), difficulty: "regular" })), screen: { screen: "board" } };
+    s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones: MASON } };
+    s.run.leads = [];
+    s.run.offDutyLeft = 0;
+    const kinds = legalActions(fixture, s).map((l) => l.action.t);
+    expect(kinds[0]).toBe("walkBeat");
+    expect(kinds.slice(1).every((t) => t === "mech")).toBe(true);
+    expect(kinds.length).toBeGreaterThan(1);
   });
 });

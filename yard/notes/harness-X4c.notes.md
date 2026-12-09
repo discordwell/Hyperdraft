@@ -48,3 +48,11 @@ Progress log, appended as work goes. Continue from the last entry.
   3 (4): told arrival comes at once and the screen says so; nothing told / no say ends as before; the bound (most 2:
   held 1, 2, then won); L62. Plants: call gone -> 3 fail; bound gone -> 1 fails. Delve's won-fight arm: no switch in
   forks.json, so not wired; the report says the next stage's steps.
+- Item 7 done: Words.pass/passed/ruleNumbers (chassis "win"/"won"/false; the first game's noirWords "pass"/"passed"/true;
+  PROBE_WORDS "win"/"won"/false, a typed table). core clearedBy says `the <fight> is <passed>`; the text game's room
+  lines (Not in the fight, Waiting to come in, Clear the room, The last of them are in, just in, the tell) cite a rule
+  only under ruleNumbers. ChassisPart "window" when no card face scries (cached per content); the text game hides the
+  Window line then. Tests X4c 7 (4): room lines, no window, a module value 1000 HP apart stays 1000 apart at an open
+  leaf (the won target holds it), hub acts after walkBeat. Each planted away: fails. Two X4b expectations updated (the
+  fixture's unused gains "window"; its cleared room is "won"). Delve: course.test and pack.test pinned the unused list
+  exactly; now arrayContaining the three parts promise 2 names (two lines).
