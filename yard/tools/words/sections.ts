@@ -11,6 +11,7 @@
 import type { FirstRun, Screen } from "./route.ts";
 import type { Kind, Row, Status } from "./rows.ts";
 import { PHASE } from "./rows.ts";
+import { asMade } from "./table.ts";
 
 export type SectionId = "act1" | "act2" | "act3" | "seams" | "chrome";
 
@@ -67,7 +68,8 @@ export const BREAKS: readonly { readonly text: string; readonly why: string }[] 
   { text: "Sinker", why: "a newcomer cannot tell what the move is" },
 ];
 const BREAK_WHY: ReadonlyMap<string, string> = new Map(BREAKS.map((b) => [b.text, b.why]));
-const breaks = (r: Row): string | null => (BREAKABLE.has(r.kind) ? (BREAK_WHY.get(r.text) ?? null) : null);
+/** By the name as the table was made from it, so a name apply.ts rewrote stays where it was split (table.ts). */
+const breaks = (r: Row): string | null => (BREAKABLE.has(r.kind) ? (BREAK_WHY.get(asMade(r.key, r.text)) ?? null) : null);
 
 type Section = { readonly id: SectionId; readonly brief: string; readonly has: (r: Row) => boolean };
 
@@ -244,7 +246,7 @@ export function split(rows: readonly Row[], run: FirstRun, phases: ReadonlyMap<s
     } else if (ins.length !== 1) problems.push(`${r.key} (${r.kind}, act ${r.act}) is in ${ins.length === 0 ? "no section" : `two: ${ins.join(", ")}`}`);
     else home.set(r.key, ins[0]!);
   }
-  for (const b of BREAKS) if (!rows.some((r) => BREAKABLE.has(r.kind) && r.text === b.text)) problems.push(`BREAKS names "${b.text}", which no step, enemy, intent or person is called`);
+  for (const b of BREAKS) if (!rows.some((r) => BREAKABLE.has(r.kind) && asMade(r.key, r.text) === b.text)) problems.push(`BREAKS names "${b.text}", which no step, enemy, intent or person is called`);
 
   // Where the walk first shows each row: its screen, and its place on that screen.
   const metAt = new Map<string, { screen: number; at: number }>();
@@ -331,7 +333,7 @@ function readme(rows: readonly Row[], placed: readonly Placed[], home: ReadonlyM
 
   const kinds = (set: ReadonlySet<Kind>) => [...set].join(", ");
   const breakList = BREAKS.map((b) => {
-    const rs = rows.filter((r) => BREAKABLE.has(r.kind) && r.text === b.text);
+    const rs = rows.filter((r) => BREAKABLE.has(r.kind) && asMade(r.key, r.text) === b.text);
     const acts = [...new Set(rs.map((r) => r.act))].map((a) => (a === null ? "all acts" : `Act ${a}`)).join(", ");
     return `- "${b.text}" (${rs[0]?.kind ?? "?"}, ${acts}): ${b.why}.`;
   }).join("\n");

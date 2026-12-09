@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import type { Pictures } from "./pictures.ts";
 import type { Kind, Row, Rows } from "./rows.ts";
 import { PHASE } from "./rows.ts";
-import { entryAt, oldOf } from "./table.ts";
+import { asMade, oldOf } from "./table.ts";
 
 type Planned = { slot: string; text: string; who: string | null; kind: Kind; when: string; picture: string | null; act: 1 | 2 | 3 | null; phase: number };
 
@@ -260,12 +260,8 @@ function planned(md: string, pics: Pictures): Planned[] {
  *  table cut) is read as it stands. */
 export function walkPlan(rows: Rows, storyMd: string, pics: Pictures): void {
   const keys = new Set(rows.all.map((r) => r.key));
-  const asMade = (r: Row): string => {
-    const e = entryAt.get(r.key);
-    return e !== undefined && e.old !== null && e.new === r.text ? e.old : r.text;
-  };
   const built = [
-    ...rows.all.filter((r: Row) => r.status === "built").map((r) => norm(asMade(r))),
+    ...rows.all.filter((r: Row) => r.status === "built").map((r) => norm(asMade(r.key, r.text))),
     // A string of the story or a case that apply.ts took out (the table cut it) still holds the plan line it held. The
     // names are walked after the plan, so only these keys are known missing here.
     ...[...oldOf].filter(([k]) => /^(noirStory|leadHooks|content\.(cases|leads|acts))[.[]/.test(k) && !keys.has(k)).map(([, o]) => norm(o)),
