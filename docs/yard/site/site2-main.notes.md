@@ -72,3 +72,15 @@ game's mount, the art mount, deploy step 5, the words). Progress is appended bel
 - 49f96245: the stub's fixture pin removed. ci_quick at 188b716a: 251 failed, 12137 passed; 250 fail the same at
   origin/main (card interceptor suites); test_ygo_ignition bk_modified_mirror passes alone 3 of 3 (flaky, as in CHECK.md).
 - Final local up at 49f96245 with COMPOSE_BUILD_TIMEOUT=600, the old containers running: log local-site-up2.log.
+- Final local up at 49f96245 (COMPOSE_BUILD_TIMEOUT=600, the fixture-head containers still running): build-yard built
+  Her Mark alone; compose-up.sh's build hung after both images were exported and named, was stopped at 600 s, and
+  said "Nothing was replaced. The old site is still up: its container (080e9f92e5ff) was not replaced." The old site
+  still answered (2 games). `local-site.sh start`: new containers, check OK, 1 game; games.json Her Mark, 41eae9bc,
+  B-frozen-story3, wiki true, storage yard.noir.. Browser: door "1 GAME ON THE SHELF · HER MARK"; the row as before;
+  Play opened "Her Mark · 41eae9bc" (title HER MARK, Harrow, 1931); /roguelike/four-dollars 308 to the slash.
+  `local-site.sh down --volumes`: containers, volumes, images, network and stages gone; probe images and the
+  node:20-slim pulled for the bisect removed; no browser left.
+- ci_quick at 2929d3d1+: 251 failed, 12138 passed; the same 250 fail at origin/main; test_ygo_ignition
+  bk_modified_mirror passes alone. Frontend: 38 files, 261 tests; tsc and vite build ok. Site Python tests: 44 passed.
+- Harness tests at this head: 120 of 121; runs.test.ts "the owner's three recorded runs" fails because the join's Her
+  Mark content changed the owner's run's hash (not this unit's change; the trunk side's branch rewrote that test).
