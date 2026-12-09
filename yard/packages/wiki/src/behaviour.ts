@@ -181,7 +181,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
 
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
   // one step makes share one sentence, one clause for each action swapped in (encounter v2's B1, 2026-12-04, to keep
-  // the manual under 12,000 words: the Ragman's Read the debts swaps two of his actions).
+  // the manual under 12,000 words: the Ragman's Read out their debts swaps two of his actions).
   // A flag's swaps share one sentence too (tune-fights, 2026-12-06: the warned Ragman swaps three). Where a swap tried
   // before it takes the same action (rule 139, core engine/intents.ts effectiveAction: a filled step's swaps first, then
   // a flag's, each in the pattern's order), the clause says which wins.

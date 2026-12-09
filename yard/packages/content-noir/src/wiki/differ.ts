@@ -56,7 +56,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Pairs and the window",
-      text: "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile goes in under it.",
+      text: "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile is shuffled in under it.",
       rules: [91, 94, 85, 86, 87, 90],
     },
     {

@@ -51,21 +51,23 @@ describe("the seed 1 run, replayed", () => {
   it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its cold open", () => {
     expect(state.run.act).toBe(2);
     expect(state.screen.screen).toBe("encounter");
-    const at = narration.indexOf("[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.");
+    // The words table's seams (BUILD-WORDS W1 and W2, 2026-12-09): Augie's one line on Act 1's closing panel 3, Ida's
+    // and Dot's opening Act 2; every other panel a picture. The act's name is the table's to cut (W3).
+    const at = narration.indexOf("[panel.a1.book]");
     expect(at).toBeGreaterThan(0);
     expect(narration.slice(at, at + 4)).toEqual([
-      "[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.",
-      "[panel.a1.pages] A. Sloane, every row. Past them, marks that hurt to look at.",
-      "[panel.a1.lighter] I'd witnessed two years of them and never read one.",
-      "[panel.a1.hill] Up on the Hill, a man in gray gloves felt it burn.",
+      "[panel.a1.book]",
+      "[panel.a1.pages]",
+      "[panel.a1.lighter] I signed the Ragman's papers for two years and never read one.",
+      "[panel.a1.hill]",
     ]);
     const card = narration.indexOf("ACT TWO: BLACK WATER.");
     expect(card).toBeGreaterThan(at);
     expect(narration.slice(card, card + 4)).toEqual([
       "ACT TWO: BLACK WATER.",
-      "[panel.a2.home] Dot went home. Ida wouldn't have her carbon back in the house.",
-      "[panel.a2.office] Dot Pruitt: “You know the Ragman's paper, mister. Hale's miners owe on it.”",
-      "[panel.a2.pithead] Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
+      "[panel.a2.home] Ida Pruitt: “Keep it, Mr. Sloane. I won't have it in the house.”",
+      "[panel.a2.office] Dot Pruitt: “Half the miners at Number Nine signed one of these, mister. They're still paying on them.”",
+      "[panel.a2.pithead]",
     ]);
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);

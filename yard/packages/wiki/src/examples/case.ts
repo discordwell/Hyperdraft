@@ -88,7 +88,7 @@ export const onFillAndSwap: RunExample = {
   script: [
     expect({ check: "enemies", are: ["Buzzard", "Kid"] }),
     // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once (rules
-    // 138, 180). He came in during your turn, so he is just in: he sits this enemy turn out and shows his Lantern Up for the
+    // 138, 180). He came in during your turn, so he is just in: he sits this enemy turn out and shows his Raise the Lantern for the
     // next (rule 54; the owner, 2026-12-06, BRIEF 5.8: "they should not attack right away").
     endTurn("SweetTalk", "Shot"),
     after({ check: "case", steps: ["done", [0, 2], [0, 5]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
@@ -162,7 +162,7 @@ export const rivalDown: RunExample = {
     // Cross-Reference and Gumshoe show lens, key, book, lens and key: the search's 4 of lens or key fills, and the book is lost.
     endTurn("CrossRef", "Gumshoe"),
     after({ check: "meter", is: 1 }, { check: "case", steps: ["done", [0, 2]] }),
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }),
     // His lamps feed the meter, and their Rewrite of the filled search does nothing (rule 45).
     endTurn(),
     after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),

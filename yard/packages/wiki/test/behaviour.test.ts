@@ -30,7 +30,8 @@ describe("enemy sentences", () => {
 
   it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
     expect(text(enemyId("hale"))).toContain(
-      "In Under Crown Hill, once the optional step “Talk Dot down” fills, Harrow Endures, Alone: gains 1 Grit replaces Harrow Endures for the rest of the fight.",
+      // The words table's case names (2026-12-09): the long stair is The Ashworth House.
+      "In The Ashworth House and Under Crown Hill, once the optional step “Talk Dot down” fills, Harrow Endures, Alone: gains 1 Grit replaces Harrow Endures for the rest of the fight.",
     );
   });
 
@@ -188,12 +189,13 @@ describe("swap sentences against the engine (review R35)", () => {
   it("hold as the Ragman's page states them", () => {
     const real = described(ragman.pattern.swaps);
     // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence; since
-    // teeth (2026-12-06) his cycle names Count It Twice first, so the swap names it alone.
-    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice replaces Call in a Debt, and Hooked Pole replaces Foreclose.");
-    expect(real.sentences).toContain("If Augie pocketed the cufflink in the Ashworth study when the fight starts, Hesitate replaces Open the Ledger for the whole fight.");
+    // teeth (2026-12-06) his cycle names Two Hooks first, so the swap names it alone. Names and the flag's meaning in the
+    // words table's words (2026-12-09).
+    expect(real.sentences).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
+    expect(real.sentences).toContain("If you took a cufflink off Mr. Ashworth's desk when the fight starts, Hesitate replaces Call a Debtor for the whole fight.");
     // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he fights from his first turn; the cufflink's
-    // Hesitate, tried first, still wins Open the Ledger (rule 139).
-    expect(real.sentences).toContain("If the Ragman was warned when the fight starts, Hooked Pole replaces Open the Ledger (unless Hesitate does) and Foreclose, and Count It Twice replaces Call in a Debt for the whole fight.");
+    // Hesitate, tried first, still wins Call a Debtor (rule 139).
+    expect(real.sentences).toContain("If the Ragman was warned when the fight starts, Hooked Pole replaces Call a Debtor (unless Hesitate does) and Collect, and Two Hooks replaces Call Another Debtor for the whole fight.");
     expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual(ragman.pattern.swaps.map(() => [true, expect.any(String)]));
   });
 
@@ -203,13 +205,13 @@ describe("swap sentences against the engine (review R35)", () => {
 
   it("fail on a sentence that names the wrong step", () => {
     const wrong = mutated(at(countItTwice), { ...countItTwice, when: { swap: "stepFilled", step: stepKey("the_wire_cage") } });
-    expect(wrong.sentences.some((s) => s.startsWith("Once the step “The wire cage” fills, Count It Twice"))).toBe(true);
+    expect(wrong.sentences.some((s) => s.startsWith("Once the step “The wire cage” fills, Two Hooks"))).toBe(true);
     expect(wrong.swaps[at(countItTwice)]!.ok).toBe(false);
   });
 
   it("fail on a sentence that gives the wrong condition", () => {
     const wrong = mutated(at(countItTwice), { ...countItTwice, when: { swap: "flag", flag: CUFFLINK } });
-    expect(wrong.sentences.some((s) => s.includes("when the fight starts, Count It Twice"))).toBe(true);
+    expect(wrong.sentences.some((s) => s.includes("when the fight starts, Two Hooks"))).toBe(true);
     expect(wrong.swaps[at(countItTwice)]!.ok).toBe(false);
   });
 

@@ -76,6 +76,7 @@ describe("rule 155 against the screen", () => {
   });
 
   it("an action with no glyph, a Scene with no pattern, shows nothing", () => {
-    expect(lines).toContain("Scene: The Back Office; does nothing");
+    // Sal's room by the words table's name (2026-12-09).
+    expect(lines).toContain("Scene: Sal's Office; does nothing");
   });
 });

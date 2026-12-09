@@ -108,8 +108,9 @@ describe("links (defect 6: names outside links)", () => {
     expect(outsideLinks(fill)).not.toMatch(/Debtor|Ragman/);
   });
 
+  // The words table (2026-12-09) words the cufflink's flag to you, with no case in it; Hale's page names the choir.
   it("links a case named in a sentence as a place", () => {
-    expect(html("enemies/ragman.html")).toMatch(/<a [^>]*data-tip="k:ashworth-study">the Ashworth study<\/a>/);
+    expect(html("enemies/hale.html")).toMatch(/<a [^>]*data-tip="k:the-athenaeum-choir">the Athenaeum choir<\/a>/);
   });
 
   it("links the names in the manual's tables", () => {

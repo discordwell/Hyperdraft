@@ -338,7 +338,7 @@ function sentencesHtml(model: Model, from: string, sentences: readonly Sentence[
 }
 
 function intentRows(model: Model, from: string, e: EnemyFacts): string {
-  // The text repeats the name ("Hooked Pole 10", "Open the Ledger: 1 Debtor arrives"); the row shows the name once.
+  // The text repeats the name ("Hooked Pole 10", "Call a Debtor: 1 Debtor arrives"); the row shows the name once.
   const rest = (i: { name: string; text: string }) => (i.text.startsWith(i.name) ? i.text.slice(i.name.length).replace(/^:\s*/, "").trim() : i.text);
   return `<ul class="intents">${e.intents.map((i) => `<li>${chipsHtml(model, i.chips, from)}<span class="in-name">${esc(i.name)}</span>${rest(i) === "" || /^\d+$/.test(rest(i)) ? "" : `<span class="in-text">${rich(rest(i), ro(model, from))}</span>`}</li>`).join("")}</ul>`;
 }

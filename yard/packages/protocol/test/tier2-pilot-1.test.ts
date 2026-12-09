@@ -147,7 +147,7 @@ describe("missing information 4: a flag says what it records (rule 103)", () => 
   it("as it is set", () => {
     const obs = observe(noir, newRun(noir, { seed: seed(1), difficulty: "regular" }));
     const events: EventBlock[] = [{ block: "reward", label: "", children: [{ e: "flag", flag: "cufflink" as never }] }];
-    expect(narrate(events, obs, obs)).toEqual(["Flag set: *cufflink*: Augie pocketed the cufflink in the Ashworth study."]);
+    expect(narrate(events, obs, obs)).toEqual(["Flag set: *cufflink*: You took a cufflink off Mr. Ashworth's desk."]);
   });
 });
 
