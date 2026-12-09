@@ -1,0 +1,107 @@
+// The forks' decks (bible/forks.json), ported from docs/yard/delve/mechanic/synthesis/sim.ts's specs (`starterSpec`,
+// `BASE`, `ADDS`, `baseOf`, `deckFor`) into the probe pack's card kinds (mechanics/course/kinds.ts). The simulation's
+// ids differ from the kinds' in four places: its `whet`, `clear`, `glare` and `ring` are Hone, Set a Prop, Dazzle and
+// Burst the Vein, here `hone`, `prop`, `dazzle` and `burst`. A tier is the instance tier of types.ts (1 slate to 4
+// roots-metal); the simulation lists the same numbers.
+//
+// A deck is a list in a fixed order: a card's place in it is its uid's place in the run, so two decks that differ in
+// one card at one place (a Brace in the Lampstone's place; the starter plus a spike against the starter plus a Pick)
+// shuffle alike on one seed. The forks' controls rely on that ("the same deck and draws").
+
+import type { DelveArchetype, Place, Tier } from "../mechanics/types.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS, STARTER } from "../mechanics/course/kinds.ts";
+
+export type DeckCard = { readonly key: KindKey; readonly tier: Tier };
+
+/** [kind, tier, copies]: sim.ts's `Spec` in the kinds' words. */
+type Spec = readonly (readonly [KindKey, Tier, number?])[];
+
+export const ARCHETYPES: readonly DelveArchetype[] = ["edge", "mason", "lamplight", "lode"];
+
+/** Each archetype's spike (sim.ts `SPIKE_OF`). */
+export const SPIKE_OF: Readonly<Record<DelveArchetype, KindKey>> = { edge: "temper", mason: "fold", lamplight: "lightroom", lode: "lode" };
+
+/** The four spikes, in the archetypes' order. */
+export const SPIKES: readonly KindKey[] = ARCHETYPES.map((a) => SPIKE_OF[a]);
+
+/**
+ * Wren's full health by place for a fight played alone: sim.ts `PLACES` (70, 80, 90). The probe pack's economy holds
+ * the first (`maxHp` 70); the later two stand in for the run layer's growth, which T4 does not build.
+ */
+export const PLACE_HP: Readonly<Record<Place, number>> = { fell: 70, salt: 80, hall: 90 };
+
+/** The Salt's and the Hall's base, as sim.ts `BASE` lists them before the starter's Lampstone is carried in. */
+const BASE: Readonly<Record<Exclude<Place, "fell">, Spec>> = {
+  salt: [["pick", 2, 2], ["chisel", 2, 1], ["mattock", 2, 1], ["brace", 2, 3], ["swing", 1, 1], ["hone", 1, 1], ["wall", 2, 1], ["prop", 1, 1]],
+  hall: [["pick", 3, 2], ["chisel", 3, 1], ["mattock", 3, 1], ["brace", 3, 2], ["swing", 1, 2], ["hone", 1, 1], ["wall", 3, 1], ["prop", 1, 1]],
+};
+
+/** What each archetype has taken by each place (sim.ts `ADDS`). The Fell's decks hold no spike; the later ones do. */
+const ADDS: Readonly<Record<DelveArchetype, Readonly<Record<Place, Spec>>>> = {
+  edge: {
+    fell: [["hone", 1], ["pick", 2, 2], ["swing", 1]],
+    salt: [["grain", 1], ["mattock", 2], ["pick", 2], ["temper", 1], ["chisel", 2]],
+    hall: [["grain", 1, 2], ["mattock", 4], ["pick", 4], ["temper", 1], ["chisel", 3], ["sledge", 3]],
+  },
+  mason: {
+    fell: [["wall", 1, 1], ["topple", 1, 2], ["brace", 1]],
+    salt: [["wall", 2, 2], ["topple", 1], ["fold", 2], ["grain", 1], ["brace", 2]],
+    hall: [["wall", 3, 2], ["topple", 1, 2], ["fold", 3], ["grain", 1], ["brace", 3]],
+  },
+  lamplight: {
+    fell: [["lamp", 1], ["dazzle", 2], ["pail", 1], ["dazzle", 1]],
+    salt: [["lamp", 1], ["dazzle", 2, 2], ["pail", 1], ["lightroom", 1], ["grain", 1]],
+    hall: [["lamp", 1], ["dazzle", 3, 2], ["pail", 1], ["lightroom", 1], ["grain", 1], ["sledge", 3]],
+  },
+  lode: {
+    fell: [["mattock", 1], ["muffle", 1], ["burst", 1], ["pick", 2]],
+    salt: [["mattock", 2], ["muffle", 1], ["burst", 1], ["lode", 1], ["grain", 1]],
+    hall: [["mattock", 3], ["muffle", 1], ["burst", 1, 2], ["lode", 1], ["grain", 1], ["pick", 4]],
+  },
+};
+
+const expand = (spec: Spec): DeckCard[] => spec.flatMap(([key, tier, copies]) => Array.from({ length: copies ?? 1 }, () => ({ key, tier })));
+
+/** The starter (kinds.ts `STARTER`) at the starting tier: slate, as X4b's `Tuning.starterTier` 1 has it. */
+export function starterDeck(starterTier: Tier): DeckCard[] {
+  return STARTER.map((key) => ({ key, tier: starterTier }));
+}
+
+/** The place's base as the run has it: the starter's Lampstone carried in place of the base's first Brace (sim.ts `baseOf`). */
+function baseOf(place: Exclude<Place, "fell">): Spec {
+  let swapped = false;
+  const out: [KindKey, Tier, number][] = [];
+  for (const [key, tier, copies] of BASE[place]) {
+    if (key === "brace" && !swapped) {
+      swapped = true;
+      if ((copies ?? 1) > 1) out.push([key, tier, (copies ?? 1) - 1]);
+      out.push(["lamp", 1, 1]);
+    } else out.push([key, tier, copies ?? 1]);
+  }
+  return out;
+}
+
+/**
+ * A deck by name for a place (sim.ts `deckFor`): "starter"; "starter+<kind>" (the starter with that card at the
+ * starting tier added last, so it takes the same place in every such deck); or an archetype's deck, the place's base
+ * (the starter on the Fell) and what that archetype has taken by then.
+ */
+export function deckFor(name: string, place: Place, starterTier: Tier): DeckCard[] {
+  const starter = starterDeck(starterTier);
+  if (name === "starter") return starter;
+  if (name.startsWith("starter+")) return [...starter, ...name.slice("starter+".length).split("+").map((k) => ({ key: kindKey(k), tier: starterTier }))];
+  const a = ARCHETYPES.find((x) => x === name);
+  if (a === undefined) throw new Error(`no deck "${name}": a deck is "starter", "starter+<kind>" or one of ${ARCHETYPES.join(", ")}`);
+  return [...(place === "fell" ? starter : expand(baseOf(place))), ...expand(ADDS[a][place])];
+}
+
+/** The deck with every `from` swapped for a `to` of the same tier, each in its place (fork fell-light's Brace control). */
+export function swapped(deck: readonly DeckCard[], from: KindKey, to: KindKey): DeckCard[] {
+  return deck.map((c) => (c.key === from ? { key: to, tier: c.tier } : c));
+}
+
+function kindKey(k: string): KindKey {
+  if (!(k in KINDS)) throw new Error(`no card kind "${k}" (mechanics/course/kinds.ts)`);
+  return k as KindKey;
+}
