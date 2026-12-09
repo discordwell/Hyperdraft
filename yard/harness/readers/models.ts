@@ -334,36 +334,18 @@ export function gate(n: number): <T>(run: () => Promise<T>) => Promise<T> {
   };
 }
 
-export type Called = { readonly answer: Answer; readonly spend: Spend } | { readonly fault: ToolFault } | { readonly bad: BadAnswer };
+type Failed = { readonly fault: ToolFault } | { readonly bad: BadAnswer };
+export type Called = { readonly answer: Answer; readonly spend: Spend } | Failed;
+export type CalledMany = { readonly answers: readonly Answer[]; readonly spend: Spend } | Failed;
 
 /**
- * One call of a reader on a picture: a refusal that says to retry later is waited for, as long as it says, and tried
- * once more. Never throws: the result is an answer, the tool's fault, or an answer refused for being off the options.
+ * Runs one call: a refusal that says to retry later is waited for, as long as it says, and tried once more. Never
+ * throws: the result is the reply, the tool's fault, or a reply refused as no answer.
  */
-export async function call(reader: ModelReader, q: Words, picture: Picture, wait: (s: number) => Promise<void> = sleep): Promise<Called> {
+async function retried<T>(reader: ModelReader, run: () => Promise<T>, wait: (s: number) => Promise<void>): Promise<T | Failed> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await reader.read(q, picture);
-    } catch (e) {
-      if (e instanceof BadAnswer) return { bad: e };
-      const f = e instanceof ToolFault ? e : new ToolFault(reader.tool, e instanceof Error ? e.message : String(e));
-      if (attempt === 0 && f.retryAfter !== null && f.retryAfter <= RETRY_CAP_S) {
-        await wait(f.retryAfter);
-        continue;
-      }
-      return { fault: f };
-    }
-  }
-}
-
-export type CalledMany = { readonly answers: readonly Answer[]; readonly spend: Spend } | { readonly fault: ToolFault } | { readonly bad: BadAnswer };
-
-/** One call of a reader on several pictures, with `call`'s retry. A reader that cannot ask several gives a fault. */
-export async function callMany(reader: ModelReader, q: Words, pictures: readonly Picture[], wait: (s: number) => Promise<void> = sleep): Promise<CalledMany> {
-  if (reader.readMany === undefined) return { fault: new ToolFault(reader.tool, "asks one picture a call") };
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await reader.readMany(q, pictures);
+      return await run();
     } catch (e) {
       if (e instanceof BadAnswer) return { bad: e };
       const f = e instanceof ToolFault ? e : new ToolFault(reader.tool, e instanceof Error ? e.message : String(e));
@@ -377,3 +359,10 @@ export async function callMany(reader: ModelReader, q: Words, pictures: readonly
 }
 
 const sleep = (s: number): Promise<void> => new Promise((r) => setTimeout(r, s * 1000));
+
+/** One call of a reader on a picture. */
+export const call = (reader: ModelReader, q: Words, picture: Picture, wait = sleep): Promise<Called> => retried(reader, () => reader.read(q, picture), wait);
+
+/** One call of a reader on several pictures. A reader that cannot ask several gives a fault. */
+export const callMany = (reader: ModelReader, q: Words, pictures: readonly Picture[], wait = sleep): Promise<CalledMany> =>
+  reader.readMany === undefined ? Promise.resolve({ fault: new ToolFault(reader.tool, "asks one picture a call") }) : retried(reader, () => reader.readMany!(q, pictures), wait);
