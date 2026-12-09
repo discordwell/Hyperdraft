@@ -76,3 +76,14 @@ as it happens; a later session continues from the last line.
   tests/test_deploy_steps.py (2 failed before, 12 of 12 after). Live, fixed: ps hang -> the ERROR after 10 s, site 200.
   up-after-stop (the plant stops the site's container, then hangs) -> "No site container is running: the site is down.
   Start it with: docker compose ... up -d --no-build"; that command (local-site.sh start) brought it back, check OK.
+- Old path: a scratch copy of the built shelf (four-dollars renamed noir, formerly four-dollars, stub out) served by the
+  production image (mounted from a folder under the home directory: Colima mounts only that): every old address 308 to
+  /roguelike/noir/ with subpath and query; noir 200; POST runlog at the old path 503 (forward route, no service there).
+  Browser: door "1 GAME ON THE SHELF · HER MARK", one row, Play opened /roguelike/noir/. Container and copy removed.
+- A file with an action after its footer: counted apart ("the footer counts 113 actions and the log holds 114: a chunk
+  was lost"); the wording is the trunk's to fix.
+- attack.mjs basic through the site: 47 OK. origin/yard-trunk moved 2 commits (9f1f608b, 230e96c7) after the join;
+  merges cleanly; not joined (not needed by the pin).
+- local-site.sh down --volumes: containers, volumes, images, network, stage gone; no browser or planted sleep left.
+- Site Python tests at 2e5ee7ad: 47 passed; play-server 27 passed.
+- CHECK2.md written.
