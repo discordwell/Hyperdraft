@@ -515,7 +515,11 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const lt = lum(m[0]!, m[1]!, m[2]!);
     const outline = svg && s.paintOrder.startsWith("stroke") && parseFloat(s.strokeWidth) > 0 ? s.stroke.match(/^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/)?.slice(1).map(Number) : undefined;
     if (outline !== undefined) return r2(ratio(lt, lum(outline[0]!, outline[1]!, outline[2]!)));
-    for (const r of rects) {
+    for (const whole of rects) {
+      // What is seen of the line: a run a scroller or the window cuts is read on its part in view (the HH check,
+      // 2026-12-09: a card's "1" half under a drawer's scrolling edge was sampled over the drawer's frame and read 1:1).
+      const r = clipOf(whole, el).seen;
+      if (r.right - r.left < 1 || r.bottom - r.top < 1) continue;
       const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
       if (hit === null || !(el.contains(hit) || hit.contains(el))) continue;
       const x0 = Math.max(0, Math.floor(r.left * photo.k));
