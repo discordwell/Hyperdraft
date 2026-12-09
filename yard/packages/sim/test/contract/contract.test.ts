@@ -980,6 +980,39 @@ describe("X4c 3: a module's say as a cleared room would end", () => {
     expect(r.state.run.lastEncounter?.result).toBe("victory");
   });
 
+  it("the say hears the Work that cleared the room, as far as it went: a stone stacked under the killing strike can bring what it tells", () => {
+    // The echo one short of a tell; it bills the stones it hears as the room would end, and marks them billed, so its
+    // turn end, which hears the same Work after, does not tell them again.
+    const billing: Mechanic = {
+      ...echo,
+      cleared: {
+        most: 1,
+        say: (es, s, heard) => {
+          const e = s as unknown as EchoState;
+          const stones = heard.filter((x) => x.by === "cairn" && x.ev === "stacked").reduce((n, x) => n + x.n, 0);
+          if (e.noise + stones < ECHO_STEP) return;
+          e.noise -= ECHO_STEP;
+          e.arrived += 1;
+          addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null });
+        },
+      },
+    };
+    const game = withEcho(billing);
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1;
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    // The guard stacks 1 (the echo's sixth), the strike fells the last dummy: the say hears the stone and brings one in.
+    const { state } = act(s0, `endTurn:${guard},${strike}`, game);
+    expect(state.screen.screen).toBe("encounter");
+    expect(stateOf<EchoState>(read(state, game), echo).arrived).toBe(1);
+    // With no stone under the strike the say hears none, and the room ends won.
+    const alone = act(s0, `endTurn:${strike}`, game).state;
+    expect(alone.run.lastEncounter?.result).toBe("victory");
+  });
+
   it("L62: a risk module's say that writes the defining module's state stops the step", () => {
     const sly: Mechanic = { ...echo, cleared: { most: 1, say: (es) => void (stateOf<CairnState>(es, cairn).height = 9) } };
     const game = withEcho(sly);

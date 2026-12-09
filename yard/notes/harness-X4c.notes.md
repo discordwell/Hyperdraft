@@ -63,3 +63,8 @@ Progress log, appended as work goes. Continue from the last entry.
   6 new): pass with a bounded say; fail an empty tier word, an unbounded or zero or fractional or over-ceiling most, a
   bound that reads differently at run time (only the felling sees it), a risk say writing the defining state (L62), a
   mend naming an enemy the game lacks or no target. Each hold planted away: its test fails. Delve passes the gate.
+- Item 3 refined: the say takes `heard` (the defining module's events of the turn end that cleared the room, so far;
+  empty outside one). Found writing the next stage's steps: the room clears mid-Work, before the risk module's turnEnd
+  hears that Work, so without it a dig on the winning turn could never be billed (the fork's whole point; the design's
+  sim.ts counts the winning Work's noise before its win check). Test "the say hears the Work that cleared the room";
+  planted to [] it fails.

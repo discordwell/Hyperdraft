@@ -78,11 +78,14 @@ export type HubActs<R extends Json = Json> = {
 
 /**
  * A module's say as a cleared room would end (X4c; ask T4-won-fight): `say` may bring in what the module told (core
- * `addEnemy`, as at a turn's start); while anyone it brought stands, the room is not cleared and the fight goes on. It
- * holds a room open at most `most` times in one fight, a whole number from 1 to CLEARED_MOST (`mechanic.contract`
- * holds it), so a room cannot be held open for ever.
+ * `addEnemy`, as at a turn's start); while anyone it brought stands, the room is not cleared and the fight goes on.
+ * `heard` is what the risk module would hear of the turn end that cleared the room, as far as it went (the defining
+ * module's public events of it, `TurnEnd.heard`), empty when no turn end cleared it: so a risk module can bill the
+ * winning Work's own noise, which its `turnEnd` hears only after (and must not bill twice). It holds a room open at most
+ * `most` times in one fight, a whole number from 1 to CLEARED_MOST (`mechanic.contract` holds it), so a room cannot be
+ * held open for ever.
  */
-export type ClearedSay<S extends Json = Json> = { readonly most: number; readonly say: (es: EncSim, s: S) => void };
+export type ClearedSay<S extends Json = Json> = { readonly most: number; readonly say: (es: EncSim, s: S, heard: readonly MechEvent[]) => void };
 
 /** The most times one module may hold a cleared room open in a fight (X4c): a room held longer is a fight that does not end. */
 export const CLEARED_MOST = 3;
@@ -330,12 +333,13 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
  * room is not cleared. A say that brings no one is not counted.
  */
 export function runCleared(es: EncSim): boolean {
+  const heard = hearing === null ? [] : [...hearing.heard];
   for (const m of modulesOf(es.game)) {
     const c = m.cleared;
     if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
     const held = es.enc.held?.[m.id] ?? 0;
     if (held >= c.most) continue;
-    guarded(es, m, "cleared", () => c.say(es, mechState(es, m)));
+    guarded(es, m, "cleared", () => c.say(es, mechState(es, m), heard));
     if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
   return es.enc.enemies.length > 0;

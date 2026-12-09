@@ -28,7 +28,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
   tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
-  cleared?: { most: number; say: (es, s) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
+  cleared?: { most: number; say: (es, s, heard) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
 };
@@ -163,13 +163,15 @@ it through the state, as any enemy operation: the leaf after the enemy turn hold
 ### A module's say as a cleared room would end (`cleared`; ask T4-won-fight)
 
 Once no enemy stands and no written wave is left, and before the room ends (the fight won, or an elite's or boss's last
-wave again, rule 182), each module's `cleared.say(es, s)` runs, defining then risk, the risk module's under the L62
-comparison. It may bring in what it told (`addEnemy`, as at a turn's start); while anyone it brought stands, the room is
-not cleared and the fight goes on, and the screen's "Clear the room" line, read by the engine's own kill path on a copy,
-says who comes. A module holds a room open at most `most` times in one fight (the engine counts it in
-`EncounterState.held`), and `most` is a whole number from 1 to `CLEARED_MOST` (3). A say that brings no one is not
-counted. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in what it told, under a switch of
-the noise's tuning, which delve's next stage adds.
+wave again, rule 182), each module's `cleared.say(es, s, heard)` runs, defining then risk, the risk module's under the
+L62 comparison. It may bring in what it told (`addEnemy`, as at a turn's start); while anyone it brought stands, the room
+is not cleared and the fight goes on. `heard` is the defining module's public events of the turn end that cleared the
+room, as far as it went (what the risk module's `turnEnd` hears after it, so a module that bills them here marks them
+billed), empty when no turn end cleared it: so the winning Work's own noise can be billed. The screen's "Clear the room"
+line, read by the engine's own kill path on a copy, says who comes. A module holds a room open at most `most` times in
+one fight (the engine counts it in `EncounterState.held`), and `most` is a whole number from 1 to `CLEARED_MOST` (3). A
+say that brings no one is not counted. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in
+what it told and what the winning Work woke, under a switch of the noise's tuning, which delve's next stage adds.
 
 ### The rest
 

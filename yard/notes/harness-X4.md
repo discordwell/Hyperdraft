@@ -74,8 +74,8 @@ What a game's mechanic stage writes, and nothing else: `yard/games/<id>/bible/pl
    "named", enemy }`. The chassis's verbs a module calls: `hesitate`, `addEnemy` with `hp`, `dealHit`, `addBlock`,
    `gainGold`.
 10. A case the game wins by clearing the room has no step: `beats: []`. A module that must answer as such a room would
-   end (bring in what it told) states `cleared: { most, say }`, `most` from 1 to `CLEARED_MOST`; the gate fells the room
-   to check it ends. The game's words say how a cleared room reads (`words.pass`, `words.passed`: "win", "won" unless
+   end (bring in what it told) states `cleared: { most, say(es, s, heard) }`, `most` from 1 to `CLEARED_MOST` (`heard`: the
+   winning Work's events so far, which its `turnEnd` hears again after); the gate fells the room to check it ends. The game's words say how a cleared room reads (`words.pass`, `words.passed`: "win", "won" unless
    the game says otherwise), and no line of its text game names a first-game rule number (`words.ruleNumbers` stays
    false).
 11. Copy the tests from `packages/sim/test/contract/contract.test.ts` into `yard/games/<id>/test/`: one a promise of
