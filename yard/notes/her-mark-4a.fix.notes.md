@@ -56,3 +56,7 @@ loops, push, then the play build.
   frame pictures only (unit tests 645 green, facts 0 mismatches and 22 of 22 plants, drawn 20 of 20); gfx:input: the
   resize sweep's standing scry jump, then the input specs straight: 226 passed, 3 skipped, 1 red (resize.spec "a drag
   on a 5K window", frames 0..1 drawn at 1x, at load 40), passed alone 15 of 15.
+- Pushed 14c3db30. Build from it: pnpm wiki:build (360 pages, 168 of 187 rules), client:build with big-fluffy's
+  final/B (514 art files, save schema 13, content aad4d23c); copied to review/play-build-her-mark.new-14c3db30 with
+  BUILT-FROM.txt, swapped in by two renames. No earlier play-build-her-mark existed: the empty folder made for the
+  swap is the one kept in the scratchpad (play-build-her-mark.replaced). Browser lock released; no server left on 4871.
