@@ -95,3 +95,6 @@ conflict takes the trunk's side).
   turns; the tag, tag + waveAgain, the flat values with statusTurns 0, and the shipped leaf with playerStatusWorth
   removed all close it in 2 turns; with enemyStatusWorth removed it still stalls. Recorded as it.fails (79f9bc4a);
   the fix (the horizon at the search's root) left to a unit: it moves the trace and the players' numbers.
+- 21:46: the full census stopped (6 h 46 min, 674 CPU-minutes, its last task unfinished) and the stall finder stopped
+  after 18 seeds (1000122 won in 313.6 s, under the cap), so neither holds the machine's slots after this session.
+  Scratch copies removed.
