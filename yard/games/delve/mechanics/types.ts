@@ -260,8 +260,11 @@ export type WorkPort = {
   readonly usedUp: (card: number) => void;
   /** A toppled wall goes to the discard pile. */
   readonly toppled: (card: number) => void;
-  /** A public event of the course (core `emitMech(es, "course", ev, n)`). */
-  readonly emit: (ev: CourseEvent, n: number) => void;
+  /**
+   * A public event of the course (core `emitMech(es, "course", ev, n)`), with what it is about: the card and its block,
+   * or the foe, which the narration names (T5 r3 looker-screen S17).
+   */
+  readonly emit: (ev: CourseEvent, n: number, about?: About) => void;
   /**
    * The Work fired the card `card` (a uid) standing or laid at block `at`, at tier `tier`, for its `times`th time this
    * Work (from 1). Called once a fire, in block order. The forecast (each block's "what fires here, at which tier",
@@ -271,6 +274,9 @@ export type WorkPort = {
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
 };
+
+/** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
+export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
 
 /** What the Work reads besides the state, the row and the port: the place, the tuning and each card's course data. */
 export type WorkRules = {
@@ -299,10 +305,14 @@ export const COURSE_EVENTS = {
   stood: "a flat wall stood again (n: its health)",
   mended: "a standing wall mended (n: what it mended)",
   toppled: "walls were thrown down (n: how many)",
+  cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",
   rimed: "blocks froze (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
+  fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
+  nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
+  snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 

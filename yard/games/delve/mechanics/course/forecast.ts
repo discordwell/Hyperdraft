@@ -4,8 +4,8 @@
 // port ignores). The text game and the client read it; nothing else does. T5 r2 (looker-rules F3, looker-screen S3):
 // the port reported each fire and no screen had a source to show it from.
 
-import type { Game, GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim } from "../../../../packages/core/src/index.ts";
+import type { EventBlock, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, laidCards, rowView, workRules } from "./data.ts";
 import { coursePort } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
@@ -27,4 +27,24 @@ export function forecast(game: Game, state: GameState, payload: string): Fire[] 
   const fires: Fire[] = [];
   work(c, laidCards(es, row, r.t), { ...coursePort(es), fired: (at, uid, tier, times) => void fires.push({ at, uid, tier, times }) }, r);
   return fires;
+}
+
+/**
+ * The Work of the row `payload` as it would happen, said (T5 r3, LN32 (4); looker-rules R8, looker-first-timer F2,
+ * looker-screen S3): its events, as the step's own turn end makes them (the course's Work, then the noise hearing it),
+ * on a copy of the fight with the log on, and the state after it, before the foes' turn. Each fire names its block, its
+ * card and its tier; each hit, snap, shy, wall, dig and ring is there, and a fire into an empty next block shows as its
+ * one fire. The text game narrates them; the session's `forecast` prints them. Null for a row the module refuses.
+ * Reads `state` and writes nothing.
+ */
+export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
+  const after = cloneState(state);
+  const log = createLog(true);
+  const es = encSim({ game, state: after, log });
+  const row = rowOf(payload);
+  if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
+  log.open("endTurn", "Forecast of the Work");
+  runTurnEnd(es, payload);
+  log.close();
+  return { events: log.take(), after };
 }

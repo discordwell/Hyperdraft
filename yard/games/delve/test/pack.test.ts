@@ -90,6 +90,8 @@ const SIM_HP: Readonly<Record<FoeKey, number>> = {
 };
 /** sim.ts `CFG`: the Fell's foes on four blocks take 1.3 of their health (fellFoeHp), the Salt's and the Hall's on five and six 1.25 (wideFoeHp). */
 const SIM_SIZE: Readonly<Record<Place, number>> = { fell: 1.3, salt: 1.25, hall: 1.25 };
+/** T5 r3 (LN32 (1)): the Fell's foes but its boss take 1.3 of their health on the real module (content/foes.ts FELL_SIZE). */
+const T5_R3_HP: Partial<Readonly<Record<FoeKey, number>>> = { wolf: 1.3, stone: 1.3, noonman: 1.3, bear: 1.3, thaw: 1.3 };
 /** 2.11: what the dark woke. Stowe's people, his tenders and the heat-hungry are not. */
 const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "eel", "shell", "crawler", "serpent"];
 /** 6.2: what each place's noise sends. */
@@ -113,11 +115,11 @@ describe("the probe pack ports the simulation", () => {
     expect(FOE_KEYS.filter((k) => isNight(game, foeId(k)))).toEqual(NIGHT);
   });
 
-  it("each foe at the simulation's health, sized for its place's course as decided", () => {
+  it("each foe at the simulation's health, sized for its place's course as decided, and the Fell's as T5 r3 sized them", () => {
     for (const k of FOE_KEYS) {
       const place = SIM_FIGHTS.find(([, foes]) => foes.split(" ").includes(k))?.[0];
       if (place === undefined) throw new Error(`${k} is in no fight`);
-      expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * SIM_SIZE[place])]);
+      expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * SIM_SIZE[place] * (T5_R3_HP[k] ?? 1))]);
     }
   });
 

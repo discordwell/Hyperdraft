@@ -244,7 +244,7 @@ describe("the findings' other parts", () => {
     expect(parts.map((p) => (p?.part === "hit" ? (p.flags ?? []) : null))).toEqual(expect.arrayContaining([["reach"], ["batter"]]));
   });
 
-  it("F6: a turn typed with its cards out of block order is the same Work, and a typed card not in hand is no command", () => {
+  it("F6: a turn typed with its cards out of block order is the same Work, and a typed card not in hand is refused in the course's words", () => {
     const { state } = newSession(pack, "delve", 1000003, "hard");
     const named = actionNames(observe(pack, state)).map((n) => n.name);
     const at = (block: number) => named.map((n) => new RegExp(`^Work: (.+) on ${block}$`).exec(n)?.[1]).filter((x): x is string => x !== undefined);
@@ -255,6 +255,9 @@ describe("the findings' other parts", () => {
     expect([one.stop, two.stop, two.lines.length]).toEqual([null, null, 1]);
     expect(two.lines[0]!.key).toBe(one.lines[0]!.key);
     const none = applyBatch(pack, state, ["Work: Nothing Card #99999 on 1"], 1);
-    expect(none.stop?.stop === "rejected" ? none.stop.reason : "").toMatch(/^unknown command/);
+    // T5 r3 (LN32 (3)): it read "unknown command"; the course names the card it cannot find.
+    expect(none.stop?.stop === "rejected" ? none.stop.reason : "").toMatch(/Nothing Card #99999 is not a card in your hand/);
+    const zero = applyBatch(pack, state, [`Work: ${a} on 0`], 1);
+    expect(zero.stop?.stop === "rejected" ? zero.stop.reason : "").toMatch(/block 0: the course's blocks are counted from 1/);
   });
 });

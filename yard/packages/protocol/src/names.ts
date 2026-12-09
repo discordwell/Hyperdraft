@@ -207,24 +207,26 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
  * the screen shows, or null when the module does not read it. A card is named as the screen names it ("Mattock+ #3"),
  * by its number ("#3") or by its name alone, the first copy not yet named.
  */
-function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | null {
+function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
   const read = game.rules.mechanics.defining.endTurn?.read;
   const v = obs.screen;
   if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
   const used = new Set<number>();
   const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
   const card = (named: string): CardUid | null => {
-    const number = /#(\d+)\s*$/.exec(named);
+    const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
+    const is = (h: (typeof v.hand)[number], name: string) => same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, h.name);
+    // A name with its number must be that card's name: "Pick #9" read Drystone Wall #9 (T5 r3, the fixer's forecast).
     const hit =
       number !== null
-        ? v.hand.find((h) => h.uid === Number(number[1]))
-        : v.hand.find((h) => !used.has(h.uid) && (same(named, `${h.name}${h.upgraded ? "+" : ""}`) || same(named, h.name)));
+        ? v.hand.find((h) => h.uid === Number(number[2]) && (number[1]!.trim() === "" || is(h, number[1]!)))
+        : v.hand.find((h) => !used.has(h.uid) && is(h, named));
     if (hit === undefined) return null;
     used.add(hit.uid);
     return cardUid(hit.uid);
   };
   const payload = read(s, card);
-  if (payload === null) return null;
+  if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };
 }
@@ -270,6 +272,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
   // says why in the module's words.
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
+  if (typed !== null && "refused" in typed) return { ok: false, error: `"${s}" cannot be done now: ${typed.refused}` };
   if (typed !== null) return { ok: true, legal: typed };
   const why = obs === undefined ? null : whyNot(s, obs);
   if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };

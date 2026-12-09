@@ -10,9 +10,9 @@ import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mec
 import { changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
-import { RAVENOUS, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, snapsOf, workRules } from "./data.ts";
-import { forge, oreOf } from "./forge.ts";
-import { coursePort } from "./port.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, snapsOf, workRules } from "./data.ts";
+import { forge, forgePrice, oreOf } from "./forge.ts";
+import { coursePort, emitAbout } from "./port.ts";
 import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -45,7 +45,7 @@ function shy(es: EncSim, c: CourseState, t: CourseTuning): void {
   for (const e of es.enc.enemies) {
     if (c.shied.includes(e.uid)) continue;
     c.shied.push(e.uid);
-    if (e.uid !== front && isNight(es.game, e.enemy) && hesitate(es, e.uid)) emitMech(es, COURSE, "shied", 1);
+    if (e.uid !== front && isNight(es.game, e.enemy) && hesitate(es, e.uid)) emitAbout(es, "shied", 1, { foe: e.uid });
   }
 }
 
@@ -81,15 +81,16 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     const took = Math.min(w.health, pass * times);
     w.health -= took;
     pass -= Math.ceil(took / times);
-    emitMech(es, COURSE, "walled", took);
+    const about = { card: w.uid, block: w.at };
+    emitAbout(es, "walled", took, about);
     if (w.health > 0) continue;
     w.flat = true;
     if (t.wallFlat === "leaves" && cardData(es.game, w.card)?.kind !== "spike") {
       // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
-      emitMech(es, COURSE, "broke", 1);
+      emitAbout(es, "broke", 1, about);
       c.built = c.built.filter((b) => b !== w);
       toDiscard(es, w.uid as CardUid);
-    } else emitMech(es, COURSE, "flat", 1);
+    } else emitAbout(es, "flat", 1, about);
   }
   return Math.max(0, pass);
 }
@@ -107,8 +108,12 @@ function hitWords(game: Game, flag: string): string | null {
   return n === null ? null : rimeText(n);
 }
 
-/** Ask 1 (2.8, 2.11): rime is left; Guard takes the hit before the walls, unless `wallsFirst` is on; out of the Fell's dark it passes Guard. */
+/**
+ * Ask 1 (2.8, 2.11): rime is left; Guard takes the hit before the walls, unless `wallsFirst` is on; out of the Fell's dark
+ * it passes Guard. A snap meets Guard wherever its foe stands, and no wall stands when one comes (rule course.snaps).
+ */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
+  if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
   const c = st(s);
   const t = courseTuning(es.game);
   for (const f of hit.flags) {
@@ -209,6 +214,8 @@ const RULES: readonly MechRule[] = [
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free.
   { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. On the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights." },
+  // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
+  { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
   { id: "course.spike", text: "A spike stands, fires at every Work with no further act, adds to its own number with no top, and rings." },
   { id: "course.guard-first", text: "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them." },
@@ -219,7 +226,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   { id: "light.fell", text: "On the Fell the front foe stands in the splinter's light. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
   // T5 r2 (LN27): the Fell's first foes ask for an order.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard. A wall laid to the left of the hits stands before they land." },
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard even from the dark; its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or turns to stone does not snap, and neither does one struck by a thing that stood before this Work." },
   { id: "light.fell-shy", text: "On the Fell a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
   { id: "light.salt", text: "In the Salt every unlit night thing is Ravenous: each of its hits deals more. A light puts it back to sleep." },
   { id: "light.hall", text: "In the Noon Hall the glare hides every foe's intent until a light stands." },
@@ -244,7 +251,7 @@ export const course: Mechanic = {
       const n = paid(c, courseTuning(es.game));
       return n === 0 ? { ore } : { ore: { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n } };
     },
-    carried: (_game, r) => oreText(oreOf(r)),
+    carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
   hooks: {
     turnStart: (es, s) => {
@@ -272,7 +279,8 @@ export const course: Mechanic = {
       ravenous(es, c, r.t);
     },
   },
-  canPlay: () => "a card is laid on the course and fires when you Work (rule course.width)",
+  // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
+  canPlay: () => "each card is laid on the course, and fires when you Work",
   endTurn: {
     none: () => "",
     menu: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
@@ -284,7 +292,7 @@ export const course: Mechanic = {
     name: (payload, card) => rowName(rowOf(payload) ?? [], (uid) => card(uid as CardUid)),
     read: (typed, card) => {
       const row = rowRead(typed, card);
-      return row === null ? null : payloadOf(row);
+      return row === null || "refused" in row ? row : payloadOf(row);
     },
     cards: (payload) => (rowOf(payload) ?? []).map((l) => l.uid as CardUid),
     search: {

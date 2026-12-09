@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { vocabularyOf } from "./names.ts";
 
@@ -28,6 +28,8 @@ type Names = {
   intentNow(uid: number): string | null;
   /** Rule 103: what a flag records, or null. */
   flagMeaning(id: string): string | null;
+  /** The game's name for a flag (FlagDef.name), or null. */
+  flagName(id: string): string | null;
 };
 
 /** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
@@ -98,6 +100,7 @@ function namesOf(before: Observation, after: Observation): Names {
     lead: (id) => leads.get(id) ?? id,
     intentNow: (uid) => intents.get(uid) ?? null,
     flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
+    flagName: (id) => after.run.flagNames?.[id] ?? before.run.flagNames?.[id] ?? null,
   };
 }
 
@@ -324,15 +327,17 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const you = e.target.unit === "player";
         const kind = e.attack ? "" : " (not an attack)";
         const hp = e.amount - (e.taken ?? 0) - e.absorbed;
+        // The game's word for Block (Words.block): delve's Guard (T5 r3, LN32 (3)).
+        const bw = blockWord(w);
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (e.taken !== undefined) {
-          const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before Block, ${e.absorbed} into Block` : `${e.absorbed} into Block, ${e.taken} ${w.takenAfterBlock}`;
+          const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} HP.`);
         }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
-        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} Block stops all ${e.amount}${kind}; no HP lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);
+        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no HP lost.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} HP.`);
         break;
       }
       case "hp":
@@ -430,7 +435,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "flag": {
         // Players saw only the flag's id (tier 2 pilot 1, missing information 4).
         const meaning = n.flagMeaning(e.flag);
-        lines.push(`Flag set: *${e.flag}*${meaning === null ? "." : `: ${meaning}`}`);
+        // A flag the game names is said by its name, never its id (T5 r3, LN32 (3): "Flag set: *delve_warmth*").
+        const name = n.flagName(e.flag);
+        lines.push(name !== null ? `${name}${meaning === null ? "." : `: ${meaning}`}` : `Flag set: *${e.flag}*${meaning === null ? "." : `: ${meaning}`}`);
         break;
       }
       case "relic":
@@ -466,7 +473,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
-        if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} Block (${e.after}).` : `${n.unit(e.unit)} gains ${e.delta} Block (${e.after}).`);
+        if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} ${blockWord(w)} (${e.after}).` : `${n.unit(e.unit)} gains ${e.delta} ${blockWord(w)} (${e.after}).`);
         break;
       case "energy":
         if (e.delta > 0 && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);

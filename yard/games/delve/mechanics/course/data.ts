@@ -137,6 +137,9 @@ export function parseFoeData(v: Json | undefined, where = "mech.course"): { read
   return out.length === 0 ? { data: v as unknown as CourseFoeData, problems: [] } : { data: null, problems: out };
 }
 
+/** The word on a snap's hit (port.ts `snap`): the course's own, never an attack's word in content. */
+export const SNAP = "snap";
+
 /** What a foe snaps back for when struck in the open (its `mech.course.snaps`); 0 for a foe that does not. */
 export function snapsOf(game: Game, enemy: EnemyId): number {
   return parseFoeData(mechOf(game.content.enemies[enemy])).data?.snaps ?? 0;

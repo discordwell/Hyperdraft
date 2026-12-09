@@ -3,9 +3,33 @@
 
 import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { WorkPort } from "../types.ts";
+import type { About, CourseEvent, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { isNight, snapsOf } from "./data.ts";
+import { SNAP, isNight, snapsOf } from "./data.ts";
+import { fireText, tellAbout } from "./words.ts";
+
+/** A card by its name, as the Work's lines say it ("Drive Home"). */
+export function cardName(es: EncSim, card: number): string {
+  const id = es.run.deck[card as CardUid]?.card;
+  return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
+}
+
+/** A foe by its name and number, as the screen names it ("Starving Wolf 2"). */
+export function foeName(es: EncSim, foe: number): string {
+  const e = enemyByUid(es, foe as EnemyUid);
+  return e === null ? `foe ${foe}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${foe}`;
+}
+
+/** A course event with its words, naming what it is about (words.ts `tellAbout`); the names are read only while the log is on. */
+export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About = {}): void {
+  emitMech(es, COURSE, ev, n, () =>
+    tellAbout(ev, n, {
+      ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
+      ...(about.block === undefined ? {} : { block: about.block }),
+      ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
+    }),
+  );
+}
 
 /** A card leaves the hand for the exhausted pile, where it waits while it stands or after it is used up. */
 function leaveHand(es: EncSim, card: number): void {
@@ -26,9 +50,12 @@ export function coursePort(es: EncSim): WorkPort {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : snapsOf(es.game, e.enemy);
     },
+    // A snap is its number and no more (rule course.snaps): no attacker, so the foe's Rise does not add to it (T5 r3
+    // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the Fell's dark (R5).
     snap: (foe, amount) => {
       if (amount <= 0) return;
-      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true);
+      emitAbout(es, "snapped", amount, { foe });
+      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
     hit: (card, foe, amount) => {
       if (amount <= 0) return;
@@ -39,8 +66,9 @@ export function coursePort(es: EncSim): WorkPort {
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),
-    emit: (ev, n) => emitMech(es, COURSE, ev, n),
-    fired: () => {},
+    emit: (ev, n, about) => emitAbout(es, ev, n, about),
+    // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it.
+    fired: (at, card, tier, times) => emitMech(es, COURSE, "fired", tier, () => fireText(cardName(es, card), at, tier, times)),
     over: () => es.enc.outcome !== null,
   };
 }

@@ -54,9 +54,11 @@ export type EndTurnPayloads = {
    * The payload a typed name names, or null when the text is not in `name`'s words: the text game takes a turn typed as
    * its action list words one ("Work: Pick #1 on 1, Chisel #4 on 2"), though `menu` lists only some (T5 r1 finding F6).
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
-   * checks the payload with `problem`.
+   * checks the payload with `problem`. Text in `name`'s words that names what the module refuses before any payload
+   * exists (a card not in the hand, a block off the course) is answered `{ refused }` in the module's words: it read
+   * "unknown command" (T5 r3, LN32 (3)).
    */
-  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | null;
+  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
   /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
@@ -285,13 +287,15 @@ export function runTurnEnd(es: EncSim, payload: string): void {
 
 /**
  * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
- * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only.
+ * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only. `say`, when
+ * given, is the module's words for this one event, naming what `tell` cannot see (the card and the block: delve's Work,
+ * T5 r3 looker-screen S17); it is called only while the log is on.
  */
-export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number): void {
+export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number, say?: () => string | null): void {
   const event: MechEvent = { by, ev, n };
   if (es.log.enabled) {
     const tell = modulesOf(es.game).find((m) => m.id === by)?.tell;
-    const told = tell === undefined ? null : tell(event, wordsOf(es.game));
+    const told = say?.() ?? (tell === undefined ? null : tell(event, wordsOf(es.game)));
     es.log.emit(told === null ? { e: "mech", ...event } : { e: "mech", ...event, told });
   }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);

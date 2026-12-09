@@ -524,6 +524,8 @@ export type RunView = {
   readonly flags: readonly FlagId[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
+  /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
+  readonly flagNames?: Readonly<Record<string, string>>;
   /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
   readonly carried?: readonly string[];
 };
@@ -1161,6 +1163,10 @@ export function observe(game: Game, state: GameState): Observation {
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
       flags: [...run.flags],
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
+      ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
+        const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
+        return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
+      })(),
       ...((): { readonly carried?: readonly string[] } => {
         const carried = carriedOf(game, run);
         return carried.length === 0 ? {} : { carried };

@@ -50,7 +50,25 @@ export type Words = {
    * first (T5 r2 looker-rules F5).
    */
   readonly takenAfterBlock?: string;
+  /**
+   * The player's Block as the screens name it (rule 72): absent, "Block", the first game's word; delve says "Guard", as
+   * its cards do (T5 r3, LN32 (3): "Block" and "Guard" were two words for one number on one screen).
+   */
+  readonly block?: string;
+  /**
+   * What Incoming's second number is after ("Incoming: 12, 4 after Block"): absent, "after Block". A game whose module
+   * takes a share of a hit before HP names that too: delve's walls (T5 r3 looker-screen S5).
+   */
+  readonly incomingAfter?: string;
+  /**
+   * Why a junk card in hand is not played, as its hand line says (rule 9): absent, "Junk cannot be played (rule 9)", the
+   * first game's words; delve names its Rubble and what it does (T5 r3, LN32 (3)).
+   */
+  readonly junkRefused?: string;
 };
+
+/** The player's Block by the game's word for it. */
+export const blockWord = (w: Words): string => w.block ?? "Block";
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
 export type DayOff = "rest" | "study" | "fence";

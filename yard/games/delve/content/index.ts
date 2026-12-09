@@ -9,6 +9,8 @@ import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
+// The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
+export { forecastWork } from "../mechanics/course/forecast.ts";
 import { KINDS, STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
@@ -110,8 +112,13 @@ const content: Content = {
 };
 
 /** The chassis's sentences in delve's words: every fight is won by clearing the room, so "fighting through" says nothing. */
-// A hit meets Guard first, then the walls (fork walls, T5 r1): the walls' share is told after Block.
-const words: Partial<Words> = { hero: "Wren", fightPassed: "Fight won", eliteLead: "elite", takenAfterBlock: "taken by your walls" };
+// A hit meets Guard first, then the walls (fork walls, T5 r1): the walls' share is told after Guard. Guard is the one
+// word for Block on every screen of this game (T5 r3, LN32 (3)), and Incoming's second number is what passes both.
+const words: Partial<Words> = {
+  hero: "Wren", fightPassed: "Fight won", eliteLead: "elite", takenAfterBlock: "taken by your walls",
+  block: "Guard", incomingAfter: "after your Guard and walls",
+  junkRefused: "Rubble is never laid",
+};
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,

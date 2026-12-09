@@ -61,7 +61,7 @@ describe("looker-screen S12: each foe is marked front, lit or in the dark, and b
 
   it("S12: the pack's wolves say they snap back while no wall stands", () => {
     const text = renderObservation(observe(pack, encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck: BRACES.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, 1)));
-    expect(text).toMatch(/Starving Wolf \(front, lit, night thing, snaps back 6 at each hit while no wall stands\)/);
+    expect(text).toMatch(/Starving Wolf \(front, lit, night thing, snaps back 6 when a card you lay hits it and no wall stands\)/);
   });
 });
 
@@ -130,7 +130,8 @@ describe("looker-rules F5 (2), looker-first-timer F3: a hit tells the walls' sha
       if (!r.ok) throw new Error("refused");
       told = narrate(r.events, observe(pack, s), observe(pack, r.state)).join("\n");
     }
-    expect(told).toMatch(/\d+ into Block, \d+ taken by your walls, \d+ off your HP/);
-    expect(told).not.toMatch(/taken before Block/);
+    // Guard is delve's word for Block on every screen since T5 r3 (LN32 (3)).
+    expect(told).toMatch(/\d+ into Guard, \d+ taken by your walls, \d+ off your HP/);
+    expect(told).not.toMatch(/taken before (Block|Guard)/);
   });
 });

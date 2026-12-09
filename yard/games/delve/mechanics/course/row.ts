@@ -90,26 +90,34 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
   return out;
 }
 
-/** The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work an empty course". */
+/**
+ * The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work, laying no card". The empty
+ * row was "Work an empty course" while things stood on it and fired (T5 r3 looker-screen S1); the old words are still read.
+ */
+export const NO_CARD = "Work, laying no card";
+
 export function rowName(row: readonly Laid[], card: (uid: number) => string): string {
-  return row.length === 0 ? "Work an empty course" : `Work: ${row.map((l) => `${card(l.uid)} on ${l.at + 1}`).join(", ")}`;
+  return row.length === 0 ? NO_CARD : `Work: ${row.map((l) => `${card(l.uid)} on ${l.at + 1}`).join(", ")}`;
 }
 
 /**
  * The row a typed name names (`rowName`'s words, blocks from 1, in any order; the contract's `read`), or null when the
- * text is not in them or names a card `card` cannot read. A player typed two one-card Works from the list as one row and
- * was refused (T5 r1 finding F6). `rowProblem` still judges the row.
+ * text is not in them. A player typed two one-card Works from the list as one row and was refused (T5 r1 finding F6).
+ * A row in those words that names a card `card` cannot read, or block 0, is refused in the course's words: it read
+ * "unknown command" (T5 r3, LN32 (3); looker-screen S15, looker-first-timer F8). `rowProblem` still judges the row.
  */
-export function rowRead(typed: string, card: (named: string) => number | null): Laid[] | null {
+export function rowRead(typed: string, card: (named: string) => number | null): Laid[] | { readonly refused: string } | null {
   const t = typed.replace(/\s+/g, " ").trim();
-  if (/^work an empty course$/i.test(t)) return [];
+  if (/^work(?:,? laying no card| an empty course)$/i.test(t)) return [];
   const m = /^work:\s*(.+)$/i.exec(t);
   if (m === null) return null;
   const row: Laid[] = [];
   for (const part of m[1]!.split(",")) {
-    const p = /^(.+?) on ([1-9][0-9]{0,2})$/i.exec(part.trim());
-    const uid = p === null ? null : card(p[1]!);
-    if (p === null || uid === null) return null;
+    const p = /^(.+?) on ([0-9]{1,3})$/i.exec(part.trim());
+    if (p === null) return null;
+    if (Number(p[2]) === 0) return { refused: `${p[1]} is laid on block 0: the course's blocks are counted from 1` };
+    const uid = card(p[1]!);
+    if (uid === null) return { refused: `${p[1]} is not a card in your hand` };
     row.push({ uid, at: Number(p[2]) - 1 });
   }
   return row.sort((a, b) => a.at - b.at);

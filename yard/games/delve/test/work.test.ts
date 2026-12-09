@@ -77,14 +77,18 @@ function promise3(m: Course): void {
   m.work(plain("salt"), [lay(1, "pick", 3), lay(2, "swing", 4)], last.port, r);
   expect(callsOf(last.calls, "fired").map((x) => [x.at, x.times])).toEqual([[3, 1], [4, 1]]);
   expect(hitsBy(last.calls, 1)).toHaveLength(1);
+  // And the Work says it did nothing (T5 r3 looker-rules R8).
+  expect(callsOf(last.calls, "emit").filter((x) => x.ev === "nothing")).toHaveLength(1);
   // Swing Through before an empty block: the block's forecast reads nothing, and the card after the gap fires once.
   const gap = fakeFight();
   m.work(plain("salt"), [lay(1, "swing", 1), lay(2, "pick", 3)], gap.port, r);
   expect(callsOf(gap.calls, "fired").map((x) => [x.at, x.times])).toEqual([[1, 1], [3, 1]]);
+  expect(callsOf(gap.calls, "emit").filter((x) => x.ev === "nothing")).toHaveLength(1);
   // The next block of a card two wide is the one after its second block.
   const wide = fakeFight();
   m.work(plain("salt"), [lay(1, "swing", 0), lay(2, "mattock", 1), lay(3, "pick", 3)], wide.port, r);
   expect(callsOf(wide.calls, "fired").map((x) => [x.at, x.times])).toEqual([[0, 1], [1, 1], [1, 2], [3, 1]]);
+  expect(callsOf(wide.calls, "emit").filter((x) => x.ev === "nothing")).toEqual([]);
 }
 
 /** Promise 4: "gains a tier" lasts this Work, stacks, and has no top. */

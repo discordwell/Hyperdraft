@@ -17,13 +17,15 @@ import { story } from "./story.ts";
  * changed: 5 (fell-light's lamp-free), 6 (walls' guard-first), 18 (fell-turn's flat-wall-leaves) and 23 (dig-price's
  * forge-cheaper). Fork spike-bill stays open as the variant ring-and-a-half (variants/). T5 r2 (LN27, the Fell's first
  * minute) added 24 and 25 with the starter's Drive Home and the Fell's snapping wolves (the run's results/T5/r2/p0/fixer.md).
+ * T5 r3 (LN32) changed 5 and 24 and added 26: a full course leaves a way to clear a block, and a snap meets Guard
+ * (the run's results/T5/r3/p0/fixer.md).
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
   "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
   "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-  "A built thing keeps its block for the fight and fires at every Work; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
@@ -42,8 +44,9 @@ export const PROMISES = [
   "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
-  "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap.",
+  "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
   "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+  "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
 ] as const;
 
 export const plan: Plan = {

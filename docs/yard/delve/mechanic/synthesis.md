@@ -34,8 +34,9 @@ A4 and A6 set the game's. No target's number is written here: targets live in `y
   act on what they showed.
 - **What stays.** A built thing (a drystone wall, a cairn, a hone) stands in its block for the fight and fires at
   every Work. A drystone wall knocked to no health goes to the discard pile and frees its block (T5 r1). On the Fell a
-  lampstone stands beside the course after the Work it is laid (T5 r1). Every fight's first hand holds two built
-  things, so every fight opens on what to build and where.
+  lampstone stands beside the course after the Work it is laid (T5 r1). When nothing is left free, a card may be laid
+  over a thing that stands, which goes to the discard pile (T5 r3). Every fight's first hand holds two built things,
+  so every fight opens on what to build and where.
 - **The spike.** Each archetype has one card that stands, fires at every Work with no further act, and adds one to
   its own number with no top. It also **rings** at every Work, and the ring goes on to the act's count.
 - **The dig.** The last block faces the fight's ore seam. A pick laid there digs instead of hitting. Ore goes to the
@@ -112,6 +113,11 @@ is its only cost. A block is free when nothing is built in it (a flat spike that
 drystone wall at no health has left it, T5 r1) and rime does not cover it. Any card may go in any free
 block: no block asks for a kind of card. Until Work is pressed a laid card can be lifted back, and nothing is spent.
 
+**A full course** (T5 r3, LN32 (2), rule `course.full`). When no block is free, every block a thing stands in may be
+laid over: the thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay
+frozen. Built things and rime had filled the course for good: four spikes woke an arrival at every Work, only an empty
+Work was left, and the fight never ended (T5 r2 screen S1; the Ice Cave's rime on a Cairn and a wall, T5 r3).
+
 ### 2.3 Work
 
 Press Work and the course fires from left to right. Each laid card fires once in its block. So does every built
@@ -121,7 +127,9 @@ stay, and every card still in the hand goes to the discard pile.
 
 Before Work is pressed, each block shows what will fire there and at which tier, the seam's face shows what a dig
 would take, and the rim of the light shows what the noise of this row would wake (2.10). The Work is public and has
-no chance in it, so what is shown is what happens.
+no chance in it, so what is shown is what happens. The text game says it: `session forecast` prints a typed row's Work
+as the step would print it, each fire by block, card and tier, each hit, snap, shy, wall, dig and noise, and Wren's
+and the foes' health after it, and changes nothing (T5 r3, `course/forecast.ts` `forecastWork`).
 
 ### 2.4 Position, in two words
 
@@ -136,7 +144,7 @@ in its block before the Work moves on.
 ### 2.5 Built things
 
 A card that **stands** is built when the Work reaches it. It keeps its block for the rest of the fight, and its block
-cannot be laid in. It fires at every Work. Every built thing stands until the fight ends: a lampstone, a hone, a
+cannot be laid in unless the course is full (2.2). It fires at every Work. Every built thing stands until the fight ends: a lampstone, a hone, a
 cairn, a spike. A drystone wall whose health is gone goes to the discard pile and frees its block (fork fell-turn, T5
 r1); Topple throws one down for its health. A spike that is a wall (Raise the Fold) whose health is gone **lies flat**:
 it takes no hits, it still keeps its block, and it mends at the next Work and stands again. On the Fell a lampstone
@@ -179,6 +187,13 @@ wall keeps its health. A foe never chooses between Wren and a wall: walls stand 
 (their hits strike walls twice as hard) and some **reach** (their hits pass the walls). A hit out of the Fell's dark
 passes Guard (2.11). Wren's hits strike the **front** foe unless the card says otherwise. Some foes leave **rime**:
 the rightmost free blocks are frozen through her next turn.
+
+**A snap** (T5 r2; T5 r3 promise 24). A foe that snaps (the Fell's wolves and the Great Tor), struck by a card laid
+this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap meets her Guard, even
+from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land, so it
+turns every snap. A foe the hit fells or turns to stone does not snap, and neither does one struck by a thing that
+stood before this Work: the snap asks for the order of the row laid. Light the Room and Struck Lode, standing, strike
+every foe at every Work; when that drew a snap from each, their decks cleared 1 Fell act in 20 (T5 r3).
 
 ### 2.9 The seam and ore
 
@@ -271,9 +286,9 @@ these are its seeds.
 | Read the Grain | 1 | move | Every card to the right gains a tier. |
 | Set a Prop | 1 | move, used up | The course gains a block for this fight. |
 | Drystone Wall | 1 | stands | When it first fires it stands with health 2M. Each time it fires after that, in the same Work or a later one, it mends M. Hits on Wren meet her Guard first, then walls. At no health it goes to the discard pile. |
-| Lampstone | 1 | stands | Every foe is lit. On the Fell it keeps its block only for the Work it is laid, then stands beside the course. |
+| Lampstone | 1 | stands | Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. On the Fell it keeps its block only for the Work it is laid, then stands beside the course. |
 | Cairn | 1 | stands | Every card to its right gains a tier. (T5 r2, the starter's.) |
-| Drive Home | 1 | edge | Hit M, and M more for each card fired before it this Work. (T5 r2, the starter's.) |
+| Drive Home | 1 | edge | Hit M, and M more for each fire before it this Work, things that stand and second fires included. (T5 r2, the starter's; its words counted cards until T5 r3.) |
 | Hone | 1 | stands | The next card gains a tier. |
 | Topple | 1 | move | Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free. |
 | Dazzle | 1 | move | Hit every lit foe M+1. |
@@ -306,6 +321,13 @@ Round 1's starter had a third Brace where the Lampstone is; T5 round 2 put the C
 Braces were (LN27). Wren's defence on the Fell is now built, not played: a wall, the light, and the Cairn's tiers on
 what she hits with. The Fell's wolves snap back when struck in the open (promise 24), so the first fight asks for the
 wall before the hits. The drafts round 2 measured and their numbers are in the run's `results/T5/r2/p0/fixer.md`.
+
+**The Fell's foes, sized (T5 r3, LN32 (1)).** With the new starter the Fell was a walkover: every fight won, 8.2 health
+a fight, the first fight won on turn 1 in 27 of 100. Now every Fell foe but the boss has 1.3 of its health; the
+risen stone, the Noonmen, the bear and the ice-cave thing strike 1.2 as hard (a wolf's bite stays a first fight's);
+Wolves at the Fold has a third wolf, which comes in on turn 2 or at once when the first two fall; and the Great Tor
+strikes 1.5 as hard and snaps for 6, so the boss asks for the first fight's order again. The drafts and their numbers
+are in the run's `results/T5/r3/p0/fixer.md`.
 
 ## 4. What is built in a fight, and what is made from what was found
 
@@ -564,7 +586,27 @@ with its number, its job, the cost that was looked for in its place, and what th
 
 ## 9. The example fight, as decided
 
-The Fell's boss, the Great Tor, fight 7 of the simulation, with 130 health. Wren has 70 health and the starter plus
+### 9.1 The first fight, on the real module (T5 r3)
+
+Wolves at the Fold with the bare starter, Regular, the run seed 1000290, played by the reference player through the
+engine's own step; the text game's lines, cut. Two starving wolves of 20 health, each snapping back 6 at a hit while
+no wall stands; a third comes in on turn 2, or at once when the first two fall. The front wolf stands in the
+splinter's light; the one behind it is in the dark. The first hand: the Drystone Wall, the Cairn, Drive Home, two Picks
+and the Mattock.
+
+| Turn | Laid, left to right | What the Work did | The foes' turn |
+|---|---|---|---|
+| 1 | 1 Cairn, 2 Drystone Wall, 3 Drive Home | The Cairn stands; every card to its right gains a tier. The wall stands at bluesilver with health 16, before any hit, so no wolf snaps. Drive Home fires at bluesilver after two fires: 24, and the front wolf falls. | The second wolf bites for 8; the wall takes it. The third wolf comes in. |
+| 2 | 3 Swing Through, 4 Drive Home | The Cairn and the wall fire again; the wall mends 8. Swing Through makes Drive Home fire twice at bluesilver: 32 after three fires, then 40 after four. Both wolves fall. | Won on turn 2, Wren at 70 of 70. |
+
+The same hand in another order: two Picks, Drive Home, and the wall last fells the front wolf too, but costs 12 in the
+Work alone: two snaps of 6 at hits in the open, with no tier from the Cairn. `session forecast` says so before it is
+paid for.
+
+### 9.2 The Great Tor, in the simulation (round 2's rules)
+
+The rules have moved since this was traced (the starter's Braces, a drystone wall that lies flat; T5 r1 to r3), so it
+is the simulation's play and not the module's. The Fell's boss, the Great Tor, fight 7 of the simulation, with 130 health. Wren has 70 health and the starter plus
 one card found in the act, Temper. The course is four blocks; she draws six. The seam is bluesilver, 4 ore. Played by
 the simulation's searching player on the eighth dev seed: `sim.ts --trace 7 --deck starter+temper --seed 7` prints
 it, and `synthesis/example.txt` is that print. (Round 1's example, under round 1's rules, is `example-r1.txt`:
@@ -1302,11 +1344,11 @@ step), the starter is slate (`starterTier`), and Wren has 70 health. It replaces
 ### 16.2 The promises, and the test that proves each
 
 Each promise's example is a test in `yard/games/delve/test/` whose title starts `promise N:`. `test/promises.test.ts`
-holds that every promise from 1 to 25 is named by a test or an `it.todo`. An example is written as a function of the
+holds that every promise from 1 to 26 is named by a test or an `it.todo`. An example is written as a function of the
 thing it tests (for example `promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted
 copy and expects it to fail (16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
 `PROMISES` in `bible/plan.ts`, in this order. Promises 18 to 23 are round 2's, and 13, 14 and 15 changed in it. T5
-round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25.
+round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26.
 
 | # | Promise | Its proof | Its test, and what waits |
 |---|---|---|---|
@@ -1314,7 +1356,7 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25.
 | 2 | A card's width is its only cost; there is no energy. | A Mattock is refused without two touching free blocks; `canPlay` is false for every card; the observation has no energy. | `row.test`, the Mattock; `course.test`, `canPlay` and the fight's screen (`unused`: energy, Drunk, the spend limit) |
 | 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. | `work.test` |
 | 4 | "Gains a tier" lasts this Work, stacks, and has no top. | Read the Grain, then Swing Through before a Chisel (or a Hone), then a roots-metal Pick: it fires three tiers past the top; at the next Work it fires at its own tier. A `stacks` entry. | `work.test` |
-| 5 | A built thing keeps its block for the fight and fires at every Work; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights. | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. | `work.test` |
+| 5 | A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights. | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. | `work.test` |
 | 6 | Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them. | Three hits, one of each kind, against two walls and Guard, with the forecast matching each. | `course.test` |
 | 7 | The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back. | A slate Pick on the Fell's face digs; a bare one hits. A prop moves the face. The pack holds the ore after the fight. | `work.test`, the dig and the prop; `course.test`, the ore in `run.mech.course` |
 | 8 | Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes. | A dig of three on turn 1: nothing comes in turn 1; the tell shows at turn 2's start; the arrival is in at turn 3's or 4's start and does not act that turn. | `noise.test` |
@@ -1334,8 +1376,9 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25.
 | 22 | Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling. | It makes one noise a Work, a Muffle to its left quiets it, Burst the Vein counts the ore, and `progress` does not move. | `work.test` |
 | 23 | At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal (3, 4 or 6 ore of its metal, fork dig-price). | On the Fell four ore raise a slate Pick to bluesilver and a second four do nothing to it. Ore keeps its metal (4.2): a Salt fight pays salt-iron, six of it buy a tier and five do not, and eight bluesilver ore in the Hall raise nothing past bluesilver. Rubble is never offered. The module's `hub`, not a rule of the fight. | `course.test`: the menu by metal, and the raise stepped on the board; `pack.test`, Rubble; `forks.test`, the forge between an act's fights |
 
-| 24 | A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap. | Two Picks then a wall against a wolf that snaps: two snaps; the wall first: none. A foe the hit fells, or turns to stone, does not snap. On the pack's fight 1 the snaps are the engine's own hits on Wren. | `first-minute.test` |
+| 24 | A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap. | Two Picks then a wall against a wolf that snaps: two snaps; the wall first: none. A foe the hit fells, or turns to stone, does not snap. On the pack's fight 1 the snaps are the engine's own hits on Wren. | `first-minute.test` |
 | 25 | Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left. | Alone: M. Third in a row: 3M. After Swing Through on a Pick and a Brace: 5M. After a standing Cairn: 2M at a tier up. | `first-minute.test` |
+| 26 | A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile. | Four things filling the Fell's four blocks: every block may be laid over, a Pick laid on the Cairn's block sends the Cairn to the discard pile and fires there; with rime on two blocks only the built blocks open; with a block free none does. The Salt's first fight with the four spikes and eight more kinds, which never ended, ends inside the turn cap. | `probes-r3.test`, LN32 (2) |
 
 `noise.check` holds that no kind the noise brings has a rime intent (6.2). A4 adds one lint of its own: no foe mends
 more in a turn than the place's starter can deal (the stall lint, draft-2's).

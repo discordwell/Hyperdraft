@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { midSentence, statusNameIn } from "@yard/core";
+import { blockWord, midSentence, statusNameIn } from "@yard/core";
 import { actionNames, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -74,11 +74,12 @@ function statusesOnBoard(v: EncounterView, table: StatusTable): StatusDef[] {
   return table.filter((d) => all.some((st) => stacks(st, d.id) > 0));
 }
 
-/** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it. */
-function withFlagMeanings(text: string, meanings: Readonly<Record<string, string>>): string {
+/** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it; a flag the game names, by its name. */
+function withFlagMeanings(text: string, meanings: Readonly<Record<string, string>>, names: Readonly<Record<string, string>> = {}): string {
   return text.replace(/\*([a-z0-9_]+)\*/g, (whole, id: string) => {
     const meaning = meanings[id];
-    return meaning === undefined ? whole : `${whole} (${meaning.replace(/\.$/, "")})`;
+    const shown = names[id] ?? whole;
+    return meaning === undefined ? shown : `${shown} (${meaning.replace(/\.$/, "")})`;
   });
 }
 
@@ -180,6 +181,14 @@ function percent(bps: number): string {
   return `${bps / 100}%`;
 }
 
+/** The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. */
+function sharedReason(whys: readonly (string | null)[]): string | null {
+  const counts = new Map<string, number>();
+  for (const w of whys) if (w !== null) counts.set(w, (counts.get(w) ?? 0) + 1);
+  const [best] = [...counts].sort((a, b) => b[1] - a[1]);
+  return best === undefined || best[1] < 2 ? null : best[0];
+}
+
 /** Rules 167, 168: a hand card's marks, as the screen stamps them. */
 function marks(h: HandCardView, v: EncounterView): string {
   const out: string[] = [];
@@ -199,7 +208,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const uses = (p: "energy" | "drunk" | "spendLimit") => !(v.unused ?? []).includes(p);
   const you = [
     ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
-    `Block ${v.block}`,
+    `${blockWord(w)} ${v.block}`,
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
   ];
@@ -229,7 +238,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
     const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
@@ -240,7 +249,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
   const allHidden = v.intentsHidden || v.enemies.every((e) => e.intentHidden === true);
-  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
@@ -248,9 +257,13 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const read = v.drinking.thisTurn;
   // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
   if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols (rules 165-168); cards drawn later this turn come clean (rule 169).`);
-  lines.push("Hand:");
+  // A game with no energy whose module lays cards rather than playing them refuses every card for one reason: said once
+  // on the hand's line, never as "cannot play" on every card (T5 r3 looker-screen S10). A card refused for another
+  // reason (delve's Rubble) still says its own.
+  const shared = uses("energy") ? null : sharedReason(v.hand.map((h) => h.why));
+  lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);

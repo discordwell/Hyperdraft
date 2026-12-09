@@ -814,10 +814,10 @@ describe("the course's words: a card's text from its course data, and the course
       grain: "Every card to the right gains a tier.",
       prop: "The course gains a block for this fight. Used up.",
       wall: "Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it goes to the discard pile.",
-      lamp: "Stands. Every foe is lit. On the Fell it keeps its block only for the Work it is laid, then stands beside the course.",
+      lamp: "Stands. Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. On the Fell it keeps its block only for the Work it is laid, then stands beside the course.",
       hone: "Stands. The next card gains a tier.",
       cairn: "Stands. Every card to the right gains a tier.",
-      drive: "Hit 5, and 5 more for each card fired before it this Work.",
+      drive: "Hit 5, and 5 more for each fire before it this Work, things that stand and second fires included.",
       topple: "Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free.",
       dazzle: "Hit every lit foe 6.",
       pail: "Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.",
@@ -825,7 +825,7 @@ describe("the course's words: a card's text from its course data, and the course
       burst: "Hit every foe for the ore dug this fight.",
       temper: "Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings: one noise at every Work, which the dark hears.",
       fold: "Stands. At each Work its number grows by 1, with no top; every wall mends 4 more for each point of its number and hits the front foe for what it mends. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it lies flat and keeps its block. Rings: one noise at every Work, which the dark hears.",
-      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. Rings: one noise at every Work, which the dark hears.",
+      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. Rings: one noise at every Work, which the dark hears.",
       lode: "Stands. At each Work its number grows by 1, with no top; every foe takes 3 for each point of its number; one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling: one noise, heard as ore is.",
     };
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `Width ${KINDS[k].width}. ${SECTION_3[k]}`]);
@@ -867,7 +867,9 @@ describe("the course's words: a card's text from its course data, and the course
     const s = fightOf("wolf", ["pick", ...BRACES]);
     const { state, events } = work(s, `${inHand(s, "pick")[0]}@3`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
-    expect(lines).toContain("Dug 2 ore from the seam; the dark heard it.");
+    // The Work's lines name the card and its block (T5 r3 looker-screen S17).
+    expect(lines).toContain("Block 4: Pick fires at slate.");
+    expect(lines).toContain("Pick digs 2 ore from the seam; the dark heard it.");
     expect(lines.some((l) => l.startsWith("course:"))).toBe(false);
   });
 });

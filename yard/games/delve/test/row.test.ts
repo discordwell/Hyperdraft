@@ -124,6 +124,6 @@ describe("the row's name", () => {
   it("names each card and its block from 1, or the empty course", () => {
     const names: Record<number, string> = { 1: "Pick", 3: "Chisel" };
     expect(rowName([{ uid: 1, at: 1 }, { uid: 3, at: 2 }], (u) => names[u]!)).toBe("Work: Pick on 2, Chisel on 3");
-    expect(rowName([], () => "?")).toBe("Work an empty course");
+    expect(rowName([], () => "?")).toBe("Work, laying no card");
   });
 });

@@ -29,7 +29,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
     case "hit":
       return `hit ${whoFor(op.who)}${n(op.size)}`;
     case "follow":
-      return `hit ${whoFor(op.who)}${n(op.size)}, and ${n(op.size)} more for each card fired before it this Work`;
+      // Each fire counts, not each card (promise 25; T5 r3 looker-rules R6, looker-screen S19).
+      return `hit ${whoFor(op.who)}${n(op.size)}, and ${n(op.size)} more for each fire before it this Work, things that stand and second fires included`;
     case "hitPer":
       return op.count === "oreDug"
         ? `hit ${whoFor(op.who)}${op.per === 1 ? "" : `${op.per} `}for ${op.per === 1 ? "" : "each of "}the ore dug this fight`
@@ -49,7 +50,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
     case "stone":
       return `${whoFor(op.who).trim() || "the front foe"} turns to stone for a turn (it loses its next move) and takes ${n(op.size)}`;
     case "light":
-      return "every foe is lit";
+      // The Fell's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18).
+      return t.fellShy ? "every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move" : "every foe is lit";
     case "edgeTier":
       return `every edge to the right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
     case "foldMend":
@@ -96,10 +98,19 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning):
  * width, its only cost (rule course.width): no screen showed it (T5 r1 finding F9).
  */
 export function cardText(game: Game, card: CardDef, tier: number): string | null {
+  // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
+  if (card.type === "junk") return junkText(game, card);
   const data = cardData(game, card.id);
   if (data === null) return null;
   const t = courseTuning(game);
   return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t)}`;
+}
+
+/** A junk card's words: it is never laid on the course and takes a place in the hand; Hard's says Hard put it there. */
+function junkText(game: Game, card: Extract<CardDef, { type: "junk" }>): string {
+  const hard = card.id === game.content.hardJunk ? "Hard puts it in your deck. " : "";
+  const leaves = card.leaves === "never" ? "It is never removed." : card.leaves === "act" ? "It leaves your deck when the act's boss falls." : "It leaves your deck when the fight ends.";
+  return `${hard}It takes a place in your hand and is never laid. ${leaves}`;
 }
 
 /** X4b's `tell`: the narration's words for one of the course's events, or null for another module's. */
@@ -127,6 +138,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A wall mends ${n}.`;
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
+    case "cleared":
+      return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
       return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
     case "rimed":
@@ -135,18 +148,82 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A night thing shies from the light and loses its next move.";
     case "stoned":
       return "A foe turns to stone and loses its next move.";
+    case "fired":
+      return null;
+    case "nothing":
+      return "A card's next block is empty: what it does to the next card does nothing.";
+    case "snapped":
+      return `A foe snaps back at you for ${n}.`;
     default:
       return null;
   }
 }
 
-/** The pack's ore by metal, as the run line says it beside the gold ("ore: 5 bluesilver, 2 salt-iron"), or null with none. */
-export function oreText(ore: Readonly<Record<number, number>>): string | null {
+/** What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does). */
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string };
+
+/**
+ * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
+ * card stands on the course." named no card and no block); null leaves it to `tell`.
+ */
+export function tellAbout(ev: string, n: number, a: Named): string | null {
+  const { card, foe } = a;
+  const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
+  if (foe !== undefined) {
+    if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
+    if (ev === "stoned") return `${foe} turns to stone and loses its next move.`;
+    if (ev === "snapped") return `${foe} snaps back at you.`;
+    return null;
+  }
+  if (card === undefined) return null;
+  switch (ev) {
+    case "built":
+      return `${card} stands${at}.`;
+    case "dug":
+      return `${card} digs ${n} ore from the seam; the dark heard it.`;
+    case "quiet":
+      return `${card}: ${n} ore taken quietly.`;
+    case "rang":
+      return `${card}${at} rings: one noise.`;
+    case "walled":
+      return `${card}${at} takes ${n}.`;
+    case "flat":
+      return `${card}${at} lies flat.`;
+    case "broke":
+      return `${card}${at} breaks and goes to the discard pile; its block is free.`;
+    case "stood":
+      return `${card}${at} stands again with health ${n}.`;
+    case "mended":
+      return `${card}${at} mends ${n}.`;
+    case "toppled":
+      return `${card} throws down ${n === 1 ? "a wall" : `${n} walls`}.`;
+    case "cleared":
+      return `${card}${at} is laid over and goes to the discard pile.`;
+    case "nothing":
+      return `${card}${at}: nothing is in the next block for it to change.`;
+    default:
+      return null;
+  }
+}
+
+/** A fire's line (port.ts `fired`): the block, the card and the tier it fires at, and whether it fires again. */
+export function fireText(card: string, block: number, tier: number, times: number): string {
+  return `Block ${block + 1}: ${card} fires${times > 1 ? " again" : ""} at ${tierName(tier)}.`;
+}
+
+/**
+ * The pack's ore by metal, as the run line says it beside the gold, with what the forge asks for a raise in each metal
+ * ("ore: 2 bluesilver; the forge raises a card a tier for 3 bluesilver"), or null with none. Below the price the forge
+ * offered nothing and no line said why (T5 r3 looker-screen S23).
+ */
+export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: number) => number): string | null {
   const held = Object.entries(ore)
     .map(([m, n]) => [Number(m), n] as const)
     .filter(([, n]) => n > 0)
     .sort(([a], [b]) => a - b);
-  return held.length === 0 ? null : `ore: ${held.map(([m, n]) => `${n} ${tierName(m)}`).join(", ")}`;
+  if (held.length === 0) return null;
+  const prices = price === undefined ? "" : `; the forge raises a card a tier for ${held.map(([m]) => `${price(m)} ${tierName(m)}`).join(" or ")}`;
+  return `ore: ${held.map(([m, n]) => `${n} ${tierName(m)}`).join(", ")}${prices}`;
 }
 
 // ---- the text game's lines for the course's view ---------------------------------------------------------------
@@ -195,9 +272,12 @@ function faceLine(v: CourseView): string {
   return v.diggers === 0 ? "no card in hand digs" : `no digging card in hand is of a metal that reaches ${tierName(v.seam.metal)}`;
 }
 
-/** A foe as the course sees it: the front one, lit or in the dark, a night thing, and its snap. */
-function foeLine(f: CourseView["foes"][number]): string {
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : "in the dark", f.night ? "night thing" : null, f.snaps > 0 ? `snaps back ${f.snaps} at each hit while no wall stands` : null];
+/** Where an unlit foe stands, by place: the Hall's foes stand in its glare, not in a dark (T5 r3 looker-screen S21). */
+const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the glare" };
+
+/** A foe as the course sees it: the front one, lit or unlit, a night thing, and its snap. */
+function foeLine(f: CourseView["foes"][number], place: Place): string {
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, f.snaps > 0 ? `snaps back ${f.snaps} when a card you lay hits it and no wall stands` : null];
   return `${f.name} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -206,12 +286,13 @@ function blockLine(b: BlockView): string {
   if (b.stands === null) return `${b.at + 1} ${b.rime ? "rime" : "free"}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
-  return `${b.at + 1} ${what}${s.spike ? `, number ${s.n}` : ""}`;
+  // On a full course a card may be laid over it (rule course.full).
+  return `${b.at + 1} ${what}${s.spike ? `, number ${s.n}` : ""}${b.free ? ", may be laid over" : ""}`;
 }
 
 const DARK: Readonly<Record<Place, string>> = {
   // The hit past Guard is the Fell's dark; the line said only "unread" (T5 r2 looker-first-timer F1, looker-rules F5).
-  fell: "the foes behind the front stand in the dark: their intents are unread, and their hits pass your Guard (not your walls)",
+  fell: "the foes behind the front stand in the dark: their intents are unread, and their hits pass your Guard (not your walls). A night thing in the dark loses its next move when a light you set down first falls on it",
   salt: "the night things in the dark are Ravenous",
   hall: "the glare hides every intent",
 };
@@ -221,10 +302,13 @@ export function courseLines(view: Json): string[] {
   const v = view as unknown as CourseView;
   const lines = [`Course (${PLACE_NAMES[v.place]}, ${v.len} blocks): ${v.blocks.map(blockLine).join(" | ")}`];
   if (v.beside.length > 0) lines.push(`  Beside the course: ${v.beside.map((b) => b.name).join(", ")}`);
+  // The course full of what stands and rime (rule course.full): said, with the way out (T5 r3 looker-screen S1).
+  // Plain words, no rule id (LN34; docs/yard/harness/WORDS.md 7).
+  if (v.blocks.some((b) => b.free && b.stands !== null)) lines.push("  The course is full. You may lay a card over a thing that stands, and that thing goes to the discard pile.");
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ore of ${tierName(v.seam.metal)} left` : "dug out";
   lines.push(`  Seam: ${seam}; ${v.dug + v.loose} ore dug this fight; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}`);
   lines.push(`  ${v.lit ? "Every foe is lit" : `Dark: ${DARK[v.place]}`}`);
-  if (v.foes.length > 0) lines.push(`  Foes, front first: ${v.foes.map(foeLine).join("; ")}`);
+  if (v.foes.length > 0) lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place)).join("; ")}`);
   // Typed as the actions name a row, several cards joined (T5 r1 finding F6: only the key form, from block 0, was read).
   lines.push('  Work: type a row as the actions name one, its cards joined by commas, blocks from 1 ("Work: Pick #1 on 1, Chisel #4 on 2")');
   return lines;

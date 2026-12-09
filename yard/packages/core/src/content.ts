@@ -524,7 +524,11 @@ export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] |
 /** One picture of the ending: its choices in order, the first whose conditions all hold shown (an empty `when` always holds). */
 export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: EndingSays }>;
 
-export type FlagDef = { readonly id: FlagId; readonly meaning: string };
+/**
+ * A run flag (rule 103): what it records, and, where a game names it for the player, its name ("Warmth, a piece of the
+ * morning"), which the screens print in place of the id (T5 r3, LN32 (3): delve's pieces printed as flag ids).
+ */
+export type FlagDef = { readonly id: FlagId; readonly meaning: string; readonly name?: string };
 
 // ---------------------------------------------------------------------------
 // Numbers (bible part 1 section 3.1). Percentages are basis points.

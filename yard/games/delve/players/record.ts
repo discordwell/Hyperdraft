@@ -12,7 +12,7 @@
 //     chosen row's value (the mean over the orders is an order taken at random);
 //   - the blocks bind (every free block filled, cards left) or the hand runs short (a free block empty, no card left).
 
-import type { CardId, CaseId, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, Difficulty, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import {
   SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, step,
 } from "../../../packages/core/src/index.ts";
@@ -156,6 +156,11 @@ export type FightSetup = {
   readonly mech: RunState["mech"] | null;
   /** The run seed: the fight's shuffles and rolls are keyed by it. */
   readonly seed: number;
+  /**
+   * The run's difficulty, Regular when absent. Hard adds its junk to the deck (rule 135) and sizes elites and bosses up:
+   * the owner plays the Fell on Hard first, and the first minute was measured on Regular alone (T5 r3 looker-rules R3).
+   */
+  readonly difficulty?: Difficulty;
 };
 
 const hashes = new WeakMap<Game["content"], string>();
@@ -168,11 +173,14 @@ const hashOf = (game: Game): string => {
 /**
  * A fight's first state, as the sim's `encounterState` makes it, with the deck at its own tiers (no core verb makes a
  * card at a tier: `createCard` does, as `initialRun` calls it), the run's act set to the case's, and the modules' run
- * state carried in. Regular difficulty: the forks read the mechanic, not a difficulty.
+ * state carried in. Regular difficulty unless the setup names Hard; on Hard the deck takes Hard's junk after its cards,
+ * as a new run's does.
  */
 export function fightStart(game: Game, f: FightSetup): GameState {
-  const run = initialRun(game, { seed: seed(f.seed), difficulty: "regular", forced: {}, deck: [], hp: f.hp, gold: 0, relics: [], flags: [] });
+  const difficulty = f.difficulty ?? "regular";
+  const run = initialRun(game, { seed: seed(f.seed), difficulty, forced: {}, deck: [], hp: f.hp, gold: 0, relics: [], flags: [] });
   for (const c of f.deck) createCard(run, c.card, c.tier, "run", "start");
+  if (difficulty === "hard") createCard(run, game.content.hardJunk, 0, "run", "start");
   const def = caseDef(game.content, f.caseId);
   run.act = def.act;
   run.maxHp = f.maxHp;

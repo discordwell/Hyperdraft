@@ -12,7 +12,10 @@ export const setFlag: OpModule<"setFlag"> = {
   execute(op, _ctx, es) {
     setRunFlag(es, op.flag);
   },
+  // A flag the game names (FlagDef.name) is given by its name, never its id (T5 r3, LN32 (3)).
   text(op, tc) {
+    const name = tc.game.content.flags[op.flag]?.name;
+    if (name !== undefined) return `${voiceOf(tc) === "it" ? "gives" : "give"} ${name}`;
     return `${voiceOf(tc) === "it" ? "sets" : "set"} *${op.flag}*`;
   },
 };

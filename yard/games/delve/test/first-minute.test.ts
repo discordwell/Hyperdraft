@@ -17,7 +17,7 @@ import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { courseValue } from "../mechanics/course/value.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseState } from "../mechanics/types.ts";
-import { FIRST_MINUTE, firstMinute } from "./helpers/first-minute.ts";
+import { FIRST_MINUTE, fellRecords, firstMinute } from "./helpers/first-minute.ts";
 import { SLATE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
 
 const M = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
@@ -62,6 +62,20 @@ describe("a wolf struck in the open snaps back (the Fell's first foes)", () => {
     const walled = fakeFight([{ hp: 100, snaps: 6 }]);
     work(plain(), [lay(3, "wall", 0), lay(1, "pick", 1), lay(2, "pick", 2)], walled.port, r);
     expect(callsOf(walled.calls, "snap")).toEqual([]);
+  });
+
+  // Regression (T5 r3): Light the Room and Struck Lode, standing, struck every foe at every Work and drew a snap from
+  // each, whatever the row; with the Tor snapping, their decks cleared 1 Fell act in 20. A snap answers the row laid.
+  it("a thing that stood before this Work strikes a foe that snaps with no snap; a card laid this Work draws it", () => {
+    const c = plain();
+    work(c, [lay(9, "lightroom", 0)], fakeFight([{ hp: 1000, snaps: 6 }]).port, r);
+    const stood = fakeFight([{ hp: 1000, snaps: 6 }]);
+    work(c, [], stood.port, r);
+    expect(hitsBy(stood.calls, 9).length).toBeGreaterThan(0);
+    expect(callsOf(stood.calls, "snap")).toEqual([]);
+    const laid = fakeFight([{ hp: 1000, snaps: 6 }]);
+    work(c, [lay(1, "pick", 1)], laid.port, r);
+    expect(callsOf(laid.calls, "snap").map((x) => x.amount)).toEqual([6]);
   });
 
   it("a foe the hit fells does not snap, nor one the hit's own card turns to stone, nor a foe with no snap", () => {
@@ -129,6 +143,24 @@ describe("the first fight the owner plays asks for an order (fork fell-turn's li
     const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20 });
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
+  }, 60_000);
+
+  // T5 r3 looker-rules R3: the owner plays the Fell on Hard first, and the lines were read on Regular alone.
+  it("on Hard, as the owner plays it first, the first fight with the bare starter and Hard's Rubble holds the same two lines", async () => {
+    const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty: "hard" });
+    expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
+    expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
+  }, 60_000);
+
+  // Regression (LN32 (1)): the reference player won Wolves at the Fold on turn 1 with the bare starter on 2 of 20 seeds
+  // at Regular and 3 at Hard, so the first fight's row was laid once and the fight was over. A third wolf now comes in
+  // on turn 2, or at once when the first two fall.
+  it("the reference player never wins the first fight on turn 1 with the bare starter, at Regular or Hard", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const recs = fellRecords({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty });
+      expect(recs).toHaveLength(20);
+      expect(recs.filter((r) => r.won && r.turns.length === 1).map((r) => [difficulty, r.seed])).toEqual([]);
+    }
   }, 60_000);
 });
 
