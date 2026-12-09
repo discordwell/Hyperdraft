@@ -25,3 +25,9 @@ Progress log, appended as work goes. Continue from the last entry.
   upgraded.". Rejected: a `label` string on the face (the shell frame needs the + apart), a per-card tierWord(game,
   card, tier) (Junk is the chassis's rule; a word names a tier, not a card), "bluesilver Pick" (the synthesis's own
   screen lines read "Pick (slate)").
+- Item 5 done: wiki CardFacts gains name/upgradedName (core cardLabel at the starting tier and one up) and tiers (a
+  module-worded card's words at every tier 0..top, each named by label); text/upgraded read from the starting tier;
+  cost null with no energy pool. Card page: no Cost row and a Tiers list; cards index: no cost filter/sort; manual: no
+  cost column. Text check: cardFaces (exported) reads every tier of a module-worded card. The first game's built wiki
+  is byte-identical to the base's (365 files; scratch wiki-base vs wiki-head). Tests: wiki module-words.test.ts (4),
+  plants of the text check and the cost each fail.

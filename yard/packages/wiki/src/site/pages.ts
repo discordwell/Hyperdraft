@@ -3,7 +3,7 @@
 // behaviour comes from behaviour.ts; example captions from the examples'
 // checks. Headings, labels and navigation are the only words written here.
 
-import { caseSlots, drunkChances, drunkFree } from "@yard/core";
+import { caseSlots, drunkChances, drunkFree, hasEnergyPool } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -234,6 +234,8 @@ function cardsIndex(model: Model): string {
   const sorted = [...model.cards].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
   const decks = [...new Set(sorted.map((c) => (c.def.type === "junk" ? "junk" : c.def.archetype)))];
   const costs = [...new Set(sorted.flatMap((c) => (c.cost === null ? [] : [c.cost])))].sort((x, y) => x - y);
+  // A game with no energy pool has no cost to filter or sort by (X4c).
+  const pool = hasEnergyPool(model.game);
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
   const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
@@ -241,11 +243,11 @@ function cardsIndex(model: Model): string {
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("deck", "Deck", decks.map((d) => [d, DECK_NAMES[d] ?? cap(d)]))}
 ${select("type", "Type", [["attack", "Attack"], ["skill", "Skill"], ["habit", "Habit"], ["junk", "Junk"]])}
-${select("cost", "Cost", costs.map((c) => [String(c), String(c)]))}
+${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
 ${select("sym", "Symbol", SYMBOL_ORDER.filter((s) => s !== "wild").map((s) => [s, cap(s)]))}
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(r)]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
-${sortSelect([["rank", "Rarity"], ["name", "Name"], ["cost", "Cost"], ["type", "Type"], ["deck", "Deck"]])}
+${sortSelect([["rank", "Rarity"], ["name", "Name"], ...(pool ? ([["cost", "Cost"]] as const) : []), ["type", "Type"], ["deck", "Deck"]])}
 <label class="f f-check"><input type="checkbox" data-upgraded> Upgraded</label>
 <output class="count" data-count></output>
 </form>`;
@@ -254,12 +256,14 @@ ${sortSelect([["rank", "Rarity"], ["name", "Name"], ["cost", "Cost"], ["type", "
   return page({ path: from, title: "Cards", crumbs: [["index.html", "Wiki"]], body, wide: true, lede: `All ${model.cards.length} cards. Filter and sort them; point at or long-press any underlined word for its meaning.` });
 }
 
-function cardPage(model: Model, c: CardFacts): string {
+/** A card's page. */
+export function cardPage(model: Model, c: CardFacts): string {
   const from = cardPath(c);
   const d = c.def;
   const facts: [string, string][] = [
     ["Type", termRefOrText(model, from, c.typeName)],
-    ["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)],
+    // A game with no energy pool has no cost to print (X4c).
+    ...(hasEnergyPool(model.game) ? ([["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)]] as [string, string][]) : []),
     ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the corner")})</span>`],
     ...(d.type === "junk" ? [] : ([["Deck", a(from, `cards/index.html?deck=${d.archetype}`, esc(DECK_NAMES[d.archetype] ?? cap(d.archetype)))]] as [string, string][])),
     ["Symbols", c.symbols.length === 0 ? "none" : `<span class="syms-inline">${symbolChips(model, from, c.symbols)}</span>`],
@@ -269,7 +273,8 @@ function cardPage(model: Model, c: CardFacts): string {
   const views = model.examples.filter((v) => v.played.has(d.id) && v.act !== 3);
   const body = `<div class="hero">
 <div class="card-pair">${cardFace(model, from, c, false, false)}${c.upgraded === null ? "" : cardFace(model, from, c, true, false)}</div>
-<div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+<div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null ? "" : `
+<h2>Tiers</h2><dl class="tiers">${c.tiers.map((t) => `<dt>${esc(t.name)}</dt><dd>${rich(t.text, ro(model, from))}</dd>`).join("")}</dl>`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
 </div>
 ${kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : `More ${esc(DECK_NAMES[d.archetype] ?? cap(d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}

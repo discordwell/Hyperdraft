@@ -1,18 +1,52 @@
 // X4b (yard/notes/harness-X4-check.md, finding 3): the wiki's card page reads a module's words for a card it fires
 // (core Mechanic.cardText), as every screen does, and its text check reads those words as the card's effect.
+// X4c (the X4b check's open item 4): the page lists those words at every tier to the game's top tier, each named as
+// screens name it (core cardLabel), and a game with no energy pool shows no cost; the text check reads every tier.
 
 import { describe, expect, it } from "vitest";
-import type { CardId } from "@yard/core";
-import { cairn, fixture } from "../../sim/test/contract/fixture.ts";
+import type { CardId, Game } from "@yard/core";
+import { TIER_WORDS, cairn, echo, fixture } from "../../sim/test/contract/fixture.ts";
 import type { GameArt } from "../src/art.ts";
+import { cardFaces } from "../src/checks.ts";
+import type { Model } from "../src/model.ts";
 import { cardFacts } from "../src/model.ts";
+import { cardPage } from "../src/site/pages.ts";
 
 const art = { card: () => "" } as unknown as GameArt;
+const STRIKE = "scaffold_strike" as CardId;
+const strikeOf = (game: Game) => cardFacts(game, art, [], game.content.cards[STRIKE]!);
+const words = (tier: number) => cairn.cardText!(fixture, fixture.content.cards[STRIKE]!, tier);
+
+/** The least of a model a card page reads. */
+const modelOf = (game: Game): Model => ({ game, terms: [], book: { source: "", sections: [], rules: [] }, entities: [], cards: [strikeOf(game)], examples: [] }) as unknown as Model;
 
 describe("the wiki's card page of a card a module words", () => {
-  it("prints the module's words, at tier 0 and as upgraded at tier 1", () => {
-    const def = fixture.content.cards["scaffold_strike" as CardId]!;
-    const facts = cardFacts(fixture, art, [], def);
-    expect([facts.text, facts.upgraded]).toEqual([cairn.cardText!(fixture, def, 0), cairn.cardText!(fixture, def, 1)]);
+  it("prints the module's words, at the starting tier and as upgraded one tier up, each named by the module's word for the tier", () => {
+    const facts = strikeOf(fixture);
+    expect([facts.text, facts.upgraded]).toEqual([words(0), words(1)]);
+    expect([facts.name, facts.upgradedName]).toEqual(["Scaffold Strike (rough)", "Scaffold Strike (dressed)"]);
+  });
+
+  it("lists the module's words for every tier to the top, named as screens name them, and no cost on a game with no pool", () => {
+    const facts = strikeOf(fixture);
+    expect(facts.tiers).toEqual(TIER_WORDS.map((w, tier) => ({ tier, name: `Scaffold Strike (${w})`, text: words(tier) })));
+    expect([facts.cost, facts.upgradedCost]).toEqual([null, null]);
+    const html = cardPage(modelOf(fixture), facts);
+    for (const t of facts.tiers!) expect(html).toContain(`<dt>${t.name}</dt><dd>${t.text}</dd>`);
+    expect(html).not.toContain("<dt>Cost</dt>");
+    expect(html).not.toContain("cf-cost");
+  });
+
+  it("with no word for a tier, the + marks count tiers above the game's starting tier", () => {
+    const { tierWord: _, ...plain } = cairn;
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } }, rules: { ...fixture.rules, mechanics: { defining: plain, risk: echo } } };
+    const facts = strikeOf(slate);
+    expect([facts.name, facts.upgradedName, facts.text]).toEqual(["Scaffold Strike", "Scaffold Strike+", words(1)]);
+    expect(facts.tiers!.map((t) => t.name)).toEqual(["Scaffold Strike", "Scaffold Strike", "Scaffold Strike+"]);
+  });
+
+  it("the text check reads a module's card by the module's words at every tier, not by its face", () => {
+    const faces = cardFaces(modelOf(fixture));
+    expect(faces).toEqual(TIER_WORDS.map((w, tier) => ({ who: `Scaffold Strike (${w})`, text: words(tier), effect: `module: ${words(tier)}` })));
   });
 });
