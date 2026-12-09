@@ -18,8 +18,13 @@ import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
 import type { SkinId } from "../theme/skin.ts";
 
-export const SAVE_KEY = "yard.noir.save";
-export const SETTINGS_KEY = "yard.noir.settings";
+/**
+ * What every key this client keeps in the browser starts with (the save, the settings, the run log box's: runlog.ts).
+ * localStorage is the whole site's, so the site's build refuses two games with one prefix (save-format.json `storage`).
+ */
+export const STORAGE_PREFIX = "yard.noir.";
+export const SAVE_KEY = `${STORAGE_PREFIX}save`;
+export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
 
 export type KeyValueStore = {
   getItem(key: string): string | null;
@@ -135,7 +140,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
 export function browserStore(): KeyValueStore | null {
   try {
     const s = globalThis.localStorage;
-    const probe = "yard.noir.probe";
+    const probe = `${STORAGE_PREFIX}probe`;
     s.setItem(probe, "1");
     s.removeItem(probe);
     return s;

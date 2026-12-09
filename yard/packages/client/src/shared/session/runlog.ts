@@ -21,12 +21,12 @@ import { gameForRun } from "@yard/core";
 import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
 import { RunRecorder } from "@yard/protocol";
 import type { KeyValueStore } from "./save.ts";
-import { SAVE_KEY } from "./save.ts";
+import { SAVE_KEY, STORAGE_PREFIX } from "./save.ts";
 
-export const PLAYER_KEY = "yard.noir.player";
-export const HISTORY_KEY = "yard.noir.runs";
-export const RUN_KEY = "yard.noir.run.";
-export const OUTBOX_KEY = "yard.noir.outbox";
+export const PLAYER_KEY = `${STORAGE_PREFIX}player`;
+export const HISTORY_KEY = `${STORAGE_PREFIX}runs`;
+export const RUN_KEY = `${STORAGE_PREFIX}run.`;
+export const OUTBOX_KEY = `${STORAGE_PREFIX}outbox`;
 
 /**
  * Finished and abandoned runs kept in the browser, by count and by the characters their logs take; the oldest go
