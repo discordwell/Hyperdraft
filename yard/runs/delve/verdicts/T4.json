@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T4"
   },
-  "at": "2026-12-09T06:52:41.385Z",
+  "at": "2026-12-09T07:45:15.648Z",
   "machine": {
     "mechanicsHash": "d7a89f9851092da2",
-    "contentHash": "14b996af0844662f",
-    "commit": "dc99cb5f9949",
-    "load": 32.22
+    "contentHash": "b215579ab4b36864",
+    "commit": "5c222a1c5d25",
+    "load": 15.79
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -83,159 +83,15 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "d7a89f9851092da2",
-        "contentHash": "14b996af0844662f",
-        "commit": "dc99cb5f9949",
-        "load": 32.22
+        "contentHash": "b215579ab4b36864",
+        "commit": "5c222a1c5d25",
+        "load": 15.79
       },
-      "state": "fail",
+      "state": "pass",
       "examined": 7,
-      "evidence": "plan yard/games/delve/bible/plan.ts: defining course, risk noise, growth the course's length: four, five, six blocks by place, and props in a fight, the ladder: a card's tier, raised at the forge, the last step a jump, the row: next and to the right, fire twice and gain a tier, what stands: walls, hones and spikes firing at every Work, keepsakes and the house; 20 faults",
-      "faults": [
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_pick",
-          "message": "Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_mattock",
-          "message": "Mattock has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_sledge",
-          "message": "Sledge has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_chisel",
-          "message": "Chisel has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_brace",
-          "message": "Brace has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_swing",
-          "message": "Swing Through has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_grain",
-          "message": "Read the Grain has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_prop",
-          "message": "Set a Prop has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_wall",
-          "message": "Drystone Wall has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_lamp",
-          "message": "Lampstone has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_hone",
-          "message": "Hone has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_topple",
-          "message": "Topple has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_dazzle",
-          "message": "Dazzle has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_pail",
-          "message": "Pail of Daylight has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_muffle",
-          "message": "Muffle has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_burst",
-          "message": "Burst the Vein has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_temper",
-          "message": "Temper has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_fold",
-          "message": "Raise the Fold has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_lightroom",
-          "message": "Light the Room has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        },
-        {
-          "code": "mechanic.card-words",
-          "path": "cards.delve_lode",
-          "message": "Struck Lode has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText)",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "evidence": "plan yard/games/delve/bible/plan.ts: defining course, risk noise, growth the course's length: four, five, six blocks by place, and props in a fight, the ladder: a card's tier, raised at the forge, the last step a jump, the row: next and to the right, fire twice and gain a tier, what stands: walls, hones and spikes firing at every Work, keepsakes and the house; both fit the contract and the probe ran clean"
     }
   ],
   "refused": [],
-  "blocking": [
-    "mechanic.contract"
-  ]
+  "blocking": []
 }

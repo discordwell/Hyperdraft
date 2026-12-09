@@ -1,0 +1,83 @@
+// Keld's forge (4.2; promise 23), the course's act between fights (the contract's `hub`). Ore keeps the metal of the
+// seam it came from, and the ore of one plain seam of a metal's place raises one card one tier, up to that metal's
+// tier. Roots-metal comes only from the Roots' seams, so the ladder's jump waits behind the Hall's dig. Owned by the T4
+// unit "course".
+
+import type { CardUid, Game, HubActs, HubOffer, Json, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import { raiseTier } from "../../../../packages/core/src/index.ts";
+import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
+import { cardData } from "./data.ts";
+import { kindId } from "./kinds.ts";
+import type { KindKey } from "./kinds.ts";
+import { courseTuning } from "./tuning.ts";
+import { tierName } from "./words.ts";
+
+/** What the forge raises first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). */
+const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "chisel", "dazzle", "wall", "fold", "brace"];
+const RANK: ReadonlyMap<string, number> = new Map(FORGE_ORDER.map((k, i) => [kindId(k), i]));
+
+/** The pack's ore by metal (`run.mech.course`). */
+export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
+
+/** The ore in the pack of every metal. */
+export const oreCount = (r: Json | null): number => Object.values(oreOf(r)).reduce((a, n) => a + n, 0);
+
+/** Ore for one tier paid in this metal: one plain seam of the first place whose metal reaches it (4.2's draft price). */
+export function forgePrice(t: CourseTuning, metal: number): number {
+  const i = t.seamMetal.findIndex((m) => m >= metal);
+  return t.forgeOre[i === -1 ? t.forgeOre.length - 1 : i]!;
+}
+
+/** The metal a card at `tier` is raised with: the lowest metal past its tier the pack holds a tier's price of, or null. */
+function payWith(game: Game, ore: OreByMetal, tier: number): number | null {
+  const t = courseTuning(game);
+  if (tier + 1 > (game.content.tuning.topTier ?? 1)) return null;
+  const metals = Object.keys(ore)
+    .map(Number)
+    .filter((m) => m > tier && (ore[m] ?? 0) >= forgePrice(t, m))
+    .sort((a, b) => a - b);
+  return metals[0] ?? null;
+}
+
+/** A card the forge can raise: one the course lays (never junk). */
+const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
+  const inst = run.deck[uid];
+  return inst !== undefined && cardData(game, inst.card) !== null;
+};
+
+/** What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. */
+export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[] {
+  const ore = oreOf(r);
+  const t = courseTuning(game);
+  const seen = new Set<string>();
+  const out: { readonly offer: HubOffer; readonly rank: number; readonly uid: number }[] = [];
+  for (const inst of Object.values(run.deck)) {
+    const metal = raisable(game, run, inst.uid) ? payWith(game, ore, inst.tier) : null;
+    if (metal === null) continue;
+    const sig = `${inst.card}:${inst.tier}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    const name = game.content.cards[inst.card]?.name ?? inst.card;
+    out.push({
+      offer: { payload: `raise:${inst.uid}`, name: `Raise ${name} #${inst.uid} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore` },
+      rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
+      uid: inst.uid,
+    });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.uid - b.uid).map((x) => x.offer);
+}
+
+/** Takes one offer: raises the card a tier (core's `raiseTier`) and spends a tier's price of the metal it is paid in. */
+export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
+  const m = /^raise:([1-9][0-9]*)$/.exec(payload);
+  const run = sim.state.run;
+  const ore = oreOf(r);
+  const uid = Number(m?.[1]) as CardUid;
+  const metal = m === null || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
+  if (metal === null) throw new Error(`the forge does not take ${payload} now`);
+  raiseTier(sim, uid);
+  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) } } satisfies CourseRun;
+}
+
+/** The forge as the course's `hub`. */
+export const forge: HubActs = { menu: forgeMenu, apply: forgeApply };

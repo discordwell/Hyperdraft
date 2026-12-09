@@ -22,6 +22,7 @@ import { startDay } from "../run/days.ts";
 import { actDef, playCase } from "../run/leads.ts";
 import { idiv } from "../math.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
+import { statusTableOf } from "../statuses.ts";
 import type { Observation } from "../observe.ts";
 import { observe } from "../observe.ts";
 import type { CardLabel, Check, DeckEntry, EnemyLabel, ExampleAction, RunAction, RunCheck, RunExample, RunExampleSetup, StatedEncounter } from "./types.ts";
@@ -455,7 +456,7 @@ export function runRunExample(game: Game, example: RunExample): RunExampleReport
           failures.push({ at, check: null, actual: "afterEnemyTurn needs an action before it" });
           continue;
         }
-        const view = foldEventsUntilLast(projectView(prior), lastEvents, "turnStart");
+        const view = foldEventsUntilLast(projectView(prior), lastEvents, "turnStart", statusTableOf(game));
         const enc = checkLabels(setup, labels, prior);
         for (const check of s.afterEnemyTurn) {
           const actual = failsCheck(check, view, state, enc, null);

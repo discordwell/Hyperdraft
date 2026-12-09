@@ -1,0 +1,195 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One protagonist, Wren, so no character select. Regular or Hard (L50), continue, and the run's seed."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "changed",
+      "why": "After the call scene, Amos, Keld and Tansy each offer one thing to take down: bread, an edge, coin. The player takes one. Some offers carry a cost. No blessing-giver."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The layer Wren digs (section 6). Not shown whole; the boss is known from the story, not a portrait; no legend of room icons: a lit cell shows what is in it. Opens from any screen."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "ours",
+      "why": "Health, coin, the pack (ore, food), keepsakes, the act and the depth. Spire's potion belt becomes food in the pack; whether food can be eaten in a fight is T3's (fork K8)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "ours",
+      "why": "The turn is T3's. Intents are shown (L8), there is no timer (L75), and the staging is T6's (fork K29)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "ours",
+      "why": "Pick one or skip; the upgraded face can be seen; a rarity mark; a boss offers only rares, and the chance of a rare rises until one is seen (B 5.14)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "ours",
+      "why": "Coin, ore, food, a keepsake and a card reward, each taken or left."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "Rest is the house's bunk and costs food. Making and upgrading are Keld's forge and cost what was dug; each shows the result before taking and can be cancelled (L118). Once an act, one thing is raised on the house (6.2). None is a node in the ground."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "changed",
+      "why": "Tansy's counter in the house. Looking and leaving are free, and she removes cards. Her goods come from below."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "Caves, finds and people in the ground: the pool pieces of section 7, each with an optional step that pays."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "changed",
+      "why": "Caches and veins in the ground, taken or left. A vein is louder than plain ground (6.1)."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours",
+      "why": "After each boss, one of three keepsakes, or none."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "ours"
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "ours",
+      "why": "In our words. Death names what killed Wren and the depth she reached. Victory is *The Morning*, built from the kit, then the run's summary."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "ours",
+      "why": "Every run is recorded (B 5.13) and can be replayed by act and depth. The wiki is the compendium."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Starting a world",
+      "mark": "changed",
+      "why": "Difficulty and a seed to share. Death always ends the run, so there is no one-life switch. No world type."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "First-time hints",
+      "mark": "ours",
+      "why": "Hints inside the first dig and the first fight. Each goes when done and never shows again on that device."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "The world, with its bar and meters",
+      "mark": "changed",
+      "why": "Health, food, ore, coin and the splinter's light stay on screen. No clock: the sky never changes, so time is not read from it. The noise of the act shows as the tell of what comes, never as a number."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Inventory and its small grid",
+      "mark": "changed",
+      "why": "The deck and the pack, read at a glance from the house. No crafting grid: a typed recipe is Four Dollars' symbols again (finding 1, LN3)."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Crafting table and recipe book",
+      "mark": "changed",
+      "why": "Keld's forge lists everything she can make now (edges, lights, props: 6.2) and every upgrade, greys out the ones short of material, says what is missing, and shows the result before taking. No grid and no recipe shape."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Furnace",
+      "mark": "absent",
+      "why": "As a screen; its job is kept. Smelting time and batching fuel need a clock between digs, and there is none (L75). Ore goes straight to the forge. The furnace's job in a fight, improving the thing beside it, is offered to T3 as the hone (section 13)."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "A chest",
+      "mark": "absent",
+      "why": "Nothing carried is ever lost (section 6.3), so no safe store is needed. The house holds everything."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Sleeping and the night",
+      "mark": "changed",
+      "why": "No bed skips the night: the night is the story until its last scene. The need (stop, be safe, a place a run comes back to) is the house's bunk."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Death and respawn",
+      "mark": "changed",
+      "why": "Death ends the run (L42), and the screen names the cause. No respawn, and no run back to dropped things."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Goals screen",
+      "mark": "absent",
+      "why": "The story names the goal in the first scene (the sun is below), and depth shows the way. The spine answers \"what now?\""
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "The map",
+      "mark": "ours",
+      "why": "As the founder's map is filled by walking, this one is filled by digging. It shows only what the light reached, records where things are, and is the run layer itself."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Enchanting",
+      "mark": "absent",
+      "why": "A half-seen gamble on power breaks look-before-spending (L118, B 5.9). Every upgrade is shown whole."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "The anvil",
+      "mark": "changed",
+      "why": "The forge improves one card at a time and shows the result and its price before taking. Whether the price rises with each use is A3's."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Trading",
+      "mark": "changed",
+      "why": "Tansy's counter, in one currency, coin. Her stock changes by act. No ranks."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Smithing: the ladder's top step",
+      "mark": "ours",
+      "why": "In our words. In Act 3 Keld raises a forged card one last tier with roots-metal, found only in the Roots. The card keeps its upgrades. This is the spike (finding 11, LN10)."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Winning: the closing text and credits",
+      "mark": "ours",
+      "why": "*The Morning*, built from the kit, then the credits, then the title."
+    },
+    {
+      "table": "docs/yard/delve/research/parity.json",
+      "screen": "Pause and statistics",
+      "mark": "ours",
+      "why": "Pause, and the run's counts: cells dug, fights, pieces of the morning carried, the deepest row."
+    }
+  ]
+}

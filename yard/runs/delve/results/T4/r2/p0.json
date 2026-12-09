@@ -1,0 +1,1157 @@
+{
+  "shape": "build",
+  "game": "delve",
+  "stage": "T4",
+  "round": 2,
+  "part": 0,
+  "role": "fix",
+  "agents": [
+    {
+      "role": "unit",
+      "name": "fix",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r2/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The pack keeps its three acts, and this fix went through the stage."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The course's turn. No energy and no spend limit show on any screen (unusedParts; spend limit 0)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "The never-filling step held a typed symbol list (accepts: [\"boot\"]). Cases now have no step (beats: [])."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The player digs with the value at the leaf, and crafting is the forge, stepped on the board."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This row is about Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "This row is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no player-visible name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "This row is the story's run layer, which T4 does not build."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "This row is T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The forge's tiers are the ladder, raised with core's raiseTier."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "This row is T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier I added carries the title or the hook. story.test passes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "This row is the shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(4) The forge is wired. (5) A shy in the Fell's dark now costs the foe its move (core hesitate)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "This row is T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "This row is T6."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Each gap is closed by the harness's own member (X4b), not worked round by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "This row is T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The forks measure the real modules, with a reference player that now digs."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(4) The forge is played in each act in order (dig-price population). The dig is a choice the player sometimes takes and sometimes refuses (noise.test; seam-pay: seam touched in 52.5% of fights)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "This row is G1's and G3's painting."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1) to (3): the forks' player reads both values. (4): the synthesis uses the contract's names, and the parts it leaned on (the forge, a told arrival's weight) have landed and are wired."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Each dig fork's waits line in forks.json was read again with the new reading, and every waiting example is now a real test."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "This row is about the client's reader hooks, which are T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "x4b.ts is deleted, and each stand-in is wired to core's member (value, cardText, hub, enemyOp, tell, hesitate, raiseTier, addEnemy hp, MechData, starterTier, unusedParts, stepless cases). Each WAITS example is a test. dig-price has a population (four ore policies, the forge between fights), so it writes no waiting chunk; none existed under run/jobs to delete. The waits lines are read again."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Salt is cleared in no act under any dig-price policy at dev seeds 0 and 1 (0 of 8 acts each), so dig-price's share for the Salt is read on acts that were lost. T5 judges this, and the decks are A3's.",
+          "worst": 2
+        },
+        {
+          "what": "I did not measure fell-turn (a) again with the value at the leaf. Round 1 read 7.8% against LN23's 44.8%. T5's reading is the first one that counts.",
+          "worst": 2
+        },
+        {
+          "what": "The text game (packages/protocol/src/names.ts, narrate.ts) adds '+' to every card of tier 1 or more. Delve's whole slate starter reads as upgraded, and the card line names no tier past slate. Fixing this needs a module's word for a tier, a contract change this round did not ask for.",
+          "worst": 3
+        },
+        {
+          "what": "Promise 17's dew is still an it.todo: no chassis operation mends an enemy.",
+          "worst": 3
+        },
+        {
+          "what": "won-fight's other arm needs a core path: the chassis ends a cleared room before a module can bring an arrival in.",
+          "worst": 3
+        },
+        {
+          "what": "Carried from round 1: the Work stops at the killing blow, and Temper raises only edges to its right; a called foe comes in during the foes' turn; promise 3's forecast appears only on the fake port; the run layer is not built; asks T4-fold-client and T4-fold-scaffold are open; a fault already in the base: a Study with studyUpgrades 0 never ends the day (packages/core/src/run/off-duty.ts).",
+          "worst": 4
+        }
+      ],
+      "left": [
+        "Nothing is committed. The lane holds 30 changed paths (yard/games/delve/** and docs/yard/delve/mechanic/synthesis.md), and the stage's end commits them.",
+        "I did not run pnpm game --game delve: only the integrator runs the loop for the whole game.",
+        "fell-turn (a) and the other forks have not been measured again on the new player: that is the T5 job's work."
+      ],
+      "tests": [
+        "yard/games/delve/test/pack.test.ts: every card the course lays has its course words at every tier, bare to roots-metal, as every screen reads them (the gate's card-words fault)",
+        "yard/games/delve/test/course.test.ts: promise 21: a night thing that shies loses its next move: the back wolf does not bite that foes' turn",
+        "yard/games/delve/test/course.test.ts: break: a shy that the chassis never hears (the stand-in hesitate), caught by promise 21's example",
+        "yard/games/delve/test/course.test.ts: the searching player digs the seam in every Fell fight once the leaf reads the course's value, and never without it",
+        "yard/games/delve/test/course.test.ts: promise 23: on the board of the Fell, four ore raise a slate Pick to bluesilver and a second four do nothing to it",
+        "yard/games/delve/test/course.test.ts: promise 2: the fight's screen has no energy, no Drunk and no spend limit, and no card shows a cost in energy",
+        "yard/games/delve/test/course.test.ts: the hand, the piles and the next tier's peek show each card's words at its tier, and so does the text game",
+        "yard/games/delve/test/course.test.ts: the text game prints the course's events in its own words",
+        "yard/games/delve/test/noise.test.ts: promise 9: the arrival at level 2 comes in with 26 health, not its content's 20",
+        "yard/games/delve/test/noise.test.ts: break: an arrival brought in at its content's health, caught by promise 9's weight",
+        "yard/games/delve/test/noise.test.ts: the searching player digs every Fell fight, and holds back the dig that would wake the dark, which it takes without the noise's value",
+        "yard/games/delve/test/noise.test.ts: the text game's narration prints the noise's own words for its events",
+        "yard/games/delve/test/game.test.ts: a Pail of Daylight on the Fell's wolves hits them and turns each to stone: it says so once a foe, and no wolf bites",
+        "yard/games/delve/test/forks.test.ts: every fork has a population to play: none waits",
+        "yard/games/delve/test/forks.test.ts: dig-price, by act: each policy's share of the seams' ore, acts cleared and health at the act's end; the best against the policy that never digs",
+        "yard/games/delve/test/forks.test.ts: a policy prices the ore dug at its share of the course's own price, and changes nothing else of the game",
+        "yard/games/delve/test/forks.test.ts: between fights the forge's first offer is taken until none is left: twelve ore raise three slate cards to bluesilver on the Fell"
+      ],
+      "decisions": [
+        {
+          "kind": "structure",
+          "what": "I deleted mechanics/x4b.ts, and delve now imports core's members and verbs directly.",
+          "alternative": "Shrink x4b.ts to re-exports (its own step 1).",
+          "evidence": "LN26 says T4 is not done while the file holds a stand-in, and a file of re-exports only adds a layer.",
+          "overrule": "Add a file of re-exports and import through it."
+        },
+        {
+          "kind": "types",
+          "what": "DelveTuning = Tuning & { mech } now lives in mechanics/types.ts.",
+          "alternative": "Add a module field to core's Tuning.",
+          "evidence": "X4b added no module field to Tuning, and the modules read their own through courseTuning and noiseTuning.",
+          "overrule": "Add Tuning.mech in core and drop the type."
+        },
+        {
+          "kind": "content",
+          "what": "The spend limit is 0 in the pack and in the course fixture, so unusedParts hides it.",
+          "alternative": "Keep 2, which shows 'Spend limit 2' in a game that has no spend.",
+          "evidence": "The X4 contract says a game with no spend sets 0, and only the first game's case module reads it.",
+          "overrule": "Set tuning.spendLimit in content/index.ts."
+        },
+        {
+          "kind": "measure",
+          "what": "dig-price's 'policy that never digs' is ore-none, the reference player with ore priced at 0.",
+          "alternative": "A fifth policy that removes face-dig rows from the search.",
+          "evidence": "forks.json names four policies. At dev seeds 0 and 1, ore-none took 0% of the Fell's seam ore, 4.8% of the Salt's and 6.5% of the Hall's.",
+          "overrule": "Add a filter policy like withoutWallAndLight and pass its name as `never` to M.digPrice."
+        },
+        {
+          "kind": "measure",
+          "what": "The best dig-price policy is the one that clears the most acts; a tie goes to the most health at the act's end. The ore share counts only the seams of fights reached.",
+          "alternative": "Count the seams of the whole act.",
+          "evidence": "An act that is lost never offers its later seams.",
+          "overrule": "Change M.digPrice in players/measures.ts."
+        },
+        {
+          "kind": "measure",
+          "what": "A policy prices Struck Lode's loose ore at the same share as the seam's ore.",
+          "alternative": "Price only the seam's ore.",
+          "evidence": "Loose ore is ore paid at the fight's close.",
+          "overrule": "Drop oreShare from the board's `ore` in mechanics/course/value.ts."
+        },
+        {
+          "kind": "test",
+          "what": "The twins test now marks each foe as one the standing light has already fallen on.",
+          "alternative": "Turn fellShy off in the twins test.",
+          "evidence": "The observation forecasts the coming foes' turn, so it shows the shy as Hesitate. A light standing in play was set down by a Work that already shied the foe.",
+          "overrule": "Turn fellShy off in `twins` in test/course.test.ts."
+        }
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r2/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Checked the pack's three acts and places, and the forge by act (findings 2 and 6)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Checked: no energy, Drunk or spend limit on the pack's fight screen (unused), and no card shows a cost in energy."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked: every case has no step (beats: []). Break U1 (a typed symbol step put back) is caught only through the noise's dig example."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Checked dig (value, forge), craft (forge by act), build (first hand, walls) and the night (shy, stone, each place's dark) on core's real verbs."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no name. The pack's names are unchanged from round 1, which was checked against the list."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is the story's run layer, which T4 does not build."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "It is T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Checked width as the only cost, built things keeping their block, and the forge's tiers as the ladder. The jump is held only on the Fell (finding 2)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier I read carries the title or the hook. story.test passes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is the shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Checked (3) built things, (4) the forge as the act between fights (findings 2 and 6), and (5) each place's dark with the real hesitate."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It is the shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "It is T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing is worked round by hand. The two contract gaps left need asks to the harness (finding 8)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It is T6's."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Checked the forks' populations on the real modules. dig-price's plumbing is held by no test (finding 1)."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(4): the forge between an act's fights is held by no test (findings 1 and 4). (7): the jump is held only on the Fell (finding 2)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1)-(3): the reference player reads both values. The light's value term behind fell-light is held by nothing (finding 5). (4): two gaps lack their asks (finding 8)."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked the modules on the contract as it now stands. No example waits on X4b."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks are T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "Checked: x4b.ts is deleted, each stand-in is core's member, each WAITS example is real, no dig-price chunk file waits (run/jobs holds only T6), the waits lines were read again (only won-fight waits), and the x4b-check-tools cut was not copied."
+        }
+      ],
+      "found": [
+        {
+          "what": "dig-price's plumbing is held by no test. Three breaks pass every test and the gate: seatsFor ignores the policy's oreShare (F1), playUnits drops pop.forge (F2), and playUnit drops the raised deck (F3). T5 would then read four identical policies, or acts with no forge. The appendix's playUnits examples catch all three.",
+          "worst": 3
+        },
+        {
+          "what": "The forge is held only on the Fell. Pricing and capping by the Fell in every act (H1) passes every test, and so does capping the Hall at salt-iron (H1b). With H1b the ladder's jump (LN20 (7), a growth system under L9) can never be forged, and nothing fails.",
+          "worst": 3
+        },
+        {
+          "what": "The words of twelve kinds are held by nothing. Sledge's 'every foe', Brace's +1, Dazzle's 'lit', Read the Grain and Muffle's 'to the right', Topple's 'to the left' and the spikes' per-point numbers can each drift from what the card does. Words read at the default tuning also pass (W1-W6, W11, W3, W15). The pack test compares cardTextAt with the same courseText, so it cannot see wrong words.",
+          "worst": 2
+        },
+        {
+          "what": "ActRecord holds no count of tiers forged or ore spent (sim.ts records tiersForged). Spending ore twice between fights (F4) shows in no record and fails no test, and T5 cannot tell from dig-price's output that the forge ran.",
+          "worst": 2
+        },
+        {
+          "what": "Three terms of the course's value are held by nothing: the light's worth on the Fell (V6; fork fell-light), the ore's price by place (V7; dig-price's rows for the Salt and the Hall), and the draw share in orePrice (V8).",
+          "worst": 2
+        },
+        {
+          "what": "Ore carries no metal. CourseRun is a single count that is never reset by act, and the forge prices by the act alone. On an Act 3 board, 8 ore dug anywhere buys roots-metal. Section 4.2 says ore raises a card only up to its own metal, and roots-metal comes only from the Roots' seams.",
+          "worst": 2
+        },
+        {
+          "what": "F5: dig-price's four policies of a deck could stop playing the same fight seeds (the pair key), and no test fails.",
+          "worst": 1
+        },
+        {
+          "what": "The text game shows '+' on every slate card ('Pick+ #1'), because starterTier 1 marks the whole starter as upgraded (protocol names.ts and narrate.ts). The fix leaves it open, but no ask to the harness was filed.",
+          "worst": 1
+        },
+        {
+          "what": "The contract's two remaining gaps have no ask, though LN23 (4) requires one each with the promise it blocks: a core path for won-fight's other arm, and an operation that mends an enemy (promise 17).",
+          "worst": 1
+        },
+        {
+          "what": "dig-price's measure compares against 'the policy that never digs', but it computes against ore-none, which took 4.8% of the Salt's seam ore and 6.5% of the Hall's.",
+          "worst": 1
+        },
+        {
+          "what": "Small gaps: 'shied' can be said for a foe that lost no move (S6); Rubble can be offered at the forge (H6); nothing says the forge takes the first offer (F6); the value horizon's cap of six is held by nothing (V9).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Findings 1 and 2: tests for dig-price's plumbing (policy, forge flag, raised deck) and for the forge's price and metal in the Salt and the Hall",
+          "worst": 3
+        },
+        {
+          "what": "Findings 3-5: section 3's words for every kind, an act record that shows the forge, and tests for the value's light, place and draw terms",
+          "worst": 2
+        },
+        {
+          "what": "Finding 6: decide whether ore keeps its metal, or say in 4.2 that the pack carries plain ore",
+          "worst": 2
+        },
+        {
+          "what": "Findings 7-8: asks to the harness, for a tier's word in the text game and for won-fight's core path and an enemy mend",
+          "worst": 1
+        },
+        {
+          "what": "Finding 9's wording, and finding 10's small gaps",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "I fixed nothing (verifier). Every finding is for a fixer.",
+        "I did not re-run the fix's own 13 plants. My break W13 (no words for a card that stands) is caught by the gate and by tests.",
+        "I did not run pnpm game: only the integrator runs the whole-game loop.",
+        "I did not re-measure any fork reading (seam-pay 52.5%, dig-price by act). They are T5's.",
+        "V9 and F4 have no scratch example. F4 needs a forged count in ActRecord before a test can see it."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I made all breaks in a scratch copy of the lane's yard/ and docs/yard/ and restored each file after each break.",
+          "alternative": "Plant in the lane, as the fix's runner did",
+          "evidence": "The brief: the verifier changes no code. The lane's git diff --stat is unchanged, and the copy's games/delve matched the lane's after the last run.",
+          "overrule": "none needed"
+        },
+        {
+          "kind": "evidence",
+          "what": "I discarded my first full break run and took run 2 as the record",
+          "alternative": "Keep run 1's extra catches (W1, W2, W4, W5, W6)",
+          "evidence": "Run 1 overlapped a process from an aborted run that had left one file planted, which I restored from the lane. Each differing break passed when run alone, and 17 baseline runs passed.",
+          "overrule": "Re-run t4r2v/tools/breaks.json with run.py"
+        },
+        {
+          "kind": "scope",
+          "what": "H9 (forge apply without a price check) is not a finding",
+          "alternative": "Report it as a test gap",
+          "evidence": "The engine steps a mech act only when its key is in the listed hub offers, so apply never sees a payload the menu did not offer.",
+          "overrule": "Report it as a test gap"
+        },
+        {
+          "kind": "severity",
+          "what": "Ore without a metal across acts is a finding (worst 2), not a defect that blocks the stage",
+          "alternative": "Block T4 on it",
+          "evidence": "Promise 23's words hold ('up to the place's metal'); section 4.2 does not. Carrying ore between acts is the run layer's, which T4 does not build.",
+          "overrule": "Make it a defect for the fixer, with a regression test"
+        },
+        {
+          "kind": "severity",
+          "what": "Severity scale: 3 for a gap that lets a T5 reading or a growth system go dead silently; 2 for an unheld term or words a player reads, and for a rule the code breaks; 1 for the rest",
+          "alternative": "One level for all",
+          "evidence": "Findings 1 and 2 feed forks.json's measures and L9's growth",
+          "overrule": "Re-rank the found list"
+        }
+      ],
+      "tests": [
+        "Scratch only, not in the lane: t4r2v/tools/zz-verifier.test.ts (13 examples; all pass on the code as built; together they catch W1-W6, W11, W15, V6, V7, V8, H1, H1b, H6, F1, F2, F3, F5, F6 and S6). The full text is in the report's appendix."
+      ],
+      "probes_that_failed": [
+        "The first full break run gave spurious catches: it overlapped a process from an aborted run, which had also left forge.ts planted in the copy (restored from the lane). Run 2 is the record."
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The pack keeps its three acts, and the fix went through the stage."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "No energy shows on any screen. The forge prices in ore of a metal, not in energy."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "A new pack.test example holds that no case of the pack has a step."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig and craft: ore keeps the metal of what was dug, and the forge turns it into tiers. Both are tested in each act."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This row is about Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "This row is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no name. The metal words are the game's own tiers."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "This row is the story's run layer, which T4 does not build."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "This row is T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The forge's tiers are the ladder. The jump to roots-metal now waits on the Roots' ore."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "This row is T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier I added carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "This row is the shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(4): crafting is the forge, by metal. (5): the shy is held by its own example (Pail and Lampstone)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "This row is the shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "This row is T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Each gap in the harness is an ask (T4-tier-word, T4-mend-enemy, T4-won-fight), not worked round by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "This row is T6's."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The forks' populations play the real modules, and their plumbing now has tests."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(4): the forge is played in each act in order, and each step is recorded and tested. (7): the jump is held in every act."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1) to (3): the reference player reads both values, and the light's and the ore's value terms are tested. (4): asks are filed for the two gaps in the contract and for the tier's word."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The modules stand on the contract as it is. No example waits on X4b."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks are T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "Still met: x4b.ts is gone, no example waits, dig-price plays, and its plumbing is now tested."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Salt is cleared in no act under any dig-price policy at dev seeds 0 and 1, so its ore share is read on lost acts. Judging this is T5's, and the decks are A3's.",
+          "worst": 2
+        },
+        {
+          "what": "fell-turn (a) has not been measured again since the value went to the leaf. T5's reading is the first one that counts.",
+          "worst": 2
+        },
+        {
+          "what": "Three asks are open with the harness: T4-tier-word (the text game marks every slate card '+'), T4-mend-enemy (promise 17's dew stays a todo) and T4-won-fight (won-fight's second arm).",
+          "worst": 1
+        },
+        {
+          "what": "Carried from round 1: the Work stops at the killing blow; Temper raises only the edges to its right; a called foe comes in during the foes' turn; promise 3's forecast appears only on the fake port; the run layer is not built; asks T4-fold-client and T4-fold-scaffold are open; core's off-duty Study fault with studyUpgrades 0 is in the base.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Promise 17's dew stays an it.todo until ask T4-mend-enemy lands.",
+        "Fork won-fight's second arm waits on ask T4-won-fight.",
+        "The text game's '+' on slate cards waits on ask T4-tier-word.",
+        "Not run: pnpm game, the whole-game loop. Only the integrator runs it.",
+        "Nothing is committed: the stage's end commits the lane."
+      ],
+      "tests": [
+        "yard/games/delve/test/course.test.ts: promise 23 and 4.2: a fight won pays its seam's metal, and the Fell's ore raises no card past bluesilver, in any act (finding 6; breaks M1, M2, H1b)",
+        "yard/games/delve/test/course.test.ts: promise 23: a tier costs one plain seam of its metal's place, six salt-iron ore or eight roots-metal ore, paid in the lowest metal that reaches it (breaks H1, M3)",
+        "yard/games/delve/test/course.test.ts: promise 23: no card past the top tier is offered, and a payload the menu would not offer is refused",
+        "yard/games/delve/test/course.test.ts: promise 23: on the board of the Fell, four bluesilver ore raise a slate Pick to bluesilver and a second four do nothing to it (break M4)",
+        "yard/games/delve/test/course.test.ts: promise 21: a Pail and a Lampstone in one Work: both wolves turn to stone, and none is said to shy, for none lost a move to the light (break S6)",
+        "yard/games/delve/test/course.test.ts: an ore dug in the Noon Hall is worth the Hall's price, not the Fell's (break V7)",
+        "yard/games/delve/test/course.test.ts: an ore is worth less in a deck that draws its raised card less often (break V8)",
+        "yard/games/delve/test/course.test.ts: on the Fell a standing Lampstone is worth more than the block it holds, against a wolf in the dark (break V6)",
+        "yard/games/delve/test/course.test.ts: what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health (break V9)",
+        "yard/games/delve/test/course.test.ts: every kind's words at slate say what section 3 says, at the draft numbers (M 5, D 2) (breaks W1-W6, W11)",
+        "yard/games/delve/test/course.test.ts: a card's words read the game's own tuning: a variant's magnitude reaches them (break W15)",
+        "yard/games/delve/test/pack.test.ts: promise 23: the forge never offers to raise Rubble, the junk a Hard run carries (break H6)",
+        "yard/games/delve/test/pack.test.ts: LN3: no fight of the pack has a step for cards to fill",
+        "yard/games/delve/test/forks.test.ts: each policy reaches the player: over three Fell acts the player that prices ore at nothing digs less than the one that prices it twice (breaks F1, F1b)",
+        "yard/games/delve/test/forks.test.ts: an act forges after every fight won: the next fight plays the raised deck with the ore left, each tier at the Fell's price (breaks F2, F3, F4; finding 4)",
+        "yard/games/delve/test/forks.test.ts: every policy of a deck and seed plays the same fights: one pair key (break F5)",
+        "yard/games/delve/test/forks.test.ts: between fights the forge's first offer goes first: four bluesilver ore raise the starter's Mattock (break F6)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Ore keeps the metal of the seam it came from (run.mech.course.ore by the metal's tier), so Fell ore never buys roots-metal",
+          "alternative": "Reword 4.2 so the pack carries plain ore",
+          "evidence": "4.2: ore raises a card up to that metal's tier, and roots-metal comes only from the Roots' seams, so the jump waits behind the Hall's dig. Within one act the forks forge exactly as before.",
+          "overrule": "Make OreByMetal one count in mechanics/types.ts and reword 4.2"
+        },
+        {
+          "kind": "design",
+          "what": "A tier is paid in the lowest metal at or past it that the pack holds a price of, at one plain seam of that metal's place (forgeOre)",
+          "alternative": "The act's place sets the price, or the player picks the metal",
+          "evidence": "4.2's draft price is 'the ore of one plain seam of the place'. Spending the cheapest metal keeps the rarer one.",
+          "overrule": "Change payWith or forgePrice in mechanics/course/forge.ts"
+        },
+        {
+          "kind": "design",
+          "what": "Struck Lode's loose ore is paid as the seam's metal",
+          "alternative": "Give it its own metal, or make it plain",
+          "evidence": "The spike stands in that fight's place, and section 3 calls its ore 'ore dug'.",
+          "overrule": "Change run.close in mechanics/course/index.ts"
+        },
+        {
+          "kind": "test",
+          "what": "The dig-price plumbing tests play the engine's greedy player (playUnits and seatsFor take the player; the chunk always plays the reference player)",
+          "alternative": "The reference player, as the verifier's sketch did (300 to 600 seconds each)",
+          "evidence": "The greedy player reads the same leaf. Three Fell acts take about 0.3 seconds. Breaks F1 to F6 are all caught.",
+          "overrule": "Pass REFERENCE in test/forks.test.ts"
+        },
+        {
+          "kind": "scope",
+          "what": "Findings 7 and 8 filed as asks to the harness (T4-tier-word, T4-mend-enemy, T4-won-fight), not built in core or the protocol",
+          "alternative": "Change packages/core and packages/protocol here (their paths are in the gameplay lane)",
+          "evidence": "LN23 (4): what the contract lacks is an ask with the promise it blocks. The '+' comes from core's observation, which both games read.",
+          "overrule": "Build them in a core unit and close the asks"
+        },
+        {
+          "kind": "wording",
+          "what": "dig-price's baseline ore-none is worded 'ore priced at nothing (it still digs where a dig is the best hit left)'; the field is clearedLessNone, and tiersForgedMean is added",
+          "alternative": "A fifth policy that never digs",
+          "evidence": "The verifier offered both. The wording costs T5 no extra compute.",
+          "overrule": "Add a policy that drops face digs (like withoutWallAndLight) and pass its name to M.digPrice"
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "fix: taken (The pack keeps its three acts, and this fix went through the stage.)",
+        "verifier: taken (Checked the pack's three acts and places, and the forge by act (findings 2 and 6).)",
+        "fixer: taken (The pack keeps its three acts, and the fix went through the stage.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "fix: taken (The course's turn. No energy and no spend limit show on any screen (unusedParts; spend limit 0).)",
+        "verifier: taken (Checked: no energy, Drunk or spend limit on the pack's fight screen (unused), and no card shows a cost in energy.)",
+        "fixer: taken (No energy shows on any screen. The forge prices in ore of a metal, not in energy.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "fix: taken (The never-filling step held a typed symbol list (accepts: [\"boot\"]). Cases now have no step (beats: []).)",
+        "verifier: taken (Checked: every case has no step (beats: []). Break U1 (a typed symbol step put back) is caught only through the noise's dig example.)",
+        "fixer: taken (A new pack.test example holds that no case of the pack has a step.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "fix: taken (The player digs with the value at the leaf, and crafting is the forge, stepped on the board.)",
+        "verifier: taken (Checked dig (value, forge), craft (forge by act), build (first hand, walls) and the night (shy, stone, each place's dark) on core's real verbs.)",
+        "fixer: taken (Dig and craft: ore keeps the metal of what was dug, and the forge turns it into tiers. Both are tested in each act.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is about Four Dollars' figures.)",
+        "verifier: not mine (It is about Four Dollars' figures.)",
+        "fixer: not mine (This row is about Four Dollars' figures.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T1's research.)",
+        "verifier: not mine (It is T1's research.)",
+        "fixer: not mine (This row is T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "fix: taken (I added no player-visible name.)",
+        "verifier: taken (I added no name. The pack's names are unchanged from round 1, which was checked against the list.)",
+        "fixer: taken (I added no name. The metal words are the game's own tiers.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is the story's run layer, which T4 does not build.)",
+        "verifier: not mine (It is the story's run layer, which T4 does not build.)",
+        "fixer: not mine (This row is the story's run layer, which T4 does not build.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T6's look.)",
+        "verifier: not mine (It is T6's look.)",
+        "fixer: not mine (This row is T6's look.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "fix: taken (The forge's tiers are the ladder, raised with core's raiseTier.)",
+        "verifier: taken (Checked width as the only cost, built things keeping their block, and the forge's tiers as the ladder. The jump is held only on the Fell (finding 2).)",
+        "fixer: taken (The forge's tiers are the ladder. The jump to roots-metal now waits on the Roots' ore.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T1's second round.)",
+        "verifier: not mine (It is T1's second round.)",
+        "fixer: not mine (This row is T1's second round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "fix: taken (No identifier I added carries the title or the hook. story.test passes.)",
+        "verifier: taken (No identifier I read carries the title or the hook. story.test passes.)",
+        "fixer: taken (No identifier I added carries the title or the hook.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is the shape of a story draft.)",
+        "verifier: not mine (It is the shape of a story draft.)",
+        "fixer: not mine (This row is the shape of a story draft.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "fix: taken ((4) The forge is wired. (5) A shy in the Fell's dark now costs the foe its move (core hesitate).)",
+        "verifier: taken (Checked (3) built things, (4) the forge as the act between fights (findings 2 and 6), and (5) each place's dark with the real hesitate.)",
+        "fixer: taken ((4): crafting is the forge, by metal. (5): the shy is held by its own example (Pail and Lampstone).)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T6.)",
+        "verifier: not mine (It is the shape of a style draft.)",
+        "fixer: not mine (This row is the shape of a style draft.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T6.)",
+        "verifier: not mine (It is T6's rulings.)",
+        "fixer: not mine (This row is T6's rulings.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "fix: taken (Each gap is closed by the harness's own member (X4b), not worked round by hand.)",
+        "verifier: taken (Nothing is worked round by hand. The two contract gaps left need asks to the harness (finding 8).)",
+        "fixer: taken (Each gap in the harness is an ask (T4-tier-word, T4-mend-enemy, T4-won-fight), not worked round by hand.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is T6.)",
+        "verifier: not mine (It is T6's.)",
+        "fixer: not mine (This row is T6's.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "fix: taken (The forks measure the real modules, with a reference player that now digs.)",
+        "verifier: taken (Checked the forks' populations on the real modules. dig-price's plumbing is held by no test (finding 1).)",
+        "fixer: taken (The forks' populations play the real modules, and their plumbing now has tests.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "fix: taken ((4) The forge is played in each act in order (dig-price population). The dig is a choice the player sometimes takes and sometimes refuses (noise.test; seam-pay: seam touched in 52.5% of fights).)",
+        "verifier: taken ((4): the forge between an act's fights is held by no test (findings 1 and 4). (7): the jump is held only on the Fell (finding 2).)",
+        "fixer: taken ((4): the forge is played in each act in order, and each step is recorded and tested. (7): the jump is held in every act.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "fix: taken (I stopped for nothing. Each choice in the report says how to overrule it.)",
+        "verifier: taken (I stopped for nothing. Each choice in the report says how to overrule it.)",
+        "fixer: taken (I stopped for nothing. Each choice in the report says how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is G1's and G3's painting.)",
+        "verifier: not mine (Painting ahead is G1's and G3's.)",
+        "fixer: not mine (Painting ahead is G1's and G3's.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "fix: taken ((1) to (3): the forks' player reads both values. (4): the synthesis uses the contract's names, and the parts it leaned on (the forge, a told arrival's weight) have landed and are wired.)",
+        "verifier: taken ((1)-(3): the reference player reads both values. The light's value term behind fell-light is held by nothing (finding 5). (4): two gaps lack their asks (finding 8).)",
+        "fixer: taken ((1) to (3): the reference player reads both values, and the light's and the ore's value terms are tested. (4): asks are filed for the two gaps in the contract and for the tier's word.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "fix: taken (Each dig fork's waits line in forks.json was read again with the new reading, and every waiting example is now a real test.)",
+        "verifier: taken (Checked the modules on the contract as it now stands. No example waits on X4b.)",
+        "fixer: taken (The modules stand on the contract as it is. No example waits on X4b.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (This row is about the client's reader hooks, which are T7's.)",
+        "verifier: not mine (The client's reader hooks are T7's.)",
+        "fixer: not mine (The client's reader hooks are T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "taken",
+      "by": [
+        "fix: taken (x4b.ts is deleted, and each stand-in is wired to core's member (value, cardText, hub, enemyOp, tell, hesitate, raiseTier, addEnemy hp, MechData, starterTier, unusedParts, stepless cases). Each WAITS example is a test. dig-price has a population (four ore policies, the forge between fights), so it writes no waiting chunk; none existed under run/jobs to delete. The waits lines are read again.)",
+        "verifier: taken (Checked: x4b.ts is deleted, each stand-in is core's member, each WAITS example is real, no dig-price chunk file waits (run/jobs holds only T6), the waits lines were read again (only won-fight waits), and the x4b-check-tools cut was not copied.)",
+        "fixer: taken (Still met: x4b.ts is gone, no example waits, dig-price plays, and its plumbing is now tested.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/test/pack.test.ts: every card the course lays has its course words at every tier, bare to roots-metal, as every screen reads them (the gate's card-words fault)",
+    "yard/games/delve/test/course.test.ts: promise 21: a night thing that shies loses its next move: the back wolf does not bite that foes' turn",
+    "yard/games/delve/test/course.test.ts: break: a shy that the chassis never hears (the stand-in hesitate), caught by promise 21's example",
+    "yard/games/delve/test/course.test.ts: the searching player digs the seam in every Fell fight once the leaf reads the course's value, and never without it",
+    "yard/games/delve/test/course.test.ts: promise 23: on the board of the Fell, four ore raise a slate Pick to bluesilver and a second four do nothing to it",
+    "yard/games/delve/test/course.test.ts: promise 2: the fight's screen has no energy, no Drunk and no spend limit, and no card shows a cost in energy",
+    "yard/games/delve/test/course.test.ts: the hand, the piles and the next tier's peek show each card's words at its tier, and so does the text game",
+    "yard/games/delve/test/course.test.ts: the text game prints the course's events in its own words",
+    "yard/games/delve/test/noise.test.ts: promise 9: the arrival at level 2 comes in with 26 health, not its content's 20",
+    "yard/games/delve/test/noise.test.ts: break: an arrival brought in at its content's health, caught by promise 9's weight",
+    "yard/games/delve/test/noise.test.ts: the searching player digs every Fell fight, and holds back the dig that would wake the dark, which it takes without the noise's value",
+    "yard/games/delve/test/noise.test.ts: the text game's narration prints the noise's own words for its events",
+    "yard/games/delve/test/game.test.ts: a Pail of Daylight on the Fell's wolves hits them and turns each to stone: it says so once a foe, and no wolf bites",
+    "yard/games/delve/test/forks.test.ts: every fork has a population to play: none waits",
+    "yard/games/delve/test/forks.test.ts: dig-price, by act: each policy's share of the seams' ore, acts cleared and health at the act's end; the best against the policy that never digs",
+    "yard/games/delve/test/forks.test.ts: a policy prices the ore dug at its share of the course's own price, and changes nothing else of the game",
+    "yard/games/delve/test/forks.test.ts: between fights the forge's first offer is taken until none is left: twelve ore raise three slate cards to bluesilver on the Fell",
+    "Scratch only, not in the lane: t4r2v/tools/zz-verifier.test.ts (13 examples; all pass on the code as built; together they catch W1-W6, W11, W15, V6, V7, V8, H1, H1b, H6, F1, F2, F3, F5, F6 and S6). The full text is in the report's appendix.",
+    "yard/games/delve/test/course.test.ts: promise 23 and 4.2: a fight won pays its seam's metal, and the Fell's ore raises no card past bluesilver, in any act (finding 6; breaks M1, M2, H1b)",
+    "yard/games/delve/test/course.test.ts: promise 23: a tier costs one plain seam of its metal's place, six salt-iron ore or eight roots-metal ore, paid in the lowest metal that reaches it (breaks H1, M3)",
+    "yard/games/delve/test/course.test.ts: promise 23: no card past the top tier is offered, and a payload the menu would not offer is refused",
+    "yard/games/delve/test/course.test.ts: promise 23: on the board of the Fell, four bluesilver ore raise a slate Pick to bluesilver and a second four do nothing to it (break M4)",
+    "yard/games/delve/test/course.test.ts: promise 21: a Pail and a Lampstone in one Work: both wolves turn to stone, and none is said to shy, for none lost a move to the light (break S6)",
+    "yard/games/delve/test/course.test.ts: an ore dug in the Noon Hall is worth the Hall's price, not the Fell's (break V7)",
+    "yard/games/delve/test/course.test.ts: an ore is worth less in a deck that draws its raised card less often (break V8)",
+    "yard/games/delve/test/course.test.ts: on the Fell a standing Lampstone is worth more than the block it holds, against a wolf in the dark (break V6)",
+    "yard/games/delve/test/course.test.ts: what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health (break V9)",
+    "yard/games/delve/test/course.test.ts: every kind's words at slate say what section 3 says, at the draft numbers (M 5, D 2) (breaks W1-W6, W11)",
+    "yard/games/delve/test/course.test.ts: a card's words read the game's own tuning: a variant's magnitude reaches them (break W15)",
+    "yard/games/delve/test/pack.test.ts: promise 23: the forge never offers to raise Rubble, the junk a Hard run carries (break H6)",
+    "yard/games/delve/test/pack.test.ts: LN3: no fight of the pack has a step for cards to fill",
+    "yard/games/delve/test/forks.test.ts: each policy reaches the player: over three Fell acts the player that prices ore at nothing digs less than the one that prices it twice (breaks F1, F1b)",
+    "yard/games/delve/test/forks.test.ts: an act forges after every fight won: the next fight plays the raised deck with the ore left, each tier at the Fell's price (breaks F2, F3, F4; finding 4)",
+    "yard/games/delve/test/forks.test.ts: every policy of a deck and seed plays the same fights: one pair key (break F5)",
+    "yard/games/delve/test/forks.test.ts: between fights the forge's first offer goes first: four bluesilver ore raise the starter's Mattock (break F6)"
+  ],
+  "left": [
+    "Nothing is committed. The lane holds 30 changed paths (yard/games/delve/** and docs/yard/delve/mechanic/synthesis.md), and the stage's end commits them.",
+    "I did not run pnpm game --game delve: only the integrator runs the loop for the whole game.",
+    "fell-turn (a) and the other forks have not been measured again on the new player: that is the T5 job's work.",
+    "I fixed nothing (verifier). Every finding is for a fixer.",
+    "I did not re-run the fix's own 13 plants. My break W13 (no words for a card that stands) is caught by the gate and by tests.",
+    "I did not run pnpm game: only the integrator runs the whole-game loop.",
+    "I did not re-measure any fork reading (seam-pay 52.5%, dig-price by act). They are T5's.",
+    "V9 and F4 have no scratch example. F4 needs a forged count in ActRecord before a test can see it.",
+    "Promise 17's dew stays an it.todo until ask T4-mend-enemy lands.",
+    "Fork won-fight's second arm waits on ask T4-won-fight.",
+    "The text game's '+' on slate cards waits on ask T4-tier-word.",
+    "Not run: pnpm game, the whole-game loop. Only the integrator runs it.",
+    "Nothing is committed: the stage's end commits the lane."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [
+    "The first full break run gave spurious catches: it overlapped a process from an aborted run, which had also left forge.ts planted in the copy (restored from the lane). Run 2 is the record."
+  ],
+  "decisions": [
+    {
+      "kind": "structure",
+      "what": "I deleted mechanics/x4b.ts, and delve now imports core's members and verbs directly.",
+      "alternative": "Shrink x4b.ts to re-exports (its own step 1).",
+      "evidence": "LN26 says T4 is not done while the file holds a stand-in, and a file of re-exports only adds a layer.",
+      "overrule": "Add a file of re-exports and import through it."
+    },
+    {
+      "kind": "types",
+      "what": "DelveTuning = Tuning & { mech } now lives in mechanics/types.ts.",
+      "alternative": "Add a module field to core's Tuning.",
+      "evidence": "X4b added no module field to Tuning, and the modules read their own through courseTuning and noiseTuning.",
+      "overrule": "Add Tuning.mech in core and drop the type."
+    },
+    {
+      "kind": "content",
+      "what": "The spend limit is 0 in the pack and in the course fixture, so unusedParts hides it.",
+      "alternative": "Keep 2, which shows 'Spend limit 2' in a game that has no spend.",
+      "evidence": "The X4 contract says a game with no spend sets 0, and only the first game's case module reads it.",
+      "overrule": "Set tuning.spendLimit in content/index.ts."
+    },
+    {
+      "kind": "measure",
+      "what": "dig-price's 'policy that never digs' is ore-none, the reference player with ore priced at 0.",
+      "alternative": "A fifth policy that removes face-dig rows from the search.",
+      "evidence": "forks.json names four policies. At dev seeds 0 and 1, ore-none took 0% of the Fell's seam ore, 4.8% of the Salt's and 6.5% of the Hall's.",
+      "overrule": "Add a filter policy like withoutWallAndLight and pass its name as `never` to M.digPrice."
+    },
+    {
+      "kind": "measure",
+      "what": "The best dig-price policy is the one that clears the most acts; a tie goes to the most health at the act's end. The ore share counts only the seams of fights reached.",
+      "alternative": "Count the seams of the whole act.",
+      "evidence": "An act that is lost never offers its later seams.",
+      "overrule": "Change M.digPrice in players/measures.ts."
+    },
+    {
+      "kind": "measure",
+      "what": "A policy prices Struck Lode's loose ore at the same share as the seam's ore.",
+      "alternative": "Price only the seam's ore.",
+      "evidence": "Loose ore is ore paid at the fight's close.",
+      "overrule": "Drop oreShare from the board's `ore` in mechanics/course/value.ts."
+    },
+    {
+      "kind": "test",
+      "what": "The twins test now marks each foe as one the standing light has already fallen on.",
+      "alternative": "Turn fellShy off in the twins test.",
+      "evidence": "The observation forecasts the coming foes' turn, so it shows the shy as Hesitate. A light standing in play was set down by a Work that already shied the foe.",
+      "overrule": "Turn fellShy off in `twins` in test/course.test.ts."
+    },
+    {
+      "kind": "method",
+      "what": "I made all breaks in a scratch copy of the lane's yard/ and docs/yard/ and restored each file after each break.",
+      "alternative": "Plant in the lane, as the fix's runner did",
+      "evidence": "The brief: the verifier changes no code. The lane's git diff --stat is unchanged, and the copy's games/delve matched the lane's after the last run.",
+      "overrule": "none needed"
+    },
+    {
+      "kind": "evidence",
+      "what": "I discarded my first full break run and took run 2 as the record",
+      "alternative": "Keep run 1's extra catches (W1, W2, W4, W5, W6)",
+      "evidence": "Run 1 overlapped a process from an aborted run that had left one file planted, which I restored from the lane. Each differing break passed when run alone, and 17 baseline runs passed.",
+      "overrule": "Re-run t4r2v/tools/breaks.json with run.py"
+    },
+    {
+      "kind": "scope",
+      "what": "H9 (forge apply without a price check) is not a finding",
+      "alternative": "Report it as a test gap",
+      "evidence": "The engine steps a mech act only when its key is in the listed hub offers, so apply never sees a payload the menu did not offer.",
+      "overrule": "Report it as a test gap"
+    },
+    {
+      "kind": "severity",
+      "what": "Ore without a metal across acts is a finding (worst 2), not a defect that blocks the stage",
+      "alternative": "Block T4 on it",
+      "evidence": "Promise 23's words hold ('up to the place's metal'); section 4.2 does not. Carrying ore between acts is the run layer's, which T4 does not build.",
+      "overrule": "Make it a defect for the fixer, with a regression test"
+    },
+    {
+      "kind": "severity",
+      "what": "Severity scale: 3 for a gap that lets a T5 reading or a growth system go dead silently; 2 for an unheld term or words a player reads, and for a rule the code breaks; 1 for the rest",
+      "alternative": "One level for all",
+      "evidence": "Findings 1 and 2 feed forks.json's measures and L9's growth",
+      "overrule": "Re-rank the found list"
+    },
+    {
+      "kind": "design",
+      "what": "Ore keeps the metal of the seam it came from (run.mech.course.ore by the metal's tier), so Fell ore never buys roots-metal",
+      "alternative": "Reword 4.2 so the pack carries plain ore",
+      "evidence": "4.2: ore raises a card up to that metal's tier, and roots-metal comes only from the Roots' seams, so the jump waits behind the Hall's dig. Within one act the forks forge exactly as before.",
+      "overrule": "Make OreByMetal one count in mechanics/types.ts and reword 4.2"
+    },
+    {
+      "kind": "design",
+      "what": "A tier is paid in the lowest metal at or past it that the pack holds a price of, at one plain seam of that metal's place (forgeOre)",
+      "alternative": "The act's place sets the price, or the player picks the metal",
+      "evidence": "4.2's draft price is 'the ore of one plain seam of the place'. Spending the cheapest metal keeps the rarer one.",
+      "overrule": "Change payWith or forgePrice in mechanics/course/forge.ts"
+    },
+    {
+      "kind": "design",
+      "what": "Struck Lode's loose ore is paid as the seam's metal",
+      "alternative": "Give it its own metal, or make it plain",
+      "evidence": "The spike stands in that fight's place, and section 3 calls its ore 'ore dug'.",
+      "overrule": "Change run.close in mechanics/course/index.ts"
+    },
+    {
+      "kind": "test",
+      "what": "The dig-price plumbing tests play the engine's greedy player (playUnits and seatsFor take the player; the chunk always plays the reference player)",
+      "alternative": "The reference player, as the verifier's sketch did (300 to 600 seconds each)",
+      "evidence": "The greedy player reads the same leaf. Three Fell acts take about 0.3 seconds. Breaks F1 to F6 are all caught.",
+      "overrule": "Pass REFERENCE in test/forks.test.ts"
+    },
+    {
+      "kind": "scope",
+      "what": "Findings 7 and 8 filed as asks to the harness (T4-tier-word, T4-mend-enemy, T4-won-fight), not built in core or the protocol",
+      "alternative": "Change packages/core and packages/protocol here (their paths are in the gameplay lane)",
+      "evidence": "LN23 (4): what the contract lacks is an ask with the promise it blocks. The '+' comes from core's observation, which both games read.",
+      "overrule": "Build them in a core unit and close the asks"
+    },
+    {
+      "kind": "wording",
+      "what": "dig-price's baseline ore-none is worded 'ore priced at nothing (it still digs where a dig is the best hit left)'; the field is clearedLessNone, and tiersForgedMean is added",
+      "alternative": "A fifth policy that never digs",
+      "evidence": "The verifier offered both. The wording costs T5 no extra compute.",
+      "overrule": "Add a policy that drops face digs (like withoutWallAndLight) and pass its name to M.digPrice"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

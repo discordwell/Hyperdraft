@@ -31,7 +31,8 @@ import { seedsOf } from "../../../../../yard/packages/sim/src/seeds.ts";
 /**
  * A card's magnitude by tier: bare, slate, bluesilver, salt-iron, roots-metal; past the top, 10 more a tier. Each step
  * is about half again (draft-1's 3, 5, 7, 10, 18 made a tier worth 2 on the Fell, so no position card paid there);
- * the last step (12 to 20) is still the largest, twice the one before.
+ * the last step (12 to `CFG.top`, 24) is a jump, twice the tier before. Round 1's top of 20 (`--r1`) was no steeper
+ * in ratio than the first step.
  */
 export function M(t: number): number {
   const table = [3, 5, 8, 12, CFG.top];
@@ -821,9 +822,10 @@ function fire(
     case "lode": {
       stand();
       s.lode++;
-      // The lode cracks wider at every Work: every foe takes 3 for each point of Lode, one ore falls to the pack, and
-      // it rings as loud as its number (the other spikes ring one). A Muffle to its left quiets it. Like any ring it
-      // is heard in its own fight only.
+      // The lode cracks wider at every Work: every foe takes 3 for each point of Lode, and one ore falls to the pack.
+      // As decided (`lodeNoise` "one"), its ring is that ore falling: one noise a Work, heard as ore dug is, so a
+      // Muffle to its left quiets it and it goes on to the act's count. Round 1 (`lodeNoise` "count") rang as loud as
+      // its number.
       const ore = CFG.lodeOre === "count" ? s.lode : 1;
       s.oreDug += ore;
       s.t.lodeOre += ore;

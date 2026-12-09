@@ -1,0 +1,307 @@
+// The course's data on content, parsed at the boundary (docs/yard/delve/mechanic/synthesis.md 6.1; types.ts): a card's
+// `mech.course`, a case's and an enemy's. What parses is what the authoring types allow: no word that points left, no
+// spike with a top, a condition, no ring or a use-up, no block that asks for a kind of card (LN3). What does not parse
+// is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
+// and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
+
+import type { CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import { faceOf as cardFaceOf, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
+import { COURSE, PLACES } from "../types.ts";
+import { courseTuning } from "./tuning.ts";
+import { faceOf, freeBlocks } from "./work.ts";
+
+/** The status the Salt's dark gives an unlit night thing (2.11): the pack states it, with the behaviour `hitBonus`. */
+export const RAVENOUS = "ravenous";
+
+// ---- parsing ------------------------------------------------------------------------------------------------------
+
+type Obj = { readonly [key: string]: Json };
+const isObj = (v: Json | undefined): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const isInt = (v: Json | undefined): v is number => typeof v === "number" && Number.isInteger(v);
+const isNum = (v: Json | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+
+const KINDS = ["edge", "move", "stands", "spike"] as const;
+const ARCHES = ["edge", "mason", "lamplight", "lode"] as const;
+const WHO = ["front", "farthest", "every", "lit", "night"] as const;
+const WHERE = ["next", "right"] as const;
+const COUNT = ["oreDug", "own"] as const;
+const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T => typeof v === "string" && (xs as readonly string[]).includes(v);
+
+/** The fields of each op besides `op`, each with its test. */
+const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
+  hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
+  guard: { size: (v) => isSize(v) },
+  tier: { at: (v) => one(WHERE, v), n: isInt },
+  twice: { at: (v) => one(WHERE, v) },
+  widen: { n: isInt },
+  muffle: { at: (v) => one(WHERE, v) },
+  topple: { who: (v) => one(WHO, v) },
+  stone: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  light: {},
+  edgeTier: { at: (v) => one(WHERE, v), per: isNum },
+  foldMend: { per: isNum, who: (v) => one(WHO, v) },
+  loose: { n: isInt },
+  oreHits: { who: (v) => one(WHO, v), per: isNum },
+};
+
+function isSize(v: Json | undefined): boolean {
+  return isObj(v) && isNum(v["m"]) && isNum(v["plus"]) && Object.keys(v).every((k) => k === "m" || k === "plus");
+}
+
+/** The words a field's name earns when it is not the rules': LN3's block, a top, a condition, a word that points left. */
+function strayField(key: string, where: string): string {
+  if (key === "blocks") return `${where} names blocks: no block asks for a kind of card (LN3)`;
+  if (key === "top") return `${where} has a top: a spike grows with no top, and "gains a tier" has none`;
+  if (key === "when") return `${where} has a condition: a spike fires at every Work with no further act`;
+  return `${where} has a field the course does not know: ${key}`;
+}
+
+function strays(o: Obj, allowed: readonly string[], where: string, out: string[]): void {
+  for (const k of Object.keys(o)) if (!allowed.includes(k)) out.push(strayField(k, where));
+}
+
+function parseOp(v: Json, where: string, out: string[]): void {
+  if (!isObj(v) || typeof v["op"] !== "string") return void out.push(`${where} is not an op`);
+  const name = v["op"];
+  const fields = (OP_FIELDS as Readonly<Record<string, Readonly<Record<string, (v: Json | undefined) => boolean>>>>)[name];
+  if (fields === undefined) return void out.push(`${where} is an op the course does not know: ${name}`);
+  strays(v, ["op", ...Object.keys(fields)], `${where} (${name})`, out);
+  for (const [k, ok] of Object.entries(fields)) {
+    if (ok(v[k])) continue;
+    // A word that points left is the rule this check exists for (2.4): name it as such.
+    if (k === "at" && typeof v[k] === "string") out.push(`${where} (${name}) reaches ${String(v[k])}: no card changes a card to its left; it reaches "next" or "right"`);
+    else out.push(`${where} (${name}) has no proper ${k}`);
+  }
+}
+
+/** A card's `mech.course` parsed, with every way it breaks the rules. */
+export function parseCardData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCardData | null; readonly problems: readonly string[] } {
+  const out: string[] = [];
+  if (!isObj(v)) return { data: null, problems: [`${where} is missing: a card the course lays says what it is on the course`] };
+  strays(v, ["kind", "arch", "digs", "usedUp", "ops", "wall", "spike"], where, out);
+  const kind = v["kind"];
+  if (!one(KINDS, kind)) out.push(`${where}.kind is not one of ${KINDS.join(", ")}`);
+  if (v["arch"] !== undefined && !one(ARCHES, v["arch"])) out.push(`${where}.arch is not one of ${ARCHES.join(", ")}`);
+  if (v["digs"] !== undefined && !(isInt(v["digs"]) && v["digs"] >= 1)) out.push(`${where}.digs is not a whole number from 1`);
+  if (v["usedUp"] !== undefined && v["usedUp"] !== true) out.push(`${where}.usedUp is true or absent`);
+  const ops = v["ops"];
+  if (!Array.isArray(ops)) out.push(`${where}.ops is not a list`);
+  else ops.forEach((op, i) => parseOp(op, `${where}.ops[${i}]`, out));
+  const built = kind === "stands" || kind === "spike";
+  if (v["usedUp"] === true && kind === "spike") out.push(`${where}: a spike is never used up; it stands for the fight`);
+  else if (v["usedUp"] === true && kind === "stands") out.push(`${where}: a built thing leaves its block only by Topple, never used up`);
+  const wall = v["wall"];
+  if (wall !== undefined) {
+    if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
+    if (!isObj(wall) || !isSize(wall["health"]) || !isSize(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
+    else strays(wall, ["health", "mend"], `${where}.wall`, out);
+  }
+  const spike = v["spike"];
+  if (spike !== undefined && kind !== "spike") out.push(`${where}.spike is on a card that is not a spike (${String(kind)})`);
+  if (kind === "spike") {
+    if (!isObj(spike)) out.push(`${where}: a spike with no ring: every spike carries its bill`);
+    else {
+      strays(spike, ["grows", "ring"], `${where}.spike`, out);
+      if (!(isInt(spike["grows"]) && spike["grows"] >= 1)) out.push(`${where}.spike.grows is not a whole number from 1: a spike adds to its number at every Work`);
+      if (!one(["ring", "ore"] as const, spike["ring"])) out.push(`${where}: a spike with no ring: every spike carries its bill`);
+    }
+  }
+  return out.length === 0 ? { data: v as unknown as CourseCardData, problems: [] } : { data: null, problems: out };
+}
+
+/** A case's `mech.course` parsed. */
+export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
+  const out: string[] = [];
+  if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
+  strays(v, ["place", "seam", "litWhen"], where, out);
+  if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
+  const seam = v["seam"];
+  if (seam !== undefined) {
+    if (!isObj(seam) || !(isInt(seam["metal"]) && seam["metal"] >= 0) || !(isInt(seam["ore"]) && seam["ore"] >= 0)) out.push(`${where}.seam has no proper metal (a tier) and ore (a count)`);
+    else strays(seam, ["metal", "ore"], `${where}.seam`, out);
+  }
+  if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
+  return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
+}
+
+/** An enemy's `mech.course` parsed. */
+export function parseFoeData(v: Json | undefined, where = "mech.course"): { readonly data: CourseFoeData | null; readonly problems: readonly string[] } {
+  const out: string[] = [];
+  if (!isObj(v)) return { data: null, problems: [`${where} is missing: a foe says whether it is a night thing`] };
+  strays(v, ["night"], where, out);
+  if (typeof v["night"] !== "boolean") out.push(`${where}.night is not true or false`);
+  return out.length === 0 ? { data: v as unknown as CourseFoeData, problems: [] } : { data: null, problems: out };
+}
+
+/** A hit word's rime, as blocks (types.ts HitFlag): `rime` is 1, `rime:N` is N; null for any other word. */
+export function rimeOf(flag: string): number | null {
+  if (flag === "rime") return 1;
+  const m = /^rime:([1-9][0-9]?)$/.exec(flag);
+  return m === null ? null : Number(m[1]);
+}
+
+const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || rimeOf(flag) !== null;
+
+// ---- reading the content ------------------------------------------------------------------------------------------
+
+const mechOf = (def: { readonly mech?: Readonly<Record<string, Json>> } | undefined): Json | undefined => def?.mech?.[COURSE];
+
+/** Parsed card data by card id, worked out once a content's cards. */
+const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+
+/** A card's course data, or null for one the course does not lay (junk, or data that does not parse). */
+export function cardData(game: Game, card: CardId | string): CourseCardData | null {
+  let m = cardCache.get(game.content.cards);
+  if (m === undefined) cardCache.set(game.content.cards, (m = new Map()));
+  let d = m.get(card);
+  if (d === undefined) {
+    const def = game.content.cards[card as CardId];
+    d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
+    m.set(card, d);
+  }
+  return d;
+}
+
+/** A case's course data, or null. */
+export function caseData(game: Game, id: string): CourseCaseData | null {
+  return parseCaseData(mechOf(game.content.cases[id as keyof Game["content"]["cases"]])).data;
+}
+
+/** Whether a foe is a night thing (2.11): its `mech.course.night`. */
+export function isNight(game: Game, enemy: EnemyId): boolean {
+  return parseFoeData(mechOf(game.content.enemies[enemy])).data?.night ?? false;
+}
+
+/** The place a case is fought in: its data's, or its act's for a case with none (a fault `check` names). */
+export function placeOf(game: Game, caseId: string, act: number): Place {
+  return caseData(game, caseId)?.place ?? PLACES[Math.min(3, Math.max(1, act)) - 1]!;
+}
+
+/** The course data of a card the course lays or that stands (the row has passed `problem`); throws for any other. */
+export function dataFn(game: Game): (card: string) => CourseCardData {
+  return (card) => {
+    const d = cardData(game, card);
+    if (d === null) throw new Error(`course: ${card} has no course data, so it is never laid`);
+    return d;
+  };
+}
+
+/** What the Work reads besides the state and the row (types.ts WorkRules). */
+export function workRules(game: Game, place: Place): WorkRules {
+  return { place, t: courseTuning(game), data: dataFn(game) };
+}
+
+/** The course's state in the fight on screen. */
+export function courseOf(es: EncSim): CourseState {
+  const s = es.enc.mech?.[COURSE];
+  if (s === undefined) throw new Error("course: the fight has no course state");
+  return s as unknown as CourseState;
+}
+
+// ---- the row's view of the fight -----------------------------------------------------------------------------------
+
+/** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
+function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
+  return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
+}
+
+/** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
+export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
+  const out: HandCard[] = [];
+  for (const h of es.enc.piles.hand) {
+    const inst = es.run.deck[h.uid];
+    if (inst === undefined || t.dead.includes(inst.card)) continue;
+    const data = cardData(es.game, inst.card);
+    if (data === null) continue;
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: inst.tier, kind: data.kind, digs: data.digs ?? 0 });
+  }
+  return out;
+}
+
+/** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
+export function rowView(es: EncSim, c: CourseState): RowView {
+  const r = workRules(es.game, c.place);
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
+}
+
+/** The row's cards as the Work fires them. The row has passed `problem`, so each is a hand card with course data. */
+export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): LaidCard[] {
+  return row.map((l) => {
+    const inst = es.run.deck[l.uid as CardUid];
+    const data = inst === undefined ? null : cardData(es.game, inst.card);
+    if (inst === undefined || data === null) throw new Error(`course: card ${l.uid} cannot be laid`);
+    return { uid: l.uid, at: l.at, card: inst.card, width: widthOf(es, inst.uid, data, t), tier: inst.tier, data };
+  });
+}
+
+/** The front foe: the first standing enemy (2.8), or null for an empty room. */
+export function frontOf(es: EncSim): EnemyUid | null {
+  return es.enc.enemies[0]?.uid ?? null;
+}
+
+// ---- the check ----------------------------------------------------------------------------------------------------
+
+const fault = (code: string, path: string, message: string): MechFault => ({ code, path, message });
+
+/** Every way the game's content and tuning break the course's rules (6.1's `check`). */
+export function courseFaults(game: Game): MechFault[] {
+  const out: MechFault[] = [];
+  const t = courseTuning(game);
+  for (const def of Object.values(game.content.cards)) {
+    if (def.type === "junk") continue;
+    const path = `cards.${def.id}.mech.course`;
+    const p = parseCardData(mechOf(def), path);
+    for (const m of p.problems) out.push(fault("card", path, m));
+    if (def.base.cost !== def.upgraded.cost) out.push(fault("width", `cards.${def.id}`, `${def.name}'s width (its cost) is ${def.base.cost} on one face and ${def.upgraded.cost} on the other: width is the card's only cost and does not change with its tier`));
+    if (def.base.cost < 1) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide: every card takes a block`));
+    if (def.base.cost > t.cap) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide, wider than any course (the cap is ${t.cap})`));
+  }
+  for (const def of Object.values(game.content.cases)) {
+    const path = `cases.${def.id}.mech.course`;
+    const p = parseCaseData(mechOf(def), path);
+    for (const m of p.problems) out.push(fault("case", path, m));
+    const lit = p.data?.litWhen;
+    if (lit !== undefined && game.content.flags[lit as keyof Game["content"]["flags"]] === undefined) out.push(fault("case", `${path}.litWhen`, `the flag ${lit} that lights the fight is not one the content states`));
+  }
+  for (const def of Object.values(game.content.enemies)) {
+    const path = `enemies.${def.id}.mech.course`;
+    for (const m of parseFoeData(mechOf(def), path).problems) out.push(fault("foe", path, m));
+    def.pattern.actions.forEach((a, i) =>
+      a.effect.forEach((op, j) => {
+        if (op.op !== "attack") return;
+        for (const f of op.flags ?? []) if (!HIT_WORDS(f)) out.push(fault("foe", `enemies.${def.id}.pattern.actions[${i}].effect[${j}].flags`, `${def.name}'s hit word ${f} is not one the course reads (batter, reach, rime, rime:N)`));
+      }),
+    );
+  }
+  out.push(...tuningFaults(game, t));
+  return out;
+}
+
+/** The tuning's own faults: lists of the right length, numbers in range, words from the switch's set. */
+function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
+  const out: MechFault[] = [];
+  const at = (k: string, m: string) => out.push(fault("tuning", `content.tuning.mech.course.${k}`, m));
+  const list = (k: keyof CourseTuning, n: number) => {
+    const v = t[k];
+    if (!Array.isArray(v) || v.length !== n || !v.every((x) => typeof x === "number" && Number.isFinite(x))) at(k, `${k} is not a list of ${n} numbers`);
+  };
+  list("magnitude", 5);
+  list("dig", 5);
+  list("lengths", 3);
+  list("seamMetal", 3);
+  list("seamOre", 3);
+  list("forgeOre", 3);
+  if (t.lengths.some((n) => n < 1 || n > t.cap)) at("lengths", `a course is from 1 block to the cap (${t.cap})`);
+  if (!["over", "fixed"].includes(t.draw)) at("draw", `draw is "over" or "fixed"`);
+  if (!["keeps", "leaves", "open"].includes(t.wallFlat)) at("wallFlat", `wallFlat is "keeps", "leaves" or "open"`);
+  if (!["by-ore", "whole"].includes(t.seamPays)) at("seamPays", `seamPays is "by-ore" or "whole"`);
+  if (!["strike", "unread", "none"].includes(t.fellDark)) at("fellDark", `fellDark is "strike", "unread" or "none"`);
+  if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
+  if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
+  if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
+  if (t.ravenous > 0 && !statusTableOf(game).some((d) => d.id === RAVENOUS && d.behaviour === "hitBonus"))
+    at("ravenous", `the Salt's dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
+  return out;
+}

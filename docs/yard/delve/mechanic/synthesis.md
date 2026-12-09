@@ -9,6 +9,9 @@ referee's findings and the stage's verdict name, and nothing else. Each change i
 Section 14 says what was taken from each draft. Section 15 says where the judges disagreed and how to overrule.
 "The other way" keeps Dusk, the alternative the theme stop names.
 
+Stage T4 read sections 6, 16, 17 and 19 against the contract as built and wrote them in its names (LN23 (4)), and
+corrected the words the T3 referee's finding 5 names (LN23 (5)). Every rule and number is round 2's.
+
 Every number of a card, a foe or a tier in this file is a draft number, set so the simulation's players spread. A3,
 A4 and A6 set the game's. No target's number is written here: targets live in `yard/harness/targets.ts`.
 
@@ -51,7 +54,7 @@ beside the last round's. The sections named hold the rule and the numbers.
 | (6) Findings 4 to 7 | Three open rules written and promised (a thing on the face, Struck Lode's ore, a wall fired twice). The probes carry their comparator and unit, with a fairer reading beside each. `noise` has its `check`, `tuning` and `rules`. Glare is Dazzle, Ring the Vein is Burst the Vein, Hungry is Ravenous, and the story says "a hone". | Order beats a random order of the same cards by 5 health: 31.6%, 66.1%, 86.8% of turns by place, beside 47.3%, 74.3%, 89.8% against the worst order. | 3, 6.2, 13.7, 16.2 |
 | (7) The ladder's last step | Roots-metal is 24, not 20. | The step from salt-iron: 1.67 times then 2 times, where each step before it is 1.5 to 1.67. | 2.7 |
 | (8) The three limits | Each kept with its job and number for A3, and the cost looked for in its place. | The cap of eight: 54.6% of the Hall's fights end at it. Struck Lode's one ore a Work: without it, 65 ore a fight against 17. One arrival a Work: a limit on the bill. | 8.1 |
-| The contract's eight | Section 6.4 gives each with what the chassis does today, its smallest signature, another game's use and its example. | Round 2's three new rules fit inside three of the eight. | 6.4 |
+| The contract's eight | Section 6.4 gave each its smallest signature for X4's builder. It now gives each as built. | Round 2's three new rules fit inside three of the eight. | 6.4 |
 
 Two defects of round 1's simulation were found and mended, and both moved numbers: its leaf held damage back while a
 spike stood, and it did not hold the cap of eight (13.1).
@@ -150,8 +153,9 @@ Every card has a tier, its material. Its numbers come from its tier.
 The last forged step is a jump: twice the tier before it, where every earlier step is about half again, and 12 more
 where the step before added 4. A tier past the top adds 10, less than the jump did, so roots-metal is the ladder's
 one leap (round 1's 12 to 20 was no steeper in ratio than 3 to 5). The dig column is set so that two fires of the
-place's own edge take a plain seam, or one Mattock on the face: the dig's price is its noise, not the hits it gave
-up. Its last step is the steepest too.
+place's own edge take a plain seam, or one Mattock on the face. The dig's price is its noise and the hits it gave
+up: in one fight, digging costs the leaf player 3.8 health, 1.3 of it to what the noise woke (13.4). Its last step
+is the steepest too.
 
 ### 2.8 Guard, walls and the foes' turn
 
@@ -192,8 +196,10 @@ a longer seam, and plain ground has the place's plain one.
 - **The price is shown first.** The rim of the light shows what the next mark would wake and how heavy it would be,
   before Work is pressed. Nothing counts down and no number of noise is shown: the seam's face carries rings.
 - **The bill.** At the start of the next turn a tell shows ("Something stirs past the light"). Around a turn later
-  (the start of the turn after the tell, or the one after that) one thing of the place comes in. It shows its intent
-  at once and first acts in the foes' turn after the turn it came in (L117).
+  (the start of the turn after the tell, or the one after that) one thing of the place comes in. It first acts in
+  the foes' turn after the turn it came in (L117). It shows its intent at once unless the place's dark hides it
+  (2.11). On the Fell it comes in behind the front, so it comes in unread unless a light stands. In the Noon Hall
+  every unlit foe is unread.
 - **Heavier, not a crowd.** One Work wakes one arrival however many marks it passed. An arrival comes at the fight's
   noise level: each level above the first makes it stronger in health and in every hit.
 - **A won fight.** When the room is cleared, what the noise had told and not yet brought in never comes. The room
@@ -228,7 +234,7 @@ At the start of each turn Wren draws two more cards than the course has blocks. 
 discard pile is shuffled in. Nothing stays in the hand between turns.
 
 **The first hand.** A fight's first hand holds Wren's built things first: up to two of the cards that stand are
-drawn before the rest, in the order the shuffle gave them. So every fight opens on the course's own question: what
+drawn before the rest, in the order the shuffle gave them. A spike stands, so it counts as one of them (section 8). So every fight opens on the course's own question: what
 to build, and where it will stand for the fight.
 
 ### 2.13 The end of a fight
@@ -314,7 +320,9 @@ uses, and there is no recipe and no list of parts (LN3).
 What a making costs in pieces is A3's. The simulation plays the upgrade at a draft price: **the ore of one plain
 seam of the place raises one card one tier**, up to the place's metal (4 ore on the Fell, 6 in the Salt, 8 in the
 Roots). What that makes the dig worth is in 13.4. Roots-metal comes only from the Roots' seams, so the ladder's jump
-waits behind the deepest and loudest digging. The upgrade is the tier: any card anywhere shows its next tier's
+waits behind the deepest and loudest digging. So ore keeps the metal of the seam it came from (Struck Lode's loose ore
+too): bluesilver carried down to the Hall still raises a card only to bluesilver, at the Fell's price. A tier is paid
+in the lowest metal at or past it that the pack holds a price of. The upgrade is the tier: any card anywhere shows its next tier's
 face (L118).
 
 ### 4.3 The house, rests, and the four raised things
@@ -340,224 +348,137 @@ face (L118).
 | Build | The Hanging House, raised one thing an act; walls and props in a fight | Every built thing keeps its block for the fight: a wall, a lampstone, a hone, a spike. Every fight's first hand holds two of them (2.12). The Mason archetype builds as its plan. | Stacked blocks standing on their block of the course; a flat wall lies in its block |
 | Survive the night | One night above for the whole run; below, each place's own dark | What the dark of the place does (2.11): on the Fell it strikes past Guard, and a light makes night things shy. What the noise wakes. Light as a block spent. | What stands past the light is printed in the dark's ink with a moonlight rim; an unread intent is a dashed stamp |
 
-## 6. The contract with the engine (DESIGN 6.1; design-generic A.2)
+## 6. The contract with the engine (DESIGN 6.1; `docs/yard/harness/X4-contract.md`)
 
-Two modules. `course` has the role `defining`. `noise` has the role `risk`. They are apart: each has its own state,
-and `noise` writes none of `course`'s.
+Two modules stand behind the mechanic contract (`yard/packages/core/src/mechanic.ts`, harness unit X4, on the trunk).
+`course` has the role `defining`. `noise` has the role `risk`. Each keeps its own state, and `noise` writes none of
+`course`'s (L62).
+
+Harness unit X4b added the members the X4 check found missing: `value`, `hub`, `cardText`, `tell`, `enemyOp`, and a
+few small verbs (6.4). Each module states them as members of its `Mechanic`, and calls core's verbs by name.
+
+Where a rule needs content data, the data is the module's entry in `mech` on a content definition: `mech.course` on
+a card, a case and an enemy, and `mech.noise` on a case. The module parses it at the boundary, and its `check`
+reports what does not parse. The shapes are in `yard/games/delve/mechanics/types.ts`.
 
 ### 6.1 `course`, the defining module
 
 | Member | What it is |
 |---|---|
-| `check` | Card data `CardDef.mech.course`: width, kind (edge, move, stands, spike), digs, used up. Encounter data `EncounterDef.mech.course`: the seam (metal, ore) and any change to the course's length. Faults: a width no course of the game fits; a card that changes a card to its left; a spike with a top, a condition or no ring; a block that asks for a kind of card; a built thing that leaves its block by any way but Topple. |
-| `tuning` | The tier table (M, D), the course's length by place, the cap of eight, the draw's two over, the first hand's two. |
-| `init` | Blocks from the place, keepsakes and the house. Nothing built. The seam from the encounter. The four spike numbers at nothing. |
-| `legal` | None inside the turn. The turn's one action is `endTurn`, and its payload `mech.course` is the row: a list of (card, first block). Laying and lifting are the client's staging, not state. |
-| `canPlay` | False for every card: no card is played alone. |
-| `apply` | The row is checked (each card's width fits free blocks; no block twice) and resolved once, left to right. It emits `fired`, `built`, `dug` (ore, muffled or not), `rang`, `fell`, `widened`, `shied`. |
-| `hooks` | `turnStart`: rime thaws. `turnEnd`: the Work, before the foes act. Beyond the contract's five hooks it needs the eight things of 6.4. |
-| `won`, `secondWay` | Never; false. The seam is an objective that pays, not a way out. |
-| `progress` | The seam's ore dug this fight over the seam's ore at the start, at most 1. Nothing a foe or the noise does lowers it. Struck Lode's loose ore is not the seam's and is not read. |
-| `vocabulary` | Operations: hit, guard, dig, stand, mend, throw down, fire twice, gain a tier, widen, light, turn to stone. Selectors: next, to the right, the front foe, the farthest foe, every foe, every lit foe, walls to the left. Counts: free blocks, built things, ore dug this fight, Temper, Fold, Shine, Lode. Conditions: on the face, lit, a night thing, reaches the seam. One op it lends to intents: rime. |
-| `rules` | One entry each, with its example: `course.work-order` (exact), `course.width`, `course.next` (exact), `course.tier` (stacks), `course.stands`, `course.wall-flat`, `course.spike` (stacks), `course.walls-first` (exact), `course.face`, `course.face-covered`, `course.draw`, `course.first-hand` (exact), `course.used-up`, `light.fell` (exact: unlit when it acts), `light.fell-shy`, `light.salt`, `light.hall`. |
-| `observe` | Each block: what stands there, rime, a wall's health or that it lies flat, a spike's number. The seam's ore and metal, and which cards in hand reach it. Lit, per foe. The module hides nothing: the hidden parts of a fight are the draw pile and unread intents, both the chassis's. |
-| `narrate` | A line a block for the text game: "3: Pick at salt-iron, hits the Shell-Beast for 12". |
-| `features` | Course length, free blocks, built things by kind, each spike's number, walls' health, mean edge tier in hand, position cards in hand, ore dug, ore left and whether the hand reaches it, foes standing unlit. |
-| `frameTags` | built, spike-fired, dug, wall-flat, rime, widened, shied, big-row. |
+| `id`, `role`, `secondWay` | `course`, `defining`, false. The course never ends a fight by itself. The seam is an objective that pays, not a way out. |
+| `writes` | `course`, and the chassis parts the Work writes through core's verbs. |
+| `check(game)` | Parses `mech.course` on cards (kind, archetype, digs, used up, ops, wall, spike), on cases (place, a longer seam, the flag that lights every foe) and on enemies (night thing). A card's width is its face's `cost`. Faults: a field it does not know, and a case's `blocks` by name (no block asks for a kind of card, LN3); a word that points left; a spike with a `top`, a condition, no ring, a growth under one, or used up; spike data on a kind that is not a spike; wall data on a kind that does not stand; a width that differs between the two faces, is under one, or is over the cap. The authoring types cannot say a word that points left or a spike with a top, so these two faults come only from JSON. |
+| `tuning` | `COURSE_TUNING` (`mechanics/course/tuning.ts`). The pack states every key under `content.tuning.mech.course`, so an override (`--tuning mech.course.firstHand=1`) and a variant file reach each key by path. It holds the tier table (M and D, and past the top), the length by place, the cap of eight, the draw, the first hand, and one switch for each fork of 16.4. |
+| `init(es, run)` | Runs after the fight's first shuffle. It reads the place from the case's data, the length from the place, and the seam from the case or the place's plain seam. Nothing is built. Every foe is lit for the fight when the run holds the case's `litWhen` flag (the kit's colour). The first hand: up to `firstHand` cards that stand (a spike among them) move to the top of the draw pile, in the shuffle's order. Only their order changes: the chassis stops a fight whose `init` changes the pile's cards (X4b). |
+| `run` | `run.init` is `{ ore: {} }`: the pack's ore by metal, keyed by the metal's tier. `run.close` adds the fight's seam ore dug and Struck Lode's loose ore, both as the seam's metal. That is the pack's ore, and it is never taken back. `run.close` runs as a fight is won: a lost fight ends the run. |
+| `endTurn` | A turn's one action is the end-turn payload: the row, as `uid@block` pairs from block 0, left to right (`"12@0,15@1"`). `""` lays nothing. Laying and lifting are the client's staging, not state. `none` is `""`. `menu` and `search.seeds` are `""` and every row of one card. `search.grow` adds one card to the right of a row, so the turn search grows rows from left to right under its beam. `problem` refuses a row whose cards do not fit touching free blocks inside the course, or that lays a block twice. `name` names a row, and `cards` lists its cards. |
+| `canPlay` | Refuses every card. No card is played alone. |
+| `hooks.turnStart` | Rime thaws. On the Fell, a night thing that has just come in to a standing light shies once. In the Salt, unlit night things are Ravenous (the pack's `ravenous` status, set by the course), and lit ones are not. |
+| `hooks.turnEnd(es, s, { payload })` | The row is laid and worked once, from left to right (2.3). The Work is `work` in `mechanics/course/work.ts`: one pure function of the course's state, the row, and a port onto the fight. After it, on the Fell, when a light is first set down, each night thing behind the front that has not shied shies. The course's public events go out through `emitMech(es, "course", ev, n)`: `built`, `dug`, `quiet`, `rang`, `walled`, `flat`, `stood`, `mended`, `toppled`, `widened`, `rimed`, `shied`, `stoned` (`COURSE_EVENTS` in `types.ts`). `noise` hears `dug` and `rang`. |
+| `beforeBlock(es, s, { amount, attack, flags, source })` | Returns `{ pass, block }`. Walls take a hit before Guard, the standing wall nearest the foes first. A foe's hit words are `flags` on its `attack` operation: `batter` strikes walls twice as hard, `reach` passes them, and `rime` or `rime:N` freezes the rightmost free blocks. A wall at no health lies flat. On the Fell, a hit from an unlit foe behind the front returns `block: false`: it passes Guard. |
+| `draw(es, s, chassis)` | The course's blocks plus two, plus any extra the chassis gives over its own draw. |
+| `intentHidden(es, s, enemy)` | True on the Fell for an unlit foe behind the front, and in the Noon Hall for any unlit foe. |
+| `progress(es, s)` | The seam's ore dug this fight over the seam's ore at the start, at most 1. Struck Lode's loose ore is not the seam's, so it is not read. Nothing a foe or the noise does lowers it. `mechanic.contract`'s probe fails a progress that falls. |
+| `observe(es, s)` | Each block: what stands there, rime, a wall's health or that it lies flat, a spike's number. The seam's ore and metal, and which cards in hand reach it. Lit or unlit, for each foe. It hides nothing: the hidden parts of a fight are the draw pile and unread intents, and both are the chassis's. |
+| `narrate(view, words)` | The text game's lines, one a block: "3: Pick at salt-iron, hits the Shell-Beast for 12". |
+| `rules` | One `MechRule` (`{ id, text }`) for each rule: `course.work-order` (exact), `course.width`, `course.next` (exact), `course.tier` (stacks), `course.stands`, `course.wall-flat`, `course.spike` (stacks), `course.walls-first` (exact), `course.face`, `course.face-covered`, `course.draw`, `course.first-hand` (exact), `course.used-up`, `light.fell` (exact: unlit when it acts), `light.fell-shy`, `light.salt`, `light.hall`. `MechRule` carries no marks. A rule's `stacks` mark is a promise row of `plan.ts` (DESIGN 3.5), and A1 writes `rules.json` from them. Each rule's example is its promise's test (16.2). |
+| `value(es, s)` (X4b) | The course's fight state at the search's leaf, in Wren's health: ore at what the forge turns it into, and what stands at what it yields past the leaf. It is sized from the rules, never from a win rate. The check is by behaviour: with it the searching player digs the Fell's seam in every fight of `course.test`'s example, and without it never; beside the noise's `value` it takes part of a seam and holds back the dig that would wake the dark (`noise.test`). Forks `seam-pay` and `dig-price` measure the share. |
+| `cardText(game, def, tier)` (X4b) | A card's words at a tier, built from its ops. The chassis words a card from its face's operations, and a course card has none. |
+| `hub` (X4b) | Keld's forge (promise 23). `hub.menu(game, run, r)` offers `raise:<uid>`, best first, for each card the course lays whose next tier the pack's ore can pay: a tier is paid in a metal at or past it, the lowest the pack holds a price of, and the price is one plain seam of that metal's place (`forgeOre`). It offers nothing when nothing can be taken. `hub.apply(sim, r, payload)` raises the card a tier with core's `raiseTier` and spends that metal's ore. |
+| `tell(ev, words)` (X4b) | The course's words for its events in the narration, in place of the chassis's plain line ("course: built."). |
+| `enemyOp` (X4b) | Rime as a foe's own operation, `{ op: "mech", id: "course", ev: "rime", n }`, so a foe's move can be rime alone. The probe pack's foes carry rime on a hit's flag; the course reads both. |
+
+The card data's operations take the place of A.2's `vocabulary` (`CourseOp` in `types.ts`). Operations: hit, hit for
+a count, guard, gain a tier, fire twice, widen, muffle, topple, turn to stone, light, Temper's tiers, the Fold's
+mend, loose ore, ore that hits. Selectors: next and to the right (`Where`); the front foe, the farthest foe, every
+foe, every lit foe, every night thing (`Who`). Counts: the ore dug this fight, a spike's own number.
+
+Three members of A.2 are not in the contract, for `course` or for `noise`. No T4 promise needs them:
+
+- **`won`**, the second way through. Neither module has one (`secondWay` is false), and the contract reads
+  `secondWay` where a cleared room asks. No later stage of delve reads `won`.
+- **`features`**, a module's numbers for the leaf and the drafter. The leaf's part is X4b's `value`. A2 reads the
+  rest first, when it fits the pilot to this game (DESIGN 4.2, item 9); A5's drafter reads it next.
+- **`frameTags`**, the frames recorder's tags (built, spike-fired, dug, wall-flat, rime, widened, shied, big-row;
+  heard, told, arrived, never-came). T7 reads them first, when it records the slice's frames.
+
+The contract also has no `legal` or `apply` inside a turn, and no `cardPlayed`, `cardDrawn` or `enemyDefeated`
+hook. Delve needs none: the row is the turn's one action.
 
 ### 6.2 `noise`, the risk module
 
 | Member | What it is |
 |---|---|
-| State | The fight's noise, its marks (the noise level), whether a tell is owed, the arrivals told (each with its turn and its level), and the keys of what it has already charged. In the run: the act's count. |
-| `check` | Encounter data `EncounterDef.mech.noise`: the kind the place sends. Faults: a kind it sends that carries a rime intent (rime takes blocks, `course`'s limit); a kind with no picture of its own; a tuning that lets an arrival act the turn it comes in. |
-| `tuning` | The step of a mark (3 noise). The act's step (12 noise a level, a draft). What a level adds to an arrival (three tenths of its health, 2 to each hit, drafts). The tell's delay (one or two turns). What a cell opened adds to the act's count (1; a vein's cell, 2). |
-| `init` | The noise level from the act's count. If it is one or more, a tell is owed on the first turn. |
-| `legal`, `apply`, `canPlay` | None. It has no action and gates no play. |
-| `hooks` | `turnEnd`, after the course's Work: it reads the Work's public events (`dug` not muffled, `rang`), adds the noise, counts the marks passed and owes a tell. `turnStart`, before the course's: a told arrival whose turn has come enters through the chassis's arrival and is just in; an owed tell is shown and becomes a told arrival. At the fight's close: what was dug and what was rung is added to the act's count. |
-| Writes | Its own state, and arrivals through the chassis. Nothing else. |
-| Never writes | A block, a laid card, a built thing, a wall's health, a tier, a spike's number, the seam, the ore dug, the pack, the hand, the piles, Wren's health. The kinds it brings carry no rime, the one intent that takes blocks. |
-| `won`, `progress` | False; 0. |
-| `vocabulary` | noise, mark, heard, tell, arrival, noise level. It gives cards no operation. |
-| `rules` | `noise.heard` (what makes noise, and what a Muffle quiets), `noise.mark`, `noise.bill` (exact: a tell at the next turn's start; the arrival in at the start of the turn after that or the one after; it first acts in the foes' turn after the turn it came in), `noise.one-a-work`, `noise.level` (stacks), `noise.won`, `noise.act-count`. Each with its example. |
-| `observe` | The rings on the seam's face (no number), the tell, the arrivals told (kind and weight), and the price: what the next mark would wake. |
-| `narrate` | "Something stirs past the light." |
-| `features` | Noise to the next mark, the noise level, the weight of what is told, the act's count. |
-| `frameTags` | heard, told, arrived, never-came. |
+| `id`, `role`, `secondWay` | `noise`, `risk`, false. |
+| `writes` | `noise`, the chassis's arrivals, and statuses (an arrival's Rise). Nothing of `course`'s: `mechanic.contract` refuses a risk module whose `writes` names the defining module. |
+| State | In a fight, `enc.mech.noise`: the kind the place sends, the level the fight opened at, the noise heard this fight (in units, ten to a noise), its marks, a tell owed, and the arrivals told, each with its kind, its level and the turn it comes in. In the run, `run.mech.noise`: the act, and the act's count. It keeps no record of what it has charged: it hears each turn end's events once (6.3). |
+| `check(game)` | Each case's `mech.noise` parses and names a kind the content has. Faults: a kind it sends that carries rime, as a flag or as an enemy operation (rime takes blocks, the course's limit); a pack with no `rise` status; a tell whose shortest delay is under one turn. |
+| `tuning` | `NOISE_TUNING` (`mechanics/noise/tuning.ts`), under `content.tuning.mech.noise`: units to a noise; an ore's noise and a ring's, in units; the mark (3 noise); the act's step (12 noise a level, a draft); the tell's delay (one or two turns); what a level adds to an arrival (three tenths of its health and 2 to each hit, drafts). What a cell opened in the run layer adds to the act's count belongs to the run layer, which T4 does not build. |
+| `init(es, run)` | The level from the act's count, for the same act only, and the kind from the case. If the level is one or more, a tell is owed on the first turn. |
+| `run` | `run.init` is the act, with a count of nothing. `run.close` adds what the fight heard. The count starts again at a new act. |
+| `hooks.turnEnd(es, s, { heard })` | Runs after the course's. It reads the course's `dug` and `rang` in `heard`, adds the noise, and counts the marks passed. A Work that passes a mark owes one tell, at the level the fight has reached, however many marks it passed. It runs on the turn end that wins the fight too, so everything heard goes on to the act's count. On that turn end it emits `neverCame` with what was told and owed: none of it comes. |
+| `hooks.turnStart(es, s)` | Runs before the course's. A told arrival whose turn has come enters through `addEnemy`, with Rise for each level above the first. The contract needs no engine path for it: an arrival at a turn's start is just in and sits out the foes' turn (L117). An owed tell shows and becomes a told arrival, due one or two turns later by core's keyed roll. The arrival comes in at its weight in health, core's `addEnemy` option `hp` (X4b). |
+| `canPlay`, `endTurn`, `beforeBlock`, `draw`, `intentHidden`, `progress` | None. It has no action, gates no play, and has no objective. |
+| `observe(es, s)` | The rings toward the next mark (no number), the noise level, the arrivals told (kind and level), and the price: what the next mark would wake. The rim shows a row's price before Work through core's `endTurnPlan`, which carries the modules' events of that turn end. |
+| `narrate`, and `tell` (X4b) | A tell reads "Something stirs past the light." |
+| `rules` | `noise.heard` (what makes noise, and what a Muffle quiets), `noise.mark`, `noise.bill` (exact: a tell at the next turn's start; the arrival in at the start of the turn after that or the one after; it first acts in the foes' turn after the turn it came in), `noise.one-a-work`, `noise.level` (stacks), `noise.won`, `noise.act-count`. |
+| `value(es, s)` (X4b) | Minus each told arrival's cost. Nothing once the fight is won. |
+| Never writes | A block, a laid card, a built thing, a wall's health, a tier, a spike's number, the seam, the ore dug, the pack, the hand, the piles, Wren's health. |
 
 ### 6.3 The gate's third part, by structure and by test
 
-- **By structure.** `noise` holds no reference to `course`'s state. It reads two public events and one number of the
-  run. Its one output is an arrival, at a later turn's start, never in the Work that made the noise.
-- **By test** (draft-codex's): on a live fight, take `course`'s state as JSON and the set of rows it would accept;
-  run `noise`'s bill; compare. Both are unchanged. A second test replays a turn and reads that nothing is charged
-  twice (the keys).
+- **By structure.** `noise` holds no reference to `course`'s state. Its hooks are given only their own state. It
+  reads two public events of the course (`dug` and `rang`, in `heard`) and one number of the run. Its one output is
+  an arrival, at a later turn's start, never in the Work that made the noise.
+- **By the engine.** Every risk member the engine calls (`init`, the hooks, `observe`, `run.close`, and X4b's `hub`)
+  runs under a comparison of `course`'s JSON before and after it. A write throws `L62`. `mechanic.contract` refuses a
+  risk module whose `writes` names `course`. Its probe plays three runs' first turns, each turn ending on a row the
+  course lists or grows, under the same comparison.
+- **By test.** Promise 11 (16.2). With a stub course, the course's JSON is the same before and after a bill, and a
+  planted write stops the step with L62 (`test/noise.test.ts`). The same holds on the real pair (`test/pair.test.ts`).
+  Charging once is by structure: `heard` holds the events of one turn end, and the noise hears them once.
 - **The bill never lands on the limit.** Blocks are `course`'s limit. An arrival is a foe of the place with shown
   intents, and a hit on Wren meets her walls as any hit does: that is the chassis's damage step, not a write by
   `noise`. Rime does take blocks, so no kind the noise brings may carry it: `noise.check` holds that.
 - **Round 2's two rules run the other way.** A light makes an arrival shy, and a spike's ring goes on to the act's
-  count. In the first, `course` changes a foe's next move through the chassis. In the second, `noise` reads one more
-  public event of `course`. Neither is a write by `noise` to `course`.
+  count. In the first, `course` changes a foe's next move through the chassis (`hesitate`). In the second, `noise`
+  reads one more public event of `course`. Neither is a write by `noise` to `course`.
 
-### 6.4 The eight things the contract lacks, each with its smallest signature
+### 6.4 The eight things of ask `T3-contract`, as built
 
-`packages/core/src/mechanic.ts` (X4) is being built, and design-generic A.2 gives it five hooks: `turnStart`,
-`turnEnd`, `cardPlayed`, `cardDrawn`, `enemyDefeated`. Delve is its first client. Each of the eight below says what it
-is, where the chassis does the nearest thing today, the smallest signature that serves `course` and `noise`, what
-another game would use it for, and the example that proves it. They are the ask `T3-contract`. Round 2 adds no
-ninth: its three new rules each fit inside one of the eight, and each is marked *round 2*.
+Round 2 asked for eight things the contract lacked. X4 built them under its own names. X4b adds what the X4 check
+found they could not say yet (`yard/notes/harness-X4-check.md`, items 1 to 13). Each row gives what delve needs, the
+member that serves it, and delve's use of it.
 
-**1. A hit on the player, met by a module before Block.**
+| # | What delve needs | As built | Delve's use |
+|---|---|---|---|
+| 1 | A hit on Wren, met by the module before Guard | `beforeBlock(es, s, { amount, attack, flags, source }) => { pass, block }`. `flags` sit on an enemy's `attack` operation; the engine carries them and never reads them. The `hit` event's `taken` is what the module took, and the forecast subtracts it. | Walls take the hit; `batter` and `reach` are flags; the Fell's dark returns `block: false`. |
+| 2 | The row as the turn, listed and grown by the module | `endTurn`: `none`, `menu`, `problem`, `name`, `cards`, `search.seeds` and `search.grow`. The leaf scores every seed, then grows the best under the search's beam. | A row grown one card at a time, from left to right; `problem` refuses a row that does not fit. |
+| 3 | The draw set by the module, and the first hand | `draw(es, s, chassis) => n`. `init` runs after the first shuffle and may order the draw pile, never change it. | Two more than the course's blocks; up to two built things drawn first. |
+| 4 | State in the run, what a fight adds as it closes, and the forge | `run.init`, and `run.close(es, s, r) => r` as a fight is won. Between fights, X4b's `hub.menu` and `hub.apply`. | The pack's ore; the act's count, kept with its act; the forge (promise 23). |
+| 5 | An arrival the module owns, which the cleared-room rule leaves alone | No engine path. `addEnemy` in the risk module's `turnStart` makes the arrival just in (rule 54), and the cleared-room rule reads only the case's waves. X4b's `addEnemy` option `hp` gives its weight. | The noise keeps its told list, shows the tell through `observe`, and brings the arrival in at its level. |
+| 6 | An intent hidden for one enemy | `intentHidden(es, s, enemy)`, read at each site that read `hideIntents` | The Fell's back rank and the Noon Hall's unlit foes. |
+| 7 | A tier on the card instance | `CardInstance.tier` (0 as made) and `Tuning.topTier`. X4b adds `Tuning.starterTier`, a `tier` on a run's starting cards, and `raiseTier(sim, uid)`. | The material: 0 bare, 1 slate, 2 bluesilver, 3 salt-iron, 4 roots-metal. The starter is slate. "Gains a tier" is an offset inside one Work, not a tier. |
+| 8 | A fixed order between the modules, and the risk module hearing the defining one | Fixed by role. At a turn's end, the defining module, then the risk module with the defining module's events of that turn end (`heard`). At a turn's start, the risk module, then the defining one. | The Work, then the noise reads `dug` and `rang`. At the next start the noise bills, then the course thaws. |
 
-- *Today.* `dealHit` (`engine/damage.ts`) computes the hit, then Block absorbs it (rule 72), then health is lost.
-- *Needed.* Walls take a hit before Guard does. Two kinds of hit differ on walls. *Round 2:* a hit out of the Fell's
-  dark skips Guard.
+A count of a card's tier for core's operations is not built. The course needs none: it fires its cards from their
+course data.
 
-```ts
-type PlayerHit = { readonly amount: number; readonly by: EnemyUid | null; readonly tags: readonly string[] };
-type PlayerHitAnswer = { readonly pass: number; readonly block: boolean };
-// in Mechanic.hooks:
-readonly playerHit?: (es: EncSim, s: S, hit: PlayerHit) => PlayerHitAnswer;
-```
+What X4b adds, and delve's use of each:
 
-- `tags` are words the content puts on an intent's damage part (`batter`, `reach`). The chassis carries them and
-  never reads them. `pass` is what goes on, from 0 to `amount`. `block: false` sends it past Block.
-- It is called in `dealHit` after `computeHit` and before Block, only when the target is the player. The forecast
-  and Tier 0's fold already call `dealHit` on a copy, so they follow with no second path.
-- *Another game:* a bodyguard, a parry, a ward that eats the first hit.
-- *Example:* three hits, one plain, one `batter`, one `reach`, against two walls and Guard; then one from an unlit
-  foe against Guard alone.
-
-**2. The end-turn payload, offered to the turn search by the module.**
-
-- *Today.* `endTurn` carries `spend` and `optionalFirst` (`actions.ts`), and the first game's spend is chosen at the
-  leaf. A.2 already gives `endTurn` a `mech` record.
-- *Needed.* The row is the whole turn, and only the module can list rows.
-
-```ts
-readonly plans?: (es: EncSim, s: S, value: (payload: Json) => number, width: number) => readonly Json[];
-readonly accepts?: (es: EncSim, s: S, payload: Json) => Fault | null;
-// and the hook takes its payload:
-turnEnd: (es: EncSim, s: S, payload: Json | undefined) => void;
-```
-
-- `plans` returns at most `width` payloads for this module's entry of `endTurn.mech`, best first. `value` is the
-  search's own leaf, which the module may call on a part-built payload: `course` builds rows from left to right under
-  a beam of `width`. `accepts` lets `step` refuse a row that does not fit.
-- *Another game:* the first game's spend, a set of cards; any turn that ends on a chosen arrangement.
-- *Example:* the same hand's two orders give two payloads with different values, and the search returns the better.
-
-**3. The turn's draw, set by a module.**
-
-- *Today.* `tuning.draw` plus `drawPerTurn` statics (`engine/turn.ts`).
-- *Needed.* Two more cards than the course has blocks, which changes inside a fight. *Round 2:* the first hand
-  holds up to two built things.
-
-```ts
-readonly draw?: (es: EncSim, s: S, base: number) => number;
-readonly opening?: (es: EncSim, s: S, pile: readonly CardUid[]) => readonly CardUid[];
-```
-
-- `draw` gives the cards drawn at this turn's start. `opening` is called once, after the fight's first shuffle, and
-  returns the same cards in the order they will be drawn. The chassis checks it is the same set.
-- *Another game:* a hand that grows with a resource; a card that is always in the first hand.
-- *Example:* hands of six, seven and eight on four, five and six blocks; a prop makes the next hand one larger; a
-  deck of two built things opens with both.
-
-**4. A module's state in the run, what it adds as a fight closes, and its act between fights.**
-
-- *Today.* A module's `S` lives in the encounter. Rewards are the chassis's (`run/rewards.ts`).
-- *Needed.* The act's count outlives a fight. Ore goes to the pack as a fight closes. *Round 2:* the forge spends
-  ore between fights.
-
-```ts
-readonly initRun?: (game: Game) => R;                       // plain JSON, in the save: RunState.mech[id]
-readonly actStarted?: (r: R) => R;                          // the act's count starts again
-readonly closed?: (es: EncSim, s: S, r: R, outcome: "victory" | "loss") => { readonly run: R; readonly rewards: readonly Reward[] };
-readonly hub?: {
-  readonly legal: (run: RunState, r: R) => readonly MechAction[];
-  readonly apply: (run: RunState, r: R, a: MechAction) => R;
-};
-```
-
-- `init` already receives the run and reads `RunState.mech[id]` from it.
-- *Another game:* a reputation that carries between fights; a workshop.
-- *Example:* two fights in a row: the second opens a noise level higher after twelve noise; the pack holds the ore;
-  the forge takes a seam's ore and a card comes back a tier higher.
-
-**5. An arrival a module owns, which the cleared-room rule leaves alone.**
-
-- *Today.* Waves are written in the encounter. A room with no enemy brings the next wave in at once, and an elite's
-  last wave comes again (`engine/waves.ts` `checkCleared`, rules 180 to 182).
-- *Needed.* The noise tells an arrival for a later turn. A cleared room neither waits for it nor brings it in early:
-  the fight is won and it never comes.
-
-```ts
-// on EncSim:
-tellArrival(owner: MechanicId, enemy: EnemyId, due: number, scale?: { readonly healthBps: number; readonly hit: number }): void;
-```
-
-- The tell shows from the next turn's start, as rule 179's does. The enemy comes in at the start of turn `due`,
-  shows its intent at once and acts a turn later (L117). `checkCleared` does not count it. When the fight ends, each
-  one still told is dropped with a `neverCame` event. `scale` is the noise level's weight.
-- *Another game:* an alarm that calls guards; a timer the player can beat.
-- *Example:* two fights that each end with one arrival told: one told by a module (it never comes), one written as
-  a wave (it comes, rule 180).
-
-**6. An intent hidden for one enemy.**
-
-- *Today.* The static `hideIntents` hides every intent. It is read in `observe.ts`, `plan.ts`,
-  `engine/public-sample.ts`, `engine/forecast.ts` and `text/render.ts`.
-- *Needed.* On the Fell only the foes behind the front are unread, and a light shows them.
-
-```ts
-readonly hidesIntent?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
-```
-
-- Each of the five sites reads one helper: hidden when the static is on or any module says so for that enemy.
-- *Another game:* fog over the back row; a disguise on one enemy.
-- *Example:* the twins test for one enemy: its unread intent is the same hidden pick before and after it is lit.
-
-**7. A level on the card instance, in place of `upgraded`.**
-
-- *Today.* `CardInstance.upgraded: boolean`, once (rule 11); a card has two faces (`content.ts`).
-- *Needed.* A card has a tier from 0 to 4, raised at the forge, and its numbers come from the tier.
-
-```ts
-// state.ts
-type CardInstance = { /* as now, less upgraded */ readonly level: number };
-// content.ts: how high a game's cards are forged; the first game's is 1
-readonly levels: number;
-// a count any effect may read, so a number is the module's table at the card's level:
-{ readonly count: "cardLevel" }
-```
-
-- The first game reads `level > 0` where it read `upgraded`. `CardOffer` and the `cardUpgraded` event carry the
-  level. "Gains a tier" is not a level: it is an offset inside one Work, in `course`'s own state.
-- *Another game:* any with more than one upgrade a card.
-- *Example:* a Pick forged twice hits for its third tier's magnitude; the first game's digest is unchanged.
-
-**8. A fixed order between two modules, and one reading what the other did.**
-
-- *Today.* One module, so no order.
-- *Needed.* At a turn's end the Work fires, then the noise reads it. At the next start the noise bills, then the
-  course thaws and the draw follows. *Round 2:* the noise reads `rang` as well as `dug`.
-
-```ts
-// Game.mechanics is a list. turnEnd hooks run in its order; turnStart hooks run in the reverse order.
-// A module's public events go in the log:
-{ readonly e: "mech"; readonly id: MechanicId; readonly name: string; readonly data: Json }
-// and a hook may read those of this step:
-turnEnd: (es: EncSim, s: S, payload: Json | undefined, heard: readonly MechEvent[]) => void;
-```
-
-- Delve lists `course`, then `noise`. The order is a rule entry, marked exact, with an example.
-- *Another game:* any with a risk module that reacts to the defining one.
-- *Example:* a dig of three on turn 1: nothing comes in turn 1, the tell shows at turn 2's start, and the course's
-  `turnStart` sees the arrival already in.
-
-One thing needs no ask: "loses its next move" (a pail, a night thing that shies) is the chassis's Hesitate, the one
-replacement intent it has (`ops.ts`, rule 57).
+- **`value(es, s)`**: each module's fight state at the search's leaf, in health (6.1, 6.2).
+- **`hub`**: the forge (6.1).
+- **`cardText(game, def, tier)`**: a course card's words.
+- **`tell(ev, words)`**: each module's words for its events.
+- **`enemyOp`**, with the operation `{ op: "mech", id, ev, n }`: rime as a foe's own move.
+- **`hesitate(es, uid)`**, the chassis's Hesitate (rule 56: it loses its next move): a night thing that shies, and a
+  foe a pail turns to stone.
+- **`addEnemy(es, enemy, { ..., hp })`**: an arrival's weight in health.
+- **`mech?`** on a card, a case and an enemy: the modules' content data.
+- **`Tuning.starterTier`**: the starter at slate.
+- **`unusedParts(game)`**: a fight screen with no energy, Drunk, spend limit or steps (the pack gives no energy and a
+  spend limit of 0); and a case with no step (`beats: []`), won by clearing the room (rule 181). Every fight of the
+  pack has none.
 
 ## 7. Growth systems that multiply (L9)
 
@@ -602,6 +523,10 @@ Round 1 had the ring heard in its own fight only, and Struck Lode ringing as lou
 (13.3), the first cost next to nothing and the second was a trap for its own deck. Carried to the act's count, one
 noise a Work is the loudest of five settings at which no deck does worse with its spike than without. Every spike's
 upside is as round 1 had it.
+
+A spike is a built thing, so the first hand's rule deals it (2.12). A deck with two built things or fewer opens
+every fight with its spike in hand. A third built thing in the deck dilutes that: then the first hand holds the
+first two the shuffle gave.
 
 The run's own spike is the ladder's last step: salt-iron to roots-metal is a jump, twice the tier before (2.7).
 
@@ -682,11 +607,11 @@ of the four blocks were held by what stood, so each turn was two cards.
 | Built things and spikes, firing at each Work; a wall that lies flat | Habits (cards that stay) | **S** | Module state that fires in the resolution loop; four numbers with no top. |
 | Walls taking hits before Guard; a hit out of the dark passing Guard | Structures with their own health | **M**, not L | One step before Block that asks the module (6.4, the first). No new unit kind, no target choice. Batter and reach are tags on a hit. |
 | Width as cost, no energy | A resource gathered in a fight (its cost line) | **S to M** | `CardFace.cost` reads as width, so the deck lab's "never play" mask still works: a width no course fits. |
-| Tiers and "gains a tier" | Cards changed in a fight, and between fights | **M** | A level on the card instance in place of `upgraded` (6.4, the seventh); numbers rendered by tier; a tier offset per block in the resolution. |
-| The seam, ore to the pack, the forge | A resource carried out; cards made between fights | **M** | A module's state in the run, a reward as the fight closes and an act at the hub (6.4, the fourth); a screen of Study's shape. |
-| Noise, tells and arrivals, the act's count | Waves on a schedule (generated) | **S to M** | A generator in the risk module and an arrival the cleared-room rule leaves alone (6.4, the fifth); the rest exists (rules 176 to 182). |
-| Light by place; shying | Light that hides intents (per enemy) | **S to M** | The per-enemy hidden flag at the five sites that read `hideIntents` (6.4, the sixth); Ravenous is a static by place; shying is the chassis's Hesitate. |
-| The draw and the first hand | (none) | **S** | Two small hooks on the draw (6.4, the third). |
+| Tiers and "gains a tier" | Cards changed in a fight, and between fights | **M** | A tier on the card instance in place of `upgraded` (6.4, the seventh); numbers rendered by tier; a tier offset per block in the resolution. |
+| The seam, ore to the pack, the forge | A resource carried out; cards made between fights | **M** | A module's state in the run, ore added as the fight closes, and an act between fights (6.4, the fourth; the act is X4b's `hub`); a screen of Study's shape. |
+| Noise, tells and arrivals, the act's count | Waves on a schedule (generated) | **S to M** | A generator in the risk module, and an arrival it brings in at a turn's start, which the cleared-room rule leaves alone (6.4, the fifth); the rest exists (rules 176 to 182). |
+| Light by place; shying | Light that hides intents (per enemy) | **S to M** | The per-enemy hidden flag at the five sites that read `hideIntents` (6.4, the sixth); Ravenous is a status the course sets at a turn's start; shying is the chassis's Hesitate (X4b's `hesitate`). |
+| The draw and the first hand | (none) | **S** | One hook on the draw, and `init` ordering the draw pile after the first shuffle (6.4, the third). |
 
 **In all: several M units and no L part**, on top of X4 and X3, which every draft needed. Round 2 adds two S parts
 (the flat wall, the first hand) and no M.
@@ -696,9 +621,8 @@ words point only right, so what a prefix of the row fires is final, and the row 
 under the engine's own beam. The simulation measures that player (13.7): on courses of four, five and six blocks a
 beam of 10 values a median of 131 leaves a turn (254 at the 90th percentile), finds a row within 5
 health of the best of every arrangement in 83.7% of turns, and wins 92.4% of the fights against 97.3% for
-the searching player. A built thing's worth is in later turns, so the leaf needs a price for a standing thing, as
-`habitSamples` prices a Habit today, and that price must not fall when the row hits harder: round 1's simulation
-made that mistake (13.1). A2's first behaviour tests: the pilot lays a spike in an elite or boss fight where it
+the searching player. A built thing's worth is in later turns, so the leaf needs a price for a standing thing (X4b's `value`, 6.1), and
+that price must not fall when the row hits harder: round 1's simulation made that mistake (13.1). A2's first behaviour tests: the pilot lays a spike in an elite or boss fight where it
 plainly pays, does not in a fight that ends in two turns, and does not build a wall and a light in one turn against
 three wolves (13.5).
 
@@ -874,6 +798,10 @@ With a Pick in the spike's place: edge 80% of acts, level 2.37, mason 60% of act
 - **Round 1's ring cost next to nothing.** Heard in its own fight only, the ring of Temper, Raise the Fold and Light the Room woke between -1.0 and +1.1 health an act over a silent spike, and the level at the act's boss was the same with the spike as without. This is the referee's finding 1, measured over an act.
 - **Carried to the act's count, the bill is paid, and no deck is trapped.** The ring wakes between +0.0 and +3.4 health an act, and the act's boss is fought about a noise level higher (2.15 to 3.75, against 1.43 to 2.75 with a Pick). No deck of the three clears more than five points fewer acts than with a silent spike.
 - **Two a Work is past the edge.** Mason clears 45% of the Hall's acts against 95% with a silent spike, and Lamplight 15% against 45%. As loud as its number is past it by more. So one noise a Work, carried, is the loudest of the five settings at which no deck does worse with its spike than without, which is fork F1's direction. A setting between one and two (a shorter step of the act's count for rings) is the fork's next reading.
+- **Struck Lode's +0.0 in the decided rows compares its rule with itself.** The simulation's silent arm silences a
+  spike's ring. Struck Lode's ring is the ore it shakes loose, and that ore stays heard in the silent arm, so the
+  two arms are the same rule. Its bill is not measured here. T4's fork `spike-bill` (16.4) measures it against a
+  truly silent arm, its loose ore unheard (`tuning.mech.course.lodeHeard` false).
 - **Struck Lode is no longer a trap.** Ringing by its number, its deck cleared 25% of the Salt's acts against 40% with a Pick in its place. With a ring and its ore both heard, two a Work, it cleared 0% (the two-a-Work row). With its ring being its ore, one a Work, it clears 80%. On the Fell the starter with it clears 100% against 85%. In the Hall the Lode deck clears 5% with it and 5% without: that deck's fault is not its spike (13.4).
 - **The bill is still the smaller half.** A spike's own cost is its block for the fight, on a course where walls now keep their blocks too, and a noise level at the act's boss. Measured in health it is small beside the lift, in every arm. A louder ring costs acts. A cost of another kind is not found here (section 19).
 
@@ -1288,7 +1216,8 @@ bold judge (the dig costs too little).**
   2 bills a spike's ring there too (13.3), so a ring told and cancelled in one fight is still paid in the next.
 - Written arrivals still follow rule 180.
 
-*To overrule:* fork F3 (16.4).
+*To overrule:* fork F3, now `won-fight` (16.4). Its other arm needs a core path first: the chassis ends a cleared
+room before a module can bring an arrival in.
 
 **3. A tier on each card, against the buildable judge's note that one tier on Wren's edge is the cheaper ladder.**
 Position raises a card's tier, the forge's upgrade is a card's tier, and a card's face shows its material. It costs
@@ -1308,117 +1237,162 @@ one unconditional spike an archetype.
 **7. Where a bill lands.** The rows judge asked whether a bill that lands on the defining module's limit passes the
 gate's third part. Here the answer is by rule: the kinds the noise brings carry no rime (6.3).
 
-## 16. What the next stage builds, and how each promise is proved
+## 16. What T4 builds, and how each promise is proved
 
-### 16.1 What T4 builds first
+### 16.1 What T4 builds
 
-In this order, each with its examples before the next begins:
+T4 builds the mechanic in the gameplay lane on the contract (X4, and X4b's members, section 6). Its architect split the build into six units with no shared path (`results/T4/r1/p0/architect.md`
+in the run). Paths are under `yard/games/delve/` unless they say otherwise.
 
-1. **The Work** as one pure function of the course's state and a row, with the tier table: promises 1 to 7, 18
-   and 19.
-2. **`noise`**, with the test of 6.3: promises 8 to 11 and 15.
-3. **The spikes**: promise 12, each of the four on a bare starter.
-4. **The dark and the light of each place**: promises 14 and 21.
-5. **The text game's lines**: a block, a tell, the price at the rim.
-6. **A probe pack** at these draft numbers: the twenty cards of section 3, the starter, the Fell's foes of the
-   simulation, three fights. It replaces nothing of A3's.
-7. **`forks.json`** from 16.4, before anything is measured.
+| Unit | What it builds | Its paths | Its promises |
+|---|---|---|---|
+| work | The Work, one pure function of the course's state, a row and a port onto the fight; the tier table; the row's grammar | `mechanics/course/tiers.ts`, `row.ts`, `work.ts`; `test/work.test.ts`, `test/row.test.ts`, `test/helpers/fake-port.ts` | 1, 3, 4, 5, 7, 12, 18, 19 and 22 on a stand-in port; the row's part of 2 and 19 |
+| course | The defining module over the fight: its data, its port onto core's verbs, its words, the forge, its value | `mechanics/course/index.ts`, `port.ts`, `data.ts`, `words.ts`, `forge.ts`, `value.ts`; `test/course.test.ts`, `test/course-check.test.ts`, `test/helpers/course-fixture.ts` | 2, 6, 13, 14, 16, 20, 21, 23; 1 and 7 through the engine |
+| noise | The risk module | `mechanics/noise/index.ts`; `test/noise.test.ts`, `test/helpers/noise-fixture.ts` | 8, 9, 10, 11, 15 |
+| pack | The probe pack in place of the scaffold's, and the whole game's tests | `content/*.ts`; `test/pack.test.ts`, `game.test.ts`, `pair.test.ts`, `kit.test.ts`, `promises.test.ts`, `game.soak.test.ts` | 10's written wave, 11 on the real pair, 17; every promise named |
+| forks | T5's measuring job | `players/forks.ts`, `measures.ts`, `decks.ts`, `record.ts`; the `job` of `bible/forks.json`; `test/forks.test.ts` | none |
+| docs | This document, read against the contract, and two of the simulation's comments | `docs/yard/delve/mechanic/synthesis.md`; `synthesis/sim.ts` | none |
 
-X4 lands first, with the eight things of 6.4. If the first (the step before Block) is late, T4 builds without walls
-and marks promises 6, 18 and 21 as waiting; nothing else waits on it.
+The architect wrote the parts the units share: `bible/plan.ts` (section 17), `bible/screens.json`, the forks of
+`bible/forks.json` (16.4), `mechanics/types.ts`, the twenty card kinds in `mechanics/course/kinds.ts`, and the two
+modules' `tuning.ts`. Round 1 also held X4b's shapes in a stand-in file, `mechanics/x4b.ts`; round 2 wired each part
+to core's member and deleted it (LN26).
+
+**The probe pack** is at this file's draft numbers. It holds section 3's twenty cards and one junk card, the starter,
+the simulation's seventeen foes and twenty fights (each fight with its place and the kind the noise sends), three
+acts on the chassis's board in place of the run layer, the statuses `rise` and `ravenous`, and the kit's four pieces
+as flags. Its economy gives no energy and its tuning no spend limit, every fight is won by clearing the room (no
+step), the starter is slate (`starterTier`), and Wren has 70 health. It replaces nothing of A3's.
+
+**X4b, wired** (round 2, LN26). Each part is core's member or verb, and each example that waited on one is its test:
+
+- **`value`**: the course prices ore and what stands, the noise a told arrival (6.1, 6.2). `course.test`: the
+  searching player digs the seam in each of three Fell fights with it, and never without it. `noise.test`: beside the
+  noise's value it digs every Fell fight and holds back the dig that would pass a mark, which it takes without it.
+- **`hub` and `raiseTier`**: the forge (promise 23), stepped on the board as the action `mech:course:raise:<uid>`.
+- **`hesitate`**: a night thing that shies and a foe a pail turns to stone lose their next move (promise 21; the
+  Pail in `game.test`).
+- **`addEnemy`'s `hp`**: an arrival comes in at its weight (promise 9).
+- **`cardText` and `tell`**: every screen, the text game and the wiki read a card's course words at its tier; the
+  narration prints the modules' own words for their events.
+- **`mech?` on content**, **`starterTier`**, **`unusedParts`** and **a case with no step**: in the pack as section 6
+  says.
 
 ### 16.2 The promises, and the test that proves each
 
-Each is one executable example in the module's `rules`, unless it says otherwise. Promises 18 to 23 are round 2's,
-and 13, 14 and 15 changed in it.
+Each promise's example is a test in `yard/games/delve/test/` whose title starts `promise N:`. `test/promises.test.ts`
+holds that every promise from 1 to 23 is named by a test or an `it.todo`. An example is written as a function of the
+thing it tests (for example `promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted
+copy and expects it to fail (16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
+`PROMISES` in `bible/plan.ts`, in this order. Promises 18 to 23 are round 2's, and 13, 14 and 15 changed in it.
 
-| # | Promise | Its proof |
-|---|---|---|
-| 1 | The course fires from left to right, laid cards and built things alike. | The same two cards in the two orders give different numbers; the events come in block order. |
-| 2 | A card's width is its only cost; there is no energy. | A Mattock is refused without two touching free blocks; `canPlay` is false for every card; the observation has no energy. |
-| 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. |
-| 4 | "Gains a tier" lasts this Work, stacks, and has no top. | A Hone, Read the Grain and a Chisel before a roots-metal Pick: it fires three tiers past the top; at the next Work it fires at its own tier. A `stacks` entry. |
-| 5 | A built thing keeps its block for the fight and fires at every Work. | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. |
-| 6 | Hits on Wren strike walls first, the nearest the foes first, then Guard; batter doubles on walls; reach passes them. | Three hits, one of each kind, against two walls and Guard, with the forecast matching each. |
-| 7 | The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back. | A slate Pick on the Fell's face digs; a bare one hits. A prop moves the face. The pack holds the ore after the fight. |
-| 8 | Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes. | A dig of three on turn 1: nothing comes in turn 1; the tell shows at turn 2's start; the arrival is in at turn 3's or 4's start and does not act that turn. |
-| 9 | One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work. | A dig of six: one tell, one arrival at level two, and the rim's forecast named it. |
-| 10 | A won fight cancels what the noise had told; a written arrival still comes (rule 180). | Two fights that end with one told arrival each: a noise one, a written one. |
-| 11 | `noise` writes none of `course`'s state, and charges once. | 6.3's two tests. A test of the pair of modules, not a rule entry. |
-| 12 | A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings. | Each spike on the bare starter for forty Works: its number is forty. Swing Through before it adds two. Each Work has its ring. A `stacks` entry. |
-| 13 | The draw is two more than the course's blocks. | Hands of six, seven and eight on four, five and six blocks; a prop set on one turn makes the next hand one larger. |
-| 14 | Each place's dark does one thing, and a lampstone lights every foe. | One example a place. The twins test: an unread intent is the same hidden pick before and after it is lit. |
-| 15 | Everything heard goes on to the act's count: what was dug and what a spike rang. | Two fights in a row: the second opens a noise level higher after twelve ore dug, and the same after twelve rings. |
-| 16 | `progress` never falls. | A flat wall and an arrival leave it where it was. `mechanic:check` reads it. |
-| 17 | Each piece of the morning takes one thing off Stowe's side. | Four examples on the last fight. |
-| 18 | A wall at no health lies flat, keeps its block, takes no hit, and stands again when it next fires. | A slate wall hit for 12: it lies flat, its block stays taken, the rest of the hit meets Guard; at the next Work it stands with health 5. Topple to its right frees the block. |
-| 19 | A thing built on the last block covers the face. | A wall on the Fell's fourth block: a Pick cannot be laid there, and no card digs. A Topple takes the wall off and the next Pick there digs. |
-| 20 | A fight's first hand holds up to two built things, in the shuffle's order. | A deck with a wall and a lampstone opens with both in every one of twenty shuffles; a deck with four built things opens with the first two the shuffle gave. An `exact` entry. |
-| 21 | On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it. | Two wolves and Guard 9: the back wolf's hit lands whole, and lands on a wall when one stands. A Lampstone laid: the back wolf loses its move and its next hit meets Guard. A second light does not make it shy again. A Noonman does not shy. |
-| 22 | Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling. | It makes one noise a Work, a Muffle to its left quiets it, Burst the Vein counts the ore, and `progress` does not move. |
-| 23 | At the forge the ore of one plain seam raises one card one tier, up to the place's metal. | On the Fell four ore raise a slate Pick to bluesilver and a second four do nothing to it. The module's `hub`, not a rule of the fight. |
+| # | Promise | Its proof | Its test, and what waits |
+|---|---|---|---|
+| 1 | The course fires from left to right, laid cards and built things alike. | The same two cards in the two orders give different numbers; the events come in block order. | `work.test`; `course.test`, the order of a turn end's events through the engine |
+| 2 | A card's width is its only cost; there is no energy. | A Mattock is refused without two touching free blocks; `canPlay` is false for every card; the observation has no energy. | `row.test`, the Mattock; `course.test`, `canPlay` and the fight's screen (`unused`: energy, Drunk, the spend limit) |
+| 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. | `work.test` |
+| 4 | "Gains a tier" lasts this Work, stacks, and has no top. | Read the Grain, then Swing Through before a Chisel (or a Hone), then a roots-metal Pick: it fires three tiers past the top; at the next Work it fires at its own tier. A `stacks` entry. | `work.test` |
+| 5 | A built thing keeps its block for the fight and fires at every Work. | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. | `work.test` |
+| 6 | Hits on Wren strike walls first, the nearest the foes first, then Guard; batter doubles on walls; reach passes them. | Three hits, one of each kind, against two walls and Guard, with the forecast matching each. | `course.test` |
+| 7 | The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back. | A slate Pick on the Fell's face digs; a bare one hits. A prop moves the face. The pack holds the ore after the fight. | `work.test`, the dig and the prop; `course.test`, the ore in `run.mech.course` |
+| 8 | Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes. | A dig of three on turn 1: nothing comes in turn 1; the tell shows at turn 2's start; the arrival is in at turn 3's or 4's start and does not act that turn. | `noise.test` |
+| 9 | One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work. | A dig of six: one tell, one arrival at level two, and the rim's forecast (core's `endTurnPlan`) named it. | `noise.test`, with the arrival at 26 health |
+| 10 | A won fight cancels what the noise had told; a written arrival still comes (rule 180). | Two fights that end with one told arrival each: a noise one, a written one. | `noise.test`, the noise one; the pack's tests, the written wave |
+| 11 | `noise` writes none of `course`'s state, and charges once. | 6.3's tests: the course's JSON before and after a bill, and a planted write stopped by L62. A test of the pair of modules, not a rule entry. | `noise.test`, on a stub course; `pair.test`, on the real pair |
+| 12 | A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings. | Each spike on the bare starter for forty Works: its number is forty. Swing Through before it adds two. Each Work has its ring. A `stacks` entry. | `work.test` |
+| 13 | The draw is two more than the course's blocks. | Hands of six, seven and eight on four, five and six blocks; a prop set on one turn makes the next hand one larger. | `course.test` |
+| 14 | Each place's dark does one thing, and a lampstone lights every foe. | One example a place. The twins test: an unread intent is the same hidden pick before and after it is lit. | `course.test` |
+| 15 | Everything heard goes on to the act's count: what was dug and what a spike rang. | Two fights in a row: the second opens a noise level higher after twelve ore dug, and the same after twelve rings. | `noise.test` |
+| 16 | `progress` never falls. | A flat wall and an arrival leave it where it was. `mechanic.contract`'s probe reads it too. | `course.test` |
+| 17 | Each piece of the morning takes one thing off Stowe's side. | Four examples on the last fight. | `kit.test`. A piece the chassis cannot say is an `it.todo` with its reason. |
+| 18 | A wall at no health lies flat, keeps its block, takes no hit, and stands again when it next fires. | A wall hit past its health lies flat, its block stays taken, the rest of the hit meets Guard, and the next hit passes it; at the next Work it stands with health 5. Topple to its right frees the block. | `work.test`, the Work's part and the Topple; `course.test`, the hit's part (`beforeBlock`) |
+| 19 | A thing built on the last block covers the face. | A wall on the Fell's fourth block: a Pick cannot be laid there, and no card digs. A prop moves the face past it, and a Pick on the fifth block digs. (Topple throws down walls to its left, so it cannot clear the last block; promise 18 shows it freeing a block.) | `work.test`, the dig; `row.test`, the laying |
+| 20 | A fight's first hand holds up to two built things, in the shuffle's order. | A deck with a wall and a lampstone opens with both in every one of twenty shuffles; a deck with four built things opens with the first two the shuffle gave. An `exact` entry. | `course.test` |
+| 21 | On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it. | Two wolves and Guard 9: the back wolf's hit lands whole, and lands on a wall when one stands. A Lampstone laid: the back wolf loses its move and its next hit meets Guard. A second light does not make it shy again. A Noonman does not shy. | `course.test`, with the back wolf's bite lost |
+| 22 | Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling. | It makes one noise a Work, a Muffle to its left quiets it, Burst the Vein counts the ore, and `progress` does not move. | `work.test` |
+| 23 | At the forge the ore of one plain seam raises one card one tier, up to the place's metal. | On the Fell four ore raise a slate Pick to bluesilver and a second four do nothing to it. Ore keeps its metal (4.2): a Salt fight pays salt-iron, six of it buy a tier and five do not, and eight bluesilver ore in the Hall raise nothing past bluesilver. Rubble is never offered. The module's `hub`, not a rule of the fight. | `course.test`: the menu by metal, and the raise stepped on the board; `pack.test`, Rubble; `forks.test`, the forge between an act's fights |
 
-A4 adds two lints of its own: no kind the noise brings has a rime intent (`noise.check`, 6.2), and no foe mends more
-in a turn than the place's starter can deal (the stall lint, draft-2's).
+`noise.check` holds that no kind the noise brings has a rime intent (6.2). A4 adds one lint of its own: no foe mends
+more in a turn than the place's starter can deal (the stall lint, draft-2's).
 
 ### 16.3 The deliberate breaks
 
-T4 makes each break, and shows the check that catches it.
+T4 makes each break and shows the check that catches it. Each break's test is titled `break: ... caught by ...`. A
+break the authoring types cannot say (a word that points left, a spike with a top) is planted as JSON for the check,
+and as a planted copy of the Work for the examples.
 
-| Break | Caught by |
-|---|---|
-| `noise` freezes a block when it bills | 6.3's JSON test; the lint on the module's writes |
-| `progress` counts built things standing | `mechanic:check`: it falls when a foe knocks a wall flat |
-| A card that changes the card to its left | `course.check` (position points right); promise 1's order example |
-| A spike with a top (Temper stops at three) or marked used up | the spike's shape in data and the cap finder (DESIGN 5.5) |
-| A spike with no ring | `course.check`: every spike carries its bill |
-| A ring that is not carried to the act's count | promise 15's example |
-| An arrival brought in by the Work that made its noise | promise 8's example |
-| An arrival that acts the turn it comes in | the chassis default's example (L117) |
-| A block that takes only edges | `course.check` (no block asks for a kind, LN3) |
-| `observe` showing an unlit foe's intent | the twins test |
-| A noise kind with a rime intent | `noise.check` |
-| A card wider than any course, outside the lab's mask | `course.check` |
-| A wall that leaves the course when its health is gone | promise 18's example; `course.check` (a built thing leaves only by Topple) |
-| A dig through a wall built on the face | promise 19's example |
-| A hit out of the dark that passes a wall, or a Noonman that shies | promise 21's example |
-| A first hand of three built things | promise 20's example |
+| Break | Caught by | Its test |
+|---|---|---|
+| `noise` freezes a block when it bills | The engine's L62 comparison, which stops the step; `mechanic.contract`'s faults and its probe | `noise.test`, `pair.test` |
+| `progress` counts built things standing | Promise 16's example, where a foe knocks a wall flat; `mechanic.contract`'s probe | `course.test` |
+| A card that changes the card to its left | `course.check`, on a word that points left; promise 1's order example, on a Work whose "next" reaches left | `course-check.test`, `work.test` |
+| A spike with a top (Temper stops at three), or marked used up | `course.check`, on a `top` or a used-up spike; promise 12's example, on a Work where Temper stops at three; later, the cap finder (DESIGN 5.5) | `course-check.test`, `work.test` |
+| A spike with no ring | `course.check`: every spike carries its bill | `course-check.test` |
+| A ring that is not carried to the act's count | Promise 15's example | `noise.test` |
+| An arrival brought in by the Work that made its noise | Promise 8's example | `noise.test` |
+| An arrival that acts the turn it comes in | The L117 example | `noise.test` |
+| A block that takes only edges | `course.check`, which refuses a case's `blocks` by name (no block asks for a kind, LN3) | `course-check.test` |
+| `observe` showing an unlit foe's intent | The twins test (promise 14) | `course.test` |
+| A noise kind with a rime intent | `noise.check` | `noise.test` |
+| A card wider than any course | `course.check` | `course-check.test` |
+| A wall that leaves the course when its health is gone | Promise 18's example. A flat wall that leaves is an arm of fork `fell-turn` (`wallFlat` "leaves"), so `course.check` does not refuse it. | `work.test` |
+| A dig through a wall built on the face | Promise 19's example | `work.test` |
+| A hit out of the dark that passes a wall, or a Noonman that shies | Promise 21's example | `course.test` |
+| A first hand of three built things | Promise 20's example | `course.test` |
+| Temper raising an edge to its left (a third way left, beside a word and "next") | The left-untouched example, on a planted copy of the Work | `work.test` |
+| An arrival's level that forgets the level the act's count opened the fight at | The opened-and-marked example (2.10) | `noise.test` |
+| A shy the chassis never hears (round 1's stand-in `hesitate`): the night thing still acts | Promise 21's example, the back wolf's bite lost | `course.test` |
+| An arrival brought in at its content's health, not its weight | Promise 9's weight example | `noise.test` |
+| The pack's ore as one count, so Fell ore buys roots-metal in the Hall | Promise 23's example by metal | `course.test` |
+| The forge priced and capped by the Fell in every act, or the Hall's stopped at salt-iron; Rubble offered | Promise 23's examples by metal; the Rubble example | `course.test`, `pack.test` |
+| A card's words that stop saying what it does (Sledge's every foe, Brace's +1, Dazzle's lit, Read the Grain's and Muffle's "to the right", Topple's "to the left", a spike's per point), or read the default tuning, not the game's | The table of section 3 at slate; the variant's magnitude in a Pick's words | `course.test` |
+| A light worth nothing on the Fell, ore at the Fell's price everywhere, no draw share in the ore's price, no cap on the horizon | The value's examples by term | `course.test` |
+| "Shied" said for a foe that lost no move | A Pail and a Lampstone in one Work | `course.test` |
+| dig-price's policies that never reach the player; acts that never forge, play the unraised deck, or spend ore twice; unpaired policies; the forge's last offer taken | The examples on `playUnits` (the greedy player) and the act's record of each forge | `forks.test` |
 
 ### 16.4 Forks for T5
 
-Each has its measure and its direction. None is a win rate alone. The first option is what this file decided, and
-13 has each one's first reading.
+`bible/forks.json` holds the forks. Each has the measure that settles it, its direction, its player, its population
+and its arms, written before anything is measured. None is a win rate alone. An arm's `sets` are content paths, as a
+variant file writes them (core `variant.ts`), so a fork kept open becomes a variant by copying its arm's `sets`. The
+probes stage runs the file's `job` (`harness/jobs/T5.job.ts`), which prints its bill first: 26 arms at 20 dev seeds,
+40 for `fell-light`. The file is the source, and the table below says each fork in short.
 
-| Fork | Options | Measure, for the reference player | Direction |
-|---|---|---|---|
-| F1 `ring` | A spike rings one noise a Work, carried to the act's count; or heard in its own fight only (round 1); or as loud as its number | Over an act in order: the health lost to arrivals with the spike less the same with a Pick in its place, beside the acts cleared with it less without | The loudest ring at which every archetype's deck still clears more acts with its spike than without |
-| F2 `walls` | Walls take a hit before Guard; or Guard first | The share of turns a wall stands; the length of a wall deck's fights | Walls used in more builds than Mason's, with no longer fights |
-| F3 `won-fight` | A win cancels what the noise told; or a cleared room brings it in | The share of digs made on a winning turn; health lost to arrivals for each ore | Fewer free digs, while a spike's fight can still end |
-| F4 `seam-pay` | The seam pays by the ore; or only when dug whole | The share of fights the seam is dug in part, whole and not at all | A middle share for each: a dig that is sometimes right |
-| F5 `course-length` | Four, five, six blocks by place; or four, four, five (round 1); or three, four, five (the sketch's) | By place: the share of turns a sequenced budget turn could stand in for; the share where order is worth health; the cards on screen a turn; whether the beam still finds the row | Lower on the first, higher on the second, with no more cards a turn than the screen and the search hold |
-| F6 `draw` | Two more than the course's blocks; or a fixed five | The share of turns the blocks bind against the share the hand runs short | Blocks bind in most turns at every length |
-| F7 `first-hand` | The first hand holds up to two built things; or one; or none (round 1); or every one | On the Fell, for a player who does not dig: the share of turns a sequenced budget turn could stand in for; the share of first turns that build | The fewest built things that keep the first under LN20's line |
-| F8 `fell-dark` | Unlit foes strike past Guard and night things shy from a light; or one of the two; or neither (round 1) | In the Fell's several-foe fights: the share where a light is laid, and the health lost with it laid against the same deck with it never laid | A light laid in a real share, and paying when it is |
-| F9 `wall-flat` | A flat wall keeps its block; or its block may be laid over; or it leaves the course (round 1) | The share of the Fell's turns with nothing built on the course; the length of a wall deck's fights; the Fell's mason's acts cleared | The first under LN20's line with no longer fights |
-| F10 `dig-price` | A plain seam's ore for a tier and an act's step of twelve noise; or dearer; or cheaper | The share of each act's seam ore the best of the dig's policies takes, and the acts it clears against never digging | A share strictly between none and all in every act |
+The first arm of each fork is `as-decided`, with no `sets`. The player is the reference player: the engine's
+searching player (`makeBot` `t2` at the expert's weights), whose leaf adds the modules' `value`. LN23
+reshaped round 2's ten forks: F5 (the Fell), F7 and F9 are read together on the Fell, F1 and F8 gained arms, and the
+switches are the modules' tuning.
+
+| Fork | Round 2's | Its other arms | Measure | Direction | Waits on |
+|---|---|---|---|---|---|
+| `fell-turn` | F5 on the Fell, F7, F9; LN23 (1) | `fell-five-blocks` (`lengths` 5, 5, 6); `first-hand-one` and `first-hand-none` (`firstHand` 1, 0); `flat-wall-leaves` and `flat-wall-open` (`wallFlat`) | On the Fell's seven fights, with the bare starter and the Fell's four decks, under one leaf: (a) the share of turns where the chosen order beats an order of the same cards taken at random by 5 of Wren's health; (b) the share of turns a sequenced budget turn could stand in for, a flat wall not counted as standing; (c) the mean of free blocks at a turn's start | (a) higher, and not below round 1's 44.8% (LN23); (b) under 8% (LN20). Of the arms that hold both, the one with the highest (a). (c) is reported, not judged. | — |
+| `fell-light` | F8; LN23 (2) | `lamp-free` (`lampFree`: on the Fell a Lampstone holds its block only for the turn it is laid, then stands beside the course); `lit-takes-a-tier` (`litTier` 1: a hit on a lit foe fires a tier higher) | In the Fell's three several-foe fights, for the reference player held to never laying a wall and a light in one turn: health lost a fight with the deck as it is, against the same deck and draws with its Lampstone never laid, and against a Brace in the Lampstone's slot; beside each, the share of fights a light is laid in | Lower with the light than in both controls. Of those arms, the one where a light is laid most. | — |
+| `spike-bill` | F1; LN23 (3) | `ring-and-a-half` (a ring is one and a half noise: noise `ring` 15); `spike-two-blocks` (`spikeWidth` 2: a spike keeps two blocks, a cost of another kind) | Over the Fell's act in order, for each spike: health lost to arrivals an act with the starter and the spike, less the same with a Pick in its place; beside it, acts cleared with the spike less with the Pick. For Struck Lode, also against its loose ore truly silent (`lodeHeard` false). | Above zero is the bill being real, and acts cleared with the spike stay at or above the Pick's. Of the arms that hold both for all four spikes, the largest bill (P1). | — |
+| `walls` | F2 | `guard-first` (`wallsFirst` false) | Over the twenty fights and their place's four decks: the share of turns a wall stands; the mean turns of the mason deck's fights; the share of each deck's fights that build a wall | Walls built in more decks' fights than the mason's, with the mason's fights no longer | — |
+| `won-fight` | F3 | None. Its other arm, a cleared room bringing in what the noise told, needs a core path: the chassis ends a cleared room (rule 180) before a module can bring an arrival in. | Over the twenty fights: the share of digs made on the turn that wins the fight; health lost to arrivals for each ore dug | Fewer digs on a winning turn, while a fight with a spike standing can still end | A core path for its other arm |
+| `seam-pay` | F4 | `pays-whole` (`seamPays` "whole") | Over the twenty fights: the share of fights the seam is dug in part, whole, and not at all | A middle share for each: a dig that is sometimes right | — |
+| `course-length` | F5 in the Salt and the Hall | `four-four-five` (`lengths`), with the Salt's and the Hall's foes at draft-1's size beside it, as the simulation's `foeScale` plays them on four and five blocks (`sizeSets` in `content/foes.ts` gives the content paths; a test holds every arm's foes to the size its lengths give). Round 2's three-four-five is four-four-five on these fights, and the Fell's length is `fell-turn`'s, so it has no arm. | By place, on the Salt's seven and the Hall's six fights: the share of turns a sequenced budget turn could stand in for; the share where the chosen order beats a random order by 5 of Wren's health; the cards drawn a turn; the share of turns the row is within 5 health of the best row a beam four times as wide finds | Lower on the first, higher on the second, with no more cards a turn than the screen holds (ask `T3-course-screen-r2`) and the beam's share not falling | — |
+| `draw` | F6 | `fixed-five` (`draw` "fixed") | At every course length the fights reach: the share of turns the blocks bind (every free block filled, cards left in hand) against the share the hand runs short | Blocks bind in most turns at every length | — |
+| `dig-price` | F10 | `forge-dearer` and `forge-cheaper` (`forgeOre` 6, 9, 12 and 3, 4, 6); `act-step-eight` and `act-step-sixteen` (noise `actStep` 8, 16) | Each act in order, with health and the act's count carried and the forge between fights: the share of the act's seam ore the best of four policies takes (the reference player with ore at none, half, as `value` prices it, and twice), and the acts it clears against the policy that prices ore at nothing (`ore-none`, which still digs where a dig is the best hit left), with the tiers forged an act beside both | A share strictly between none and all in every act | — |
 
 ## 17. What `plan.ts` holds
 
-T4 writes the plan as data from this section. The harness reads it at `yard/games/delve/plan.ts`
-(`harness/cmd/check.ts`), while the game's own `brief.md` says `bible/plan.ts`: ask `T3-plan-path` settles which.
+T4 wrote the plan as data: `yard/games/delve/bible/plan.ts`, whose export `plan` is a `Plan`
+(`yard/harness/checks/types.ts`). It is the one place the checks read the game's plan (`planPath` in
+`yard/harness/cmd/check.ts`), and `mechanic.contract` reads it beside the two modules. That file is the source. This
+table says where each part of the plan is.
 
-| Part | Value |
+| Part | Where |
 |---|---|
-| The mechanic | `course`, role `defining`; `secondWay: false` |
-| The risk module | `noise`, role `risk`; its resource is noise (marks, the noise level, the act's count) |
-| Archetypes | `edge`, `mason`, `lamplight`, `lode` |
-| Growth systems | the course's length (four, five, six by place, and props); the ladder; the row; what stands; keepsakes and the house |
-| Spikes | Temper (`edge`), Raise the Fold (`mason`), Light the Room (`lamplight`), Struck Lode (`lode`) |
-| Damage channels | tools (hits by tier); walls (a wall's mend as a hit, Topple); light (the pulse, Dazzle, the pail); ore (the lode, Burst the Vein) |
-| Statuses | Guard, Rise, Ravenous, Stone, Shy, Rime, Lit |
-| The hub's places | the bunk, the forge (a plain seam's ore for a tier, a draft), the counter, the place raised on the house |
-| Counts | one pool; three acts; one seam a fight; the pool's and the rewards' counts are the harness's content plan's |
-| Promises | the twenty-three of 16.2 |
+| The modules | `plan.mechanics`: `course` (defining) and `noise` (risk). `secondWay: false` is the `course` module's own member. |
+| Growth systems | `plan.growth`: the five of section 7. |
+| Archetypes | `plan.archetypes`: `edge`, `mason`, `lamplight`, `lode`. A card's archetype is its `mech.course.arch`: core's `Archetype` names only the first game's. |
+| The hub's places | `plan.hub`: the bunk, the forge, the counter, the thing raised on the house. The forge's price is `forgeOre` in the course's tuning. |
+| Promises | `plan.promises`: the twenty-three of 16.2, from `PROMISES` (promise N is `PROMISES[N - 1]`). |
+| Counts | `plan.counts`: three acts, three places, the people and the bosses as `bible/story.ts` names them, four archetypes, four spikes, one seam a fight, twenty-three promises. The pool's, the relics' and the encounters' counts are the harness's content plan (`content.counts` in `yard/harness/targets.ts`). A3 writes the game's into the plan when it writes the pool. |
+| Spikes | Not a field of `Plan`. The four are the cards of kind `spike` in `mechanics/course/kinds.ts`, each with its archetype. |
+| The risk resource | Not a field. Noise, its marks, the noise level and the act's count are `noise`'s state (6.2). |
+| Damage channels and statuses | Not fields. The channels (tools, walls, light, ore) are read from the cards' ops. The pack's statuses are `rise` and `ravenous`. Guard is the chassis's Block; Stone and Shy are its Hesitate; Rime and Lit are the course's state. |
 
 No identifier carries the title or the hook (LN12): the modules are `course` and `noise`.
 
@@ -1446,20 +1420,28 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 
 ## 19. Open, worst first
 
-1. **The contract is not built.** `packages/core/src/mechanic.ts` (X4) does not exist in this lane, and the eight
-   things of 6.4 are asks (`T3-contract`). T4 cannot build the module until it lands. By the gate's first words the
-   contract is mapped and its gaps are written to be built from; it does not fit yet.
+1. **The contract is built and wired.** X4 and X4b (`yard/packages/core/src/mechanic.ts`;
+   `docs/yard/harness/X4-contract.md`) are on the trunk, and both modules state every member delve leans on (16.1).
+   With the modules' value at the leaf the reference player digs: at dev seed 0 it touched the seam in 52.5% of
+   `seam-pay`'s 80 fights (23.75% in part, 28.75% whole), against 12.5% before. The forks are measured on that player.
+   What the contract still lacks: a count of a card's tier for core's operations (the course needs none), an
+   operation that mends an enemy (promise 17's dew waits on it: ask `T4-mend-enemy`), and a core path for
+   `won-fight`'s other arm (ask `T4-won-fight`). The text game marks every slate card "+", because core calls any tier
+   above bare upgraded (ask `T4-tier-word`).
 2. **A light on the Fell is laid, and is not shown to pay** (13.5). The dark has a cost and a light is laid in a real
    share of several-foe fights. Against the same deck with the Lampstone never laid, laying it is about even for a
    player who does not dig (3 against 3.4 health against three wolves) and worse for the simulation's
    digger (16.8 against 9.4). Part of that is this file's player, which builds a wall and a light in one
-   turn. Part may be the rule: a light holds a block for a fight that lasts four turns. Fork F8.
+   turn. Part may be the rule: a light holds a block for a fight that lasts four turns. Fork `fell-light` (F8)
+   measures two bolder arms against two controls on the real module (16.4).
 3. **By the stricter count the Fell's walls lie flat** (13.2). The referee's count is under LN20's line. Counting a
    flat wall as not standing it is 30.4% for the starter. Nothing on the Fell stays standing through a hit of
-   eighteen. If that is the line, the starter owes a thing that does.
+   eighteen. LN23 (1) takes the stricter count as the line: fork `fell-turn` measures it on the real module, beside
+   the order share, against a five-block Fell, a first hand of one or none, and a flat wall that leaves or is open.
 4. **A spike's bill is still the smaller half** (13.3). Carried to the act's count it is paid and it is not a trap,
    and it is about a noise level at the act's boss and a few health. Twice as loud costs two decks their acts. So the
-   noise has little room between too quiet and a trap; a cost of another kind was not looked for.
+   noise has little room between too quiet and a trap. Fork `spike-bill` (LN23 (3)) measures a setting between,
+   one and a half noise a Work, and a cost of another kind: a spike that keeps two blocks.
 5. **The Salt asks for more than the Fell's forge gives, and the Lode deck is too weak in the Hall** (13.4). The
    Fell's players forge 1.61 to 5.43 tiers, and a deck with six cards forged clears 57.5% of the
    Salt's acts against 93.8% with all. So the dig on the Fell is under-priced by the next act and nearly
@@ -1476,6 +1458,5 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
    and nothing caps it. A3 and A6 own the number.
 10. **The screen is not drawn** with the course on it (`T3-course-screen`, `T3-course-screen-r2`).
 11. **Not simulated:** rewards, keepsakes, the house, the run layer, and a deck carried across a seam.
-12. **`plan.ts` has no agreed path** (ask `T3-plan-path`). Section 17 hands it to T4.
-13. **"The lampstone lantern"** (4.3) sits beside As We Descend's Lantern on the list, as two referees noted. The
+12. **"The lampstone lantern"** (4.3) sits beside As We Descend's Lantern on the list, as two referees noted. The
     name is the story's.
