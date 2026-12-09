@@ -104,3 +104,78 @@ Over the acts the stage holds built, two things are checked:
   still draw the base. The F4 job refuses it and says so.
 - **Each stage's own check wiring on a live game.** `screen.wired` was run on the stub's real frames (see the notes).
   No game has a kept final and a client yet, so the finals half has run only on plants.
+
+## The readers
+
+`screen.first-look` gates G4, J1, F1 and F6. Before HD it could pass on no game: in a lane the reader stage printed
+"no model reader is set" and wrote nothing. Now the stage photographs the pages and seats model readers.
+
+### Running it
+
+- `node harness/readers/stage.ts --game <id>` from `yard/`, last, after `pnpm gfx` and `pnpm gfx:input` on one build.
+  `G4.wire.md` says when to run it and what to do on each exit. `G4.md`, `J1.md` and `F6.md` point at it, and F1's
+  wiring seat reads `G4.wire.md`.
+- It photographs every page with a pending choice, at every size, as the game's own client draws it (the frame
+  loaded as `pnpm gfx` loads it, Playwright's `page.screenshot()`, one browser). A page whose live facts do not hash
+  to its fact file is not photographed: record the frames again.
+- A model reader is handed the picture and the question's words, nothing else. The picture is `page.png` alone in a
+  fresh folder, and the call runs there. The claude CLI runs with no tools, no settings and no MCP servers. A codex
+  turn that ran a command or read a file is refused. The pictures are removed when the stage ends;
+  `YARD_READER_KEEP=<folder>` keeps a named copy of each for a person to look at.
+- The answers go to `yard/games/<id>/readers/` (`answers.jsonl`, `calibration.json`), in the graphics lane's paths.
+  They used to go to `runs/<id>/readers/`, which no lane may commit. Commit the folder with the stage's work.
+- A page whose pending choice has no words in `CHOICES` (`questions.ts`: core's three) is not asked. The stage names
+  the choice and the file.
+- Exit 0: the panel is seated and every page it lacked is answered. Exit 1: fewer than two readers passed
+  calibration, or a page was not drawn, not askable or not answered. Exit 3: a tool did not answer; when too few
+  readers were left to seat, the stage names the tool and writes nothing.
+
+### The pool and calibration
+
+- In seat order: `claude-opus` (claude-opus-5-5), `codex` (gpt-6.2-sol, pstack's `codex.default`), `claude-sonnet`,
+  `claude-haiku`, then opus and sonnet on a second prompt (a newcomer's first two seconds). The first three trusted
+  readers make the panel. A reader that fails calibration, or whose tool does not answer, is replaced by the next.
+  Without codex the stage says "no seat of another model family".
+- A reader's version is a hash of its tool, model, prompt and the question's words. Any change asks every page again.
+- Calibration, once a build, on five pictures. The reference's pending choice at 1440x900 and 1024x768 must read.
+  The reference is the shell's own fixture game on the client template, built from the tree each run. A tray, a
+  panel and a wall of words, laid on the judged game's own first pending choice, must each be caught by the field it
+  breaks: `hand=hidden` for the tray and the panel, `glance=crowded` for the wall.
+- The scripted readers stay as the machinery's test (`--scripted`, refused in this tree). The check counts a scripted
+  calibration only on a plant, so a scripted panel never judges a game.
+
+### Cost and time
+
+- A bill before the first call: pages, readers, calls, and a call's time and tokens at the last calibration on file.
+  A second bill after calibration, with this run's measure.
+- At most four calls at once; 240 s† a call (`YARD_READER_CALL_S`); a refusal that says "retry after N" is waited N
+  seconds and tried once more. A page answered on this build is never asked again.
+- One page a call. Several pages a call was built and measured on the first game's 50 pages against one a call: the
+  `glance` answers leaned on the other pictures in the call (codex: 20 pages crowded in mixed calls, 4 one a call;
+  none when a call held one frame's five sizes). The calibration pictures asked together agreed every time, so they
+  cannot stand guard. The path is removed.
+- Measured (load 40 to 50): the stub, 39 s for calibration and 15 page calls. The first game's 50 pages one a call,
+  5 min 16 s; a call 4.5 s and 8.4k tokens in on average (opus 3.1 s and 3.0k, codex 7.2 s and 18.6k, sonnet 3.3 s
+  and 3.7k).
+
+### Proved
+
+- The stub in a scratch lane (`git clone --shared`, sparse like the live lanes): `yard check --stage G4` failed only
+  `screen.first-look` (examined 0); after the reader stage every G4 check passed, first-look on 105 pages. Again at
+  the final head (`2231f9a5`). With neither tool on the path the stage exited 3, named both, and changed no file.
+- The first game's recording (352 frames, 1760 pages, 0 load failures): 50 pages with a pending choice, all asked.
+  45 read. `run/expert/regular/1056087/549`, a scry of four over a hand of nine at act 3, reads as crowded at all five
+  sizes, in two runs. The first game's client is frozen: reported.
+- My plant, a titled panel over the hand: read `hand=hidden` by every reader asked, on both games.
+- The tables of answers and every reader's calibration: `harness-HD-readers.notes.md`.
+
+### Left
+
+- **The intro (L109) and staging (L78) questions.** Not small. Each needs options built from the game's content (who
+  the hero is; each step's declared actor, subject and bystanders), a tag for its frames, and plants of its own.
+- **Forged answers.** The graphics lane's seat writes the cache, so a hand-written answer would count. A guard would
+  sign each entry with a key only the stage holds.
+- **The jobs.** The J1 and F6 jobs do not run the reader stage, and their bills do not count it. The seat runs it
+  after the job.
+- **The facts step's photograph** (`loops/facts.ts` `photograph`) is 87 px short of the window after a resize
+  (1024x681, 1440x813, 2560x1353). The facts' text `contrast` is read off it. No check reads `contrast` today.
