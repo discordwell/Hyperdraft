@@ -269,18 +269,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed: screen.clipping (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.glyphs (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.hand-veiled (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.pending-choice (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-contrast (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-size (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.words-at-rest-fight (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_dc888f21-09d",
-      "started": "2026-12-09T13:30:11.438Z",
-      "progress": "2026-12-09T16:31:17.693Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-09T17:57:14.551Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -288,7 +287,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -297,7 +296,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-09T13:30:11.438Z",
         "cost": null
       },
       "listed": {

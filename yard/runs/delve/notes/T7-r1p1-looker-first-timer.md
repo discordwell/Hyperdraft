@@ -1,0 +1,21 @@
+# T7 r1 p1 looker-first-timer: notes
+
+- Started. Late notes read: LN1..LN36. Lane: yard-trunk-lanes/graphics.
+- Played by mouse (headless browser, mouse clicks and drags): Regular run at 1440x900 (3 fights, 2 rewards, forge), resized to 1024x768 mid-fight; Hard run at 1024x768 lost (ending page); second Hard run, first fight.
+- Found so far:
+  - F1 forecast gone after the first Work that fires a card; back after a reload (fight.tsx `fired === 0`, engine.tsx view `fired` never reset). Seen: Hard, Wolves at the Fold, turn 2: Pick on 3 shows no "After this Work"; reload + Continue: "After this Work: 12 health".
+  - F2 the dig chip lies under the card laid on the face; noise chip in the window's top-right corner.
+  - F3 card names clipped at the top on every card face (line-height = font-size, overflow hidden).
+  - F4 "Turned to stone. Hesitate: it loses this move." on a wolf that shied / just arrived (wrong words + an id).
+  - F5 statuses (front, lit, dark, night thing, snap) sit beside the intent above the head, not under the owner; only Rise sits on the plate.
+  - F6 one wolf doubles in size when its packmates fall.
+  - F7 CONTINUE on the title after a lost run reopens the loss page only.
+  - F8 play page: "As decided" / "Ring and a half"; difficulty buttons' meaning only in aria-label; New Run over a save, no warning.
+  - F9 four starter cards + Muffle share one bar-chart picture; Mattock and Drive Home share one.
+  - F10 "Out of the fight N" counts things standing on the course.
+  - F11 a drag that starts in a gap selects page text (WORK, pile counts highlighted).
+- Late notes re-read: LN1..LN36, no new rows.
+- Confirmed F1's trigger: forecast shows on Hard turn 1, gone on turn 2; reload + Continue brings it back; gone again after the next Work. Cause read in client/engine.tsx (fold counts `fired`, only `present` resets).
+- Recorder: sim:runlog read 3 runs, 48 decisions, 0 refused.
+- Browser and play server closed. Report written: results/T7/r1/p1/looker-first-timer.md.
+- Late notes re-read before finishing: LN1..LN36, no new rows.

@@ -1,0 +1,440 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T7"
+  },
+  "at": "2026-12-09T17:57:16.958Z",
+  "machine": {
+    "mechanicsHash": "2735d4949c0c0675",
+    "contentHash": "bcb6d3d98d2a7de2",
+    "commit": "8bdc8dd32964",
+    "load": 12.41
+  },
+  "plan": {
+    "source": "yard/games/delve/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "places": 3,
+      "people": 10,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 26
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+    ]
+  },
+  "classes": {
+    "art.screens": "band",
+    "screen.clipping": "gate",
+    "screen.covered": "advisory",
+    "screen.glyphs": "gate",
+    "screen.hand-veiled": "gate",
+    "screen.pending-choice": "gate",
+    "screen.resize-sweep": "gate",
+    "screen.text-contrast": "gate",
+    "screen.text-size": "gate",
+    "screen.words-at-rest": "advisory",
+    "screen.words-at-rest-fight": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "art.screens",
+      "state": "fail",
+      "examined": 20,
+      "value": 3.56,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "faults": [
+        {
+          "code": "art.screens",
+          "path": "hall-6-1024x768.png",
+          "message": "figure band 14.2% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-6-1280x720.png",
+          "message": "figure band 12.2% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-8-1024x768.png",
+          "message": "holds 3.73 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-8-1280x720.png",
+          "message": "holds 3.56 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-8-1440x900.png",
+          "message": "holds 3.66 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-8-1920x1080.png",
+          "message": "holds 3.67 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-8-2560x1440.png",
+          "message": "holds 3.66 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "salt-1024x768.png",
+          "message": "figure band 14.3% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "salt-1280x720.png",
+          "message": "figure band 12.8% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "salt-1440x900.png",
+          "message": "figure band 11.5% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "salt-1920x1080.png",
+          "message": "figure band 10.7% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        }
+      ],
+      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 11 of 20 out: fail\n  fell-1024x768.png: 4.26 hues, figure band 12.0% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.37 hues, figure band 10.6% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.39 hues, figure band 9.7% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.51 hues, figure band 9.1% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.50 hues, figure band 9.3% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.03 hues, figure band 14.2% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.01 hues, figure band 12.2% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.24 hues, figure band 11.0% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.24 hues, figure band 10.1% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.24 hues, figure band 10.0% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 3.73 hues, figure band 7.6% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 3.56 hues, figure band 7.2% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 3.66 hues, figure band 6.5% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 3.67 hues, figure band 5.9% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 3.66 hues, figure band 5.9% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 4.95 hues, figure band 14.3% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 4.91 hues, figure band 12.8% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.05 hues, figure band 11.5% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.10 hues, figure band 10.7% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.08 hues, figure band 10.7% at 2560 wide (line 10.7%)"
+    },
+    {
+      "check": "screen.clipping",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.covered",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.glyphs",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.hand-veiled",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.pending-choice",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.resize-sweep",
+      "state": "pass",
+      "examined": 6,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "faults": [],
+      "evidence": "6 screens, 2709 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-09T17:53:22.621Z, client build 873edbf290c8; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+    },
+    {
+      "check": "screen.text-contrast",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.text-size",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.words-at-rest",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    },
+    {
+      "check": "screen.words-at-rest-fight",
+      "state": "fail",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2735d4949c0c0675",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "8bdc8dd32964",
+        "load": 12.41
+      },
+      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
+      "faults": [
+        {
+          "code": "verdict.under-least",
+          "path": "",
+          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
+          "row": null,
+          "fix": null
+        }
+      ]
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "screen.clipping",
+    "screen.glyphs",
+    "screen.hand-veiled",
+    "screen.pending-choice",
+    "screen.text-contrast",
+    "screen.text-size",
+    "screen.words-at-rest-fight"
+  ]
+}
