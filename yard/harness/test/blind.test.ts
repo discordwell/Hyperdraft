@@ -50,7 +50,7 @@ describe("the planted builds, from the game's own content", () => {
     mkdirSync(run, { recursive: true });
     const game = await gameOf("four-dollars");
     const lines = plant({ game: "four-dollars", gameDef: game, stage: "A7", round: 1, run, seats: ["player-breaker-a", "player-breaker-b"], now: "2026-12-08T00:00:00.000Z", dir, random: counter });
-    expect(lines[0]).toMatch(/planted the blind paired test for 2 breakers \(flattened and inflated\)/);
+    expect(lines[0]).toMatch(/the blind paired test is planted for 2 breakers \(flattened and inflated\)/);
     const md = readFileSync(join(run, "blind/A7/r1/builds.md"), "utf8");
     expect(md).toContain("## player-breaker-a");
     // The breakers read names and commands, never what was planted.
@@ -59,8 +59,8 @@ describe("the planted builds, from the game's own content", () => {
     expect(new Set(names).size).toBe(4);
     for (const b of names) expect(existsSync(join(dir, "four-dollars", `${b}.json`))).toBe(true);
     expect(readdirSync(join(run, "blind/A7/r1"))).toEqual(["builds.md"]);
-    // Planted again for the same round: nothing changes.
-    expect(plant({ game: "four-dollars", gameDef: game, stage: "A7", round: 1, run, seats: ["x"], now: "later", dir })[0]).toMatch(/planted already/);
+    // Planted again for the same round: nothing changes, and the line is the same (an advance run twice prints the same).
+    expect(plant({ game: "four-dollars", gameDef: game, stage: "A7", round: 1, run, seats: ["x"], now: "later", dir })).toEqual(lines);
     expect(readFileSync(join(run, "blind/A7/r1/builds.md"), "utf8")).toBe(md);
 
     const key = unblind({ game: "four-dollars", stage: "A7", round: 1, run, dir });
@@ -76,7 +76,7 @@ describe("the planted builds, from the game's own content", () => {
     const run = join(tmp, "runs2", "stub");
     mkdirSync(run, { recursive: true });
     const o = { game: "stub", runs: join(tmp, "runs2"), repo: tmp, harness: "", claude: "", now: "2026-12-08T00:00:00.000Z", workers: 1, launched: [], resume: null, blindDir: join(tmp, "blind2") };
-    expect((await plantBlindPair(o, run, "A7", 1, "first"))[0]).toMatch(/planted the blind paired test for 2 breakers/);
+    expect((await plantBlindPair(o, run, "A7", 1, "first"))[0]).toMatch(/the blind paired test is planted for 2 breakers/);
     expect(await plantBlindPair(o, run, "T5", 1, "first")).toEqual([]);
   });
 });

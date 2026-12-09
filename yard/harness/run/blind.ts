@@ -131,7 +131,7 @@ export function plant(o: PlantInput): readonly string[] {
   const dir = o.dir ?? blindDir();
   const place = placeOf(o.run, o.stage, o.round);
   const kf = keyFile(dir, o.game, o.stage, o.round);
-  if (existsSync(kf) && existsSync(join(place, "builds.md"))) return [`${o.stage} round ${o.round}: the blind builds are planted already (${join("blind", o.stage, `r${o.round}`, "builds.md")})`];
+  if (existsSync(kf) && existsSync(join(place, "builds.md"))) return [plantedLine(JSON.parse(readFileSync(kf, "utf8")) as Key)];
   const random = o.random ?? (() => randomBytes(4));
   const plants: Partial<Record<PlantKind, Readonly<Record<string, unknown>>>> = {};
   const notPlanted: string[] = [];
@@ -166,7 +166,13 @@ export function plant(o: PlantInput): readonly string[] {
     ...(pairs.length > 0 && notPlanted.length > 0 ? [`Not planted: ${notPlanted.join("; ")}.`, ""] : []),
   ];
   writeFile(join(place, "builds.md"), lines.join("\n"));
-  return [`${o.stage} round ${o.round}: planted the blind paired test for ${pairs.length} breaker${pairs.length === 1 ? "" : "s"} (${kinds.join(" and ") || "nothing"}); ${join("blind", o.stage, `r${o.round}`, "builds.md")} names each one's builds`];
+  return [plantedLine(key)];
+}
+
+/** The line `advance` prints for a round's plant, the same on every advance after it (an advance run twice prints the same). */
+function plantedLine(k: Key): string {
+  const kinds = [...new Set(k.pairs.flatMap((p) => p.builds.map((b) => b.kind)).filter((x) => x !== "base"))];
+  return `${k.stage} round ${k.round}: the blind paired test is planted for ${k.pairs.length} breaker${k.pairs.length === 1 ? "" : "s"} (${kinds.join(" and ") || "nothing"}); ${join("blind", k.stage, `r${k.round}`, "builds.md")} names each one's builds`;
 }
 
 /** Reads the sealed key back, checks it against the hash the run folder holds, and writes it into the run folder. */
