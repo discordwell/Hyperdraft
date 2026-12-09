@@ -6,11 +6,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
-import { gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan } from "./client.ts";
+import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan } from "./client.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -39,7 +40,7 @@ describe("pnpm gfx", () => {
   // loops/frames.jsonl, which git ignores, so a fresh worktree never has it. The loop records the frames first.
   it("records the first game's frames first when the record is not there, and stops if that fails", () => {
     const p = gfxPlan(firstG, [], () => false);
-    expect(p.first[0]).toMatchObject({ cmd: "node", args: ["loops/frames.ts", "--game", "four-dollars"], gate: true });
+    expect(p.first[0]).toMatchObject({ cmd: "node", args: ["loops/frames.ts", "--game", "four-dollars"], gate: true, own: { budgetMs: FRAMES_BUDGET_MS } });
     expect(p.first[0]!.label).toBe("record the frames (no loops/frames.jsonl: pnpm game:frames --game four-dollars)");
     expect(labels(gfxPlan(firstG, [], () => true))).not.toContain(p.first[0]!.label);
   });
@@ -94,6 +95,47 @@ describe("what a graphics loop leaves", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// Regression (HB's check, 2026-12-08): the first game's frames record ran inside the loop's budget at a stage's end, on a
+// loaded machine longer than that budget, and the end failed every time for frames it could not have had.
+describe("the frames record's own budget", () => {
+  const waits = process.env[WAITS_ENV];
+  afterEach(() => {
+    if (waits === undefined) delete process.env[WAITS_ENV];
+    else process.env[WAITS_ENV] = waits;
+  });
+
+  it("names which steps read the recorded frames, on both graphics loops", () => {
+    const reads = (p: LoopPlan) => [...p.first, ...p.lanes.flat()].filter((s) => s.needsFrames === true).map((s) => s.label);
+    expect(reads(gfxPlan(firstG, [], () => false))).toEqual(["client unit tests", "frames", "facts"]);
+    expect(reads(gfxInputPlan(firstG, [], () => false))).toEqual(["resize sweep", "input"]);
+  });
+
+  it("notes the record's time as the loop's waiting, stops it past its own budget, and runs all but what reads the frames", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-own-"));
+    try {
+      const file = join(dir, "waits");
+      process.env[WAITS_ENV] = file;
+      const ran = join(dir, "ran");
+      const mark = (label: string, more: Partial<LoopPlan["first"][number]> = {}) => ({ label, cmd: process.execPath, args: ["-e", `require("node:fs").appendFileSync(${JSON.stringify(ran)}, ${JSON.stringify(`${label}\n`)})`], ...more });
+      const record = { label: "record", cmd: process.execPath, args: ["-e", "setTimeout(() => {}, 60000)"], gate: true, own: { budgetMs: 400 } };
+      const t0 = Date.now();
+      const ok = await runPlan("test loop", { first: [record, mark("typecheck")], lanes: [[mark("build"), mark("frames", { needsFrames: true })], [mark("unit tests", { needsFrames: true })]] });
+      expect(ok).toBe(true);
+      expect(readFileSync(ran, "utf8").split("\n").filter((l) => l !== "").sort()).toEqual(["build", "typecheck"]);
+      // The record's whole time is waiting, which a stage's end does not count.
+      expect(waitedMs(readFileSync(file, "utf8"), Date.now())).toBeGreaterThanOrEqual(400);
+      expect(Date.now() - t0).toBeLessThan(20_000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("still stops the lane when the record fails, rather than running out of budget", async () => {
+    const fails = { label: "record", cmd: process.execPath, args: ["-e", "process.exit(1)"], gate: true, own: { budgetMs: 60_000 } };
+    expect(await runPlan("test loop", { first: [fails], lanes: [] })).toBe(false);
   });
 });
 

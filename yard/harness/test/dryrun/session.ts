@@ -111,7 +111,8 @@ export class DryRun {
   }
 
   options(extra: Partial<AdvanceOptions> = {}): AdvanceOptions {
-    return { game: this.game, runs: this.runs, repo: this.lanes.repo, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], ...extra };
+    // The blind builds go in the scenario's own folder, never this machine's cache.
+    return { game: this.game, runs: this.runs, repo: this.lanes.repo, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], blindDir: join(this.root, "blind"), ...extra };
   }
 
   async advance(extra: Partial<AdvanceOptions> = {}): Promise<AdvanceOut> {

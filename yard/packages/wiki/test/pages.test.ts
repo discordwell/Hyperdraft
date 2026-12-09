@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { slugOf } from "../src/glossary.ts";
-import { loadSource } from "../src/game.ts";
+import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
 
-const result = buildWiki({ seeds: 20 });
+const result = buildWiki(wikiGame, { seeds: 20 });
 const model = buildModel(loadSource(), loadRules(), loadSource().examples, loadNoExample());
 const html = (path: string) => {
   const h = result.files.get(path);

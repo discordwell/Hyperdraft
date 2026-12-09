@@ -59,6 +59,7 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
     "| `bible/` | `story.ts` (T2), `screens.json` (T2: the screen list marked against the parity tables), `plan.ts` (T4, from the mechanic's synthesis; the checks read it here), `rules.json` (A1). | T2, T4, A1 |",
     "| `mechanics/`, `examples/` | The mechanic module and its examples. | T4, A1 |",
     "| `players/`, `variants/` | The pilot's weights; the variants. | A2, F4 |",
+    "| `client/` | The game's screens on the shell: T7 copies the client template here and names it as the manifest's `client`. The shell itself is the harness's: what it lacks is an ask to the harness naming its file. | the graphics lane |",
     "| `skin/`, `style/`, `art/`, `audio/` | The client's skin, the style's pose plan (`style/poses.json`), the art tables, the cue table. The style packet is with the documents, `style/packet-<style>.md`. | the graphics lane |",
     "| `wiki/` | The wiki's game data. | W1, F5 |",
     "",

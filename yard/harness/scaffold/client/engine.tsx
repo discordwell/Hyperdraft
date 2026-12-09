@@ -155,4 +155,7 @@ export const engine: Engine<Shape> = {
     started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
     afterRun: (profile, state) => profileAfterRun(profile, state),
   },
+  // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
+  // (`pnpm full`). An engine that keeps a state or keys of its own (cards placed before they are played) names how the
+  // pack's state sits in its own and the keys that make a turn of the pack's (packages/shell/test/bench/engine.tsx).
 };

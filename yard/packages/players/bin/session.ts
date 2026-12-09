@@ -1,8 +1,9 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]   start a run in D (the game by its manifest, default
-//                                       four-dollars; NAME: one of the game's tunings, default its own)
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME]   start a run in D (the game by its
+//                                       manifest, default four-dollars; NAME: one of the game's tunings, default its
+//                                       own; --build: a blind build the harness planted, harness/run/blind.ts)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -16,11 +17,12 @@
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
-import { namedTuningOf, observe, withNamedTuning } from "@yard/core";
+import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
@@ -79,8 +81,31 @@ async function played(name: string): Promise<Played> {
   };
 }
 
+/**
+ * A blind build (the blind paired test, DESIGN 5.6; harness/run/blind.ts): content overrides the harness planted under a
+ * blind name, outside the repository, so a player's tools do not show what was changed. `new --build NAME` plays it and
+ * names it in the run's folder (`build.json`, the name alone); every later command reads that name and plays the same.
+ */
+const BUILD_FILE = "build.json";
+const blindDir = (): string => process.env["YARD_BLIND_DIR"] || join(homedir(), ".cache", "yard", "blind");
+
+function withBuild(p: Played, a: Args): Played {
+  const named = a.values.get("--build") ?? (existsSync(join(a.dir, BUILD_FILE)) ? (JSON.parse(readFileSync(join(a.dir, BUILD_FILE), "utf8")) as { name: string }).name : undefined);
+  if (named === undefined) return p;
+  if (!/^b-[0-9a-f]{8}$/.test(named)) throw new UsageError(`--build takes a blind build's name, b- and eight hex digits: "${named}"`);
+  const f = join(blindDir(), p.id, `${named}.json`);
+  if (!existsSync(f)) throw new UsageError(`no blind build ${named} of ${p.id} on this machine (${join("~/.cache/yard/blind", p.id, `${named}.json`)}): the harness plants them when the players are launched`);
+  const build = JSON.parse(readFileSync(f, "utf8")) as { content?: Readonly<Record<string, unknown>> };
+  const content = Object.entries(build.content ?? {}).map(([path, value]) => ({ path: path.split("."), value }));
+  if (a.verb === "new" && !existsSync(join(a.dir, FILES.meta))) {
+    mkdirSync(a.dir, { recursive: true });
+    writeFileSync(join(a.dir, BUILD_FILE), `${JSON.stringify({ name: named })}\n`);
+  }
+  return { ...p, game: applyOverrides(p.game, { tuning: [], content }) };
+}
+
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -109,7 +134,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--build") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -290,8 +315,10 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
-    // A new run plays the game --game names; every later command, the game its meta names.
-    const p = await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game);
+    // A new run plays the game --game names; every later command, the game its meta names. A blind build (--build) is
+    // named in the run's folder, so every later command plays it too.
+    if (a.verb !== "new" && a.values.has("--build")) throw new UsageError("--build is for new: every later command plays the build the run's folder names");
+    const p = withBuild(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a);
     const verb = a.verb;
     switch (verb) {
       case "new":

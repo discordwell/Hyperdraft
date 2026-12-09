@@ -21,3 +21,16 @@
   forks.json: course-length's three-four-five dropped (same as four-four-five on its population), its value wait,
   spike-bill words (quarter of full health, 6 decks), job.arms 26; synthesis 16.2 rows 4/18/19, 16.4 course-length, 26 arms.
 - Next: pnpm yard check --stage T4 --game delve; pnpm game --game delve; soak; asks for client/scaffold fold callers.
+
+## 4. Checks
+- gate: pnpm yard check --stage T4 --game delve: mechanic.contract pass (examined 7) at ac68d8bcb; lane verdict file deleted.
+- pnpm game (default workers) waited on the lock (least 7, 8 of 8 slots held by sims): stopped; rerun --workers 4.
+- delve tests direct: 13 files, 188 passed, 10 todo.
+- Asks filed: T4-fold-client (graphics), T4-fold-scaffold (harness).
+- Pre-existing, reported only: core off-duty.ts Study with studyUpgrades 0 decrements left below 0 and never ends.
+
+## 5. Waiting on the lock
+- Report drafted at results/T4/r1/p0/integrator.md (LOOP_RESULT, SOAK_RESULT placeholders).
+- pnpm game --workers 4 waited (least 3); stopped; rerun --workers 2 (pid 37131): every step but fast tests ok
+  (harness tests 88 s); fast tests wait for 1 slot: 8 of 8 held by sims (pid 25943 holds 3 since 18:57).
+- Late notes: 25 rows. LN25 (T7, the client's reader hooks): not mine.
