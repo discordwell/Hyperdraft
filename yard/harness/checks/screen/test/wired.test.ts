@@ -7,6 +7,7 @@ import wired, { type ArtAsked, type WiredCtx, type Wiring, finalAct, wiringFault
 import noFinals from "../../../plants/screen/wired-no-finals.plant.ts";
 import noFrame from "../../../plants/screen/wired-no-frame.plant.ts";
 import { firstCase, framesOf } from "../../../plants/screen/wired-base.ts";
+import { baseFrameV2, plantRoot } from "../../../plants/screen/base.ts";
 import { game as scaffold } from "../../../scaffold/content/index.ts";
 import { encounterTag } from "../../../../packages/shell/src/page.ts";
 import type { TestRoot } from "./ctx.ts";
@@ -87,6 +88,16 @@ describe("screen.wired", () => {
     const none = await run(wiring({ finals: { none: "no art run" }, art: null }));
     expect(none.state).toBe("pass");
     expect(none.evidence).toMatch(/finals: no art run/);
+  });
+
+  // The HD check (2026-12-09): the tag is the wiring seat's word. A reward page tagged with an encounter's case stood
+  // for that encounter's frame, and the check passed an encounter that was never drawn.
+  it("counts a frame for its encounter only when the frame's own facts draw a fight", async () => {
+    const fight = baseFrameV2("fight");
+    const between = baseFrameV2("between");
+    const frames = Object.values(game.content.cases).map((c) => ({ ...(c.id === first ? between : fight), id: `enc-${c.id}`, tags: ["page:fight", encounterTag(c.id)] }));
+    const v = await wired.run(game, { ...plantRoot(t.ctx, "forged-tag", frames), stage: "G4" });
+    expect(faultsOf(v)).toEqual([`screen.wired-frame ${first}`]);
   });
 
   it("is blind with no frame facts", async () => {

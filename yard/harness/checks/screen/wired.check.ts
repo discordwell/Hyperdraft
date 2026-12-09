@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
 import { heldActs } from "../../graph.ts";
+import type { FrameFactsV2 } from "./facts.ts";
 import { MAX_FAULTS, clientOfGame, noFacts, openFacts } from "./facts.ts";
 
 const ROW = "B5.14-skin";
@@ -151,7 +152,10 @@ const check: Check = {
       if (c.client.kind !== "shell") return noFacts(check.id, ctx, { state: "blind", why: `${ctx.gameId}'s client has a build of its own: its frames are recorded by play with their own case tags (loops/frames.ts), and its art by its own catalog` });
       const got = await openFacts(ctx);
       if (!("set" in got)) return noFacts(check.id, ctx, got);
-      wiring = await readWiring(ctx, `frame facts of ${got.set.build}`, got.set.index.frames);
+      // A frame stands for an encounter only if its own facts draw a fight: the tag is the wiring seat's word, and a
+      // reward page tagged with a case passed for the encounter's frame (the HD check, 2026-12-09).
+      const fights = new Set([...got.set.pages()].filter((p) => p.facts.version === 2 && (p.facts as FrameFactsV2).page.kind === "fight").map((p) => p.frame.id));
+      wiring = await readWiring(ctx, `frame facts of ${got.set.build}`, got.set.index.frames.filter((f) => fights.has(f.id)));
     }
     const acts = Math.max(1, ...Object.values(game.content.cases as Readonly<Record<string, { readonly act: number }>>).map((c) => c.act), game.content.acts.length);
     const bound = heldActs(ctx.stage ?? null, acts, ctx.plan.built);
