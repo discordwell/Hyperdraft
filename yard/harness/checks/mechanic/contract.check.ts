@@ -17,10 +17,13 @@
 // (L62) and so does one that would never let the day end. A game with no plan has not reached T4: the check is blind
 // and says so. The X4b check: the value is read at the leaf each probed end of the turn makes (a won fight's too), the
 // acts between fights on every board a run reaches, and a fourth run is the sim's greedy player's, which earns what a
-// module sells between fights where random turns earn nothing.
+// module sells between fights where random turns earn nothing. X4c: a module's word for a tier names every tier to the
+// top; a cleared-room say states a bound from 1 to CLEARED_MOST, and on a copy of every fight state the probe reaches the
+// room is felled until it ends, under the same guard, so a say that never lets it end, or a risk module's that writes
+// the defining module's state, fails; an enemy's mend names whom it mends.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { Action, GameState } from "../../../packages/core/src/index.ts";
+import type { Action, GameState, Op } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -32,11 +35,12 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "tierWord", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
+  if (m.cleared !== undefined) fn(m.cleared.say, "cleared.say");
   if (m.endTurn !== undefined) {
     for (const k of ["none", "menu", "problem", "name", "cards"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");
@@ -84,6 +88,41 @@ export function contractFaults(game: Game, plan: Plan, lent: readonly Mod[] = []
   // Distinct names: a system written twice, or a blank name, is not another system.
   const growth = new Set((plan.growth ?? []).map((g) => g.trim().toLowerCase()).filter((g) => g !== ""));
   if (growth.size < 3) out.push(fault("mechanic.growth", `${plan.source}.growth`, `the plan names ${growth.size} distinct growth systems; three or more multiply (L9)`, "L9"));
+  return out;
+}
+
+/**
+ * X4c, where a break would be silent: a module's word for a tier is a word at every tier from 0 to the game's top (an
+ * empty one prints "Pick ()"); a cleared-room say holds a room open a bounded number of times, a whole number from 1 to
+ * CLEARED_MOST (one past it would hold a fight that does not end); an enemy's or a Scene's mend names whom it mends (an
+ * enemy the game has, or the actor itself, which a Scene is not), or it mends no one.
+ */
+async function newMemberFaults(game: Game): Promise<Fault[]> {
+  const core = await import("../../../packages/core/src/index.ts");
+  const out: Fault[] = [];
+  for (const m of core.modulesOf(game)) {
+    const path = `rules.mechanics.${m.role}`;
+    if (m.tierWord !== undefined)
+      for (let tier = 0; tier <= core.topTier(game); tier++) {
+        const w = m.tierWord(tier);
+        if (typeof w === "string" && w.trim() !== "") continue;
+        out.push(fault("mechanic.tier-word", `${path}.tierWord`, `the module ${m.id} gives tier ${tier} no word: a card there would read by an empty name`));
+        break;
+      }
+    const most = m.cleared?.most;
+    if (most !== undefined && !(Number.isInteger(most) && most >= 1 && most <= core.CLEARED_MOST))
+      out.push(fault("mechanic.cleared", `${path}.cleared.most`, `the module ${m.id} may hold a cleared room open ${most} times: a whole number from 1 to ${core.CLEARED_MOST}, or the fight need never end`));
+  }
+  const mends = (who: string, where: string, effect: readonly Op[], scene: boolean) => {
+    for (const op of core.opsIn(effect)) {
+      if (op.op !== "mend") continue;
+      const t = (op as { readonly target?: { readonly sel?: string; readonly enemy?: string } }).target;
+      const names = t?.sel === "self" ? !scene : t?.sel === "named" && t.enemy !== undefined && game.content.enemies[t.enemy as never] !== undefined;
+      if (!names) out.push(fault("mechanic.mend", where, `${who}'s mend names no one it can mend: the actor itself (an enemy, not a Scene) or an enemy the game has`));
+    }
+  };
+  for (const e of Object.values(game.content.enemies)) for (const a of e.pattern.actions) mends(`${e.name}'s ${a.name}`, `enemies.${e.id}.${a.id}`, a.effect, false);
+  for (const c of Object.values(game.content.cases)) for (const a of c.scene.pattern?.actions ?? []) mends(`${c.name}'s Scene's ${a.name}`, `cases.${c.id}.scene.${a.id}`, a.effect, true);
   return out;
 }
 
@@ -197,6 +236,27 @@ async function probe(game: Game): Promise<Fault[]> {
     }
     return null;
   };
+  /**
+   * X4c: the room of the fight on screen felled on a copy, every written wave spent and the fight ordinary (so no last
+   * wave comes again), again and again while a module's say brings someone in: it must end within the contract's bound.
+   * The say runs under the engine's L62 guard, as in play.
+   */
+  const sayers = core.modulesOf(game).filter((m) => m.cleared !== undefined);
+  const clearedFault = (s: GameState): Fault | null => {
+    if (sayers.length === 0 || s.screen.screen !== "encounter" || s.screen.enc.outcome !== null || s.screen.enc.pending !== null) return null;
+    const copy = core.cloneState(s);
+    const es = core.encSim({ game, state: copy, log: core.createLog(false) });
+    (es.enc as { tier: string }).tier = "normal";
+    for (const w of es.enc.waves) w.came = Math.max(1, w.came);
+    // The contract's ceiling, not the module's own word for its bound: no module holds a room more than CLEARED_MOST times.
+    const rounds = sayers.length * core.CLEARED_MOST + 1;
+    for (let k = 0; k < rounds; k++) {
+      for (const e of es.enc.enemies) e.hp = 0;
+      core.settle(es);
+      if (es.enc.outcome !== null || es.enc.enemies.length === 0) return null;
+    }
+    return fault("mechanic.cleared", "rules.mechanics", `a cleared room was held open ${rounds} times in one fight: a module's say never let it end`);
+  };
   /** A random action of the probe: a listed act between fights or card half the time, else a listed payload grown at random. */
   const randomly = (next: () => number) => (s: GameState): Action | undefined => {
     const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
@@ -246,7 +306,7 @@ async function probe(game: Game): Promise<Fault[]> {
           if (h !== null) return [h];
         }
         const before = progressOf(s);
-        const valued = valueFault(s);
+        const valued = valueFault(s) ?? clearedFault(s);
         if (valued !== null) return [valued];
         const action = choose(s);
         if (action === undefined) break;
@@ -290,7 +350,7 @@ const check: Check = {
     const { DEFAULT_GAME } = await import("../../../packages/core/src/index.ts");
     const { caseModule, drinkModule } = await import("../../../packages/mechanics/src/index.ts");
     const faults = contractFaults(game, ctx.plan, ctx.gameId === DEFAULT_GAME ? [] : [caseModule, drinkModule]);
-    if (faults.length === 0) faults.push(...(await wordlessCards(game)));
+    if (faults.length === 0) faults.push(...(await wordlessCards(game)), ...(await newMemberFaults(game)));
     if (faults.length === 0) faults.push(...(await probe(game)));
     const { defining, risk } = game.rules.mechanics;
     const examined = 2 + (ctx.plan.growth?.length ?? 0);

@@ -56,3 +56,10 @@ Progress log, appended as work goes. Continue from the last entry.
   leaf (the won target holds it), hub acts after walkBeat. Each planted away: fails. Two X4b expectations updated (the
   fixture's unused gains "window"; its cleared room is "won"). Delve: course.test and pack.test pinned the unused list
   exactly; now arrayContaining the three parts promise 2 names (two lines).
+- Item 8 (gate) built: contract.check.ts newMemberFaults (tier word non-empty at every tier 0..top; cleared.most a whole
+  number 1..CLEARED_MOST; every enemy's or Scene's mend names the actor (an enemy) or an enemy the game has), notFunctions
+  covers tierWord and cleared.say, and the probe fells the room of every fight state it reaches on a copy (waves spent,
+  tier normal) up to modules x CLEARED_MOST + 1 times, under the L62 guard. Gate tests (harness mechanic-contract.test.ts,
+  6 new): pass with a bounded say; fail an empty tier word, an unbounded or zero or fractional or over-ceiling most, a
+  bound that reads differently at run time (only the felling sees it), a risk say writing the defining state (L62), a
+  mend naming an enemy the game lacks or no target. Each hold planted away: its test fails. Delve passes the gate.
