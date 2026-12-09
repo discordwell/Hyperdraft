@@ -55,3 +55,16 @@ the codex reader pinned by flags, the intro and staging questions, the small one
   from 18.6k (HD) to 14.3k. The `codex` on PATH is the Paradev wrapper, which adds `--enable hooks
   --dangerously-bypass-hook-trust`; our later `--disable hooks` wins (checked with `codex features list`). Not
   pinnable: the CLI's version, its system prompt and built-in tools, the model behind the name, the signed-in account.
+- Item 4, intro (`0c2630a2`): the shell draws a game's declared intro (`words.intro`: lines, who, doing) over a new
+  run, a press closes it, the frame tag `intro` opens it for the graphics loop, and `__yard.facts()` carries who and
+  doing while it is open. The template declares one in `client/intro.ts`; the fixture shows it. The intro question's
+  options are the declared answers beside the game's enemies', people's and leads' words; its calibration asks the
+  reference's intro with the reference's own question and plants the judged game's intro with every line naming the
+  hero taken out (`who` must be "unclear"). `screen.intro-read` (gate, L109; G4, J1, F1, F6) fails a game with no intro
+  page, a client that kept the template's intro, and an intro two trusted readers misread. First try drew dark words on
+  the dark panel (my panel used an `--ink` token, which is dark): opus, codex and haiku still read it. Fixed to the
+  page's own tokens; then 3/3/3 seated on the fixture (opus, codex, sonnet).
+- Item 4, staging (`<this commit>`): FactsTable.staging, tag `staging`, the question, `screen.staging` advisory, plant
+  `screen.staging-misread`. On the fixture no panel can be seated: at rest codex answers "nobody is acted on" (fair:
+  nothing has happened yet), and the "scene drawn over" plant leaves the HUD, plates and cards, from which every Claude
+  reader still names the hero acting on the dummy. Needs frames of a moment of action and a plant that moves a figure.
