@@ -123,9 +123,10 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     }
   },
   runEnded: () => fixed(2000),
-  // Acts 2 and 3 (notes/acts-client-asks.md): the card between acts holds before day 1's intro card (R8; a press skips).
+  // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
+  // the heal, the act card, the opening), holding the cold open behind the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),
-  actStarted: () => fixed(ACT_CARD_MS),
+  actStarted: () => fixed(0),
   told: () => fixed(0),
   ending: () => fixed(0),
 };
@@ -143,7 +144,7 @@ export type BlockTiming = { readonly lead: number; readonly tail: number; readon
 
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
 
-/** How long the card between acts stands (run-whole R8), and a wordless panel (the Ball's, the ending's: R9 "2.5 s"). */
+/** How long an act's card stands (rule 186: between the heal and the opening; Act 1's after the intro), and a wordless panel (the Ball's, the ending's: R9 "2.5 s"). */
 export const ACT_CARD_MS = 3200;
 export const PANEL_MS = 2500;
 
@@ -196,7 +197,8 @@ export const beatTimings: { readonly [B in BeatKind]: number } = {
   intro: TITLE_MS,
   actCard: 1200,
   rest: 1200,
-  // office-and-city.md §1.1: a case's how before the boss's day or the act card, long enough to read; a press skips it.
+  // office-and-city.md §1.1: a case's how before the boss's day, long enough to read; a press skips it. Between two acts
+  // the seam types the boss's close in full instead (rule 186).
   close: 6000,
 };
 

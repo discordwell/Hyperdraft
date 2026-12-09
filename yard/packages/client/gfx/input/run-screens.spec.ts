@@ -195,3 +195,75 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
   expect(errors).toEqual([]);
 });
+
+// Rule 186 (story-v3 BUILD 5, K2): from Act 1's boss reward to Act 2's first turn, in order: the boss's close typed, the
+// closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then Act 2's office on day 1,
+// its call the first passage and its cold open the one pin. No fight shows before the pin is followed; Rest, Study, the
+// map and the door are shut with rule 109's reason in their tooltips; the pin opens the case card, then the fight.
+test("between acts no fight shows before the office's pin is followed, and day 1's shut places say why", async ({ page }) => {
+  const errors = watchErrors(page);
+  const tip = page.locator("[role=tooltip][data-tip-open]");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.load({ seam: { act: 2, hp: 30 } }));
+  // The boss's reward as a player answers it: the first boss relic, then no rare.
+  for (const t of ["takeRelic", "skipCard"] as const) {
+    const o = await hooks(page, (y) => y.observation());
+    const l = o.legal.find((x) => x.action.t === t)!;
+    await perform(page, l.key, l.action);
+  }
+  const seen: string[] = [];
+  for (let i = 0; i < 30; i++) {
+    const phase = await page.locator("body").getAttribute("data-seam");
+    if (phase === null || phase === "office") break;
+    if (seen.at(-1) !== phase) seen.push(phase);
+    await expect(page.locator("body"), `no fight under the ${phase}`).not.toHaveAttribute("data-screen", "encounter");
+    await expect(page.locator("[data-region=intro]")).toHaveCount(0);
+    if (phase === "heal") {
+      await expect(page.locator("[data-heal-bar]")).toBeVisible();
+      await shot(page, "seam-heal");
+    }
+    if (phase === "act") {
+      await expect(page.locator("[data-region=act-card] h1")).toHaveText("BLACK WATER");
+      await expect(page.locator("[data-region=act-card] blockquote")).toHaveCount(0);
+      await shot(page, "seam-act-card");
+    }
+    // Esc goes on: the close to the closing, a cutscene to what follows it; any key past the heal and the card.
+    await page.keyboard.press("Escape");
+  }
+  expect(seen).toEqual(["close", "closing", "heal", "act", "opening"]);
+  await expect(page.locator("body")).toHaveAttribute("data-seam", "office");
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "board");
+  await expect(page.locator("[data-region=office]")).toBeVisible();
+  // The act's call is the office's first passage.
+  await expect(page.locator("[data-region=passage]")).toBeVisible();
+  await shot(page, "seam-office-call");
+  await page.keyboard.press("Escape");
+  for (const thing of ["cot", "lamp_books", "wall_map", "door"]) {
+    await page.locator(`[data-thing=${thing}][data-closed=true]`).hover();
+    await expect(tip, thing).toContainText("No day off until you have followed a lead this act");
+    await page.mouse.move(2, 2);
+  }
+  await page.keyboard.press("m");
+  await expect(page.locator("[data-region=map]")).toHaveCount(0);
+  await shot(page, "seam-office");
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-region=case-file] [data-cold-open]")).toHaveCount(1);
+  await expect(page.locator("[data-region=case-file] [data-lead-id]")).toHaveCount(0);
+  await shot(page, "seam-case-file");
+  await expect(page.locator("body")).not.toHaveAttribute("data-screen", "encounter");
+  await page.locator("[data-control=follow-cold-open]").click();
+  await expect(page.locator("body")).not.toHaveAttribute("data-seam", /./);
+  await expect(page.locator("[data-region=intro]")).toBeVisible();
+  await expect(page.locator("[data-region=intro] [data-call]")).toHaveCount(0);
+  await shot(page, "seam-case-card");
+  await page.keyboard.press(" ");
+  await page.keyboard.press(" ");
+  await waitIdle(page);
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
+  const turn = await hooks(page, (y) => y.observation());
+  expect(turn.run).toMatchObject({ act: 2, day: 1 });
+  expect(turn.screen.view === "encounter" && turn.screen.turn).toBe(1);
+  expect(errors).toEqual([]);
+});

@@ -27,7 +27,7 @@ export const PEOPLE = [
  * Everyone else who speaks a line, with a bust of their own (art top-up 2, 2026-12-05: the landlady, the drifter and the
  * five voices), so every line shows its speaker's face; in the order the art paints them (tools/art/people.ts).
  */
-export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow"] as const;
+export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow", "clerk"] as const;
 export type PersonId = (typeof PEOPLE)[number];
 export type SpeakerId = (typeof SPEAKERS)[number];
 
@@ -37,8 +37,9 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
 export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman"] as const;
-// Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight.
-export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss", "ida"] as const;
+// Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight; the county clerk asks the
+// plaintiff's name in Act 3's opening (story v3 7.3), his hand at the barred window, and stands in no fight.
+export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss", "ida", "clerk"] as const;
 
 /**
  * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk

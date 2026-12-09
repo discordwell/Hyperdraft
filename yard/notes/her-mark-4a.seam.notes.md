@@ -33,6 +33,43 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
   office's edits in flight; green on rerun).
 - `calendar.test.ts` needed no change; `sim/test/harness-books.test.ts` plays an Act-1-only game (no seam), unchanged.
 
+- R1 committed 192a6eed, pushed.
+- **K1 and K2** (client). `shared/app/seam.ts` (new): the seam's plan read from the step's events (`seamPlanOf`), its
+  beats in rule 186's order (`firstPhase`, `nextPhase`), the cutscenes a run has seen (`scenesOf`, from the content's
+  slots and the run). Store: `seam` and `cutscene` in the snapshot; a step whose events hold `actEnded` folds at once
+  and the seam plays (close typed in full on the hub's close, closing cutscene, heal, act card, opening, then the
+  office); `advanceSeam`, `advanceCutscene(toEnd)`, `followColdOpen` (the case card, then the fight), `replayCutscene`,
+  `showSeam`/`showCutscene` for the frames; the snapshot's screen is the board while the seam stands, so no fight shows
+  before the pin; `begin` opens a run saved on a later act's day 1 before its first action on that office
+  (`Session.onActsFirstDay`: the journal's last action was in an earlier act); a hooks action during the seam follows
+  the pin; the map and districts refused while it stands. Session: no 6 s close beat on a seam step; `boardOf` (the
+  run observed as a board: the days off and rule 109's reason), `scenes`, `scene`. `run/Seam.tsx` (new):
+  `CutscenePlayer` (painting 16:9 as wide as the screen leaves room for, lines under it in the body face, a spoken
+  line quoted with its speaker's name, about 3 s a panel or longer for its words, a click goes on; App: any key on,
+  Esc ends), `HealBeat` (RunBar's new HP bar filling, no words, the act that ended on the bar), `ActBeat` (the card's
+  hold). `run/Ledger.tsx` (new): the Ledger's type by cutscene (Act 2's closing: masthead, MAYOR LOST IN MINE FLOOD ·
+  GORSKI ELECTED, no fold; the ending as built), its words `data-words="rules"`. Office: day-1 mode (the call first,
+  the cold open the case file's one card with FOLLOW, the wall map's one pin, the cot, the lamp, the map and the door
+  shut with "No day off until you have followed a lead this act"), and the case file's Scenes list. CaseCard: no call
+  in Acts 2 and 3. set-words: `panel/a3.carbon`'s band (measured on the kept painting: 640x220 about (1160, 490),
+  turned 7.4 degrees along the paper; WordBlock gains `turn`). Catalog: the 14 seam panels (`SEAM_PANELS`), catalog.gen
+  regenerated. checks.ts and facts.ts: a cutscene, the heal or an act card counts under the prologue's 14.
+  Fixture `{ seam: { act } }` (the act before at its boss's reward). Frames: `placeFrames` derives every cutscene
+  picture, the heal, the act card, the day-1 office and its case file from each later act's cold open; office's
+  Study/Rest targets; README rows. gfx: every cutscene frame shot at every size; `drive.ts` follows the seam.
+- **A defect found and fixed** (CaseCard): a case card with a key step threw the tooltip check ("key A symbol this step
+  takes." read as a keyboard key), which Act 2's cold open's card now hits on every run that follows the pin. The
+  symbol's name is capitalized. Regression: `client/test/run/seam.test.ts` renders Act 2's cold open's card.
+- **The clerk's picture**: no painting has him whole (`panel.a3.clerk` shows his hand), and the wiki and the catalog
+  hold every person to a picture: `bust/clerk` is a stand-in drawn in code (busts.ts), in SPEAKERS and VOICES. Listed
+  for the art run.
+- `pnpm yard check --check story.seams --game four-dollars` (wrote into `yard/runs/four-dollars/verdicts/`, which is
+  hands off; the file was new and mine, moved to the scratchpad): fail, advisory, 8 findings: "no closing cutscene
+  caps act 1/2", "no opening cutscene sets up act 2/3", "act 2/3 starts with no safe place before its first case", and
+  the forced fights Last Call (C3) and the Ball (C8). The six seam findings are the guarded reader's: `packages/lint/
+  src/story/content.ts:174-184` builds each seam from the boss's close, the rewards, the heal, the act card's `line`
+  and the cold opens, and reads no `ActDef.closing`/`opening` and no office before day 1. Listed for a harness stage.
+
 ## Asks
 
 1. **To pays: the rule texts (after R1).** As the split's R1 section writes them, the seam's rule numbered **186**
@@ -57,8 +94,8 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 
 ## Asks to seam (from the other parts)
 
-- office 1 (frame targets for `screen:study` and `screen:rest` in each act, and the README row): to do with K1/K2's
-  frames.
+- office 1 (frame targets for `screen:study` and `screen:rest` in each act, and the README row): done in the K1/K2
+  commit (below).
 
 ## Report
 

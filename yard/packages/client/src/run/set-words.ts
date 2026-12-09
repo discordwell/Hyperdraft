@@ -20,6 +20,8 @@ export type WordBlock = {
   readonly print: number;
   /** Where each line starts: at the box's left edge, or centred on it. */
   readonly align: "start" | "middle";
+  /** Degrees the block turns about its box's middle, to lie along a paper the painting shows at a slant. */
+  readonly turn?: number;
 };
 
 export type PictureWords = {
@@ -47,7 +49,7 @@ function witnessColumn(): WordBlock[] {
   return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 30, print: 30, align: "start" })));
 }
 
-/** Every painting with words set on it, by its art key. Stage 1 plays the intro's two; the pages wait for Act 1's close (K1). */
+/** Every painting with words set on it, by its art key: the intro's two, Act 1's closing's pages and Act 3's opening's carbon. */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   // Story v3 7.1, panel 2: the carbon's middle third, between its folds (0.389, 0.616, 0.254, 0.128 of the picture).
   "panel/intro/desk": {
@@ -80,6 +82,28 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
     ],
   },
   "panel/a1.pages": { size: [1672, 941], blocks: witnessColumn() },
+  // Story v3 7.3, panel 2: Ida's carbon unfolded on the blotter under Dot's hand, its middle third between the folds, the
+  // paper turned about 7.4 degrees (its folds fall 0.13 px a pixel to the right: the upper from (800, 305) to (1500,
+  // 396), the lower from (800, 583) to (1500, 672)). The block is 640 by 220 about (1160, 490), clear of both folds by
+  // 25 px or more and of Dot's fingertips (x 790 and less), measured on the kept painting (final/B, 2026-12-09).
+  "panel/a3.carbon": {
+    size: [1672, 941],
+    blocks: [
+      {
+        box: [840, 380, 640, 220],
+        lines: [
+          [{ text: "IDA PRUITT,", ink: "carbon" }, { text: " HER ", ink: "print" }, { text: "X", ink: "carbon" }, { text: " MARK", ink: "print" }],
+          [{ text: "ONE GIRL, ON ACCOUNT", ink: "print" }],
+          [{ text: "PAY TO THE ASHWORTH TRUST", ink: "print" }],
+          [{ text: "WITNESS ", ink: "print" }, { text: "A. SLOANE,", ink: "carbon" }, { text: " FOURTH PCT.", ink: "print" }],
+        ],
+        hand: 40,
+        print: 36,
+        align: "middle",
+        turn: 7.4,
+      },
+    ],
+  },
 };
 
 /** The words set on a picture, each block's once (the column's one name, not 25), as one string for a reader that cannot see them. */

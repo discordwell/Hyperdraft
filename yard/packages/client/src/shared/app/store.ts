@@ -30,6 +30,8 @@ import { onLook } from "./looks.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
+import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
+import { firstPhase, nextPhase, officePlan, seamPlanOf } from "./seam.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -60,7 +62,7 @@ export type InspectTarget =
 /** The intro card over the stage plate (SPEC §7.2). */
 export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
 
-/** The card between acts (run-whole R8), shown on `actStarted` until day 1's intro card takes over. */
+/** An act's card (rule 186): its number and name, between the heal and the opening cutscene (Act 1's after the intro). */
 export type ActCard = { readonly act: number; readonly name: string };
 
 /**
@@ -167,6 +169,14 @@ export type Snapshot = {
   readonly toldPlace: string | null;
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
+  /**
+   * The seam between two acts while it plays (rule 186), or null: the boss's close, the closing cutscene, the heal, the
+   * act card, the opening cutscene, then the next act's office on day 1, its cold open held behind it until its one pin
+   * is followed.
+   */
+  readonly seam: Seam | null;
+  /** The cutscene on screen: the seam's closing or opening, or one the notebook plays again; null with none. */
+  readonly cutscene: Cutscene | null;
   /**
    * The variant a new run starts under (BUILD.md V1; the named tunings, BRIEF 5.11): the new-run screen's choice,
    * preselected from the page's address or build, else the saved run's, else the game's default. Null for a game with
@@ -315,6 +325,8 @@ export class Store {
   private hub: Hub = { at: "office" };
   private page = 0;
   private prologue: Prologue | null = null;
+  private seam: Seam | null = null;
+  private cutscene: Cutscene | null = null;
   private ask: DayOffAsk | null = null;
   /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
   private pageVariant: TuningName | null;
@@ -389,7 +401,8 @@ export class Store {
     const presented = this.session === null ? null : this.timeline.view();
     const shown = this.shownObs ?? obs;
     return {
-      screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.presentedScreen) : this.appScreen,
+      // Rule 186: the seam stands for the cold open until its pin is followed (no fight shows before it).
+      screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.seam !== null ? "board" : this.presentedScreen) : this.appScreen,
       obs,
       shown,
       view: presented,
@@ -436,6 +449,8 @@ export class Store {
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
       prologue: this.prologue,
+      seam: this.seam,
+      cutscene: this.cutscene,
       ask: this.ask,
       variant: this.variantChoice,
     };
@@ -545,7 +560,14 @@ export class Store {
     this.hub = { at: "office" };
     this.page = 0;
     this.prologue = null;
-    if (beats && session.obs().screen.view === "encounter") {
+    this.seam = null;
+    this.cutscene = null;
+    // Rule 186: a run saved on a later act's day 1 before its first action there opens on that act's office again, the
+    // cold open behind it (the cutscenes played when the act began; the notebook plays them again).
+    if (session.mode === "run" && session.onActsFirstDay()) {
+      const act = session.obs().run.act;
+      this.seam = { plan: officePlan(act, session.game.content.acts.find((a) => a.act === act)?.name ?? ""), phase: "office" };
+    } else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
       // the case card; a fixture or the guided cellar goes straight to the card.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
@@ -624,8 +646,105 @@ export class Store {
     this.emit();
   }
 
+  // -------------------------------------------------------------------------
+  // The seam between acts (rule 186) and the cutscenes
+
+  /** Puts the seam at `phase`: its place between cases, and the cutscene it plays there from its first picture. */
+  private enterPhase(phase: SeamPhase): void {
+    const seam = this.seam;
+    if (seam === null) return;
+    this.seam = { plan: seam.plan, phase };
+    this.cutscene = phase === "closing" ? seam.plan.closing : phase === "opening" ? seam.plan.opening : null;
+    this.hub = phase === "close" ? { at: "close" } : { at: "office" };
+    this.actCard = phase === "act" ? { act: seam.plan.act, name: seam.plan.name } : null;
+    if (phase === "office") this.page = 0;
+  }
+
+  /** The seam's next beat (the close typed, the heal, the act card): in rule 186's order, the office last. */
+  advanceSeam(): void {
+    const seam = this.seam;
+    if (seam === null || seam.phase === "office") return;
+    this.enterPhase(nextPhase(seam.plan, seam.phase));
+    this.emit();
+  }
+
+  /**
+   * The cutscene on screen goes on (a press, its hold): its next picture, or after its last, or at once on Esc
+   * (`toEnd`), what follows it: the seam's next beat, or for one the notebook played, the place it was played from.
+   */
+  advanceCutscene(toEnd = false): void {
+    const c = this.cutscene;
+    if (c === null) return;
+    if (!toEnd && c.at + 1 < c.panels.length) this.cutscene = { ...c, at: c.at + 1 };
+    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.enterPhase(nextPhase(this.seam.plan, this.seam.phase));
+    else this.cutscene = null;
+    this.emit();
+  }
+
+  /** The office's one pin on a later act's day 1 is followed (rule 186): the cold open's card, then its fight. */
+  followColdOpen(): void {
+    if (this.seam === null) return;
+    this.leaveSeam();
+    this.playCaseCard();
+    this.emit();
+  }
+
+  /** The seam ends, its fight on screen: the hooks' actions and the pin alike. */
+  private leaveSeam(): void {
+    this.seam = null;
+    this.cutscene = null;
+    this.actCard = null;
+    this.hub = { at: "office" };
+    this.ask = null;
+  }
+
+  /** The notebook plays a cutscene the run has seen again, from its first picture (K1). */
+  replayCutscene(id: CutsceneId): void {
+    const c = this.session?.scene(id) ?? null;
+    if (c === null) return;
+    this.drawer = null;
+    this.cutscene = c;
+    this.emit();
+  }
+
+  /**
+   * Shows the seam at a beat on the run loaded (the graphics loop photographs each): its cutscenes from the run's own
+   * (the notebook's), its heal from `heal`, its act card from the run's act; null ends it.
+   */
+  showSeam(at: { readonly phase: SeamPhase; readonly panel?: number; readonly heal?: { readonly from: number; readonly to: number } } | null): void {
+    const s = this.session;
+    if (at === null || s === null) {
+      this.leaveSeam();
+      this.emit();
+      return;
+    }
+    const run = s.obs().run;
+    const act = run.act;
+    const name = s.game.content.acts.find((a) => a.act === act)?.name ?? "";
+    const closing = s.scene(`${act - 1}-closing`);
+    const opening = s.scene(`${act}-opening`);
+    const heal = at.heal === undefined ? null : { ...at.heal, max: run.maxHp };
+    this.seam = { plan: { close: s.told()?.scene != null, closing, heal, act, name, opening, before: null }, phase: at.phase };
+    this.enterPhase(at.phase);
+    if (this.cutscene !== null && at.panel !== undefined) this.cutscene = { ...this.cutscene, at: Math.min(at.panel, this.cutscene.panels.length - 1) };
+    this.emit();
+  }
+
+  /** Shows a cutscene the run has seen at picture `panel`, as the notebook plays it (the graphics loop photographs each). */
+  showCutscene(id: CutsceneId, panel: number): void {
+    const c = this.session?.scene(id) ?? null;
+    this.cutscene = c === null ? null : { ...c, at: Math.min(panel, c.panels.length - 1) };
+    this.emit();
+  }
+
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
   goHub(h: Hub): void {
+    // Rule 186: on a later act's day 1 the map and the districts are shut (rule 109); the close goes on to the closing.
+    if (this.seam !== null && (h.at === "map" || h.at === "district")) return;
+    if (this.seam !== null && this.seam.phase === "close" && h.at !== "close") {
+      this.advanceSeam();
+      return;
+    }
     if (h.at !== this.hub.at) this.look(h.at === "district" ? `place:district:${h.district}` : `place:${h.at}`);
     this.backOutOfDayOff();
     this.hub = h;
@@ -747,6 +866,8 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
     this.prologue = null;
+    this.seam = null;
+    this.cutscene = null;
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
     this.session = null;
     this.shownObs = null;
@@ -792,6 +913,8 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
+    if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.timeline.busy()) this.timeline.finish();
     const r = s.act(key, this.restBeat(key));
@@ -844,6 +967,17 @@ export class Store {
     // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
     // An enemy that cannot reach Augie from where it stands steps out first, and Augie dashes to a far one, as long as
     // the stage says (stage/reach.ts).
+    // Rule 186: the step that ends an act holds the next act's cold open behind the seam. Its events fold at once (the
+    // seam plays from what they said), and the seam plays from the boss's close to the office.
+    const plan = r.after.screen.view === "encounter" ? seamPlanOf(r.replay.events, this.session?.told()?.scene != null, r.before, r.after.run.maxHp) : null;
+    if (plan !== null) {
+      this.timeline.play(r.replay);
+      this.timeline.finish();
+      this.seam = { plan, phase: firstPhase(plan) };
+      this.enterPhase(this.seam.phase);
+      this.emit();
+      return;
+    }
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
     const reach = stageReach(this).get();

@@ -59,7 +59,10 @@ export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as con
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
 // end.court: the ending's court, before the doorstep (story v3 7.4; Her Mark stage 1's look, defect 3).
-export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+// The cutscenes between acts (rule 186; story v3 7.2, 7.3): Act 1's closing, Act 2's opening and closing (the ledger is
+// above; Walt's dawn is painted for C4), Act 3's opening. All painted in final/B (top-up 4 and A8).
+export const SEAM_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.home", "a2.office", "a2.pithead", "a2.under", "a2.dawn", "a2.dawn_walt", "a3.office", "a3.carbon", "a3.clerk", "a3.road"] as const;
+export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone", ...SEAM_PANELS] as const;
 /** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
 export const OVERLAYS = [
   { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },

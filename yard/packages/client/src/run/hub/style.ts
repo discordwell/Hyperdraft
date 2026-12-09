@@ -162,6 +162,19 @@ export const HUB_CSS = `
 .prologue .panel-pic { border: var(--stroke) solid var(--paper); overflow: hidden; }
 .prologue .panel-line { font-family: var(--font-body); font-size: var(--fs-lg); text-align: center; max-width: 80%; }
 
+/* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
+.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.cutscene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+.cutscene .cutscene-pic { border: var(--stroke) solid var(--paper); overflow: hidden; flex: none; }
+.cutscene .cutscene-lines { display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.cutscene .cutscene-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.4; text-align: center; color: var(--paper); }
+.cutscene blockquote.cutscene-line { font-style: italic; }
+.cutscene blockquote.cutscene-line footer { font-style: normal; margin-top: 4px; font-size: var(--fs-md); }
+.cutscene.heal-beat { justify-content: center; }
+/* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
+.scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
+.scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
+
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }

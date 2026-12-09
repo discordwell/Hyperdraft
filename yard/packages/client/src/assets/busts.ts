@@ -77,6 +77,9 @@ const BUSTS: { readonly [P in PersonId | SpeakerId]: Bust } = {
   // Act 2's shift boss: a hard hat, a lamp on it.
   shift_boss: { hat: "watch", hair: "short", shoulders: 50, collar: "rags", extra: (k, [x, y], r) => circle([x + r * 0.2, y - r * 1.1], 4, k.spot) },
   // Emil Ostrow, the tunnel inspector: thin, a bow tie.
+  // The county clerk of Act 3's opening (story v3 7.3), a stand-in drawn in code until `bust.clerk` is painted: thin,
+  // shirtsleeves and spectacles, a green eyeshade's brim over his eyes.
+  clerk: { hat: null, hair: "bald", shoulders: 34, collar: "suit", specs: true, extra: (k, [x, y], r) => poly([[x - r * 0.75, y - r * 0.45], [x + r * 0.85, y - r * 0.45], [x + r * 1.05, y - r * 0.2], [x - r * 0.55, y - r * 0.2]], k.spot, ` stroke="${k.ink}" stroke-width="1.6"`) },
   ostrow: { hat: "fedora", hair: "slick", shoulders: 32, collar: "suit", extra: (k, [x, y]) => poly([[x - 8, y + 30], [x + 8, y + 36], [x - 8, y + 36], [x + 8, y + 30]], k.spot) },
 };
 

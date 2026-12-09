@@ -10,7 +10,6 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import type { CardView, EndingPanel } from "@yard/core";
 import { PANEL_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
@@ -26,6 +25,7 @@ import { OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { SetWords } from "./SetWords.tsx";
+import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
 
 /** run-whole R9: the stenographer's last line on a won run, the count of tellings the profile holds. */
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] as const;
@@ -33,25 +33,6 @@ export function strandLine(runs: number): string {
   const n = Math.max(1, runs);
   const word = NUMBER[n] ?? String(n);
   return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${n === 1 ? "telling" : "tellings"}, Mr. Sloane. This is the one we'll keep.`;
-}
-
-/** The Ledger's front page is painted blank (art-acts): its masthead and headlines are set here, in its two bands. */
-function LedgerType() {
-  const band = (top: number, h: number): CSSProperties => ({ position: "absolute", left: "16%", width: "54%", top: `${top}%`, height: `${h}%`, display: "flex", alignItems: "center", justifyContent: "center", transform: "rotate(-1.2deg)", color: "var(--ink)", textAlign: "center" });
-  return (
-    <>
-      <div className="display" data-ledger="masthead" style={{ ...band(17, 11), fontSize: "clamp(18px, 3.6vw, 52px)", letterSpacing: "0.06em" }}>
-        THE HARROW LEDGER
-      </div>
-      <div className="display" data-ledger="headline" style={{ ...band(30, 10), flexDirection: "column", fontSize: "clamp(12px, 2.1vw, 30px)", lineHeight: 1 }}>
-        <span>MAYOR HALE DEAD AT 71</span>
-        <span style={{ fontSize: "0.7em" }}>HEART FAILURE</span>
-      </div>
-      <div className="display" data-ledger="fold" style={{ ...band(41.5, 3), fontSize: "clamp(8px, 1vw, 15px)", opacity: 0.8 }}>
-        LEAGUE NAMES NEW CHAIRMAN
-      </div>
-    </>
-  );
 }
 
 /** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
@@ -89,7 +70,7 @@ function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly
       <div data-ending-panel={p.panel} onClick={() => store.nextEnding()} style={{ position: "absolute", inset: 0, background: "var(--ink)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, cursor: "pointer" }}>
         <div style={{ position: "relative", width: "min(88%, calc((100vh - 160px) * 16 / 9))", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
           <Art assetKey={p.panel.replace(".", "/")} act={props.act} fit="fill" />
-          {p.panel === "panel.ledger" && <LedgerType />}
+          {p.panel === "panel.ledger" && <LedgerType page={LEDGER_PAGES.ending} />}
           <SetWords picture={p.panel.replace(".", "/")} fit="fill" />
         </div>
         {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). Augie's

@@ -6,12 +6,13 @@
 import type { CityDistrict } from "@yard/content-noir";
 import type { CardUid, GameState, Observation } from "@yard/core";
 import type { ActCard, Store } from "../app/store.ts";
+import type { CutsceneId, SeamPhase } from "../app/seam.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
-import { cellarSession, exampleSession, firstTurnSession, referenceSession, saveSession } from "./fixtures.ts";
+import { cellarSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
@@ -36,7 +37,9 @@ export interface YardHooks {
   /**
    * Opens the place a frame's tags name on the save loaded (office-and-city.md §1.1; loops/frames.ts `placeFrames`):
    * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:card`,
-   * `screen:prologue` with `prologue:<phase>`. Any other frame stays where its save opened.
+   * `screen:prologue` with `prologue:<phase>`; and between acts (rule 186) `screen:cutscene` with `cutscene:<id>` and
+   * `panel:<n>`, and `seam:<phase>` (`heal`, `act`, `office`: the seam's beat on a later act's day 1, with
+   * `screen:file` its case file). Any other frame stays where its save opened.
    */
   place(tags: readonly string[]): Promise<void>;
   /** Resolves once the fonts, the page's images and the stage's art have landed and the frame after them is drawn. */
@@ -76,6 +79,10 @@ export interface YardHooks {
   ending(n: number): void;
   /** Shows a beat's wordless panel as `beatOpened` would (null hides it). */
   beatPanel(panel: string | null): void;
+  /** Shows the seam between acts at a beat on the run loaded (rule 186; null ends it): the graphics loop photographs each. */
+  seam(at: { readonly phase: SeamPhase; readonly panel?: number; readonly heal?: { readonly from: number; readonly to: number } } | null): void;
+  /** Shows a cutscene the run has seen at picture `panel`, as the notebook plays it. */
+  cutscene(id: CutsceneId, panel: number): void;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -161,6 +168,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));
+      else if ("seam" in spec) store.load(seamSession(store.pageGame, spec.seam.act, spec.seam.hp));
       else store.load(exampleSession(store.pageGame, spec.example, spec.at, spec.order));
       await untilIdle();
     },
@@ -179,9 +187,16 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     place: async (tags) => {
       const v = (name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
       const screen = v("screen");
+      // Rule 186: the seam's beats on a later act's day 1, drawn from its cold open's first turn.
+      const seam = v("seam") as SeamPhase | undefined;
+      if (seam !== undefined) {
+        const run = store.getSnapshot().obs?.run;
+        store.showSeam({ phase: seam, ...(seam === "heal" && run !== undefined ? { heal: { from: Math.floor(run.maxHp * 0.45), to: run.hp } } : {}) });
+      }
       if (screen === "map" || screen === "close" || screen === "file" || screen === "walk") store.goHub({ at: screen });
       else if (screen === "district") store.goHub({ at: "district", district: (v("district") ?? "flats") as CityDistrict });
       else if (screen === "card") store.showCaseCard();
+      else if (screen === "cutscene") store.showCutscene((v("cutscene") ?? "1-closing") as CutsceneId, Number(v("panel") ?? 0));
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";
         store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : p === "act" ? { phase: "act" } : { phase: "freeze" });
@@ -252,6 +267,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     actCard: (card) => store.showActCard(card),
     ending: (n) => store.showEnding(n),
     beatPanel: (panel) => store.showBeatPanel(panel === null ? null : { panel }),
+    seam: (at) => store.showSeam(at),
+    cutscene: (id, panel) => store.showCutscene(id, panel),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

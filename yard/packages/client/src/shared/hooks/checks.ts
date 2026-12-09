@@ -14,6 +14,7 @@ import type { ErrorMark } from "./test-hooks.ts";
 import { consoleErrors } from "./test-hooks.ts";
 import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
+import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
 import { parseSpendPayload } from "@yard/core";
@@ -881,11 +882,16 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   const obs = store.getSnapshot().obs;
   // The opening and the card before a case stand over the fight (office-and-city.md §1.2, §7): each is its own screen,
   // its words counted inside it.
-  const over = store.getSnapshot().prologue !== null ? "prologue" : store.getSnapshot().intro !== null ? "card" : null;
-  const overEl = over === null ? null : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
+  // A seam's beat (rule 186: a cutscene, the heal, an act's card) stands over the screen as the opening does; a cutscene's
+  // panel is counted under the opening's target, 14 (K1's ruling: words.ts is guarded and has no kind for it), and the
+  // words set on its picture apart from the screen's (SetWords' and the Ledger's `data-words="rules"`).
+  const seamEl = document.querySelector(CUTSCENE_REGIONS.map((r) => `[data-region="${r}"]`).join(", "));
+  const over = store.getSnapshot().prologue !== null ? "prologue" : seamEl !== null ? "cutscene" : store.getSnapshot().intro !== null ? "card" : null;
+  const overEl = over === null ? null : over === "cutscene" ? seamEl : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
   const words: WordCount = overEl === null ? countWords() : countWords(document, overEl);
   if (over !== null) {
-    if (runWords(words) > runTarget(over)) run("words", [`${runWords(words)} words on ${over} over ${runTarget(over)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
+    const target = runTarget(over === "cutscene" ? "prologue" : over);
+    if (runWords(words) > target) run("words", [`${runWords(words)} words on ${over} over ${target}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
     run("cut", cut());
     run("errors", errors(store, since));
     return { screen: over, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
