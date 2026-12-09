@@ -6,3 +6,5 @@
 {"image": "raw/B/close.stewards_report.png", "chars": 104, "angle": 0, "size": [621, 306], "quad": [[868, 214], [1489, 214], [1489, 520], [868, 520]], "lines": 5, "type_px": 49.0, "type_screen_px": 30.0, "paper_L": 90.2}
 {"image": "raw/B/close.stewards_report.png", "chars": 84, "angle": 0, "size": [429, 261], "quad": [[323, 611], [752, 611], [752, 872], [323, 872]], "lines": 5, "type_px": 41.8, "type_screen_px": 25.6, "paper_L": 93.3}
 {"image": "raw/B/close.last_call.png", "chars": 78, "angle": 0, "size": [414, 99], "quad": [[738, 358], [1152, 358], [1152, 457], [738, 457]], "lines": 3, "type_px": 26.4, "type_screen_px": 16.2, "paper_L": 90.4}
+{"image": "raw/B/close.down_number_nine.png", "chars": 24, "angle": 0, "size": [442, 100], "quad": [[762, 294], [1204, 294], [1204, 394], [762, 394]], "lines": 2, "type_px": 40.0, "type_screen_px": 24.5, "paper_L": 83.0}
+{"image": "raw/B/close.down_number_nine.png", "chars": 37, "angle": 0, "size": [458, 102], "quad": [[758, 570], [1216, 570], [1216, 672], [758, 672]], "lines": 2, "type_px": 40.2, "type_screen_px": 24.6, "paper_L": 82.0}

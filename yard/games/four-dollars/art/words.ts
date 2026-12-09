@@ -279,8 +279,16 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   },
   "close/down_number_nine": {
     act: 2,
-    cast: [AUGIE_HAND, face("augie", "the man whose face shows in the black glass, turned a little the wrong way")],
-    scene: `Scene: close on a man's big taped hand holding up a lump of black volcanic glass the size of a fist, deep in a coal mine in 1931; in its glossy face a man's face shows, reflected, but turned a little the wrong way, looking off to the side where it should look out; the glass and the face in it are the focal point. Behind, out of focus, the open cage of the mine's lift with wooden crates stacked on it, and on each crate's side ${BLANK("a long plain stencil panel")}, wide enough for eight words. A caged work lamp at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the rock walls of the shaft, a strong cold cobalt blue; the shadows a deep indigo.`,
+    // Words-art 3: his head and shoulders show at the left, as the earlier picture painted him, so the sheet is his whole figure.
+    cast: [AUGIE, face("augie", "the man whose face shows in the black glass, turned a little the wrong way")],
+    scene: `Scene: close on a man's big taped hand holding up a lump of black volcanic glass the size of a fist, deep in a coal mine in 1931; in its glossy face a man's face shows, reflected, but turned a little the wrong way, looking off to the side where it should look out; the glass and the face in it are the focal point. The man stands at the left of the picture, his head and shoulders at its left edge, his hand and the glass held up just right of his face, all in the left third of the picture. In the middle of the picture, near us and in focus, the open cage of the mine's lift with two wooden crates stacked one on the other on its floor, each turned with its long side flat and square toward us, untilted, and on each crate's side ${BLANK("a long plain stencil panel")}, a little more than a quarter of the picture's width and about an eighth of its height; both panels lie inside the middle half of the picture's width, with no bar, rope or hand in front of them. A caged work lamp at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the rock walls of the shaft, a strong cold cobalt blue; the shadows a deep indigo.`,
+    // Words-art 3 (2026-12-09; words-art-check-2.md): the stencil panels were about 209 x 62 and 210 x 66 px at the right
+    // edge, outside a 1024-wide close's cover window; each about 450 x 110, flat, inside x 400-1270 and y 150-800.
+    repaint: {
+      from: "close.down_number_nine.a1.png",
+      change:
+        "the lift's open cage and its two wooden crates come nearer and stand in the middle of the picture, in focus: the two crates stacked one on the other, each turned with its long side flat and square toward us, untilted, its stencil panel a long, plain, empty band a little more than a quarter of the picture's width and about an eighth of its height, both panels inside the middle half of the picture's width, clear of the top and bottom sixth of the picture, with no bar, rope or hand in front of them; to make room the man moves to the left, his head and shoulders at the picture's left edge and his taped hand holding up the black glass with his reflected face in it just right of his face, all in the left third of the picture; the caged lamp at the upper left, the cage's grey iron, the cobalt rock and the light stay as they are",
+    },
     asks: "Down Number Nine's close: the glass in Augie's hand with his face turned wrong; the crates' stencil set in code (new:close:down_number_nine:painted)",
   },
   "close/down_number_nine.walt_home": {

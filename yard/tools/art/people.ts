@@ -7,7 +7,7 @@
 
 import type { EnemyDef } from "../../packages/core/src/index.ts";
 import type { Recipe } from "./packets.ts";
-import type { Picture } from "./jobs.ts";
+import type { Picture, Ref } from "./jobs.ts";
 import { SIZE, sentence } from "./jobs.ts";
 
 export type Facing = "left" | "right";
@@ -50,6 +50,10 @@ export const FACE_REFERENCE =
 /** A figure painted again from its earlier picture: the portrait for the face, the earlier figure for the height, stance and scale. */
 export const REPAINT_FIGURE_REFERENCE =
   "The reference images are two. The first is a head-and-shoulders portrait of this person: match the face, hair and build exactly. The second is an earlier full-length figure of the same person in other clothes: match its height, stance, proportions and scale. Draw the person full length, from the top of the head to the feet, dressed as described below, not as in either reference. This is a new image, not an edit of the references.";
+
+/** A bust painted again from its earlier picture (words-art 3, 2026-12-09): the face, hat and turn carry over, the clothes are the description's. */
+export const REPAINT_BUST_REFERENCE =
+  "The reference image is an earlier head-and-shoulders portrait of this same person. Paint the same person again, matching the face, hair, hat, build and the turn of the head exactly, dressed as described below, not as in the reference. This is a new image, not an edit of the reference.";
 
 /** A pose painted from the figure's own idle, so the poses are one person. */
 export const IDLE_REFERENCE =
@@ -197,8 +201,12 @@ export const THING_FRAME =
 /** A thing's sentence, in place of the bystander's. */
 export const THING = "This is a thing standing in the picture on its own: no person, face or hand is in it but what the description names.";
 
-/** How a person's full figure is painted: from their bust, from another's portrait for the face, from a figure, or again from an earlier picture. */
-export type FigureFrom = { readonly bust: string } | { readonly face: string } | { readonly figure: string } | { readonly repaint: { readonly face: string; readonly earlier: string } } | null;
+/**
+ * How a person's full figure is painted: from their bust, from another's portrait for the face, from a figure, or again
+ * from an earlier picture (`portrait`, the head-and-shoulders picture the face comes from, in the raw folder: a bust, or
+ * a crop of a story picture the person must match; `earlier`, among the style's rejected images).
+ */
+export type FigureFrom = { readonly bust: string } | { readonly face: string } | { readonly figure: string } | { readonly repaint: { readonly portrait: string; readonly earlier: string } } | null;
 
 /** A person's full figure, standing in a picture and taking no part in a fight. */
 export function personFigure(
@@ -216,7 +224,7 @@ export function personFigure(
       : f === null
         ? []
         : "repaint" in f
-          ? [{ raw: `bust.${f.repaint.face}.png` }, { rejected: f.repaint.earlier }]
+          ? [{ raw: f.repaint.portrait }, { rejected: f.repaint.earlier }]
           : "figure" in f
             ? [{ raw: `${f.figure}.png` }]
             : "face" in f
@@ -236,9 +244,12 @@ export function personFigure(
   };
 }
 
-/** A person's one face: a head-and-shoulders bust, from words, or from their figure or the hero's model sheet when one came first. */
+/**
+ * A person's one face: a head-and-shoulders bust, from words, or from their figure or the hero's model sheet when one came
+ * first, or again from their earlier bust among the style's rejected images (`ref.from`).
+ */
 export function personBust(
-  p: { readonly key: string; readonly file: string; readonly lines: readonly string[]; readonly act: number; readonly accent: string; readonly hero?: boolean; readonly ref?: { readonly sentence: string; readonly file: string } },
+  p: { readonly key: string; readonly file: string; readonly lines: readonly string[]; readonly act: number; readonly accent: string; readonly hero?: boolean; readonly ref?: { readonly sentence: string; readonly from: Ref } },
   recipe: Recipe,
 ): Picture {
   return {
@@ -250,6 +261,6 @@ export function personBust(
     transparent: true,
     head: [p.ref?.sentence ?? "", BUST_FRAME],
     body: [...p.lines, ...recipe.style("figure", p.act, { hero: p.hero === true, accent: p.accent }), recipe.spriteBackground],
-    ...(p.ref === undefined ? {} : { refs: [{ raw: p.ref.file }] }),
+    ...(p.ref === undefined ? {} : { refs: [p.ref.from] }),
   };
 }

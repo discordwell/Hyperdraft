@@ -66,6 +66,11 @@ export type Bystander = {
    */
   readonly repaint?: string;
   /**
+   * Words-art 3 (2026-12-09): with `repaint`, for a person with no bust, the head-and-shoulders picture the face is painted
+   * from, relative to the raw folder: a crop of the story picture they must match (the marked man from the Last Car's close).
+   */
+  readonly portrait?: string;
+  /**
    * Words-art 2 (2026-12-09): a thing a fight scene stands in the picture on its own, staged as a bystander with no person
    * in it (tools/art/people.ts Thing): the black candle, Hale's portrait on its easel, the strikebreakers' wagon.
    */
@@ -79,9 +84,10 @@ export type Voice = { readonly name: string; readonly who: string; readonly look
  * Words-art (2026-12-09; BUILD-WORDS.md §4, Portraits): a bust painted from a picture of the same person that came
  * first, so a face beside a line is the face the stage shows. `file` is that picture's raw image, relative to the raw
  * folder: an enemy's idle figure or a person's figure (`figure`), the person's own earlier portrait (`portrait`: Augie
- * with Ida's paper, Strand with the statement), or a door-glass visitor's half-length figure (`half`).
+ * with Ida's paper, Strand with the statement), or a door-glass visitor's half-length figure (`half`). Words-art 3: or
+ * the bust's own earlier picture among the style's rejected images (`earlier`), painted again in other clothes.
  */
-export type VoiceFrom = { readonly file: string; readonly as: "figure" | "portrait" | "half" };
+export type VoiceFrom = { readonly file: string; readonly as: "figure" | "portrait" | "half" | "earlier" };
 
 // The sentence every bystander's figure carries is the art tool's BYSTANDER (tools/art/people.ts).
 
@@ -567,6 +573,8 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     pose: "standing square at a gate that is not drawn, his hands clasped behind his back, his chin up, looking at screen-right, unmoved, three-quarter view facing screen-right",
     act: 2,
   },
+  // Words-art 3 (2026-12-09; words-art-check-2.md): the grey felt hat with a dark band in his hand was the gentleman in
+  // gray's mark on a man in grey; painted again from his figure, bare-headed and empty-handed.
   strand: {
     name: "Lt. Abel Strand",
     cases: ["section_four"],
@@ -574,9 +582,10 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     share: 1,
     why: "a lean man standing, the detective's height",
     canvas: "portrait",
-    look: "He is the man of his portrait, in plain clothes: a lean, grey man in his fifties with grey hair brushed back and wire spectacles, a well-cut mid-grey three-piece suit, a white shirt and a dark blue tie, a grey felt fedora held in one hand at his side, black shoes.",
-    pose: "standing upright and still at a gate that is not drawn, his free hand in his trouser pocket, looking at screen-right, cool and watchful, three-quarter view facing screen-right",
+    look: "He is the man of his portrait, in plain clothes: a lean, grey man in his fifties with grey hair brushed back and wire spectacles, a well-cut mid-grey three-piece suit, a white shirt and a dark blue tie, black shoes. He has no hat at all, neither on his head nor in his hand, and holds nothing: no hat, no gloves, no pen.",
+    pose: "standing upright and still at a gate that is not drawn, one hand in his trouser pocket and the other hanging empty at his side, its fingers open and holding nothing, looking at screen-right, cool and watchful, three-quarter view facing screen-right",
     act: 2,
+    repaint: "person.strand.a1.png",
   },
   // The Last Rally (act2.pictures.md): Gorski in the chair, Dot at the clerk's table with her papers.
   // Words-art 2: twice painted looking to screen-right (x2, x3), so he sits where the case's later beat stands him, at the
@@ -648,17 +657,22 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     act: 3,
   },
   // The Last Car Up the Hill (act3.pictures.md): the marked passenger, a chalk mark on his hat band.
+  // Words-art 3 (2026-12-09; words-art-check-2.md): he is the man of the Last Car's close (close.last_car), not a younger
+  // clerk with a moustache, and his chalk is the close's rough smear. Painted again from his figure for the stance, his
+  // face from the close: raw/B/parts/close.last_car.marked_man.png is close.last_car.png cropped to (180, 440, 550, 810).
   marked_man: {
     name: "The marked man",
-    who: "a passenger on the last trolley up Crown Hill, a tired office clerk in his forties, an adult",
+    who: "a passenger on the last trolley up Crown Hill, a worn-out man in his fifties, an adult",
     cases: ["the_last_car_up_the_hill_act3"],
     facing: "left",
     share: 0.97,
     why: "a thin man standing, a little shorter than the tall detective",
     canvas: "portrait",
-    look: "A thin, tired man in his forties with a pale, worried face and a clipped brown moustache. A worn brown wool overcoat buttoned up, a brown felt hat with a brown band, and on the band, plain to see, a thick mark in lemon-yellow chalk, a short stroke with a small cross beside it; dark trousers and black shoes.",
+    look: "A gaunt man in his fifties with a long face, hollow cheeks, a long nose, heavy-lidded tired eyes and dark hair, clean-shaven with no moustache. A worn brown wool overcoat buttoned up, a brown felt hat with a brown band, and on the band a rough smear of lemon-yellow chalk rubbed on loosely, a blurred patch, not a neat stroke, cross or letter; dark trousers and black shoes.",
     pose: "standing still with his hands in his coat pockets, his head bowed a little, his eyes on the floor, unaware of anyone, three-quarter view facing screen-left",
     act: 3,
+    repaint: "person.marked_man.a1.png",
+    portrait: "parts/close.last_car.marked_man.png",
   },
   // Words-art 2 (2026-12-09): the fight scenes' additions that are a thing of their own (act2/act3.pictures.md), staged as
   // a bystander is. Every Death in Harrow: the County Recorder writes by a black candle.
@@ -860,11 +874,14 @@ const WORDS_FACES: Readonly<Record<string, Voice>> = {
     look: "A big, heavy-shouldered man in his fifties with a flattened boxer's nose, a thick cauliflower ear, a shaved head and a dazed, sheepish face. A grey watchman's uniform jacket with nickel buttons buttoned to the neck. One big hand rubbing the back of his head, as a man does who has just sat up off the floor.",
     act: 2,
   },
+  // Words-art 3 (2026-12-09; words-art-check-2.md): at 96 px his first bust (red plaid, a tool on the shoulder) was the
+  // Miner's plate bust's twin; painted again from it, his face, cap, scar and hook kept, a jersey and pea jacket his own.
   stevedore: {
     name: "The stevedore",
     who: "a stevedore on the lake piers, a big dock worker in his forties, an adult",
-    look: "A big, broad dock worker in his forties with a square, scarred, stubbled face and a wary look. A plain brown flat cap, a sleeveless canvas work vest of dark slate blue over a faded red flannel shirt, a cargo hook of grey steel hooked over one shoulder by its wooden handle.",
+    look: "A big, broad dock worker in his forties with a square, scarred, stubbled face and a wary look, the scar across his cheek. A plain brown flat cap. A navy-blue knit jersey with a roll neck under a heavy double-breasted pea jacket of very dark navy wool, darker than the jersey, worn open, with dark horn buttons; no plaid, no check and no vest. His cargo hook of grey steel with its wooden handle hangs from his broad leather belt at his hip, not over his shoulder, its curved hook showing at the bottom of the portrait.",
     act: 2,
+    from: { file: "bust.stevedore.a1.png", as: "earlier" },
   },
   pit_miner: {
     name: "The miner off the night shift",

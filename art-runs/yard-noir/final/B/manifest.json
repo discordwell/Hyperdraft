@@ -1192,11 +1192,11 @@
   "marked_man": {
    "height": 0.4074,
    "canvas": [
-    234,
+    227,
     775
    ],
    "baseline": 771,
-   "anchor": 101,
+   "anchor": 94,
    "facing": "left"
   },
   "men_in_the_forms": {
@@ -1272,11 +1272,11 @@
   "strand": {
    "height": 0.42,
    "canvas": [
-    299,
+    282,
     798
    ],
    "baseline": 794,
-   "anchor": 147,
+   "anchor": 129,
    "facing": "right"
   },
   "strikers": {

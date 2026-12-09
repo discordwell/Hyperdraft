@@ -527,8 +527,10 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
       expect(j.transparent, id).toBe(true);
       expect(j.file, id).toBe(`person.${id}.png`);
       // Or painted again from its earlier figure, after the face's portrait (people.ts `repaint`: story v2's Dot).
+      // Words-art 3 (2026-12-09): the face's picture is the bust, or a crop of a story picture (people.ts `portrait`).
       if (p.repaint !== undefined) {
-        expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${bust}\\.png$`)), expect.stringMatching(new RegExp(`/rejected/${p.repaint.replace(/\./g, "\\.")}$`))]);
+        const portrait = p.portrait ?? `bust.${bust}.png`;
+        expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/raw/${portrait.replace(/\./g, "\\.")}$`)), expect.stringMatching(new RegExp(`/rejected/${p.repaint.replace(/\./g, "\\.")}$`))]);
         expect(j.prompt.startsWith("The reference images are two. The first is a head-and-shoulders portrait of this person"), id).toBe(true);
         continue;
       }
@@ -595,7 +597,8 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     // The voices with a bust and no figure (art-acts): each painted from its words alone, or (words-art) from the picture of the same person it names.
     for (const [id, v] of Object.entries(VOICES)) {
       const b = job(`bust/${id}`);
-      expect([b.transparent, b.refs], id).toEqual([true, v.from === undefined ? undefined : [expect.stringMatching(new RegExp(`/raw/${v.from.file.replace(/[.]/g, "\\.")}$`))]]);
+      const where = v.from?.as === "earlier" ? "rejected" : "raw";
+      expect([b.transparent, b.refs], id).toEqual([true, v.from === undefined ? undefined : [expect.stringMatching(new RegExp(`/${where}/${v.from.file.replace(/[.]/g, "\\.")}$`))]]);
       expect(b.prompt, id).toContain(v.look);
     }
     for (const [id, p] of ahead) {
@@ -840,9 +843,12 @@ describe("words-art (2026-12-09): the faces the new words put beside a line (BUI
       graves: "char.butler.idle.png", vail: "char.vail.idle.png", miner: "person.old_miner.png", foreman: "person.foreman.png", truck_driver: "person.laundry_driver.png",
       cobbler: "parts/office.glass.cobbler.png", kowalczyk: "parts/office.glass.kowalczyk.png", augie_paper: "bust.augie.png", strand_statement: "bust.strand.png",
     };
+    // Words-art 3 (2026-12-09): a portrait painted again passes its own earlier picture from the rejected images.
+    const again: Readonly<Record<string, string>> = { stevedore: "bust.stevedore.a1.png" };
     for (const id of PORTRAITS) {
       const b = job(`bust/${id}`);
-      if (from[id] === undefined) expect(b.refs, id).toBeUndefined();
+      if (again[id] !== undefined) expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/rejected/${again[id]!.replace(/[.]/g, "\\.")}$`))]);
+      else if (from[id] === undefined) expect(b.refs, id).toBeUndefined();
       else expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/raw/${from[id]!.replace(/[.]/g, "\\.")}$`))]);
     }
     // A bystander who now speaks has the voice's bust, not the figure's words.
@@ -868,6 +874,8 @@ describe("words-art 2 (2026-12-09): what the W13 check sent back and the painter
       "close/hill_account": /about four ruled rows tall/,
       "close/stewards_report": /about a quarter of the picture's width and a quarter of its height, .*untilted/,
       "lead/fish_trucks": /nobody is seen inside it, no driver, no hat, no coat and no tie/,
+      // Words-art 3 (2026-12-09; words-art-check-2.md): the stencil panels nearer, flat, inside a 1024-wide close's window.
+      "close/down_number_nine": /crates stacked one on the other, each turned with its long side flat and square toward us.*inside the middle half of the picture's width/,
     };
     for (const [key, change] of Object.entries(again)) {
       const j = job(key);
@@ -899,6 +907,31 @@ describe("words-art 2 (2026-12-09): what the W13 check sent back and the painter
       expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/raw/char\\.${id}\\.idle\\.png$`))]);
       expect(b.prompt, id).toMatch(what);
     }
+  });
+});
+
+describe("words-art 3 (2026-12-09): the four the second check sent back (yard/notes/words-art-check-2.md)", () => {
+  it("paints the marked man with the Last Car close's face and its rough chalk, from a crop of the close", () => {
+    const j = job("person/marked_man");
+    expect(j.refs).toEqual([expect.stringMatching(/\/raw\/parts\/close\.last_car\.marked_man\.png$/), expect.stringMatching(/\/rejected\/person\.marked_man\.a1\.png$/)]);
+    expect(j.prompt).toMatch(/gaunt man in his fifties with a long face, hollow cheeks.*clean-shaven with no moustache/);
+    expect(j.prompt).toMatch(/a rough smear of lemon-yellow chalk/);
+    expect(j.prompt).not.toMatch(/clipped brown moustache|a short stroke with a small cross/);
+  });
+
+  it("puts nothing grey on Strand's head or in his hand: the gentleman in gray's mark is the gentleman's alone", () => {
+    const j = job("person/strand");
+    expect(j.refs).toEqual([expect.stringMatching(/\/raw\/bust\.strand\.png$/), expect.stringMatching(/\/rejected\/person\.strand\.a1\.png$/)]);
+    expect(j.prompt).toMatch(/no hat at all, neither on his head nor in his hand/);
+    expect(j.prompt).not.toMatch(/fedora|homburg|grey felt|gr[ae]y gloves/i);
+  });
+
+  it("dresses the stevedore unlike the Miner's plate bust: a jersey and pea jacket, the hook at his belt", () => {
+    const j = job("bust/stevedore");
+    expect(j.prompt.startsWith("The reference image is an earlier head-and-shoulders portrait of this same person.")).toBe(true);
+    expect(j.prompt).toMatch(/navy-blue knit jersey.*pea jacket/);
+    expect(j.prompt).toMatch(/hangs from his broad leather belt at his hip, not over his shoulder/);
+    expect(j.prompt).not.toMatch(/red flannel|canvas work vest|hooked over one shoulder/);
   });
 });
 

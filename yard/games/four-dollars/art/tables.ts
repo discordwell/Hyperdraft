@@ -19,7 +19,7 @@ import type { Amendments, ArtPaths, ArtTables, Need, Picture, Skip, Subjects } f
 import { CARD_ACCENT, ICON_ACCENT, NO_SUBJECTS, SIZE, cap, cardPicture, countBriefs, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import type { Layer, Recipe } from "../../../tools/art/packets.ts";
 import type { FigureFrom, FigureSpec } from "../../../tools/art/people.ts";
-import { FIGURE_REFERENCE, HALF_FIGURE_REFERENCE, PORTRAIT_REFERENCE, enemyPose as poseOfRule, figurePose, figureSheet, personBust, personFigure } from "../../../tools/art/people.ts";
+import { FIGURE_REFERENCE, HALF_FIGURE_REFERENCE, PORTRAIT_REFERENCE, REPAINT_BUST_REFERENCE, enemyPose as poseOfRule, figurePose, figureSheet, personBust, personFigure } from "../../../tools/art/people.ts";
 import { panelPicture, placePicture } from "../../../tools/art/scenes.ts";
 import type { ActFigure } from "./acts.ts";
 import { ACT_FIGURES, OVERLAYS } from "./acts.ts";
@@ -321,7 +321,7 @@ function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string |
 }
 
 /** Words-art (2026-12-09): the reference sentence of a bust painted from another picture of the same person (people.ts VoiceFrom). */
-const VOICE_REFERENCE: { readonly [K in VoiceFrom["as"]]: string } = { figure: FIGURE_REFERENCE, portrait: PORTRAIT_REFERENCE, half: HALF_FIGURE_REFERENCE };
+const VOICE_REFERENCE: { readonly [K in VoiceFrom["as"]]: string } = { figure: FIGURE_REFERENCE, portrait: PORTRAIT_REFERENCE, half: HALF_FIGURE_REFERENCE, earlier: REPAINT_BUST_REFERENCE };
 
 /** What a hub picture is for, in the art plan's needs. */
 const HUB_NEED: { readonly [K in HubKind]: Need } = { map: "place", office: "place", shop: "place", dayoff: "place", panel: "panel", piece: "other" };
@@ -459,9 +459,12 @@ export function noirTables(o: {
         const who = p.who !== undefined ? sentence(cap(p.who)) : clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.name));
         const face = p.face ?? (bust ? row.contentId : undefined);
         // Story v2: a figure painted again passes its earlier picture after the face's portrait, from the rejected images.
-        if (p.repaint !== undefined && (p.figure !== undefined || face === undefined)) throw new Error(`people.ts ${row.contentId}: a figure painted again needs a portrait for its face`);
+        // Words-art 3 (2026-12-09): the face's picture is the person's bust, or (people.ts `portrait`) a crop of a story picture.
+        const portrait = p.portrait ?? (face === undefined ? undefined : `bust.${face}.png`);
+        if (p.repaint !== undefined && (p.figure !== undefined || portrait === undefined)) throw new Error(`people.ts ${row.contentId}: a figure painted again needs a portrait for its face`);
+        if (p.portrait !== undefined && p.repaint === undefined) throw new Error(`people.ts ${row.contentId}: a portrait crop is passed only with a figure painted again`);
         const from: FigureFrom =
-          p.thing !== undefined ? null : p.repaint !== undefined ? { repaint: { face: face!, earlier: p.repaint } } : p.figure !== undefined ? { figure: p.figure } : p.face !== undefined ? { face: p.face } : bust ? { bust: row.contentId } : null;
+          p.thing !== undefined ? null : p.repaint !== undefined ? { repaint: { portrait: portrait!, earlier: p.repaint } } : p.figure !== undefined ? { figure: p.figure } : p.face !== undefined ? { face: p.face } : bust ? { bust: row.contentId } : null;
         // Words-art 2 (2026-12-09): a thing staged as a bystander (people.ts `thing`) is painted from its words, with no person in it.
         pictures.push({ ...personFigure({ key: row.key, file: row.file, who, look: p.look, pose: p.pose, act: p.act ?? 1, square: p.canvas === "square", from, ...(p.thing === undefined ? {} : { thing: p.thing }) }, recipe), standin: row.standin });
         break;
@@ -475,7 +478,13 @@ export function noirTables(o: {
           // or (words-art) from the picture a voice names: a figure, their own earlier portrait, or a door-glass visitor's half figure.
           const fromFigure = "bust" in ahead && ahead.bust === "fromFigure";
           const from = "from" in ahead ? ahead.from : undefined;
-          const ref = from !== undefined ? { sentence: VOICE_REFERENCE[from.as], file: from.file } : fromFigure ? { sentence: FIGURE_REFERENCE, file: `person.${id}.png` } : undefined;
+          // Words-art 3 (2026-12-09): a bust painted again (`earlier`) passes its earlier picture from the rejected images.
+          const ref =
+            from !== undefined
+              ? { sentence: VOICE_REFERENCE[from.as], from: from.as === "earlier" ? { rejected: from.file } : { raw: from.file } }
+              : fromFigure
+                ? { sentence: FIGURE_REFERENCE, from: { raw: `person.${id}.png` } }
+                : undefined;
           pictures.push({
             ...personBust({ key: row.key, file: row.file, lines: [sentence(cap(ahead.who ?? ahead.name)), ahead.look], act: ahead.act ?? 1, accent: "one small detail of their clothes", ...(ref === undefined ? {} : { ref }) }, recipe),
             standin: row.standin,
@@ -486,7 +495,7 @@ export function noirTables(o: {
         const augie = id === "augie";
         if (augie) sheetOf("augie", "right");
         pictures.push({
-          ...personBust({ key: row.key, file: row.file, lines: [p.describe], act: 1, accent: p.accent, hero: augie, ...(augie ? { ref: { sentence: recipe.reference("detective"), file: "sheet.augie.png" } } : {}) }, recipe),
+          ...personBust({ key: row.key, file: row.file, lines: [p.describe], act: 1, accent: p.accent, hero: augie, ...(augie ? { ref: { sentence: recipe.reference("detective"), from: { raw: "sheet.augie.png" } } } : {}) }, recipe),
           standin: row.standin,
         });
         break;

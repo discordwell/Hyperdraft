@@ -273,3 +273,53 @@ on a taller canvas. Only these four have a lift; their canvases are now 765 x 84
   `dot_clerk`, `ashworth_lectern`, `dot_ledgers`, `forty_first`, `marked_man`, and the three things `black_candle`,
   `hale_crepe`, `coffee_wagon` (things: stand them still, with no bystander's sway). catalog.gen.ts holds none yet.
 - Blanks: `catalog/B/words2tools/blanks.jsonl`. Production's mount: B-frozen-acts to B-frozen-words2, when the words go in.
+
+## Third pass (2026-12-09, batch y1 20:05 to 20:07 UTC): the four the second check sent back
+
+The second look (`yard/notes/words-art-check-2.md`, "For the painter") sent back four pictures. Each earlier picture was
+set aside to rejected/B as `.a1` (stage.py `aside`), the four painted again from them to raw/B/staging/ in one batch (y1,
+`codex_image.py batch -j 3`: 4 calls, 4 made, 1:57), each looked at beside the picture it must match, and swapped in
+(stage.py `swap`). All four passed on the first try; nothing was rejected.
+
+| Key | Painted again from | Now |
+|---|---|---|
+| `close/down_number_nine` | its picture (`close.down_number_nine.a1`), the detective's sheet and bust | the lift's cage nearer and in the middle, its two crates stacked and square to us, each with a flat blank stencil panel; the detective at the left edge, the black glass in his taped hand with his face in it, the caged lamp at the upper left. At 1024 x 768 (cover) the glass, its face and both panels show; his own face is cut at the left edge. |
+| `person/marked_man` | his figure (`person.marked_man.a1`) for the stance; the Last Car close's man for the face (`raw/B/parts/close.last_car.marked_man.png`, close.last_car cropped to 180, 440, 550, 810) | gaunt, long-faced, hollow-cheeked, dark-haired, clean-shaven, in his fifties; the brown hat with a rough lemon-yellow smear on its band, the worn brown overcoat (a mauve brown, as the close paints his coat), hands in pockets, head bowed |
+| `person/strand` | his figure (`person.strand.a1`) and bust.strand | as before, bare-headed, the hand at his side empty: nothing grey on his head or in his hand |
+| `bust/stevedore` | his bust (`bust.stevedore.a1`) | face, cap and scar as before; a navy roll-neck jersey under a dark navy double-breasted pea jacket with dark buttons; a short cargo hook hangs from his belt at the portrait's foot. At 96 px and in a 68 px disc he is neither the Miner (no plaid, no tool on the shoulder) nor the Peacoat (royal blue, cream sweater, red cap). |
+
+Tools: a figure painted again takes its face's picture as a file (tools/art/people.ts `repaint.portrait`: a bust, or a
+crop of a story picture; the game's people.ts `portrait`), and a bust can be painted again from its own earlier picture
+among the rejected images (`REPAINT_BUST_REFERENCE`; a voice's `from.as: "earlier"`; personBust's `ref.from` is a Ref).
+art.test.ts holds the four's prompts and references (its words-art 3 block, and the close in the repaint list).
+
+### Down Number Nine's stencil blanks
+
+| Picture (key) | String key | Quad (TL, TR, BR, BL; painting px) | Box, angle | 0.6 em type: painting px; at 1024 wide, cover |
+|---|---|---|---|---|
+| `close/down_number_nine` | `new:close:down_number_nine:painted` (1 of 2: «Consigned to C. Ashworth», 24) | 762,294 1204,294 1204,394 762,394 | 442 x 100, upright | 40.0; 32.6 at 1024 x 768, 38.2 at 1024 x 900 (24.5 contained) |
+| `close/down_number_nine` | `new:close:down_number_nine:painted` (2 of 2: «Civic Improvement League · Crown Hill», 37) | 758,570 1216,570 1216,672 758,672 | 458 x 102, upright | 40.2; 32.8 at 1024 x 768, 38.4 at 1024 x 900 (24.6 contained) |
+
+The quads are blank.py's clear boxes (4 px inside each painted panel; the panels are about 450 x 108 and 466 x 110),
+split as the check split the string, two lines a crate. The whole string (64 characters) on each crate sets in three
+lines at 26.7 and 27.7 px, 21.8 and 22.6 at 1024 x 768. The cover scale at a 1024-wide frame is 0.816 (768 tall) to
+0.956 (900 tall). Both panels lie inside x 758-1216 and y 294-672: inside the check's window (x 400-1270, y 150-800)
+and the cover window at every 1024-wide frame (x 209-1463 at 768 tall, x 300-1372 at 900). They were 209 x 62 and
+210 x 66 at the right edge, 20.2 and 15.0 px covered and cut at 1024 wide. Recorded in
+`catalog/B/words2tools/blanks.jsonl`. Today's close card (from 26% of the frame's height down, 840 px wide) would stand
+over both: the wiring unit's condition stands.
+
+### The numbers and checks
+
+- Finals (`pnpm art:finals B`, 3:55): the four files and manifest.json changed (marked_man's canvas 227 x 775, anchor
+  94; strand's 282 x 798, anchor 129), nothing else. final/B (713 files) frozen whole as `final/B-frozen-words3`
+  (sha256 lists equal; against B-frozen-words2 only the four and the manifest differ). Production still mounts
+  B-frozen-acts; point it at B-frozen-words3 when the words go in.
+- Art check: PASS. 712 pictures; red plus orange 25.4% of the cast (references 34.2%), chroma 20.7, strong colour
+  35.4%, busiest band 6.5% (0 of 51 over), coverage 343 keys with 0 missing, consistency 253 figures with 0 faults;
+  likeness 162 faces, 30 pairs listed, bust/sandhog with bust/stevedore no longer among them (0.394, was 0.653). The new
+  faces' nearest other person: the stevedore and bust/harbor_cop 0.595 (a grey beard, police cap and green oilskin),
+  the marked man and char/hollow_man 0.347; person/strand with bust/strand 0.806 (one man).
+- OCR (`words2tools/ocr.py`) over the four: no tokens.
+- Tests: tools/art 59, the game's art 81 (3 new), the check 47 (+12 skipped), the client's catalog 14; tsc for
+  tools/art, tools/art/check and the game's art clean.
