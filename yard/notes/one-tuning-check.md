@@ -223,7 +223,8 @@ The trunk had moved 126 commits since yard-tune's last merge: Her Mark stage 1 (
 `migrateSave`, cards' tiers), X5b and harness work. Merged as `8e3d384e` (origin/yard-trunk at 230e96c7) on a check
 branch cut from the builder's head. It moved 219 more while I worked (harness HD, the players' model keys, delve's
 runs); merged again as `f31c0821` (01e7301f), clean, and `content-diff.ts` again finds exactly the dial's 12 paths
-against the trunk's extra loose. yard-tune's own checkout was left alone while the builder's sims still ran there: the
+against the trunk's extra loose. Then 30 more (harness HE, the shell's intro), merged as `744ee66c` (10c7c49d), clean,
+touching neither the first game's packages nor its client. yard-tune's own checkout was left alone while the builder's sims still ran there: the
 sim pool starts new worker threads that import the source fresh, so a merge under them mixes code into their results.
 16 files conflicted. Each resolution keeps the one tuning:
 
@@ -257,8 +258,8 @@ What the merge broke, and the fixes:
 
 The gates, at the merged head:
 
-- **`pnpm game --workers 4`**: ok in 95.9 s at the final head e54073f6, the bench at 1.02 before it; 215 files, 3,865
-  tests, 188 harness tests. (At the first merge, c4c579eb: ok in 2,251 s at bench 1.39 and load 104, nearly all of it
+- **`pnpm game --workers 4`**: ok in 96.7 s at the final merge 744ee66c, the bench at 1.00 before it; 215 files, 3,865
+  tests, 205 harness tests (and ok in 95.9 s at e54073f6, bench 1.02). (At the first merge, c4c579eb: ok in 2,251 s at bench 1.39 and load 104, nearly all of it
   waiting for the worker lock, five of whose eight slots the builder's two left-over expert sims held.)
 - **The text digest's sample**: recorded again at the first merge (`c4c579eb`; its three items' text moved with the
   story); the second merge leaves it as recorded (its test is green in `pnpm game`).
@@ -286,7 +287,8 @@ The gates, at the merged head:
 `pnpm wiki:build` (360 pages, every check ok; none holds "loose", "extra loose" or "variant="), then
 `YARD_ART_OUT=…/final/B pnpm client:build` at the final head e54073f6 (stamped clean "e54073f6"; save format schema 13,
 content 4212ffca37cc7226; the wiki's 310 pictures all real), copied to `art-runs/yard-noir/review/play-build-one-tuning/`
-with `BUILT-FROM.txt` (branch, commit, date, art, what the tuning is). Not served. The browser play of section 3 was run
+with `BUILT-FROM.txt` (branch, commit, date, art, what the tuning is). Not served. The last merge (744ee66c) touched
+only the harness and the shell, so this is the final head's client. The browser play of section 3 was run
 again on this build: the same 211 steps, the same five-card takes, Act 1 cleared with 66 HP, no second tuning on any
 screen, no console error. Later commits change only this report and its notes.
 

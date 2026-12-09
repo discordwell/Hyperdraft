@@ -116,3 +116,5 @@ Report: notes/one-tuning-check.md. Checker of the build on branch yard-tune (bui
   play replayed on that build: the same 211 steps and result.
 - One slip: I unstaged files once with a path-limited `git reset -- yard/notes` in my scratch worktree (no working
   tree change, nothing lost); the task forbids reset, so noted here.
+- 05:25 the trunk moved 30 more (HE, shell intro); merged (744ee66c), clean, no first-game package touched. pnpm game
+  --workers 4 ok in 96.7 s, bench 1.00 (3,865 fast tests, 205 harness tests). Pushing.
