@@ -1,7 +1,8 @@
 // Between cases in a real browser (office-and-city.md §1.1, §2 to §4): from the office, the wall map opens the city;
 // a district's name opens the district; a station turns up its lead's card with FOLLOW; THE MAP and THE OFFICE go
-// back; the same by keys (M, Esc) and by touch; a pin on the map turns up its card too, and FOLLOW goes to the card
-// before the case. Each fails on any console error.
+// back; the same by keys (M, Esc) and by touch; a pin on the map turns up its card too, and FOLLOW goes straight to the
+// fight (BUILD-WORDS W3: no card before a case). The office tells nothing in words (W4): its arrivals are part of the
+// room, its things named only under the pointer. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -38,8 +39,7 @@ for (const size of [
     const obs = await hooks(page, (y) => y.observation());
     const want = firstLead(obs)!;
     await expect(page.locator("[data-region=office]")).toBeVisible();
-    // The day's passages first: Esc folds them all into the notebook.
-    await page.keyboard.press("Escape");
+    // No page of words waits for a click (W4).
     await expect(page.locator("[data-region=passage]")).toHaveCount(0);
     // The wall map is the way out.
     await page.locator("[data-thing=wall_map]").click();
@@ -70,7 +70,7 @@ for (const size of [
     await expect(page.locator("[data-region=case-file]")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-region=case-file]")).toHaveCount(0);
-    // A pin turns up its card; FOLLOW goes to the card before the case.
+    // A pin turns up its card; FOLLOW goes straight to the fight, with no card and no name over it (its card named it).
     await page.keyboard.press("m");
     await page.locator(`[data-pin="${want.lead}"]`).first().click();
     const follow = page.locator(`[data-lead-pop="${want.lead}"] button[data-action-key]`).first();
@@ -79,11 +79,10 @@ for (const size of [
     await hooks(page, (y) => y.clock.freeze());
     await follow.click();
     await hooks(page, (y) => y.clock.advance(400));
-    await expect(page.locator("[data-region=intro] [data-kicker]")).toBeVisible();
-    // The big type is the lead followed, not only its case's name (look defect 8).
-    const title = obs.screen.view === "board" ? obs.screen.leads.find((l) => l.lead === want.lead)!.title : "";
-    await expect(page.locator("[data-region=intro] h1")).toHaveAttribute("data-card-title", title);
-    await shot(page, "hub-case-card");
+    await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
+    await expect(page.locator("[data-region=intro]")).toHaveCount(0);
+    await expect(page.locator("[data-region=case-name]")).toHaveCount(0);
+    await shot(page, "hub-follow-fight");
     await hooks(page, (y) => y.clock.release());
     expect(errors).toEqual([]);
   });
@@ -116,7 +115,9 @@ test("by touch: a tap on the wall map, a district and a pin", async ({ browser }
 /** An office frame in Act 1 whose board offers Rest (the cot at home) and has a lead in an open district. */
 const restAtHome = () => frameObs(["screen:office"], (o) => o.run.act === 1 && o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") && firstLead(o) !== null);
 
-test("by touch the office marks every control at rest, and the cot asks before it rests (look defects 1, 2, 6, 15)", async ({ browser }) => {
+// BUILD-WORDS W4 (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer rests on
+// it"): the plaques that stood at rest since the hub look's defect 1 show only under the pointer or the keyboard's focus.
+test("the office names its things only under the pointer, and by touch the cot asks before it rests, then closes on its picture (look defects 2, 6, 15)", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: false });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -125,15 +126,15 @@ test("by touch the office marks every control at rest, and the cot asks before i
   await hooks(page, (y) => y.setSpeed("instant"));
   await loadFrame(page, [restAtHome().id]);
   const before = await hooks(page, (y) => y.observation());
-  await page.keyboard.press("Escape");
-  // Every control's plaque shows with no pointer over it.
+  // No plaque at rest.
   for (const thing of ["wall_map", "door", "calendar", "deck", "notebook", "case_file", "cot", "lamp_books"]) {
     const label = page.locator(`[data-thing=${thing}] .hot-label, .hot:has([data-thing=${thing}]) .hot-label`).first();
-    await expect(label, thing).toBeVisible();
-    expect(Number(await label.evaluate((el) => getComputedStyle(el).opacity)), thing).toBeGreaterThan(0.5);
+    expect(Number(await label.evaluate((el) => getComputedStyle(el).opacity)), thing).toBe(0);
   }
-  // The wall calendar's pad carries today's number.
+  // The wall calendar's pad carries today's number over the act's twelve days, today's marked.
   await expect(page.locator(`[data-pad-day="${before.run.day}"]`)).toHaveCount(1);
+  await expect(page.locator("[data-pad-square]")).toHaveCount(12);
+  await expect(page.locator(`[data-pad-square="${before.run.day}"]`)).toHaveClass("today");
   // A tap on the cot opens Rest's look (the owner, 2026-12-06); nothing is spent until REST is pressed.
   await page.locator("[data-thing=cot]").tap();
   const ask = page.locator("[data-region=dayoff-look][data-look=rest]");
@@ -149,13 +150,47 @@ test("by touch the office marks every control at rest, and the cot asks before i
   await expect(ask).toHaveCount(0);
   await expect(page.locator("[data-region=office]")).toBeVisible();
   expect((await hooks(page, (y) => y.observation())).run.day).toBe(before.run.day);
-  // Pressed, it rests.
+  // Pressed, it rests; the day closes on Augie asleep on the cot with his shoes on, with no words, and a tap goes to
+  // the next morning in the office with no walk home (first-run.new.md 96 to 98).
   await page.locator("[data-thing=cot]").tap();
   await ask.locator("button[data-action-key]").tap();
   await hooks(page, (y) => y.settle());
   expect((await hooks(page, (y) => y.observation())).run.day).toBe(before.run.day + 1);
+  const close = page.locator("[data-region=close][data-day-off=true]");
+  await expect(close).toBeVisible();
+  await expect(close.locator("[data-asset='dayoff/cot']")).toHaveCount(1);
+  await expect(page.locator("[data-region=close-card]")).toHaveCount(0);
+  await shot(page, "hub-dayoff-close");
+  await close.tap();
+  await expect(page.locator("[data-region=office]")).toBeVisible();
+  await expect(page.locator("[data-region=walk]")).toHaveCount(0);
   expect(errors).toEqual([]);
   await ctx.close();
+});
+
+test("a plaque shows under the pointer, and a shut day off a padlock with why", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await loadFrame(page, [restAtHome().id]);
+  await page.locator("[data-thing=wall_map]").hover();
+  const label = page.locator("[data-thing=wall_map] .hot-label");
+  expect(Number(await label.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
+  await expect(label).toHaveText("THE MAP");
+  await page.mouse.move(2, 2);
+  // The day after a day off: the cot and the desk lamp dark, each with a padlock, why under the pointer.
+  await loadState(page, act1OfficeOnDay9());
+  for (const thing of ["cot", "lamp_books"]) {
+    const shut = page.locator(`[data-thing=${thing}][data-closed=true]`);
+    await expect(shut.locator("[data-padlock]"), thing).toHaveCount(1);
+    await expect(shut, thing).not.toContainText("CLOSED");
+    await shut.hover();
+    await expect(page.locator("[role=tooltip][data-tip-open]"), thing).toContainText("You can't take a day off two days running.");
+    await page.mouse.move(2, 2);
+  }
+  await shot(page, "hub-padlocks");
+  expect(errors).toEqual([]);
 });
 
 /**
@@ -171,8 +206,8 @@ function officeWithDaysOff(act: ActNo): GameState {
 }
 
 /**
- * Act 1's office on day 9, the morning after a day off, made as `officeWithDaysOff` is: whatever the record keeps, its
- * first passage is the day's own (R8, Tuesday's chalk), so a spec needs no frame of one day.
+ * Act 1's office on day 9, the morning after a day off, made as `officeWithDaysOff` is: whatever the record keeps, the
+ * day's own picture and line (the road kid at the glass), so a spec needs no frame of one day.
  */
 function act1OfficeOnDay9(): GameState {
   const s = migrateSave(frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board").save);
@@ -287,25 +322,27 @@ test("the map's pins carry their hooks in a tooltip, by hover and by long-press 
   }
 });
 
-// Seam's ask 5: the record of 2026-12-09 kept no Act 1 office on day 2, so the state is made (act1OfficeOnDay9), and
-// its first page is the day's own passage (R8) in the office.
-test("the notebook keeps the day's passages to read again, the day's own first (look defect 4, R8)", async ({ page }) => {
+// Seam's ask 5: the record of 2026-12-09 kept no Act 1 office on day 9, so the state is made (act1OfficeOnDay9). BUILD-
+// WORDS W4: the day is a picture, the road kid at the glass with a cage in chalk on the frame, and his one line beside
+// his face, the only line the office speaks; nothing waits for a click, and the notebook keeps the line.
+test("on Act 1's day 9 the road kid speaks at the glass beside his face, the cage on the frame, and the notebook keeps it (look defect 4)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   await loadState(page, act1OfficeOnDay9());
-  const page1 = page.locator("[data-region=passage] [data-words=story]");
-  await expect(page1).toBeVisible();
-  await expect(page.locator("[data-region=passage]")).toHaveAttribute("data-speaker", "chalk");
-  await expect(page1).toContainText("Chalk on my door at dawn, in Tuesday's hand: a cage.");
+  const line = page.locator("[data-region=at-glass]");
+  await expect(line).toBeVisible();
+  await expect(line).toHaveAttribute("data-speaker", "bust/road_kid");
+  await expect(line.locator("[data-words=story]")).toHaveText("Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.");
+  await expect(line.locator("[data-asset='bust/road_kid']")).toHaveCount(1);
+  await expect(page.locator("[data-glass='office/glass/road_kid']")).toHaveCount(1);
   // Regression (Her Mark 4a's look, finding 10): the door showed Tuesday's circle and cross under "a cage".
-  await expect(page.locator("[data-prop=chalk]")).toHaveAttribute("data-mark", "cage");
-  const said = (await page1.innerText()).trim().slice(0, 40);
-  await page.keyboard.press("Escape");
-  await expect(page.locator("[data-region=passage]")).toHaveCount(0);
+  await expect(page.locator("[data-prop=chalk_cage]")).toHaveCount(1);
+  await expect(page.locator("[data-prop=chalk]")).toHaveCount(0);
+  await shot(page, "hub-day9");
   await page.locator("[data-thing=notebook]").click();
-  await expect(page.locator("[data-region=drawer-notebook]")).toContainText(said);
+  await expect(page.locator("[data-region=drawer-notebook]")).toContainText("Old Tuesday sent me.");
   await shot(page, "hub-notebook");
   expect(errors).toEqual([]);
 });
@@ -320,6 +357,8 @@ test("the walk home marks the case it left and the office it reaches (look defec
   await hooks(page, (y) => y.place(["screen:walk"]));
   await expect(page.locator("[data-region=walk]")).toBeVisible();
   await expect(page.locator("[data-walk-to=office]")).toBeVisible();
+  // The shoe repair's boot is the office's sign, with no word on it; "The office" under the pointer (first-run.new.md 15).
+  await expect(page.locator("[data-walk-to=office]")).toHaveText("");
   await expect(page.locator("[data-walk-line]")).toHaveCount(1);
   // The route is drawn in chalk over the map, not the red that vanished on its brick.
   const stroke = await page.locator("[data-walk-line]").evaluate((el) => getComputedStyle(el).stroke);

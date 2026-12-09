@@ -42,7 +42,7 @@ test("the office's closed-day note stands inside the window at 1024 by 768", asy
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  // An Act 1 office on a day no day off may be taken yet (rule 109): the cot and the lamp say CLOSED.
+  // An Act 1 office on a day no day off may be taken yet (rule 109): the cot and the lamp show a padlock.
   await loadState(page, closedDayOffice(["screen:office", "act:1"]), { save: true });
   await hooks(page, (y) => y.settle());
   await page.keyboard.press("Escape");

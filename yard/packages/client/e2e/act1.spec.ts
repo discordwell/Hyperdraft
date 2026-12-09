@@ -91,8 +91,8 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
       mirror.apply(action);
     }
     await waitIdle(page);
-    // Rule 186: an act's end plays the seam and holds the next act's cold open behind its office; the player goes
-    // through it and follows the office's one pin before the page shows the fight the observation already is.
+    // Rule 186: an act's end plays the seam and holds the next act's cold open behind it; the player goes through it
+    // to the fight the observation already is (W3: no office on an act's day 1).
     if ((await page.locator("body[data-seam]").count()) > 0) {
       await capture("seam");
       await followSeam(page);
@@ -115,9 +115,11 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   await capture("title");
   await page.locator("[data-control=new-run]").click();
   await page.locator(`[data-control=${difficulty}]`).click();
-  // Story v3 7.1 (K9): every run opens on the cold open frozen and the black line; Esc takes each on to the case card.
+  // Story v3 7.1 (K9): every run opens on the cold open frozen and black; Esc takes each on to the fight, the case's
+  // name over its first frame (W3: no case card).
   for (let i = 0; i < 3 && (await page.locator("[data-region=prologue]").count()) > 0; i++) await page.keyboard.press("Escape");
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "intro");
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
+  await expect(page.locator("[data-region=case-name]")).toBeVisible();
   await hooks(page, (y) => y.setSpeed("fast"));
   await waitIdle(page);
   await page.evaluate(([s, d, c]) => (window as unknown as { __yard: { load(x: unknown, o: unknown): Promise<void> } }).__yard.load({ newRun: { seed: s, difficulty: d, coldOpen: c } }, { save: true }), [runSeed, difficulty, COLD_OPEN] as const);

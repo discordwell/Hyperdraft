@@ -161,7 +161,7 @@ test("the words set on the cutscenes' pages and carbon stay in their blanks at 1
   expect(errors).toEqual([]);
 });
 
-test("the opening's beats, every run's black line and the panels with their set words, for a look", async ({ page }) => {
+test("the opening's beats, every run's black with no words and the panels with their set words, for a look", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("index.html?hooks=1");
@@ -170,7 +170,8 @@ test("the opening's beats, every run's black line and the panels with their set 
   for (const beat of ["freeze", "black", "panel0", "panel1", "panel2", "panel3", "act"]) {
     await place(page, ["screen:prologue", `prologue:${beat}`]);
     await expect(page.locator("[data-region=prologue]")).toBeVisible();
-    if (beat === "black") await expect(page.locator(".black-line")).toHaveText("Start with what I signed.");
+    // Black has no words since BUILD-WORDS W3 (first-run.new.md 4: "a breath of black, with no words").
+    if (beat === "black") await expect(page.locator("[data-region=prologue]")).toHaveText("");
     await shot(page, `opening-${beat}`);
   }
   expect(errors).toEqual([]);

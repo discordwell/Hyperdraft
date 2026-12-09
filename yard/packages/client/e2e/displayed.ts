@@ -69,7 +69,7 @@ export async function shown(page: Page): Promise<Shown> {
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
         remaining: document.querySelector("[data-remaining]") === null ? null : num(document.querySelector("[data-remaining]"), "data-remaining"),
       };
-    } else if (screen !== "intro" && screen !== "title" && screen !== "newRun") {
+    } else if (screen !== "title" && screen !== "newRun") {
       out["keys"] = all("[data-action-key]:not([disabled])")
         .map((e) => e.dataset["actionKey"]!)
         .sort();

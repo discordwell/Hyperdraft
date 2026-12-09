@@ -57,7 +57,7 @@ const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => 
   },
   { name: "the Fence: LEAVE", open: async (page) => void (await loadFrame(page, ["screen:shop"])) },
   { name: "Study: DONE", open: async (page) => void (await loadFrame(page, ["screen:study"])) },
-  { name: "the office: the door and the passage", open: async (page) => void (await loadFrame(page, ["screen:office", "act:1"])) },
+  { name: "the office: the door", open: async (page) => void (await loadFrame(page, ["screen:office", "act:1"])) },
   ...(["map", "district", "file"] as const).map((place) => ({
     name: `the ${place}: its way on and back`,
     open: async (page: Page) => {
