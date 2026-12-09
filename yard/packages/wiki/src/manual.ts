@@ -27,7 +27,8 @@
 // (2026-12-04): a glossary term whose rule runs past 40 words points to the
 // section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
 // rules through as worked examples. For rule 182's bound (Her Mark 4a, 2026-12-09): the Act 1 enemies' opening says
-// less.
+// less. For rules 41 and 187 (the hot tip) and the seam's 101, 107, 133 and 186 (Her Mark 4a, 2026-12-09): a glossary
+// term its own rule names in bold, in a line past 20 words, points to that rule.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -264,7 +265,7 @@ export function buildManual(model: Model): Manual {
         items: [...model.terms]
           .sort((a, b) => a.name.localeCompare(b.name))
           // A term familiar under its own name (Block, Draw) says nothing more (the join, 2026-12-07: under 12,000 words).
-          .map((t) => [t.name, `${t.short}${t.familiar === null || t.familiar.name === t.name ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
+          .map((t) => [t.name, `${glossaryLine(model, t)}${t.familiar === null || t.familiar.name === t.name ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
       },
     ],
   });
@@ -274,6 +275,18 @@ export function buildManual(model: Model): Manual {
     lede: "How to play, every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
     sections,
   };
+}
+
+/**
+ * A glossary term in the manual: its short line, or, when its own rule names it in bold and the line runs past 20 words,
+ * that rule's number, since the manual quotes the rule in full (Her Mark 4a, 2026-12-09: to stay under 12,000 words
+ * with rules 41 and 187 and the seam's 101, 107, 133 and 186; Both, Bystander, Exposed, Floor, Just in, On-fill,
+ * Paired, Passing by fighting, Scry and Wave point to their rules). The site's glossary keeps every line.
+ */
+function glossaryLine(model: Model, t: Model["terms"][number]): string {
+  const own = model.book.rules.find((r) => r.n === t.rules[0]);
+  const named = own !== undefined && new RegExp(`\\*\\*${escapeRe(t.name)}`, "i").test(own.text);
+  return named && wordCount(t.short) > 20 ? `Rule ${own.n}.` : t.short;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */

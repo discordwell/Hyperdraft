@@ -440,6 +440,8 @@ export type LeadView = {
   readonly sameCase: readonly string[];
   /** Rule 116: the lead tomorrow's new lead pushes off the board if the board is still full then. */
   readonly pushedOutNext: boolean;
+  /** The hot tip's elite: open today only, a follow-up that vanishes if it is not followed. Absent on every other lead. */
+  readonly tip?: true;
 };
 
 export type BoardView = {
@@ -1091,6 +1093,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             soured: open.soured,
             sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
             pushedOutNext: info.pushedOutNext,
+            ...(open.tip === true ? { tip: true as const } : {}),
           };
         }),
       };

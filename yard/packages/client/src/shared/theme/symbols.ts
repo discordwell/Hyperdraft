@@ -403,7 +403,16 @@ export const SYMBOLS = {
     svg: `<path d="M5 5h14v16H5Z"/><circle cx="12" cy="4.6" r="2.6"/><path d="M8 11h8M8 14.6h8M8 18h5" ${CUT(1.4)}/>`,
     name: "Clue",
     title: "Clue",
-    line: "The story remembers this.",
+    // R7 (story v3 10.3, 2026-12-09): the flag's casebook meaning, as the step's own tooltip says it (band.ts partLine).
+    line: "In the casebook: {meaning}",
+  },
+  tip: {
+    family: "reward",
+    // The hot tip (story v2 BUILD K6): a lead card, its two text rules cut, with a clock on its corner: one day only.
+    svg: `<rect x="2.6" y="3.4" width="13.4" height="17.2" rx="1.6"/><path d="M5.4 8.4h7.8M5.4 12h5" ${CUT(1.5)}/><circle cx="16.4" cy="15.8" r="6.2"/><circle cx="16.4" cy="15.8" r="4.4" ${CUT(1.3)}/><path d="M16.4 13.2v2.8l1.8 1.2" ${CUT(1.4)}/>`,
+    name: "Hot tip",
+    title: "Hot tip",
+    line: "A hot tip: an elite lead tomorrow, for one day.",
   },
   // --- you
   heart: {
@@ -599,7 +608,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
+  tile: ["boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -607,7 +616,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
   /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its days left are dots, not symbols). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee"],
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee", "tip"],
   /** The days off: what each gives and a closed one; and the calendar's past days and its boss (the days off left are dots, not symbols). */
   duty: ["heal", "upgrade", "coin", "closed", "ko", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
@@ -653,6 +662,8 @@ export function partSymbol(p: PartView): SymbolName {
       return "clue";
     case "reward":
       return p.grant.grant === "gold" ? "coin" : "clue";
+    case "tip":
+      return p.gold === null ? "tip" : "coin";
     case "heal":
       return "heal";
     case "mech":

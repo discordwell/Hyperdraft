@@ -108,7 +108,10 @@ export const stopPress: CaseDef = {
       step("pull_the_column", "Pull the column", [symbols(4, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
     ),
   ],
-  optional: null, rival: null, onClose: [setFlag(COLUMN_PULLED)], followUps: [],
+  // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
+  // next elite will be, for one day only (the hot tip, ops/tip.ts).
+  optional: { key: stepKey("the_night_wire"), name: "The night wire", goal: symbols(1, "book"), reward: [{ op: "tip" }] },
+  rival: null, onClose: [setFlag(COLUMN_PULLED)], followUps: [],
 };
 
 // ---------------------------------------------------------------------------

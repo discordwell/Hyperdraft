@@ -213,6 +213,11 @@ export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
 /** Rules 138, 176: the next wave still to come comes in now; nothing when none is left. */
 export type CallOp = { readonly op: "call" };
+/**
+ * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
+ * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
+ */
+export type TipOp = { readonly op: "tip" };
 
 /**
  * Structure. "Paired: draw 2 cards instead." is `if(paired, then: [draw 2], else: [draw 1])`;
@@ -255,6 +260,7 @@ export type Op =
   | HealOp
   | SwapActionOp
   | CallOp
+  | TipOp
   | IfOp;
 
 export type OpKind = Op["op"];
@@ -288,7 +294,7 @@ export const OPS_ALLOWED_IN = {
   passive: PASSIVE,
   spent: PASSIVE,
   intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "if"],
+  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

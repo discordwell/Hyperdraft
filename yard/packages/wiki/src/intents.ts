@@ -10,7 +10,7 @@ export type ChipPart =
   | { readonly part: "hit"; readonly how: HowDone | null }
   | { readonly part: "block" }
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "hesitate" };
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -88,6 +88,9 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] 
         break;
       case "heal":
         out.push({ part: { part: "heal" }, family: "self", n: num(op.amount), note: "" });
+        break;
+      case "tip":
+        out.push({ part: { part: "tip" }, family: "case", n: "", note: "" });
         break;
       default:
         break;

@@ -149,11 +149,11 @@ describe("what a case pays", () => {
     for (const c of bosses) expect(c.pays, c.def.name).toBe("Nothing: closing it wins the run (rule 102)");
   });
 
-  it("is rule 101's heal of missing HP, boss relics and rares for an earlier act's boss, the boss relic counted once", () => {
+  it("is rule 101's boss relics and rares for an earlier act's boss, the boss relic counted once, and then rule 186's heal of missing HP between the acts", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}), then ${eco.bossHealMissing.regular / 100}% of your missing HP (Hard ${eco.bossHealMissing.hard / 100}%); 1 of 3 boss relics; 1 of 3 rare cards (rules 100 and 101)`);
+      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 

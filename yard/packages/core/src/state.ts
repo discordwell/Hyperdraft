@@ -79,6 +79,11 @@ export type OpenLead = {
   lastDay: number;
   /** Rule 118 / 148: the harder version, which pays gold and no card. */
   readonly soured: boolean;
+  /**
+   * The hot tip's elite (ops/tip.ts): a follow-up open one day, the day after it joined, that vanishes when it goes cold.
+   * Absent on every other lead, so a save from before the tip reads the same.
+   */
+  readonly tip?: true;
 };
 
 export type EncounterResult = {
@@ -118,6 +123,12 @@ export type RunState = {
   leads: OpenLead[];
   /** Rule 149: leads already offered this run. */
   offered: LeadId[];
+  /**
+   * The hot tip noted when an optional step's `tip` filled (ops/tip.ts): the elite lead that joins the board as this
+   * case's follow-ups do (run/leads.ts addFollowUps). Absent when none is waiting, so a save from before the tip, which
+   * has none, reads the same and the save's schema stays.
+   */
+  tip?: LeadId;
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** Rule 109. */

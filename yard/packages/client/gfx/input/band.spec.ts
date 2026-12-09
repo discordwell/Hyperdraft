@@ -10,7 +10,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { Observation } from "@yard/core";
+import type { GameState, LeadId, Observation } from "@yard/core";
+import { actElites, contentHash } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { frameObs } from "./frames.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
@@ -155,5 +158,77 @@ test("a case passed by fighting: the fist lit before the last blow, PASSED stamp
   await stamp.waitFor({ timeout: 15_000 });
   await snap(page, "passed", SIZES[0]);
   await hooks(page, (y) => y.settle());
+  expect(errors).toEqual([]);
+});
+
+// R7 with K6 (story v2 BUILD K6; story v3 10.3; Her Mark 4a, 2026-12-09): every optional step pays something small, its
+// glyph after the tile shows the pay, and its words say what it pays and no more ("The case never needs it." went). Each
+// kind on its own case's first turn: gold, a heal, a card beside a flag, the hot tip, gold beside a flag.
+const PAYS: readonly { readonly name: string; readonly case: string; readonly marks: readonly string[]; readonly pay: string }[] = [
+  { name: "gold", case: "a_truck_off_pier_nine_act1", marks: ["coin"], pay: "10 gold." },
+  { name: "heal", case: "coffee_in_the_jungle_act1", marks: ["heal"], pay: "You get 4 HP back." },
+  { name: "card", case: "the_jungle_under_the_viaduct", marks: ["gift", "clue"], pay: "A card. In the casebook: " },
+  { name: "tip", case: "rosa_hears_things", marks: ["tip"], pay: "A hot tip: an elite lead tomorrow, for one day." },
+  { name: "flag", case: "ashworth_study", marks: ["coin", "clue"], pay: "10 gold. In the casebook: " },
+];
+
+test("an optional step's pay of each kind: its glyphs after the tile, and its words without 'never needs'", async ({ page }) => {
+  for (const p of PAYS) {
+    const errors = await open(page, { firstTurn: p.case }, SIZES[0]);
+    const o = enc(await hooks(page, (y) => y.observation()));
+    expect(o.optional, p.case).not.toBe(null);
+    const marks = await page.locator("[data-band] .enc-reward").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["reward"]));
+    expect(marks, p.name).toEqual(p.marks);
+    await page.locator(`[data-band] [data-step-key="${o.optional!.key}"]`).focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(tip(page)).toHaveAttribute("data-tip-open", `${o.optional!.name} · optional`);
+    await expect(tip(page)).toContainText(`If it fills: ${p.pay}`);
+    await expect(tip(page)).not.toContainText("never needs");
+    await page.waitForTimeout(150);
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(150);
+      await snap(page, `optional-pays-${p.name}`, size);
+    }
+    expect(errors).toEqual([]);
+  }
+});
+
+/**
+ * The day a hot tip's elite arrives (rule 187): an office frame of real play, its board given the act's next elite not
+ * yet offered as the tip's lead, open today only. A state made for the test, carrying this build's content hash.
+ */
+function boardWithTip(): { readonly save: GameState; readonly lead: LeadId } {
+  const f = frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.mustFollow === null && o.run.day < 11);
+  const s = structuredClone(f.save);
+  const lead = actElites(noir, s.run).find((l) => !s.run.offered.includes(l) && !s.run.leads.some((x) => x.lead === l));
+  if (lead === undefined) throw new Error("the frame's act has no elite left to tip");
+  s.run.offered.push(lead);
+  s.run.leads.push({ lead, lastDay: s.run.day, soured: false, tip: true });
+  return { save: { ...s, contentHash: contentHash(noir.content) }, lead };
+}
+
+test("the board on the day a hot tip's elite arrives: its card marked today only, in the story's words", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  const { save, lead } = boardWithTip();
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), save as unknown);
+  const o = await hooks(page, (y) => y.observation());
+  if (o.screen.view !== "board") throw new Error("not on the board");
+  expect(o.screen.leads.find((l) => l.lead === lead)).toMatchObject({ tip: true, lastDay: o.run.day, goesCold: { cold: "vanishes" } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-region=case-file]")).toBeVisible();
+  const mark = page.locator(`[data-lead-id="${lead}"] [data-hot-tip="true"]`);
+  await expect(mark).toHaveCount(1);
+  await mark.hover();
+  await expect(tip(page)).toHaveAttribute("data-tip-open", "Hot tip, today only");
+  await expect(tip(page)).toContainText("Followed, it is that elite; let go, that elite is lost for the act.");
+  await page.waitForTimeout(150);
+  await snap(page, "board-hot-tip", SIZES[0]);
   expect(errors).toEqual([]);
 });

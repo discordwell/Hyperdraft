@@ -65,6 +65,146 @@ every turn: a one-play policy that will not take a fill that turns the Scene up 
 shows at the Spur's *Smash the black lamp*. Any player who spends the card ends the case; nothing in the game keeps it
 going. Left alone (`packages/players` is not this wave's).
 
+## The records
+
+Recorded in clean scratch checkouts (`git worktree add`, sparse `yard/`, `pnpm install --offline`), each at the
+commit's own tree, so other parts' unfinished edits never enter a record; `--workers 2`.
+
+**At 11d96f26 (D, on seam's R1 192a6eed).** Checked first on the trunk's content (acd0d8dc + D): the 100 recorded
+items' lines identical, byte for byte, and the 101st, `run expert regular 1063010`, now ends: won act 3 day 12 in 919
+actions (540 s on 2 workers). Then recorded at 192a6eed + D (1,338 s on 2 workers; seam's commits after 192a6eed touch
+only the client, loops and notes): all 101 items, the header's "100 of the 101" line gone. Against b1635c50's record,
+every digest moved (seam's R1 changed the content hash and the events) and 10 plays moved, none by D:
+
+PLAYS_R1
+
+The text digest's sample: the two run items' text moved through the seam (closing, card, opening); their plays and the
+encounter item's did not.
+
+## R7 with K6: every optional step pays, the hot tip, the optional step's words
+
+**Core.** A new op `{ op: "tip" }` (`ops.ts` `TipOp`, in `OPS_ALLOWED_IN.caseEffect`; `ops/tip.ts` on `setFlag`'s
+pattern, registered in `ops/index.ts`). When the optional fills, `run/leads.ts` `tipLead` picks the act's next elite
+lead that has not arrived (the soonest by its rolled day, rule 121), other than Hard's first (rule 132), whose case can
+still be played, and the run notes it (`RunState.tip`); with none (or when tomorrow is the boss's day, rule 108) it pays
+`TIP_GOLD` 15 at once through `run/rewards.ts` `gainGold` (imported, not edited). As the case's follow-ups join, in
+the reward step that ends the day, `addFollowUps` adds it by the existing `leadArrived` event as a lead marked
+`OpenLead.tip`, last day the next day, and marks it offered, so its rolled day draws that day's lead from the pool as
+any other day (rule 149; `newLeadArrives` and `openingLeads` skip an offered elite). A tip's lead does not count
+toward the cap of 4 (`capped`), is never pushed out, keeps its one day under Wanted Poster (`shiftOpenLeads`), and
+vanishes when it goes cold (`coldAction`; story v3 10.3: "let go, that elite is lost for the act", where the elite's own
+lead would sour). `PartView` gains `{ part: "tip"; gold: number | null }` (gold null when it brings an elite);
+`LeadView` gains `tip?: true`. The op's text is the story's: "gives a hot tip: an elite lead tomorrow, for one day", or
+"gives 15 gold" in a fight with no elite left. No event kind was added.
+
+**The save.** The two new fields are optional and absent on every save made before them (`RunState.tip` only between
+the fill and the case's close, `OpenLead.tip` only on a tip's lead), so a save from before reads as one with no tip,
+and the save's schema stays at 13. The contract said a new run-state field raises it; raising it would refuse nothing
+that needs refusing and would break the typing of six test files no part owns or other parts own (`core/test/zones`,
+`pairs`, `scry`, `protocol/test/fixtures.ts`, `mechanics/test/case-track.test.ts`, `verify-4a/enemy-sim.ts`). A save
+from another build is refused by its content hash as before.
+
+**Content.** Rosa Hears Things gains *Rosa's tip* (1 of lips, `reward: [{ op: "tip" }]`), Stop Press *The night wire*
+(1 of book, the same).
+
+**The lint** (`content-noir/test/encounter-lints.ts` `optionalsWithNoPay`, `lints.test.ts` "optionalPays"): every
+optional step's reward holds gold, a heal, a card grant or a tip. Listed with their units, and the test fails when a
+listed step pays or no longer exists: *Page nine* (`the_reading_room`, C8), *The lamp on the floor*
+(`union_hall_thursday_night`, C4), *Talk Dot down* (`the_long_stair` and `the_spur`, C10). It fails on a copy of Rosa's
+tip that only sets a flag, or pays a relic.
+
+**The ban** (`vocab-text.test.ts`): no string of the content (its exports and its sources), the client, the wiki or the
+text game says "never needs", "remembers this", "reads it yet" or "no effect", in any case. At b1635c50 it fails on
+`band.ts:242`, `symbols.ts:406` and `wiki/src/game.ts:95`; it passes now. "does nothing" is not banned.
+
+**The client (K6).** `band.ts`: the tooltip is "‹name› · optional" over "‹goal› If it fills: ‹pay›." (the last sentence
+gone); `partLine` says a tip "A hot tip: an elite lead tomorrow, for one day." or "15 gold."; `rewardMarks` draws the
+tip glyph, or the coin and "+15". `symbols.ts`: the clue's line is "In the casebook: {meaning}" (the flag's meaning, as
+`partLine` says it); a new `tip` glyph, a lead card with a clock drawn in code ("Hot tip" / "A hot tip: an elite lead
+tomorrow, for one day."), in the tile and lead groups; `partSymbol` handles the tip. `chips.ts` handles the tip part
+and gives the clue its meaning. `LeadCard.tsx`: a tip's lead wears the tip glyph, "Hot tip, today only" over story v3
+10.3's "Followed, it is that elite; let go, that elite is lost for the act." `Margin.tsx` keeps "Optional. Fill it for a
+bonus." (unchanged). Tests: `client/test/encounter/optional-pays.test.ts` (each kind's glyphs and words, the tip's gold,
+the clue's meaning, the tip glyph's words); `gfx/input/band.spec.ts` (the band with an optional paying each kind, its
+tooltip, at three sizes; the board with a tip's lead, its card marked).
+
+**The wiki and the text game.** `wiki/src/game.ts`: the clue's line ("Sets a flag: the story remembers this.") went; the
+tip's line is the story's; `intents.ts` gives the tip a chip. The glossary's optional step "pays something small when it
+fills" (story v3 10.3) and a new term *Hot tip* (rule 187). The flags page already gives a flag's meaning, what sets it
+and what it changes, and no filler. `protocol/src/text.ts` tags a tip's lead "hot tip, today only".
+
+**Rules.** 41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills,
+and disappears when the encounter ends." 187 (the next free number after the seam's 186): "**A hot tip:** the act's
+next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold
+at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold
+instead." Bible and content word for word; no worked example (its optional steps are in Acts 2 and 3 and an example
+plays Act 1; `core/test/run/tip.test.ts` plays it), with that reason in `no-example.json`.
+
+**The maintainer's rulings.** The desk sergeant: "June Lacey's in the dock. Ragman's lawyer's on his way." in
+`act1/spine.ts` (dated comment), `act1-b2-cases.test.ts:48` and the bible `games/four-dollars/bible/story.ts:190`
+(no harness story test reads the line: `harness/checks/story/test/story.test.ts` counts lines and finds patterns, and
+passes on it). The "mark" test in `vocab-text.test.ts` takes "Her Mark", "Marked Bill" and "Marked Deck" out before it
+looks, with the maintainer's reason in a dated comment, and a test that the two idioms pass and "a marked bill" does
+not.
+
+**Also fixed (pre-existing, found writing the glossary):** the glossary's *Elite* said "a choice of 3 rares" since the
+one tuning made an elite's card one choice of 5; now "a choice of 5 cards", with a test that reads the numbers from the
+economy (`wiki/test/glossary.test.ts`).
+
+## Checks run
+
+- **The band and the board, in a browser** (2026-12-09, under `her-mark-4a.browser.lock`, port 4831): `pnpm
+  gfx:input band.spec.ts` stopped at its resize sweep, which loads the shared tree's recorded frames
+  (`loops/frames.jsonl`, content b1f83bd6, older than seam's R1 and this wave's content: "the save is from other
+  content"); the spec itself, run straight (`playwright test -c gfx/playwright.config.ts --project=input band.spec.ts`
+  on the same build), passed 5 of 5, the two new ones among them: the band with an optional paying each kind (gold, a
+  heal, a card beside a flag, the tip, gold beside a flag), its glyphs and its tooltip "If it fills: ‹pay›" with no
+  "never needs", photographed at 1440, 1280 and 1024 (`gfx/out/shots/v2/band-optional-pays-*.png`); and the board with
+  a tip's elite (`band-board-hot-tip-1440x900.png`): its card wears the tip glyph, "Hot tip, today only" over "Followed,
+  it is that elite; let go, that elite is lost for the act.", one red day pip, and "vanishes". The shared tree's art is
+  not smudged, so cards and scenes draw their placeholders in those shots; the words and glyphs are the check. Read by
+  eye: in the band the reward marks are silhouettes (the coin's $ does not show either), so the tip reads as a card with
+  a disc at its corner, apart from the coin's disc and the clue's clipboard.
+- **`pnpm yard check --check story.no-text-says-no-effect --game four-dollars`**: pass (gate, 4,165 strings examined).
+  It writes its verdict under `runs/`, which is not this wave's; the file it made was removed.
+- **`pnpm wiki:build`**: every check ok, 360 pages, the manual 11,926 words of 12,000, rule coverage 168 of 187.
+
+## Lists
+
+**For the maintainer.**
+
+- Rule 182's bound is a new number in a rule, 40 (`core/src/mechanic.ts` `LAST_WAVE_AGAIN`), set from the census above
+  so that every fight that ended on its own is untouched; no enemy's or case's number moved. A lower bound (say 12, the
+  bulk's top) would end a stalled fight sooner but would change the trace's 1063024 and the census's long cracks.
+- The hot tip's elite vanishes when it goes cold, where the elite's own lead would sour (story v3 10.3's "lost for the
+  act" read over rule 118's "does what it showed"); the board shows "vanishes", so rule 118 holds.
+- The save's schema stays 13 though the run state gains `tip` (optional on `RunState` and `OpenLead`), against the
+  contract's "raise the schema": see R7's "The save".
+
+**For the tuning wave** (no number moved for a story unit):
+
+- *Pocket the cufflink* pays 10 gold (`act1/cases.ts:238`) where story v3 10.3 says 15.
+- *Copy it into the notebook* heals 3 (`act1/cases.ts:350`) where story v3 10.3 says 5.
+- The hot tip's 15 gold (rule 187, `run/leads.ts` `TIP_GOLD`) is the story's number, built as written.
+- Story v2 section 5 question 12 (optional pays; how often the tip is followed and its elite lost): see the fire gate.
+
+**For a harness stage** (guarded files, not touched):
+
+- `packages/lint/src/story/content.ts` `paysOf` does not count a `tip` op as a pay, so the advice check
+  `story.optional-step-pays` calls *Rosa's tip* and *The night wire* payless.
+- `harness/checks/story/test/story.test.ts:145` ("rule 10 finds the optional step's tooltip that says the case never
+  needs it") expects `story.no-text-says-no-effect` to fail on `band.ts`; R7 with K6 clears that finding (story v3
+  BUILD section 7 says it should), so the gate now passes and that test fails in `pnpm game`'s story check tests until
+  the harness expects a pass. (Its line 154, "no closing cutscene caps act 1", fails for the same reason after seam's
+  R1 added the closing.)
+
+**For the players unit** (`packages/players`, `packages/sim`'s policies; not this wave's):
+
+- The coverage stalemate (greedy, `a_truck_off_pier_nine_act3`, seed 7001603) is the policy's: see D.
+- The Act 3 stall itself was the bots' too: T2 and greedy will not fill a step whose fill brings two fresh Guests or
+  turns a Scene up (Ashworth's Mirrors' *What the glass shows*, the Spur's *Smash the black lamp*); the bound ends those
+  fights by a pass, but a player that filled would crack them sooner.
+
 ## Asks
 
 1. **To seam: a frame target and a README row for the `tip` tag.** `packages/sim/src/frames.ts` tags a board that
@@ -80,4 +220,8 @@ going. Left alone (`packages/players` is not this wave's).
 
 ## Asks done
 
+- seam 1 (rule texts 101, 107, 133 and 186, with 186's example): written; 186 is the seam's order, the tip is 187.
+  The-boss example (`wiki/src/examples/run.ts`) now teaches 186 (HP 25 at the boss's reward, 70 after the rare card,
+  then Act 2's cold open), so 186 has an example and no no-example reason.
+- seam 2 (the wiki's boss pays line): `wiki/src/cases.ts` `paysText` and `wiki/test/cases.test.ts`, as suggested.
 - seam 3 (a record at R1's commit): the trace and the text digest recorded at 192a6eed + D, in D's commit.

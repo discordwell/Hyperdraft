@@ -193,6 +193,7 @@
         100,
         101,
         102,
+        186,
         103,
         104,
         105
@@ -220,7 +221,8 @@
         120,
         121,
         122,
-        158
+        158,
+        187
       ]
     },
     {
@@ -628,7 +630,7 @@
     {
       "n": 41,
       "section": "2.4",
-      "text": "An **optional step** sits beside the case, never has to be filled, and disappears when the encounter ends.",
+      "text": "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.",
       "order": false,
       "terms": [
         "optional step"
@@ -1164,10 +1166,12 @@
     {
       "n": 101,
       "section": "2.10",
-      "text": "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "text": "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        186
+      ]
     },
     {
       "n": 102,
@@ -1216,7 +1220,7 @@
     {
       "n": 107,
       "section": "2.11",
-      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.",
+      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1444,7 +1448,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.",
+      "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1916,6 +1920,26 @@
       "text": "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
       "order": false,
       "terms": [],
+      "cites": []
+    },
+    {
+      "n": 186,
+      "section": "2.10",
+      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+      "order": true,
+      "terms": [],
+      "cites": [
+        101
+      ]
+    },
+    {
+      "n": 187,
+      "section": "2.11",
+      "text": "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
+      "order": false,
+      "terms": [
+        "A hot tip"
+      ],
       "cites": []
     }
   ]
