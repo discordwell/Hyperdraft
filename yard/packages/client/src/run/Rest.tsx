@@ -1,12 +1,13 @@
 // Rest as a place (office-and-city.md §5.1): the office zoomed to the cot, the lamp dimmed, in every act (story v3
-// 10.1), the day off's line, and the heal rising as a heart and its number for the 1.2 s rest beat. The heal is the
-// step's own `hp` event; a press skips it. Before it is taken, the same scene is Rest's look (the owner, 2026-12-06):
+// 10.1), the day off's line, and the heal rising as a heart and its number, for the rest beat: the rise and the line's
+// reading time (store.ts restHold). The heal is the step's own `hp` event; a press skips it. Before it is taken, the same scene is Rest's look (the owner, 2026-12-06):
 // the heal it would give, still, with BACK and REST.
 
 import type { ReactNode } from "react";
 import type { ActNo } from "@yard/core";
-import { noirCity, noirStory } from "@yard/content-noir";
+import { noirCity } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
+import { restLine } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { healOf } from "./account.ts";
 import { StoryLines } from "./hub/parts.tsx";
@@ -24,7 +25,7 @@ export function Rest(props: { readonly heal?: number; readonly look?: boolean; r
   const look = props.look === true;
   const run = snap.obs?.run ?? null;
   const act = (run?.act ?? 1) as ActNo;
-  const line = noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
+  const line = restLine(act);
   const [wx, wy, ww, wh] = officeNow().window;
   const share = (n: number): string => `${n * 100}%`;
   return (

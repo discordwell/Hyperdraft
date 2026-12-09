@@ -29,8 +29,14 @@ export function flagParts(text: string, meanings: Readonly<Record<string, string
   return out;
 }
 
-/** A narration line for the LOG and the live region: "Flag set: *x*: meaning" reads "In the casebook: meaning". */
+/**
+ * A narration line for the LOG and the live region: "Flag set: *x*: meaning" reads "In the casebook: meaning", and a
+ * cutscene's picture line ("[panel.a1.book] Ten years of names.", the text game's) reads its words alone. Regression
+ * (Her Mark 4a's look, finding 11): the live region and the LOG read every cutscene line with its art key before it.
+ */
 export function plainLine(line: string, meanings: Readonly<Record<string, string>>): string {
+  const panel = /^\[panel[./][^\]]*\]\s*(.*)$/.exec(line);
+  if (panel !== null) return plainLine(panel[1]!, meanings);
   const set = /^Flag set: \*([^*]+)\*(?::\s*(.*))?$/.exec(line);
   if (set !== null) return `In the casebook: ${set[2] ?? `${meaningOf(set[1]!, meanings)}.`}`;
   return flagParts(line, meanings)

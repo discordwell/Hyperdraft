@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActDef, EndingSlot } from "@yard/core";
 import { endingLines } from "@yard/core";
-import { content } from "../src/index.ts";
+import { content, noirStory } from "../src/index.ts";
 
 /** Words as the story counts them: a token with a letter or a digit ("'21" is one, "·" none). */
 const words = (t: string): number => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -74,6 +74,21 @@ describe("the seams between acts (rule 186)", () => {
       ["panel.a3.clerk", "clerk: Plaintiff's name?", "dot: Dorothy Pruitt. Spell it right."],
       ["panel.a3.road", "dot: Serve him at the League's ball. By the books, mister."],
     ]);
+  });
+
+  // Regression (Her Mark 4a's look, finding 1): the boss's close comes just before Act 1's closing, which shows Augie
+  // with the black book and Dot by the open cage, then burns the book. The old close had the Ragman sell the book to the
+  // Dunne people and never let Dot out. Every form closes on story v3 C1's words: Dot out, the book on Augie.
+  it("Act 1's boss close, in every form, leads into its closing: Dot comes out and Augie takes the book it burns", () => {
+    const forms = [...act1!.boss.variants.map((v) => v.case), act1!.boss.fallback];
+    expect(new Set(forms).size).toBe(3);
+    for (const c of forms) {
+      const told = noirStory.cases.find((x) => x.case === c);
+      expect(told?.cracked, c).toEqual([
+        "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+      ]);
+      expect(words(told!.cracked.join(" ")), c).toBe(41);
+    }
   });
 
   it("every speaker is a person of the content: Dot Pruitt and the clerk, a speaker only", () => {

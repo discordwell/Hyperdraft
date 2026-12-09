@@ -5,9 +5,10 @@
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
-import type { BoardView } from "@yard/core";
+import type { BoardView, RelicId } from "@yard/core";
 import { lookOffDuty, observe, relicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { seamState } from "../../src/shared/hooks/fixtures.ts";
 import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
 import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -202,7 +203,7 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
 // Rule 186 (story-v3 BUILD 5, K2): from Act 1's boss reward to Act 2's first turn, in order: the boss's close typed, the
 // closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then Act 2's office on day 1,
 // its call the first passage and its cold open the one pin. No fight shows before the pin is followed; Rest, Study, the
-// map and the door are shut with rule 109's reason in their tooltips; the pin opens the case card, then the fight.
+// map and the door are shut, the cold open first, in their tooltips; the pin opens the case card, then the fight.
 test("between acts no fight shows before the office's pin is followed, and day 1's shut places say why", async ({ page }) => {
   const errors = watchErrors(page);
   const tip = page.locator("[role=tooltip][data-tip-open]");
@@ -245,7 +246,7 @@ test("between acts no fight shows before the office's pin is followed, and day 1
   await page.keyboard.press("Escape");
   for (const thing of ["cot", "lamp_books", "wall_map", "door"]) {
     await page.locator(`[data-thing=${thing}][data-closed=true]`).hover();
-    await expect(tip, thing).toContainText("No day off until you have followed a lead this act");
+    await expect(tip, thing).toContainText("Day 1 is the act's cold open. Follow it first.");
     await page.mouse.move(2, 2);
   }
   await page.keyboard.press("m");
@@ -268,5 +269,43 @@ test("between acts no fight shows before the office's pin is followed, and day 1
   const turn = await hooks(page, (y) => y.observation());
   expect(turn.run).toMatchObject({ act: 2, day: 1 });
   expect(turn.screen.view === "encounter" && turn.screen.turn).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+// Regression (Her Mark 4a's look, finding 8): at 1024 by 768 the heal between Acts 2 and 3, with five relics, wrapped the
+// run bar's act name ("ACT 2 BLACK / WATER") and its days (10 + 2), the one moment the bar is all there is on screen.
+test("the heal between acts keeps the run bar on one line at 1024 with five relics", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  const save = seamState(noir, 3, 30);
+  save.run.relics = Object.keys(noir.content.relics).slice(0, 5) as RelicId[];
+  await loadState(page, save);
+  for (const t of ["takeRelic", "skipCard"] as const) {
+    const o = await hooks(page, (y) => y.observation());
+    const l = o.legal.find((x) => x.action.t === t)!;
+    await perform(page, l.key, l.action);
+  }
+  for (let i = 0; i < 12 && (await page.locator("body").getAttribute("data-seam")) !== "heal"; i++) await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-seam", "heal");
+  const bar = page.locator("[data-region=heal] [data-region=run-bar]");
+  expect(await bar.locator("[data-relic-id]").count()).toBeGreaterThanOrEqual(5);
+  const parts = await bar.evaluate((b) => {
+    const box = b.getBoundingClientRect();
+    return [...b.children].map((c) => {
+      const r = c.getBoundingClientRect();
+      return { text: (c.textContent ?? "").trim().slice(0, 20), top: r.top - box.top, bottom: box.bottom - r.bottom, right: box.right - r.right, h: r.height };
+    });
+  });
+  for (const p of parts) {
+    expect(p.top, `${p.text} inside the bar`).toBeGreaterThanOrEqual(-1);
+    expect(p.bottom, `${p.text} inside the bar`).toBeGreaterThanOrEqual(-1);
+    expect(p.right, `${p.text} inside the bar`).toBeGreaterThanOrEqual(-1);
+  }
+  // The act's name and the days, one line each.
+  expect(parts[0]!.h).toBeLessThan(30);
+  expect(await bar.locator("[aria-label^='Day ']").evaluate((d) => d.getBoundingClientRect().height)).toBeLessThan(20);
+  await shot(page, "seam-heal-1024");
   expect(errors).toEqual([]);
 });

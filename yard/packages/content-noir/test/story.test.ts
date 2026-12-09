@@ -429,8 +429,9 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Recorder: only(A3_6, EVERY_DEATH),
     // The Ashworth Trust: named on screen first by Act 2's closing ("The Trust still had its paper.").
     Trust: inAct(3),
-    // Coyle and Dunne: Act 2's men, whom Act 1 meets only in the Ragman's last words (the Dunne people).
-    Coyle: inAct(2, 3), Dunne: or(inAct(2, 3), only(THE_ROOFS, SORKINS_VAULT, THE_LEDGER_CAGE)),
+    // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
+    // Ragman's last words.
+    Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };
 })();

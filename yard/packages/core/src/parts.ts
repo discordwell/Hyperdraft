@@ -25,7 +25,7 @@ import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
-import { TIP_GOLD, tipLead } from "./run/leads.ts";
+import { TIP_GOLD, tipPays } from "./run/leads.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -213,7 +213,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "reward":
       return { part: "reward", grant: op.grant };
     case "tip":
-      return { part: "tip", gold: tipLead(es.game, es.run) === null ? TIP_GOLD : null };
+      return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":

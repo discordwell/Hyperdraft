@@ -299,6 +299,8 @@ test("the notebook keeps the day's passages to read again, the day's own first (
   await expect(page1).toBeVisible();
   await expect(page.locator("[data-region=passage]")).toHaveAttribute("data-speaker", "chalk");
   await expect(page1).toContainText("Chalk on my door at dawn, in Tuesday's hand: a cage.");
+  // Regression (Her Mark 4a's look, finding 10): the door showed Tuesday's circle and cross under "a cage".
+  await expect(page.locator("[data-prop=chalk]")).toHaveAttribute("data-mark", "cage");
   const said = (await page1.innerText()).trim().slice(0, 40);
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-region=passage]")).toHaveCount(0);

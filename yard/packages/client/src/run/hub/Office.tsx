@@ -4,16 +4,18 @@
 // passages rise from the notebook one at a time, each by its channel's object (the note under the door, the
 // telephone, Ida's silhouette behind the glass); a click folds each back. On a later act's day 1 (rule 186) the act's
 // call is the first passage and its cold open the case file's one card: the engine has started it, and following it
-// shows its card and the fight; Rest, Study, the map and the door are shut with rule 109's reason. The case file also
+// shows its card and the fight; Rest, Study, the map and the door are shut, the cold open first. The case file also
 // lists the cutscenes the run has seen, each played again on a press.
 
 import type { ActNo, BoardView, CaseId, Observation } from "@yard/core";
+import { caseHint } from "@yard/core";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity, noirStory } from "@yard/content-noir";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { keyOf } from "../../shared/app/legal.ts";
+import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
@@ -23,7 +25,7 @@ import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { Calendar } from "../Calendar.tsx";
-import { CasePicture, LeadCard, MustFollowLine } from "../LeadCard.tsx";
+import { CasePicture, DayPips, LeadCard, MustFollowLine } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { Backdrop, CHANNEL_THING, Picture, SpeakerFace, StoryLines, useEscape } from "./parts.tsx";
@@ -71,13 +73,30 @@ export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect
 }
 
 /** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
-function Prop(props: { readonly id: string; readonly art: string; readonly pic: Rect; readonly act: number }) {
+function Prop(props: { readonly id: string; readonly art: string; readonly pic: Rect; readonly act: number; readonly mark?: "cage" }) {
   const r = propRect(officeNow(), props.pic, props.id);
   if (r === null) return null;
   return (
-    <span className="hub-pic office-prop" data-prop={props.id} style={{ ...pos(r), pointerEvents: "none" }}>
-      <Art assetKey={props.art} act={props.act} fit="contain" />
+    <span className="hub-pic office-prop" data-prop={props.id} data-mark={props.mark} style={{ ...pos(r), pointerEvents: "none" }}>
+      {props.mark === "cage" ? <ChalkCage /> : <Art assetKey={props.art} act={props.act} fit="contain" />}
     </span>
+  );
+}
+
+/**
+ * Tuesday's chalk cage on the door frame, the mark Act 1 day 9's passage names ("in Tuesday's hand: a cage"), drawn in
+ * code: a stand-in for the art run's `office/prop/chalk_cage` (the painted `office/prop/chalk` is his circle and cross).
+ */
+function ChalkCage() {
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ width: "100%", height: "100%" }} data-stand-in="office/prop/chalk_cage">
+      <g fill="none" stroke="#EDE8DA" strokeOpacity={0.85} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M50 8 v9 M30 22 Q50 12 70 22" />
+        <path d="M24 24 L76 23 L77 86 L23 87 Z" />
+        <path d="M37 25 L36 86 M50 24 L50 86 M63 24 L64 86" />
+        <path d="M24 55 L76 54" />
+      </g>
+    </svg>
   );
 }
 
@@ -134,7 +153,10 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
   );
 }
 
-/** A way out shut on a later act's day 1 (rule 186): its plaque, CLOSED, and rule 109's reason in its tooltip. */
+/** Why everything but the cold open's pin is shut on a later act's day 1 (rules 107, 186). */
+export const COLD_OPEN_FIRST = "Day 1 is the act's cold open. Follow it first.";
+
+/** A way out shut on a later act's day 1 (rule 186): its plaque, CLOSED, and why in its tooltip. */
 function ShutHot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: string; readonly title: string; readonly why: string; readonly children?: ReactNode }) {
   const tip = useTip({ title: `${props.title}: closed today`, line: props.why });
   return (
@@ -203,6 +225,7 @@ function ColdOpenCard(props: { readonly caseId: CaseId; readonly act: number; re
   const store = useStore();
   const def = store.game.content.cases[props.caseId];
   const name = def?.name ?? props.caseId;
+  const hint = def === undefined ? null : caseHint(def);
   return (
     <article className="lead" data-cold-open={props.caseId} aria-label={`Case: ${name}`} style={props.style}>
       <div className="lead-body on-paper">
@@ -215,6 +238,16 @@ function ColdOpenCard(props: { readonly caseId: CaseId; readonly act: number; re
           <span className="lead-title" role="heading" aria-level={3}>
             {name}
           </span>
+          {/* Its facts as a lead card draws them: the hint and its one day. Regression (Her Mark 4a's look, finding 12):
+              the card held its name and FOLLOW alone. */}
+          <div className="lead-facts" data-region="lead-facts">
+            {hint !== null && (
+              <span className="hint-disc">
+                <Fact sym={hint} tip={{ title: `Hint: ${hint}`, line: "The symbol its case asks for most." }} data={{ hint }} />
+              </span>
+            )}
+            <DayPips left={1} tip={{ title: "Today", line: "Day 1 is the act's cold open." }} />
+          </div>
         </div>
         <div className="lead-go">
           <button type="button" data-control="follow-cold-open" data-move-on="follow" onClick={() => store.followColdOpen()}>
@@ -226,6 +259,12 @@ function ColdOpenCard(props: { readonly caseId: CaseId; readonly act: number; re
   );
 }
 
+/**
+ * A seen cutscene's name, as its button reads to a screen reader: the act's end or its start. Regression (Her Mark 4a's
+ * look, nit): by the act alone, Act 2's closing and opening were both "Watch again: act 2".
+ */
+export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
+
 /** The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. */
 function Scenes(props: { readonly left: number; readonly bottom: number }) {
   const store = useStore();
@@ -235,7 +274,7 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
     <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
       <Fact sym="eye" tone="paper" size={20} tip={{ title: "Scenes", line: "The scenes between the acts, to watch again." }} />
       {seen.map((c) => (
-        <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={`Watch again: act ${c.act}`} onClick={() => store.replayCutscene(c.id)}>
+        <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
         </button>
       ))}
@@ -306,12 +345,17 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const pic = officeRect(props.frame);
   const town = harrow();
   const pins = coldOpen === null ? pinsOf(board, store.game.content, town) : [{ spot: town.where[coldOpen]?.spot ?? ([0.2, 0.4] as const), lead: { redPencil: false } }];
-  // Rule 109 as the board words it ("no lead followed yet"): Rest, Study, the map and the door on day 1.
-  const shut = coldOpen === null ? undefined : (board.offDutyNot ?? "No day off until you have followed a lead this act");
+  // Rule 107: on a later act's day 1 the cold open is the one thing to follow, so Rest, Study, the map and the door are
+  // shut and say so. Regression (Her Mark 4a's look, finding 7): they gave rule 109's day-off reason, odd on the map and
+  // the door, which are not days off.
+  const shut = coldOpen === null ? undefined : COLD_OPEN_FIRST;
   const told = snap.told;
   const passages = told?.office ?? [];
   const reading = snap.page < passages.length ? passages[snap.page]! : null;
   const thingNow = reading === null ? null : (CHANNEL_THING[reading.speaker] ?? null);
+  // The day's own chalk passage names the mark on the door (R8): Act 1 day 9's cage.
+  const today = noirStory.acts.find((a) => a.act === act)?.days?.[obs.run.day];
+  const chalk = reading !== null && reading.speaker === "chalk" && today?.channel === "chalk" && reading.lines.join(" ") === today.words.join(" ") ? today.chalk : undefined;
   const glass = reading === null ? undefined : noirStory.channels.find((c) => c.id === reading.speaker)?.glass;
   const layout = officeNow();
   const city = noirCity.acts[act];
@@ -343,7 +387,9 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} act={act} />
           {act !== 3 && <Prop id="blotter" art="office/prop/blotter" pic={pic} act={act} />}
-          {reading !== null && PROP_OF[reading.speaker] !== undefined && <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} />}
+          {reading !== null && PROP_OF[reading.speaker] !== undefined && (
+            <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} {...(chalk === undefined ? {} : { mark: chalk })} />
+          )}
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
         {act > 1 && <span className="office-night" aria-hidden="true" />}

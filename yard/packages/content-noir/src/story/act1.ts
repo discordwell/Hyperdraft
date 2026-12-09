@@ -17,9 +17,11 @@ import type { ActStory, CaseStory, DayOffStory, FlagCondition, LeadStory } from 
 
 export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: true });
 
+// Story v3 C1's close, for all three forms (STORY.md 5.1, 41 words), landed ahead of the rest of C1 (Her Mark 4a's look,
+// finding 1): the old close sold the black book to the Dunne people, and the closing cutscene that follows it burns it.
 const ragmanLoft = {
   speaker: "augie",
-  cracked: ["Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept."],
+  cracked: ["Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist."],
   knows: [],
 } as const;
 
@@ -272,7 +274,7 @@ export const act1Story: ActStory = {
   call: { channel: "ida", words: [`${IDA_ON_THE_LANDING} 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'`] },
   beat: ["Nothing new on the desk, nobody on the stairs. I walked the beat."],
   // R8 (story v3 10.2, word for word): the day's own passage, its lead-in its own.
-  days: { 9: { channel: "chalk", words: ["Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her."] } },
+  days: { 9: { channel: "chalk", words: ["Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her."], chalk: "cage" } },
   hazed: {
     lantern_row: "The Row didn't know the Pruitt girl. Not yet.",
     cut: "A hole in the ground with the city's money in it.",

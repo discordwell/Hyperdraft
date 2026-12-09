@@ -156,7 +156,7 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 }
 
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
-function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
+export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
   const tip = useTip(props.tip);
   return (
     <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>

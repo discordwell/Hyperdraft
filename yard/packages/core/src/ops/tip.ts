@@ -8,7 +8,7 @@
 
 import type { OpModule } from "../rules.ts";
 import { gainGold } from "../run/rewards.ts";
-import { TIP_GOLD, tipLead } from "../run/leads.ts";
+import { TIP_GOLD, tipLead, tipPays } from "../run/leads.ts";
 import { voiceOf } from "../text/grammar.ts";
 
 export const tip: OpModule<"tip"> = {
@@ -20,7 +20,7 @@ export const tip: OpModule<"tip"> = {
   text(_op, tc) {
     const it = voiceOf(tc) === "it";
     const es = tc.combat?.es;
-    if (es !== undefined && tipLead(es.game, es.run) === null) return `${it ? "gives" : "gain"} ${TIP_GOLD} gold`;
+    if (es !== undefined && tipPays(es.game, es.run) === null) return `${it ? "gives" : "gain"} ${TIP_GOLD} gold`;
     return `${it ? "gives" : "get"} a hot tip: an elite lead tomorrow, for one day`;
   },
 };

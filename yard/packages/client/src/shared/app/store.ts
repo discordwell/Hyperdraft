@@ -17,7 +17,7 @@ import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
-import { READ_MS_PER_WORD, TITLE_MS } from "../timeline/durations.ts";
+import { READ_MS_PER_WORD, TITLE_MS, beatTimings } from "../timeline/durations.ts";
 import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
@@ -236,6 +236,16 @@ export const wordsIn = (lines: readonly string[]): number => lines.join(" ").spl
 
 /** How long a case's first card holds at Normal: its beat, and the time Act 1's call takes to read where it carries it. */
 export const firstCardHold = (act: number, day: number): number => TITLE_MS + wordsIn(firstCardCall(act, day) ?? []) * READ_MS_PER_WORD;
+
+/** The act's Rest line (story v3 10.1), which Rest's beat shows under the heal. */
+export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
+
+/**
+ * How long Rest's beat holds at Normal: the heal's rise, and the time the act's Rest line takes to read. A press still
+ * skips it. Regression (Her Mark 4a's look, finding 6): the beat held 1.2 s in every act, so Acts 2 and 3's 13- and
+ * 12-word lines (and Act 1's) were gone before anyone could read them.
+ */
+export const restHold = (act: number): number => beatTimings.rest + wordsIn(restLine(act)) * READ_MS_PER_WORD;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -922,7 +932,10 @@ export class Store {
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.timeline.busy()) this.timeline.finish();
-    const r = s.act(key, this.restBeat(key));
+    const rest = this.restBeat(key);
+    const act = s.obs().run.act;
+    const acted = s.act(key, rest);
+    const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
       this.status = r.reason;
       this.emit();

@@ -16,6 +16,7 @@ import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
 import { CutscenePlayer, panelBox } from "../../src/run/Seam.tsx";
 import { CaseCard } from "../../src/run/CaseCard.tsx";
+import { COLD_OPEN_FIRST, sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -159,15 +160,20 @@ describe("from Act 1's boss's last reward to Act 2's office (rule 186)", () => {
     const markup = render(store);
     expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
-    // Rule 109 as the board words it, on the cot, the lamp, the map and the door.
+    // Rule 107: the cold open first, on the cot, the lamp, the map and the door. Regression (Her Mark 4a's look,
+    // finding 7): they gave rule 109's day-off reason, which the map and the door are not.
     for (const thing of ["cot", "lamp_books", "wall_map", "door"]) {
       const tags = tagsWith(markup, { "data-thing": thing, "data-closed": "true" });
       expect(tags, thing).toHaveLength(1);
-      expect(tags[0], thing).toContain("No day off until you have followed a lead this act");
+      expect(tags[0], thing).toContain(COLD_OPEN_FIRST.replace(/'/g, "&#x27;"));
+      expect(tags[0], thing).not.toContain("No day off");
     }
     store.goHub({ at: "file" });
     const file = render(store);
     expect(tagsWith(file, { "data-control": "follow-cold-open" })).toHaveLength(1);
+    // Regression (Her Mark 4a's look, finding 12): the card held its name and FOLLOW alone; it shows its facts.
+    const coldCard = file.slice(file.indexOf("data-cold-open="));
+    expect(coldCard.slice(0, coldCard.indexOf("</article>"))).toMatch(/data-hint="(boot|lens|lips|key|book)"[^]*data-lead-days="1"/);
     expect(tagsWith(file, { "data-cold-open": store.getSnapshot().obs!.screen.view === "encounter" ? (store.getSnapshot().obs!.screen as { case: { id: string } }).case.id : "" })).toHaveLength(1);
     store.setSettings({ speed: "normal" });
     store.followColdOpen();
@@ -274,6 +280,13 @@ describe("the notebook's Scenes and a save on day 1", () => {
   it("derives the Scenes from the run: none in Act 1, two in Act 2, four in Act 3", () => {
     const run = (act: 1 | 2 | 3) => ({ ...bossReward().run, act });
     expect([1, 2, 3].map((a) => scenesOf(noir, run(a as 1 | 2 | 3)).map((c) => c.id))).toEqual([[], ["1-closing", "2-opening"], ["1-closing", "2-opening", "2-closing", "3-opening"]]);
+    // Regression (Her Mark 4a's look, nit): each button's name is its own; Act 2's two were both "Watch again: act 2".
+    expect(scenesOf(noir, run(3)).map(sceneLabel)).toEqual([
+      "Watch again: the end of act 1",
+      "Watch again: the start of act 2",
+      "Watch again: the end of act 2",
+      "Watch again: the start of act 3",
+    ]);
   });
 });
 

@@ -8,7 +8,7 @@
 // once the last wave is in, and no word on the band but the open steps' names.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState, LeadId, Observation } from "@yard/core";
 import { actElites, contentHash } from "@yard/core";
@@ -54,6 +54,31 @@ const enc = (o: Observation) => {
   if (o.screen.view !== "encounter") throw new Error("not an encounter");
   return o.screen;
 };
+
+/**
+ * A glyph against what it sits on: WCAG's contrast of its colour with the first painted background under it (its own,
+ * or an ancestor's), and whether its cut lines are drawn. Regression (Her Mark 4a's look, finding 4): the hot tip drew
+ * cream on cream paper on the lead card and the map pin, and on the band its cuts were not drawn (a yellow blob).
+ */
+async function glyphOn(mark: Locator): Promise<{ readonly ratio: number; readonly cut: boolean }> {
+  return mark.evaluate((el) => {
+    const rgb = (c: string): number[] => (c.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = (c: number[]): number => {
+      const f = (v: number): number => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!);
+    };
+    const fg = rgb(getComputedStyle(el).color);
+    let bg: number[] | null = null;
+    for (let at: Element | null = el; at !== null && bg === null; at = at.parentElement) {
+      const c = rgb(getComputedStyle(at).backgroundColor);
+      if (c.length >= 3 && (c[3] ?? 1) > 0.5) bg = c;
+    }
+    const [a, b] = [lum(fg), lum(bg ?? [0, 0, 0])];
+    const cuts = [...el.querySelectorAll("svg *")].filter((x) => x.getAttribute("stroke") === "var(--cut)");
+    const cut = cuts.length > 0 && cuts.every((x) => !["none", ""].includes(getComputedStyle(x).stroke));
+    return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), cut };
+  });
+}
 
 /** Every tile the band draws: its step, whether it is lit, filled, and its pips as placed, ghosts and count. */
 async function tiles(page: Page) {
@@ -179,6 +204,12 @@ test("an optional step's pay of each kind: its glyphs after the tile, and its wo
     expect(o.optional, p.case).not.toBe(null);
     const marks = await page.locator("[data-band] .enc-reward").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["reward"]));
     expect(marks, p.name).toEqual(p.marks);
+    // Each mark reads against the band, its cuts drawn (WCAG 1.4.11: 3 to 1 for a graphic).
+    for (const m of await page.locator("[data-band] .enc-reward").all()) {
+      const on = await glyphOn(m);
+      expect(on.ratio, `${p.name} ${await m.getAttribute("data-reward")}`).toBeGreaterThanOrEqual(3);
+      expect(on.cut, `${p.name} ${await m.getAttribute("data-reward")}`).toBe(true);
+    }
     await page.locator(`[data-band] [data-step-key="${o.optional!.key}"]`).focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
@@ -225,10 +256,17 @@ test("the board on the day a hot tip's elite arrives: its card marked today only
   await expect(page.locator("[data-region=case-file]")).toBeVisible();
   const mark = page.locator(`[data-lead-id="${lead}"] [data-hot-tip="true"]`);
   await expect(mark).toHaveCount(1);
+  expect((await glyphOn(mark)).ratio, "the lead card's tip mark").toBeGreaterThanOrEqual(3);
   await mark.hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", "Hot tip, today only");
   await expect(tip(page)).toContainText("Followed, it is that elite; let go, that elite is lost for the act.");
   await page.waitForTimeout(150);
   await snap(page, "board-hot-tip", SIZES[0]);
+  // The map's pin carries it too, on its paper tag.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("m");
+  const pin = page.locator(`[data-pin-tag="${lead}"] [data-hot-tip="true"]`);
+  await expect(pin).toHaveCount(1);
+  expect((await glyphOn(pin)).ratio, "the map pin's tip mark").toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);
 });

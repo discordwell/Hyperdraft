@@ -67,7 +67,7 @@ function VariantMark(props: { readonly fight: boolean }) {
 function Days(props: { readonly day: number }) {
   const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the boss's.` });
   return (
-    <span {...tip} className="row" style={{ gap: 2, alignItems: "center" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
+    <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
@@ -106,9 +106,11 @@ function HealBar(props: { readonly heal: BarHeal }) {
   }, [store, h.from, h.to, h.ms]);
   const share = (n: number) => `${(100 * Math.max(0, Math.min(n, h.max))) / Math.max(1, h.max)}%`;
   return (
-    <span data-heal-bar="true" data-hp={hp} data-hp-to={h.to} role="img" aria-label={`HP ${hp} of ${h.max}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+    // The track gives up width before anything on the bar wraps. Regression (Her Mark 4a's look, finding 8): at 1024 with
+    // five relics its fixed 220 px wrapped the act's name ("ACT 2 BLACK / WATER") and the days (10 + 2).
+    <span data-heal-bar="true" data-hp={hp} data-hp-to={h.to} role="img" aria-label={`HP ${hp} of ${h.max}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, whiteSpace: "nowrap" }}>
       <Sym name="heart" size={18} />
-      <span style={{ position: "relative", width: 220, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: "var(--ink)" }}>
+      <span style={{ position: "relative", flex: "0 1 220px", minWidth: 48, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: "var(--ink)" }}>
         <span data-heal-from="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(h.from), background: "var(--paper)", opacity: 0.55 }} />
         <span data-heal-fill="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(hp), background: "var(--spot)" }} />
       </span>
@@ -141,7 +143,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   const deck = view?.deck.length ?? run.deck.length;
   return (
     <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
-      <span title={props.fight === true ? actName : undefined}>
+      <span title={props.fight === true ? actName : undefined} style={{ flex: "none", whiteSpace: "nowrap" }}>
         ACT {run.act}
         {props.fight !== true && <span className="spot"> {actName.toUpperCase()}</span>}
       </span>

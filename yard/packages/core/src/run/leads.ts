@@ -167,6 +167,15 @@ export function tipLead(game: Game, run: RunState): LeadId | null {
   return left[0]?.lead ?? null;
 }
 
+/**
+ * What a tip's step pays as the fight stands: the elite its fill noted (until the case closes), else the elite a fill
+ * would note now, else null for its gold. Regression (Her Mark 4a's look, finding 5): read through tipLead alone, a fill
+ * that took the act's last elite turned the step's mark and words to "15 gold" while the elite came the next day.
+ */
+export function tipPays(game: Game, run: RunState): LeadId | null {
+  return run.tip ?? tipLead(game, run);
+}
+
 /** The cases a lead's routes lead to: one, or two for a split lead. */
 function routeCases(lead: LeadDef): CaseId[] {
   return lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);

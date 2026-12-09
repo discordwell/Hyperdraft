@@ -82,7 +82,15 @@ export type DayOffStory = {
 };
 
 /** A day's office passage (R8): it carries its own lead-in, so no joint is printed before it. */
-export type DayPassage = { readonly channel: ChannelId; readonly words: Words };
+export type DayPassage = {
+  readonly channel: ChannelId;
+  readonly words: Words;
+  /**
+   * The chalk mark the door shows with a chalk passage that names one, in place of Tuesday's usual sign (the client draws
+   * it). Act 1 day 9's "a cage" stood under the painted circle and cross (Her Mark 4a's look, finding 10).
+   */
+  readonly chalk?: "cage";
+};
 
 export type ActStory = {
   readonly act: ActNo;

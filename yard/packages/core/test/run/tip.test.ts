@@ -136,4 +136,26 @@ describe("the hot tip", () => {
     onDay(s, 10);
     expect(partsOf(at, [{ op: "tip" }])).toEqual([{ part: "tip", gold: 15 }]);
   });
+
+  // Regression (Her Mark 4a's look, finding 5; expert regular 1063031, Stop Press on Act 3 day 8): a fill that took the
+  // act's last elite turned the step's mark to the coin and its words to "15 gold." while the elite came the next day.
+  it("keeps showing the tip after its fill took the act's last elite, until the case closes", () => {
+    const s = sim(world());
+    onDay(s, 5);
+    const run = s.state.run;
+    const es = { ...s, run } as unknown as EncSim;
+    const at = { es, ctx: {} as EffectCtx, how: null, now: null };
+    expect(tipLead(s.game, run)).toBe(L("e2"));
+    const gold = run.gold;
+    fill(s);
+    expect(run.tip).toBe(L("e2"));
+    expect(tipLead(s.game, run)).toBe(null);
+    expect(run.gold).toBe(gold);
+    expect(partsOf(at, [{ op: "tip" }])).toEqual([{ part: "tip", gold: null }]);
+    expect(tip.text({ op: "tip" }, { voice: "it", combat: { es } } as never)).toBe("gives a hot tip: an elite lead tomorrow, for one day");
+    addFollowUps(s, []);
+    expect(run.leads).toEqual([{ lead: L("e2"), lastDay: 6, soured: false, tip: true }]);
+    // Once its elite is on the board, nothing is left for another tip: a new one pays its gold.
+    expect(partsOf(at, [{ op: "tip" }])).toEqual([{ part: "tip", gold: 15 }]);
+  });
 });

@@ -687,10 +687,10 @@ A street case's how is the same cracked or passed: these are small mercies, and 
 - opening (The Roofs): "Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain."
 - opening (Sorkin's Vault): "Sorkin's tickets put the Ragman's vault under his loft. I went in under it."
 - opening (The Ledger Cage): "Every debt in the Flats was written down in the Ragman's loft. I went up to read mine."
-- cracked: "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept."
+- cracked: "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist." (story v3 C1's close)
 - hands: —
 
-The act card then carries Fenn's own line, as today: "That book ain't worth what they paid. Somebody up the Hill wants it back bad."
+Then the boss's rewards, Act 1's closing cutscene, the heal between acts and Act 2's card, which carries no line (rule 186).
 
 #### The days off (Act 1)
 
