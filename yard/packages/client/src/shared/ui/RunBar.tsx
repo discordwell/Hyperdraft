@@ -144,6 +144,8 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   const deck = view?.deck.length ?? run.deck.length;
   return (
     <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
+      {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
+          the difficulty the player chose. */}
       <VariantMark fight={props.fight === true} />
       <Days day={run.day} />
       {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}

@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3344 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3244 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -11,12 +11,10 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | Kind of screen | Built: strings / words | Planned | Rules |
 |---|---|---|---|
 | page | 1 / 2 |  |  |
-| new-run screen | 1 / 23 |  |  |
-| tooltip | 519 / 2723 | 6 / 66 |  |
-| heading | 9 / 18 |  |  |
-| notice | 123 / 951 |  |  |
-| screen reader | 33 / 83 |  |  |
-| button | 62 / 138 |  |  |
+| tooltip | 493 / 2576 | 6 / 66 |  |
+| notice | 119 / 930 |  |  |
+| screen reader | 34 / 85 |  |  |
+| button | 60 / 136 |  |  |
 | title screen | 3 / 6 |  |  |
 | act card | 4 / 9 | 2 / 9 |  |
 | intro panel | 18 / 90 |  |  |
@@ -26,10 +24,11 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | case opening | 74 / 1323 | 10 / 217 |  |
 | case line | 51 / 462 | 17 / 173 |  |
 | room name | 65 / 157 |  |  |
-| enemy name | 165 / 398 |  |  |
+| enemy name | 117 / 284 |  |  |
 | step name | 204 / 676 | 15 / 51 |  |
 | case close | 121 / 1467 | 18 / 432 |  |
-| label | 160 / 319 | 8 / 37 |  |
+| label | 159 / 318 | 8 / 37 |  |
+| heading | 7 / 13 |  |  |
 | office caption | 5 / 53 | 1 / 10 |  |
 | channel passage | 70 / 1235 |  |  |
 | lead card | 173 / 4038 |  |  |
@@ -40,19 +39,19 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | rules |  | 2 / 7 | 566 / 9137 |
 | ending | 6 / 33 | 2 / 21 |  |
 | won screen | 2 / 10 |  |  |
-| loss screen | 11 / 37 |  |  |
-| room 9 | 14 / 112 |  |  |
+| loss screen | 7 / 22 |  |  |
+| room 9 | 6 / 71 |  |  |
 | settings | 25 / 104 |  |  |
 | log line | 73 / 335 |  |  |
 | card name | 112 / 232 |  |  |
 | relic name | 56 / 108 |  |  |
 | person name | 28 / 64 |  |  |
-| map | 16 / 53 |  |  |
+| map | 11 / 24 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2515 / 17413** | **99 / 1172** | **730 / 10661** |
+| **All** | **2415 / 17017** | **99 / 1172** | **730 / 10661** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **406 strings, 5502 words.** Planned and not built: **99 strings, 1172 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **398 strings, 5461 words.** Planned and not built: **99 strings, 1172 words.**
 
 ### What one run reads
 
@@ -64,14 +63,14 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 447 | 1067 | 2751 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 151 | 269 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 346 | 854 |
+| story (narration and speech) | 424 | 1044 | 2718 |
+| the screen's own words (buttons, headings, labels, notices) | 84 | 144 | 256 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 344 | 823 |
 | card and relic text | 113 | 436 | 852 |
-| pencil notes (once a profile) | 81 | 104 | 104 |
-| **Words, each string once** | **849** | **2104** | **4830** |
-| Distinct strings | 136 | 304 | 648 |
-| Words as shown, repeats included | 991 | 2703 | 6850 |
+| pencil notes (once a profile) | 74 | 97 | 97 |
+| **Words, each string once** | **812** | **2065** | **4746** |
+| Distinct strings | 133 | 301 | 631 |
+| Words as shown, repeats included | 944 | 2638 | 6705 |
 | Screens | 39 | 115 | 319 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
@@ -93,10 +92,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **2. The new-run screen** (Act 1, day 1)
 
-- `title screen · 2` HYPERDRAFT YARD
-- `heading · 2` NEW RUN
-- `new-run screen · 23` The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.
-- `notice · 7` A death starts the whole run again.
 - `button · 1` REGULAR
 - `button · 1` HARD
 - `notice · 18` We record your runs without your name, to balance the game. You can turn this off in Settings.
@@ -141,7 +136,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **11. The fight: Dot's Room** (Act 1, day 1)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 12` Two fellas went up an hour ago. Said they were her cousins.
 - `step name · 4` Ask who sent them
 - `step name · 3` The loose floorboard
@@ -199,7 +193,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **18. The office, day 2** (Act 1, day 2)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `office caption · 11` Cable Street. Ida's carbon on the blotter, my name on it.
 - `label · 2` THE MAP
 - `label · 2` GO OUT
@@ -213,7 +206,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 - `notice · 6` Press the map to go out.
-- `notice · 7` Closed today. Point at it for why.
 
 **19. The map** (Act 1, day 2)
 
@@ -242,7 +234,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **22. The fight: The Back Room** (Act 1, day 2)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 12` The girl? Never heard of her. The Ragman? Never heard of him.
 - `step name · 2` Sorkin's tickets
 - `enemy name · 1` Ragpicker
@@ -291,7 +282,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **28. The office, day 3** (Act 1, day 3)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -332,7 +322,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **32. The fight: The Fire** (Act 1, day 3)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `step name · 2` Find her
 - `card name · 4` Shot of Rye · SKILL
 - `card name · 3` Case File · SKILL
@@ -372,7 +361,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **38. The office, day 4** (Act 1, day 4)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -420,7 +408,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **43. The office, day 5** (Act 1, day 5)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -458,7 +445,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **47. The fight: The Jungle** (Act 1, day 5)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 9` They can tell a cop by his shoes, Sloane.
 - `step name · 3` Not a bull
 - `enemy name · 2` Jungle Buzzard
@@ -509,7 +495,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **53. The office, day 6** (Act 1, day 6)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -546,7 +531,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **57. The fight: Sal's Office** (Act 1, day 6)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 8` Sloane. You come to pay, or to borrow?
 - `step name · 2` Talk terms
 - `enemy name · 1` Goon
@@ -600,7 +584,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **63. The office, day 7** (Act 1, day 7)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -639,7 +622,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **67. The fight: The Wine Cellar** (Act 1, day 7)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 17` I dropped the bottle in the dark when the rats came, and now the door won't open!
 - `step name · 2` Calm her
 - `enemy name · 2` Sewer Rat
@@ -682,7 +664,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **73. The office, day 8** (Act 1, day 8)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -721,7 +702,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **77. The fight: Under the Viaduct** (Act 1, day 8)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 9` Twelve bucks and a watch, flatfoot. Want the time?
 - `step name · 4` Through the payday crowd
 - `enemy name · 1` Pickpocket
@@ -780,7 +760,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **85. The office, day 9** (Act 1, day 9)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -818,7 +797,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **89. The fight: The Cellar School** (Act 1, day 9)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 5` Ma sent you, didn't she?
 - `step name · 3` Past the lookouts
 - `enemy name · 2` Stanley Kowalczyk
@@ -875,7 +853,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **96. The office, day 10** (Act 1, day 10)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -904,7 +881,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **100. The office, day 11** (Act 1, day 11)
 
 - `label · 4` ACT 1 ON ACCOUNT
-- `label · 1` HARD
 - `label · 2` THE MAP
 - `label · 2` GO OUT
 - `label · 1` CALENDAR
@@ -942,7 +918,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **104. The fight: The Water Tower** (Act 1, day 11)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `case line · 7` Buy me another and maybe I'll remember.
 - `step name · 3` The chalk mark
 - `enemy name · 3` the gate bull
@@ -990,10 +965,8 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **110. The fight: The Ragman's Loft** (Act 1, day 12)
 
 - `label · 2` ACT 1
-- `label · 1` HARD
 - `step name · 3` The vault door
-- `enemy name · 2` Stanley Kowalczyk
-- `enemy name · 3` a yard man
+- `enemy name · 1` Debtor
 - `enemy name · 2` Sewer Rat
 - `card name · 2` Duck · SKILL
 - `card name · 3` Case File · SKILL

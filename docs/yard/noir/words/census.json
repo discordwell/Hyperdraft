@@ -14,19 +14,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:33",
-   "text": "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.",
-   "words": 23,
-   "kind": "new-run screen",
-   "screen": "the new-run screen, its quotation",
-   "who": "Augie (narration)",
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:66",
+   "key": "yard/packages/client/src/run/NewRun.tsx:62",
    "text": "Hard",
    "words": 1,
    "kind": "tooltip",
@@ -38,7 +26,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:66:2",
+   "key": "yard/packages/client/src/run/NewRun.tsx:62:2",
    "text": "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.",
    "words": 17,
    "kind": "tooltip",
@@ -50,19 +38,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:73",
-   "text": "NEW RUN",
-   "words": 2,
-   "kind": "heading",
-   "screen": "the new-run screen",
-   "who": null,
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:78",
+   "key": "yard/packages/client/src/run/NewRun.tsx:69",
    "text": "{economy.maxHp} HP",
    "words": 2,
    "kind": "tooltip",
@@ -74,19 +50,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:78:2",
-   "text": "What you start with.",
-   "words": 4,
-   "kind": "tooltip",
-   "screen": "the new-run screen",
-   "who": null,
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:79",
+   "key": "yard/packages/client/src/run/NewRun.tsx:70",
    "text": "{economy.startGold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -98,19 +62,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:79:2",
-   "text": "What you start with.",
-   "words": 4,
-   "kind": "tooltip",
-   "screen": "the new-run screen",
-   "who": null,
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:80",
+   "key": "yard/packages/client/src/run/NewRun.tsx:71",
    "text": "{deck} cards",
    "words": 2,
    "kind": "tooltip",
@@ -122,31 +74,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:80:2",
-   "text": "The starting deck.",
-   "words": 3,
-   "kind": "tooltip",
-   "screen": "the new-run screen",
-   "who": null,
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:82",
-   "text": "A death starts the whole run again.",
-   "words": 7,
-   "kind": "notice",
-   "screen": "the new-run screen",
-   "who": null,
-   "when": "every new run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:87",
+   "key": "yard/packages/client/src/run/NewRun.tsx:74",
    "text": "A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
    "words": 17,
    "kind": "notice",
@@ -158,7 +86,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:92",
+   "key": "yard/packages/client/src/run/NewRun.tsx:79",
    "text": "Game version",
    "words": 2,
    "kind": "screen reader",
@@ -170,7 +98,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:98",
+   "key": "yard/packages/client/src/run/NewRun.tsx:85",
    "text": "REGULAR",
    "words": 1,
    "kind": "button",
@@ -182,7 +110,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:102",
+   "key": "yard/packages/client/src/run/NewRun.tsx:89",
    "text": "HARD",
    "words": 1,
    "kind": "button",
@@ -194,7 +122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:106",
+   "key": "yard/packages/client/src/run/NewRun.tsx:93",
    "text": "The difficulty page",
    "words": 3,
    "kind": "screen reader",
@@ -206,7 +134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:106:2",
+   "key": "yard/packages/client/src/run/NewRun.tsx:93:2",
    "text": "The wiki's difficulty page",
    "words": 4,
    "kind": "tooltip",
@@ -218,7 +146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:116",
+   "key": "yard/packages/client/src/run/NewRun.tsx:103",
    "text": "BACK",
    "words": 1,
    "kind": "button",
@@ -254,7 +182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:154",
+   "key": "yard/packages/client/src/run/Title.tsx:153",
    "text": "Title menu",
    "words": 2,
    "kind": "screen reader",
@@ -266,7 +194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:170",
+   "key": "yard/packages/client/src/run/Title.tsx:169",
    "text": "CONTINUE",
    "words": 1,
    "kind": "button",
@@ -278,7 +206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:160",
+   "key": "yard/packages/client/src/run/Title.tsx:159",
    "text": "Continue",
    "words": 1,
    "kind": "tooltip",
@@ -290,7 +218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:160:2",
+   "key": "yard/packages/client/src/run/Title.tsx:159:2",
    "text": "Act {run.act}, day {run.day}, HP {run.hp} of {run.maxHp}{run.difficulty === \"hard\" ? \", Hard\" : \"\"}.",
    "words": 9,
    "kind": "tooltip",
@@ -302,7 +230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:163",
+   "key": "yard/packages/client/src/run/Title.tsx:162",
    "text": "DAY {run.day}",
    "words": 2,
    "kind": "button",
@@ -314,7 +242,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:174",
+   "key": "yard/packages/client/src/run/Title.tsx:173",
    "text": "This save was made by a different version of the game.",
    "words": 11,
    "kind": "notice",
@@ -326,7 +254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:177",
+   "key": "yard/packages/client/src/run/Title.tsx:176",
    "text": "NEW RUN",
    "words": 2,
    "kind": "button",
@@ -338,7 +266,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180",
+   "key": "yard/packages/client/src/run/Title.tsx:179",
    "text": "TUTORIAL",
    "words": 1,
    "kind": "button",
@@ -350,7 +278,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180:2",
+   "key": "yard/packages/client/src/run/Title.tsx:179:2",
    "text": "Tutorial",
    "words": 1,
    "kind": "tooltip",
@@ -362,7 +290,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180:3",
+   "key": "yard/packages/client/src/run/Title.tsx:179:3",
    "text": "A short case that shows you how to play. It takes about five minutes.",
    "words": 14,
    "kind": "tooltip",
@@ -374,7 +302,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184",
+   "key": "yard/packages/client/src/run/Title.tsx:183",
    "text": "THE LAST RUN",
    "words": 3,
    "kind": "button",
@@ -386,7 +314,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184:2",
+   "key": "yard/packages/client/src/run/Title.tsx:183:2",
    "text": "The last run",
    "words": 3,
    "kind": "tooltip",
@@ -398,7 +326,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184:3",
+   "key": "yard/packages/client/src/run/Title.tsx:183:3",
    "text": "{over === \"won\" ? \"Won\" : \"Lost\"} on day {run.day} of Act {run.act}.",
    "words": 7,
    "kind": "tooltip",
@@ -410,7 +338,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:189",
+   "key": "yard/packages/client/src/run/Title.tsx:188",
    "text": "WIKI",
    "words": 1,
    "kind": "button",
@@ -422,7 +350,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:192",
+   "key": "yard/packages/client/src/run/Title.tsx:191",
    "text": "SETTINGS",
    "words": 1,
    "kind": "button",
@@ -434,22 +362,10 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:195",
+   "key": "yard/packages/client/src/run/Title.tsx:194",
    "text": "CREDITS",
    "words": 1,
    "kind": "button",
-   "screen": "the title screen",
-   "who": null,
-   "when": "every visit",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Title.tsx:200",
-   "text": "{profile.runsPlayed} {profile.runsPlayed === 1 ? \"RUN\" : \"RUNS\"} PLAYED",
-   "words": 3,
-   "kind": "heading",
    "screen": "the title screen",
    "who": null,
    "when": "every visit",
@@ -1190,7 +1106,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:106",
+   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:113",
    "text": "{e.hp} of {max}{cut === undefined ? \"\" : `, ${cut} after this card`}.",
    "words": 4,
    "kind": "notice",
@@ -1202,7 +1118,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:249",
+   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:263",
    "text": "{hp} Press for its moves and its wiki page.",
    "words": 9,
    "kind": "tooltip",
@@ -1481,18 +1397,6 @@
    "key": "yard/packages/client/src/encounter/LeftColumn.tsx:70",
    "text": "Energy {next} after this card",
    "words": 5,
-   "kind": "tooltip",
-   "screen": "the fight",
-   "who": null,
-   "when": "in every fight",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/encounter/LeftColumn.tsx:70:2",
-   "text": "Playing it leaves {next} of your {pv.energy}.",
-   "words": 7,
    "kind": "tooltip",
    "screen": "the fight",
    "who": null,
@@ -2414,7 +2318,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:23",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:27",
    "text": "Not in the fight.",
    "words": 4,
    "kind": "tooltip",
@@ -2426,7 +2330,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:23:2",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:27:2",
    "text": "Not in the fight yet.",
    "words": 5,
    "kind": "tooltip",
@@ -2438,7 +2342,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:36",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:40",
    "text": "{words.line} Press for its wiki page.",
    "words": 6,
    "kind": "tooltip",
@@ -5090,7 +4994,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
    "text": "Hot tip, today only",
    "words": 4,
    "kind": "tooltip",
@@ -5102,7 +5006,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
    "text": "Follow it today, or it is gone for the rest of the act.",
    "words": 13,
    "kind": "tooltip",
@@ -5114,7 +5018,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
    "text": "Hint: {l.hints[0]}",
    "words": 2,
    "kind": "tooltip",
@@ -5126,7 +5030,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
    "text": "The symbol its case asks for most.",
    "words": 7,
    "kind": "tooltip",
@@ -5138,7 +5042,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:77",
    "text": "{pay.gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -5150,19 +5054,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67:2",
-   "text": "Paid when the case closes.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "the map",
-   "who": null,
-   "when": "when the player goes out",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
    "text": "A card",
    "words": 2,
    "kind": "tooltip",
@@ -5174,7 +5066,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78:2",
    "text": "Pick a card when the case closes.",
    "words": 7,
    "kind": "tooltip",
@@ -5186,7 +5078,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -5198,19 +5090,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69:2",
-   "text": "The case pays a relic as well.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "the map",
-   "who": null,
-   "when": "when the player goes out",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
    "text": "Goes cold",
    "words": 2,
    "kind": "tooltip",
@@ -5222,7 +5102,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80:2",
    "text": "After day {l.lastDay} it comes off the map.",
    "words": 8,
    "kind": "tooltip",
@@ -5234,7 +5114,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
    "text": "Goes sour",
    "words": 2,
    "kind": "tooltip",
@@ -5246,7 +5126,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
    "text": "Later it comes back harder, with no card.",
    "words": 8,
    "kind": "tooltip",
@@ -5258,7 +5138,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:72",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
    "text": "If it goes cold",
    "words": 4,
    "kind": "tooltip",
@@ -5270,7 +5150,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125",
    "text": "Soured",
    "words": 1,
    "kind": "tooltip",
@@ -5282,7 +5162,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125:2",
    "text": "A harder case than it was, and it pays no card.",
    "words": 11,
    "kind": "tooltip",
@@ -5294,7 +5174,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:128",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:139",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -5306,7 +5186,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:133",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:144",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -5318,7 +5198,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163",
    "text": "Day {props.day} of {DAYS_PER_ACT}",
    "words": 4,
    "kind": "tooltip",
@@ -5330,7 +5210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163:2",
    "text": "One lead or one day off a day.",
    "words": 8,
    "kind": "tooltip",
@@ -5342,7 +5222,19 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:296",
+   "text": "The office",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the map",
+   "who": null,
+   "when": "when the player goes out",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:298",
    "text": "OFFICE",
    "words": 1,
    "kind": "button",
@@ -5354,31 +5246,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:2",
-   "text": "The office",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the map",
-   "who": null,
-   "when": "when the player goes out",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:3",
-   "text": "Home, over the shoe repair.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "the map",
-   "who": null,
-   "when": "when the player goes out",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:308",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:327",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -5390,7 +5258,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:334",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:353",
    "text": "Put the lead back",
    "words": 4,
    "kind": "screen reader",
@@ -5498,18 +5366,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:122:2",
-   "text": "Paid when the case closes.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "a district's page",
-   "who": null,
-   "when": "when the player opens a district",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/run/hub/District.tsx:123",
    "text": "A card",
    "words": 2,
@@ -5546,18 +5402,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:124:2",
-   "text": "The case pays a relic as well.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a district's page",
-   "who": null,
-   "when": "when the player opens a district",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/run/hub/District.tsx:125",
    "text": "Soured",
    "words": 1,
@@ -5582,7 +5426,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:200",
+   "key": "yard/packages/client/src/run/hub/District.tsx:193",
    "text": "No leads here today.",
    "words": 4,
    "kind": "notice",
@@ -5594,7 +5438,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:205",
+   "key": "yard/packages/client/src/run/hub/District.tsx:198",
    "text": "THE MAP",
    "words": 2,
    "kind": "button",
@@ -5606,7 +5450,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:32",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
    "text": "Press the map to go out.",
    "words": 6,
    "kind": "notice",
@@ -5618,7 +5462,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:33",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
    "text": "No leads today. Go out anyway and you'll find a case.",
    "words": 11,
    "kind": "notice",
@@ -5630,7 +5474,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:34",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
    "text": "Each pin is a lead. You can follow one a day.",
    "words": 11,
    "kind": "notice",
@@ -5642,7 +5486,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:35",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
    "text": "This one goes cold after today.",
    "words": 6,
    "kind": "notice",
@@ -5654,7 +5498,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:40",
    "text": "Leads ringed in red are harder and pay a relic.",
    "words": 10,
    "kind": "notice",
@@ -5666,7 +5510,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:41",
    "text": "This lead went sour. It's harder now and pays no card.",
    "words": 11,
    "kind": "notice",
@@ -5678,7 +5522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:42",
    "text": "Both pins lead to the same case, so you can only follow one.",
    "words": 13,
    "kind": "notice",
@@ -5690,21 +5534,9 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
    "text": "Instead of a case today, you can rest, study or shop.",
    "words": 11,
-   "kind": "notice",
-   "screen": "the margin list (Act 3)",
-   "who": null,
-   "when": "in Act 3",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
-   "text": "Closed today. Point at it for why.",
-   "words": 7,
    "kind": "notice",
    "screen": "the margin list (Act 3)",
    "who": null,
@@ -5738,7 +5570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:46",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:48",
    "text": "Another one comes in next turn.",
    "words": 6,
    "kind": "notice",
@@ -5750,7 +5582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:47",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
    "text": "Close the case before this fills.",
    "words": 6,
    "kind": "notice",
@@ -5762,21 +5594,9 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:48",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:50",
    "text": "This one is optional. It pays if you fill it.",
    "words": 10,
-   "kind": "notice",
-   "screen": "the margin list (Act 3)",
-   "who": null,
-   "when": "in Act 3",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
-   "text": "Choose where this card goes.",
-   "words": 5,
    "kind": "notice",
    "screen": "the margin list (Act 3)",
    "who": null,
@@ -6782,18 +6602,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:63",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:71",
    "text": "Blade",
    "words": 1,
@@ -6809,18 +6617,6 @@
    "key": "yard/packages/client/src/shared/theme/symbols.ts:72",
    "text": "Blade {n}",
    "words": 2,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:73",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -6854,18 +6650,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:83",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:89",
    "text": "Hook",
    "words": 1,
@@ -6881,18 +6665,6 @@
    "key": "yard/packages/client/src/shared/theme/symbols.ts:90",
    "text": "Hook {n}",
    "words": 2,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:91",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -6926,18 +6698,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:99",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:104",
    "text": "Bottle",
    "words": 1,
@@ -6962,18 +6722,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:106",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:112",
    "text": "Shot",
    "words": 1,
@@ -6989,18 +6737,6 @@
    "key": "yard/packages/client/src/shared/theme/symbols.ts:113",
    "text": "Shot {n}",
    "words": 2,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:114",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -7133,18 +6869,6 @@
    "key": "yard/packages/client/src/shared/theme/symbols.ts:144",
    "text": "Reach {n}",
    "words": 2,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:145",
-   "text": "{n} damage to you, before your Block.",
-   "words": 7,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -8762,18 +8486,6 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:510",
-   "text": "The case pays a relic as well.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:516",
    "text": "Goes cold",
    "words": 2,
@@ -9041,18 +8753,6 @@
    "key": "yard/packages/client/src/shared/theme/symbols.ts:573",
    "text": "Log",
    "words": 1,
-   "kind": "tooltip",
-   "screen": "a symbol's tooltip",
-   "who": null,
-   "when": "on hover",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:574",
-   "text": "Everything that happened, day by day.",
-   "words": 6,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -9386,7 +9086,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:57",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:59",
    "text": "{about ?? \"\"}",
    "words": 1,
    "kind": "tooltip",
@@ -9398,7 +9098,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:70",
    "text": "Day {props.day} of {DAYS_PER_ACT}",
    "words": 4,
    "kind": "tooltip",
@@ -9410,7 +9110,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:70:2",
    "text": "Day {DAYS_PER_ACT} is the act's last case.",
    "words": 7,
    "kind": "tooltip",
@@ -9422,31 +9122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:146",
-   "text": "ACT {run.act}",
-   "words": 2,
-   "kind": "notice",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:150",
-   "text": "HARD",
-   "words": 1,
-   "kind": "label",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:151",
    "text": "HP {hp} of {run.maxHp}",
    "words": 4,
    "kind": "tooltip",
@@ -9458,19 +9134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153:2",
-   "text": "At 0 the run is over.",
-   "words": 6,
-   "kind": "tooltip",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:152",
    "text": "{gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -9482,19 +9146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154:2",
-   "text": "Spent at the Fence.",
-   "words": 4,
-   "kind": "tooltip",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:161",
    "text": "Your deck, {deck} cards",
    "words": 4,
    "kind": "tooltip",
@@ -9506,19 +9158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163:2",
-   "text": "Every card you own.",
-   "words": 4,
-   "kind": "tooltip",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162",
    "text": "Casebook",
    "words": 1,
    "kind": "label",
@@ -9530,7 +9170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:2",
    "text": "Casebook",
    "words": 1,
    "kind": "tooltip",
@@ -9542,7 +9182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:3",
    "text": "What you have learned, and the open leads in full.",
    "words": 10,
    "kind": "tooltip",
@@ -9554,7 +9194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
    "text": "Log",
    "words": 1,
    "kind": "label",
@@ -9566,7 +9206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163:2",
    "text": "Log",
    "words": 1,
    "kind": "tooltip",
@@ -9578,19 +9218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:3",
-   "text": "Everything that happened, day by day.",
-   "words": 6,
-   "kind": "tooltip",
-   "screen": "the run bar, on every screen of a run",
-   "who": null,
-   "when": "every screen of a run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:166",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
    "text": "Menu",
    "words": 1,
    "kind": "screen reader",
@@ -9602,7 +9230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:169",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:167",
    "text": "Not saving: this browser blocked storage.",
    "words": 6,
    "kind": "notice",
@@ -13670,66 +13298,6 @@
    "act": 1
   },
   {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.cases[the_ragmans_cart_act1].waves[1].enemies[0].cast.name",
    "text": "the yard bull",
    "words": 3,
@@ -14354,126 +13922,6 @@
    "act": 1
   },
   {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.cases[the_roofs].beats[0].steps[across_the_pigeon_lofts].name",
    "text": "Across the pigeon lofts",
    "words": 4,
@@ -14647,186 +14095,6 @@
    "words": 1,
    "kind": "intent name",
    "screen": "the fight, the room's intent",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
    "who": null,
    "when": "The Ragman's Vault: day 12, with sorkin_tickets",
    "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
@@ -15019,66 +14287,6 @@
    "words": 1,
    "kind": "intent name",
    "screen": "the fight, the room's intent",
-   "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[0].name",
-   "text": "June Lacey",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[1].name",
-   "text": "Leon Hatch",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[2].name",
-   "text": "Fritz Haller",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[3].name",
-   "text": "Stanley Kowalczyk",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.fallback",
-   "text": "a yard man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
    "who": null,
    "when": "The Ragman's Loft: day 12, when no other form's flags hold",
    "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
@@ -15473,18 +14681,6 @@
    "key": "content.cases[last_call_at_the_gilded_bell].enemies[1].cast.name",
    "text": "the dry squad dick",
    "words": 4,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "Last Call at the Gilded Bell: day 1 of every run that reaches Act 2",
-   "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "content.cases[last_call_at_the_gilded_bell].waves[1].enemies[1].cast.name",
-   "text": "Coyle's man",
-   "words": 2,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
    "who": null,
@@ -15926,18 +15122,6 @@
    "act": 2
   },
   {
-   "key": "content.cases[the_steward_in_the_footing].waves[1].enemies[1].cast.name",
-   "text": "Dunne's gunman",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Steward's Report: when The Steward's Report (pool) is followed",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.cases[the_steward_in_the_footing].beats[0].steps[the_site_office].name",
    "text": "The site office",
    "words": 3,
@@ -16264,18 +15448,6 @@
   {
    "key": "content.cases[rosa_hears_things].enemies[2].cast.name",
    "text": "the sergeant",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed",
-   "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "content.cases[rosa_hears_things].waves[1].enemies[1].cast.name",
-   "text": "Coyle's bagman",
    "words": 2,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
@@ -18578,18 +17750,6 @@
    "act": 2
   },
   {
-   "key": "content.cases[the_bag_man_act2].waves[1].enemies[0].cast.name",
-   "text": "the night man",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Bag Man: when The Bag Man (street) is followed",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.cases[the_bag_man_act2].beats[0].steps[which_bag].name",
    "text": "Find the right bag",
    "words": 4,
@@ -19063,18 +18223,6 @@
    "words": 1,
    "kind": "intent name",
    "screen": "the fight, the room's intent",
-   "who": null,
-   "when": "Sluice Gate Nine: day 12 of every run that reaches Act 2",
-   "picture": "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name",
-   "text": "Coyle's gun",
-   "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
    "who": null,
    "when": "Sluice Gate Nine: day 12 of every run that reaches Act 2",
    "picture": "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",
@@ -19718,33 +18866,9 @@
    "act": 3
   },
   {
-   "key": "content.cases[the_civic_improvement_ball].enemies[0].cast.name",
-   "text": "the house usher",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
-   "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.cases[the_civic_improvement_ball].enemies[1].cast.name",
    "text": "a footman",
    "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
-   "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "content.cases[the_civic_improvement_ball].waves[0].enemies[1].cast.name",
-   "text": "a guest who doesn't run",
-   "words": 5,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
    "who": null,
@@ -19949,18 +19073,6 @@
    "key": "content.cases[the_man_in_the_rain].enemies[0].cast.name",
    "text": "the man in the rain",
    "words": 5,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Man in the Rain: when The Man in the Rain (pool) is followed",
-   "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "content.cases[the_man_in_the_rain].enemies[1].cast.name",
-   "text": "the League's usher",
-   "words": 3,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
    "who": null,
@@ -20200,18 +19312,6 @@
   {
    "key": "content.cases[the_lamplighters_round].enemies[1].cast.name",
    "text": "a masked gentleman",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The New Lamp: when The New Lamp (pool) is followed",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "content.cases[the_lamplighters_round].waves[1].enemies[1].cast.name",
-   "text": "the gentleman's man",
    "words": 3,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
@@ -20834,30 +19934,6 @@
    "act": 3
   },
   {
-   "key": "content.cases[ashworths_mirrors].enemies[0].cast.name",
-   "text": "the Hill's lamplighter",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "Ashworth's Mirrors: when Ashworth's Mirrors (elite) is followed",
-   "picture": "bg/case/ashworths_gate",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "content.cases[ashworths_mirrors].enemies[2].cast.name",
-   "text": "the League's brother",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "Ashworth's Mirrors: when Ashworth's Mirrors (elite) is followed",
-   "picture": "bg/case/ashworths_gate",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.cases[ashworths_mirrors].beats[0].steps[the_front_gate].name",
    "text": "Open the gate",
    "words": 3,
@@ -21401,18 +20477,6 @@
    "key": "content.cases[the_shell_game_act3].enemies[1].cast.name",
    "text": "the muscle",
    "words": 2,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Shell Game: when The Shell Game (street) is followed",
-   "picture": "a street corner in the Flats at night, where two streets of shops meet",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "content.cases[the_shell_game_act3].waves[1].enemies[0].cast.name",
-   "text": "the corner's lamplighter",
-   "words": 3,
    "kind": "enemy name",
    "screen": "the fight, an enemy's name plate",
    "who": null,
@@ -22562,18 +21626,6 @@
    "act": 3
   },
   {
-   "key": "content.cases[the_last_car_up_the_hill_act3].waves[1].enemies[0].cast.name",
-   "text": "an usher boarding",
-   "words": 3,
-   "kind": "enemy name",
-   "screen": "the fight, an enemy's name plate",
-   "who": null,
-   "when": "The Last Car Up the Hill: when The Last Car Up the Hill (street) is followed",
-   "picture": "a trolley stop on a Flats street at night",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.cases[the_last_car_up_the_hill_act3].beats[0].steps[spot_the_marked_man].name",
    "text": "Spot the marked man",
    "words": 4,
@@ -23714,7 +22766,7 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:35",
+   "key": "yard/packages/client/src/run/Over.tsx:39",
    "text": "That'll do, Mr. Sloane. We'll keep this one.",
    "words": 8,
    "kind": "won screen",
@@ -23726,7 +22778,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:109",
+   "key": "yard/packages/client/src/run/Over.tsx:113",
    "text": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "words": 4,
    "kind": "loss screen",
@@ -23738,7 +22790,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:109:2",
+   "key": "yard/packages/client/src/run/Over.tsx:113:2",
    "text": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "words": 5,
    "kind": "loss screen",
@@ -23750,7 +22802,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:110",
+   "key": "yard/packages/client/src/run/Over.tsx:114",
    "text": "You died here.",
    "words": 3,
    "kind": "loss screen",
@@ -23762,7 +22814,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:110:2",
+   "key": "yard/packages/client/src/run/Over.tsx:114:2",
    "text": "Closed the case.",
    "words": 3,
    "kind": "loss screen",
@@ -23774,7 +22826,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:111",
+   "key": "yard/packages/client/src/run/Over.tsx:115",
    "text": "Day {l.day}: {l.name}",
    "words": 3,
    "kind": "tooltip",
@@ -23786,7 +22838,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:111:2",
+   "key": "yard/packages/client/src/run/Over.tsx:115:2",
    "text": "{how}{hp}",
    "words": 2,
    "kind": "tooltip",
@@ -23798,7 +22850,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:118",
+   "key": "yard/packages/client/src/run/Over.tsx:122",
    "text": "HP {l.hpIn} to {l.hpOut}.",
    "words": 4,
    "kind": "loss screen",
@@ -23810,7 +22862,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:119",
+   "key": "yard/packages/client/src/run/Over.tsx:123",
    "text": "Day {l.day}: {name}",
    "words": 3,
    "kind": "tooltip",
@@ -23822,31 +22874,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:119:2",
-   "text": "A day off.",
-   "words": 3,
-   "kind": "tooltip",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:195",
-   "text": "CASE CLOSED",
-   "words": 2,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:199",
+   "key": "yard/packages/client/src/run/Over.tsx:198",
    "text": "You won.",
    "words": 2,
    "kind": "won screen",
@@ -23858,7 +22886,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:199:2",
+   "key": "yard/packages/client/src/run/Over.tsx:198:2",
    "text": "You lost.",
    "words": 2,
    "kind": "loss screen",
@@ -23870,67 +22898,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:201",
-   "text": "Augie went down in {fatal.name} on day {fatal.day}.",
-   "words": 8,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:209",
-   "text": "LT. ABEL STRAND",
-   "words": 3,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:218",
-   "text": "SEED {snap.seed}",
-   "words": 2,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:228",
-   "text": "COPIED",
-   "words": 1,
-   "kind": "button",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:228:2",
-   "text": "COPY",
-   "words": 1,
-   "kind": "button",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:234",
+   "key": "yard/packages/client/src/run/Over.tsx:214",
    "text": "NEW RUN",
    "words": 2,
    "kind": "button",
@@ -23942,7 +22910,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:234:2",
+   "key": "yard/packages/client/src/run/Over.tsx:214:2",
    "text": "AGAIN, FROM THE TOP",
    "words": 4,
    "kind": "button",
@@ -23954,7 +22922,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:236",
+   "key": "yard/packages/client/src/run/Over.tsx:216",
    "text": "TITLE",
    "words": 1,
    "kind": "button",
@@ -23966,7 +22934,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:248",
+   "key": "yard/packages/client/src/run/Over.tsx:228",
    "text": "Your deck, {run.deck.length} cards",
    "words": 4,
    "kind": "tooltip",
@@ -23978,19 +22946,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:248:2",
-   "text": "As it stood at the end.",
-   "words": 6,
-   "kind": "tooltip",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:255",
+   "key": "yard/packages/client/src/run/Over.tsx:235",
    "text": "×{g.n}",
    "words": 1,
    "kind": "loss screen",
@@ -24002,7 +22958,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:263",
+   "key": "yard/packages/client/src/run/Over.tsx:243",
    "text": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "words": 2,
    "kind": "tooltip",
@@ -24014,7 +22970,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:263:2",
+   "key": "yard/packages/client/src/run/Over.tsx:243:2",
    "text": "Point at one for what it does.",
    "words": 7,
    "kind": "tooltip",
@@ -24026,43 +22982,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:25",
-   "text": "Stop Telling It With the Mayor In It",
-   "words": 8,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:26",
-   "text": "End it on Dunne, Augie. Everybody likes Dunne for it.",
-   "words": 10,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:30",
-   "text": "You Told It Different",
-   "words": 4,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:30:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:33",
    "text": "A man walked into a mirror? Tell it again, and leave the mirror out.",
    "words": 14,
    "kind": "room 9",
@@ -24074,19 +22994,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:33",
-   "text": "Where It Says Witness",
-   "words": 4,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:33:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:36",
    "text": "Sign it where it says witness.",
    "words": 6,
    "kind": "room 9",
@@ -24098,19 +23006,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:34",
-   "text": "Toe Tag",
-   "words": 2,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:34:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:37",
    "text": "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.",
    "words": 17,
    "kind": "room 9",
@@ -24122,19 +23018,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:35",
-   "text": "From the Top",
-   "words": 3,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:35:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:38",
    "text": "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.",
    "words": 18,
    "kind": "room 9",
@@ -24146,19 +23030,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:48",
-   "text": "From the top, Mr. Sloane. Slower this time.",
-   "words": 8,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:49",
+   "key": "yard/packages/client/src/run/Room9.tsx:51",
    "text": "Your statement stops here. Take it from the top, slower this time.",
    "words": 12,
    "kind": "room 9",
@@ -24170,7 +23042,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:121",
+   "key": "yard/packages/client/src/run/Room9.tsx:127",
    "text": "ROOM 9, FOURTH PRECINCT",
    "words": 4,
    "kind": "room 9",
@@ -24182,19 +23054,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:126",
-   "text": "Room 9",
-   "words": 2,
-   "kind": "room 9",
-   "screen": "Room 9, after a loss",
-   "who": null,
-   "when": "after a loss, one scene a profile",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:130",
+   "key": "yard/packages/client/src/run/Room9.tsx:138",
    "text": "GO ON",
    "words": 2,
    "kind": "button",
@@ -25190,7 +24050,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:967",
+   "key": "yard/packages/client/src/shared/app/store.ts:973",
    "text": "You're on your own now. The rats will keep coming.",
    "words": 10,
    "kind": "notice",
@@ -25202,7 +24062,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1143",
+   "key": "yard/packages/client/src/shared/app/store.ts:1149",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -25214,7 +24074,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1145",
+   "key": "yard/packages/client/src/shared/app/store.ts:1151",
    "text": "Your spend slots are full.",
    "words": 5,
    "kind": "notice",
@@ -25226,7 +24086,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1231",
+   "key": "yard/packages/client/src/shared/app/store.ts:1237",
    "text": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "words": 10,
    "kind": "notice",
@@ -25394,7 +24254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/ui/Sym.tsx:182",
+   "key": "yard/packages/client/src/shared/ui/Sym.tsx:188",
    "text": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
    "words": 2,
    "kind": "notice",
@@ -35342,18 +34202,6 @@
    "act": null
   },
   {
-   "key": "noirCity.districts[flats].tag",
-   "text": "Wet coal and other people's laundry.",
-   "words": 6,
-   "kind": "map",
-   "screen": "a district's page, under its name",
-   "who": "Augie (narration)",
-   "when": "on a district's page",
-   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "noirCity.districts[narrows].name",
    "text": "The Narrows",
    "words": 2,
@@ -35361,18 +34209,6 @@
    "screen": "the map and a district's page, its name",
    "who": null,
    "when": "on the map",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "noirCity.districts[narrows].tag",
-   "text": "Fog, cranes and the county morgue.",
-   "words": 6,
-   "kind": "map",
-   "screen": "a district's page, under its name",
-   "who": "Augie (narration)",
-   "when": "on a district's page",
    "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
    "status": "built",
    "act": null
@@ -35390,18 +34226,6 @@
    "act": null
   },
   {
-   "key": "noirCity.districts[lantern_row].tag",
-   "text": "Wet neon. Every barbershop pours.",
-   "words": 5,
-   "kind": "map",
-   "screen": "a district's page, under its name",
-   "who": "Augie (narration)",
-   "when": "on a district's page",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "noirCity.districts[cut].name",
    "text": "The Cut",
    "words": 2,
@@ -35414,18 +34238,6 @@
    "act": null
   },
   {
-   "key": "noirCity.districts[cut].tag",
-   "text": "Mud, timber and lamps on wires.",
-   "words": 6,
-   "kind": "map",
-   "screen": "a district's page, under its name",
-   "who": "Augie (narration)",
-   "when": "on a district's page",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-   "status": "built",
-   "act": null
-  },
-  {
    "key": "noirCity.districts[crown_hill].name",
    "text": "Crown Hill",
    "words": 2,
@@ -35433,18 +34245,6 @@
    "screen": "the map and a district's page, its name",
    "who": null,
    "when": "on the map",
-   "picture": "Crown Hill, where the rich live, in a 1931 port city, at dusk",
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "noirCity.districts[crown_hill].tag",
-   "text": "Iron fences, gas lamps, the clock.",
-   "words": 6,
-   "kind": "map",
-   "screen": "a district's page, under its name",
-   "who": "Augie (narration)",
-   "when": "on a district's page",
    "picture": "Crown Hill, where the rich live, in a 1931 port city, at dusk",
    "status": "built",
    "act": null

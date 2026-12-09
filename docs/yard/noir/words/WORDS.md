@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 447 | 190 | 1067 | 560 | 2751 | 1097 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 54 | 151 | 63 | 269 | 79 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 346 | 339 | 854 | 803 |
+| story (narration and speech) | 424 | 190 | 1044 | 560 | 2718 | 1087 |
+| the screen's own words (buttons, headings, labels, notices) | 84 | 54 | 144 | 63 | 256 | 79 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 344 | 340 | 823 | 804 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
-| pencil notes (once a profile) | 81 | 74 | 104 | 97 | 104 | 97 |
+| pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 13 | 0 | 33 | 0 | 33 |
-| **Words, each string once** | **849** | **559** | **2104** | **1528** | **4830** | **2961** |
-| Distinct strings | 136 | 114 | 304 | 261 | 648 | 501 |
-| Words as shown, repeats included | 991 | 668 | 2703 | 1980 | 6850 | 4462 |
+| **Words, each string once** | **812** | **559** | **2065** | **1529** | **4746** | **2952** |
+| Distinct strings | 133 | 114 | 301 | 262 | 631 | 501 |
+| Words as shown, repeats included | 944 | 666 | 2638 | 1979 | 6705 | 4456 |
 | Screens | 39 | 36 | 115 | 103 | 319 | 283 |
 | Screens with no words | 0 | 8 | 2 | 19 | 15 | 70 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,097, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,087, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 13 | 19 | 95 | 8 | 1636 | 226 |
-| act1 | 221 | 137 | 158 | 9 | 4996 | 2263 |
-| act2 | 150 | 116 | 93 | 27 | 3030 | 1397 |
-| act3 | 123 | 116 | 133 | 20 | 3190 | 1350 |
-| chrome | 869 | 279 | 90 | 2 | 5726 | 5358 |
-| **All** | **1376** | **667** | **569** | **66** | **18578** | **10594** |
+| seams | 13 | 19 | 90 | 8 | 1598 | 226 |
+| act1 | 221 | 137 | 123 | 9 | 4919 | 2263 |
+| act2 | 150 | 116 | 88 | 27 | 3019 | 1397 |
+| act3 | 123 | 116 | 117 | 20 | 3123 | 1350 |
+| chrome | 869 | 279 | 51 | 2 | 5523 | 5358 |
+| **All** | **1376** | **667** | **469** | **66** | **18182** | **10594** |
 
 ## The story, in play order
 
@@ -50,12 +50,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | title screen | HYPERDRAFT YARD | *kept* |
 | title screen | Her Mark | *kept* |
 | title screen | Harrow, 1931 | *kept* |
-
-### every new run
-
-| | Before | After |
-|---|---|---|
-| new-run screen | The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both. | *cut* |
 
 ## The run's opening
 
@@ -462,9 +456,18 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Sorkin's Vault | The Ragman's Vault |
 | case opening | Sorkin's tickets put the Ragman's vault under his loft. I went in under it. | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
 | step name | The vault door | *kept* |
+
+### whenever Debtor is in a case (Act 1)
+
+| | Before | After |
+|---|---|---|
+| enemy name | Debtor | *kept* |
+
+### The Ragman's Vault
+
+| | Before | After |
+|---|---|---|
 | step name | The tickets | *kept* |
 | step name | Read the debts | Read out their debts |
 | step name | Defeat the Ragman | *kept* |
@@ -858,11 +861,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Two streets from the widow, a cart piled with other men's coats. | *cut* |
 | case line | Finders keepers, mister. Dead man don't need a coat. | Finders keepers. Dead man don't need a coat. |
 | room name | Pier Nine | *kept* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
 | step name | Which cart | *kept* |
 | step name | The good coat | *kept* |
 | case close | She pressed a nickel and a rumor on me. | *cut* |
@@ -928,16 +926,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Interest due in 2 | *kept* |
 | intent name | Interest due in 1 | *kept* |
 | intent name | Interest | *kept* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
 | step name | Across the pigeon lofts | *kept* |
 | step name | Read the debts | Read out their debts |
 | step name | Defeat the Ragman | *kept* |
@@ -955,19 +943,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Interest due in 2 | *kept* |
 | intent name | Interest due in 1 | *kept* |
 | intent name | Interest | *kept* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
 | case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
 
 ### The Ragman's Loft
@@ -983,11 +958,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Interest due in 2 | *kept* |
 | intent name | Interest due in 1 | *kept* |
 | intent name | Interest | *kept* |
-| enemy name | June Lacey | *cut* |
-| enemy name | Leon Hatch | *cut* |
-| enemy name | Fritz Haller | *cut* |
-| enemy name | Stanley Kowalczyk | *cut* |
-| enemy name | a yard man | *cut* |
 | step name | Read the debts | Read out their debts |
 | step name | The wire cage | *kept* |
 | step name | Dot's page | The book on his wrist |
@@ -1116,12 +1086,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Count It Twice | Two Hooks |
 | intent name | Hesitate | *kept* |
 
-### whenever Debtor is in a case (Act 1)
-
-| | Before | After |
-|---|---|---|
-| enemy name | Debtor | *kept* |
-
 ### when Debtor shows it
 
 | | Before | After |
@@ -1211,7 +1175,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| enemy name | Coyle's man | *cut* |
 | step name | Out the back | *kept* |
 | new |  | SPECIAL POLICE |
 | case close | Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.' | Take it with you. I never saw it. |
@@ -1394,7 +1357,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| enemy name | Coyle's bagman | *cut* |
 | step name | Read his tell | *kept* |
 | step name | The payroll figure | *kept* |
 | case close | On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.' | The city pays those special police double what strikebreakers get. |
@@ -1532,7 +1494,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | To the valve wheel | *kept* |
 | step name | The payroll book | The paymaster's book |
 | step name | The water rises | *kept* |
-| enemy name | Coyle's gun | *cut* |
 | step name | Close it | Close the gate |
 | new |  | Ashworth Trust |
 | step name | Who paid | Get the men out |
@@ -1598,7 +1559,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward |
 | enemy name | the dig's cop | the company cop |
 | enemy name | the shift boss | the gang boss |
-| enemy name | Dunne's gunman | *cut* |
 | step name | The site office | *kept* |
 | step name | The men who won't say his name | *kept* |
 | step name | The survey | *kept* |
@@ -1824,7 +1784,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Friday on Lantern Row. Two bags, one man carrying both, and the night man waiting under the bell. | *cut* |
 | room name | Lantern Row | *kept* |
 | enemy name | the bag man | *kept* |
-| enemy name | the night man | *cut* |
 | step name | Which bag | Find the right bag |
 | step name | The bag | Take the bag |
 | case close | A shoeshine boy under the bell had one more. | *cut* |
@@ -2067,10 +2026,20 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | THE CIVIC IMPROVEMENT LEAGUE |
 | case opening | A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing. | *cut* |
 | case line | His Honor gets served tonight, charity ball or not. | Ambrose Hale gave his whole life to this city. |
-| enemy name | the house usher | *cut* |
 | enemy name | a footman | *kept* |
 | step name | Serve the subpoena | Serve the papers |
-| enemy name | a guest who doesn't run | *cut* |
+
+### whenever Usher is in a case (Act 3)
+
+| | Before | After |
+|---|---|---|
+| enemy name | Usher | *kept* |
+| new |  | The Trust's books |
+
+### The Civic Improvement Ball
+
+| | Before | After |
+|---|---|---|
 | step name | Out the side door | *kept* |
 | case line | Do enjoy the music, Mr. Sloane. | Thank you, Mr. Sloane. I'll read every word. |
 | step name | Out of the ballroom | *kept* |
@@ -2148,18 +2117,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | This copy is the League's, sir. Kindly step back. | The League has paid for this page, sir. Kindly step back. |
 | step name | The reversed type | Read the type backwards |
 | step name | The night wire | Read the telegrams |
-
-### whenever Usher is in a case (Act 3)
-
-| | Before | After |
-|---|---|---|
-| enemy name | Usher | *kept* |
-| new |  | The Trust's books |
-
-### Stop the Presses
-
-| | Before | After |
-|---|---|---|
 | step name | The foreman | Ask the foreman |
 | new |  | You'll need these in the last case, and you can carry four. |
 | new |  | A hymn verse |
@@ -2192,7 +2149,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin. | *cut* |
 | case line | Looks like Whistling Joe. I won't go nearer. | That's Whistling Joe. I buried him myself in August. |
 | enemy name | the man in the rain | *kept* |
-| enemy name | the League's usher | *cut* |
 | step name | His chalked palms | Look at his hands |
 | enemy name | the hearse man | *kept* |
 | step name | Say his name | *kept* |
@@ -2264,7 +2220,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | The last car up Crown Hill, two men in black, and one passenger who didn't know yet. | *cut* |
 | enemy name | the hymn-singer | *kept* |
 | step name | Spot the marked man | *kept* |
-| enemy name | an usher boarding | *cut* |
 | step name | Before the Hill stop | Keep him on the car |
 
 ## Act 3, day 8
@@ -2287,7 +2242,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | The new lamp stood where the water tower's shadow used to fall. The lamplighters were early. | *cut* |
 | enemy name | the gentleman | a masked gentleman |
 | step name | Put out the lamp | *kept* |
-| enemy name | the gentleman's man | *cut* |
 | step name | Break up the round | Run off the lamplighters |
 | case close | The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time. | Last time they lit a new lamp down here, the jungle was empty by spring. |
 
@@ -2327,8 +2281,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Alderman Ashworth let his staff go. His lamps burn in every room. | I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors? |
 | case opening | The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg. | *cut* |
 | case line | Forty mirrors, Mr. Sloane. Abe Sorkin never asked why. | Mr. Ashworth is not at home, sir. |
-| enemy name | the Hill's lamplighter | *cut* |
-| enemy name | the League's brother | *cut* |
 | step name | The front gate | Open the gate |
 | step name | What the glass shows | Look in the mirror |
 | step name | Defeat Alderman Ashworth | Defeat Graves |
@@ -2510,7 +2462,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | Crown Hill Steps | *kept* |
 | enemy name | the shell man | *kept* |
 | enemy name | the muscle | *kept* |
-| enemy name | the corner's lamplighter | *cut* |
 | step name | Watch the shells | *kept* |
 | step name | The chalked hands | Stop the game |
 | case close | A swell with clean hands had one more. | *cut* |
@@ -2899,9 +2850,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| loss screen | CASE CLOSED | *cut* |
 | won screen | The run is won. | You won. |
-| loss screen | LT. ABEL STRAND | *cut* |
 | won screen | {word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? "telling" : "tellings"}, Mr. Sloane. This is the one we'll keep. | That'll do, Mr. Sloane. We'll keep this one. |
 | loss screen | HP {l.hpClose}. | No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : ""}. |
 | loss screen | HP {l.hpIn} to {l.hpClose}. | HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : ""}. |
@@ -2909,25 +2858,15 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | loss screen | Closed{l.healed > 0 ? `, healed ${l.healed}` : ""}. | Closed the case. |
 | loss screen | HP {l.hpIn} to {l.hpOut}. | *kept* |
 | loss screen | The run is lost. | You lost. |
-| loss screen | Augie went down in {fatal.name} on day {fatal.day}. | *cut* |
-| loss screen | SEED {snap.seed} | *cut* |
 | loss screen | ×{g.n} | *kept* |
 
 ### after a loss, one scene a profile
 
 | | Before | After |
 |---|---|---|
-| room 9 | Stop Telling It With the Mayor In It | *cut* |
-| room 9 | End it on Dunne, Augie. Everybody likes Dunne for it. | *cut* |
-| room 9 | You Told It Different | *cut* |
 | room 9 | 'The chandeliers went out.' Last time you said the band stopped. | A man walked into a mirror? Tell it again, and leave the mirror out. |
-| room 9 | Where It Says Witness | *cut* |
 | room 9 | Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.' | Sign it where it says witness. |
-| room 9 | Toe Tag | *cut* |
 | room 9 | Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes "unknown," and drinks. | The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours. |
-| room 9 | From the Top | *cut* |
 | room 9 | You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed. | You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top. |
-| room 9 | From the top, Mr. Sloane. Slower this time. | *cut* |
 | room 9 | You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time. | Your statement stops here. Take it from the top, slower this time. |
 | room 9 | ROOM 9, FOURTH PRECINCT | *kept* |
-| room 9 | Room 9 | *cut* |

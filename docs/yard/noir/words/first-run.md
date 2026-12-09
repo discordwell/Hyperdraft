@@ -22,16 +22,8 @@
 
 ## 2. The new-run screen
 
-*The same picture; the panel now holds a quotation, three symbols with numbers (a heart 70, a coin 99, a deck 10), two buttons for the difficulty, a link marked with a question mark, and BACK.*
+*The same picture; the panel holds three symbols with numbers (a heart 70, a coin 99, a deck 10), two buttons for the difficulty, a link marked with a question mark, and BACK.*
 
-> HYPERDRAFT YARD
->
-> NEW RUN
->
-> The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.
->
-> A death starts the whole run again.
->
 > REGULAR
 >
 > HARD
@@ -101,8 +93,6 @@
 *a small rented room in a Flats tenement at night, searched and turned over, empty; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > Two fellas went up an hour ago. Said they were her cousins.
 >
@@ -204,8 +194,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > Cable Street. Ida's carbon on the blotter, my name on it.
 >
 > THE MAP
@@ -231,8 +219,6 @@
 > INQUIRIES
 >
 > Press the map to go out.
->
-> Closed today. Point at it for why.
 
 ## 19. The map
 
@@ -281,8 +267,6 @@
 *the back room of an old pawnshop in the Flats at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > The girl? Never heard of her. The Ragman? Never heard of him.
 >
@@ -368,8 +352,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -442,8 +424,6 @@
 
 > ACT 1
 >
-> HARD
->
 > Find her
 >
 > Shot of Rye · SKILL
@@ -509,8 +489,6 @@
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
 
 > ACT 1 ON ACCOUNT
->
-> HARD
 >
 > THE MAP
 >
@@ -596,8 +574,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -663,8 +639,6 @@
 *the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > They can tell a cop by his shoes, Sloane.
 >
@@ -754,8 +728,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -819,8 +791,6 @@
 *a loan shark's back office on Tar Street in the Flats at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > Sloane. You come to pay, or to borrow?
 >
@@ -916,8 +886,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -985,8 +953,6 @@
 *the wine cellar of a rich man's house in 1931, damp from the river, at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > I dropped the bottle in the dark when the rats came, and now the door won't open!
 >
@@ -1060,8 +1026,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -1129,8 +1093,6 @@
 *the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > Twelve bucks and a watch, flatfoot. Want the time?
 >
@@ -1232,8 +1194,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -1299,8 +1259,6 @@
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > Ma sent you, didn't she?
 >
@@ -1400,8 +1358,6 @@
 
 > ACT 1 ON ACCOUNT
 >
-> HARD
->
 > THE MAP
 >
 > GO OUT
@@ -1449,8 +1405,6 @@
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
 
 > ACT 1 ON ACCOUNT
->
-> HARD
 >
 > THE MAP
 >
@@ -1517,8 +1471,6 @@
 *the Kessler rail yards in the Flats at night, by a railway water tower; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
 > ACT 1
->
-> HARD
 >
 > Buy me another and maybe I'll remember.
 >
@@ -1602,13 +1554,9 @@
 
 > ACT 1
 >
-> HARD
->
 > The vault door
 >
-> Stanley Kowalczyk
->
-> a yard man
+> Debtor
 >
 > Sewer Rat
 >

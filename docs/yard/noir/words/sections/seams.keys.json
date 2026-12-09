@@ -2,11 +2,11 @@
  "about": "Section seams of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "seams",
  "brief": "Everything between: the title and new-run screens, the black beat, the intro panels, Act 1's call, the act cards, the cutscenes that close and open each act, the office's captions, Acts 2 and 3's office passages, arrivals and days off, the walk lines, and the summary after a won or lost run.",
- "rows": 125,
- "words": 1632,
+ "rows": 120,
+ "words": 1594,
  "built": {
-  "rows": 118,
-  "words": 1517
+  "rows": 113,
+  "words": 1479
  },
  "planned": {
   "rows": 7,
@@ -16,7 +16,6 @@
   {"key":"yard/packages/client/src/shared/theme/skin-a.ts:23","kind":"title screen","act":null,"status":"built","words":2,"stretch":"Before the run","met":1,"firstRunNew":1,"text":"HYPERDRAFT YARD"},
   {"key":"yard/packages/client/src/shared/theme/skin-a.ts:23:2","kind":"title screen","act":null,"status":"built","words":2,"stretch":"Before the run","met":1,"firstRunNew":1,"text":"Her Mark"},
   {"key":"yard/packages/client/src/shared/theme/skin-a.ts:23:3","kind":"title screen","act":null,"status":"built","words":2,"stretch":"Before the run","met":1,"firstRunNew":1,"text":"Harrow, 1931"},
-  {"key":"yard/packages/client/src/run/NewRun.tsx:33","kind":"new-run screen","act":null,"status":"built","words":23,"stretch":"Before the run","met":2,"firstRunNew":2,"text":"The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both."},
   {"key":"noirStory.black","kind":"black line","act":1,"status":"built","words":5,"stretch":"The run's opening","met":4,"firstRunNew":4,"text":"Start with what I signed."},
   {"key":"noirStory.intro[0].line","kind":"intro panel","act":1,"status":"built","words":11,"stretch":"The run's opening","met":5,"firstRunNew":5,"text":"Harrow, 1931. Hale's face on every wall. Men in every boxcar."},
   {"key":"noirStory.intro[1].line","kind":"intro panel","act":1,"status":"built","words":14,"stretch":"The run's opening","met":6,"firstRunNew":6,"text":"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?"},
@@ -125,18 +124,14 @@
   {"key":"noirStory.channels[rosa].joint[3]","kind":"channel passage","act":3,"status":"built","words":6,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"The telephone. Rosa, over the band:"},
   {"key":"noirStory.daysOff[3/fence].hands","kind":"day off","act":3,"status":"built","words":8,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"Rosa poured one more and sold me something."},
   {"key":"plan:STORY.md §5.3 [Arrives]","kind":"office passage","act":3,"status":"planned","words":24,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"The Trust's lawyers said Mr. Ashworth was abroad. The court ordered its books produced anyway, at the Athenaeum at midnight. Dot was already there."},
-  {"key":"yard/packages/client/src/run/Over.tsx:195","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":319,"firstRunNew":null,"text":"CASE CLOSED"},
-  {"key":"yard/packages/client/src/run/Over.tsx:199","kind":"won screen","act":null,"status":"built","words":2,"stretch":"After the run","met":319,"firstRunNew":null,"text":"You won."},
-  {"key":"yard/packages/client/src/run/Over.tsx:209","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":319,"firstRunNew":null,"text":"LT. ABEL STRAND"},
-  {"key":"yard/packages/client/src/run/Over.tsx:35","kind":"won screen","act":null,"status":"built","words":8,"stretch":"After the run","met":null,"firstRunNew":null,"text":"That'll do, Mr. Sloane. We'll keep this one."},
-  {"key":"yard/packages/client/src/run/Over.tsx:109","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:109:2","kind":"loss screen","act":null,"status":"built","words":5,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:110","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You died here."},
-  {"key":"yard/packages/client/src/run/Over.tsx:110:2","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"Closed the case."},
-  {"key":"yard/packages/client/src/run/Over.tsx:118","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpOut}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:199:2","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You lost."},
-  {"key":"yard/packages/client/src/run/Over.tsx:201","kind":"loss screen","act":null,"status":"built","words":8,"stretch":"After the run","met":null,"firstRunNew":null,"text":"Augie went down in {fatal.name} on day {fatal.day}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:218","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":null,"firstRunNew":null,"text":"SEED {snap.seed}"},
-  {"key":"yard/packages/client/src/run/Over.tsx:255","kind":"loss screen","act":null,"status":"built","words":1,"stretch":"After the run","met":null,"firstRunNew":null,"text":"×{g.n}"}
+  {"key":"yard/packages/client/src/run/Over.tsx:198","kind":"won screen","act":null,"status":"built","words":2,"stretch":"After the run","met":319,"firstRunNew":null,"text":"You won."},
+  {"key":"yard/packages/client/src/run/Over.tsx:39","kind":"won screen","act":null,"status":"built","words":8,"stretch":"After the run","met":null,"firstRunNew":null,"text":"That'll do, Mr. Sloane. We'll keep this one."},
+  {"key":"yard/packages/client/src/run/Over.tsx:113","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:113:2","kind":"loss screen","act":null,"status":"built","words":5,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:114","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You died here."},
+  {"key":"yard/packages/client/src/run/Over.tsx:114:2","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"Closed the case."},
+  {"key":"yard/packages/client/src/run/Over.tsx:122","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpOut}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:198:2","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You lost."},
+  {"key":"yard/packages/client/src/run/Over.tsx:235","kind":"loss screen","act":null,"status":"built","words":1,"stretch":"After the run","met":null,"firstRunNew":null,"text":"×{g.n}"}
  ]
 }
