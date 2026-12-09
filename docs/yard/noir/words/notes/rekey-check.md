@@ -82,3 +82,9 @@ run goes; the report is `../check-a2.md`.
   --check and apply.ts --check fail, rekey lists it; the carbon test and every gameplay test pass. Nothing in
   `pnpm game` or the vitest projects runs join.ts or apply.ts --check, so after W1 lands only the carbon ban guards
   the game's words in the loops.
+- Fixed, with a test: INTRO_VERSION was a step by hand that nothing checked, and if it is missed the owner's profile
+  (version 2) never sees the rewritten panels, the failure BRIEF 5.17 already had once. `intro-version.test.ts` now
+  pins the panels' words to their version as a hash (a quoted line would be rewritten by apply.ts's test-quote step
+  and follow the new words). It passes at the head; on the applied merge it fails ("raise it, and record them here as
+  3: ..."); with INTRO_VERSION 3 and no hash it says to record it; with both, the file passes. `tsc -p packages/client`
+  clean.

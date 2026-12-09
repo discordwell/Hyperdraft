@@ -3,6 +3,7 @@
 // on the freeze and the black line; the panels play while the profile's `introSeen` is below `INTRO_VERSION`, and count
 // as seen only once the last one shows.
 
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { INTRO_VERSION, noir, noirStory } from "@yard/content-noir";
 import { PROLOGUE_PANELS, Store } from "../../src/shared/app/store.ts";
@@ -44,6 +45,17 @@ describe("the intro by version", () => {
   it("is this story's intro, version 2, its four panels in the store's count", () => {
     expect(INTRO_VERSION).toBe(2);
     expect(noirStory.intro).toHaveLength(PROLOGUE_PANELS);
+  });
+
+  // Check A2 (2026-12-09): the words build (BUILD-WORDS W1) rewrites the panels, and the owner's profile, which saw
+  // version 2, sees the new ones only if INTRO_VERSION is raised with them; the tool writes strings only, so it was a
+  // step by hand that nothing checked. The words are pinned by version as a hash, since apply.ts rewrites a test's
+  // quote of a line the table rewords (a quoted line here would follow the new words and never fail).
+  it("changes its panels' words only with a new version, so a profile that saw the last one sees the new panels once", () => {
+    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5" };
+    const words = createHash("sha256").update(noirStory.intro.map((p) => p.line).join("\n")).digest("hex").slice(0, 16);
+    const fix = SHIPPED[INTRO_VERSION] === undefined ? `record its words here as ${INTRO_VERSION}: "${words}"` : `the words changed while it is ${INTRO_VERSION}: raise it (channels.ts), and record them here as ${INTRO_VERSION + 1}: "${words}"`;
+    expect(SHIPPED[INTRO_VERSION], `INTRO_VERSION ${INTRO_VERSION}: ${fix}`).toBe(words);
   });
 
   it("reads a stored true as 1, a missing value as 0, and a new profile at 0", () => {
