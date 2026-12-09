@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "game": "delve",
+  "seed": 1003510,
+  "difficulty": "hard",
+  "coldOpen": "delve_fight_1",
+  "contentHash": "b215579ab4b36864",
+  "start": "c88f8b9f6cb2e77a"
+}
