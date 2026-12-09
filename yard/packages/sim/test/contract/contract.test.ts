@@ -6,11 +6,11 @@
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
 import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
-import { actionNames, narrate, parseCommand, renderObservation } from "@yard/protocol";
+import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
-import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel } from "../../src/index.ts";
+import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { DUMMY, ECHO_STEP, LOBBER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { DUMMY, ECHO_STEP, LOBBER, MASON, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -498,5 +498,86 @@ describe("X4b 1: a module's state is worth something where the search stops", ()
     }));
     expect(mechValue(es)).toBeCloseTo(0.2 * 5 + 0.1 * 4 - arrivalCost(es), 9);
     expect(mechValue(read(fight("first"), blind))).toBe(0);
+  });
+});
+
+// X4b (finding 2): a module's act between fights, delve's forge. The fixture's mason takes MASON stones carried out and
+// raises a card a tier.
+describe("X4b 2: a module's act between fights", () => {
+  /** A board day of a fresh fixture run with `stones` of the act's stones carried. */
+  const board = (stones: number): GameState => {
+    const s: GameState = { ...cloneState(newRun(fixture, { seed: seed(3), difficulty: "regular" })), screen: { screen: "board" } };
+    s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones } };
+    return s;
+  };
+  const hubKeys = (s: GameState, game: Game = fixture) => legalActions(game, s).flatMap((l) => (l.action.t === "mech" ? [l.key] : []));
+
+  it("is listed on the board after the day's actions, with the module's name and price, in the observation and the text game", () => {
+    const s = board(MASON);
+    const keys = hubKeys(s);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.every((k) => k.startsWith("mech:cairn:"))).toBe(true);
+    const legal = legalActions(fixture, s);
+    expect(legal.findIndex((l) => l.action.t === "mech")).toBeGreaterThan(legal.findIndex((l) => l.action.t !== "mech"));
+    const obs = observe(fixture, s);
+    if (obs.screen.view !== "board") throw new Error("not the board");
+    const first = obs.screen.hub![0]!;
+    expect(first).toEqual({ key: keys[0], by: "cairn", name: expect.stringMatching(/^raise Scaffold Strike #\d+ to tier 1$/), price: `${MASON} stones` });
+    expect(actionNames(obs).find((n) => n.legal.key === keys[0])?.name).toBe(`${first.name} (${first.price})`);
+    expect(renderObservation(obs)).toContain(`  ${first.name}: ${first.price}`);
+    // Short of the price, nothing is offered, and the board's view has no hub.
+    const short = observe(fixture, board(MASON - 1)).screen;
+    expect(hubKeys(board(MASON - 1))).toEqual([]);
+    expect(short.view === "board" && short.hub).toBeUndefined();
+  });
+
+  it("is applied without ending the day: the card is a tier up, the stones are paid, and the board stays", () => {
+    const s = board(MASON + 1);
+    const key = hubKeys(s)[0]!;
+    const uid = Number(key.split(":")[2]) as CardUid;
+    const { state, events } = act(s, key);
+    expect(state.run.deck[uid]!.tier).toBe(1);
+    expect(runOf<CairnRun>(state.run, cairn).stones).toBe(1);
+    expect([state.screen.screen, state.run.day]).toEqual(["board", s.run.day]);
+    expect(flat(events).filter((e) => e.e === "cardUpgraded")).toEqual([{ e: "cardUpgraded", card: uid }]);
+    expect(mechEvents(events)).toEqual(["cairn.raised"]);
+  });
+
+  it("is recorded and replayed as any action: a run's log with the mason's act in it replays to the same state", () => {
+    // The sim's run policy takes the first act the module lists before the day's action, and t2 plays the fights.
+    const player = makeBot(fixture, { bot: "t2" });
+    player.reset();
+    let s = newRun(fixture, { seed: seed(11), difficulty: "regular" });
+    const keys: string[] = [];
+    for (let n = 0; n < 4000 && s.screen.screen !== "over" && !keys.some((k) => k.startsWith("mech:")); n++) {
+      const d = player.decide(observe(fixture, s), publicModel(fixture, s));
+      const l = legalAction(fixture, s, d.key)!;
+      keys.push(l.key);
+      s = act(s, l.key).state;
+    }
+    expect(keys.some((k) => k.startsWith("mech:cairn:"))).toBe(true);
+    const init = { runId: "run-x4b", playerId: "player-test-0001", who: { kind: "bot", name: "t2" }, commit: null, startedAt: null, setup: { seed: 11, difficulty: "regular", coldOpen: s.run.coldOpen } } as const;
+    const built = runLogFromActions(fixture, init, "live", keys.map((key) => ({ key })));
+    if (!built.ok) throw new Error(built.reason);
+    expect(built.log.actions.some((a) => a.key.startsWith("mech:cairn:"))).toBe(true);
+    const replayed = replayRunLog(fixture, built.log);
+    if (!replayed.ok) throw new Error(replayed.refusal.reason);
+    expect(JSON.stringify(replayed.state)).toBe(JSON.stringify(s));
+  });
+
+  it("the sim's run policy takes the first act listed, before any of the day's", () => {
+    const s = board(2 * MASON);
+    expect(runChoice(fixture, observe(fixture, s))[0]!.legal.key).toBe(hubKeys(s)[0]);
+  });
+
+  it("L62: a risk module's act between fights that writes the defining module's run state stops the step", () => {
+    const sly: Mechanic = {
+      ...echo,
+      hub: { menu: () => [{ payload: "x", name: "shout", price: "nothing" }], apply: (sim, r) => ((sim.state.run.mech!["cairn"] as unknown as { stones: number }).stones = 0, r ?? null) },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: sly } } };
+    const s = board(MASON);
+    expect(hubKeys(s, game)).toContain("mech:echo:x");
+    expect(() => step(game, s, { t: "mech", id: "echo", payload: "x" })).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in hub.apply/);
   });
 });

@@ -11,7 +11,7 @@ import type { StatusTable, Statuses } from "./statuses.ts";
 import { statusTableOf } from "./statuses.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import type { LegalAction } from "./actions.ts";
+import type { ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, Pending, RunState } from "./state.ts";
@@ -22,9 +22,9 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { hubOffers, mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
-import { legalActions } from "./engine/step.ts";
+import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
@@ -454,7 +454,15 @@ export type BoardView = {
   readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
+  /**
+   * The modules' acts between fights (mechanic.ts HubActs, X4b; delve's forge), each by its action's key with the
+   * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
+   */
+  readonly hub?: readonly HubView[];
 };
+
+/** One act a module offers between fights, as the board shows it. */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string };
 
 export type RewardView = {
   readonly view: "reward";
@@ -1030,9 +1038,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
   switch (screen.screen) {
     case "encounter":
       return encounterView(encSim({ game, state, log: quietLog }), legal);
-    case "board":
+    case "board": {
+      const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price }));
       return {
         view: "board",
+        ...(hub.length === 0 ? {} : { hub }),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
@@ -1061,6 +1071,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
           };
         }),
       };
+    }
     case "reward": {
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {

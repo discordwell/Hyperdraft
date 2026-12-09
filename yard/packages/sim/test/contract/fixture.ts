@@ -9,6 +9,9 @@
 // more enemies hides its intent behind it. Each fight's stones are carried in the run, and the cairn pays its height in
 // gold as the fight closes.
 //
+// Between fights (X4b's hub) the mason takes MASON of the act's stones carried out and raises one card a tier, attacks
+// first; it lists nothing while the stones are short.
+//
 // `echo`, the risk module. It hears the cairn's public events as the turn ends: each 6 the cairn stacks (its `stacked`
 // event, by weight) tells of something coming, which arrives at the next turn's start. A strike is not heard. It keeps what it heard in the
 // run, by act. It writes its own state and arrivals, never the cairn's.
@@ -19,7 +22,7 @@
 // reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, RunState } from "@yard/core";
-import { actionId, addEnemy, arrivalOrigin, caseId, dealHit, defOf, emitMech, enemyId, gainGold, indexById, stepKey } from "@yard/core";
+import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, stepKey, topTier } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 /** Stones a stack holds at most. */
@@ -56,6 +59,9 @@ export const STONE_WORTH = 2 / 10;
 /** A dollar, in HP: the first game's leaf reads an optional step's gold so (sim eval.ts optionalGold). */
 export const GOLD_WORTH = 0.1;
 
+/** Stones the mason takes to raise one card a tier, between fights. */
+export const MASON = 6;
+
 export const cairn: Mechanic = {
   id: "cairn",
   role: "defining",
@@ -77,6 +83,23 @@ export const cairn: Mechanic = {
       // The cairn's reward as the fight closes: its height in gold, paid at once as the case's own gold is (rule 43).
       gainGold(es, c.height);
       return { act: es.run.act, stones: (prev.act === es.run.act ? prev.stones : 0) + c.stacked };
+    },
+  },
+  hub: {
+    menu: (game, run, r) => {
+      const stones = r === null ? 0 : (r as unknown as CairnRun).stones;
+      if (stones < MASON) return [];
+      const cards = deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
+      const attack = (c: (typeof cards)[number]) => (cardDef(game.content, c.card).type === "attack" ? 0 : 1);
+      return [...cards]
+        .sort((a, b) => attack(a) - attack(b) || a.tier - b.tier || a.uid - b.uid)
+        .map((c) => ({ payload: String(c.uid), name: `raise ${cardDef(game.content, c.card).name} #${c.uid} to tier ${c.tier + 1}`, price: `${MASON} stones` }));
+    },
+    apply: (sim, r, payload) => {
+      raiseTier(sim, Number(payload) as CardUid);
+      const prev = r as unknown as CairnRun;
+      emitMech(sim, "cairn", "raised", 1);
+      return { act: prev.act, stones: prev.stones - MASON };
     },
   },
   hooks: {

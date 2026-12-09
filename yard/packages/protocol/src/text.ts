@@ -307,6 +307,8 @@ function board(v: BoardView, w: Words): string[] {
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once (rule 122).`);
   }
+  // The modules' acts between fights (X4b): none ends the day.
+  if (v.hub !== undefined) lines.push("Between fights (does not end the day):", ...v.hub.map((h) => `  ${h.name}: ${h.price}`));
   return lines;
 }
 

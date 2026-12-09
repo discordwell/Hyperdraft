@@ -41,7 +41,12 @@ export type Action =
   | { readonly t: "leaveFence" }
   // Study (rule 110)
   | { readonly t: "upgrade"; readonly card: CardUid }
-  | { readonly t: "finishStudy" };
+  | { readonly t: "finishStudy" }
+  /**
+   * A module's act between fights (mechanic.ts HubActs, X4b): on the board, with the module's own payload, so the key
+   * `mech:<id>:<payload>` names no game's fields. It does not end the day.
+   */
+  | { readonly t: "mech"; readonly id: string; readonly payload: string };
 
 export type ActionType = Action["t"];
 
