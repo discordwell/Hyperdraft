@@ -76,3 +76,8 @@ Progress log, appended as work goes. Continue from the last entry.
   title Her Mark" in packages/shell/src/stage/effects.ts:225); the first game's client tests: 597 pass, 8 fail at the
   head and the same 8 at the base, each for want of the generated loops/frames.jsonl (pnpm game:frames).
   Next: pnpm game at 2 workers.
+- Merged origin/yard-trunk ec376b7d1 (harness HD, one tuning on screen; no engine file but core manifest.ts) at
+  fb4ffc5a7. There: typecheck clean; shell tests 220 pass (the trunk fixed the title match); pnpm game --workers 2 ok in
+  286.6 s, 38 steps (after `git lfs pull` of the three accepted screens the art check reads: the worktree held LFS
+  pointers); T4 gate on delve pass (scratch runs); full text digest the same text as the base (952.1 s). Recording
+  frames (pnpm game:frames --workers 2) to run the first game's client tests whole.
