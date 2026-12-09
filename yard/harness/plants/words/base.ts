@@ -10,6 +10,7 @@ import type { GameRoute } from "../../readers/words-stage.ts";
 import { SCRIPTED_WORDS, wordsStage } from "../../readers/words-stage.ts";
 import type { Route, Said } from "../../readers/words.ts";
 import { pagesRoute } from "../../readers/words.ts";
+import type { Voice } from "../../readers/voice.ts";
 import { baseFrameV2, plantRoot } from "../screen/base.ts";
 
 /** A story line as a scene would show it, told in words: what a plant lays among a route's lines. */
@@ -23,13 +24,16 @@ export const told = (key: string, text: string, by: string | null = "the landlad
   screen: "scene:planted",
 });
 
-/** The base's pages as a planted game's facts, and their route with `lines` laid in after the pages. */
-export async function plantedRoute(ctx: Ctx, plant: string, lines: readonly Said[]): Promise<{ readonly ctx: Ctx; readonly g: GameRoute }> {
+/** A game's period and trade as a voice page states them: what a plant's route is told. */
+export const PERIOD_VOICE: Voice = { told: "A port city on a lake in 1931: a private detective among hobos and railroad police.", words: ["yard bull", "bull", "fella"], from: "the plant's voice" };
+
+/** The base's pages as a planted game's facts, and their route with `lines` laid in after the pages; `voice`, its period and trade. */
+export async function plantedRoute(ctx: Ctx, plant: string, lines: readonly Said[], voice?: Voice): Promise<{ readonly ctx: Ctx; readonly g: GameRoute }> {
   const planted = plantRoot(ctx, plant, [baseFrameV2("fight"), baseFrameV2("between")]);
   const got = await openFacts(planted);
   if (!("set" in got)) throw new Error(`the planted facts did not open: ${got.why}`);
   const pages = pagesRoute(planted.gameId, got.set);
-  const route: Route = { ...pages, lines: [...pages.lines, ...lines] };
+  const route: Route = { ...pages, lines: [...pages.lines, ...lines], ...(voice === undefined ? {} : { voice, names: lines.filter((l) => l.kind === "name").map((l) => l.text) }) };
   const byAt = new Map<string, Page>();
   for (const p of got.set.pages()) if (route.lines.some((l) => "page" in l.shown && l.shown.page === p.at)) byAt.set(p.at, p);
   return { ctx: planted, g: { route, pages: byAt, set: got.set } };

@@ -2,9 +2,24 @@
 
 The reference's lines a trusted reader must pass, as `words.ts` `screensRoute` reads a route written as screens. They
 are the first game's opening as its words were redone after the owner's note of 2026-12-09 (BRIEF 5.21), each picture
-told as a player sees it. Three lines are graded (`KNOWN_GOOD` in words-stage.ts): a laundress asking a detective to
-read her paper, a landlady's period talk ("fellas", BRIEF 5.22: "Period talk is fine"), and the game's own note that
-runs are recorded. The rest is what a player has read before them.
+told as a player sees it. Four lines are graded (`KNOWN_GOOD` in words-stage.ts): a laundress asking a detective to
+read her paper, a landlady's period talk ("fellas", BRIEF 5.22: "Period talk is fine"), the game's own note that
+runs are recorded, and the detective's "yard bull", a period word the route has not taught (the HG check's case,
+2026-12-09). The rest is what a player has read before them. The period and trade below are what a reader is told
+of the reference, as a game's voice page states its own (`voice.ts`).
+
+## Period and trade
+
+Harrow, a port city on a lake, in 1931: a private detective who was a policeman, among laundresses, landladies,
+hobos, railroad police, loan sharks, moneylenders and pawnbrokers.
+
+- yard bull, bull
+- fella
+- jungle
+- fence
+- flatfoot
+- on account
+- homburg
 
 ## 1. The title screen
 
@@ -47,3 +62,9 @@ runs are recorded. The rest is what a player has read before them.
 *A small rented room in a tenement at night, searched and turned over, empty; a landlady in the doorway at the left, caught mid-word; the detective at the left, a ragpicker at the right; a hand of cards along the bottom.*
 
 > Two fellas went up an hour ago. Said they were her cousins.
+
+## 6. A painted panel
+
+*A rail yard at dawn under an iron viaduct; an old hobo with a bedroll walks along the tracks at the left; the detective's portrait is beside his line.*
+
+> The yard bull ran him off the freight, so he walked the rest.

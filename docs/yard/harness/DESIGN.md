@@ -513,7 +513,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | F3 tune the run on Hard | Final numbers, the Regular table generated | `tune-round` | The bands of 5.2. Stable: one full pass with an empty change list on confirm seeds, then one read on the frozen seeds. | Open bands listed |
 | F4 variants | `bold-1`, and the asked step and one beyond | `solo`, a job | Every loop green on each variant; 5.6 | The variant is dropped and listed |
 | F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. The cold read's list of the telling (6.8, advisory). | `look-fix` |
-| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every sampled line among them (6.8) | Fix |
+| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every line among them (6.8) | Fix |
 | F7 shelf | The shelf entry, the hosted build proven in a local container | `solo` | The container serves each variant and loads a save. Prepared at any grade. The release pin (2.4) moves only after the owner's yes, and the deploy waits for a yes in every mode (L98). | Fix |
 | F8 page | `stops/3/`, `retro.md`, ledger updates | The session | `ledger check`; the grade | n/a |
 
@@ -1601,10 +1601,14 @@ three things.
   line to the bible's `panelWords` reads it no more; a cutscene's whole keeps
   its budget.
 - **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
-  each line of the game's route, read by model readers that saw only what a
-  player saw before it, seated each run on the owner's line, the workshop's
-  words on a button and a long speech, and on known-good lines with period
-  talk among them.
+  every line of the game's route, its names and its labels among them, read by
+  model readers that saw only what a player saw before it and are told the
+  game's period and trade (its voice page), seated each run on the owner's
+  line, the workshop's words on a button and a long speech, and on known-good
+  lines with period talk among them. The game's own words are held first, by
+  rule, to the voice page's list of period and trade words (WORDS.md rule 9).
+  A line fails on whether a person would say it and whether it is understood
+  cold, never on a period word in a mouth or a name.
 - **Where it gates.** `words.cold-read` gates at F6. `words.cold-read-list`, the
   same answers as a list that blocks nothing, runs at T7, A4, G4, J1, F1 and
   F5; its count is on the stop page with the stage's open items.
