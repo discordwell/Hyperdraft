@@ -83,3 +83,20 @@ yard/packages/core, yard/packages/protocol.
   turn 1, "arrives (health 20)", "The Great Tor: health 130/130", "Exhausted: 0. Standing: 1." with a Cairn on block 2
   (was "Exhausted: 1"). The story line itself is in packages/players/bin/session.ts (not mine): checker line.
 - first game: text digest base (git archive of 767f176e6, own install, scratchpad/base) vs head running.
+- Runs at 797a69e5f (before the trunk merge): first game text digest base (767f176e6 archive, own install) vs head:
+  101 of 101 lines the same (1063010 skipped); trace 2 shards 100 played, 0 differ (513 s); pnpm game four-dollars
+  --workers 2 first run: contract tests red (4) because the scaffold's new words moved the contract fixture's text ->
+  scaffold reverted to CHASSIS_WORDS (797a69e5f); art check red on LFS pointers -> pulled the three accepted screens
+  (screen_cleared, _office, _rooftop); second run ok 38/38 in 287.5 s. pnpm gfx --game stub green (24/24 plants);
+  gfx:input 19/19 (seed 20 every kind); typecheck 27 clean; shell:test 42 files 252; shell:soak 3.
+- Trunk moved to 0820ff2a4 (Her Mark 4a); merged (3d50ef90f), no conflict. New base digest (archive of 0820ff2a4).
+- Two asks filed while I worked (T7 r3), both in the shell: T7-undo-said (store.undo announces "Taken back: <name>.",
+  test/undo-said.test.ts, 4e58f8fe2) and T7-presence-walk (director.present leaves out a figure on its way to a new
+  place, beyond a hair's shift; test/stage/presence.test.ts, eec73ee70).
+- After the merge: text digest base 0820ff2a4 vs head 4e58f8fe2: 101/101 same (633 s); trace 101 played, 0 differ;
+  pnpm game ok 38/38 (232.5 s); typecheck 27 clean; shell:test 43/253; shell:soak 3; gfx stub green (24/24 plants);
+  gfx:input stub 19/19. presence measure on the stub (pw/presence.ts): e2's plate >40 px from its figure on the close-up
+  23 frames (max 121) before, 1 after the director change, 0 after telling in the layout commit (a65bfc5c8).
+- Slice + branch in scratch: delve's client tests 2 red (beats.test.tsx pins the old OFF pace); with delve's 3 lines
+  (strike hold 0 at off; two expectations >= at off) client tests 172/172, pnpm gfx --game delve green, gfx:input 19/19.
+- Report written: notes/harness-HH-b.md.
