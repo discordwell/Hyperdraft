@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import type { Game, NamedTuning } from "@yard/core";
 import { gameForRun, legalActions, newRun, seed, step } from "@yard/core";
 import type { RecorderStart, RunLog } from "@yard/protocol";
 import { assembleLog, runLogFromActions, runLogText } from "@yard/protocol";
@@ -109,10 +110,13 @@ describe("refusals and inputs", () => {
   });
 
   // Trunk check B, defect 4: a run's report did not name its tuning, and summary.md pooled loose's and extra loose's
-  // picks and win rates, whose cards differ in numbers and rarity.
+  // picks and win rates, whose cards differ in numbers and rarity. The first game has one tuning since 2026-12-08 (BRIEF
+  // 5.19), so this is held on a test game: noir's content with a test tuning beside it.
   it("names each run's tuning in its report, and keeps each tuning's runs in a corpus of their own", () => {
-    const state = newRun(noir, { seed: seed(5), difficulty: "regular", tuning: "extra-loose" });
-    const game = gameForRun(noir, state.run);
+    const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+    const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
+    const state = newRun(tuned, { seed: seed(5), difficulty: "regular", tuning: "step" });
+    const game = gameForRun(tuned, state.run);
     const keys: string[] = [];
     for (let s = state, i = 0; i < 12 && s.screen.screen !== "over"; i++) {
       const a = legalActions(game, s)[0]!;
@@ -121,20 +125,20 @@ describe("refusals and inputs", () => {
       if (!r.ok) throw new Error("refused");
       s = r.state;
     }
-    const init: RecorderStart = { runId: "run-tuned-5", playerId: "player-test-0001", who: { kind: "bot", name: "random" }, commit: "test0003", startedAt: null, setup: { seed: 5, difficulty: "regular", coldOpen: state.run.coldOpen, tuning: "extra-loose" } };
-    const built = runLogFromActions(noir, init, "live", keys.map((key) => ({ key })));
+    const init: RecorderStart = { runId: "run-tuned-5", playerId: "player-test-0001", who: { kind: "bot", name: "random" }, commit: "test0003", startedAt: null, setup: { seed: 5, difficulty: "regular", coldOpen: state.run.coldOpen, tuning: "step" } };
+    const built = runLogFromActions(tuned, init, "live", keys.map((key) => ({ key })));
     if (!built.ok) throw new Error(built.reason);
     const runs = [loaded, { file: "tuned.jsonl", log: built.log, converted: false }].map((l) => {
-      const r = readRun(noir, l, null);
+      const r = readRun(tuned, l, null);
       if (!r.ok) throw new Error(r.refusal.reason);
       return r.run;
     });
-    const [loose, extra] = runs.map((x) => runReport(x, runAccount(x), null).split("\n").find((l) => l.startsWith("Run "))!);
-    expect(loose).toContain("· regular · tuning loose · seed 1000003");
-    expect(extra).toContain("· regular · tuning extra-loose · seed 5");
-    const corpora = corpusOf(noir, runs.map((x) => digestOf(x, runAccount(x), null)));
-    expect(corpora.map((c) => [c.tuning, c.runs])).toEqual([["loose", 1], ["extra-loose", 1]]);
-    expect(corpusReport(noir, corpora[1]!, null)).toMatch(/^# 1 run · tuning extra-loose\n/);
+    const [plain, stepped] = runs.map((x) => runReport(x, runAccount(x), null).split("\n").find((l) => l.startsWith("Run "))!);
+    expect(plain).toContain("· regular · tuning base · seed 1000003");
+    expect(stepped).toContain("· regular · tuning step · seed 5");
+    const corpora = corpusOf(tuned, runs.map((x) => digestOf(x, runAccount(x), null)));
+    expect(corpora.map((c) => [c.tuning, c.runs])).toEqual([["base", 1], ["step", 1]]);
+    expect(corpusReport(tuned, corpora[1]!, null)).toMatch(/^# 1 run · tuning step\n/);
   });
 
   // Regression (ux look, 2026-12-06, defects 2 and 4): a log whose chunks arrived last first was skipped as "not a run

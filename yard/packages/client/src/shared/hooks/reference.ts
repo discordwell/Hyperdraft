@@ -104,7 +104,7 @@ const elite: RunExample = {
     // Turn 4: Who paid him at 2.
     play("DuckB"), play("Skin", "Peacoat"), play("Cheap", "PickB"), endTurn("Haymaker"),
     // Turn 5: the Goons' tell; Block up, nothing spent.
-    play("Duck"), play("DuckB"), play("Friend", "PickA"), endTurn(),
+    play("Duck"), play("DuckB"), play("Friend", "Peacoat"), endTurn(),
     // Turn 6: the Goons are in; the Peacoat marked again.
     play("Skin", "Peacoat"),
   ],

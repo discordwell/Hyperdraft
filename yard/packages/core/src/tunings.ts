@@ -13,7 +13,10 @@
 import type { Content } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
-import type { RunState } from "./state.ts";
+import type { GameState, RunState } from "./state.ts";
+import { contentHash } from "./rng.ts";
+import { observe } from "./observe.ts";
+import { legalActions } from "./engine/step.ts";
 
 /** A tuning's name as a save, a replay and a flag spell it ("extra-loose"). */
 export type TuningName = string;
@@ -30,6 +33,13 @@ export type NamedTuning = {
   /** Dotted content paths ("cards.bad_temper.base.cost") and the value each takes. The default's is empty. */
   readonly sets: Readonly<Record<string, TuningValue>>;
 };
+
+/**
+ * A tuning the game had before it was folded into the content or dropped (the first game's loose and extra loose,
+ * 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"): its name as a state spelled it (null for the default of
+ * its day, which a state did not spell) and the content hash its states carried.
+ */
+export type RetiredTuning = { readonly name: TuningName | null; readonly contentHash: string };
 
 export type Tunings = {
   /** The content as written: the default tuning's. */
@@ -149,4 +159,29 @@ export function runTuning(game: Game): { readonly tuning?: TuningName } {
 export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
   const name = run.tuning ?? defaultTuning(game);
   return name === null ? game : withNamedTuning(game, name);
+}
+
+/**
+ * A state saved under one of the game's retired tunings (Game.retired), moved onto the game as it is: the state's own
+ * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
+ * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
+ * own then plays it). Null when the state carries none of the retired hashes, names a tuning other than that hash's,
+ * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
+ * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
+ * held it was continued and then threw "unknown relic four_dollars" as it was shown).
+ */
+export function continueRetired(game: Game, state: GameState): GameState | null {
+  const was = game.retired?.find((r) => r.contentHash === state.contentHash);
+  if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
+  const { tuning: _dropped, ...run } = state.run;
+  const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };
+  const { cards, relics } = game.content;
+  if (!Object.values(moved.run.deck).every((c) => Object.hasOwn(cards, c.card)) || !moved.run.relics.every((r) => Object.hasOwn(relics, r))) return null;
+  try {
+    observe(game, moved);
+    legalActions(game, moved);
+  } catch {
+    return null;
+  }
+  return moved;
 }

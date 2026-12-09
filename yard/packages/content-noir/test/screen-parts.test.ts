@@ -50,6 +50,6 @@ describe("the optional step's reward as data (core ask 3)", () => {
 describe("a card's rarity on every face", () => {
   it("the hand shows each card's rarity, as its definition has it", () => {
     const v = screen(start(noir, { case: "ashworth_study", deck: ["haymaker", "the_long_con", "rub_salt_in", "jab", "duck"] }));
-    expect(v.hand.map((h) => [h.card, h.rarity])).toEqual([["haymaker", "common"], ["the_long_con", "rare"], ["rub_salt_in", "uncommon"], ["jab", "starter"], ["duck", "starter"]]);
+    expect(v.hand.map((h) => [h.card, h.rarity])).toEqual([["haymaker", "common"], ["the_long_con", "uncommon"], ["rub_salt_in", "uncommon"], ["jab", "starter"], ["duck", "starter"]]);
   });
 });

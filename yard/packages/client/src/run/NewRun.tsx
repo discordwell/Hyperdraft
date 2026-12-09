@@ -9,7 +9,9 @@
 //
 // The variant (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the
 // game's variants side by side above REGULAR and HARD, loose first, each its title with its sentence as a tooltip; the
-// page's `?variant=` preselects one. The run's start numbers are the chosen variant's.
+// page's `?variant=` preselects one. The run's start numbers are the chosen variant's. A game with one tuning shows no
+// choice: the first game since 2026-12-08 (the owner, BRIEF 5.19: "we shouldn't have two selectors for 'sort of more
+// powerful' and 'even more powerful' ... I like the regular and hard selections").
 
 import type { TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";

@@ -157,14 +157,15 @@ describe("what a case pays", () => {
     }
   });
 
-  // Rule 100's take (teeth, 2026-12-07): every elite case of every act adds a choice of 3 rares (the maintainer's ruling,
-  // 2026-12-07, teeth-check: Act 1's three alone had it).
-  it("is gold, the heal and a card for any other case, an elite's choice of relics, and its take", () => {
+  // Rule 100's take (teeth, 2026-12-07): every elite case of every act adds it (the maintainer's ruling, 2026-12-07,
+  // teeth-check: Act 1's three alone had it), a power first; since the one tuning (2026-12-08, BRIEF 5.19) it is the
+  // elite's one card choice, of five. The wiki had left the power take out.
+  it("is gold, the heal and a card for any other case, an elite's choice of relics and its take, one choice of five", () => {
     const elites = facts.filter((c) => c.def.tier === "elite");
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip`;
-    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 3 rare cards (rules 96 and 100)`);
+    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
     expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 });

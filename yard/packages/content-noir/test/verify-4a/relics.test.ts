@@ -75,7 +75,7 @@ describe("rare relics", () => {
   });
   it("Little Black Book: a book counts as no symbol for Theory (rule 151): one hit and one for the boot", () => {
     const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
-    expect(hp(s, 1)).toBe(194);
+    expect(hp(s, 1)).toBe(192);
   });
 
   // "Whenever an Attack card misses, deal 5 damage to all enemies." (drinking's third design, 2026-12-04)
@@ -85,7 +85,7 @@ describe("rare relics", () => {
   });
   it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
     const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 6], 4]);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 8], 4]);
   });
 
   // "Unused energy carries over to your next turn, up to 10." (2026-12-06: it was 3)
@@ -259,10 +259,10 @@ describe("relics with part 4 vocabulary", () => {
     expect(block(s)).toBe(0);
   });
 
-  // "Whenever an enemy is defeated on your turn, gain 1 Grit."
-  it("Lead Pipe: a kill on your turn gives 1 Grit", () => {
+  // "Whenever an enemy is defeated on your turn, gain 2 Grit."
+  it("Lead Pipe: a kill on your turn gives 2 Grit", () => {
     const s = play(begin("v4_frail", ["jab"], { relics: ["lead_pipe"] }), 1, 1);
-    expect(my(s, "grit")).toBe(1);
+    expect(my(s, "grit")).toBe(2);
   });
   it("Lead Pipe: a bleed-out in the enemy turn gives none", () => {
     const s = end(play(begin("v4_frail", ["mark"], { relics: ["lead_pipe"] }), 1, 1));
@@ -270,41 +270,41 @@ describe("relics with part 4 vocabulary", () => {
     expect(my(s, "grit")).toBe(0);
   });
 
-  // "Whenever you scry, deal 2 damage to all enemies."
-  it("Field Glasses: Snoop deals 2 to each enemy", () => {
+  // "Whenever you scry, deal 3 damage to all enemies."
+  it("Field Glasses: Snoop deals 3 to each enemy", () => {
     const s = scryAllBack(play(begin("v4_two", ["snoop"], { relics: ["field_glasses"] }), 1));
-    expect([hp(s, 1), hp(s, 2)]).toEqual([198, 198]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([197, 197]);
   });
-  it("Field Glasses: Dragnet's Scry 3 adds 2 to its own 4", () => {
+  it("Field Glasses: Dragnet's Scry 3 adds 3 to its own 5", () => {
     const s = scryAllBack(play(begin("v4_two", ["dragnet"], { relics: ["field_glasses"] }), 1));
-    expect([hp(s, 1), hp(s, 2)]).toEqual([194, 194]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([192, 192]);
   });
 
-  // "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy."
+  // "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy."
   it("Flashlight: a window of 3 left at the end of the turn is 4 energy next turn", () => {
     let s = scryAllBack(play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1));
     expect(windowOf(s).length).toBe(4);
     s = end(s);
     expect(energy(s)).toBe(4);
   });
-  it("Flashlight: a window of 2 gives nothing", () => {
+  it("Flashlight: a window of 1 gives nothing", () => {
     let s = play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1);
-    s = scryDrop(s, 2);
-    expect(windowOf(s).length).toBe(2);
+    s = scryDrop(s, 3);
+    expect(windowOf(s).length).toBe(1);
     s = end(s);
     expect(energy(s)).toBe(3);
   });
 
-  // "Whenever you apply Bleeding to an enemy, deal 2 damage to it."
-  it("Switchblade: Size Him Up deals 2", () => {
+  // "Whenever you apply Bleeding to an enemy, deal 3 damage to it."
+  it("Switchblade: Size Him Up deals 3", () => {
     const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
-    expect(hp(s, 1)).toBe(198);
+    expect(hp(s, 1)).toBe(197);
   });
-  it("Switchblade: Cheap Shot is 5 + 2; Sweet Talk (Shaken) gives nothing", () => {
+  it("Switchblade: Cheap Shot is 6 + 3; Sweet Talk (Shaken) gives nothing", () => {
     let s = play(begin("v4_post", ["cheap_shot", "sweet_talk"], { relics: ["switchblade"] }), 1, 1);
-    expect(hp(s, 1)).toBe(193);
+    expect(hp(s, 1)).toBe(191);
     s = play(s, 2, 1);
-    expect(hp(s, 1)).toBe(193);
+    expect(hp(s, 1)).toBe(191);
   });
 
   // "Whenever you spend a Paired card, next turn, draw 1 card."
@@ -558,17 +558,18 @@ describe("encounter-start Fill that closes the case", () => {
 });
 
 describe("relics from the random third", () => {
-  // "At the start of each encounter, apply 1 Exposed to all enemies."
-  it("Calling Card: every enemy shows 1 Exposed on turn 1, so a Jab does 9", () => {
+  // "At the start of each encounter, apply 2 Exposed to all enemies."
+  it("Calling Card: every enemy shows 2 Exposed on turn 1, so a Jab does 9", () => {
     let s = begin("v4_two", ["jab"], { relics: ["calling_card"] });
-    expect([st(s, 1, "exposed"), st(s, 2, "exposed")]).toEqual([1, 1]);
+    expect([st(s, 1, "exposed"), st(s, 2, "exposed")]).toEqual([2, 2]);
     s = play(s, 1, 1);
     expect(hp(s, 1)).toBe(191);
   });
-  it("Calling Card: the Exposed is kept at the first enemy turn's drop and gone after the second (rule 76)", () => {
+  it("Calling Card: the Exposed is kept at the first enemy turn's drop, then drops 1 a turn (rule 76)", () => {
     const s = end(begin("v4_two", [], { relics: ["calling_card"] }));
-    expect(st(s, 1, "exposed")).toBe(1);
-    expect(st(end(s), 1, "exposed")).toBe(0);
+    expect(st(s, 1, "exposed")).toBe(2);
+    expect(st(end(s), 1, "exposed")).toBe(1);
+    expect(st(end(end(s)), 1, "exposed")).toBe(0);
   });
   // "The first Drink card you play in each encounter adds no Drunk."
   it("Hip Flask: the first drink adds no Drunk, the second does", () => {

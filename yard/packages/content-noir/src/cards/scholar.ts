@@ -1,5 +1,10 @@
 // Bible part 4 section 5: the 13 Scholar (book) reward cards, in the section's
 // table order. Cross-Reference, Deduce and Eureka are part 1's samples.
+//
+// Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
+// since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the case's progress
+// and the burned cards become damage; Airtight Case is uncommon, and Throw the Book at Him's upgrade no longer
+// Exhausts.
 
 import type { CardDef, Count, Effect, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -13,12 +18,12 @@ const exhausted: Count = { count: "exhausted" };
 // Logic's rare slot (0 of 51 offers). The spikes design measured 3 + 3 a step as the strongest card of its probes and
 // every deck's pick; 2 + 2 keeps it the scholar's, who fills steps soonest.
 const airtightCase: Passives = {
-  triggers: [{ on: "turnStart", when: null, effect: [damage({ base: 2, per: 2, of: { count: "filledSteps" } }, { target: allEnemies })] }],
+  triggers: [{ on: "turnStart", when: null, effect: [damage({ base: 3, per: 3, of: { count: "filledSteps" } }, { target: allEnemies })] }],
   statics: [],
 };
 // 2026-12-06, BRIEF 5.10 (scaling from several systems): a Hunch, the scholar's home, grows Grit for the fight. In
 // Second Opinion's uncommon slot (merged into Off the Books, act1-rulings 16-17).
-const method: Passives = { triggers: [{ on: "hunch", when: null, effect: [{ op: "gainGrit", n: 2 }] }], statics: [] };
+const method: Passives = { triggers: [{ on: "hunch", when: null, effect: [{ op: "gainGrit", n: 3 }] }], statics: [] };
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
@@ -73,8 +78,8 @@ export const scholarCards: readonly CardDef[] = [
     // Fire in the scholar's voice, in Elementary's slot (merged into Theory, act1-rulings 16-17). Exhausted cards come
     // back after the fight (rule 97), so the cost is this fight's spends. Exhaust: one burning a fight.
     id: cardId("throw_the_book"), name: "Throw the Book at Him", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["book"],
-    base: face(1, [{ op: "exhaustFromHand", n: 3 }, damage(5, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
-    upgraded: face(1, [{ op: "exhaustFromHand", n: 3 }, damage(7, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
+    base: face(1, [{ op: "exhaustFromHand", n: 4 }, damage(6, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
+    upgraded: face(1, [{ op: "exhaustFromHand", n: 4 }, damage(8, { times: { base: 1, per: 1, of: exhausted } })]),
   },
   {
     id: cardId("eureka"), name: "Eureka", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "book"],
@@ -82,7 +87,7 @@ export const scholarCards: readonly CardDef[] = [
     upgraded: { ...face(0, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
   },
   {
-    id: cardId("airtight_case"), name: "Airtight Case", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book"],
+    id: cardId("airtight_case"), name: "Airtight Case", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["book"],
     base: { ...face(2, []), passives: airtightCase },
     upgraded: { ...face(1, []), passives: airtightCase },
   },

@@ -98,18 +98,18 @@ const byName = (name: string): CardDef => {
 
 describe("neutral cards: text as part 4 section 7 prints it", () => {
   it.each<[string, string, string]>([
-    ["Needle Beer", "Deal 3 damage twice, plus once for each Drunk you have. Drink.", "Deal 4 damage twice, plus once for each Drunk you have. Drink."],
+    ["Needle Beer", "Deal 4 damage twice, plus once for each Drunk you have. Drink.", "Deal 5 damage twice, plus once for each Drunk you have. Drink."],
     ["Coffee Royale", "Gain 1 energy. Scry 3. Draw 1 card. Drink.", "Gain 1 energy. Scry 5. Draw 1 card. Drink."],
     ["Applejack", "Gain 7 Block. Drink.", "Gain 10 Block. Drink."],
     ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2."],
     ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
-    ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
+    ["Brass Tacks", "Deal 10 damage. If this defeats the target, draw 1 card.", "Deal 13 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
     ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 2 energy. Fill 2. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
-    ["Burned Bridges", "Deal 4 damage, plus 3 for each card Exhausted this encounter.", "Deal 5 damage, plus 4 for each card Exhausted this encounter."],
+    ["Burned Bridges", "Deal 4 damage, plus 4 for each card Exhausted this encounter.", "Deal 5 damage, plus 5 for each card Exhausted this encounter."],
     [
       "Clear Your Head",
       "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
@@ -117,7 +117,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ],
     ["Lucky Break", "Draw 1 card.", "Draw 2 cards."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
-    ["Closing In", "Deal 4 damage, plus 4 for each filled step.", "Deal 5 damage, plus 5 for each filled step."],
+    ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Deal 6 damage, plus 6 for each filled step."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Crowd Control", "Gain 3 Block for each enemy on the board.", "Gain 4 Block for each enemy on the board."],
     ["Double Shift", "Your spend limit is 2 higher this turn. Exhaust.", "Costs 0. Your spend limit is 2 higher this turn. Exhaust."],
@@ -195,17 +195,17 @@ describe("Junk: text as part 4 section 9 prints it", () => {
 
 describe("commons", () => {
   // 2026-12-06, BRIEF 5.10: the drunker, the more swings; the Drunk is read as the hits start, before its own Drink.
-  it("Needle Beer sober hits 3 twice (4 upgraded), gains no energy and adds 1 Drunk; at Drunk 3 it hits 5 times", () => {
+  it("Needle Beer sober hits 4 twice (5 upgraded), gains no energy and adds 1 Drunk; at Drunk 3 it hits 5 times", () => {
     const s = play(game, begin("n_post", ["needle_beer"]), 1, 1);
-    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 6, 3, 1]);
-    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 8);
+    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 8, 3, 1]);
+    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 10);
     const drunk = play(game, setDrunk(begin("n_post", ["needle_beer"]), 3), 1, 1);
-    expect([enemyHp(drunk, 1), e(drunk).player.drunk]).toEqual([200 - 15, 4]);
+    expect([enemyHp(drunk, 1), e(drunk).player.drunk]).toEqual([200 - 20, 4]);
   });
 
   it("Needle Beer is an Attack, so Grit adds to every hit", () => {
     const s = play(game, edit(begin("n_post", ["needle_beer"]), (c) => void (e(c).player.statuses.grit = 2)), 1, 1);
-    expect(enemyHp(s, 1)).toBe(200 - 10);
+    expect(enemyHp(s, 1)).toBe(200 - 12);
   });
 
   it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), draws 1 card, then adds 1 Drunk once the scry is placed", () => {
@@ -256,11 +256,11 @@ describe("commons", () => {
 
   it("Brass Tacks draws nothing when the target lives", () => {
     const s = play(game, begin("n_dummy", ["brass_tacks"]), 1, 2);
-    expect([enemyHp(s, 2), handSize(s)]).toEqual([200 - 8, 4]);
+    expect([enemyHp(s, 2), handSize(s)]).toEqual([200 - 10, 4]);
   });
 
-  it("Brass Tacks upgraded deals 11", () => {
-    expect(enemyHp(play(game, begin("n_dummy", [up("brass_tacks")]), 1, 2), 2)).toBe(200 - 11);
+  it("Brass Tacks upgraded deals 13", () => {
+    expect(enemyHp(play(game, begin("n_dummy", [up("brass_tacks")]), 1, 2), 2)).toBe(200 - 13);
   });
 
   it("Off the Books puts 1 wild on the optional step and Exhausts; upgraded, it puts 1 and goes to the discard pile, a wild to spend later", () => {
@@ -314,12 +314,12 @@ describe("uncommons", () => {
     expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  it("Burned Bridges deals 4 with nothing Exhausted, 4 + 3 each after Exhaust cards (5 + 4 upgraded)", () => {
+  it("Burned Bridges deals 4 with nothing Exhausted, 4 + 4 each after Exhaust cards (5 + 5 upgraded)", () => {
     expect(enemyHp(play(game, begin("n_post", ["burned_bridges"]), 1, 1), 1)).toBe(200 - 4);
     const after = play(game, play(game, begin("n_post", ["off_the_books", "burned_bridges"]), 1), 2, 1);
-    expect(enemyHp(after, 1)).toBe(200 - 7);
+    expect(enemyHp(after, 1)).toBe(200 - 8);
     const u = play(game, play(game, begin("n_post", ["off_the_books", up("burned_bridges")]), 1), 2, 1);
-    expect(enemyHp(u, 1)).toBe(200 - 9);
+    expect(enemyHp(u, 1)).toBe(200 - 10);
   });
 
   it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this encounter, the two just chosen counted", () => {
@@ -365,8 +365,8 @@ describe("uncommons", () => {
     expect(handSize(play(game, begin("n_post", ["beat_him_to_it"]), 1))).toBe(4 + 2);
   });
 
-  it("Closing In deals 4 plus 4 for each filled step (5 plus 5 upgraded)", () => {
-    expect(enemyHp(play(game, begin("n_lips2", ["closing_in"]), 1, 1), 1)).toBe(200 - 4);
+  it("Closing In deals 5 plus 5 for each filled step (6 plus 6 upgraded)", () => {
+    expect(enemyHp(play(game, begin("n_lips2", ["closing_in"]), 1, 1), 1)).toBe(200 - 5);
     // Turn 1 spends two lips cards onto the two lips steps; turn 2 draws Closing In.
     const twoFilled = (card: DeckEntry) => {
       const s = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", card, ...pad] });
@@ -374,8 +374,8 @@ describe("uncommons", () => {
     };
     const s = twoFilled("closing_in");
     expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
-    expect(enemyHp(play(game, s, 6, 1), 1)).toBe(200 - 12);
-    expect(enemyHp(play(game, twoFilled(up("closing_in")), 6, 1), 1)).toBe(200 - 15);
+    expect(enemyHp(play(game, s, 6, 1), 1)).toBe(200 - 15);
+    expect(enemyHp(play(game, twoFilled(up("closing_in")), 6, 1), 1)).toBe(200 - 18);
   });
 
   it("Night Owl played draws 1 and stores nothing", () => {
