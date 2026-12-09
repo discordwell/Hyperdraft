@@ -45,3 +45,4 @@ Another builder in this worktree owns yard/tools/art and harness/checks/art.
 | machine suite | 39 pass (49.7 s) |
 | lanes-run suite | 10 pass (128.7 s); one earlier run failed a double-advance digest once at the T6 launch and did not fail again in three runs |
 | dry run | 28 pass (567.6 s) after the trunk rows' keys were fixed |
+| at b78fe637 (the art part's commits in): `pnpm typecheck`; `pnpm game --workers 2` | exit 0; ok in 262.6 s (fast tests 3530 pass, harness tests 111, art checks 44, art tool 18) |
