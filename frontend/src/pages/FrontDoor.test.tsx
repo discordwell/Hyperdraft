@@ -89,6 +89,7 @@ describe('FrontDoor', () => {
     const draft = screen.getByTestId('door-draft');
     const roguelike = screen.getByTestId('door-roguelike');
     expect(draft.getAttribute('href')).toBe('/draft');
+    // Before the shelf's list has loaded the door leads to the shelf.
     expect(roguelike.getAttribute('href')).toBe('/roguelike');
     expect(draft.textContent).toContain(`${LAB_ENGINES.length} games on the rack`);
     expect(screen.queryByTestId('door-draft-last')).toBeNull();
@@ -122,8 +123,24 @@ describe('FrontDoor', () => {
     expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
   });
 
-  it('Roguelike opens the shelf, and the shelf leads back to the door', async () => {
+  // owner 2026-12-09 (BRIEF 5.21): "a whole selection screen at the beginning (fine with multiple games but I can't
+  // play block world yet)". One game listed: the door opens it, with no shelf page between.
+  it('opens the one game on the shelf straight from the door, and the shelf once there are two', async () => {
+    const { unmount } = renderAt('/');
+    const roguelike = screen.getByTestId('door-roguelike');
+    await waitFor(() => expect(roguelike.getAttribute('href')).toBe('/roguelike/four-dollars/'));
+    unmount();
+
+    served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
+    await waitFor(() => expect(screen.getByTestId('door-roguelike').textContent).toContain('2 games on the shelf'));
+    expect(screen.getByTestId('door-roguelike').getAttribute('href')).toBe('/roguelike');
+  });
+
+  it('Roguelike opens the shelf when there is more than one game, and the shelf leads back to the door', async () => {
+    served[SHELF_URL] = { games: [HER_MARK, SECOND] };
+    renderAt('/');
+    await waitFor(() => expect(screen.getByTestId('door-roguelike').textContent).toContain('2 games on the shelf'));
     fireEvent.click(screen.getByTestId('door-roguelike'));
     expect(await screen.findByTestId('shelf-four-dollars')).toBeInTheDocument();
 

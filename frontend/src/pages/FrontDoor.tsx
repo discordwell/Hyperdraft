@@ -11,6 +11,13 @@
  * Roguelike door says when a game on the shelf holds a run in progress.
  * The choice itself is never skipped. Design notes:
  * docs/design/front-door.notes.md.
+ *
+ * owner 2026-12-09 (docs/yard/BRIEF.md 5.21), on a page that stood before
+ * the one game he could play: "a whole selection screen at the beginning
+ * (fine with multiple games but I can't play block world yet)". So while the
+ * shelf lists exactly one game, the Roguelike door opens that game; the
+ * shelf page (`/roguelike`) is the door's target again once a second game
+ * is listed.
  */
 
 import { useMemo } from 'react';
@@ -58,9 +65,12 @@ function DoorPlate({
   picture,
   last,
   note,
+  out = false,
 }: {
   door: Door;
   to: string;
+  /** `to` is another app on this site (a game's own page), not a route of this one. */
+  out?: boolean;
   num: string;
   title: string;
   line: string;
@@ -72,6 +82,7 @@ function DoorPlate({
   return (
     <Link
       to={to}
+      reloadDocument={out}
       className="door-plate"
       data-testid={`door-${door}`}
       onClick={() => rememberDoor(door)}
@@ -113,6 +124,8 @@ export function FrontDoor() {
   const inProgress = games.find((g) => runs.has(g.id)) ?? null;
   // The list runs from the first released to the newest.
   const newest = games.length > 0 ? games[games.length - 1] : undefined;
+  // One game on the shelf: nothing to choose there, so the door opens the game itself.
+  const only = games.length === 1 ? games[0] : undefined;
   const gamesOnRack = LAB_ENGINES.length;
 
   return (
@@ -143,7 +156,8 @@ export function FrontDoor() {
           />
           <DoorPlate
             door="roguelike"
-            to={ROGUELIKE}
+            to={only?.href ?? ROGUELIKE}
+            out={only !== undefined}
             num="02"
             title="Roguelike"
             line="Deckbuilders you play alone. Start with a few cards, take better ones as you go, and when the run ends, start again knowing more."
