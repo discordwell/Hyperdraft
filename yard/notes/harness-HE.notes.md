@@ -68,3 +68,13 @@ the codex reader pinned by flags, the intro and staging questions, the small one
   `screen.staging-misread`. On the fixture no panel can be seated: at rest codex answers "nobody is acted on" (fair:
   nothing has happened yet), and the "scene drawn over" plant leaves the HUD, plates and cards, from which every Claude
   reader still names the hero acting on the dummy. Needs frames of a moment of action and a plant that moves a figure.
+- Item 6 (`24904a15`, `fb580e8e`): bills on the fixture listed (A2: the choice log; A5, F2: the reference's rungs,
+  for want of the game's fitted run policy, not a tool; J1: art top-up, model pilot; F4: no variants on the fixture;
+  F6: the breakers). Built: `yard art-topup` (a J1 step), `pnpm pilot` (a J1 step for a shell game; 2 minutes on the
+  fixture: intro read, 4 fights, 2 services, 34 actions), `gfx:facts --variant` (F4's job runs it per variant).
+  Found while building the pilot: the drivers pressed the first `[data-move-on]`, the page's END TURN under a panel;
+  now the panel's own, the last (whole.ts, play.spec.ts).
+- The finish: tsc clean (harness, loops, shell, template, bench, tests); unit 203, stage 49, lanes-run 14, machine 41,
+  briefs 68, screen and readers 130, shell 221 green; `pnpm full --game stub` green in 116 s; ledger ok. The first
+  game's loop failed its art check tests on two LFS pointer pictures (`review/b-quiet/img/screen_*.jpg`): pulled
+  those seven screens (`git lfs pull --include`), the step passes alone (47), the loop runs again.
