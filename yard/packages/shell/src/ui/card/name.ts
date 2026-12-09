@@ -28,9 +28,14 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
   return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
 
-/** The title's own box at a step: room for its letters' ink, at most two lines of it; the last step breaks anywhere. */
+/**
+ * The title's own box at a step: room for its letters' ink, at most two lines of it. The last step breaks anywhere and
+ * takes a third line where two do not hold the words: on a 96 px card "Scaffold Brace" broke into three lines at 11 px
+ * and its third was cut away (the stub's Study and Fence; seen once the facts read ink, HG).
+ */
 export function nameBox(step: NameStep, last: boolean): CSSProperties {
   const room = NAME_INK * step.px;
+  const lines = last ? 3 : 2;
   return {
     minWidth: 0,
     whiteSpace: step.wrap ? "normal" : "nowrap",
@@ -38,8 +43,8 @@ export function nameBox(step: NameStep, last: boolean): CSSProperties {
     lineHeight: NAME_LINE,
     paddingTop: room,
     paddingBottom: room,
-    // The box is border-box (theme/css.ts): two lines and the room.
-    maxHeight: 2 * NAME_LINE * step.px + 2 * room,
+    // The box is border-box (theme/css.ts): the lines and the room.
+    maxHeight: lines * NAME_LINE * step.px + 2 * room,
     overflowWrap: step.wrap && !last ? "normal" : "anywhere",
   };
 }

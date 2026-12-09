@@ -46,6 +46,22 @@ test("the card title's box holds its letters' ink at every step, where its old l
   if (await page.evaluate(() => document.fonts.check("12px Rockwell"))) expect(old.filter((c) => c).length).toBeGreaterThan(0);
 });
 
+// The stub's Study and Fence (HG): "Scaffold Brace" on a 96 px card broke into three lines at the last step, whose box
+// held two, and its third line was cut away whole (here in a bar narrow enough to break it so in any face).
+test("the card title's last step holds a title that breaks into three lines, where two lines' box cut the third away", async ({ page }) => {
+  const steps = nameSteps(true, true);
+  const last = steps.at(-1)!;
+  const bar = (style: CSSProperties) => `<div style="width:30px;display:flex;align-items:center;font:${last.px}px Georgia, serif;line-height:1"><span style="${inline(style)}">Scaffold Brace</span></div>`;
+  const runs = async (style: CSSProperties) => (await read(page, bar(style))).text.filter((t) => t.text === "Scaffold Brace");
+  const now = await runs(nameBox(last, true));
+  expect(now.map((t) => t.inkCut === true)).toEqual([false]);
+  // Two lines' box: the third line shows a sliver, or (no room below) none of it, and either way is cut.
+  const two = await runs({ ...nameBox(last, true), maxHeight: 2 * 1.15 * last.px + 2 * 0.15 * last.px });
+  expect(two.map((t) => t.inkCut === true)).toEqual([true]);
+  const hidden = await runs({ ...nameBox(last, true), paddingBottom: 0, maxHeight: 2 * 1.15 * last.px + 0.15 * last.px });
+  expect(hidden.map((t) => t.inkCut === true)).toEqual([true]);
+});
+
 test("the walker sees a planted line box that cuts capitals in any face, and none where nothing clips them", async ({ page }) => {
   const planted = (face: string, clip: boolean) => `<div style="font:14px ${face.replace(/"/g, "&quot;")};line-height:0.6;width:300px"><span style="display:inline-block;${clip ? "overflow:hidden;" : ""}">${WORDS}</span></div>`;
   const f = await read(page, [...FACES.map((face) => planted(face, true)), ...FACES.map((face) => planted(face, false))].join(""));

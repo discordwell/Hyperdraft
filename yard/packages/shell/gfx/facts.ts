@@ -633,7 +633,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       font: r2(Number.parseFloat(s.fontSize) * scaleOf(el)),
       colour: el instanceof SVGElement ? s.fill : s.color,
       contrast: contrastOf(el, rects),
-      ...(el instanceof SVGElement || !inkCutOf(el, node, counted) ? {} : { inkCut: true as const }),
+      // Every line of a run in view, a line its box hides whole included: words cut away are cut.
+      ...(el instanceof SVGElement || !inkCutOf(el, node, rects) ? {} : { inkCut: true as const }),
     });
   }
 

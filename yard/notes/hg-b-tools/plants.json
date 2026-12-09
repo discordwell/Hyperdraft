@@ -450,9 +450,19 @@
   ]
  },
  {
+  "name": "card-name-no-room",
+  "file": "packages/shell/src/ui/card/name.ts",
+  "old": "export const NAME_INK = 0.15;",
+  "new": "export const NAME_INK = 0;",
+  "suite": "spec",
+  "tests": [
+   "input/ink.spec.ts"
+  ]
+ },
+ {
   "name": "walker-ink-never",
   "file": "packages/shell/gfx/facts.ts",
-  "old": "      ...(el instanceof SVGElement || !inkCutOf(el, node, counted) ? {} : { inkCut: true as const }),",
+  "old": "      ...(el instanceof SVGElement || !inkCutOf(el, node, rects) ? {} : { inkCut: true as const }),",
   "new": "",
   "suite": "spec",
   "tests": [
@@ -460,10 +470,20 @@
   ]
  },
  {
-  "name": "card-name-no-room",
+  "name": "walker-ink-seen-lines-only",
+  "file": "packages/shell/gfx/facts.ts",
+  "old": "!inkCutOf(el, node, rects)",
+  "new": "!inkCutOf(el, node, counted)",
+  "suite": "spec",
+  "tests": [
+   "input/ink.spec.ts"
+  ]
+ },
+ {
+  "name": "card-name-two-lines-last",
   "file": "packages/shell/src/ui/card/name.ts",
-  "old": "export const NAME_INK = 0.15;",
-  "new": "export const NAME_INK = 0;",
+  "old": "  const lines = last ? 3 : 2;",
+  "new": "  const lines = last ? 2 : 2;",
   "suite": "spec",
   "tests": [
    "input/ink.spec.ts"
