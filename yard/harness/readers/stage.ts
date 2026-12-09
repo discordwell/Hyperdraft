@@ -215,6 +215,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     }
     let asked = 0;
     let silent = 0;
+    const silentTools = new Set<string>();
     await Promise.all(
       todo.map(({ p, r }) =>
         at(async () => {
@@ -226,12 +227,13 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
             asked++;
           } else if ("fault" in got) {
             silent++;
+            silentTools.add(r.tool);
             failed.push(`${p.at} by ${r.id}: ${got.fault.message}`);
           } else failed.push(`${p.at} by ${r.id}: refused, ${got.bad.message}`);
         }),
       ),
     );
-    if (silent > 0) log(`FAIL: ${[...new Set(todo.map((t) => t.r.tool))].join(" or ")} did not answer ${silent} calls`);
+    if (silent > 0) log(`FAIL: ${[...silentTools].join(" and ")} did not answer ${silent} calls`);
     const code: 0 | 1 | 3 = silent > 0 ? 3 : unaskable.length > 0 || notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
     return { ...result(code), asked, cached: pages.length * seated.length - todo.length };
   } finally {

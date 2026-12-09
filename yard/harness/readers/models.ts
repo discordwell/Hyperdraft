@@ -198,7 +198,9 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     try {
       writeFileSync(join(side, "schema.json"), schema);
       const last = join(side, "last.txt");
-      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
+      // No image viewer: codex's `view_image` opens any picture on the disk and leaves no item in the turn, so the
+      // check below cannot see it (the HD check, 2026-12-09: it named the colour of a second picture beside page.png).
+      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-c", "features.view_image=false", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
       const limitMs = opts.limitMs ?? callLimitMs();
       const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
       const events = r.out.split("\n").flatMap((l) => {

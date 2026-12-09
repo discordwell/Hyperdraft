@@ -141,6 +141,15 @@ describe("a codex reader", () => {
     expect(a.at(-1)).toContain(promptOf(FIRST_LOOK, "plain"));
   });
 
+  // The HD check (2026-12-09): with its image viewer on, codex opened a second picture beside page.png and named its
+  // colour, and the turn's items held only its messages, so the guard below passed the answer.
+  it("runs with codex's image viewer off: it opens a file and leaves no item in the turn", async () => {
+    const t = tool("codex", events(""));
+    await codexReader("x", "m", "plain", FIRST_LOOK, { bin: t.bin }).read(FIRST_LOOK, picture());
+    const a = t.log()[0]!.argv;
+    expect(a[a.indexOf("features.view_image=false") - 1]).toBe("-c");
+  });
+
   it("refuses an answer from a turn that did more than look at the picture", async () => {
     const t = tool("codex", events(`console.log(JSON.stringify({ type: "item.completed", item: { type: "command_execution", command: "cat facts.json" } }));`));
     const got = await call(codexReader("x", "m", "plain", FIRST_LOOK, { bin: t.bin }), FIRST_LOOK, picture());
