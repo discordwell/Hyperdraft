@@ -2,7 +2,7 @@
 // frame cannot show. NEW RUN, a difficulty and START; then every action taken by the game's own gesture for it
 // (page.ts `ShellHooks.gesture`: a click, a drag of a card onto its target, a key), never by the hooks' `act`. On the
 // way, in the first fight: the figures idle at LIGHT and LIVELY and not at OFF, at rest; at LIGHT a turn's end moves an
-// attacker and its blow makes a figure flash, and at OFF the next turn's end moves no one; a play is undone by UNDO and
+// attacker and its blow makes a figure flash, and at OFF the next turn's end glides no one; a play is undone by UNDO and
 // made again; on the first page of the run layer the run is saved, the page reloaded and CONTINUE goes on where it was.
 // Every page kind reached draws with no error. Every press of a setting waits for the page to be still first: a press
 // during a replay is taken as a skip (the second game's slice, 2026-12-09: the OFF turn's replay swallowed it).
@@ -149,6 +149,23 @@ function reach(samples: readonly StageProbe[]): { readonly moved: number; readon
   return { moved, breath, flashed };
 }
 
+/**
+ * The figures that glide over the samples: moved on two frames running, as a step out or a walk does. A figure set down
+ * in a new place in one frame (a foe falls and the line closes up, at OFF) does not glide. The second game's slice,
+ * 2026-12-09: the OFF turn of a played run moved a figure 180 px when a foe fell, where the spec's old turn, ended with
+ * nothing played, never felled one.
+ */
+function glides(samples: readonly StageProbe[]): string[] {
+  const xs = new Map<string, number[]>();
+  for (const s of samples) for (const f of s.figures) xs.set(f.id, [...(xs.get(f.id) ?? []), f.x]);
+  const out: string[] = [];
+  for (const [id, x] of xs) {
+    const run = x.findIndex((v, i) => i > 0 && i < x.length - 1 && Math.abs(v - x[i - 1]!) > 0.5 && Math.abs(x[i + 1]! - v) > 0.5);
+    if (run >= 0) out.push(`${id} from ${Math.round(x[run - 1]!)} through ${Math.round(x[run]!)} to ${Math.round(x[run + 1]!)}`);
+  }
+  return out;
+}
+
 /** What the runs have shown so far, across runs. */
 type Shown = {
   readonly seen: Set<string>;
@@ -241,11 +258,12 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
       const level = shown.motion;
       await test.step(`motion: a turn's end at ${level === "light" ? "LIGHT" : "OFF"}`, async () => {
         await setting(page, level === "light" ? "motion-full" : "motion-reduced");
-        const turn = reach(await sampleTurn(page, () => perform(page, key)));
+        const samples = await sampleTurn(page, () => perform(page, key));
+        const turn = reach(samples);
         if (level === "light") {
           expect(turn.moved, "an attacker moves when it attacks").toBeGreaterThan(10);
           expect(turn.flashed, "a figure flashes when hit").toBe(true);
-        } else expect(turn.moved, "OFF: no one moves").toBeLessThan(1);
+        } else expect(glides(samples), "OFF: no one glides from place to place").toEqual([]);
       });
       n++;
       shown.gestures.add("click");

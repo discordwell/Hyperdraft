@@ -55,6 +55,7 @@ import { REFERENCE } from "../harness/readers/pictures.ts";
 import { screenOf } from "../harness/checks/screen/screen.ts";
 import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
+import { collectHeld } from "./held.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
 
@@ -103,8 +104,10 @@ const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta
 // The look a reader's answer is filed with (harness/readers/look.ts): a file written before it, or by another grid, is
 // read again.
 const LOOK = readFileSync(new URL("../harness/readers/look.ts", import.meta.url));
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
+// What the state holds beside the page (loops/held.ts, the screen truth check's): a file written before it is read again.
+const HELD = readFileSync(new URL("./held.ts", import.meta.url));
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -802,6 +805,8 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   at = lap("photo-check", at);
                 }
                 const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
+                // The state beside the page: its legal keys, and on the first game's client its figures (loops/held.ts).
+                const state = await page.evaluate(collectHeld, { v1: t.version === 1 });
                 at = lap("read", at);
                 if (live) {
                   found.push(...mismatches(job.f.id, sizeName(s), read as PageRead, await liveReport(page)));
@@ -820,7 +825,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 const textCovered = faint.length === 0 ? [] : await page.evaluate(wordsUnder, faint);
                 // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
                 const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...state, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
