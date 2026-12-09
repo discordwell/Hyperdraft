@@ -46,6 +46,17 @@ const PLANTS = [
     old: `  if (r.runs < least) return \`fewer than \${least} runs\`;`, new: ``, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
   { name: "reader: a time from fewer than --least runs is printed", file: "yard/harness/run/site-runs.ts",
     old: `  if (q.runs < least) return \`fewer than \${least} runs\`;`, new: ``, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
+  // 4b. The reader's rules (site2, 2026-12-08).
+  { name: "reader: one-run-once folds before the replay", file: "yard/harness/cmd/runs.ts",
+    old: `    if (l !== undefined && [...kept].some((k) => logOf.has(k.file) && partOf(l, logOf.get(k.file)!))) same.push(d.file);`, new: `    if (l !== undefined && toRead.some((k) => k.log !== l && partOf(l, k.log))) same.push(d.file);`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
+  { name: "reader: a run naming a build builds.jsonl does not name is read", file: "yard/harness/cmd/runs.ts",
+    old: `    if (served !== null && (built === null || !served.has(built.toLowerCase()))) {`, new: `    if (false) {`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
+  { name: "reader: a run with a hole is counted as a run", file: "yard/harness/cmd/runs.ts",
+    old: `    if (x.problems.length > 0) {`, new: `    if (false) {`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
+  { name: "reader: Hard pools with Regular", file: "yard/harness/run/site-runs.ts",
+    old: "    const k = `${d.game}\\u0000${d.tuning ?? \"\"}\\u0000${d.difficulty}`;", new: "    const k = `${d.game}\\u0000${d.tuning ?? \"\"}`;", checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
+  { name: "reader: a fight's deaths are not counted", file: "yard/harness/run/site-runs.ts",
+    old: `      r[f.result === "won" ? "won" : f.result === "lost" ? "lost" : "left"]++;`, new: `      r[f.result === "won" ? "won" : "left"]++;`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts")] },
   // 5. The notice's switch: recording continues after it is off.
   { name: "switch: a session takes chunks with RECORD RUNS off", file: "yard/packages/client/src/shared/session/runlog.ts",
     old: `    return this.on && this.url !== null;`, new: `    return this.url !== null;`, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
