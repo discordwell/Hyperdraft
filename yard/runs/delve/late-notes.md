@@ -290,3 +290,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: T5's last look round (round 4) ends the stage, so it leaves nothing in open that this lane cannot fix: (1) lookers read every string the text game shows in the first act against docs/yard/harness/WORDS.md (LN34) as a newcomer would: the foes' and cards' names and words, the leads' text, the forecast's lines, the reward and forge lines: a line nobody would say, a term used before it is shown, a rule number or id, or a line the screen does not need is a finding with the words a person would use; the first-timer plays Wolves at the Fold through the Great Tor on Hard using the forecast and says whether the sized Fell is a fight worth playing or a chore; (2) the fixer fixes what is this lane's (delve's content, its modules, its words), and round 3's three open items are routed now: the stage line that says the last of them are in while an arrival is told, the status line that names a foe twice, and the first game's furniture on the text screen are the chassis's text, shared with the first game's pinned record: file one ask to the harness lane for the three with pnpm yard ask and list them in left; (3) open holds only a defect in this lane's own paths that the round did not fix, and a defect in another lane's paths is always an ask and goes in left.
 - mark: instruction, kept
 - placed: T5
+
+## LN36
+
+- at: 2026-12-09T15:51:58.163Z
+- by: maintainer
+- rule: From harness X4c (yard/notes/harness-X4c.md, harness-X4c-check.md): (1) the forge's offer names the card bare ('Forge Mattock #3 to salt-iron' for a bluesilver Mattock): name it with core cardOnScreen. (2) Delve's text still cites '(rule course.width)' in canPlay: no rule ids in player text (WORDS.md rule 7). (3) The won-fight fork's second arm (what the noise told still comes in when the room is cleared) can now be wired through Mechanic.cleared: the four steps and the job chunk are in harness-X4c.md item 3. On a scratch copy it cut digs on the winning turn from 9.2% to 1.3% and every room still ended; A2 measures it on the whole run and decides, since free digs on the winning turn are a dominant line as the fork stands.
+- mark: instruction, kept
+- placed: A1

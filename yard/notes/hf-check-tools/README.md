@@ -22,6 +22,10 @@ arguments say.
   one-head job's chunks laid (by the real step runner on `true` or `false`, or typed by hand with no step run), folded
   and signed by the real `pnpm yard job`; then the stage's real gate. Since `3efc29eb` the job runner runs again every
   chunk it did not sign for its command, so `sound` and `typed` no longer make a result without running the steps.
+- `steptree.sh <yard> <game> <logs> <step>...`: a one-head job's real steps run one at a time (game, gfx, gfx-input,
+  build, full, checks), with the job's tree (`harness/jobs/tree.ts`) read before and after each.
+- `stack-v1.ts <yard> <port> <size> <frame id> <x> <y>`: what lies over a point of one of the first game's frames, with
+  every element taking pointers: each element's tag, region, background and box.
 
 Also used, from the earlier units' folders: `../hf-tools/shots.ts` (frames photographed as the camera does),
 `../hf-tools/facts-least.mjs`, and `../he-check-tools/ask.ts` (one question of one picture through the stage's call).
