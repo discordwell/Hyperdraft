@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 358 / 3530 | 35 / 397 | 393 / 3927 | 106 | 0 |
 | [act3](act3.keys.json) | 358 / 3258 | 46 / 466 | 404 / 3724 | 111 | 0 |
 | [seams](seams.keys.json) | 121 / 1580 | 28 / 354 | 149 / 1934 | 59 | 15 |
-| [chrome](chrome.keys.json) | 1206 / 5552 | 0 / 0 | 1206 / 5552 | 157 | 108 |
-| **All five** | **2569 / 19279** | **122 / 1475** | **2691 / 20754** | **550** | **240** |
+| [chrome](chrome.keys.json) | 1211 / 5558 | 0 / 0 | 1211 / 5558 | 157 | 108 |
+| **All five** | **2574 / 19285** | **122 / 1475** | **2696 / 20760** | **550** | **240** |
 | Rules and glossary, in none | | | 728 / 10468 | | |
 
 ## How a row is placed
@@ -423,9 +423,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 308–311 | Under Crown Hill | 1 | 0 | 4 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 7 |
 | After the run | 316 | the summary of a won run | 3 | 11 | 43 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 977 | 4858 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 982 | 4864 |
 
-Not met on the walk, by what each row is part of (1049 rows):
+Not met on the walk, by what each row is part of (1054 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -479,13 +479,13 @@ Not met on the walk, by what each row is part of (1049 rows):
 | client/src/run/Rest.tsx | Anywhere, not on the walk | 6 | 20 |
 | client/src/run/Reward.tsx | Anywhere, not on the walk | 11 | 42 |
 | client/src/run/Study.tsx | Anywhere, not on the walk | 9 | 43 |
-| client/src/run/account.ts | Anywhere, not on the walk | 7 | 31 |
+| client/src/run/account.ts | Anywhere, not on the walk | 9 | 33 |
 | client/src/run/hub/CityMap.tsx | Anywhere, not on the walk | 23 | 105 |
 | client/src/run/hub/Close.tsx | Anywhere, not on the walk | 4 | 10 |
 | client/src/run/hub/District.tsx | Anywhere, not on the walk | 12 | 47 |
 | client/src/run/hub/Margin.tsx | Anywhere, not on the walk | 3 | 17 |
 | client/src/run/hub/Office.tsx | Anywhere, not on the walk | 19 | 53 |
-| client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 23 | 106 |
+| client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 26 | 110 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 2 | 11 |
 | client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 216 | 840 |
 | client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 18 | 64 |

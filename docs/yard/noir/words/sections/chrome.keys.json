@@ -2,11 +2,11 @@
  "about": "Section chrome of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 114 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "chrome",
  "brief": "The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name one writer settles for the whole game (sections/README.md).",
- "rows": 1206,
- "words": 5552,
+ "rows": 1211,
+ "words": 5558,
  "built": {
-  "rows": 1206,
-  "words": 5552
+  "rows": 1211,
+  "words": 5558
  },
  "planned": {
   "rows": 0,
@@ -554,7 +554,9 @@
   {"key":"yard/packages/client/src/run/Study.tsx:106:2","kind":"tooltip","act":null,"status":"built","words":6,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Press a card to upgrade it."},
   {"key":"yard/packages/client/src/run/Study.tsx:126","kind":"tooltip","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Upgraded"},
   {"key":"yard/packages/client/src/run/Study.tsx:126:2","kind":"tooltip","act":null,"status":"built","words":6,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"{now.name} was upgraded on this visit."},
-  {"key":"yard/packages/client/src/run/account.ts:34","kind":"label","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"THE FENCE"},
+  {"key":"yard/packages/client/src/run/account.ts:34","kind":"label","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"REST"},
+  {"key":"yard/packages/client/src/run/account.ts:34:2","kind":"label","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"STUDY"},
+  {"key":"yard/packages/client/src/run/account.ts:34:3","kind":"label","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"THE FENCE"},
   {"key":"yard/packages/client/src/run/account.ts:80","kind":"tooltip","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"went cold."},
   {"key":"yard/packages/client/src/run/account.ts:83","kind":"tooltip","act":null,"status":"built","words":10,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"went sour: it is back, harder, and pays no card."},
   {"key":"yard/packages/client/src/run/account.ts:87","kind":"tooltip","act":null,"status":"built","words":3,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"went cold: {cold.says.replace(/\\.$/, \"\")}."},
@@ -625,6 +627,9 @@
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:26","kind":"notice","act":null,"status":"built","words":8,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"No days off are left in this act."},
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:27","kind":"notice","act":null,"status":"built","words":6,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"A lead must be followed today."},
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:28","kind":"notice","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Not today."},
+  {"key":"yard/packages/client/src/run/hub/dayoff.tsx:48","kind":"tooltip","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Rest"},
+  {"key":"yard/packages/client/src/run/hub/dayoff.tsx:48:2","kind":"tooltip","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Study"},
+  {"key":"yard/packages/client/src/run/hub/dayoff.tsx:48:3","kind":"tooltip","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"The Fence"},
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:73","kind":"notice","act":null,"status":"built","words":6,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"{place}. You are at full HP."},
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:74","kind":"notice","act":null,"status":"built","words":7,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}."},
   {"key":"yard/packages/client/src/run/hub/dayoff.tsx:77","kind":"notice","act":null,"status":"built","words":15,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"{place}. Buy cards and relics, or get rid of a card. You have {obs.run.gold} gold."},

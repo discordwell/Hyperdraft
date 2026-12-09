@@ -102,6 +102,15 @@ if (withFile !== undefined) {
 // ------------------------------------------------------------------------------------------------ The plan
 
 const placed: Placed[] = [...files].flatMap(([section, f]) => f.entries.map((e) => ({ ...e, section })));
+// A key two entries hold is one string twice in the table: which of them follows it is a person's (join.ts --check
+// reports it too). Found by key, a rename would take whichever comes first.
+const holders = new Map<string, Placed[]>();
+for (const e of placed) holders.set(e.key, [...(holders.get(e.key) ?? []), e]);
+const twice = [...holders].filter(([, es]) => es.length > 1);
+if (twice.length > 0) {
+  console.error(`rekey: ${twice.length} keys are held by two entries; settle each first:\n${twice.map(([k, es]) => `  ${k} (${es.map((e) => e.section).join(", ")})`).join("\n")}`);
+  process.exit(1);
+}
 const plan = planRekey(rows, placed, moves);
 
 const md = (s: string | null): string => (s === null ? "" : s.replace(/\|/g, "\\|").replace(/\n/g, " "));

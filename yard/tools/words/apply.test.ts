@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, readAs, removeItems, sharesBlock, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, constantOf, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, readAs, referencesTo, removeItems, sharesBlock, splitSource, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { parser } from "./client.ts";
 
 const yard = new URL("../..", import.meta.url).pathname;
@@ -140,5 +140,38 @@ describe("code a new text asks for", () => {
     const near = namesNear(root, pathAround(root, lit, lit + 9));
     expect(["a", "top", "f", "run", "n"].every((x) => near.has(x))).toBe(true);
     expect(near.has("other")).toBe(false);
+  });
+});
+
+describe("a constant two keys read, written apart", () => {
+  // The chalk channel's joints (story/channels.ts) and the Ragman's loft scene (act1/spine.ts), cut down.
+  const chalk = `const CHALK = "Tuesday's chalk:";\nexport const ch = { joint: { 1: CHALK, 3: CHALK } };\nconst other = { CHALK: 1 }.CHALK;\n`;
+  const loft = `const loft = { name: "The Ragman's Loft", pattern: 1 };\nexport const a = { scene: loft };\nexport const b = { loft };\n`;
+
+  it("finds the constant a literal is, as a value or as a property of an object", () => {
+    const at = (src: string, text: string) => [src.indexOf(text), src.indexOf(text) + text.length] as const;
+    expect(constantOf(tree(chalk), chalk, ...at(chalk, `"Tuesday's chalk:"`))).toEqual({ name: "CHALK", prop: null, line: 1 });
+    expect(constantOf(tree(loft), loft, ...at(loft, `"The Ragman's Loft"`))).toEqual({ name: "loft", prop: "name", line: 1 });
+    const letted = `let X = "a"; export const y = X;`;
+    expect(constantOf(tree(letted), letted, ...at(letted, `"a"`))).toBeNull();
+  });
+
+  it("lists the places a module reads it, never a key, a member's name or its declaration", () => {
+    expect(referencesTo(tree(chalk), "CHALK").map((r) => chalk.slice(r.node.start - 3, r.node.end))).toEqual(["1: CHALK", "3: CHALK"]);
+    expect(referencesTo(tree(loft), "loft").map((r) => [loft.slice(r.node.start, r.node.end), r.shorthand])).toEqual([
+      ["loft", false],
+      ["loft", true],
+    ]);
+  });
+
+  it("writes the new text at one place: the string, or the object spread with the property in place", () => {
+    const [first] = referencesTo(tree(chalk), "CHALK");
+    const split = applyEdits(chalk, [{ start: first!.node.start, end: first!.node.end, text: splitSource({ name: "CHALK", prop: null, line: 1 }, false, '"Old Tuesday sent me."') }]);
+    expect(split).toContain('joint: { 1: "Old Tuesday sent me.", 3: CHALK }');
+    const c = { name: "loft", prop: "name", line: 1 };
+    expect(splitSource(c, false, '"The Roofs"')).toBe('{ ...loft, name: "The Roofs" }');
+    expect(splitSource(c, true, '"The Roofs"')).toBe('loft: { ...loft, name: "The Roofs" }');
+    const done = referencesTo(tree(loft), "loft").reduceRight((src, r) => applyEdits(src, [{ start: r.node.start, end: r.node.end, text: splitSource(c, r.shorthand, '"The Roofs"') }]), loft);
+    expect(run(`(() => { ${done.replace(/export /g, "")} return [a.scene.name, b.loft.name, loft.name, a.scene.pattern]; })()`, {})).toEqual(["The Roofs", "The Roofs", "The Ragman's Loft", 1]);
   });
 });

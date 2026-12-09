@@ -114,6 +114,18 @@ const looksLikeLabel = (s: string): boolean => /^[\p{Lu}][\p{Lu}\d ,'’.·:&—
 const codeish = (s: string): boolean =>
   /^[\w-]+(\/[\w.-]+)+$/.test(s) || /^[a-z][\w-]*$/.test(s) || /^#|^\.|^\[|^<|^\d+(px|%|ms|s|em|rem)\b|var\(|calc\(|rgba?\(|^(M|m)\s?[-\d]|^https?:|\{\{/.test(s.trim()) || /\b(sans-)?serif\b|\bmonospace\b/.test(s) || /^(GET|HEAD|POST)(, |$)/.test(s.trim());
 
+/**
+ * Constant tables of names a screen shows by key, read whole, a one-word name included (the scan reads no one-word
+ * label elsewhere): the day-off signs' tooltip titles (Rest, Study, the shop), and the labels the calendar and the summary
+ * give a day off. Every table must be found, or the client has changed under it.
+ */
+const NAME_TABLES: readonly { readonly file: string; readonly name: string; readonly kind: Kind }[] = [
+  { file: "packages/client/src/run/hub/dayoff.tsx", name: "TITLE", kind: "tooltip" },
+  { file: "packages/client/src/run/account.ts", name: "OFF_DUTY_LABEL", kind: "label" },
+];
+
+const tablesFound = new Set<(typeof NAME_TABLES)[number]>();
+
 /** A template's expression that prints one of the game's words (core's Words, `w`): "{w.passed}", "{blockWord(w)}". */
 const GAME_WORD = /^\{(?:w\.\w+|\w+\(w\))\}$/;
 
@@ -308,6 +320,18 @@ function scan(src: string, rel: string, ast: Node): Found[] {
       visit(v, [...parents, node], jsx);
       return;
     }
+    if (node.type === "VariableDeclarator") {
+      const table = NAME_TABLES.find((t) => t.file === rel && (node["id"] as Node).type === "Identifier" && (node["id"] as Node)["name"] === t.name);
+      let init = node["init"] as Node | null;
+      while (init != null && (init.type === "TSAsExpression" || init.type === "TSSatisfiesExpression")) init = init["expression"] as Node;
+      if (table !== undefined && init?.type === "ObjectExpression") {
+        tablesFound.add(table);
+        for (const p of init["properties"] as Node[]) {
+          const v = p["value"] as Node | undefined;
+          if (p.type === "Property" && v?.type === "Literal" && typeof v["value"] === "string") push(v, table.kind);
+        }
+      }
+    }
     if (node.type === "JSXElement") {
       const stack = [...jsx, node];
       jsxRuns(node, stack);
@@ -438,6 +462,8 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
       act: story?.act ?? null,
     }, story?.phase ?? place.phase);
   }
+  const lost = NAME_TABLES.filter((t) => !tablesFound.has(t));
+  if (lost.length > 0) throw new Error(`client: no table ${lost.map((t) => `${t.name} in ${t.file}`).join("; ")}; the client changed, update NAME_TABLES`);
   const unplaced = STORY_IN_CLIENT.filter((s) => !placed.has(s));
   if (unplaced.length > 0) throw new Error(`client: no string in ${unplaced.map((s) => `${s.files.join(" or ")} matches ${s.text}`).join("; ")}; the client changed, update STORY_IN_CLIENT`);
 }

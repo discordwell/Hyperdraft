@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1347,
-  "rewritten": 662,
+  "kept": 1351,
+  "rewritten": 663,
   "cut": 682,
   "added": 68,
-  "before": 20754,
-  "after": 10532
+  "before": 20760,
+  "after": 10537
  },
  "entries": [
   {
@@ -152,8 +152,8 @@
   {
    "key": "yard/packages/client/src/run/Title.tsx:132",
    "old": "Your saved run is {title}.",
-   "new": "You have a run saved in {game}.",
-   "why": "cold read r1: «what is a run's title?»; {game} is the saved game's title (variantShown(...).title), so the line says the run is in another game",
+   "new": "You have a run saved in {title}.",
+   "why": "cold read r1: «what is a run's title?»; {game} is the saved game's title (variantShown(...).title), so the line says the run is in another game. Check A's open list: the line reads the code's own name for the saved game's title, `title` (Title.tsx:125, variantShown(...).title), so apply.ts writes it; a player reads the same words",
    "section": "chrome"
   },
   {
@@ -2846,6 +2846,20 @@
   },
   {
    "key": "yard/packages/client/src/run/account.ts:34",
+   "old": "REST",
+   "new": "REST",
+   "why": "passes: the calendar's and the summary's label for a day spent resting, the game's own word (noirWords.dayOffName.rest, kept); the census reads the table whole since check A (one-word labels included)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:34:2",
+   "old": "STUDY",
+   "new": "STUDY",
+   "why": "passes: as account.ts:34, for a day spent studying",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:34:3",
    "old": "THE FENCE",
    "new": "SHOP",
    "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang. The calendar's label says what the day was spent on, as SHOP says on the button. The map keeps each act's shop under its own sign (the Pawnshop, the Gilded Bell); \"the Fence\" would be a third name for both.",
@@ -3535,6 +3549,27 @@
    "old": "Not today.",
    "new": "Not today.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48",
+   "old": "Rest",
+   "new": "Rest",
+   "why": "passes: the title of the cot's tooltip, the game's own word (noirWords.dayOffName.rest, kept); check A: the census did not read this table",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48:2",
+   "old": "Study",
+   "new": "Study",
+   "why": "passes: the title of the desk's tooltip, as dayoff.tsx:48",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:48:3",
+   "old": "The Fence",
+   "new": "Shop",
+   "why": "one name for one thing (rule 4): the shop sign's tooltip title, as noirWords.dayOffName.fence and SHOP on the button; check A found «The Fence» left here, in no census row",
    "section": "chrome"
   },
   {
@@ -15671,8 +15706,8 @@
   {
    "key": "yard/packages/client/src/shared/app/store.ts:203",
    "old": "{nameIn(enc, uid)} is no longer staged: {where}.",
-   "new": "{nameIn(enc, uid)} came out of its spend slot: {w > 0 ? \"it is no longer on top of your draw pile\" : discarded ? \"it was discarded\" : exhausted ? \"it was Exhausted\" : \"it left your hand\"}.",
-   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out",
+   "new": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
+   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out. Check A's open list: the reasons are the code's own `where` (store.ts:202), word for word the table's, so apply.ts writes it; a player reads the same words",
    "section": "chrome"
   },
   {

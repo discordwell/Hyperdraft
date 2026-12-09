@@ -331,3 +331,57 @@ export function pathAround(root: Node, start: number, end: number): Node[] {
   }
   return out;
 }
+
+// ------------------------------------------------------------------------------------------------ Splitting a constant
+
+/** A literal that is a module's constant: `const X = "..."` (prop null), or a property of `const X = { p: "..." }`. */
+export type Constant = { readonly name: string; readonly prop: string | null; readonly line: number };
+
+export function constantOf(root: Node, src: string, start: number, end: number): Constant | null {
+  const path = pathTo(root, start, end);
+  if (path === null) return null;
+  const up = (i: number) => path[path.length - 1 - i];
+  const named = (d: Node | undefined, decl: Node | undefined) =>
+    d?.type === "VariableDeclarator" && (d["id"] as Node).type === "Identifier" && decl?.type === "VariableDeclaration" && decl["kind"] === "const" ? String((d["id"] as Node)["name"]) : null;
+  const line = src.slice(0, start).split("\n").length;
+  const direct = named(up(1), up(2));
+  if (direct !== null) return { name: direct, prop: null, line };
+  const prop = up(1) === undefined ? null : propName(up(1)!);
+  const holder = up(2)?.type === "ObjectExpression" ? named(up(3), up(4)) : null;
+  return prop !== null && holder !== null ? { name: holder, prop, line } : null;
+}
+
+/** Where a module reads a constant by its name: each reference, not its declaration, a property's key or a member's
+ *  name; a shorthand property (`{ loft }`) is the whole property. */
+export function referencesTo(root: Node, name: string): { readonly node: Node; readonly shorthand: boolean }[] {
+  const out: { node: Node; shorthand: boolean }[] = [];
+  const walk = (n: Node, parent: Node | null): void => {
+    if (n.type.startsWith("TS") && n.type !== "TSAsExpression" && n.type !== "TSSatisfiesExpression" && n.type !== "TSNonNullExpression") return;
+    if (n.type === "ImportDeclaration") return;
+    if (n.type === "Property" && n["shorthand"] === true && (n["value"] as Node).type === "Identifier" && (n["value"] as Node)["name"] === name) {
+      out.push({ node: n, shorthand: true });
+      return;
+    }
+    if (n.type === "Identifier" && n["name"] === name) {
+      const declared = parent?.type === "VariableDeclarator" && parent["id"] === n;
+      const key = parent?.type === "Property" && parent["key"] === n && parent["computed"] !== true;
+      const member = parent?.type === "MemberExpression" && parent["property"] === n && parent["computed"] !== true;
+      if (!declared && !key && !member) out.push({ node: n, shorthand: false });
+      return;
+    }
+    for (const [k, v] of Object.entries(n)) {
+      if (k === "parent" || v === null || typeof v !== "object") continue;
+      for (const c of Array.isArray(v) ? v : [v]) if (c !== null && typeof c === "object" && typeof (c as Node).type === "string") walk(c as Node, n);
+    }
+  };
+  walk(root, null);
+  return out;
+}
+
+/** The text that stands at one reference to a constant so it reads `value` there alone: the string itself, or the
+ *  object spread with its property in its place (`{ ...loft, name: "The Roofs" }`). */
+export function splitSource(c: Constant, shorthand: boolean, value: string): string {
+  const key = c.prop === null ? null : /^[A-Za-z_$][\w$]*$/.test(c.prop) ? c.prop : JSON.stringify(c.prop);
+  const expr = key === null ? value : `{ ...${c.name}, ${key}: ${value} }`;
+  return shorthand ? `${c.name}: ${expr}` : expr;
+}

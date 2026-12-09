@@ -1096,7 +1096,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 *Every visit. [Cut: ««runsPlayed» RUN PLAYED».]*
 
-> You have a run saved in «game».
+> You have a run saved in «title».
 >
 > CONTINUE IT
 >
@@ -2570,7 +2570,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «text»«…»
 >
-> the «fight» is closed
+> the «fight» is «passed»
 >
 > the «fight» is closed
 >
@@ -3091,6 +3091,10 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 > Case closed
 >
 > Case closed by beating everyone
+>
+> close
+>
+> closed
 >
 > the act's boss case closes
 >

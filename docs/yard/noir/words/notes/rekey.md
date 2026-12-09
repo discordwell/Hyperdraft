@@ -25,3 +25,22 @@ report is `rekey-report.md`.
   them; each keeps its decision in the new template), 1 more followed once :328 moved (:325 to :328). Two new entries
   in chrome: noirWords.pass «close», noirWords.passed «closed» (one name for one outcome). Then census.ts --check,
   census.ts sections --check and join.ts --check pass; a second run writes nothing.
+- Scratch merge (origin/yard-story aea90d15b + this branch): the three conflicts resolved as the union of both sides
+  (waves.ts imports both LAST_WAVE_AGAIN and runCleared, and its doc comment keeps both clauses; ops.ts's intent list
+  takes "mend" and caseEffect takes "tip"; text.ts's lead tags take the elite word and the hot tip). First dry run:
+  224 followed, 2 plan lines, 91 listed. Two fixes from it: same-worded strings that stand at as many keys pair in
+  order (symbols.ts's name and title lines, both "Clue", 9 lines down: 54 of the 91); and plan.ts read a key whose
+  string yard-story replaced by the table's old text, so the built day-off lines stayed "planned" (now read as they
+  stand). Then 284 followed, 7 plan lines matched, 5 cuts retired, 26 listed, 56 strings no entry holds.
+- Item 4: the census reads two constant tables whole (NAME_TABLES in client.ts: dayoff.tsx's TITLE, account.ts's
+  OFF_DUTY_LABEL), so the shop sign's tooltip title has a row (dayoff.tsx:48:3, The Fence to Shop) and account.ts's
+  SHOP is read once written (account.ts:34 followed to :34:3 by the re-key step). Five entries added in chrome.
+- A guard found by doing it wrong: I added REST at account.ts:34 before re-keying THE FENCE away from it; rekey found
+  entries by key and renamed REST's. rekey.ts now refuses to run while two entries hold one key.
+- apply.ts, the ten it could not place: the Spur's beat line waits on the story build (its case leaves with it); the
+  chalk joint and the Roofs' scene name are split from their constants (CHALK; loft.name as `{ ...loft, name }`), each
+  taken only when the census's walk shows that one place changes those keys alone; Title.tsx:132 and store.ts:203 are
+  worded with the names their code has ({title}, {where}: the same words on screen; notes/apply-unplaced.answers.json
+  through rewrite-section.ts); account.ts:34 is placed now the census reads SHOP; wiki.differ.standard[2] and [3] go,
+  since the lines after them show texts nothing else in the list shows, so the re-key step follows [4] and [5]. Left
+  for a person: LeadCard.tsx:247 and :247:2 (RouteButton has no name for the other route; W5).

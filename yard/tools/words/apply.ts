@@ -23,9 +23,10 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir, noirStory } from "../../packages/content-noir/src/index.ts";
 import type { Edit, Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, propName, readAs, removeItems, sharesBlock, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, constantOf, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, propName, readAs, referencesTo, removeItems, sharesBlock, splitSource, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { clientStrings, parser } from "./client.ts";
 import { walkContent, walkNames, walkWiki } from "./content.ts";
+import { scopeOf } from "./rekey-plan.ts";
 import type { Kind } from "./rows.ts";
 import { Rows } from "./rows.ts";
 
@@ -180,6 +181,28 @@ for (const e of entries) {
 
 // ------------------------------------------------------------------------------------------------ The content's probe
 
+/** The census's walk of the content (apply-probe.ts) on a copy of it with these files' sources in place of their own:
+ *  each key with its text and kind. */
+function walkCopy(sources: ReadonlyMap<string, string>): [string, string, Kind][] {
+  const dir = mkdtempSync(join(tmpdir(), "words-apply-"));
+  try {
+    const pkg = join(dir, "packages/content-noir");
+    mkdirSync(pkg, { recursive: true });
+    cpSync(join(yard, CONTENT), join(pkg, "src"), { recursive: true });
+    cpSync(join(yard, "packages/content-noir/package.json"), join(pkg, "package.json"));
+    symlinkSync(join(yard, "packages/content-noir/node_modules"), join(pkg, "node_modules"));
+    symlinkSync(join(yard, "packages/core"), join(dir, "packages/core"));
+    for (const [rel, text] of sources) writeFileSync(join(dir, rel), text);
+    mkdirSync(join(dir, "tools/words"), { recursive: true });
+    for (const f of ["apply-probe.ts", "content.ts", "rows.ts"]) cpSync(join(here, f), join(dir, "tools/words", f));
+    const run = spawnSync(process.execPath, [join(dir, "tools/words/apply-probe.ts")], { encoding: "utf8", maxBuffer: 1 << 28 });
+    if (run.status !== 0) throw new Error(`apply: the content's probe failed:\n${run.stderr}`);
+    return JSON.parse(run.stdout) as [string, string, Kind][];
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Tags every candidate literal in a copy of the content, runs the census's walk there, and reads each key's tags. */
 function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; tagged: Map<string, string>; kinds: Map<string, Kind>; lits: readonly Lit[] } {
   const lits: Lit[] = [];
@@ -196,34 +219,18 @@ function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; ta
     }
     if (edits.length > 0) sources.set(rel, applyEdits(src, edits));
   }
-  const dir = mkdtempSync(join(tmpdir(), "words-apply-"));
-  try {
-    const pkg = join(dir, "packages/content-noir");
-    mkdirSync(pkg, { recursive: true });
-    cpSync(join(yard, CONTENT), join(pkg, "src"), { recursive: true });
-    cpSync(join(yard, "packages/content-noir/package.json"), join(pkg, "package.json"));
-    symlinkSync(join(yard, "packages/content-noir/node_modules"), join(pkg, "node_modules"));
-    symlinkSync(join(yard, "packages/core"), join(dir, "packages/core"));
-    for (const [rel, text] of sources) writeFileSync(join(dir, rel), text);
-    mkdirSync(join(dir, "tools/words"), { recursive: true });
-    for (const f of ["apply-probe.ts", "content.ts", "rows.ts"]) cpSync(join(here, f), join(dir, "tools/words", f));
-    const run = spawnSync(process.execPath, [join(dir, "tools/words/apply-probe.ts")], { encoding: "utf8", maxBuffer: 1 << 28 });
-    if (run.status !== 0) throw new Error(`apply: the content's probe failed:\n${run.stderr}`);
-    const reach = new Map<string, Reach>();
-    const tagged = new Map<string, string>();
-    const kinds = new Map<string, Kind>();
-    for (const [key, text, kind] of JSON.parse(run.stdout) as [string, string, Kind][]) {
-      tagged.set(key, text);
-      kinds.set(key, kind);
-      const tags = [...text.matchAll(/⟦(\d+)⟧/g)].map((m) => lits[Number(m[1])]!);
-      if (tags.length === 0) continue;
-      const bare = text.replace(/⟦\d+⟧/g, "").trim();
-      reach.set(key, tags.length === 1 && bare === tags[0]!.value.trim() ? { lit: tags[0]! } : { pieces: tags });
-    }
-    return { reach, tagged, kinds, lits };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+  const reach = new Map<string, Reach>();
+  const tagged = new Map<string, string>();
+  const kinds = new Map<string, Kind>();
+  for (const [key, text, kind] of walkCopy(sources)) {
+    tagged.set(key, text);
+    kinds.set(key, kind);
+    const tags = [...text.matchAll(/⟦(\d+)⟧/g)].map((m) => lits[Number(m[1])]!);
+    if (tags.length === 0) continue;
+    const bare = text.replace(/⟦\d+⟧/g, "").trim();
+    reach.set(key, tags.length === 1 && bare === tags[0]!.value.trim() ? { lit: tags[0]! } : { pieces: tags });
   }
+  return { reach, tagged, kinds, lits };
 }
 
 /** A noirWords key by its property path in words.ts (its strings are code words the probe does not tag). */
@@ -262,6 +269,15 @@ function remove(file: string, list: Node, items: Node[], item: Node, key: string
   removals.set(id, r);
 }
 const unplaced = (e: Entry, why: string) => outcome.set(e.key, { kind: "unplaced", why });
+/** A case the story build takes out of the game: the table cuts its name, which waits on yard-story (CUTS). */
+const leavesWithStory = (key: string): boolean => {
+  const id = /^(?:content|noirStory)\.cases\[([^\]]+)\]/.exec(key)?.[1];
+  return id !== undefined && key !== `content.cases[${id}].name` && entryOf.get(`content.cases[${id}].name`)?.new === null;
+};
+/** A cut its place does not let go: a line of a case the story build takes out waits with it; anything else is a person's. */
+const cutUnplaced = (e: Entry, why: string) =>
+  leavesWithStory(e.key) ? outcome.set(e.key, { kind: "waiting", on: "story", what: "a line of a case the story build takes out of the game, whose place does not let it go alone (it leaves with its case)" }) : unplaced(e, why);
+const placeOf = (file: string, start: number) => `${file.replace(`${CONTENT}/`, "")}:${lineOf(read(file), start)}`;
 
 const contentTodo = todo.filter((e) => !e.key.startsWith("yard/"));
 const candidates = new Set(contentTodo.flatMap((e) => (e.old === null ? [] : [e.old.trim()])));
@@ -308,7 +324,7 @@ for (const e of contentTodo) {
   }
   const up = (n: number) => path[path.length - 1 - n];
   if (how.how === "element") {
-    if (up(1)?.type !== "ArrayExpression") unplaced(e, "not an element of an array literal");
+    if (up(1)?.type !== "ArrayExpression") cutUnplaced(e, `not an element of an array literal (${placeOf(lit.file, lit.start)}); a person takes the string out where it stands`);
     else remove(lit.file, up(1)!, up(1)!["elements"] as Node[], up(0)!, e.key, "element");
   } else {
     // The property that holds the string, or the nearest one above it with the rule's name.
@@ -316,12 +332,42 @@ for (const e of contentTodo) {
     const prop = path[pi];
     const obj = path[pi - 1];
     const helper = path.findLast((n) => n.type === "CallExpression");
-    if (prop?.type !== "Property" || obj?.type !== "ObjectExpression") unplaced(e, `no ${how.prop ?? "property"} written as an object's property holds it${helper === undefined ? "" : ` (it is an argument to ${read(lit.file).slice((helper["callee"] as Node).start, (helper["callee"] as Node).end)}(...))`}`);
+    if (prop?.type !== "Property" || obj?.type !== "ObjectExpression")
+      cutUnplaced(e, `no ${how.prop ?? "property"} written as an object's property holds it${helper === undefined ? "" : ` (it is an argument to ${read(lit.file).slice((helper["callee"] as Node).start, (helper["callee"] as Node).end)}(...))`}: a person takes it out at ${placeOf(lit.file, lit.start)}`);
     else if (how.how === "nullProp") {
       addEdit(lit.file, { start: (prop["value"] as Node).start, end: (prop["value"] as Node).end, text: "null" });
       outcome.set(e.key, { kind: "removed", file: lit.file });
     } else remove(lit.file, obj, obj["properties"] as Node[], prop, e.key, "property");
   }
+}
+
+/** Lines after a middle element the apply removes: their keys move down, and rekey.ts follows them. */
+const renumbered: string[] = [];
+/** The content's texts as the walk reads them with no edit, for a split to be checked against. */
+let walked: ReadonlyMap<string, string> | undefined;
+/** Constants written apart: the keys that read them, the constant, and where it was split. */
+const splits: { readonly keys: readonly string[]; readonly constant: string; readonly at: string }[] = [];
+
+/**
+ * A constant shared by keys the table words differently, split: at each place the module reads it, the new text in its
+ * place (the string, or the object spread with the property in place), run through the census's walk; taken only when
+ * exactly one place changes these keys' text to the new one and no other key's text at all. Else a person splits it.
+ */
+function split(w: { readonly lit: Lit; readonly text: string; readonly keys: readonly string[] }): { edit: Edit; constant: string; at: string } | string {
+  const src = read(w.lit.file);
+  const c = constantOf(ast(w.lit.file), src, w.lit.start, w.lit.end);
+  if (c === null) return `a person splits the string at ${placeOf(w.lit.file, w.lit.start)} (it is no module constant)`;
+  const name = `${c.name}${c.prop === null ? "" : `.${c.prop}`} (${placeOf(w.lit.file, w.lit.start)})`;
+  walked ??= new Map(walkCopy(new Map()).map(([k, t]) => [k, t]));
+  const value = stringSource(src[w.lit.start]!, edges(w.lit.value, w.text));
+  const fits = referencesTo(ast(w.lit.file), c.name).flatMap((r) => {
+    const edit = { start: r.node.start, end: r.node.end, text: splitSource(c, r.shorthand, value) };
+    const now = new Map(walkCopy(new Map([[w.lit.file, applyEdits(src, [edit])]])).map(([k, t]) => [k, t]));
+    const changed = [...new Set([...walked!.keys(), ...now.keys()])].filter((k) => walked!.get(k) !== now.get(k));
+    return changed.length === w.keys.length && w.keys.every((k) => changed.includes(k) && now.get(k) === w.text.trim()) ? [{ edit, line: lineOf(src, r.node.start) }] : [];
+  });
+  if (fits.length === 1) return { edit: fits[0]!.edit, constant: name, at: `${placeOf(w.lit.file, fits[0]!.edit.start)}` };
+  return `split the constant ${name}: ${fits.length === 0 ? "no one place that reads it changes these keys alone" : `${fits.length} places would`}; a person writes ${w.keys.join(", ")} apart`;
 }
 
 // A literal edit stands only when every other key that reads the literal wants the same text: a key that shares it (a
@@ -338,10 +384,21 @@ for (const [id, w] of litWants) {
     // A string shared only with a thing the story build takes out of the game (the Spur's form) follows it out: run
     // again once yard-story lands.
     const leaving = clash.every(([k2]) => { const o = outcome.get(k2); return o?.kind === "waiting" && o.on === "story"; });
-    for (const k of w.keys)
-      if (leaving) outcome.set(k, { kind: "waiting", on: "story", what: "a string shared with a thing the story build takes out of the game (run again after it lands)" });
-      else unplaced(entryOf.get(k)!, `its string is also ${also}, which the table keeps, words otherwise or does not hold; split the constant`);
     litWants.delete(id);
+    if (leaving) {
+      for (const k of w.keys) outcome.set(k, { kind: "waiting", on: "story", what: "a string shared with a thing the story build takes out of the game (run again after it lands)" });
+      continue;
+    }
+    // A constant the keys read through: written apart at the one place their object reads it, when the walk shows that
+    // this changes their text alone.
+    const s = split(w);
+    if (typeof s !== "string") {
+      addEdit(w.lit.file, s.edit);
+      splits.push({ keys: w.keys, constant: s.constant, at: s.at });
+      for (const k of w.keys) outcome.set(k, { kind: "rewritten", file: w.lit.file });
+      continue;
+    }
+    for (const k of w.keys) unplaced(entryOf.get(k)!, `its string is also ${also}, which the table keeps, words otherwise or does not hold; ${s}`);
     continue;
   }
   const src = read(w.lit.file);
@@ -385,7 +442,11 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
       }
     });
     if (missing.length > 0) {
-      unplaced(e, `the new text asks for code its place does not have (${[...new Set(missing)].join(", ")}); a person writes it`);
+      // Where a person gives it those names: the function the string stands in.
+      const path = pathAround(ast(c.rel), start, end);
+      const fn = path.findLast((n) => n.type === "FunctionDeclaration" && n["id"] != null);
+      const where = `${fn === undefined ? "its place" : `${String((fn["id"] as Node)["name"])}()`} at ${c.rel.replace("packages/client/src/", "client/")}:${lineOf(src, start)}`;
+      unplaced(e, `the new text reads ${[...new Set(missing)].map((m) => `\`${m}\``).join(", ")}, which ${where} does not have; a person gives it ${missing.length === 1 ? "that name" : "those names"} (or words the table with names it has) and runs the tool again`);
       continue;
     }
   }
@@ -424,17 +485,30 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
 
 // Removals, list by list. An item goes only when nothing after it in its list stays: taking out a middle element would
 // renumber the keys of the lines after it (cracked[1] would become cracked[0]), which the table names by number.
+// A middle element may go when the re-key step can follow each line after it (rekey.ts): each shows, once the apply is
+// made, a text no other string of its scope shows, so its new key is found by its text alone.
 for (const r of removals.values()) {
   const keep = new Set<number>();
   if (r.what === "element") {
     let last = r.items.length;
     while (last > 0 && r.take.has(last - 1)) last--;
-    for (const i of r.take.keys()) if (i < last) keep.add(i);
+    const middle = [...r.take.keys()].filter((i) => i < last);
+    if (middle.length > 0) {
+      const cutKey = r.take.get(middle[0]!)![0]!;
+      const keyAt = (j: number) => cutKey.replace(/\[\d+\]$/, `[${j}]`);
+      const gone = new Set([...r.take.keys()].map(keyAt));
+      const afterText = (k: string) => (outcome.get(k)?.kind === "rewritten" ? entryOf.get(k)!.new! : live.get(k));
+      const later = r.items.map((_, j) => j).filter((j) => j > Math.min(...middle) && !r.take.has(j)).map(keyAt).filter((k) => live.has(k));
+      const scope = [...live.keys()].filter((k) => scopeOf(k) === scopeOf(cutKey) && !gone.has(k));
+      const alone = (k: string) => scope.filter((x) => afterText(x) === afterText(k)).length === 1;
+      if (later.length > 0 && later.every(alone)) renumbered.push(...later);
+      else for (const i of middle) keep.add(i);
+    }
   }
   for (const i of keep)
     for (const k of r.take.get(i)!) {
       const after = r.items.slice(i + 1).map((n) => readAs(read(r.file).slice(n.start, n.end)).slice(0, 40));
-      unplaced(entryOf.get(k)!, `removing it renumbers the ${after.length} line(s) after it in its list (${after.join(" | ")}); a person removes it and renames their keys`);
+      unplaced(entryOf.get(k)!, `removing it renumbers the ${after.length} line(s) after it in its list (${after.join(" | ")}), and a line after it shows a text another string of its ${scopeOf(k)} shows, so the re-key step could not follow it; a person removes it and renames the keys after it`);
     }
   const take = new Set([...r.take.keys()].filter((i) => !keep.has(i)));
   if (take.size === 0) continue;
@@ -627,6 +701,7 @@ function report(): string {
     `| Moved: the game shows neither old nor new | ${of("moved").length} |`,
     `| Gone: the key is not in the game | ${of("gone").length} |`,
     `| Could not place | ${of("unplaced").length} |`,
+    `| Constants split; lines renumbered (rekey.ts follows them) | ${splits.length}; ${renumbered.length} |`,
     `| Bible say(...) lines: rewritten, removed, already right | ${bibleOf("rewritten").length}, ${bibleOf("removed").length}, ${bibleOf("kept").length} |`,
     `| Bible say(...) lines not matched (or matched two ways, or part of a reworded line) | ${bibleOf("unmatched").length + bibleOf("ambiguous").length + bibleOf("part").length} |`,
     `| Test quotes rewritten: a whole line, a name inside a longer quote | ${quoteOf("rewritten").length}, ${quoteOf("named").length} |`,
@@ -638,6 +713,8 @@ function report(): string {
   if (changed.has(BIBLE)) out.push(`| \`${BIBLE}\` | ${bibleOf("rewritten").length} | ${bibleOf("removed").length} |`);
   for (const [f, n] of [...testFiles].sort()) out.push(`| \`${f}\` (test) | ${n} | 0 |`);
   out.push("", "## Could not place", "", "| Key | Why |", "|---|---|", ...of("unplaced").map((x) => `| \`${x.key}\` | ${md(x.o.why)} |`));
+  out.push("", "## Constants split", "", "A constant read by keys the table words differently, written apart at the one place these keys read it (the census's walk showed no other key's text change).", "", "| Keys | Constant | Split at |", "|---|---|---|", ...splits.map((x) => `| ${x.keys.map((k) => `\`${k}\``).join(", ")} | \`${x.constant}\` | \`${x.at}\` |`));
+  out.push("", "## Renumbered", "", renumbered.length === 0 ? "None." : `A middle line removed moves the keys of the lines after it down: run \`node tools/words/census.ts\` and \`node tools/words/rekey.ts\` after this tool, and the re-key step follows them by their text: ${renumbered.map((k) => `\`${k}\``).join(", ")}.`);
   out.push("", "## Moved or gone", "", "| Key | Shows now | Its old text is at | Its new text is at |", "|---|---|---|---|");
   for (const x of [...of("moved"), ...of("gone")]) out.push(`| \`${x.key}\` | ${x.o.kind === "moved" ? md(short(x.o.now)) : "*(no such key)*"} | ${x.o.oldAt.map((k) => `\`${k}\``).join(", ")} | ${x.o.newAt.map((k) => `\`${k}\``).join(", ")} |`);
   out.push("", "## Waiting", "");

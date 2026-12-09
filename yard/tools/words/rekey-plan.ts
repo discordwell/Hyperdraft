@@ -125,7 +125,7 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
   let newWaiting = 0;
 
   const elsewhere = (e: Placed): string => {
-    const at = written.filter((r) => r.key !== e.key && texts(e).includes(r.text) && scopeOf(r.key) !== scopeOf(e.key));
+    const at = written.filter((r) => r.status === "built" && r.key !== e.key && texts(e).includes(r.text) && scopeOf(r.key) !== scopeOf(e.key));
     return at.length === 0 ? "" : `; its text stands outside its ${CLIENT.test(e.key) ? "file" : "object"} at ${keys(at)}`;
   };
 
