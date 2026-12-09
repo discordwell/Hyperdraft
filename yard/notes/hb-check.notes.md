@@ -82,3 +82,7 @@ The independent check of unit HB (runner and tests; art tools). Branch yard-hb. 
   before pnpm game. No loops/.cache left: nothing of a stopped record is kept.
 - Item 4: merged origin/yard-trunk (b1301c7d, 14 commits, Her Mark stage 1) as 101e717d, no conflict; pushed.
   pnpm typecheck exit 0 at the merge. pnpm game --workers 2 running.
+- Loops at the merged head (101e717d and after): pnpm typecheck exit 0; pnpm game --workers 2 ok in 251.4 s (3545
+  fast tests, harness 112); stage suite 38 (after updating run-folder.test.ts, which expected the old merge: my miss
+  when I ran only the held-lane tests, a11c0764); lanes-run 11; tools/art 57; dry run 28 (467 s); codex_image 3.
+- Report written: harness-HB-check.md.
