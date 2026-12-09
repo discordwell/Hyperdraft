@@ -153,8 +153,9 @@ rsync -az --delete \
 #
 # The container's bind mounts will fail to find files if these directories
 # don't exist on the host. ``make seed-art`` is the one-time hydration step;
-# we just warn here rather than refuse, so the operator can deploy code-only
-# changes even if art is mid-sync.
+# for card and SCP art we just warn here rather than refuse, so the operator
+# can deploy code-only changes even if art is mid-sync. A roguelike's pinned
+# art folder is refused while it is not whole (below).
 echo ">> [4/6] Verifying art hydration..."
 # art-runs is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
