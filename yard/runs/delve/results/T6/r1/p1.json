@@ -1,0 +1,25 @@
+{
+  "job": {
+    "stage": "T6",
+    "round": 1,
+    "game": "delve",
+    "what": "the kept style's pictures measured against its references: hue, vibrancy, busyness",
+    "complete": true,
+    "chunks": 1,
+    "bill": {
+      "arms": 1,
+      "seeds": 31,
+      "interval": "none: 31 fixed pictures measured, not a sample of seeds",
+      "estimateThreadHours": 0.016666666666666666,
+      "measuredThreadHours": 0.00021555555555555556,
+      "wallHours": 0.00010777777777777778
+    }
+  },
+  "chunks": [
+    {
+      "id": "style",
+      "file": "../../../jobs/T6/r1/p1/style.json"
+    }
+  ],
+  "decisions": []
+}

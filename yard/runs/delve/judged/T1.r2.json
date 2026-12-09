@@ -1,0 +1,6 @@
+{
+  "stage": "T1",
+  "verdict": "pass",
+  "why": "Round 2 changed nothing by design: the lane is as round 1's fixer left it and its three tool suites pass (22, 17, 13). Round 1's gate reading stands. The guard's address scan that refused round 1, and would have refused the second picture title too, has since been removed on the trunk.",
+  "at": "2026-12-08T04:51:21.386Z"
+}

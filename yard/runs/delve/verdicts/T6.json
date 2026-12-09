@@ -1,0 +1,71 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T6"
+  },
+  "at": "2026-12-08T18:51:28.235Z",
+  "machine": {
+    "mechanicsHash": "74ffd3e36d64c524",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "c4aa686c52e3",
+    "load": 27.96
+  },
+  "plan": {
+    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "art.hue-spread": "band",
+    "art.vibrancy-and-busyness": "band"
+  },
+  "verdicts": [
+    {
+      "check": "art.hue-spread",
+      "state": "pass",
+      "examined": 20,
+      "value": 0.01298,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "74ffd3e36d64c524",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "c4aa686c52e3",
+        "load": 27.96
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/print)\npictures: 31 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 1.3% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass\n  dominant hue: violet (23.5%); bands over 1%: orange 1.3%, emerald 3.4%, cyan 1.7%, azure 22.7%, blue 16.8%, violet 23.5%\n  near-black 11.1% of the cast's pixels (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): azure 22.7% > 11.9%, blue 16.8% > 8.0%, violet 23.5% > 5.1%\n  red plus orange 1.3%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
+    },
+    {
+      "check": "art.vibrancy-and-busyness",
+      "state": "pass",
+      "examined": 23,
+      "value": 29.187,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "74ffd3e36d64c524",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "c4aa686c52e3",
+        "load": 27.96
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/print)\npictures: 31 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 29.2 (references 11.7 to 33.7), strong colour 70.9% (floor 65.7%, style print): pass\nbusyness: the busiest plate's band 2.9% (bg.fell.ground), against the accepted screens' 6.6%; 0 of 3 over: pass"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

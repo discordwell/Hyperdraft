@@ -1,0 +1,1946 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T6",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "It frames the whole game (three acts, built through the harness). A style draft has nothing of its own to do for it."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "It is about how a turn plays, which belongs to T3. The brief says the treatment must not depend on the mechanic."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It is about the defining mechanic, which belongs to T3."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The brief quotes the theme, and the story it points Codex to is a block world of digging, crafting and surviving."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It asks for Four Dollars' animations. The pose plan this draft owes comes from LN15 item 7."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief has Codex adopt the existing research (research.md, look.md, references.json) and forbids fetching new references."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The brief binds every name, prompt and picture to the 'Belongs to one game' list and to nothing of the founder's look."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is a story row (T2). The brief takes T2's synthesis as given."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The brief states it word for word: no orange or near-black lead, red plus orange and near-black printed, terrain and icons drawn in code, faces generated only, creatures by silhouette and never boxes, and no blocky or voxel wording in prompts."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The maintainer's mechanic judging belongs to T3."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is research round 2's confirmation unit (T1)."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "It settles the story (T2). The style draft uses the settled title, hook and villain."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It lists what a story draft holds (T2)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It accepts T2 round 1 and lists round 2's fixes (T2). Its lights and its no-flame rule reach the brief through synthesis 5.2 and 5.3."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "It is the brief's task: all eight parts, the paths, the tool rules and Codex's own treatment, which must differ from B and A in dominant hue and in light. Codex had not finished when this result was forced, so the draft itself is not delivered."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The draft does not exist. The harness forced this result while Codex run 1 (thread 01a254f7-6c21-7432-b2c2-4d89535cacb2) was still reading its inputs. It had made no picture and written no document, and it stops when this seat ends.",
+          "worst": 1
+        },
+        {
+          "what": "The image tool writes absolute machine paths into each picture's provenance JSON. The first game's art run commits them the same way, so this is a base issue.",
+          "worst": 3
+        }
+      ],
+      "left": [
+        "The style draft itself: about 25 pictures, the parts drawn in code, the composed screens, the measures and docs/yard/delve/style/draft-codex.md. To make it, run the brief again (it is in the notes) in a seat that waits for the run to end, or resume the Codex thread."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran Codex on gpt-6.2-sol at xhigh reasoning effort.",
+          "alternative": "gpt-6.2-astra, the model the codex block names as strongest.",
+          "evidence": "pstack models.json codex block: default and worker are gpt-6.2-sol. Under an Opus parent the operator's pstack sheet runs astra as gpt-6.2-sol at xhigh. T2's draft-codex used the same model.",
+          "overrule": "Edit -m in run-codex.sh and run it again."
+        },
+        {
+          "kind": "sandbox",
+          "what": "workspace-write sandbox rooted at the graphics lane, with network on and ~/.codex added as writable, so the image tool's child session (codex local exec) can save its rollout and pictures.",
+          "alternative": "--dangerously-bypass-approvals-and-sandbox, with no sandbox at all.",
+          "evidence": "With codex sandbox, ~/.codex is blocked by default and writable once added. A nested own-login session under that sandbox answered and declared the image tool.",
+          "overrule": "Change the -s and --add-dir flags in run-codex.sh."
+        },
+        {
+          "kind": "scope",
+          "what": "Read LN15 item 4 as asking for a fight in each act's place (three screens), plus the cross-section and one home screen, each at 1440x900 and 1024x768.",
+          "alternative": "Three screens in total: one fight, the cross-section and the home.",
+          "evidence": "LN15 says both 'three composed screens' and 'a fight in each act's place'. The larger reading covers both.",
+          "overrule": "Change item 4 of the brief."
+        },
+        {
+          "kind": "blind",
+          "what": "The brief keeps Codex out of the other drafts' style folders and out of run/briefs, notes, results/T6, judged and verdicts.",
+          "alternative": "Let the drafts see each other's work.",
+          "evidence": "The DESIGN T6 row calls for separate treatments and a blind panel, and T2's draft-codex ran blind.",
+          "overrule": "Remove the Blind section from the brief."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Built with the harness's own tools only: codex_image.py for every picture, its matte, and measure.py for every measure."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "About how a turn plays, which is T3's. The staging (figures in depth on a board) does not follow Spire's screen."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "About the defining mechanic, which is T3's. No symbol or typed-list frame is drawn."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Shown as the theme on screen: dug tunnels in the cross-section, the drystone wall and lampstone cards, Keld's forge and the house the player raises."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars' animations. This draft still plans idle, attack, hit, recover and defeat for delve (document section 7)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Used research.md 4.2, look.md and references.json as given. No reading was repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No owned name, creature or look. Every name was checked against 'Belongs to one game' (document section 10). No square moon, hotbar, heart row, grass-block top or box creatures."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The cross-section shows the run's own layer, down by Wren's own tunnels, and the home is the Hanging House. Neither is a lead board."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Each place's colour comes from sky, salt, brine, gem-rock and glow. Red plus orange and near-black are printed for every picture and screen (red plus orange 0-4%, near-black 0-0.4%). Terrain and icons are drawn in code, only things with faces are generated, creatures are described by silhouette, and prompts are asserted free of the banned words."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "About T3's mechanic drafts. The board's flagstones could carry position if T3 needs it."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "About T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "About T2's story stage. No title or hook appears in any identifier in this draft's scripts."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "What a story draft holds (T2). Its places and lights from synthesis 5.2 and 5.3 are used as given."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Used its rulings as T6's inputs: one night above, each act's own dark and light (Fell night blue, Salt cyan glow, Hall glare with no shadows), the house built up over the run (the larder raised and seen in the home and the cross-section), and no flame anywhere."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Did the whole of it as draft-2 with direction A. (1) Prompt blocks in jobs.py. (2) 27 pictures through codex_image.py, waiting at pgrep before every turn. (3) The world drawn in code. (4) Five screens at both sizes. (5) Measures beside direction A's references, with a verdict. (6) Likeness. (7) The pose plan. (8) Cost and the tool's faults. Every picture was opened and looked at."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Wren is still the palest of the cast (chroma 12.3 after the grade). Remaking her model sheet in the vivid paint words is untested beyond one trial picture, which stayed pastel because the old sheet held her colours.",
+          "worst": 2
+        },
+        {
+          "what": "The grade's K of 1.7 was set on this batch. A batch made in the vivid words needs measuring again and K reset so the cast's chroma lands in 16.6 to 35.6.",
+          "worst": 2
+        },
+        {
+          "what": "The busyness anchor is the first game's accepted 6.55%, because delve has no accepted screens yet. The synthesis's references.json decides the real anchor.",
+          "worst": 2
+        },
+        {
+          "what": "The art check has no outline reading, though LN15 fails a treatment whose figures lose their outline. Asked of the harness as T6-outline.",
+          "worst": 2
+        },
+        {
+          "what": "The likeness measure finds Wren 7 of 7 but separates Stowe poorly on carved figures. Stowe is recognisable by eye.",
+          "worst": 3
+        },
+        {
+          "what": "Keld came back facing right and is mirrored in code, which goes against the finals tool's 'nothing is mirrored'. She needs regenerating facing left, or her table entry set to face right.",
+          "worst": 3
+        },
+        {
+          "what": "The limbless enemies' attack and hit pictures are weak (the risen stone's hit reads as a cheer). The pose plan hands their motion to code.",
+          "worst": 3
+        },
+        {
+          "what": "No blind looker was asked 'which existing game does this look like?'. That is left to the synthesis's panel.",
+          "worst": 3
+        }
+      ],
+      "left": [
+        "The open ask T1-art-poses (words to graphics: count idle, attack and hit in the art check's coverage) needs a change in yard/tools/art/check. A draft makes no code change. This draft did make all three poses for every enemy.",
+        "Nothing is committed: the integrator or the stage's end commits.",
+        "The vivid prompt sentences are not yet applied to the model sheets. Only a two-picture trial was run.",
+        "codex_image.py's own provenance files record absolute paths with the machine's home folder, as the first game's committed ones do. This is the base's behaviour, not changed here."
+      ],
+      "decisions": [
+        {
+          "kind": "look",
+          "what": "The figures' colour is raised by a CIELAB chroma grade in code (K=1.7; painted skin's hues held at 1.1) before the screens use them.",
+          "alternative": "Regenerate the whole cast with the vivid prompt words alone.",
+          "evidence": "The cast measured chroma 10.4 as made, outside both reference spreads. Graded it is 17.1 with strong colour 37.5%, and red plus orange unchanged at 2.1%. The vivid-words trial lifted the eel to 14.0 but Wren only to 10.8, because her pastel sheet held her colours.",
+          "overrule": "Delete finals/ (compose falls back to the matted sprites) or run grade.py with a different K, then rerun measure_all.py."
+        },
+        {
+          "kind": "look",
+          "what": "A figure standing past the light is dimmed toward the act's dark and gets a moonlight rim drawn in code. Its intent token is turned away ('?').",
+          "alternative": "Do not dim figures at the light's edge.",
+          "evidence": "Without the rim the dimmed stone's median edge ΔE was 10.0, with half its edge under 10. With it, 19.9. Story 5.3 says what stands at the light's edge cannot be read until it is lit.",
+          "overrule": "Set dim to False for that figure in compose.py FIGHTS."
+        },
+        {
+          "kind": "look",
+          "what": "The board was calmed to meet the first game's busyness anchor: larger flagstones, no grain, and grout near the stones' value.",
+          "alternative": "Keep the busier first board, which was still under direction A's references' 13.3% edge share.",
+          "evidence": "Plates went from 7.6% (Fell) and 9.5% (Hall) to 4.1% and 3.1%, against the accepted 6.55%. The owner disliked busy.",
+          "overrule": "Restore cols and rows to 11 and 6 and the grain in compose.py board()."
+        },
+        {
+          "kind": "staging",
+          "what": "Figures stand in depth on a board: Wren near left, enemies across the slab nearer or farther, arrivals at the light's edge. The bell that ends the turn stands beside the board, not bottom-right.",
+          "alternative": "The chassis's flat hero-left, enemies-right line.",
+          "evidence": "research.md marks Spire's screen as owned staging (K29). Story 6.1 and 5.3 put arrivals at the light's edge.",
+          "overrule": "T3 decides whether position matters. Change the FIGHTS table in compose.py."
+        },
+        {
+          "kind": "cast",
+          "what": "The bystander is Agnes Keld the smith. The enemies are a risen stone (Act 1), a salt-eel (Act 2) and a cage-tender (Act 3). Stowe stands in the Act 3 fight.",
+          "alternative": "A villager as the bystander; wolves or Noonmen for Act 1; the household for Act 3.",
+          "evidence": "Keld stands in the home screen. Each enemy is its act's most common kind in story 5.2 and has a distinct silhouette.",
+          "overrule": "Add jobs in jobs.py and change FIGHTS in compose.py."
+        },
+        {
+          "kind": "look",
+          "what": "No figure casts a shadow in the Noon Hall.",
+          "alternative": "Contact shadows in every act.",
+          "evidence": "Story 5.3: in the hall nothing casts a shadow.",
+          "overrule": "Pass shadow=True for the hall in compose.py fight()."
+        },
+        {
+          "kind": "interface",
+          "what": "Rarity is the card frame's paint (chalk, sea-glass, lilac) plus 1 to 3 pips on the top edge.",
+          "alternative": "A material ladder of metals.",
+          "evidence": "It reads without colour and avoids the founder's ore colours (research D8).",
+          "overrule": "Edit RARITY in compose.py."
+        },
+        {
+          "kind": "process",
+          "what": "Made 27 pictures: the 24 LN15 lists plus two model sheets, one redo and two vibrancy-trial pictures.",
+          "alternative": "Stop at 24 or 25.",
+          "evidence": "The redo replaced a picture that failed its brief. The trial was the cheapest test of the prompt fix.",
+          "overrule": "The trial and refused pictures are kept in raw/ and are not used on screens."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/style/draft-2/scripts/measure_all.py: prints a verdict of six lines (not led by orange, red plus orange at most the references', not led by near-black, cast chroma inside the references' spread, every figure keeps its outline, plates no busier than the accepted anchor) and exits 1 on any failure. The as-made cast (chroma 10.4) and the unrimmed dimmed figure (ΔE 10.0) each failed their line before the fixes."
+      ],
+      "model_runs": 27,
+      "claims": [
+        "Every picture came from yard/tools/art/codex_image.py batch, three at a time, after waiting for other image sessions. None failed, and no usage limit was hit.",
+        "Every transparent figure returned real alpha, and every matte is one piece with no stray piece and no cut edge.",
+        "The graded cast measures chroma 17.1, strong colour 37.5%, red plus orange 2.1% and near-black 0.0%. Direction A's references are 25.0 (p10 16.6, p90 35.6), 51.1%, 17.5% and 7.8%.",
+        "The screens are led by azure (Fell, cross-section, home), cyan (Salt) and violet (Noon Hall), with red plus orange 0.1 to 0.3% and no near-black.",
+        "The bare plates' edge share in the figure band is at most 4.1%.",
+        "The art check's likeness measure found Wren's face in 7 of 7 pictures, and each one's best match is another Wren picture."
+      ],
+      "asks": [
+        "T6-outline (graphics to harness): an outline reading in yard/tools/art/check, since LN15 fails a treatment whose figures lose their outline and no check reads it."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: the three-act roguelike built through the harness. This draft works inside that frame and adds nothing to it."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: how a turn plays. This draft's staging is a placeholder that leaves the turn to T3."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: no rule fills a typed list. No drawn part implies a recipe grid or a symbol list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block world is kept without its look: dig, the well, tunnels, ore and slate. No box creatures and no tiles, and the banned prompt words are enforced by jobs.py --check."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations. Its idle/hit/attack lesson informs the pose plan in section 11 of the doc."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1 (adopt the research). This draft read research.md 4.2, findings 7, 13 and 18, the 'Belongs to one game' list and references.json, and did not redo them."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every name and picture was checked against the 'Belongs to one game' list: no square sun, no box figures, no ink-brush wolf, no wave composition, no founder's death or hit look. The doc's section 2 says how."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 (story frame). The art follows the synthesis's story, with no colliery and the run as the cross-section."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Each place's colour comes from sky, water, stone and glow, with no flame. Red plus orange and near-black are printed for every picture, set and screen (cast 1.2% and 8.4%). Terrain and icons are drawn in code. Creatures are described by silhouette, and no prompt carries blocky, voxel, cube or pixel."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the maintainer's mechanic drafts. The drawn built things (lampstone, salt wall) leave the rules to T3."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1 round 2 (confirm the lane's tree). Nothing to do in T6."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story is decided first. This draft uses the decided title, hook and villain and puts neither title nor hook in any identifier."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: what a story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Partly ours. The house is drawn in code and built up over the run (one thing raised, three empty mounts). There is no flame: lampstone, a pail of daylight and the splinter's white heat at the forge. Each act's own dark and light are drawn."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Direction B worked out whole under art-runs/yard-delve/style/draft-1 and documented in docs/yard/delve/style/draft-1.md. That covers the style paragraph and prompt blocks, and 28 pictures through codex_image.py (pgrep before every batch, -j 3, each one looked at). It covers the drawn parts, and 5 composed screens at 1440x900 and 1024x768 (a fight in each act, the cross-section, the home). It covers measures beside the references, an outline reading, likeness and the pose plan, and cost with the tool's faults. The synthesis's items (packet, game.json, references file) are left to the synthesis."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The stage gate `pnpm yard check --stage T6 --game delve` fails both art checks with 'delve has no art run on disk'. game.json names no art run (the synthesis's job), and yard/tools/art/check/references/delve.json does not exist (ask T1-refs, the harness). The verdict is kept at art-runs/yard-delve/style/draft-1/measure/gate-T6-verdict.json.",
+          "worst": 3
+        },
+        {
+          "what": "Vibrancy has little room: cast chroma is 28.3 against the references' top of 28.7, and the heat-hungry runs at 36. Batch 1 can drift over unless the 'soft and chalky' style sentence stays and bright creatures get paler skins.",
+          "worst": 2
+        },
+        {
+          "what": "The image tool adds unasked people to pictures that have none (a hooded woman on a card, a woman at the panel's window). Each was redone. Every prompt without a person needs an explicit 'No person is seen anywhere'.",
+          "worst": 2
+        },
+        {
+          "what": "Old men converge on Stowe's face: Amos (intro) and the Great Tor (panel) both came out white-bearded. Their sheets at G1 must set them apart (one face a person).",
+          "worst": 2
+        },
+        {
+          "what": "The fight staging (Wren left, enemies right, a built thing between) is a placeholder until T3 says whether position matters (fork K29).",
+          "worst": 1
+        },
+        {
+          "what": "No looker has yet been asked 'which existing game does this look like?' (research 4.2). That is for the judges.",
+          "worst": 1
+        },
+        {
+          "what": "Ask T1-art-poses (to graphics: the art check's coverage should count idle, attack and hit) needs a change to yard/tools/art/check/game.ts, which a draft does not make. This treatment already makes all three poses, and a contact frame for those with a weapon.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The style packet (docs/yard/delve/style/packet.md), naming the art run and kept style in game.json, and docs/yard/delve/style/references.json: the synthesis's items under LN15.",
+        "A looker or blind-panel read of the screens: the judges' step.",
+        "Keld still holds a spanner instead of tongs; not redone, since her sheet at G1 replaces this picture.",
+        "The intro screen's code light for the splinter (flat rings): planned in the doc, not drawn.",
+        "Nothing committed; per the brief the integrator or stage end commits art-runs/yard-delve/style/draft-1 and docs/yard/delve/style/draft-1.md (PNGs fall under the existing LFS rule for art-runs/yard-delve)."
+      ],
+      "decisions": [
+        {
+          "kind": "style",
+          "what": "Softened the inks ('soft and a little chalky ... paper's grain and small gouge marks showing through') so the cast's chroma sits inside the references' band (28.3, top 28.7).",
+          "alternative": "Keep the first probe's stronger inks (chroma 29.5 to 37.8), which may read as more vibrant to an owner who loves vibrancy but fail the band's top.",
+          "evidence": "raw/v1 sheets measured 29.5 and 37.8; the kept cast measures 28.3 (measure/measures.md).",
+          "overrule": "Drop that sentence from STYLE in scripts/jobs.py and rerun the batches; expect the vibrancy check to fail its top."
+        },
+        {
+          "kind": "content",
+          "what": "Act 1's sample enemy is a risen stone, not a wolf or a Noonman.",
+          "alternative": "A starving wolf, or a Noonman with a pail.",
+          "evidence": "The risen stone is this world's own creature (story 5.2). A printed ink wolf sits close to Okami's brush wolf on the 'Belongs to one game' list.",
+          "overrule": "Swap the STONE block in scripts/jobs.py for another Act 1 enemy and rerun its three poses."
+        },
+        {
+          "kind": "palette",
+          "what": "Gold is used only at the heart of the splinter and the caged sun: never on a ground, the interface or the rarity marks.",
+          "alternative": "Gold for rare cards or for the sun's light generally.",
+          "evidence": "Story 5.3 keeps the sun small and white, and finding 7 / the owner's orange-on-black fault. Cast red plus orange stays at 1.2%.",
+          "overrule": "Add gold to the rare frame in print_kit.card()."
+        },
+        {
+          "kind": "interface",
+          "what": "Rarity is shown by shape as well as ink: common has one keyline and a hollow seal; uncommon adds an azure inner rule and a half seal; rare has a violet band, morning-star corners and a full seal.",
+          "alternative": "A colour-only gem or border tint.",
+          "evidence": "Reads in greyscale and at hand size on screens/fight_*.png.",
+          "overrule": "Edit card() in scripts/print_kit.py."
+        },
+        {
+          "kind": "pipeline",
+          "what": "Creature attack and hit poses take the creature's idle as their reference, with no model sheet (3 calls a creature instead of 4).",
+          "alternative": "PROBE.md's sheet-first recipe for every figure.",
+          "evidence": "All 6 creature attack and hit poses kept shape, markings and colours (contact/creatures.png, contact/hungry_wren.png).",
+          "overrule": "Add a sheet() job per creature in scripts/jobs.py and pass it as the reference."
+        },
+        {
+          "kind": "staging",
+          "what": "Fights are staged with Wren left, enemies right, a built thing or light between, and an unread arrival past the light. It is a placeholder.",
+          "alternative": "A staging of delve's own (fork K29), e.g. by depth or by slots.",
+          "evidence": "T3 has not said whether position matters in a fight (research 4.2, What chooses). Stamps, chips and bars are staging-independent.",
+          "overrule": "Change put() positions in fight() of scripts/compose.py once T3 decides."
+        },
+        {
+          "kind": "content",
+          "what": "Redid five pictures for content faults: a stray person on the pick card; tree roots and a sword on the Roots card; tan wood and warm windows in the intro; tan planks, then a stray face, in the panel. Keld's spanner was left as is.",
+          "alternative": "Keep the first results and only note them.",
+          "evidence": "raw/rejected holds each first try; the fixes are in jobs.py's prompts.",
+          "overrule": "Move the rejected files back into raw/."
+        }
+      ],
+      "tests": [],
+      "model_runs": 37
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0. It sets the run's three-act frame and its harness route; it does not bear on judging a style."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. It is about how a turn plays, not about the look."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. It is about the defining mechanic, not about the look."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The theme frames the look I judged. I flagged draft-2's run cells and home walls, which read by eye as stacked blocks."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It asks for Four Dollars' animations, which belong to the other game's lane."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1. I used research.md only as a reference, for its 'Belongs to one game' list."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I checked the drawn things against the 'Belongs to one game' list. Draft-2's bell on a post matches Wildfrost's Redraw Bell (research.md line 2216), and its tilt-shift toy-town look is near Townscaper's (line 2259). The report says drop both."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2. It is about the story's structure."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "I re-ran measure.py on both casts: red plus orange 1.2% and 2.1%, near-black 8.4% and 0.0%. Neither treatment is led by orange or by near-black. In both, terrain is drawn in code and no creature is built from boxes."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3. It is the maintainer's guide for judging the mechanic."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It covers T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2. It covers the story's hook, title and villain. I wrote no identifier."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2. It defines what a story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its point 5, light as a thing the player spends, is the yardstick I used for how each draft shows light. Draft-1's flat ink rings fit it."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "It defines what a style draft holds and the judges' order. I ranked by eye first (opened every contact sheet and screen), then by the measures (re-run), then by cost."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Draft-codex was never made: no pictures and no document in the lane. The synthesis therefore picks between two cool-led treatments, and neither differs in dominant hue and light as LN15 asked of the third.",
+          "worst": 3
+        },
+        {
+          "what": "Draft-1's code-drawn grounds are flat placeholder bands. No screen yet shows the print carried into the room within the busyness band.",
+          "worst": 2
+        },
+        {
+          "what": "Neither look has been shown to a blind looker who is asked which existing game it looks like.",
+          "worst": 2
+        },
+        {
+          "what": "Draft-1's 'more paper, fuller inks' route to holding the chroma band rests on one figure, the eel. It is untested on the whole cast.",
+          "worst": 1
+        },
+        {
+          "what": "Draft-2's vivid prompt words are untested at batch scale.",
+          "worst": 1
+        },
+        {
+          "what": "The T6 gate cannot read a treatment until game.json names an art run and a delve references file exists. That is the synthesis's job and the harness's.",
+          "worst": 1
+        },
+        {
+          "what": "The open ask T1-art-poses needs a change to yard/tools/art/check. A judge changes no code, so I left it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Draft-codex is not judged on its merits, because no treatment exists to judge.",
+        "I did not re-measure the screens' busyness or outlines. I re-measured only the casts' colour, and it matches both drafts' figures.",
+        "I made no picture and changed no code; a judge does neither."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I judged draft-codex as absent and ranked it last with nothing to take, instead of waiting for it or re-running it.",
+          "alternative": "Wait for a Codex re-run, or resume its thread, before judging.",
+          "evidence": "Draft-codex's report, lines 7-11, says the draft is not done. The lane has no draft-codex folder or document, and no codex exec process was running.",
+          "overrule": "Re-run draft-codex as its report describes, then re-run this judge on the new draft."
+        },
+        {
+          "kind": "method",
+          "what": "I applied the bold lens in LN15's order: by eye first, then the measures, then the cost.",
+          "alternative": "Rank on the bold lens alone, as the brief's task line says.",
+          "evidence": "LN15 sets the judges' order, and late notes outrank the brief where the two differ.",
+          "overrule": "Ask the judge to rank on boldness alone. The ranking would likely stand, since draft-1 leads under both readings."
+        },
+        {
+          "kind": "judgment",
+          "what": "I counted draft-2's uniform 1.7x chroma grade as averaging down, not as a fix.",
+          "alternative": "Accept the grade as a valid fix, as draft-2 calls it.",
+          "evidence": "The re-run measure gives draft-2's graded cast 37.5% strong colour, the same as the mean of all 43 references (draft-1 doc line 244). As made, the cast is chroma 10.4, and the grade's K was set on that batch.",
+          "overrule": "Pick draft-2 with the grade kept. The take and drop lists still apply."
+        },
+        {
+          "kind": "judgment",
+          "what": "I kept the bell as Amos's sound, the story's ring language, and dropped the bell drawn on a post beside the board.",
+          "alternative": "Take draft-2's bell whole, post and button included.",
+          "evidence": "research.md line 2216 lists Wildfrost's Redraw Bell under 'Belongs to one game'. The story's bell is Amos's, at the top of the well (synthesis lines 163 and 294).",
+          "overrule": "Rule that a bell drawn on a post is our own and not Wildfrost's."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "I judged only with the harness's own tools: the T6 gate and yard/tools/art/check/measure.py, unchanged."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. It is about how a turn plays, not the art style."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. It is about the defining mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1. The theme is an input to the drafts. LN7 and LN9 are the rows I held their look to."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0. It is about Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1 (research). I only used its references.json as the source of the bands."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I scanned all 64 prompt sidecars and found none of the forbidden words. I checked the screens against 'Belongs to one game' and flagged draft-2's bevelled square grid on the run screen and its anvil in the home."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 (story)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "I re-measured red plus orange and near-black for both casts: neither is led by them. I confirmed that terrain and icons are drawn in code, that creatures are described by silhouette, and that no prompt uses the four words."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3 (the mechanic and the bench)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1, round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2 (the story is decided first)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2 (the contents of a story draft)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2, round 2. I held its no-flame and gold-accent rule only through LN15."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "I judged each draft against its eight items and ranked by eye first, then by the measures, then by cost. I opened the contact sheets and eight screens and re-ran measure.py."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The vibrancy band is unsettled. At the summary's grain (set means), each draft fails its own direction's band: draft-1 is at 28.3 against B's 14.9-23.4, and draft-2 graded is at 17.1 against A's 21.8-29.2. Over all 43 sets, or at picture grain, both pass. The synthesis's references file decides the result.",
+          "worst": 2
+        },
+        {
+          "what": "The T6 gate cannot read either treatment. game.json names no art run, and there is no references/delve.json (ask T1-refs). Both checks fail with 'no art run on disk' and examine nothing.",
+          "worst": 2
+        },
+        {
+          "what": "draft-1 has only 0.4 of chroma headroom under the all-43 band's top. The heat-hungry alone runs at 35.6-37.6.",
+          "worst": 1
+        },
+        {
+          "what": "draft-1's composed fight screens measure 9.9-21.0% edge share in the figure band; draft-2's measure 4.0-7.4%. The cause is the cut lines in draft-1's card pictures and figures. The gate reads plates, so this does not fail it.",
+          "worst": 1
+        },
+        {
+          "what": "No blind looker has been asked which existing game either draft looks like.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "draft-codex was never made, so nothing of it was judged.",
+        "I did not change any draft or write the synthesis: no packet.md, no game.json entry, and no references.json.",
+        "I raised no ask: the open needs (T1-refs, T6-outline) are already filed."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I ranked draft-codex last as absent instead of waiting for, or reviving, its Codex run.",
+          "alternative": "Rerun the codex seat and judge three drafts.",
+          "evidence": "draft-codex.md:7-11 says the draft was not done. The lane has no art-runs/yard-delve/style/draft-codex/ and no document, and no codex process was running at 09:56Z.",
+          "overrule": "Rerun the draft-codex seat and run judge-rows again on its output."
+        },
+        {
+          "kind": "lens",
+          "what": "I read my lens (the owner's rows and the stage's checks) to include the owner rows behind the checks (L57, L58) and the T6 late notes (LN9, LN15, LN7's list). I ranked by eye first, as LN15 orders.",
+          "alternative": "Judge by the gate's output alone. It fails both drafts identically and cannot rank them.",
+          "evidence": "Late notes outrank the brief. The gate's verdict: examined 0, 'no art run on disk', for both drafts.",
+          "overrule": "Say the lens is the gate verdict only. The ranking is then a tie, broken by the measures."
+        },
+        {
+          "kind": "method",
+          "what": "I held both drafts to the references summary's own grain (the 43 set means, chroma p10 11.0 to p90 28.7, as rules.ts reads it). I printed each direction's band at both grains beside it.",
+          "alternative": "Accept each draft's chosen band. draft-2 used A's picture-level spread, 16.6 to 35.6.",
+          "evidence": "rules.ts:124-133 reads refs.summary.chroma p10 and p90. delve's references.json summary has n=43 set means. Direction A's set band is 21.8 to 29.2, and B's is 14.9 to 23.4.",
+          "overrule": "The synthesis records a references file at a different grain or of different sets. Each draft's pass or fail then follows that file."
+        },
+        {
+          "kind": "method",
+          "what": "I weighed draft-2 on its graded finals, as its screens use them. I also counted against it that the cast as made (chroma 10.4) is under every band, and that its vivid prompt words are tested on only two pictures.",
+          "alternative": "Judge draft-2 on its graded cast alone, as its own verdict does.",
+          "evidence": "My re-measure: as made, chroma 10.4 and 10.7% strong colour. Graded, 17.1 and 37.5%. Graded Wren is 11.2-12.3 and Stowe 9.8-10.9.",
+          "overrule": "Accept a chroma grade in code as part of the treatment. draft-2 then passes the all-43 band with room."
+        },
+        {
+          "kind": "housekeeping",
+          "what": "I removed yard/runs/delve/verdicts/T6.json from the graphics lane. My own gate run wrote it.",
+          "alternative": "Leave the untracked verdict file in the lane.",
+          "evidence": "The brief lets me write only my report and notes. The file and its folder did not exist before my run, and the lane's status is back to the two drafts' folders.",
+          "overrule": "Run pnpm yard check --stage T6 --game delve in the lane again to recreate it."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: it sets the run's shape, not what a style judge decides."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: how a turn plays is the mechanic stage's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: the defining mechanic is the mechanic stage's."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1. The theme reaches T6 only through LN9 and LN15, which are taken."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "Each draft's pose plan was checked against the Pixi stage's existing motion channels (breath, lean, lunge, flash toward a colour, ColorMatrix). draft-1's scarf lag and ink slip and draft-2's tilt-shift are flagged; draft-2's rigid-toy motion is judged the easiest to build."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "T1's research references.json is the population the chroma and red-plus-orange bands were read from. Its 43 set means, its 253 pictures and its per-direction subsets were each computed."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2: names are checked by the drafts and the other seats. My report adds no proper name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Red plus orange and dominant hue were read for each draft with the real art check (1.2% violet; 2.1% azure graded; 1.9% blue as made). Neither draft is led by orange or near-black, neither builds a creature from boxes, and both draw terrain and icons in code."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic drafts and the bench."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1: round 2 of research."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story's hook, title and villain."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: what a story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: round 2 of the story."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Each draft's eight parts were judged on whether they can be built and proved. The eye was used as a first screen (neither draft is ruled out), then the ranking went by the measures as the art check reads them and by the cost to build. Every draft is ranked; draft-codex was never made."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The T6 gate reads no draft yet: game.json names no art run and delve has no references recorded. How references.json is recorded (by set or by picture, all 43 or one direction) decides both drafts' vibrancy verdicts. By set mean within its own direction, both fail. Fix it before the pick.",
+          "worst": 3
+        },
+        {
+          "what": "A floor recorded on about 20 style pictures would be 66.7% if draft-1 is picked, above Wren's own pictures (about 60%). A later batch heavy in people would fail it. The sample the floor is set on is the harness's call.",
+          "worst": 2
+        },
+        {
+          "what": "No check reads whether a figure keeps its outline (ask T6-outline is open). draft-1's dark-ink arrival is its weakest figure by that method.",
+          "worst": 2
+        },
+        {
+          "what": "Delve's art plants (art.discarded-dull, art.busy-original, art.discarded-orange) point at the first game's folders, so ledger check cannot plant delve's art checks. draft-2's ungraded raw/ is a ready dull batch for one.",
+          "worst": 2
+        },
+        {
+          "what": "Consistency reads facing once for each character, not for each pose: draft-2's eel.hit, which faces the other way, would pass it.",
+          "worst": 1
+        },
+        {
+          "what": "draft-codex was never made: nothing on disk, and no codex process is running.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No eye ranking was given beyond a first screen: by LN15 and the brief, that belongs to the panel and the other judges.",
+        "draft-codex is not judged: it does not exist.",
+        "The synthesis has not renamed draft-1's files to catalog keys or fixed draft-2's status numerals and facing: a judge changes no files."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "draft-codex was ranked last with nothing to take, rather than waiting for its Codex run.",
+          "alternative": "Hold the judgment until a Codex draft lands in the lane.",
+          "evidence": "The lane has no art-runs/yard-delve/style/draft-codex/ folder and no docs/yard/delve/style/draft-codex.md. pgrep shows no codex exec. Its own result says it is not done.",
+          "overrule": "Run this judge again once a draft-codex document and art exist."
+        },
+        {
+          "kind": "method",
+          "what": "The real art check was run against a provisional references file: delve's 43 T1 set means as the band, and the first game's picked floor, accepted plates and discarded palettes as stand-ins. Each draft's files were staged under catalog names in the scratchpad.",
+          "alternative": "Judge only from the numbers the drafts report themselves.",
+          "evidence": "pnpm yard art check reproduced both drafts' numbers exactly. As named, it reads neither draft's batch fully.",
+          "overrule": "Run the check again with the references.json the synthesis records. The report's table already gives the verdict under each recording."
+        },
+        {
+          "kind": "judgment",
+          "what": "draft-2 was judged on its pictures as made. The colour grade was treated as outside the existing tools, so its graded pass does not prove the art.",
+          "alternative": "Accept grade.py as part of the treatment and judge the graded finals as built.",
+          "evidence": "finals.py has no grade step, and P13 forbids new pipelines. K=1.7 was fit to land this batch inside the band. As made, the cast fails (chroma 10.4, strong colour 10.7%). The vivid-words trial measured 12.4 and 21.8%.",
+          "overrule": "If the owner accepts a fixed grade step in the finals tool, draft-2's vibrancy is proved on its graded finals (pass at 17.1), and its rank turns on staging and status chips alone."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-1 is ranked over draft-2 through the buildability lens.",
+          "alternative": "draft-2 first, for its catalog-ready naming, easy rigid motion and calm plates.",
+          "evidence": "draft-1 passes the check on the generator's own output. Its keyline outline is in the picture (median ΔE at least 28.7 by draft-2's own method). Its chips pass screen.glyphs as drawn, and its staging fits the client's row. draft-2 needs a grade, numerals on its statuses, a facing redo and a new depth layout.",
+          "overrule": "The synthesis may weigh the panel's eye ranking above this lens, as LN15 orders."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r1/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The stage ran through the harness's tools only: codex_image.py, measure.py and `pnpm yard art check`. The new scripts change no pixel of a generated picture."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Packet section 7 keeps staging out of the style and names hero-left/enemies-right as the reference game's screen, so T3 is free to stage the fight its own way."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It is T3's mechanic. Nothing in the style draws a typed list that cards fill."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The style draws the run as a dug cross-section, built things that stay in a fight (the salt wall, lampstone) and the forge, with none of the founder's look."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "The packet sets delve's pose plan from the start: idle, wind-up, contact, hit, recover, defeat. Four Dollars' own animation is not this stage's."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's. The synthesis used T1's references and research lists as they are."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Packet section 12 checks every drawn or written name against 'Belongs to one game'. The prompt lint refuses blocky, voxel, cube, pixel, lego and the founder's name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is T2's. The packet draws the run's own layer (the cross-section) and the Hanging House."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Red plus orange (1.2%) and near-black (8.4%) are printed. Colour comes from sky, water and glow. Terrain, icons and chips are drawn in code, and creatures are described by silhouette, none made of boxes."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is T3's mechanic. The packet draws light as countable flat rings and fixes no rule."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is about T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The style id is 'print'. Picture ids use the bible's role ids (player, villain, smith) and the creatures' plain names, and none carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is about T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is T2's. The packet draws the built things it names (lampstone, the pail of daylight, the forge on the splinter's heat) with no flame."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Picked draft-1 and said what was grafted. Wrote docs/yard/delve/style/packet.md. Named the art run and the kept style in game.json, and built final/print. Wrote docs/yard/delve/style/references.json in four-dollars.json's shape, with ask T6-refs."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The T6 gate fails both checks with 'the game has no references recorded' until the harness copies docs/yard/delve/style/references.json to yard/tools/art/check/references/delve.json (ask T6-refs). With that file passed by --refs, all three parts pass on final/print.",
+          "worst": 3
+        },
+        {
+          "what": "The picked floor of 66.7% is set on 20 pictures. Wren's own pictures read 55 to 66% strong colour, so a batch heavy in people can fail it with no change in the look. T6-refs asks for the floor to be recorded again on batch 1's cast.",
+          "worst": 2
+        },
+        {
+          "what": "Four new rules no picture has tested: the carved ground in the print's finish, the card closing, Keld's tongs clause, and the sheets for Amos and the Great Tor.",
+          "worst": 2
+        },
+        {
+          "what": "The round had no third treatment: draft-codex was never made, so two cool neighbours were compared.",
+          "worst": 2
+        },
+        {
+          "what": "No blind looker has been asked which existing game the pick looks like.",
+          "worst": 1
+        },
+        {
+          "what": "Three things wait on the harness: T1-art-poses (forwarded as T6-poses, because no lane holds tools/art/check/game.ts), delve's art plants (T6-plant), and an outline reading (T6-outline).",
+          "worst": 1
+        },
+        {
+          "what": "`pnpm art:finals` reads the first game's catalog, so keep.py copies delve's finals for now.",
+          "worst": 1
+        },
+        {
+          "what": "On the base: codex_image.py's provenance files record absolute machine paths.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Recording references/delve.json in tools/art/check/references (the harness's folder; ask T6-refs)",
+        "Drawing and measuring the carved ground in the print's finish (packet section 6)",
+        "Testing the card closing, Keld's tongs clause and the Amos and Great Tor sheets in batch 1",
+        "Recording the vibrancy floor again on batch 1's cast",
+        "A blind looker's read of which existing game the pick looks like",
+        "Nothing is committed: the integrator or the stage's end commits"
+      ],
+      "decisions": [
+        {
+          "kind": "pick",
+          "what": "Kept draft-1 (direction B, the myth told in prints) as style 'print'.",
+          "alternative": "draft-2 (direction A, the painted tabletop).",
+          "evidence": "All three judges rank draft-1 first, and DESIGN 7.3 has the panel pick. By eye, draft-1's cast is vivid and one face a person. draft-2's cast is pastel at the source (chroma 10.4) and fails even its own direction's band.",
+          "overrule": "Set game.json art.style to the other treatment, rebuild final/<style> from its pictures, and rerun refs.mts."
+        },
+        {
+          "kind": "references",
+          "what": "Recorded the references as direction B's 23 pictures, one entry a picture (chroma band 11.7 to 33.7).",
+          "alternative": "T1's 43 set means (11.0 to 28.7, leaving draft-1 0.4 of room), or B's 4 set means (14.9 to 23.4, where both drafts fail).",
+          "evidence": "This is the first game's recording: the named style's own pictures, one entry each, in the same file shape. Under it draft-2 as made also fails its own band, so the ranking does not depend on the choice.",
+          "overrule": "Change DIRECTION or the sets in art-runs/yard-delve/style/synthesis/scripts/refs.mts and rerun it. The harness records the new file."
+        },
+        {
+          "kind": "anchors",
+          "what": "Carried the first game's accepted plates (6.55%) as the busyness anchor and its two discarded palettes as delve's, each labelled as the first game's.",
+          "alternative": "No anchor until the owner accepts a delve screen, or draft-1's own plates.",
+          "evidence": "These are the owner's only verdicts on busy (L57) and on orange (L58), and DESIGN 7.3 prints the two discarded palettes.",
+          "overrule": "When the owner accepts a delve screen, record its plates as accepted in refs.mts."
+        },
+        {
+          "kind": "floor",
+          "what": "Set the vibrancy floor by the first game's rule (picked mean less two standard errors) on final/print's 20 cast pictures: 66.7%.",
+          "alternative": "A lower floor, or a different sample.",
+          "evidence": "The rule is record.ts's and the harness's. Wren's own pictures read 55 to 66%, which is a risk for a batch heavy in people.",
+          "overrule": "The harness records the floor again on batch 1's cast at G1 (ask T6-refs)."
+        },
+        {
+          "kind": "chroma",
+          "what": "Kept the tested style block word for word, with no 'paler skins'. If a batch drifts over 33.7, the fix is more paper inside the brightest creatures.",
+          "alternative": "judge-rows: bring the cast to about 24. judge-bold: drop 'soft and a little chalky'.",
+          "evidence": "Under the recorded band the cast has 5.4 of room. Without the chalky sentence the first sheets ran 29.5 and 37.8. The eel, about a third paper, reads 21 to 23 and still looks vivid.",
+          "overrule": "Edit the style block in packet section 4 and re-measure."
+        },
+        {
+          "kind": "status",
+          "what": "Statuses are draft-1's chips, always with a numeral.",
+          "alternative": "draft-2's disc stacks, whose height is the count (judge-bold).",
+          "evidence": "judge-buildable: screen.glyphs fails a status with no numeral, and draft-2's screens show none.",
+          "overrule": "Draw the stack with the numeral on its top disc, in packet section 6."
+        },
+        {
+          "kind": "staging",
+          "what": "Staging is not part of the style. The screens use the client's left-and-right row only as a placeholder.",
+          "alternative": "Lock the client's row (judge-buildable), or adopt draft-2's depth staging now.",
+          "evidence": "research.md lists hero-left/enemies-right/End Turn bottom-right as the reference game's screen, and fork K29 is T3's.",
+          "overrule": "T3's plan sets where figures stand."
+        },
+        {
+          "kind": "intro-light",
+          "what": "The splinter stays small and white. Its light leads the intro as large flat white and pale-sky rings drawn in code.",
+          "alternative": "judge-bold: make the splinter big.",
+          "evidence": "Story synthesis 5.3: 'T6 keeps them small and white', against orange on black.",
+          "overrule": "Amend packet section 6."
+        },
+        {
+          "kind": "ground",
+          "what": "Grounds are drawn in the print's finish, in large shapes with cut-lines near the ground's value, held under the busyness anchor.",
+          "alternative": "draft-1's flat bands as they are (judge-rows' calm), or a busier carved room (judge-bold).",
+          "evidence": "All three judges named the two finishes as draft-1's weak point. draft-2's rule took its plates from 7.6 to 9.5% down to 4.1%.",
+          "overrule": "Amend packet section 6."
+        },
+        {
+          "kind": "graft",
+          "what": "Grafted draft-2's moonlight rim onto the figure past the light.",
+          "alternative": "Leave the arrival out of the outline measure, as draft-1 did.",
+          "evidence": "rim.py, on draft-1's own composer: lost outline 33.2% to 3.2% at 1440x900, and 30.3% to 0.0% at 1024x768.",
+          "overrule": "Drop the rim line in packet section 6."
+        },
+        {
+          "kind": "naming",
+          "what": "Kept-style files take the catalog's names, with people by the bible's role ids (player, villain, smith) and creatures by plain names.",
+          "alternative": "Character names (wren, stowe, keld).",
+          "evidence": "LN12 keeps renames cheap and the bible ids exist. The check read draft-1's own names as 'other'.",
+          "overrule": "Edit the table in keep.py and run it again."
+        }
+      ],
+      "tests": [
+        "refs.mts refuses a kept batch holding a picture the art check reads as 'other': pointed with --kept at draft-1's sprites under their old names, it exits 1 and writes nothing. On final/print it writes the references file.",
+        "keep.py --check: final/print converges on its table (exit 0).",
+        "rim.py: the arrival's lost outline is 33.2% as drawn and 3.2% with the rim (1440x900), and 30.3% and 0.0% (1024x768). Its as-drawn rebuild is pixel-identical to draft-1's screen.",
+        "pnpm yard art check art-runs/yard-delve/final/print --game delve --refs docs/yard/delve/style/references.json --parts hue,vibrancy,busyness: PASS. The same check on draft-2/raw fails vibrancy, as the planted dull batch should.",
+        "packages/core manifest tests: 14 pass. tools/art/check vitest: 14 pass, 10 skipped."
+      ],
+      "claims": [
+        "The T6 gate (`pnpm yard check --stage T6 --game delve`) now reads delve's kept finals (final/print). It fails only because tools/art/check/references/delve.json is not recorded yet.",
+        "The kept style reads red plus orange 1.2% (references 14.2%), chroma 28.3 (band 11.7 to 33.7), strong colour 72.2% (floor 66.7%), and a busiest plate of 4.8% (anchor 6.55%)."
+      ],
+      "asks": [
+        "T6-refs (to harness): record docs/yard/delve/style/references.json as yard/tools/art/check/references/delve.json, and record the floor again on batch 1's cast.",
+        "T6-poses (to harness): T1-art-poses, forwarded, because tools/art/check/game.ts is in no lane.",
+        "T6-plant (to harness): delve's dull plant can read art-runs/yard-delve/style/draft-2/raw."
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "report": "yard/runs/delve/results/T6/r1/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held in the owner table. Answered: every picture came from codex_image.py and every measure from measure.py and the art check. keep.py stands in for art:finals (F6)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held. Read another way and only half disclaimed: the composed screens show a Slay the Spire turn, and packet section 7 disclaims only the staging (F5)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It is T3's mechanic. The style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held. Read another way: the theme is carried by the verbs, and the look has no block at all (reading 2)."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "Held. Answered for delve's pose plan (packet section 8). Four Dollars' own animation is not this stage's."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked the packet's names against research.md's 'Belongs to one game': only generic words match. Scanned the 37 prompt sidecars for the banned words: none found."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held. Answered: red plus orange and near-black printed for both treatments, terrain and icons drawn in code, no box creatures, prompts clean. LN15 governs where the two notes differ."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is T3's. Cited only as evidence for F5."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held. Answered: no identifier in the art run, the scripts, references.json or game.json carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is T2's."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Held. Partly met: draft-codex's treatment is missing (F2) and no blind looker was asked. Every synthesis item verified on disk, and references.json rebuilds identically."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: the art check passes a batch it mostly cannot read. 'pnpm yard art check art-runs/yard-delve/style/draft-1/raw --game delve --refs docs/yard/delve/style/references.json --parts hue,vibrancy,busyness' exits 0 with PASS. Its cast is 2 of 28 pictures; 18 figures and the intro parse as 'other' and are not named, and busyness reads 'no plates' yet the batch passes. batch.ts is in no lane's paths. File an ask to the harness: name every 'other' file and fail a part that read nothing, with this folder as the regression test.",
+          "worst": 3
+        },
+        {
+          "what": "F2: the round's third treatment is missing. DESIGN's T6 row asks for three or four packets that differ in dominant hue, and LN15 asks draft-codex to differ in hue and light. Packet section 9 states the two cool treatments differ, but draft-1 is violet 22.7, azure 21.8 and blue 20.5, a 0.9-point lead. Amend section 9 to give these numbers, and list the missing treatment as open for stop 1.",
+          "worst": 3
+        },
+        {
+          "what": "F3: the busyness pass rests on placeholder grounds. The gate reads flat code-drawn bands (2.4 to 4.8%), which packet section 6 replaces with an unmeasured carved ground. The composed fights, where L57 judges busy, read 9.9 to 21.0% in the figure band, and no check reads them. Draw one carved ground in code and measure it as a plate and inside a fight, or mark section 9's pass as on the placeholder.",
+          "worst": 3
+        },
+        {
+          "what": "F4: L139 is contradicted at the judgment seats. yard/harness/brief/cast.ts gives STRONGEST (fable) only to a premise attack and runs every other seat on the session's model. This referee seat runs on Opus 5.5. File an ask to the harness: judgment seats should take STRONGEST, and the journal should record each seat's model.",
+          "worst": 2
+        },
+        {
+          "what": "F5: packet section 7 disclaims the staging but not the rest of the Slay the Spire turn: the cost seal on every card, the hand of five, End turn, and the draw and discard piles (LN2; LN10's bench has no energy). Add one sentence saying these are the client's placeholder too and that T3 owns them.",
+          "worst": 2
+        },
+        {
+          "what": "F6: no ask covers 'pnpm art:finals' reading a game's own table. keep.py stands in, and final/print is a renamed copy with no crop, scale, baseline or manifest. File the ask so G1 does not inherit the stand-in.",
+          "worst": 2
+        }
+      ],
+      "open": [
+        {
+          "what": "The T6 gate fails both checks (examined 0, 'the game has no references recorded') until the harness records references/delve.json (ask T6-refs).",
+          "worst": 4
+        },
+        {
+          "what": "Four new packet rules are untested by any picture: the carved ground, the card closing, Keld's tongs (final/print/person.smith.png still holds a spanner), and the sheets for Amos and the Tor.",
+          "worst": 2
+        },
+        {
+          "what": "No looker has been asked which existing game the style looks like.",
+          "worst": 2
+        },
+        {
+          "what": "The 66.7% vibrancy floor is set on the same 20 pictures it judges and sits above the player's own pictures (55 to 66%). It waits on batch 1 (T6-refs).",
+          "worst": 2
+        },
+        {
+          "what": "On the base: codex_image.py's sidecars record absolute home-directory paths. The first game's art run commits 984 such files.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The owner has not yet ruled on the eight readings in the report (references from direction B, no block in the look, the softened inks, busyness on bare grounds, the hue difference, the self-set floor, the small splinter, the Slay the Spire turn).",
+        "F1 to F6 are not fixed. A referee changes no code and files no asks for another seat's fixes.",
+        "Nothing is committed. The integrator or the stage's end commits."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Held the result against more rows than L13-style: the carried lines (L139, P7, P13, P17), the late notes placed at T6 (LN9, LN15), the owner's late notes (LN1 to LN5, LN12) and the owner rows behind the gate (L57, L58).",
+          "alternative": "Hold only L13-style, the one owner row the brief lists for the stage.",
+          "evidence": "The brief says to hold every owner row it names and that late notes outrank it. The gate's targets are L57's and L58's (yard/harness/ledger/rows.json).",
+          "overrule": "Drop the extra rows from the table in run/results/T6/r1/p0/referee.md."
+        },
+        {
+          "kind": "verdict",
+          "what": "Marked L139 contradicted at this seat on two pieces of evidence: cast.ts runs non-premise seats on the session's model with STRONGEST = fable, and this seat runs on Opus 5.5.",
+          "alternative": "Mark L139 'not judged', since the judges' and synthesis's models are not recorded.",
+          "evidence": "yard/harness/brief/cast.ts:42 and its comment. The pstack sheet names fable as 'strongest judgment'.",
+          "overrule": "Say that Opus counts as the strongest model for judgment seats, and F4 drops."
+        },
+        {
+          "kind": "verdict",
+          "what": "Graded LN4 (block world) as a defensible reading to put before the owner, not as contradicted.",
+          "alternative": "Call it contradicted: the owner said 'themed around Minecraft', and no block appears.",
+          "evidence": "LN4's rule defines 'of Minecraft's kind' by the verbs. research.md's 'Belongs to one game' list leaves 'blocks drawn in code in our own treatment' free to use.",
+          "overrule": "Amend packet sections 1 and 6 to admit a block element of delve's own."
+        },
+        {
+          "kind": "precedence",
+          "what": "Read LN15 as governing over LN9's 'generate only what has a face' for the cards, relics, well and panel.",
+          "alternative": "Hold LN9 and require those pictures to be drawn in code.",
+          "evidence": "LN15 is later, is placed at T6, and lists those pictures by name.",
+          "overrule": "Say LN9 binds, and packet section 6 changes."
+        },
+        {
+          "kind": "scale",
+          "what": "Rated 'worst' on a 1 to 5 scale. The highest finding is 3, because none of them blocks T3 or a user today.",
+          "alternative": "Another scale, or rating F2 higher as a missed round shape.",
+          "evidence": "The style meets the owner's named wants (vibrant, not orange on black, its own look). The gaps are in proof and in process.",
+          "overrule": "Re-rate in the result."
+        }
+      ],
+      "tests": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It frames the whole game (three acts, built through the harness). A style draft has nothing of its own to do for it.)",
+        "draft-2: taken (Built with the harness's own tools only: codex_image.py for every picture, its matte, and measure.py for every measure.)",
+        "draft-1: not mine (Placed at T0: the three-act roguelike built through the harness. This draft works inside that frame and adds nothing to it.)",
+        "judge-bold: not mine (Placed at T0. It sets the run's three-act frame and its harness route; it does not bear on judging a style.)",
+        "judge-rows: taken (I judged only with the harness's own tools: the T6 gate and yard/tools/art/check/measure.py, unchanged.)",
+        "judge-buildable: not mine (Placed at T0: it sets the run's shape, not what a style judge decides.)",
+        "synthesis: taken (The stage ran through the harness's tools only: codex_image.py, measure.py and `pnpm yard art check`. The new scripts change no pixel of a generated picture.)",
+        "referee: taken (Held in the owner table. Answered: every picture came from codex_image.py and every measure from measure.py and the art check. keep.py stands in for art:finals (F6).)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is about how a turn plays, which belongs to T3. The brief says the treatment must not depend on the mechanic.)",
+        "draft-2: not mine (About how a turn plays, which is T3's. The staging (figures in depth on a board) does not follow Spire's screen.)",
+        "draft-1: not mine (Placed at T3: how a turn plays. This draft's staging is a placeholder that leaves the turn to T3.)",
+        "judge-bold: not mine (Placed at T3. It is about how a turn plays, not about the look.)",
+        "judge-rows: not mine (Placed at T3. It is about how a turn plays, not the art style.)",
+        "judge-buildable: not mine (Placed at T3: how a turn plays is the mechanic stage's.)",
+        "synthesis: taken (Packet section 7 keeps staging out of the style and names hero-left/enemies-right as the reference game's screen, so T3 is free to stage the fight its own way.)",
+        "referee: taken (Held. Read another way and only half disclaimed: the composed screens show a Slay the Spire turn, and packet section 7 disclaims only the staging (F5).)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is about the defining mechanic, which belongs to T3.)",
+        "draft-2: not mine (About the defining mechanic, which is T3's. No symbol or typed-list frame is drawn.)",
+        "draft-1: not mine (Placed at T3: no rule fills a typed list. No drawn part implies a recipe grid or a symbol list.)",
+        "judge-bold: not mine (Placed at T3. It is about the defining mechanic, not about the look.)",
+        "judge-rows: not mine (Placed at T3. It is about the defining mechanic.)",
+        "judge-buildable: not mine (Placed at T3: the defining mechanic is the mechanic stage's.)",
+        "synthesis: not mine (It is T3's mechanic. Nothing in the style draws a typed list that cards fill.)",
+        "referee: not mine (It is T3's mechanic. The style adds no rule.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief quotes the theme, and the story it points Codex to is a block world of digging, crafting and surviving.)",
+        "draft-2: taken (Shown as the theme on screen: dug tunnels in the cross-section, the drystone wall and lampstone cards, Keld's forge and the house the player raises.)",
+        "draft-1: taken (The block world is kept without its look: dig, the well, tunnels, ore and slate. No box creatures and no tiles, and the banned prompt words are enforced by jobs.py --check.)",
+        "judge-bold: taken (The theme frames the look I judged. I flagged draft-2's run cells and home walls, which read by eye as stacked blocks.)",
+        "judge-rows: not mine (Placed at T1. The theme is an input to the drafts. LN7 and LN9 are the rows I held their look to.)",
+        "judge-buildable: not mine (Placed at T1. The theme reaches T6 only through LN9 and LN15, which are taken.)",
+        "synthesis: taken (The style draws the run as a dug cross-section, built things that stay in a fight (the salt wall, lampstone) and the forge, with none of the founder's look.)",
+        "referee: taken (Held. Read another way: the theme is carried by the verbs, and the look has no block at all (reading 2).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It asks for Four Dollars' animations. The pose plan this draft owes comes from LN15 item 7.)",
+        "draft-2: not mine (About Four Dollars' animations. This draft still plans idle, attack, hit, recover and defeat for delve (document section 7).)",
+        "draft-1: not mine (Four Dollars' animations. Its idle/hit/attack lesson informs the pose plan in section 11 of the doc.)",
+        "judge-bold: not mine (It asks for Four Dollars' animations, which belong to the other game's lane.)",
+        "judge-rows: not mine (Placed at T0. It is about Four Dollars' animations.)",
+        "judge-buildable: taken (Each draft's pose plan was checked against the Pixi stage's existing motion channels (breath, lean, lunge, flash toward a colour, ColorMatrix). draft-1's scarf lag and ink slip and draft-2's tilt-shift are flagged; draft-2's rigid-toy motion is judged the easiest to build.)",
+        "synthesis: taken (The packet sets delve's pose plan from the start: idle, wind-up, contact, hit, recover, defeat. Four Dollars' own animation is not this stage's.)",
+        "referee: taken (Held. Answered for delve's pose plan (packet section 8). Four Dollars' own animation is not this stage's.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief has Codex adopt the existing research (research.md, look.md, references.json) and forbids fetching new references.)",
+        "draft-2: taken (Used research.md 4.2, look.md and references.json as given. No reading was repeated.)",
+        "draft-1: not mine (Placed at T1 (adopt the research). This draft read research.md 4.2, findings 7, 13 and 18, the 'Belongs to one game' list and references.json, and did not redo them.)",
+        "judge-bold: not mine (Placed at T1. I used research.md only as a reference, for its 'Belongs to one game' list.)",
+        "judge-rows: not mine (Placed at T1 (research). I only used its references.json as the source of the bands.)",
+        "judge-buildable: taken (T1's research references.json is the population the chroma and red-plus-orange bands were read from. Its 43 set means, its 253 pictures and its per-direction subsets were each computed.)",
+        "synthesis: not mine (It is T1's. The synthesis used T1's references and research lists as they are.)",
+        "referee: not mine (It is T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief binds every name, prompt and picture to the 'Belongs to one game' list and to nothing of the founder's look.)",
+        "draft-2: taken (No owned name, creature or look. Every name was checked against 'Belongs to one game' (document section 10). No square moon, hotbar, heart row, grass-block top or box creatures.)",
+        "draft-1: taken (Every name and picture was checked against the 'Belongs to one game' list: no square sun, no box figures, no ink-brush wolf, no wave composition, no founder's death or hit look. The doc's section 2 says how.)",
+        "judge-bold: taken (I checked the drawn things against the 'Belongs to one game' list. Draft-2's bell on a post matches Wildfrost's Redraw Bell (research.md line 2216), and its tilt-shift toy-town look is near Townscaper's (line 2259). The report says drop both.)",
+        "judge-rows: taken (I scanned all 64 prompt sidecars and found none of the forbidden words. I checked the screens against 'Belongs to one game' and flagged draft-2's bevelled square grid on the run screen and its anvil in the home.)",
+        "judge-buildable: not mine (Placed at T2: names are checked by the drafts and the other seats. My report adds no proper name.)",
+        "synthesis: taken (Packet section 12 checks every drawn or written name against 'Belongs to one game'. The prompt lint refuses blocky, voxel, cube, pixel, lego and the founder's name.)",
+        "referee: taken (Checked the packet's names against research.md's 'Belongs to one game': only generic words match. Scanned the 37 prompt sidecars for the banned words: none found.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is a story row (T2). The brief takes T2's synthesis as given.)",
+        "draft-2: taken (The cross-section shows the run's own layer, down by Wren's own tunnels, and the home is the Hanging House. Neither is a lead board.)",
+        "draft-1: not mine (Placed at T2 (story frame). The art follows the synthesis's story, with no colliery and the run as the cross-section.)",
+        "judge-bold: not mine (Placed at T2. It is about the story's structure.)",
+        "judge-rows: not mine (Placed at T2 (story).)",
+        "judge-buildable: not mine (Placed at T2: the story.)",
+        "synthesis: not mine (It is T2's. The packet draws the run's own layer (the cross-section) and the Hanging House.)",
+        "referee: not mine (It is T2's story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief states it word for word: no orange or near-black lead, red plus orange and near-black printed, terrain and icons drawn in code, faces generated only, creatures by silhouette and never boxes, and no blocky or voxel wording in prompts.)",
+        "draft-2: taken (Each place's colour comes from sky, salt, brine, gem-rock and glow. Red plus orange and near-black are printed for every picture and screen (red plus orange 0-4%, near-black 0-0.4%). Terrain and icons are drawn in code, only things with faces are generated, creatures are described by silhouette, and prompts are asserted free of the banned words.)",
+        "draft-1: taken (Each place's colour comes from sky, water, stone and glow, with no flame. Red plus orange and near-black are printed for every picture, set and screen (cast 1.2% and 8.4%). Terrain and icons are drawn in code. Creatures are described by silhouette, and no prompt carries blocky, voxel, cube or pixel.)",
+        "judge-bold: taken (I re-ran measure.py on both casts: red plus orange 1.2% and 2.1%, near-black 8.4% and 0.0%. Neither treatment is led by orange or by near-black. In both, terrain is drawn in code and no creature is built from boxes.)",
+        "judge-rows: taken (I re-measured red plus orange and near-black for both casts: neither is led by them. I confirmed that terrain and icons are drawn in code, that creatures are described by silhouette, and that no prompt uses the four words.)",
+        "judge-buildable: taken (Red plus orange and dominant hue were read for each draft with the real art check (1.2% violet; 2.1% azure graded; 1.9% blue as made). Neither draft is led by orange or near-black, neither builds a creature from boxes, and both draw terrain and icons in code.)",
+        "synthesis: taken (Red plus orange (1.2%) and near-black (8.4%) are printed. Colour comes from sky, water and glow. Terrain, icons and chips are drawn in code, and creatures are described by silhouette, none made of boxes.)",
+        "referee: taken (Held. Answered: red plus orange and near-black printed for both treatments, terrain and icons drawn in code, no box creatures, prompts clean. LN15 governs where the two notes differ.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (The maintainer's mechanic judging belongs to T3.)",
+        "draft-2: not mine (About T3's mechanic drafts. The board's flagstones could carry position if T3 needs it.)",
+        "draft-1: not mine (Placed at T3: the maintainer's mechanic drafts. The drawn built things (lampstone, salt wall) leave the rules to T3.)",
+        "judge-bold: not mine (Placed at T3. It is the maintainer's guide for judging the mechanic.)",
+        "judge-rows: not mine (Placed at T3 (the mechanic and the bench).)",
+        "judge-buildable: not mine (Placed at T3: the mechanic drafts and the bench.)",
+        "synthesis: not mine (It is T3's mechanic. The packet draws light as countable flat rings and fixes no rule.)",
+        "referee: not mine (It is T3's. Cited only as evidence for F5.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is research round 2's confirmation unit (T1).)",
+        "draft-2: not mine (About T1's round 2.)",
+        "draft-1: not mine (Placed at T1 round 2 (confirm the lane's tree). Nothing to do in T6.)",
+        "judge-bold: not mine (It covers T1's round 2.)",
+        "judge-rows: not mine (Placed at T1, round 2.)",
+        "judge-buildable: not mine (Placed at T1: round 2 of research.)",
+        "synthesis: not mine (It is about T1 round 2.)",
+        "referee: not mine (It is T1's.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It settles the story (T2). The style draft uses the settled title, hook and villain.)",
+        "draft-2: not mine (About T2's story stage. No title or hook appears in any identifier in this draft's scripts.)",
+        "draft-1: not mine (Placed at T2: the story is decided first. This draft uses the decided title, hook and villain and puts neither title nor hook in any identifier.)",
+        "judge-bold: not mine (Placed at T2. It covers the story's hook, title and villain. I wrote no identifier.)",
+        "judge-rows: not mine (Placed at T2 (the story is decided first).)",
+        "judge-buildable: not mine (Placed at T2: the story's hook, title and villain.)",
+        "synthesis: taken (The style id is 'print'. Picture ids use the bible's role ids (player, villain, smith) and the creatures' plain names, and none carries the title or the hook.)",
+        "referee: taken (Held. Answered: no identifier in the art run, the scripts, references.json or game.json carries the title or the hook.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It lists what a story draft holds (T2).)",
+        "draft-2: not mine (What a story draft holds (T2). Its places and lights from synthesis 5.2 and 5.3 are used as given.)",
+        "draft-1: not mine (Placed at T2: what a story draft holds.)",
+        "judge-bold: not mine (Placed at T2. It defines what a story draft holds.)",
+        "judge-rows: not mine (Placed at T2 (the contents of a story draft).)",
+        "judge-buildable: not mine (Placed at T2: what a story draft holds.)",
+        "synthesis: not mine (It is about T2's story drafts.)",
+        "referee: not mine (It is T2's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It accepts T2 round 1 and lists round 2's fixes (T2). Its lights and its no-flame rule reach the brief through synthesis 5.2 and 5.3.)",
+        "draft-2: taken (Used its rulings as T6's inputs: one night above, each act's own dark and light (Fell night blue, Salt cyan glow, Hall glare with no shadows), the house built up over the run (the larder raised and seen in the home and the cross-section), and no flame anywhere.)",
+        "draft-1: taken (Partly ours. The house is drawn in code and built up over the run (one thing raised, three empty mounts). There is no flame: lampstone, a pail of daylight and the splinter's white heat at the forge. Each act's own dark and light are drawn.)",
+        "judge-bold: taken (Its point 5, light as a thing the player spends, is the yardstick I used for how each draft shows light. Draft-1's flat ink rings fit it.)",
+        "judge-rows: not mine (Placed at T2, round 2. I held its no-flame and gold-accent rule only through LN15.)",
+        "judge-buildable: not mine (Placed at T2: round 2 of the story.)",
+        "synthesis: not mine (It is T2's. The packet draws the built things it names (lampstone, the pail of daylight, the forge on the splinter's heat) with no flame.)",
+        "referee: not mine (It is T2's.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (It is the brief's task: all eight parts, the paths, the tool rules and Codex's own treatment, which must differ from B and A in dominant hue and in light. Codex had not finished when this result was forced, so the draft itself is not delivered.)",
+        "draft-2: taken (Did the whole of it as draft-2 with direction A. (1) Prompt blocks in jobs.py. (2) 27 pictures through codex_image.py, waiting at pgrep before every turn. (3) The world drawn in code. (4) Five screens at both sizes. (5) Measures beside direction A's references, with a verdict. (6) Likeness. (7) The pose plan. (8) Cost and the tool's faults. Every picture was opened and looked at.)",
+        "draft-1: taken (Direction B worked out whole under art-runs/yard-delve/style/draft-1 and documented in docs/yard/delve/style/draft-1.md. That covers the style paragraph and prompt blocks, and 28 pictures through codex_image.py (pgrep before every batch, -j 3, each one looked at). It covers the drawn parts, and 5 composed screens at 1440x900 and 1024x768 (a fight in each act, the cross-section, the home). It covers measures beside the references, an outline reading, likeness and the pose plan, and cost with the tool's faults. The synthesis's items (packet, game.json, references file) are left to the synthesis.)",
+        "judge-bold: taken (It defines what a style draft holds and the judges' order. I ranked by eye first (opened every contact sheet and screen), then by the measures (re-run), then by cost.)",
+        "judge-rows: taken (I judged each draft against its eight items and ranked by eye first, then by the measures, then by cost. I opened the contact sheets and eight screens and re-ran measure.py.)",
+        "judge-buildable: taken (Each draft's eight parts were judged on whether they can be built and proved. The eye was used as a first screen (neither draft is ruled out), then the ranking went by the measures as the art check reads them and by the cost to build. Every draft is ranked; draft-codex was never made.)",
+        "synthesis: taken (Picked draft-1 and said what was grafted. Wrote docs/yard/delve/style/packet.md. Named the art run and the kept style in game.json, and built final/print. Wrote docs/yard/delve/style/references.json in four-dollars.json's shape, with ask T6-refs.)",
+        "referee: taken (Held. Partly met: draft-codex's treatment is missing (F2) and no blind looker was asked. Every synthesis item verified on disk, and references.json rebuilds identically.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "art-runs/yard-delve/style/draft-2/scripts/measure_all.py: prints a verdict of six lines (not led by orange, red plus orange at most the references', not led by near-black, cast chroma inside the references' spread, every figure keeps its outline, plates no busier than the accepted anchor) and exits 1 on any failure. The as-made cast (chroma 10.4) and the unrimmed dimmed figure (ΔE 10.0) each failed their line before the fixes.",
+    "refs.mts refuses a kept batch holding a picture the art check reads as 'other': pointed with --kept at draft-1's sprites under their old names, it exits 1 and writes nothing. On final/print it writes the references file.",
+    "keep.py --check: final/print converges on its table (exit 0).",
+    "rim.py: the arrival's lost outline is 33.2% as drawn and 3.2% with the rim (1440x900), and 30.3% and 0.0% (1024x768). Its as-drawn rebuild is pixel-identical to draft-1's screen.",
+    "pnpm yard art check art-runs/yard-delve/final/print --game delve --refs docs/yard/delve/style/references.json --parts hue,vibrancy,busyness: PASS. The same check on draft-2/raw fails vibrancy, as the planted dull batch should.",
+    "packages/core manifest tests: 14 pass. tools/art/check vitest: 14 pass, 10 skipped."
+  ],
+  "left": [
+    "The style draft itself: about 25 pictures, the parts drawn in code, the composed screens, the measures and docs/yard/delve/style/draft-codex.md. To make it, run the brief again (it is in the notes) in a seat that waits for the run to end, or resume the Codex thread.",
+    "The open ask T1-art-poses (words to graphics: count idle, attack and hit in the art check's coverage) needs a change in yard/tools/art/check. A draft makes no code change. This draft did make all three poses for every enemy.",
+    "Nothing is committed: the integrator or the stage's end commits.",
+    "The vivid prompt sentences are not yet applied to the model sheets. Only a two-picture trial was run.",
+    "codex_image.py's own provenance files record absolute paths with the machine's home folder, as the first game's committed ones do. This is the base's behaviour, not changed here.",
+    "The style packet (docs/yard/delve/style/packet.md), naming the art run and kept style in game.json, and docs/yard/delve/style/references.json: the synthesis's items under LN15.",
+    "A looker or blind-panel read of the screens: the judges' step.",
+    "Keld still holds a spanner instead of tongs; not redone, since her sheet at G1 replaces this picture.",
+    "The intro screen's code light for the splinter (flat rings): planned in the doc, not drawn.",
+    "Nothing committed; per the brief the integrator or stage end commits art-runs/yard-delve/style/draft-1 and docs/yard/delve/style/draft-1.md (PNGs fall under the existing LFS rule for art-runs/yard-delve).",
+    "Draft-codex is not judged on its merits, because no treatment exists to judge.",
+    "I did not re-measure the screens' busyness or outlines. I re-measured only the casts' colour, and it matches both drafts' figures.",
+    "I made no picture and changed no code; a judge does neither.",
+    "draft-codex was never made, so nothing of it was judged.",
+    "I did not change any draft or write the synthesis: no packet.md, no game.json entry, and no references.json.",
+    "I raised no ask: the open needs (T1-refs, T6-outline) are already filed.",
+    "No eye ranking was given beyond a first screen: by LN15 and the brief, that belongs to the panel and the other judges.",
+    "draft-codex is not judged: it does not exist.",
+    "The synthesis has not renamed draft-1's files to catalog keys or fixed draft-2's status numerals and facing: a judge changes no files.",
+    "Recording references/delve.json in tools/art/check/references (the harness's folder; ask T6-refs)",
+    "Drawing and measuring the carved ground in the print's finish (packet section 6)",
+    "Testing the card closing, Keld's tongs clause and the Amos and Great Tor sheets in batch 1",
+    "Recording the vibrancy floor again on batch 1's cast",
+    "A blind looker's read of which existing game the pick looks like",
+    "Nothing is committed: the integrator or the stage's end commits",
+    "The owner has not yet ruled on the eight readings in the report (references from direction B, no block in the look, the softened inks, busyness on bare grounds, the hue difference, the self-set floor, the small splinter, the Slay the Spire turn).",
+    "F1 to F6 are not fixed. A referee changes no code and files no asks for another seat's fixes.",
+    "Nothing is committed. The integrator or the stage's end commits."
+  ],
+  "claims": [
+    "Every picture came from yard/tools/art/codex_image.py batch, three at a time, after waiting for other image sessions. None failed, and no usage limit was hit.",
+    "Every transparent figure returned real alpha, and every matte is one piece with no stray piece and no cut edge.",
+    "The graded cast measures chroma 17.1, strong colour 37.5%, red plus orange 2.1% and near-black 0.0%. Direction A's references are 25.0 (p10 16.6, p90 35.6), 51.1%, 17.5% and 7.8%.",
+    "The screens are led by azure (Fell, cross-section, home), cyan (Salt) and violet (Noon Hall), with red plus orange 0.1 to 0.3% and no near-black.",
+    "The bare plates' edge share in the figure band is at most 4.1%.",
+    "The art check's likeness measure found Wren's face in 7 of 7 pictures, and each one's best match is another Wren picture.",
+    "The T6 gate (`pnpm yard check --stage T6 --game delve`) now reads delve's kept finals (final/print). It fails only because tools/art/check/references/delve.json is not recorded yet.",
+    "The kept style reads red plus orange 1.2% (references 14.2%), chroma 28.3 (band 11.7 to 33.7), strong colour 72.2% (floor 66.7%), and a busiest plate of 4.8% (anchor 6.55%)."
+  ],
+  "asks": [
+    "T6-outline (graphics to harness): an outline reading in yard/tools/art/check, since LN15 fails a treatment whose figures lose their outline and no check reads it.",
+    "T6-refs (to harness): record docs/yard/delve/style/references.json as yard/tools/art/check/references/delve.json, and record the floor again on batch 1's cast.",
+    "T6-poses (to harness): T1-art-poses, forwarded, because tools/art/check/game.ts is in no lane.",
+    "T6-plant (to harness): delve's dull plant can read art-runs/yard-delve/style/draft-2/raw."
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran Codex on gpt-6.2-sol at xhigh reasoning effort.",
+      "alternative": "gpt-6.2-astra, the model the codex block names as strongest.",
+      "evidence": "pstack models.json codex block: default and worker are gpt-6.2-sol. Under an Opus parent the operator's pstack sheet runs astra as gpt-6.2-sol at xhigh. T2's draft-codex used the same model.",
+      "overrule": "Edit -m in run-codex.sh and run it again."
+    },
+    {
+      "kind": "sandbox",
+      "what": "workspace-write sandbox rooted at the graphics lane, with network on and ~/.codex added as writable, so the image tool's child session (codex local exec) can save its rollout and pictures.",
+      "alternative": "--dangerously-bypass-approvals-and-sandbox, with no sandbox at all.",
+      "evidence": "With codex sandbox, ~/.codex is blocked by default and writable once added. A nested own-login session under that sandbox answered and declared the image tool.",
+      "overrule": "Change the -s and --add-dir flags in run-codex.sh."
+    },
+    {
+      "kind": "scope",
+      "what": "Read LN15 item 4 as asking for a fight in each act's place (three screens), plus the cross-section and one home screen, each at 1440x900 and 1024x768.",
+      "alternative": "Three screens in total: one fight, the cross-section and the home.",
+      "evidence": "LN15 says both 'three composed screens' and 'a fight in each act's place'. The larger reading covers both.",
+      "overrule": "Change item 4 of the brief."
+    },
+    {
+      "kind": "blind",
+      "what": "The brief keeps Codex out of the other drafts' style folders and out of run/briefs, notes, results/T6, judged and verdicts.",
+      "alternative": "Let the drafts see each other's work.",
+      "evidence": "The DESIGN T6 row calls for separate treatments and a blind panel, and T2's draft-codex ran blind.",
+      "overrule": "Remove the Blind section from the brief."
+    },
+    {
+      "kind": "look",
+      "what": "The figures' colour is raised by a CIELAB chroma grade in code (K=1.7; painted skin's hues held at 1.1) before the screens use them.",
+      "alternative": "Regenerate the whole cast with the vivid prompt words alone.",
+      "evidence": "The cast measured chroma 10.4 as made, outside both reference spreads. Graded it is 17.1 with strong colour 37.5%, and red plus orange unchanged at 2.1%. The vivid-words trial lifted the eel to 14.0 but Wren only to 10.8, because her pastel sheet held her colours.",
+      "overrule": "Delete finals/ (compose falls back to the matted sprites) or run grade.py with a different K, then rerun measure_all.py."
+    },
+    {
+      "kind": "look",
+      "what": "A figure standing past the light is dimmed toward the act's dark and gets a moonlight rim drawn in code. Its intent token is turned away ('?').",
+      "alternative": "Do not dim figures at the light's edge.",
+      "evidence": "Without the rim the dimmed stone's median edge ΔE was 10.0, with half its edge under 10. With it, 19.9. Story 5.3 says what stands at the light's edge cannot be read until it is lit.",
+      "overrule": "Set dim to False for that figure in compose.py FIGHTS."
+    },
+    {
+      "kind": "look",
+      "what": "The board was calmed to meet the first game's busyness anchor: larger flagstones, no grain, and grout near the stones' value.",
+      "alternative": "Keep the busier first board, which was still under direction A's references' 13.3% edge share.",
+      "evidence": "Plates went from 7.6% (Fell) and 9.5% (Hall) to 4.1% and 3.1%, against the accepted 6.55%. The owner disliked busy.",
+      "overrule": "Restore cols and rows to 11 and 6 and the grain in compose.py board()."
+    },
+    {
+      "kind": "staging",
+      "what": "Figures stand in depth on a board: Wren near left, enemies across the slab nearer or farther, arrivals at the light's edge. The bell that ends the turn stands beside the board, not bottom-right.",
+      "alternative": "The chassis's flat hero-left, enemies-right line.",
+      "evidence": "research.md marks Spire's screen as owned staging (K29). Story 6.1 and 5.3 put arrivals at the light's edge.",
+      "overrule": "T3 decides whether position matters. Change the FIGHTS table in compose.py."
+    },
+    {
+      "kind": "cast",
+      "what": "The bystander is Agnes Keld the smith. The enemies are a risen stone (Act 1), a salt-eel (Act 2) and a cage-tender (Act 3). Stowe stands in the Act 3 fight.",
+      "alternative": "A villager as the bystander; wolves or Noonmen for Act 1; the household for Act 3.",
+      "evidence": "Keld stands in the home screen. Each enemy is its act's most common kind in story 5.2 and has a distinct silhouette.",
+      "overrule": "Add jobs in jobs.py and change FIGHTS in compose.py."
+    },
+    {
+      "kind": "look",
+      "what": "No figure casts a shadow in the Noon Hall.",
+      "alternative": "Contact shadows in every act.",
+      "evidence": "Story 5.3: in the hall nothing casts a shadow.",
+      "overrule": "Pass shadow=True for the hall in compose.py fight()."
+    },
+    {
+      "kind": "interface",
+      "what": "Rarity is the card frame's paint (chalk, sea-glass, lilac) plus 1 to 3 pips on the top edge.",
+      "alternative": "A material ladder of metals.",
+      "evidence": "It reads without colour and avoids the founder's ore colours (research D8).",
+      "overrule": "Edit RARITY in compose.py."
+    },
+    {
+      "kind": "process",
+      "what": "Made 27 pictures: the 24 LN15 lists plus two model sheets, one redo and two vibrancy-trial pictures.",
+      "alternative": "Stop at 24 or 25.",
+      "evidence": "The redo replaced a picture that failed its brief. The trial was the cheapest test of the prompt fix.",
+      "overrule": "The trial and refused pictures are kept in raw/ and are not used on screens."
+    },
+    {
+      "kind": "style",
+      "what": "Softened the inks ('soft and a little chalky ... paper's grain and small gouge marks showing through') so the cast's chroma sits inside the references' band (28.3, top 28.7).",
+      "alternative": "Keep the first probe's stronger inks (chroma 29.5 to 37.8), which may read as more vibrant to an owner who loves vibrancy but fail the band's top.",
+      "evidence": "raw/v1 sheets measured 29.5 and 37.8; the kept cast measures 28.3 (measure/measures.md).",
+      "overrule": "Drop that sentence from STYLE in scripts/jobs.py and rerun the batches; expect the vibrancy check to fail its top."
+    },
+    {
+      "kind": "content",
+      "what": "Act 1's sample enemy is a risen stone, not a wolf or a Noonman.",
+      "alternative": "A starving wolf, or a Noonman with a pail.",
+      "evidence": "The risen stone is this world's own creature (story 5.2). A printed ink wolf sits close to Okami's brush wolf on the 'Belongs to one game' list.",
+      "overrule": "Swap the STONE block in scripts/jobs.py for another Act 1 enemy and rerun its three poses."
+    },
+    {
+      "kind": "palette",
+      "what": "Gold is used only at the heart of the splinter and the caged sun: never on a ground, the interface or the rarity marks.",
+      "alternative": "Gold for rare cards or for the sun's light generally.",
+      "evidence": "Story 5.3 keeps the sun small and white, and finding 7 / the owner's orange-on-black fault. Cast red plus orange stays at 1.2%.",
+      "overrule": "Add gold to the rare frame in print_kit.card()."
+    },
+    {
+      "kind": "interface",
+      "what": "Rarity is shown by shape as well as ink: common has one keyline and a hollow seal; uncommon adds an azure inner rule and a half seal; rare has a violet band, morning-star corners and a full seal.",
+      "alternative": "A colour-only gem or border tint.",
+      "evidence": "Reads in greyscale and at hand size on screens/fight_*.png.",
+      "overrule": "Edit card() in scripts/print_kit.py."
+    },
+    {
+      "kind": "pipeline",
+      "what": "Creature attack and hit poses take the creature's idle as their reference, with no model sheet (3 calls a creature instead of 4).",
+      "alternative": "PROBE.md's sheet-first recipe for every figure.",
+      "evidence": "All 6 creature attack and hit poses kept shape, markings and colours (contact/creatures.png, contact/hungry_wren.png).",
+      "overrule": "Add a sheet() job per creature in scripts/jobs.py and pass it as the reference."
+    },
+    {
+      "kind": "staging",
+      "what": "Fights are staged with Wren left, enemies right, a built thing or light between, and an unread arrival past the light. It is a placeholder.",
+      "alternative": "A staging of delve's own (fork K29), e.g. by depth or by slots.",
+      "evidence": "T3 has not said whether position matters in a fight (research 4.2, What chooses). Stamps, chips and bars are staging-independent.",
+      "overrule": "Change put() positions in fight() of scripts/compose.py once T3 decides."
+    },
+    {
+      "kind": "content",
+      "what": "Redid five pictures for content faults: a stray person on the pick card; tree roots and a sword on the Roots card; tan wood and warm windows in the intro; tan planks, then a stray face, in the panel. Keld's spanner was left as is.",
+      "alternative": "Keep the first results and only note them.",
+      "evidence": "raw/rejected holds each first try; the fixes are in jobs.py's prompts.",
+      "overrule": "Move the rejected files back into raw/."
+    },
+    {
+      "kind": "scope",
+      "what": "I judged draft-codex as absent and ranked it last with nothing to take, instead of waiting for it or re-running it.",
+      "alternative": "Wait for a Codex re-run, or resume its thread, before judging.",
+      "evidence": "Draft-codex's report, lines 7-11, says the draft is not done. The lane has no draft-codex folder or document, and no codex exec process was running.",
+      "overrule": "Re-run draft-codex as its report describes, then re-run this judge on the new draft."
+    },
+    {
+      "kind": "method",
+      "what": "I applied the bold lens in LN15's order: by eye first, then the measures, then the cost.",
+      "alternative": "Rank on the bold lens alone, as the brief's task line says.",
+      "evidence": "LN15 sets the judges' order, and late notes outrank the brief where the two differ.",
+      "overrule": "Ask the judge to rank on boldness alone. The ranking would likely stand, since draft-1 leads under both readings."
+    },
+    {
+      "kind": "judgment",
+      "what": "I counted draft-2's uniform 1.7x chroma grade as averaging down, not as a fix.",
+      "alternative": "Accept the grade as a valid fix, as draft-2 calls it.",
+      "evidence": "The re-run measure gives draft-2's graded cast 37.5% strong colour, the same as the mean of all 43 references (draft-1 doc line 244). As made, the cast is chroma 10.4, and the grade's K was set on that batch.",
+      "overrule": "Pick draft-2 with the grade kept. The take and drop lists still apply."
+    },
+    {
+      "kind": "judgment",
+      "what": "I kept the bell as Amos's sound, the story's ring language, and dropped the bell drawn on a post beside the board.",
+      "alternative": "Take draft-2's bell whole, post and button included.",
+      "evidence": "research.md line 2216 lists Wildfrost's Redraw Bell under 'Belongs to one game'. The story's bell is Amos's, at the top of the well (synthesis lines 163 and 294).",
+      "overrule": "Rule that a bell drawn on a post is our own and not Wildfrost's."
+    },
+    {
+      "kind": "scope",
+      "what": "I ranked draft-codex last as absent instead of waiting for, or reviving, its Codex run.",
+      "alternative": "Rerun the codex seat and judge three drafts.",
+      "evidence": "draft-codex.md:7-11 says the draft was not done. The lane has no art-runs/yard-delve/style/draft-codex/ and no document, and no codex process was running at 09:56Z.",
+      "overrule": "Rerun the draft-codex seat and run judge-rows again on its output."
+    },
+    {
+      "kind": "lens",
+      "what": "I read my lens (the owner's rows and the stage's checks) to include the owner rows behind the checks (L57, L58) and the T6 late notes (LN9, LN15, LN7's list). I ranked by eye first, as LN15 orders.",
+      "alternative": "Judge by the gate's output alone. It fails both drafts identically and cannot rank them.",
+      "evidence": "Late notes outrank the brief. The gate's verdict: examined 0, 'no art run on disk', for both drafts.",
+      "overrule": "Say the lens is the gate verdict only. The ranking is then a tie, broken by the measures."
+    },
+    {
+      "kind": "method",
+      "what": "I held both drafts to the references summary's own grain (the 43 set means, chroma p10 11.0 to p90 28.7, as rules.ts reads it). I printed each direction's band at both grains beside it.",
+      "alternative": "Accept each draft's chosen band. draft-2 used A's picture-level spread, 16.6 to 35.6.",
+      "evidence": "rules.ts:124-133 reads refs.summary.chroma p10 and p90. delve's references.json summary has n=43 set means. Direction A's set band is 21.8 to 29.2, and B's is 14.9 to 23.4.",
+      "overrule": "The synthesis records a references file at a different grain or of different sets. Each draft's pass or fail then follows that file."
+    },
+    {
+      "kind": "method",
+      "what": "I weighed draft-2 on its graded finals, as its screens use them. I also counted against it that the cast as made (chroma 10.4) is under every band, and that its vivid prompt words are tested on only two pictures.",
+      "alternative": "Judge draft-2 on its graded cast alone, as its own verdict does.",
+      "evidence": "My re-measure: as made, chroma 10.4 and 10.7% strong colour. Graded, 17.1 and 37.5%. Graded Wren is 11.2-12.3 and Stowe 9.8-10.9.",
+      "overrule": "Accept a chroma grade in code as part of the treatment. draft-2 then passes the all-43 band with room."
+    },
+    {
+      "kind": "housekeeping",
+      "what": "I removed yard/runs/delve/verdicts/T6.json from the graphics lane. My own gate run wrote it.",
+      "alternative": "Leave the untracked verdict file in the lane.",
+      "evidence": "The brief lets me write only my report and notes. The file and its folder did not exist before my run, and the lane's status is back to the two drafts' folders.",
+      "overrule": "Run pnpm yard check --stage T6 --game delve in the lane again to recreate it."
+    },
+    {
+      "kind": "scope",
+      "what": "draft-codex was ranked last with nothing to take, rather than waiting for its Codex run.",
+      "alternative": "Hold the judgment until a Codex draft lands in the lane.",
+      "evidence": "The lane has no art-runs/yard-delve/style/draft-codex/ folder and no docs/yard/delve/style/draft-codex.md. pgrep shows no codex exec. Its own result says it is not done.",
+      "overrule": "Run this judge again once a draft-codex document and art exist."
+    },
+    {
+      "kind": "method",
+      "what": "The real art check was run against a provisional references file: delve's 43 T1 set means as the band, and the first game's picked floor, accepted plates and discarded palettes as stand-ins. Each draft's files were staged under catalog names in the scratchpad.",
+      "alternative": "Judge only from the numbers the drafts report themselves.",
+      "evidence": "pnpm yard art check reproduced both drafts' numbers exactly. As named, it reads neither draft's batch fully.",
+      "overrule": "Run the check again with the references.json the synthesis records. The report's table already gives the verdict under each recording."
+    },
+    {
+      "kind": "judgment",
+      "what": "draft-2 was judged on its pictures as made. The colour grade was treated as outside the existing tools, so its graded pass does not prove the art.",
+      "alternative": "Accept grade.py as part of the treatment and judge the graded finals as built.",
+      "evidence": "finals.py has no grade step, and P13 forbids new pipelines. K=1.7 was fit to land this batch inside the band. As made, the cast fails (chroma 10.4, strong colour 10.7%). The vivid-words trial measured 12.4 and 21.8%.",
+      "overrule": "If the owner accepts a fixed grade step in the finals tool, draft-2's vibrancy is proved on its graded finals (pass at 17.1), and its rank turns on staging and status chips alone."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-1 is ranked over draft-2 through the buildability lens.",
+      "alternative": "draft-2 first, for its catalog-ready naming, easy rigid motion and calm plates.",
+      "evidence": "draft-1 passes the check on the generator's own output. Its keyline outline is in the picture (median ΔE at least 28.7 by draft-2's own method). Its chips pass screen.glyphs as drawn, and its staging fits the client's row. draft-2 needs a grade, numerals on its statuses, a facing redo and a new depth layout.",
+      "overrule": "The synthesis may weigh the panel's eye ranking above this lens, as LN15 orders."
+    },
+    {
+      "kind": "pick",
+      "what": "Kept draft-1 (direction B, the myth told in prints) as style 'print'.",
+      "alternative": "draft-2 (direction A, the painted tabletop).",
+      "evidence": "All three judges rank draft-1 first, and DESIGN 7.3 has the panel pick. By eye, draft-1's cast is vivid and one face a person. draft-2's cast is pastel at the source (chroma 10.4) and fails even its own direction's band.",
+      "overrule": "Set game.json art.style to the other treatment, rebuild final/<style> from its pictures, and rerun refs.mts."
+    },
+    {
+      "kind": "references",
+      "what": "Recorded the references as direction B's 23 pictures, one entry a picture (chroma band 11.7 to 33.7).",
+      "alternative": "T1's 43 set means (11.0 to 28.7, leaving draft-1 0.4 of room), or B's 4 set means (14.9 to 23.4, where both drafts fail).",
+      "evidence": "This is the first game's recording: the named style's own pictures, one entry each, in the same file shape. Under it draft-2 as made also fails its own band, so the ranking does not depend on the choice.",
+      "overrule": "Change DIRECTION or the sets in art-runs/yard-delve/style/synthesis/scripts/refs.mts and rerun it. The harness records the new file."
+    },
+    {
+      "kind": "anchors",
+      "what": "Carried the first game's accepted plates (6.55%) as the busyness anchor and its two discarded palettes as delve's, each labelled as the first game's.",
+      "alternative": "No anchor until the owner accepts a delve screen, or draft-1's own plates.",
+      "evidence": "These are the owner's only verdicts on busy (L57) and on orange (L58), and DESIGN 7.3 prints the two discarded palettes.",
+      "overrule": "When the owner accepts a delve screen, record its plates as accepted in refs.mts."
+    },
+    {
+      "kind": "floor",
+      "what": "Set the vibrancy floor by the first game's rule (picked mean less two standard errors) on final/print's 20 cast pictures: 66.7%.",
+      "alternative": "A lower floor, or a different sample.",
+      "evidence": "The rule is record.ts's and the harness's. Wren's own pictures read 55 to 66%, which is a risk for a batch heavy in people.",
+      "overrule": "The harness records the floor again on batch 1's cast at G1 (ask T6-refs)."
+    },
+    {
+      "kind": "chroma",
+      "what": "Kept the tested style block word for word, with no 'paler skins'. If a batch drifts over 33.7, the fix is more paper inside the brightest creatures.",
+      "alternative": "judge-rows: bring the cast to about 24. judge-bold: drop 'soft and a little chalky'.",
+      "evidence": "Under the recorded band the cast has 5.4 of room. Without the chalky sentence the first sheets ran 29.5 and 37.8. The eel, about a third paper, reads 21 to 23 and still looks vivid.",
+      "overrule": "Edit the style block in packet section 4 and re-measure."
+    },
+    {
+      "kind": "status",
+      "what": "Statuses are draft-1's chips, always with a numeral.",
+      "alternative": "draft-2's disc stacks, whose height is the count (judge-bold).",
+      "evidence": "judge-buildable: screen.glyphs fails a status with no numeral, and draft-2's screens show none.",
+      "overrule": "Draw the stack with the numeral on its top disc, in packet section 6."
+    },
+    {
+      "kind": "staging",
+      "what": "Staging is not part of the style. The screens use the client's left-and-right row only as a placeholder.",
+      "alternative": "Lock the client's row (judge-buildable), or adopt draft-2's depth staging now.",
+      "evidence": "research.md lists hero-left/enemies-right/End Turn bottom-right as the reference game's screen, and fork K29 is T3's.",
+      "overrule": "T3's plan sets where figures stand."
+    },
+    {
+      "kind": "intro-light",
+      "what": "The splinter stays small and white. Its light leads the intro as large flat white and pale-sky rings drawn in code.",
+      "alternative": "judge-bold: make the splinter big.",
+      "evidence": "Story synthesis 5.3: 'T6 keeps them small and white', against orange on black.",
+      "overrule": "Amend packet section 6."
+    },
+    {
+      "kind": "ground",
+      "what": "Grounds are drawn in the print's finish, in large shapes with cut-lines near the ground's value, held under the busyness anchor.",
+      "alternative": "draft-1's flat bands as they are (judge-rows' calm), or a busier carved room (judge-bold).",
+      "evidence": "All three judges named the two finishes as draft-1's weak point. draft-2's rule took its plates from 7.6 to 9.5% down to 4.1%.",
+      "overrule": "Amend packet section 6."
+    },
+    {
+      "kind": "graft",
+      "what": "Grafted draft-2's moonlight rim onto the figure past the light.",
+      "alternative": "Leave the arrival out of the outline measure, as draft-1 did.",
+      "evidence": "rim.py, on draft-1's own composer: lost outline 33.2% to 3.2% at 1440x900, and 30.3% to 0.0% at 1024x768.",
+      "overrule": "Drop the rim line in packet section 6."
+    },
+    {
+      "kind": "naming",
+      "what": "Kept-style files take the catalog's names, with people by the bible's role ids (player, villain, smith) and creatures by plain names.",
+      "alternative": "Character names (wren, stowe, keld).",
+      "evidence": "LN12 keeps renames cheap and the bible ids exist. The check read draft-1's own names as 'other'.",
+      "overrule": "Edit the table in keep.py and run it again."
+    },
+    {
+      "kind": "scope",
+      "what": "Held the result against more rows than L13-style: the carried lines (L139, P7, P13, P17), the late notes placed at T6 (LN9, LN15), the owner's late notes (LN1 to LN5, LN12) and the owner rows behind the gate (L57, L58).",
+      "alternative": "Hold only L13-style, the one owner row the brief lists for the stage.",
+      "evidence": "The brief says to hold every owner row it names and that late notes outrank it. The gate's targets are L57's and L58's (yard/harness/ledger/rows.json).",
+      "overrule": "Drop the extra rows from the table in run/results/T6/r1/p0/referee.md."
+    },
+    {
+      "kind": "verdict",
+      "what": "Marked L139 contradicted at this seat on two pieces of evidence: cast.ts runs non-premise seats on the session's model with STRONGEST = fable, and this seat runs on Opus 5.5.",
+      "alternative": "Mark L139 'not judged', since the judges' and synthesis's models are not recorded.",
+      "evidence": "yard/harness/brief/cast.ts:42 and its comment. The pstack sheet names fable as 'strongest judgment'.",
+      "overrule": "Say that Opus counts as the strongest model for judgment seats, and F4 drops."
+    },
+    {
+      "kind": "verdict",
+      "what": "Graded LN4 (block world) as a defensible reading to put before the owner, not as contradicted.",
+      "alternative": "Call it contradicted: the owner said 'themed around Minecraft', and no block appears.",
+      "evidence": "LN4's rule defines 'of Minecraft's kind' by the verbs. research.md's 'Belongs to one game' list leaves 'blocks drawn in code in our own treatment' free to use.",
+      "overrule": "Amend packet sections 1 and 6 to admit a block element of delve's own."
+    },
+    {
+      "kind": "precedence",
+      "what": "Read LN15 as governing over LN9's 'generate only what has a face' for the cards, relics, well and panel.",
+      "alternative": "Hold LN9 and require those pictures to be drawn in code.",
+      "evidence": "LN15 is later, is placed at T6, and lists those pictures by name.",
+      "overrule": "Say LN9 binds, and packet section 6 changes."
+    },
+    {
+      "kind": "scale",
+      "what": "Rated 'worst' on a 1 to 5 scale. The highest finding is 3, because none of them blocks T3 or a user today.",
+      "alternative": "Another scale, or rating F2 higher as a missed round shape.",
+      "evidence": "The style meets the owner's named wants (vibrant, not orange on black, its own look). The gaps are in proof and in process.",
+      "overrule": "Re-rate in the result."
+    }
+  ],
+  "modelRuns": 64,
+  "stopped": []
+}

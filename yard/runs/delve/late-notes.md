@@ -47,3 +47,149 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: In Four Dollars, figures idle lightly, react when hit and move when they attack, so a fight feels more alive.
 - quote: I'd like better animations for the detective game that I have: some light idle animations and reaction animations for when they're being hit. Make it feel a little bit more alive, and the same for attacking.
 - mark: direction, kept
+- placed: T0
+
+## LN6
+
+- at: 2026-12-08T02:18:02.181Z
+- by: maintainer
+- rule: Research was done by hand before this run existed and is on the trunk: docs/yard/delve/research/research.md with its eight reader files and check.md (the gate's three lines are met there). This stage adopts it: read it, do not repeat the reading, and do only what the T1 row still owes (hue, chroma and edge measures for 40 visual references; the parity table if a second reference game is named) plus the gaps research.md section 8 lists.
+- mark: instruction, kept
+- placed: T1
+
+## LN7
+
+- at: 2026-12-08T02:18:02.469Z
+- by: maintainer
+- rule: The maintainer's reading of the theme (BRIEF 5.16): the game is an original block world. It takes none of Minecraft's name, creatures, characters, places, textures, interface look or music, and nothing on the list 'Belongs to one game' at the end of docs/yard/delve/research/research.md. Every stage that names, draws or sounds a thing checks it against that list. The title is chosen here; delve is only the working id.
+- mark: instruction, kept
+- placed: T2
+
+## LN8
+
+- at: 2026-12-08T02:18:02.746Z
+- by: maintainer
+- rule: From research findings 4, 14 and 15: write the story whole (one villain met early, a recurring cast, a reason for every fight); do not write a colliery story (scrip, a union, a flood: Four Dollars' Act 2 spent them); and give the run its own layer between fights, not the first game's lead board under new words. Say what moving through this world is (down through layers, out from a centre, or three places) and what stays with the player between fights.
+- mark: instruction, kept
+- placed: T2
+
+## LN9
+
+- at: 2026-12-08T02:18:03.039Z
+- by: maintainer
+- rule: From research findings 7 and 13: a block world drifts to orange on black, which the owner has named as a fault of earlier work. Take each place's colour from sky, water, fog, stone and glow, print the share of red plus orange and of near-black for every treatment, and fail one led by them. Draw the terrain and item icons in code; generate only what has a face; build no creature from boxes (that is one game's signature) and describe creatures by silhouette, never by cube counts or the words blocky or voxel in a prompt.
+- mark: instruction, kept
+- placed: T6
+
+## LN10
+
+- at: 2026-12-08T02:18:03.332Z
+- by: maintainer
+- rule: The maintainer judges the mechanic. Every draft names in one sentence what is scarce in a turn, carries its engine size from docs/yard/delve/research/engine-costs.md, plays a whole example fight turn by turn in text, names three or more growth systems that multiply and one unconditional spike per archetype (BRIEF 5.10), and answers the two copy checks of research.md section 2. One draft must be 'the bench' as the maintainer sketched it, worked out honestly beside at least three drafts that owe nothing to it: no energy; the scarce thing is places on a bench, a row of slots that starts at three and grows over the run; each turn about five cards are drawn and set into free slots in a chosen order, and at Go the row fires left to right; cards change their neighbours by position (the next card fires twice; everything to the right gains a tier); a card's cost is its width in slots; a built thing (a wall with health, a torch that lights hidden intents at night, a furnace that improves the card beside it) stays in its slot for the fight, so every structure is one action fewer each turn; digging a fight's ore seam, the optional objective that always pays, also takes slots and its noise brings arrivals around a turn with a tell; material tiers raised at a forge between fights are the ladder, and the last tier's jump is the spike. Drafts are compared by a small throwaway simulation of each (random, greedy and a searching player over twenty fights), not by argument alone.
+- mark: instruction, kept
+- placed: T3
+
+## LN11
+
+- at: 2026-12-08T04:14:51.097Z
+- by: maintainer
+- rule: Round 1's research passed its gate by the session's judgment and failed only at the stage's end, where the push guard read a picture's title (a clock time, 16.11.00.50) as an IP address. The guard is fixed on the trunk. This round has no gap to fill: plan one unit that changes nothing but confirms the lane's tree is as round 1's fixer left it and its tools' tests pass; the integrator commits what the fixer left uncommitted; nobody rewrites a title to please the guard.
+- mark: instruction, kept
+- placed: T1
+
+## LN12
+
+- at: 2026-12-08T04:24:39.150Z
+- by: owner
+- rule: The story is decided before anything is built on it: this stage settles the hook, the title and the villain, each draft states its hook in one sentence and is judged on whether the hook's stakes fit the tone and carry the whole run, and no identifier in code or content carries the title or the hook, so changing either later is cheap. The theme stop's page shows the hook, the title and the villain first.
+- quote: This is why we want to decide the story in advance because now the $4 theme is baked into everything and I think it's pretty weak.
+- mark: instruction, kept
+- placed: T2
+
+## LN13
+
+- at: 2026-12-08T04:52:49.515Z
+- by: maintainer
+- rule: What a story draft holds, since no stage text exists yet, written to docs/yard/delve/story/<your name>.md: (1) the hook in one sentence and in the ten words a player would say to a friend; (2) three titles, each checked against existing games, films and books, and the pick; (3) the villain, met in Act 1, and why each act's boss must fall, in words the player will read before that fight; (4) a recurring cast of about eight, each with a want, a fear and a line, and who introduces whom; (5) the world: three acts as three places or depths, each with its ground colour and its light (not wood, earth and flame), what lives there and why it fights; (6) the run between fights: what moving through this world is, what the home is, what the player carries and can lose, and how it differs from the first game's lead board and from the reference game's map; (7) the spine each act always shows and the pool of pieces around it, written so that any handful reads as intended, with three sample runs told as the player would tell them; (8) the cutscene at each seam and the ending; (9) the screen list against docs/yard/delve/research/parity.md and the reference game's fifteen screens, each marked ours, absent with a reason, or changed; (10) every proper name checked against the 'Belongs to one game' list. The synthesis also writes the winner as data, yard/games/delve/bible/story.ts, in the shape of yard/packages/lint/src/story/types.ts, so the story checks run on it. The drafts are blind and each takes a different frame from research.md section 4.1: draft-1 the warm frame, draft-2 the eerie one, draft-3 the grand one, draft-4 the comic one only if it can be played straight enough to carry a last boss and otherwise the frame it judges strongest, and draft-codex its own choice. The judges rank on the hook first: would the owner repeat it, do its stakes fit the tone, does it carry the whole run.
+- mark: instruction, kept
+- placed: T2
+
+## LN14
+
+- at: 2026-12-08T06:03:50.715Z
+- by: maintainer
+- rule: Round 1 is accepted as the base: the hook (somebody buried the sun, and the night will not end until you dig it back up), the title The Buried Sun and the villain Aldous Stowe stand. Its story checks all passed; the round was refused at the stage's end only because the gameplay loop ran past its time budget on the joined trunk, which a harness unit is fixing: change nothing to please that. This round fixes the referee's findings and takes the maintainer's readings of its four open ones. (1) Pip's thread closes on every run: a spine line or an ending panel for the runs that never find him, and the line about the one loss made true. (2) The pin agrees between Act 3's midpoint and the ending. (3) Building has a place: the home is built up over the run (one thing raised there each act that the player chooses and sees stand, the genre's base that grew), and section 13 hands T3 by name the built things of a fight (a wall, a light, a forge) with this world's own names and no flame: a pail of daylight, lampstone. (4) Crafting is more than a smith with a price: the story says what is made from what was dug (edges, lights, props) and leaves the rule to T3, with no typed recipe. (5) The night is one night for the whole run, above; below, each place has its own dark and its own light, and the story names what the dark does in each act so T3 can make light a thing the player spends. (6) The turn's scene stays at Act 1's close; add covered hints in Act 3 before its midpoint so the count holds without the statement. (7) The hook sentence gets one home a page can read, beside the title in game.json, and an ask to the harness for the theme stop's page to show title, hook and villain first.
+- mark: instruction, kept
+- placed: T2
+
+## LN15
+
+- at: 2026-12-08T09:18:27.877Z
+- by: maintainer
+- rule: What a style draft is, since no stage text exists yet. The game is The Buried Sun (docs/yard/delve/story/synthesis.md: sections 5.2 and 5.3 give each place's ground, dark and light; there is no flame anywhere, and the sun's own gold is an accent the story needs, never the lead). Each draft is one treatment, worked out whole under art-runs/yard-delve/style/<your name>/ with its document at docs/yard/delve/style/<your name>.md. draft-1 takes research.md 4.2's direction B (a print: deep blue inks on cool paper, bold flat organic creatures) as the myth told in prints; draft-2 takes direction A (a painted tabletop of sea-glass and stone, creatures as painted carved figures); draft-codex takes its own, differing from both in dominant hue and in light. All three stage the run between fights as direction E's cross-section, since the player digs their own tunnels down. A treatment holds: (1) the style paragraph and prompt blocks, written so the image tool returns one look across pictures, with no word that pulls one game's look (never blocky, voxel, cube or pixel in a prompt; creatures by silhouette, none built from boxes); (2) about twenty-five pictures made only through python3 yard/tools/art/codex_image.py (the owner's own login; batch with -j 3 or single gen calls; the three drafts share the tool, so check pgrep before every batch and wait your turn; never codex login or logout, never sr; a usage limit or a missing image tool is reported, not looped on): Wren in idle, attack and hit; Stowe; one enemy for each act in idle, attack and hit; a bystander; four card pictures across the three places; two relics; the intro's well with the splinter; one cutscene panel; (3) terrain, ground, item icons, frames, intent tokens and status chips drawn in code, not generated; (4) three composed screens built by a small script from the pictures and the drawn parts, at 1440x900 and 1024x768: a fight in each act's place with figures standing where a fight stands them, intents as a symbol and a number, a hand of cards with a rarity convention on the frame, and the run's cross-section; one screen of the home; (5) measures for every picture and each composed screen with the art check's own measure (yard/tools/art/check/measure.py): red plus orange, near-black, dominant hue, chroma, edge share in the figure band, printed beside the treatment's own references from docs/yard/delve/research/references/references.json; a treatment led by orange or by near-black fails, and so does one whose figures lose their outline on their ground; (6) one face a person: Wren and Stowe recognisable across their pictures; (7) the pose plan for motion from the start (idle, attack with a contact frame where a weapon is raised, hit, recover, defeat), as the first game learned late; (8) what the treatment costs at the full count of pictures and what the image tool did badly. Open every picture and look at it; a prompt is not evidence. The judges rank by eye first (does it look like its own game and like no existing one; would the owner, who loved vibrancy and disliked busy and orange-on-black, want to play it), then by the measures, then by cost. The synthesis picks one, says what it grafts, writes the style packet docs/yard/delve/style/packet.md, names the art run and the kept style in game.json, and writes the references file the art check needs in the shape of yard/tools/art/check/references/four-dollars.json to docs/yard/delve/style/references.json with an ask to the harness to record it (that folder is the harness's).
+- mark: instruction, kept
+- placed: T6
+
+## LN16
+
+- at: 2026-12-08T10:30:00.563Z
+- by: maintainer
+- rule: Round 1's pick stands: the print (draft-1), with the tabletop (draft-2) kept whole as the alternative the theme stop shows beside it. The maintainer's rulings on the referee's readings, for this stage's next round. (1) The world is made of blocks. The owner's theme is a block world, and the packet went too far the other way ('no cell is square', nothing in the look is a block). What belongs to one game is creatures built from boxes, its textures and its interface; a world cut and stacked in blocks is the genre's and is ours to draw. So: the cross-section is a dig grid of blocks in the print's finish (each block a carved, inked face with its material read at a glance: slate, salt, gem-rock, ore veins, lampstone), a dug cell is a block taken out, the home is raised in blocks, a fight's ground and anything built in a fight (a drystone wall, a prop) is stacked blocks, and material tiers read by the block. Creatures and people stay organic single silhouettes. Redraw the cross-section, the home and the three fight grounds this way in code and show them. (2) Each screen holds more than one hue. The Act 1 fight is blue figures on blue ground and the Act 3 fight violet on violet; the owner's word for what he loved was vibrancy, every thing in its own strong colour. A print has eight or nine inks: on any screen the cast takes inks its ground does not, the three places differ from each other in dominant hue (the Fell's night blue; the Salt's cyan and sea-green; the Noon Hall a white noon with gold at the sun and violet only in its shadows), and a warm ink (a rose or madder, the sun's gold) is allowed as an accent as long as no screen is led by red plus orange. Print each composed screen's hue spread beside the first game's accepted screens' and do not ship a screen below it. (3) The composed screens are what the owner judges, so they are measured: busyness in the figure band on each composed fight (the round measured only bare grounds), with the carved ground in place. (4) The fight screens' furniture is a placeholder for a turn that is not designed yet: say so on each screen's caption, draw no energy seal and no End turn as if decided, and leave the row free for T3 (which may want places on a bench). (5) The third treatment was never made (the seat ended before its tool ran). Do not make it now; say on the stop page that two treatments were made and both are cool, and offer the print at two strengths in its place: as picked, and one step further in colour, both as composed screens. (6) Ask T6-poses and the finals stand-in (keep.py) go to the harness as asks; the art check passing a batch it only partly read is a defect: file it with a plant.
+- mark: instruction, kept
+- placed: T6
+
+## LN17
+
+- at: 2026-12-08T15:18:05.061Z
+- by: owner
+- rule: The owner, 2026-12-08 (BRIEF 5.18): 'now that you have the harness I want to see how you do on a Minecraft deck builder roguelike.' Reading: this game is the showing of what the harness can do; every stage goes through the harness, and a stage stopped by a gap in the harness is unblocked by fixing the harness, never by doing the stage by hand. The game stays an original block-world game (5.16).
+- mark: instruction, kept
+- placed: T3
+
+## LN18
+
+- at: 2026-12-08T16:56:44.610Z
+- by: maintainer
+- rule: Name the style's own references by path in game.json (art.references: docs/yard/delve/style/references.json); write yard/games/delve/style/poses.json from packet section 8 and art-runs/yard-delve/plants.json ({"art.discarded-dull": "style/draft-2/raw"}); copy the picked composed screens into art-runs/yard-delve/style/print/screens/ (the theme stop's page reads them there; include the print at both strengths and the painted-tabletop alternative's screens under their own names); and take round 2's referee F2 to F5 (the Salt and Noon Hall fights over the busy line, the step further, the Salt's hue resting on the card row, Wren's health).
+- mark: instruction, kept
+- placed: T6
+
+## LN19
+
+- at: 2026-12-08T18:53:46.549Z
+- by: maintainer
+- rule: T3's five drafts each start from a different scarce thing, so they do not converge on one idea. Each is still a whole mechanic by the stage's own text, with its throwaway simulation, and each may leave its starting point where the working-out shows a better one (say where and why). draft-1: LN10's bench, worked out honestly (slots are scarce; a card's cost is its width; order and neighbours matter; built things stay in slots). draft-2: owes nothing to the bench. What is scarce is the night: a fight has a day and a night inside it, what you do by day decides what you can survive by night, and the turn is not 'spend a pool, end turn'. draft-3: owes nothing to the bench. What is scarce is material: the fight has a face of blocks you cut into, what you uncover is what you can make this turn, and making takes it. draft-4: owes nothing to the bench. What is scarce is ground: a small field of cells between you and what comes, where placed blocks and light decide where it can come from and what your cards reach. draft-codex: your own; avoid all four of those scarce things (slots, the night, material, ground). The judges compare all five on the same fights by their simulations (a random, a greedy and a searching player), on the rows, on what the engine costs to build, and on which is boldest with a real cost; the synthesis may graft. Whatever wins must play unlike the reference deckbuilder's turn and unlike the first game's symbols, and must fit the story's run layer (your own tunnels down, noise billed later) and the kit's jobs at the last fight.
+- mark: instruction, kept
+- placed: T3
+
+## LN20
+
+- at: 2026-12-08T21:49:34.913Z
+- by: maintainer
+- rule: The maintainer's judgment of T3 round 1. The base stands: the course (a row of blocks; a card's width is its cost; one Work fires the row left to right; built things keep their block; spikes stand and grow with no top; the seam's face; the noise). It stands on its play, not only on what is cheap to build: a row that fires in order with tiers, doublers and standing things multiplying is a turn a player watches go off, and the reference player can play it, which every later tuning gate needs. Dusk (draft-2) is the named alternative for the theme stop: keep one paragraph on it in the mechanic's document under 'the other way', with what a round on it would owe. The revise round owes these, each measured in the simulation, none argued: (1) The first minute. Act 1 is what the owner plays first and he asked for a game that is not a clone of the reference: the starter deck holds at least one card that changes the card to its right and one thing that stands, so the first fight's first turn already shows the row. Measure it: the share of the Fell's turns a sequenced budget turn could stand in for (the referee's count: 16.5%, the bare starter 18.9%) comes under 8%, and say what moved it. (2) The row grows over the run, as the sketch said and the synthesis lost: measure four, five, six (fork F5's third option) against four, four, five, and props inside a fight; keep growth the player feels between acts unless the measure says it breaks the Fell. (3) A spike's own bill (referee finding 1): the three quiet spikes pay next to nothing and the loud one is a trap. Find the setting between, measured as health lost to what a spike woke beside the lift it gave, in the arms and in the act in order; rings carried to the act's count is the first to try. Keep every spike's upside as it is. (4) The dig's payoff (finding 2): play the forge in the act in order (ore into tiers between fights), then read the dig and the Lode deck again; the first verb of the theme must be a choice a strong player sometimes takes and sometimes refuses, and say the share. (5) Light on the Fell (finding 3): the dark of Act 1 costs something a light answers, so that the searching player lays a light in a real share of the Fell's several-foe fights; no light that nobody would ever lay. (6) Findings 4 to 7 as the referee words them (the open rules, the probes' comparator and unit, the noise module's check, tuning and rules, the colliding words; the story's 'whetstone' becomes the hone). (7) The ladder's last step is a jump, steeper in ratio than the steps before it. (8) Keep the three limits the referee lists only with their job and number stated for A3, and look once more for a cost in place of each. The contract's eight gaps (ask T3-contract) are being built in the harness beside this round as unit X4: write section 6 so that a builder of X4 can read exactly what each of the eight is, with the smallest signature that serves this mechanic and would serve another game's.
+- mark: instruction, kept
+- placed: T3
+
+## LN21
+
+- at: 2026-12-08T22:16:35.168Z
+- by: owner
+- rule: The owner, 2026-12-08 (BRIEF 5.20): "continue until both games are finished". Reading: no stop waits for him. Each stop still writes its page and leaves a build to play; the maintainer leaves the stop with `pnpm yard go` and reports it. Choices that waited on him (title, hook, villain, the mechanic, the style's strength) are the maintainer's, reported and reversible; every stop page still names the alternative and how to overrule.
+- mark: instruction, kept
+- placed: T8
+
+## LN22
+
+- at: 2026-12-08T22:44:49.525Z
+- by: maintainer
+- rule: The image tool runs on the owner's plan, recorded as ending 2026-12-12 (BRIEF section 6). Paint ahead: G1 paints the whole recurring cast and every boss, not only a pilot; G3 paints every key the rough acts name for all three acts (the acts stage writes every enemy and encounter of all three acts), not Act 1's alone, so the finish stage's batch is what changed after tuning and nothing else. One batch at a time through the art tool, three at once inside a batch. If the date passes with keys unpainted, the stage reports the list and the game carries stand-ins in the packet's palette until the owner renews the plan: it does not stop.
+- mark: instruction, kept
+- placed: G3
+
+## LN23
+
+- at: 2026-12-08T23:37:04.721Z
+- by: maintainer
+- rule: The maintainer's judgment of T3 round 2: the course passes, and the referee's findings go on as forks that T4 builds as switches and T5 settles on the real module, each with its measure written before anything is measured. (1) The Fell's turn (finding 1; the owner plays the Fell first). Arms: the Fell's course at four blocks or five; the first hand dealing none, one or two built things; a flat wall keeping its block, leaving, or open to be laid over. Measure, for the searching player on the Fell's fights under one leaf: the share of turns where the chosen order beats an order taken at random by 5 health (higher is better, and not below round 1's 44.8%), with the share of turns a sequenced budget turn could stand in for, a flat wall not counted as standing, under 8%, and the mean of free blocks at a turn's start reported beside both. (2) Light on the Fell (finding 2; the story's house line is Keep a light by you). T4 writes at least two bolder arms of its own beside round 2's rule (the light not costing a course block on the Fell is one to try; lit foes taking more from the row is another). Measure: health lost a several-foe fight with the light laid, against never laid and against a Brace in its slot (lower with the light is better in both controls), for a player that does not lay a wall and a light on one turn. (3) A spike's bill (finding 3; P1 asks for a steep cost of its own, and the owner's rows say never to lower the spike). Arms: one setting between one and two noise a Work, and one cost of another kind that T4 names; Struck Lode measured against a truly silent arm. Measure: health lost to arrivals an act with the spike, less the same with a Pick in its place (above zero is the bill being real), beside acts cleared, which must not fall. (4) Finding 4: read sections 6.1, 6.4, 16.1 and 16.2 of the mechanic's document against the contract as built (docs/yard/harness/X4-contract.md on the trunk) and use its names; a thing the document leans on that the contract lacks (a module's act between fights for the forge, a count of a card's tier for the chassis's operations, a told arrival) is an ask to the harness with the promise it blocks, never a way round. (5) Finding 5's words are corrected in the document as the module is built. The referee's ten readings stand as read unless a fork above reopens one; reading 9 (the course, with Dusk named as the other way) is the maintainer's and goes on the theme stop's page.
+- mark: instruction, kept
+- placed: T4
