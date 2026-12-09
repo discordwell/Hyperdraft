@@ -40,3 +40,6 @@
   pnpm full green (4 runs won by gesture, 3 plants caught) 108 s.
 - Text digest of the first game, full (x4c text-shard, 1063010 skipped), at the trunk (scratch git archive with
   node_modules linked) and at the head, one worker each, from 12:22. Then pnpm game, the trace, the dry run.
+- Text digest (full, 100 items, 1063010 skipped): the trunk 7be0fcdf0 and the head (f714cdbea's code) the same, every
+  line (base 903 s, head 893 s, one worker each).
+- 12:38: pnpm game --game four-dollars --workers 2, then the trace in two shards, then the dry run.
