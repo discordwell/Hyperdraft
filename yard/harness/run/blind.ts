@@ -175,7 +175,16 @@ function plantedLine(k: Key): string {
   return `${k.stage} round ${k.round}: the blind paired test is planted for ${k.pairs.length} breaker${k.pairs.length === 1 ? "" : "s"} (${kinds.join(" and ") || "nothing"}); ${join("blind", k.stage, `r${k.round}`, "builds.md")} names each one's builds`;
 }
 
-/** Reads the sealed key back, checks it against the hash the run folder holds, and writes it into the run folder. */
+/** Whether a seat of the round has written its report, where its brief says: `results/<stage>/r<round>/p<part>/<seat>.md`. */
+function reported(run: string, stage: string, round: number, seat: string): boolean {
+  const dir = join(run, "results", stage, `r${round}`);
+  return existsSync(dir) && readdirSync(dir).some((p) => /^p\d+$/.test(p) && existsSync(join(dir, p, `${seat}.md`)));
+}
+
+/**
+ * Reads the sealed key back, checks it against the hash the run folder holds, and writes it into the run folder. Not
+ * before every breaker of the round has written its report: a key read early unblinds the test it seals.
+ */
 export function unblind(o: { readonly game: string; readonly stage: string; readonly round: number; readonly run: string; readonly dir?: string }): Key {
   const kf = keyFile(o.dir ?? blindDir(), o.game, o.stage, o.round);
   const place = placeOf(o.run, o.stage, o.round);
@@ -184,8 +193,12 @@ export function unblind(o: { readonly game: string; readonly stage: string; read
   const text = readFileSync(kf, "utf8");
   const said = /its hash is `([0-9a-f]{64})`/.exec(readFileSync(md, "utf8"))?.[1];
   if (said !== sha(text)) throw new Error(`the sealed key of ${o.stage} round ${o.round} is not the one planted: its hash differs from builds.md's`);
+  const key = JSON.parse(text) as Key;
+  const missing = key.pairs.map((p) => p.seat).filter((seat) => !reported(o.run, o.stage, o.round, seat));
+  if (missing.length > 0)
+    throw new Error(`${o.stage} round ${o.round} is not unblinded before its breakers have reported: no report from ${missing.join(", ")} (${join("results", o.stage, `r${o.round}`, "p<part>", "<seat>.md")}). The triage unblinds after the players.`);
   writeFile(join(place, "key.json"), text);
-  return JSON.parse(text) as Key;
+  return key;
 }
 
 /** The last round a stage planted builds for, from the run folder, or null. */

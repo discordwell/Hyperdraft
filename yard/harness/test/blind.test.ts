@@ -24,6 +24,11 @@ const gameOf = async (id: string): Promise<Game> => {
   return ((await import(packUrl(m))) as Record<string, unknown>)[m.pack.export] as Game;
 };
 const overrides = (sets: Readonly<Record<string, unknown>>) => ({ tuning: [], content: Object.entries(sets).map(([p, value]) => ({ path: p.split("."), value })) });
+/** A breaker's report, where its brief says to write it. */
+const report = (run: string, seat: string) => {
+  mkdirSync(join(run, "results/A7/r1/p0"), { recursive: true });
+  writeFileSync(join(run, "results/A7/r1/p0", `${seat}.md`), "the second build went off on turn 3\n");
+};
 let n = 0;
 const counter = () => Buffer.from([n++ & 255, (n * 7) & 255, (n * 13) & 255, (n * 29) & 255]);
 
@@ -63,6 +68,13 @@ describe("the planted builds, from the game's own content", () => {
     expect(plant({ game: "four-dollars", gameDef: game, stage: "A7", round: 1, run, seats: ["x"], now: "later", dir })).toEqual(lines);
     expect(readFileSync(join(run, "blind/A7/r1/builds.md"), "utf8")).toBe(md);
 
+    // HC check (2026-12-08): the key went into the run folder whenever asked, so a seat could unblind the builds before
+    // the breakers played them. It is refused until every breaker has written its report.
+    expect(() => unblind({ game: "four-dollars", stage: "A7", round: 1, run, dir })).toThrow(/A7 round 1 is not unblinded before its breakers have reported: no report from player-breaker-a, player-breaker-b/);
+    expect(existsSync(join(run, "blind/A7/r1/key.json"))).toBe(false);
+    report(run, "player-breaker-a");
+    expect(() => unblind({ game: "four-dollars", stage: "A7", round: 1, run, dir })).toThrow(/no report from player-breaker-b\b/);
+    report(run, "player-breaker-b");
     const key = unblind({ game: "four-dollars", stage: "A7", round: 1, run, dir });
     expect(key.pairs.map((p) => p.builds.map((b) => b.kind).sort())).toEqual([["base", "flattened"], ["base", "inflated"]]);
     expect(JSON.parse(readFileSync(join(run, "blind/A7/r1/key.json"), "utf8"))).toEqual(key);
@@ -87,6 +99,7 @@ describe("the session driver plays a blind build by name", () => {
     const run = join(tmp, "runs3", "four-dollars");
     mkdirSync(run, { recursive: true });
     plant({ game: "four-dollars", gameDef: await gameOf("four-dollars"), stage: "A7", round: 1, run, seats: ["player-breaker-b"], now: "2026-12-08T00:00:00.000Z", dir, random: counter });
+    report(run, "player-breaker-b");
     const key = unblind({ game: "four-dollars", stage: "A7", round: 1, run, dir });
     const planted = key.pairs[0]!.builds.find((b) => b.kind !== "base")!.name;
     const env = { ...process.env, YARD_BLIND_DIR: dir };
