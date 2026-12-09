@@ -3,6 +3,12 @@
 // are appended to `<dir>/<runId>.jsonl`, each line the file does not hold yet (by its identity: the header, action n,
 // the footer), so the file stays append-only and a chunk sent twice (a retry, a beacon racing a POST) changes nothing.
 // Appends to one run go one at a time. No personal data reaches it: the client sends gameplay and two random ids.
+//
+// A footer closes its run: nothing past it is taken (`pastTheEnd`). A chunk that would put an action numbered past the
+// footer's count, or a footer that counts fewer actions than the run holds, is refused whole (409) and nothing of it is
+// appended (the site check, 2026-12-08: lines after a footer were appended, and the reader then read the run as still
+// in play). The run's own actions up to the footer's count may still arrive after it: beacons sent together can land
+// out of order, and refusing them would cut a whole run at a hole.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
@@ -63,6 +69,17 @@ async function heldLines(file: string): Promise<{ readonly lines: RunLogLine[]; 
 
 export type RunlogResult = { readonly status: number; readonly body: { readonly ok: boolean; readonly appended?: number; readonly error?: string } };
 
+/**
+ * Why the lines `fresh` cannot join a run that holds `held`, or null: the run's footer (held, or the first in `fresh`)
+ * counts fewer actions than an action held or arriving.
+ */
+export function pastTheEnd(held: readonly RunLogLine[], fresh: readonly RunLogLine[]): string | null {
+  const end = held.find((l) => l.t === "end") ?? fresh.find((l) => l.t === "end");
+  if (end === undefined || end.t !== "end") return null;
+  const last = Math.max(0, ...[...held, ...fresh].map((l) => (l.t === "act" ? l.n : 0)));
+  return last > end.n ? `the run ended at action ${end.n}: nothing is taken past its footer (action ${last})` : null;
+}
+
 /** Takes one chunk's body for the folder `dir`: what to answer. Exported for a host that is not node:http. */
 export function makeRunlogStore(dir: string): (body: string) => Promise<RunlogResult> {
   const queues = new Map<string, Promise<unknown>>();
@@ -71,10 +88,12 @@ export function makeRunlogStore(dir: string): (body: string) => Promise<RunlogRe
     if (typeof chunk === "string") return { status: 400, body: { ok: false, error: chunk } };
     const file = join(dir, `${chunk.runId}.jsonl`);
     const prev = queues.get(chunk.runId) ?? Promise.resolve();
-    const next = prev.then(async () => {
+    const next = prev.then(async (): Promise<number | string> => {
       await mkdir(dir, { recursive: true });
       const held = await heldLines(file);
       const fresh = linesToAppend(held.lines, chunk.lines);
+      const past = pastTheEnd(held.lines, fresh);
+      if (past !== null) return past;
       // After a torn line the next line starts on a line of its own: appended straight on, it was glued to the
       // fragment and lost with it (ux look, 2026-12-06, defect 4). The torn line's own action, never answered, is sent
       // again by the client and appended whole, since the fragment does not count as held.
@@ -87,6 +106,7 @@ export function makeRunlogStore(dir: string): (body: string) => Promise<RunlogRe
     );
     try {
       const appended = await next;
+      if (typeof appended === "string") return { status: 409, body: { ok: false, error: appended } };
       return { status: 200, body: { ok: true, appended } };
     } catch (e) {
       return { status: 500, body: { ok: false, error: e instanceof Error ? e.message : String(e) } };

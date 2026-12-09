@@ -99,6 +99,25 @@ export function sourceOf(forwardedFor: string | undefined): string {
   return parts[parts.length - 1] ?? "-";
 }
 
+/**
+ * The keys a browser's header holds, by where they sit, and nothing else (the site check, 2026-12-08: a hand-made
+ * header carrying `email`, `ip` and `userAgent` was stored as sent). Both clients' recorders write only these
+ * (@yard/protocol RunRecorder, the shell's session/record.ts). `setup.profile` is the game's own and is taken whole.
+ */
+export const HEADER_KEYS: Readonly<Record<"head" | "build" | "setup" | "who" | "client", readonly string[]>> = {
+  head: ["t", "format", "game", "build", "setup", "runId", "playerId", "startedAt", "who", "start", "source", "client"],
+  build: ["commit", "contentHash", "schema", "tuning"],
+  setup: ["seed", "difficulty", "coldOpen", "tuning", "profile"],
+  who: ["kind"],
+  client: ["speed", "input", "width", "height", "dpr"],
+};
+
+/** The first key of an object that its list does not name, or null. */
+function unknownKey(v: unknown, keys: readonly string[]): string | null {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
+  return Object.keys(v).find((k) => !keys.includes(k)) ?? null;
+}
+
 /** Why a run's header is not a person's run as a browser sends it, or null when it is. */
 export function notAPerson(h: RunLogHeader): string | null {
   if (h.who.kind !== "human") return "only a person's run is taken here";
@@ -106,6 +125,12 @@ export function notAPerson(h: RunLogHeader): string | null {
   const s = h.setup as Readonly<Record<string, unknown>>;
   for (const k of ["deck", "hp", "gold", "relics", "flags"]) if (s[k] !== undefined) return "a run with the sim's overrides is not taken here";
   if (!ID_PATTERN.test(h.playerId)) return "playerId must be 8 to 64 letters, digits or dashes";
+  if (h.client !== undefined && (typeof h.client !== "object" || h.client === null || Array.isArray(h.client))) return "the header's client is not an object";
+  const parts: readonly (readonly [keyof typeof HEADER_KEYS, unknown])[] = [["head", h], ["build", h.build], ["setup", h.setup], ["who", h.who], ["client", h.client]];
+  for (const [where, v] of parts) {
+    const k = unknownKey(v, HEADER_KEYS[where]);
+    if (k !== null) return `the header holds a key no browser sends (${where === "head" ? k : `${where}.${k}`})`;
+  }
   return null;
 }
 
