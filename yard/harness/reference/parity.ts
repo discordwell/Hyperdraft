@@ -113,3 +113,16 @@ export function unmarkedLines(tables: readonly ParityTable[], marks: ScreenMarks
     }
   return out;
 }
+
+/**
+ * Every mark that names a line no table read holds: the table lost the line, or the game's own table is no longer
+ * where its manifest's documents say, or the mark spells the table or the screen otherwise. Read alone, the lines left
+ * would all be marked and the check would pass on a table that lost a line, or on the reference game's alone (the HB
+ * check, 2026-12-08).
+ */
+export function strayMarks(tables: readonly ParityTable[], marks: ScreenMarks): readonly Unmarked[] {
+  const read = tables.map((t) => t.from);
+  return marks.marks
+    .filter((m) => !tables.some((t) => t.from === m.table && t.rows.some((r) => r.screen === m.screen)))
+    .map((m) => ({ table: m.table, screen: m.screen, why: read.includes(m.table) ? "is marked, but its table holds no such line" : `is marked, but its table was not read (the tables read: ${read.join(", ")})` }));
+}

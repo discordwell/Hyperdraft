@@ -3,13 +3,15 @@
 // (`parity.screen-list`, HB) reads every line of it beside the reference game's fifteen. On the fixture games
 // (fixtures/repo): no test here reads a live game.
 
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import check from "../checks/parity/screen-list.check.ts";
 import type { ParityCtx } from "../checks/parity/screen-list.check.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import plant from "../plants/parity/unmarked-line.plant.ts";
 import { marksPath, parityTablesOf, readMarks } from "../reference/parity.ts";
-import { fixtureManifest } from "./fixtures/games.ts";
+import { fixtureCopy, fixtureManifest } from "./fixtures/games.ts";
 
 const lamp = fixtureManifest("lamp");
 const lit = fixtureManifest("lamp-lit");
@@ -50,6 +52,30 @@ describe("the check that marks a screen list against them", () => {
       ["parity.unmarked", "yard/harness/reference/parity.json: Title and character select", "is marked changed with no reason"],
       ["parity.unmarked", "docs/yard/lamp/research/parity.json: The log book", "is not marked"],
     ]);
+  });
+
+  // Regression (the HB check, 2026-12-08): the marks were read only against the lines the tables hold, so a game's own
+  // table that lost a line, or that was not found at all (a synthesis named it parity.md), passed with every line left
+  // marked: 16 of 16, or the reference game's 15 alone.
+  it("fails a mark for a line its table lost, and the marks of a game's own table that was not found", async () => {
+    const copy = fixtureCopy();
+    try {
+      const table = join(copy.root, "docs/yard/lamp/research/parity.json");
+      const t = JSON.parse(readFileSync(table, "utf8")) as { screens: { rows: unknown[] } };
+      writeFileSync(table, JSON.stringify({ ...t, screens: { rows: t.screens.rows.slice(0, 1) } }));
+      const lost = await check.run(NO_GAME, ctxOf({ manifest: fixtureManifest("lamp", copy.root) }));
+      expect([lost.state, lost.faults?.map((f) => [f.code, f.path, f.message])]).toEqual(["fail", [["parity.stray-mark", "docs/yard/lamp/research/parity.json: The log book", "is marked, but its table holds no such line"]]]);
+      renameSync(table, table.replace(/\.json$/, ".md"));
+      const gone = await check.run(NO_GAME, ctxOf({ manifest: fixtureManifest("lamp", copy.root) }));
+      expect(gone.state).toBe("fail");
+      expect(gone.faults?.map((f) => [f.code, f.path])).toEqual([
+        ["parity.stray-mark", "docs/yard/lamp/research/parity.json: The lamp room"],
+        ["parity.stray-mark", "docs/yard/lamp/research/parity.json: The log book"],
+      ]);
+      expect(gone.faults?.[0]?.message).toBe("is marked, but its table was not read (the tables read: yard/harness/reference/parity.json)");
+    } finally {
+      copy.remove();
+    }
   });
 
   it("fails a game whose story stage wrote no marks, having marked nothing", async () => {
