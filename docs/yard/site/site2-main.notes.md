@@ -21,3 +21,36 @@ game's mount, the art mount, deploy step 5, the words). Progress is appended bel
 - Known: the trunk lacks shelf:build, runlog:bundle, hosted.ts, runs.ts (yard-site never merged into the trunk). A pin
   must name a main-line commit (one that holds shelf:build). The shell's build writes no save-format.json: shelf-build
   must write it for a shell game (via packages/shell/node/load.ts loadShellClient).
+- 41eae9bc: shelf-build builds any client by `pnpm client:build --game <id>`; for a shell client writes the wiki (if
+  any) and save-format.json from the client's engine (loadShellClient), entry.game = id. build-yard.sh links the
+  music cache into folder clients only (a module client made mkdir run through a file: regression test). Rename test:
+  one data change, old path 308 with subpath. tests/test_build_yard.py 9 ok; shelf-build.test.ts 4 ok.
+- Measured (sync-art with YARD_ART_OUT=final/B at the pinned build): 498 pictures shipped. B-frozen-story3 holds all
+  498 byte for byte + manifest; B-frozen-acts lacks 78, differs on 37 + manifest.
+- 03d24a8c: pin four-dollars at 41eae9bc, art B-frozen-story3; tests/test_pinned_art.py (pins found by data);
+  deploy.sh step 4 stops (old site up) while a pinned folder is not whole (scripts/roguelike/check-art.sh;
+  YARD_ART=optional overrides); Makefile seed sends its own script (host copy may be pre-33a45ce2, other argument).
+- 7bc0cb2f tests for check-art. fa5e26be FIXTURE pin of the stub at 41eae9bc (to be removed).
+- Step 5: scripts/deploy/compose-up.sh (build, then up --no-build, each limited by a perl alarm: macOS has no
+  `timeout`; Go ignores SIGALRM so the limit sends TERM then KILL). Says old site up / new running / none. deploy.sh
+  calls it over ssh. 5 fake-docker tests. local-site.sh to call the same script (edit after the running `up` ends:
+  bash reads a running script as it goes).
+- local-site.sh up HEAD (fa5e26be) started 19:4x in background: log in the scratchpad (local-site-up1.log).
+- 19:47 local-site up (fixture head fa5e26be): both games built (four-dollars "Her Mark" content b1f83bd6e14a9046,
+  stub 1d26f8d31dd0692f), games.json 2 games. `compose up -d --build` hung after both images' "exporting to image
+  DONE": no container. SIGQUIT to the child `docker-buildx bake` (buildx 0.31.1): both targets' buildkit
+  client.solve wait in the Solve RPC's RecvMsg (buildkit client solve.go:319) for 3+ min: the daemon never answered.
+  Dump: scratchpad bake-goroutines.txt.
+- Bisect (each under a perl time limit, this machine's Colima docker 28.4.0, BuildKit 0.24.0, containerd store):
+  `compose build` both services: hangs. `compose build hyperdraft` alone: hangs (not two services). plain
+  `docker build` of the stage: hangs (not compose or bake). Tiny FROM python + RUN, with or without the syntax line:
+  returns. Big context `COPY . .` on python: returns. Tiny layer on the built 1.7 GB site image: returns. Dockerfile
+  without `# syntax`: hangs. Without the final git RUN: hangs. Runtime stage alone (no node:20-slim frontend stage):
+  returns in 5 s. Two lines `FROM node:20-slim` + `RUN echo`: hangs; after `docker pull node:20-slim`: still hangs.
+  Every node:20-slim build extracts its 5 layers again, and dockerd logs "extraction snapshot removal failed ...
+  calling snapshotter.Remove is forbidden". Cause, as far as this machine shows it: this daemon cannot finish a solve
+  that uses node:20-slim (its layers are extracted anew each time and the extraction snapshots cannot be removed), so
+  the Solve RPC never returns although the image is exported and named. Not compose, not the two services, not the
+  context. Not fixable here without restarting or pruning the shared Colima daemon (other runs use it). The host's
+  deploys of the same Dockerfile have finished (2026-12-06), so it is likely this daemon's; compose-up.sh's limits
+  cover it either way.
