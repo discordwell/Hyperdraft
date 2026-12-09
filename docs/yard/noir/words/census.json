@@ -17,9 +17,9 @@
    "key": "yard/packages/client/src/run/NewRun.tsx:33",
    "text": "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.",
    "words": 23,
-   "kind": "notice",
-   "screen": "the new-run screen",
-   "who": null,
+   "kind": "new-run screen",
+   "screen": "the new-run screen, its quotation",
+   "who": "Augie (narration)",
    "when": "every new run",
    "picture": null,
    "status": "built",
@@ -461,8 +461,8 @@
    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23",
    "text": "HYPERDRAFT YARD",
    "words": 2,
-   "kind": "label",
-   "screen": "the title and the tab (the skin's words)",
+   "kind": "title screen",
+   "screen": "the title screen and the new-run screen, the game's name and place",
    "who": null,
    "when": "every visit",
    "picture": null,
@@ -473,8 +473,8 @@
    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:2",
    "text": "Her Mark",
    "words": 2,
-   "kind": "label",
-   "screen": "the title and the tab (the skin's words)",
+   "kind": "title screen",
+   "screen": "the title screen and the new-run screen, the game's name and place",
    "who": null,
    "when": "every visit",
    "picture": null,
@@ -485,8 +485,8 @@
    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:3",
    "text": "Harrow, 1931",
    "words": 2,
-   "kind": "label",
-   "screen": "the title and the tab (the skin's words)",
+   "kind": "title screen",
+   "screen": "the title screen and the new-run screen, the game's name and place",
    "who": null,
    "when": "every visit",
    "picture": null,
@@ -521,8 +521,8 @@
    "key": "yard/packages/client/src/run/ActCard.tsx:22",
    "text": "ACT {ORDINAL[c.act] ?? c.act}",
    "words": 2,
-   "kind": "heading",
-   "screen": "the act card",
+   "kind": "act card",
+   "screen": "the act card, its number",
    "who": null,
    "when": "between acts, and after the intro panels",
    "picture": null,
@@ -540,6 +540,114 @@
    "picture": null,
    "status": "built",
    "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:59",
+   "text": "IDA PRUITT,",
+   "words": 2,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:59:2",
+   "text": "HER",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:59:3",
+   "text": "X",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:59:4",
+   "text": "MARK",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:60",
+   "text": "WITNESS",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:60:2",
+   "text": "A. SLOANE,",
+   "words": 2,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:60:3",
+   "text": "FOURTH PCT.",
+   "words": 2,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:75",
+   "text": "X",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:75:2",
+   "text": "WITNESS",
+   "words": 1,
+   "kind": "intro panel",
+   "screen": "the intro's panels 2 and 4, words set on the painted carbon",
+   "who": null,
+   "when": "once a profile (until a run shows the last panel)",
+   "picture": null,
+   "status": "built",
+   "act": 1
   },
   {
    "key": "noirStory.black",
@@ -1350,30 +1458,6 @@
    "text": "{enc.plays.played} of {enc.plays.limit} plays",
    "words": 4,
    "kind": "tooltip",
-   "screen": "the fight",
-   "who": null,
-   "when": "in every fight",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
-   "text": "Raid at midnight, Sloane. Be somewhere else.",
-   "words": 7,
-   "kind": "label",
-   "screen": "the fight",
-   "who": null,
-   "when": "in every fight",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
-   "text": "Raid at midnight. And stay out of the Cut.",
-   "words": 9,
-   "kind": "notice",
    "screen": "the fight",
    "who": null,
    "when": "in every fight",
@@ -5825,25 +5909,25 @@
    "key": "yard/packages/client/src/run/hub/Office.tsx:351",
    "text": "I read it to her. Not the last line.",
    "words": 9,
-   "kind": "notice",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
+   "kind": "office caption",
+   "screen": "the office, the tooltip on Ida's carbon on the blotter",
+   "who": "Augie",
+   "when": "Act 1, on hover",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "yard/packages/client/src/run/hub/Office.tsx:354",
    "text": "“Keep it, Mr. Sloane. I won't have it in the house.”",
    "words": 11,
-   "kind": "notice",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
+   "kind": "office caption",
+   "screen": "the office, the tooltip on Ida's carbon on the blotter",
+   "who": "Ida Pruitt",
+   "when": "Act 2, on hover",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "yard/packages/client/src/run/hub/Office.tsx:358",
@@ -6201,126 +6285,6 @@
    "screen": "the run's screens",
    "who": null,
    "when": "where used",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:47",
-   "text": "A. Sloane",
-   "words": 2,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:59",
-   "text": "IDA PRUITT,",
-   "words": 2,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:59:2",
-   "text": "HER",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:59:3",
-   "text": "X",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:59:4",
-   "text": "MARK",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:60",
-   "text": "WITNESS",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:60:2",
-   "text": "A. SLOANE,",
-   "words": 2,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:60:3",
-   "text": "FOURTH PCT.",
-   "words": 2,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:75",
-   "text": "X",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:75:2",
-   "text": "WITNESS",
-   "words": 1,
-   "kind": "label",
-   "screen": "words set on a painting",
-   "who": null,
-   "when": "with the painting",
    "picture": null,
    "status": "built",
    "act": null
@@ -9401,7 +9365,7 @@
    "key": "yard/packages/core/src/observe.ts:805",
    "text": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
    "words": 25,
-   "kind": "page",
+   "kind": "label",
    "screen": "labels the rules write for the screens (a step's goal, a lead's facts, a fight's prompts)",
    "who": null,
    "when": "as the screen shows them",
@@ -9413,7 +9377,7 @@
    "key": "yard/packages/core/src/observe.ts:901",
    "text": "When it fills, {clauses(tc, all)}.",
    "words": 4,
-   "kind": "page",
+   "kind": "label",
    "screen": "labels the rules write for the screens (a step's goal, a lead's facts, a fight's prompts)",
    "who": null,
    "when": "as the screen shows them",
@@ -13997,8 +13961,8 @@
    "key": "noirStory.daysOff[1/fence].hands",
    "text": "Wrapping the parcel, Sorkin mentioned something.",
    "words": 6,
-   "kind": "case close",
-   "screen": "the close scene, over the handed-on lead",
+   "kind": "day off",
+   "screen": "the close scene after a day off, over the handed-on lead",
    "who": "Augie (narration)",
    "when": "Act 1: after fence, when it hands on a drawn lead",
    "picture": "Sorkin's long glass counter across the bottom third painted empty, shelves of pawned clocks, a cornet and wedding bands, a ticket spike, three brass balls",
@@ -15122,6 +15086,54 @@
    "act": 1
   },
   {
+   "key": "plan:STORY.md §6.1 [Down in the Wine Cellar (A1-1, 1B), what it reveals]",
+   "text": "The cellar door sticks, she said, and the one below it doesn't open.",
+   "words": 13,
+   "kind": "case opening",
+   "screen": "the case card, its opening",
+   "who": null,
+   "when": "Act 1, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 1
+  },
+  {
+   "key": "plan:STORY.md §6.1 [The School on Cable Street, what it reveals]",
+   "text": "Lucky ones learn pockets. The rest went up the Hill in a laundry truck.",
+   "words": 14,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": "Stanley",
+   "when": "Act 1, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 1
+  },
+  {
+   "key": "plan:STORY.md §6.1 [The Ragman's Loft: the Roofs, Sorkin's Vault, the Ledger Cage, what it reveals]",
+   "text": "Hill stakes me. Her paper went back up.",
+   "words": 8,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": null,
+   "when": "Act 1, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 1
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:47",
+   "text": "A. Sloane",
+   "words": 2,
+   "kind": "seam panel",
+   "screen": "Act 1's closing cutscene, the book's pages: the witness column set on the painting",
+   "who": null,
+   "when": "every run that wins Act 1",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
    "key": "content.acts[1].name",
    "text": "Dry Work",
    "words": 2,
@@ -15251,6 +15263,30 @@
    "when": "every run that reaches Act 2",
    "picture": null,
    "status": "planned",
+   "act": 2
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
+   "text": "Raid at midnight, Sloane. Be somewhere else.",
+   "words": 7,
+   "kind": "case line",
+   "screen": "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)",
+   "who": "Lt. Abel Strand",
+   "when": "Last Call at the Gilded Bell",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
+   "text": "Raid at midnight. And stay out of the Cut.",
+   "words": 9,
+   "kind": "case line",
+   "screen": "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)",
+   "who": "Lt. Abel Strand",
+   "when": "Last Call at the Gilded Bell",
+   "picture": null,
+   "status": "built",
    "act": 2
   },
   {
@@ -19193,8 +19229,8 @@
    "key": "noirStory.daysOff[2/rest].hands",
    "text": "Doc had a toe tag with news on it.",
    "words": 9,
-   "kind": "case close",
-   "screen": "the close scene, over the handed-on lead",
+   "kind": "day off",
+   "screen": "the close scene after a day off, over the handed-on lead",
    "who": "Augie (narration)",
    "when": "Act 2: after rest, when it hands on a drawn lead",
    "picture": "the county morgue in the Narrows at night",
@@ -19229,8 +19265,8 @@
    "key": "noirStory.daysOff[2/fence].hands",
    "text": "Rosa poured one more and sold me something.",
    "words": 8,
-   "kind": "case close",
-   "screen": "the close scene, over the handed-on lead",
+   "kind": "day off",
+   "screen": "the close scene after a day off, over the handed-on lead",
    "who": "Augie (narration)",
    "when": "Act 2: after fence, when it hands on a drawn lead",
    "picture": "Rosa's mahogany bar across the bottom third painted empty, back-bar bottles, a chalk slate of tabs, the bronze bell sign through the window",
@@ -19754,6 +19790,30 @@
    "act": 2
   },
   {
+   "key": "plan:STORY.md §6.2 [Last Call at the Gilded Bell (new lead A2-10), what it reveals]",
+   "text": "Shook the mayor's hand once. Like something off the bottom of the icebox.",
+   "words": 13,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": "Rosa",
+   "when": "Act 2, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 2
+  },
+  {
+   "key": "plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]",
+   "text": "men down the shaft, money up the Hill",
+   "words": 8,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": null,
+   "when": "Act 2, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 2
+  },
+  {
    "key": "plan:STORY.md §9 [Hale]",
    "text": "Open the Sluice",
    "words": 3,
@@ -19853,8 +19913,8 @@
    "key": "plan:STORY.md §9 [In the numbers]",
    "text": "The water doesn't hurt him.",
    "words": 5,
-   "kind": "tooltip",
-   "screen": "a tooltip",
+   "kind": "rules",
+   "screen": "rules",
    "who": null,
    "when": "Act 2, as the plan places it",
    "picture": null,
@@ -19865,8 +19925,8 @@
    "key": "plan:STORY.md §9 [In the numbers] #2",
    "text": "Diving Dress",
    "words": 2,
-   "kind": "step name",
-   "screen": "the fight, the case band",
+   "kind": "rules",
+   "screen": "rules",
    "who": null,
    "when": "Act 2, as the plan places it",
    "picture": null,
@@ -23405,8 +23465,8 @@
    "key": "noirStory.daysOff[3/rest].hands",
    "text": "Doc had a toe tag with news on it.",
    "words": 9,
-   "kind": "case close",
-   "screen": "the close scene, over the handed-on lead",
+   "kind": "day off",
+   "screen": "the close scene after a day off, over the handed-on lead",
    "who": "Augie (narration)",
    "when": "Act 3: after rest, when it hands on a drawn lead",
    "picture": "the county morgue in the Narrows at night",
@@ -23453,8 +23513,8 @@
    "key": "noirStory.daysOff[3/fence].hands",
    "text": "Rosa poured one more and sold me something.",
    "words": 8,
-   "kind": "case close",
-   "screen": "the close scene, over the handed-on lead",
+   "kind": "day off",
+   "screen": "the close scene after a day off, over the handed-on lead",
    "who": "Augie (narration)",
    "when": "Act 3: after fence, when it hands on a drawn lead",
    "picture": "Rosa's mahogany bar across the bottom third painted empty, back-bar bottles, a chalk slate of tabs, the bronze bell sign through the window",
@@ -24194,6 +24254,30 @@
    "act": 3
   },
   {
+   "key": "plan:STORY.md §6.5 [The Civic Improvement Ball (cold open), close, passed]",
+   "text": "The ballroom emptied through the French doors. Ashworth took the papers, and his gray homburg, and stepped back into the mirror as if it were a door. The band played on.",
+   "words": 31,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": "Augie (narration)",
+   "when": "Act 3, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 3
+  },
+  {
+   "key": "plan:STORY.md §6.5 [Discovery (midpoint), close, passed]",
+   "text": "The lamplighters went out through the stacks. A rent roll from 1849, every name witnessed, Dot unpaid, my name beside hers. Page one: names read, something rung, something lit, words said, a door drawn. Three will do.",
+   "words": 37,
+   "kind": "case close",
+   "screen": "the close scene after the rewards",
+   "who": "Augie (narration)",
+   "when": "Act 3, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 3
+  },
+  {
    "key": "plan:STORY.md §8.1 [the mirror, The book]",
    "text": "Read the names",
    "words": 3,
@@ -24482,6 +24566,54 @@
    "act": 3
   },
   {
+   "key": "yard/packages/client/src/run/Over.tsx:43",
+   "text": "THE HARROW LEDGER",
+   "words": 3,
+   "kind": "ending",
+   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
+   "who": null,
+   "when": "every won run",
+   "picture": null,
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:47",
+   "text": "MAYOR HALE DEAD AT 71",
+   "words": 5,
+   "kind": "ending",
+   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
+   "who": null,
+   "when": "every won run",
+   "picture": null,
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:48",
+   "text": "HEART FAILURE",
+   "words": 2,
+   "kind": "ending",
+   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
+   "who": null,
+   "when": "every won run",
+   "picture": null,
+   "status": "built",
+   "act": 3
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:50",
+   "text": "LEAGUE NAMES NEW CHAIRMAN",
+   "words": 4,
+   "kind": "ending",
+   "screen": "the ending's Ledger panel, its masthead and headlines set on the painting",
+   "who": null,
+   "when": "every won run",
+   "picture": null,
+   "status": "built",
+   "act": 3
+  },
+  {
    "key": "content.acts[2].ending[1][0].says[0].says",
    "text": "I swore to what I'd witnessed. Every note in his books, void.",
    "words": 12,
@@ -24545,57 +24677,9 @@
    "key": "yard/packages/client/src/run/Over.tsx:35",
    "text": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
    "words": 11,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:43",
-   "text": "THE HARROW LEDGER",
-   "words": 3,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:47",
-   "text": "MAYOR HALE DEAD AT 71",
-   "words": 5,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:48",
-   "text": "HEART FAILURE",
-   "words": 2,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
-   "when": "at the end of every run",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:50",
-   "text": "LEAGUE NAMES NEW CHAIRMAN",
-   "words": 4,
-   "kind": "loss screen",
-   "screen": "the summary after a run (won or lost)",
-   "who": null,
+   "kind": "won screen",
+   "screen": "the summary after a won run, Strand's line",
+   "who": "Lt. Strand",
    "when": "at the end of every run",
    "picture": null,
    "status": "built",
@@ -26843,90 +26927,6 @@
    "when": "as the run goes, a line for each thing that happens",
    "picture": null,
    "status": "built",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.1 [Down in the Wine Cellar (A1-1, 1B), what it reveals]",
-   "text": "The cellar door sticks, she said, and the one below it doesn't open.",
-   "words": 13,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": null,
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.1 [The School on Cable Street, what it reveals]",
-   "text": "Lucky ones learn pockets. The rest went up the Hill in a laundry truck.",
-   "words": 14,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": "Stanley",
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.1 [The Ragman's Loft: the Roofs, Sorkin's Vault, the Ledger Cage, what it reveals]",
-   "text": "Hill stakes me. Her paper went back up.",
-   "words": 8,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": null,
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.2 [Last Call at the Gilded Bell (new lead A2-10), what it reveals]",
-   "text": "Shook the mayor's hand once. Like something off the bottom of the icebox.",
-   "words": 13,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": "Rosa",
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]",
-   "text": "men down the shaft, money up the Hill",
-   "words": 8,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": null,
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.5 [The Civic Improvement Ball (cold open), close, passed]",
-   "text": "The ballroom emptied through the French doors. Ashworth took the papers, and his gray homburg, and stepped back into the mirror as if it were a door. The band played on.",
-   "words": 31,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": "Augie (narration)",
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
-   "act": null
-  },
-  {
-   "key": "plan:STORY.md §6.5 [Discovery (midpoint), close, passed]",
-   "text": "The lamplighters went out through the stacks. A rent roll from 1849, every name witnessed, Dot unpaid, my name beside hers. Page one: names read, something rung, something lit, words said, a door drawn. Three will do.",
-   "words": 37,
-   "kind": "case close",
-   "screen": "the close scene after the rewards",
-   "who": "Augie (narration)",
-   "when": "as the plan places it",
-   "picture": null,
-   "status": "planned",
    "act": null
   },
   {
@@ -35315,7 +35315,7 @@
    "when": "in the cases they stand in",
    "picture": "Bridget's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[landlady].name",
@@ -35327,7 +35327,7 @@
    "when": "in the cases they stand in",
    "picture": "The landlady's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[lottie].name",
@@ -35339,7 +35339,7 @@
    "when": "in the cases they stand in",
    "picture": "Lottie Brandt's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[june].name",
@@ -35351,7 +35351,7 @@
    "when": "in the cases they stand in",
    "picture": "June Lacey's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[tuesday].name",
@@ -35375,7 +35375,7 @@
    "when": "in the cases they stand in",
    "picture": "Abe Sorkin's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[doc].name",
@@ -35387,7 +35387,7 @@
    "when": "in the cases they stand in",
    "picture": "Doc Lyle Hennessy's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[desk_sergeant].name",
@@ -35399,7 +35399,7 @@
    "when": "in the cases they stand in",
    "picture": "The desk sergeant's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[housekeeper].name",
@@ -35411,7 +35411,7 @@
    "when": "in the cases they stand in",
    "picture": "The housekeeper's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[brakeman].name",
@@ -35423,7 +35423,7 @@
    "when": "in the cases they stand in",
    "picture": "The brakeman's portrait",
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.people[drifter].name",
@@ -35507,7 +35507,7 @@
    "when": "in the cases they stand in",
    "picture": "Rosa Quill's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[benny].name",
@@ -35519,7 +35519,7 @@
    "when": "in the cases they stand in",
    "picture": "benny's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[strand].name",
@@ -35531,7 +35531,7 @@
    "when": "in the cases they stand in",
    "picture": "strand's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[hale].name",
@@ -35555,7 +35555,7 @@
    "when": "in the cases they stand in",
    "picture": "The chairman's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[inspector].name",
@@ -35567,7 +35567,7 @@
    "when": "in the cases they stand in",
    "picture": "Emil Ostrow's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[men_in_the_forms].name",
@@ -35579,7 +35579,7 @@
    "when": "in the cases they stand in",
    "picture": "The men in the forms's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[shift_boss].name",
@@ -35591,7 +35591,7 @@
    "when": "in the cases they stand in",
    "picture": "The shift boss's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[old_sandhog].name",
@@ -35603,7 +35603,7 @@
    "when": "in the cases they stand in",
    "picture": "The old sandhog's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[trapped_sandhog].name",
@@ -35615,7 +35615,7 @@
    "when": "in the cases they stand in",
    "picture": "The trapped sandhog's portrait",
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.people[foreman].name",
@@ -35627,7 +35627,7 @@
    "when": "in the cases they stand in",
    "picture": "The night foreman's portrait",
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[letter_burned].meaning",
@@ -35639,7 +35639,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[letter_found].meaning",
@@ -35651,7 +35651,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[cufflink].meaning",
@@ -35663,7 +35663,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[fire_unanswered].meaning",
@@ -35675,7 +35675,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[tuesday_taught].meaning",
@@ -35687,7 +35687,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[mark_copied].meaning",
@@ -35699,7 +35699,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[joe_named].meaning",
@@ -35723,7 +35723,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[word_out].meaning",
@@ -35735,7 +35735,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[ragman_paying].meaning",
@@ -35747,7 +35747,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[ragman_warned].meaning",
@@ -35759,7 +35759,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 1
   },
   {
    "key": "content.flags[coyle_asking].meaning",
@@ -35771,7 +35771,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[dunne_paying].meaning",
@@ -35783,7 +35783,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[survey_read].meaning",
@@ -35795,7 +35795,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[payroll_figure].meaning",
@@ -35807,7 +35807,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[plates_read].meaning",
@@ -35819,7 +35819,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[cave_in_unanswered].meaning",
@@ -35831,7 +35831,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[lapel_lamp].meaning",
@@ -35843,7 +35843,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 2
   },
   {
    "key": "content.flags[league_knows].meaning",
@@ -35855,7 +35855,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[tenants_out].meaning",
@@ -35867,7 +35867,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[rent_roll_read].meaning",
@@ -35879,7 +35879,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[column_pulled].meaning",
@@ -35891,7 +35891,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[mirror_broken].meaning",
@@ -35903,7 +35903,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[hymn_broken].meaning",
@@ -35915,7 +35915,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[october_struck].meaning",
@@ -35927,7 +35927,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[joe_put_down].meaning",
@@ -35939,7 +35939,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "content.flags[dot_willing].meaning",
@@ -35951,7 +35951,7 @@
    "when": "once the flag is set, or on a lead that reads it",
    "picture": null,
    "status": "built",
-   "act": null
+   "act": 3
   },
   {
    "key": "noirWords.hero",

@@ -156,7 +156,7 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
     const place = game.content.acts.length > 0 ? noirCity.buildings[dayOffBuildingOf(n, d.kind)]?.scene : undefined;
     d.line.forEach((w, i) => row({ key: `noirStory.daysOff[${n}/${d.kind}].line[${i}]`, text: w, kind: "day off", screen: `the close scene after a day off (${d.kind})`, who: speakerName(ctx, d.speaker), when: `${A}: after ${d.kind === "fence" ? "a visit to the Fence" : d.kind === "rest" ? "a Rest" : "a Study"}`, picture: ctx.pics.of(place), act: n }));
     (d.lineWhen ?? []).forEach((v, k) => v.then.forEach((w, i) => row({ key: `noirStory.daysOff[${n}/${d.kind}].lineWhen[${k}].then[${i}]`, text: w, kind: "day off", screen: `the close scene after a day off (${d.kind})`, who: speakerName(ctx, d.speaker), when: `${A}: after ${d.kind}, ${condsText(v.when)}`, picture: ctx.pics.of(place), act: n })));
-    if (d.hands !== undefined) row({ key: `noirStory.daysOff[${n}/${d.kind}].hands`, text: d.hands, kind: "case close", screen: "the close scene, over the handed-on lead", who: "Augie (narration)", when: `${A}: after ${d.kind}, when it hands on a drawn lead`, picture: ctx.pics.of(place), act: n });
+    if (d.hands !== undefined) row({ key: `noirStory.daysOff[${n}/${d.kind}].hands`, text: d.hands, kind: "day off", screen: "the close scene after a day off, over the handed-on lead", who: "Augie (narration)", when: `${A}: after ${d.kind}, when it hands on a drawn lead`, picture: ctx.pics.of(place), act: n });
   }
   if (actStory !== undefined) {
     actStory.beat.forEach((w, i) => row({ key: `noirStory.acts[${n}].beat[${i}]`, text: w, kind: "walk line", screen: "the close scene after walking the beat", who: "Augie (narration)", when: `${A}: on a day when walking the beat is the only thing to do`, picture: ctx.pics.of("office/base"), act: n }));
@@ -272,6 +272,39 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
   }
 }
 
+/** Every value in a table, depth first, with the object that holds it: for finding ids wherever a def mentions them. */
+function eachObject(v: unknown, f: (o: Readonly<Record<string, unknown>>) => void): void {
+  if (Array.isArray(v)) v.forEach((x) => eachObject(x, f));
+  else if (v !== null && typeof v === "object") {
+    f(v as Readonly<Record<string, unknown>>);
+    for (const x of Object.values(v)) eachObject(x, f);
+  }
+}
+
+/** The acts each person stands or speaks in: a bystander, a line's speaker or a step's subject in a case of that act. */
+function personActs(content: Content): ReadonlyMap<string, ReadonlySet<ActNo>> {
+  const out = new Map<string, Set<ActNo>>();
+  for (const c of Object.values(content.cases))
+    eachObject(c, (o) => {
+      const id = typeof o["person"] === "string" ? o["person"] : typeof o["who"] === "string" ? o["who"] : null;
+      if (id !== null && id in content.people) out.set(id, (out.get(id) ?? new Set<ActNo>()).add(c.act));
+    });
+  return out;
+}
+
+/** The acts whose content sets each flag: a case's or lead's `setFlag`, a lead going cold, an act's calendar. */
+function flagActs(content: Content): ReadonlyMap<string, ReadonlySet<ActNo>> {
+  const out = new Map<string, Set<ActNo>>();
+  const add = (flag: string, act: ActNo) => out.set(flag, (out.get(flag) ?? new Set<ActNo>()).add(act));
+  for (const c of Object.values(content.cases)) eachObject(c, (o) => (o["op"] === "setFlag" && typeof o["flag"] === "string" ? add(o["flag"], c.act) : undefined));
+  for (const l of Object.values(content.leads)) {
+    eachObject(l, (o) => (o["op"] === "setFlag" && typeof o["flag"] === "string" ? add(o["flag"], l.act) : undefined));
+    if (l.cold.cold === "consequence") add(l.cold.flag, l.act);
+  }
+  for (const a of content.acts) for (const c of a.calendar ?? []) add(c.flag, a.act);
+  return out;
+}
+
 /** Names and rules: every card, relic, status, enemy and intent, person, flag, district and the words of core's sentences. */
 export function walkNames(ctx: Ctx): void {
   const { game } = ctx;
@@ -279,7 +312,12 @@ export function walkNames(ctx: Ctx): void {
   const tc: TextCtx = { game, combat: null };
   ctx.rows.phase = PHASE.names;
   const row: RowFn = (r) => ctx.rows.push({ ...r, status: r.status ?? "built" });
-  const actOf = (acts: readonly ActNo[]): ActNo | null => (acts.length === 1 ? acts[0]! : null);
+  const actOf = (acts: Iterable<ActNo>): ActNo | null => {
+    const s = [...new Set(acts)];
+    return s.length === 1 ? s[0]! : null;
+  };
+  const people = personActs(content);
+  const flagsBy = flagActs(content);
 
   for (const e of Object.values(content.enemies)) {
     row({ key: `content.enemies[${e.id}].name`, text: e.name, kind: "enemy name", screen: "the fight, an enemy's name plate", who: null, when: `whenever ${e.name} is in a case (${e.acts.map((a) => ACT_WORD[a]).join(", ")})`, picture: ctx.pics.of(`char/${e.id}/idle`), act: actOf(e.acts) });
@@ -303,8 +341,9 @@ export function walkNames(ctx: Ctx): void {
     row({ key: `noirStatuses[${s.id}].name`, text: s.name, kind: "rules", screen: "a status chip and its tooltip", who: null, when: "in a fight, when the status is on someone", picture: null, act: null, status: "rules" });
     row({ key: `noirStatuses[${s.id}].note`, text: s.note ?? "", kind: "rules", screen: "a status chip's tooltip", who: null, when: "in a fight, when the status is on someone", picture: null, act: null, status: "rules" });
   }
-  for (const p of Object.values(content.people)) row({ key: `content.people[${p.id}].name`, text: p.name, kind: "person name", screen: "a bystander or a voice in a fight, its name", who: null, when: "in the cases they stand in", picture: ctx.pics.of(`bust/${p.id}`), act: null });
-  for (const f of Object.values(content.flags)) row({ key: `content.flags[${f.id}].meaning`, text: f.meaning, kind: "tooltip", screen: "the Casebook and the leads and cases that read the flag", who: null, when: "once the flag is set, or on a lead that reads it", picture: null, act: null });
+  // A person's act is the one act whose cases they stand or speak in; a flag's, the one act whose content sets it.
+  for (const p of Object.values(content.people)) row({ key: `content.people[${p.id}].name`, text: p.name, kind: "person name", screen: "a bystander or a voice in a fight, its name", who: null, when: "in the cases they stand in", picture: ctx.pics.of(`bust/${p.id}`), act: actOf(people.get(p.id) ?? []) });
+  for (const f of Object.values(content.flags)) row({ key: `content.flags[${f.id}].meaning`, text: f.meaning, kind: "tooltip", screen: "the Casebook and the leads and cases that read the flag", who: null, when: "once the flag is set, or on a lead that reads it", picture: null, act: actOf(flagsBy.get(f.id) ?? []) });
   for (const [k, v] of Object.entries(noirWords)) {
     if (typeof v === "string") row({ key: `noirWords.${k}`, text: v, kind: "log line", screen: "the log and the prompts, a word core's sentences use", who: null, when: "in the log and on buttons", picture: null, act: null });
     else for (const [k2, v2] of Object.entries(v as Readonly<Record<string, string>>)) row({ key: `noirWords.${k}.${k2}`, text: v2, kind: "log line", screen: "the log and the prompts, a word core's sentences use", who: null, when: "in the log and on buttons", picture: null, act: null });

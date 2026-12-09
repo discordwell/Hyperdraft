@@ -10,40 +10,42 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 
 | Kind of screen | Built: strings / words | Planned | Rules |
 |---|---|---|---|
-| page | 3 / 31 |  |  |
-| notice | 125 / 910 |  |  |
-| tooltip | 499 / 2670 | 7 / 71 |  |
-| heading | 10 / 22 |  |  |
+| page | 1 / 2 |  |  |
+| new-run screen | 1 / 23 |  |  |
+| tooltip | 499 / 2670 | 6 / 66 |  |
+| heading | 9 / 20 |  |  |
+| notice | 121 / 858 |  |  |
 | screen reader | 30 / 74 |  |  |
 | button | 61 / 137 |  |  |
-| label | 161 / 290 | 8 / 37 |  |
+| title screen | 3 / 6 |  |  |
+| act card | 6 / 35 | 2 / 9 |  |
+| intro panel | 13 / 57 |  |  |
 | black line | 1 / 5 |  |  |
-| intro panel | 4 / 45 |  |  |
-| act card | 5 / 33 | 2 / 9 |  |
 | act call | 3 / 65 | 2 / 33 |  |
 | case card | 65 / 238 |  |  |
 | case opening | 74 / 1323 | 10 / 217 |  |
-| case line | 80 / 646 | 16 / 163 |  |
+| case line | 82 / 662 | 16 / 163 |  |
 | room name | 65 / 159 |  |  |
 | enemy name | 165 / 399 |  |  |
-| step name | 202 / 626 | 18 / 58 |  |
-| case close | 163 / 3484 | 19 / 473 |  |
-| office caption | 3 / 33 | 1 / 10 |  |
+| step name | 202 / 626 | 17 / 56 |  |
+| case close | 158 / 3444 | 19 / 473 |  |
+| label | 149 / 292 | 8 / 37 |  |
+| office caption | 5 / 53 | 1 / 10 |  |
 | channel passage | 70 / 1241 |  |  |
 | lead card | 186 / 3751 |  |  |
 | intent name | 165 / 356 | 13 / 33 |  |
 | office passage | 28 / 528 | 7 / 154 |  |
-| day off | 11 / 141 | 4 / 52 |  |
+| day off | 16 / 181 | 4 / 52 |  |
 | walk line | 3 / 40 |  |  |
 | map | 23 / 94 |  |  |
-| seam panel |  | 15 / 151 |  |
+| seam panel | 1 / 2 | 15 / 151 |  |
 | log line | 68 / 357 |  |  |
-| ending | 3 / 18 | 2 / 21 |  |
-| loss screen | 16 / 60 |  |  |
-| won screen | 1 / 4 |  |  |
+| rules |  | 2 / 7 | 564 / 8973 |
+| ending | 7 / 32 | 2 / 21 |  |
+| won screen | 2 / 15 |  |  |
+| loss screen | 11 / 35 |  |  |
 | room 9 | 14 / 125 |  |  |
 | settings | 25 / 121 |  |  |
-| rules |  |  | 564 / 8973 |
 | card name | 112 / 232 |  |  |
 | relic name | 56 / 109 |  |  |
 | person name | 27 / 65 |  |  |
@@ -51,7 +53,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | glossary |  |  | 162 / 1488 |
 | **All** | **2567 / 19283** | **124 / 1482** | **726 / 10461** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **462 strings, 7727 words.** Planned and not built: **124 strings, 1482 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **481 strings, 7793 words.** Planned and not built: **124 strings, 1482 words.**
 
 ### What one run reads
 
@@ -81,9 +83,9 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **1. The title screen** (Act 1, day 1)
 
-- `label · 2` HYPERDRAFT YARD
-- `label · 2` Her Mark
-- `label · 2` Harrow, 1931
+- `title screen · 2` HYPERDRAFT YARD
+- `title screen · 2` Her Mark
+- `title screen · 2` Harrow, 1931
 - `button · 2` NEW RUN
 - `button · 4` THE WINE CELLAR, GUIDED
 - `button · 1` WIKI
@@ -92,9 +94,9 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **2. The new-run screen** (Act 1, day 1)
 
-- `label · 2` HYPERDRAFT YARD
+- `title screen · 2` HYPERDRAFT YARD
 - `heading · 2` NEW RUN
-- `notice · 23` The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.
+- `new-run screen · 23` The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.
 - `notice · 7` A death starts the whole run again.
 - `button · 1` REGULAR
 - `button · 1` HARD

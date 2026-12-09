@@ -18,7 +18,8 @@ import type { Kind, Row } from "./rows.ts";
 
 /** How a line counts: the story's words, the screen's own, a name, rules text, or a pencil note that teaches once. */
 export type Class = "story" | "screen" | "name" | "rules" | "note";
-export type Shown = { readonly text: string; readonly kind: Kind; readonly cls: Class; readonly who: string | null };
+/** `key` is the census row the string is, where the walk knows it (a label the screen computes has none). */
+export type Shown = { readonly text: string; readonly kind: Kind; readonly cls: Class; readonly who: string | null; readonly key?: string };
 export type Screen = { readonly title: string; readonly what: string; readonly words: readonly Shown[]; readonly act: ActNo; readonly day: number };
 
 export type FirstRun = {
@@ -57,20 +58,34 @@ type Ctx = { readonly game: Game; readonly story: Story; readonly rows: readonly
 function ui(ctx: Ctx, file: string, text: string, cls: Class = "screen"): Shown {
   const row = ctx.rows.find((r) => r.key.startsWith(`yard/packages/client/src/${file}:`) && r.text === text);
   if (row === undefined) throw new Error(`route: "${text}" is not in client/src/${file} any more; the first run's screens need updating`);
-  return { text, kind: row.kind, cls, who: null };
+  return { text, kind: row.kind, cls, who: null, key: row.key };
 }
 
-const story = (text: string, kind: Kind, who: string | null): Shown => ({ text, kind, cls: "story", who });
-const name = (text: string, kind: Kind): Shown => ({ text, kind, cls: "name", who: null });
+/**
+ * The census key of a string the story tells (a close, a passage, a name in a fight), found by its text among the rows
+ * under the first of these prefixes that holds it, this act's first; none when no row holds it.
+ */
+function keyOf(ctx: Ctx, text: string, prefixes: readonly string[], act: ActNo | null = null): string | undefined {
+  for (const p of prefixes) {
+    const hits = ctx.rows.filter((r) => r.text === text && r.key.startsWith(p));
+    const hit = hits.find((r) => r.act === act) ?? hits[0];
+    if (hit !== undefined) return hit.key;
+  }
+  return undefined;
+}
+
+const story = (text: string, kind: Kind, who: string | null, key?: string): Shown => ({ text, kind, cls: "story", who, ...(key === undefined ? {} : { key }) });
+const name = (text: string, kind: Kind, key?: string): Shown => ({ text, kind, cls: "name", who: null, ...(key === undefined ? {} : { key }) });
 const rules = (text: string): Shown => ({ text, kind: "rules", cls: "rules", who: null });
 /** The pencil notes that teach each new thing once a profile, read from the client's own table (run/hub/Margin.tsx). */
 const NOTES: ReadonlyMap<string, string> = new Map(
   [...readFileSync(new URL("../../packages/client/src/run/hub/Margin.tsx", import.meta.url), "utf8").matchAll(/\{ id: "([\w-]+)", line: "([^"]+)"/g)].map((m) => [m[1]!, m[2]!]),
 );
-const note = (id: string): Shown => {
+const note = (ctx: Ctx, id: string): Shown => {
   const line = NOTES.get(id);
   if (line === undefined) throw new Error(`route: no pencil note ${id} in run/hub/Margin.tsx`);
-  return { text: line, kind: "notice", cls: "note", who: null };
+  const key = keyOf(ctx, line, ["yard/packages/client/src/run/hub/Margin.tsx:"]);
+  return { text: line, kind: "notice", cls: "note", who: null, ...(key === undefined ? {} : { key }) };
 };
 
 /** What stands beside a passage that comes by a channel with no face of its own. */
@@ -104,7 +119,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   const choices: string[] = [];
   const seenCards = new Set<string>();
   const taught = new Set<string>();
-  const once = (id: string): Shown[] => (taught.has(id) ? [] : (taught.add(id), [note(id)]));
+  const once = (id: string): Shown[] => (taught.has(id) ? [] : (taught.add(id), [note(ctx, id)]));
   let tenMinutes = -1;
   let act1End = -1;
   let state: GameState = newRun(game, { seed: seed(SEED), difficulty: "hard", profile: NEW_PROFILE });
@@ -118,7 +133,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
     const first = !seenCards.has(c.card);
     seenCards.add(c.card);
     // A card's name and type show on every face; its text is counted the first time it is read.
-    return [name(`${c.name} · ${c.type.toUpperCase()}`, "card name"), ...(first ? [rules(c.text)] : [])];
+    return [name(`${c.name} · ${c.type.toUpperCase()}`, "card name", `content.cards[${c.card}].name`), ...(first ? [rules(c.text)] : [])];
   };
 
   // ---------------------------------------------------------------------------------------------- Before the run
@@ -138,7 +153,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
       ui(ctx, "run/NewRun.tsx", "A death starts the whole run again."),
       ui(ctx, "run/NewRun.tsx", "REGULAR"),
       ui(ctx, "run/NewRun.tsx", "HARD"),
-      { text: rows.find((r) => r.key.startsWith("yard/packages/protocol/src/runlog/words.ts:11"))!.text, kind: "notice", cls: "screen", who: null },
+      { text: rows.find((r) => r.key.startsWith("yard/packages/protocol/src/runlog/words.ts:11"))!.text, kind: "notice", cls: "screen", who: null, key: rows.find((r) => r.key.startsWith("yard/packages/protocol/src/runlog/words.ts:11"))!.key },
       ui(ctx, "run/NewRun.tsx", "BACK"),
     ],
   });
@@ -148,17 +163,18 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   const firstEnc = first.screen.view === "encounter" ? first.screen : null;
   if (firstEnc === null) throw new Error("route: the run does not open on its cold open");
   const coldOpen = content.cases[firstEnc.case.id]!;
-  push({ title: "The first frame of the first case, frozen", what: `${pics.of(coldOpen.place.plate)}, held still and grey; a speech bubble over the person who speaks.`, words: coldOpen.opening === null ? [] : [story(coldOpen.opening.says, "case line", speakerOfLine(ctx, coldOpen.opening))] });
-  push({ title: "Black", what: "A black screen with one line in the middle.", words: [story(st.black, "black line", "Augie")] });
-  st.intro.forEach((p, i) => push({ title: `A painted panel (${i + 1} of ${st.intro.length})`, what: `${pics.of(p.panel)}; one line under it.`, words: [story(p.line, "intro panel", "Augie (narration)")] }));
+  push({ title: "The first frame of the first case, frozen", what: `${pics.of(coldOpen.place.plate)}, held still and grey; a speech bubble over the person who speaks.`, words: coldOpen.opening === null ? [] : [story(coldOpen.opening.says, "case line", speakerOfLine(ctx, coldOpen.opening), `content.cases[${coldOpen.id}].opening.says`)] });
+  push({ title: "Black", what: "A black screen with one line in the middle.", words: [story(st.black, "black line", "Augie", "noirStory.black")] });
+  st.intro.forEach((p, i) => push({ title: `A painted panel (${i + 1} of ${st.intro.length})`, what: `${pics.of(p.panel)}; one line under it.`, words: [story(p.line, "intro panel", "Augie (narration)", `noirStory.intro[${i}].line`)] }));
   const actCard = (a: ActNo, line: string | null) => {
-    const def = content.acts.find((x) => x.act === a)!;
+    const idx = content.acts.findIndex((x) => x.act === a);
+    const def = content.acts[idx]!;
     // The card's kicker as the client writes it ("ACT {ORDINAL[c.act] ?? c.act}"), checked to stand there still.
-    ui(ctx, "run/ActCard.tsx", "ACT {ORDINAL[c.act] ?? c.act}");
+    const kicker = ui(ctx, "run/ActCard.tsx", "ACT {ORDINAL[c.act] ?? c.act}");
     push({
       title: "The act card",
       what: `${pics.of(`bg/act/${a}`)}, Augie standing in it; the act's number and name at the left${line === null ? "" : ", with one quoted line under them"}.`,
-      words: [{ text: `ACT ${ORDINAL[a]}`, kind: "heading", cls: "screen", who: null }, { text: def.name.toUpperCase(), kind: "act card", cls: "name", who: null }, ...(line === null ? [] : [story(`“${line}”`, "act card", null)])],
+      words: [{ text: `ACT ${ORDINAL[a]}`, kind: "heading", cls: "screen", who: null, ...(kicker.key === undefined ? {} : { key: kicker.key }) }, { text: def.name.toUpperCase(), kind: "act card", cls: "name", who: null, key: `content.acts[${idx}].name` }, ...(line === null ? [] : [story(`“${line}”`, "act card", null, `content.acts[${idx}].card.line`)])],
     });
   };
   actCard(1, null);
@@ -189,7 +205,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         const ending = flat(sim.log.take()).find((e) => e.e === "ending") as { readonly panels: readonly EndingPanel[] } | undefined;
         // The Ledger's front page is painted blank, and the client sets its masthead and headlines on it.
         const ledger = (panel: string): Shown[] => (panel !== "panel.ledger" ? [] : ["THE HARROW LEDGER", "MAYOR HALE DEAD AT 71", "HEART FAILURE", "LEAGUE NAMES NEW CHAIRMAN"].map((t) => ui(ctx, "run/Over.tsx", t)));
-        for (const p of ending?.panels ?? []) push({ title: "The ending: a painted panel", what: `${pics.of(p.panel)}.`, words: [...ledger(p.panel), ...p.lines.map((l) => story(l.says, "ending", l.narrated === true ? "Augie (narration)" : l.name))] });
+        for (const p of ending?.panels ?? []) push({ title: "The ending: a painted panel", what: `${pics.of(p.panel)}.`, words: [...ledger(p.panel), ...p.lines.map((l) => story(l.says, "ending", l.narrated === true ? "Augie (narration)" : l.name, keyOf(ctx, l.says, ["content.acts["])))] });
       }
       state = s;
       continue;
@@ -215,7 +231,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         push({
           title: "The Fence",
           what: "The counter: cards and relics with their prices as symbols, and a card to remove.",
-          words: [...obs.screen.cards.flatMap((c) => cardWords(c.card)), ...obs.screen.relics.flatMap((r) => [name(r.name, "relic name"), rules(r.text)]), ui(ctx, "run/Fence.tsx", "LEAVE")],
+          words: [...obs.screen.cards.flatMap((c) => cardWords(c.card)), ...obs.screen.relics.flatMap((r) => [name(r.name, "relic name", `content.relics[${r.relic}].name`), rules(r.text)]), ui(ctx, "run/Fence.tsx", "LEAVE")],
         });
       action = legal.find((l) => l.action.t === "leaveFence")!.action;
     } else {
@@ -257,7 +273,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   push({
     title: "The summary",
     what: "The run's days as a list of small pictures at the right; at the left the verdict, Strand's line and the buttons.",
-    words: [ui(ctx, "run/Over.tsx", "CASE CLOSED"), ui(ctx, "run/Over.tsx", "The run is won."), story("“One telling, Mr. Sloane. This is the one we'll keep.”", "won screen", "Lt. Strand"), ui(ctx, "run/Over.tsx", "LT. ABEL STRAND"), { text: `SEED ${SEED}`, kind: "label", cls: "screen", who: null }, ui(ctx, "run/Over.tsx", "COPY"), ui(ctx, "run/Over.tsx", "NEW RUN"), ui(ctx, "run/Over.tsx", "TITLE")],
+    words: [ui(ctx, "run/Over.tsx", "CASE CLOSED"), ui(ctx, "run/Over.tsx", "The run is won."), story("“One telling, Mr. Sloane. This is the one we'll keep.”", "won screen", "Lt. Strand", rows.find((r) => r.key.startsWith("yard/packages/client/src/run/Over.tsx:") && r.text.endsWith("This is the one we'll keep."))?.key), ui(ctx, "run/Over.tsx", "LT. ABEL STRAND"), { text: `SEED ${SEED}`, kind: "label", cls: "screen", who: null }, ui(ctx, "run/Over.tsx", "COPY"), ui(ctx, "run/Over.tsx", "NEW RUN"), ui(ctx, "run/Over.tsx", "TITLE")],
   });
   if (tenMinutes === -1 || act1End === -1) throw new Error("route: the run did not pass its marks");
   return { seed: SEED, difficulty: "hard", choices, screens, tenMinutes, act1: act1End };
@@ -340,16 +356,19 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
   const boss = enc.enemies.find((e) => content.enemies[e.enemy]?.role === "boss") ?? null;
   const call = firstOfRun ? (ctx.story.acts.find((a) => a.act === 1)?.call?.words ?? null) : day === 1 && act > 1 ? pendingCall : null;
   const opening = openingFor(ctx.story, def.id, followed);
+  // The census keys of this case's strings: its own first, then the enemy kinds', the story's and the plan's.
+  const inCase = [`content.cases[${def.id}].`];
+  const named = (text: string, kind: Kind) => name(text, kind, keyOf(ctx, text, [...inCase, "content.enemies["], act));
   push({
     title: `The case card: ${title}`,
     what: `${pics.of(def.place.plate)}, framed at the left; at the right the case's name, its words, its steps as symbols${followed !== null ? " and what it pays as symbols" : ""}.`,
     words: [
       { text: kicker, kind: "heading", cls: "screen", who: null },
-      name(title, "case card"),
-      ...(under !== null ? [name(under, "case card")] : []),
-      ...(boss !== null ? [name(boss.cast ?? boss.name, "enemy name")] : []),
-      ...(call ?? []).map((l) => story(l, "act call", speakerOfCall(ctx, act))),
-      ...opening.map((l) => story(l, "case opening", "Augie (narration)")),
+      name(title, "case card", leadTitle !== null ? `content.leads[${followed}].title` : `content.cases[${def.id}].name`),
+      ...(under !== null ? [name(under, "case card", `content.cases[${def.id}].name`)] : []),
+      ...(boss !== null ? [named(boss.cast ?? boss.name, "enemy name")] : []),
+      ...(call ?? []).map((l, i) => story(l, "act call", speakerOfCall(ctx, act), firstOfRun ? `noirStory.acts[1].call.words[${i}]` : keyOf(ctx, l, ["noirStory.acts[", "noirStory."], act))),
+      ...opening.map((l) => story(l, "case opening", "Augie (narration)", keyOf(ctx, l, [`noirStory.cases[${def.id}].`]))),
     ],
   });
 
@@ -358,16 +377,16 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
   const words: Shown[] = [
     { text: `ACT ${act}`, kind: "label", cls: "screen", who: null },
     ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
-    ...(enc.stage.line !== null ? [story(enc.stage.line.says, "case line", enc.stage.line.name)] : []),
-    ...(open?.steps ?? []).map((s) => name(s.name, "step name")),
-    ...uniq(enc.enemies.map((e) => e.cast ?? e.name)).map((n) => name(n, "enemy name")),
+    ...(enc.stage.line !== null ? [story(enc.stage.line.says, "case line", enc.stage.line.name, keyOf(ctx, enc.stage.line.says, inCase))] : []),
+    ...(open?.steps ?? []).map((s) => name(s.name, "step name", `content.cases[${def.id}].beats[${enc.beats.indexOf(open!)}].steps[${s.key}].name`)),
+    ...uniq(enc.enemies.map((e) => e.cast ?? e.name)).map((n) => named(n, "enemy name")),
     ...enc.hand.flatMap((c) => cardWords(c)),
     ui(ctx, "encounter/SpendClip.tsx", "END TURN"),
     ...once("step"),
     ...once("spend"),
     ...(def.waves.length > 0 ? once("wave") : []),
-    ...(def.optional !== null ? [name(def.optional.name, "step name"), ...once("optional")] : []),
-    ...(def.rival !== null ? [name(def.rival.name, "step name"), ...once("rival")] : []),
+    ...(def.optional !== null ? [name(def.optional.name, "step name", `content.cases[${def.id}].optional.name`), ...once("optional")] : []),
+    ...(def.rival !== null ? [name(def.rival.name, "step name", `content.cases[${def.id}].rival.name`), ...once("rival")] : []),
   ];
   push({ title: `The fight: ${def.scene.name}`, what: `${pics.of(def.place.plate)}; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.`, words });
 
@@ -375,11 +394,11 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
   const later: Shown[] = [];
   def.beats.forEach((b, i) => {
     if (i === 0 && open !== undefined) return;
-    if (b.line !== undefined) later.push(story(b.line.says, "case line", speakerOfLine(ctx, b.line)));
-    for (const s of b.steps) later.push(name(s.name, "step name"));
+    if (b.line !== undefined) later.push(story(b.line.says, "case line", speakerOfLine(ctx, b.line), `content.cases[${def.id}].beats[${i}].line.says`));
+    for (const s of b.steps) later.push(name(s.name, "step name", `content.cases[${def.id}].beats[${i}].steps[${s.key}].name`));
   });
   const waveNames = uniq(def.waves.flatMap((w) => w.enemies.map((s) => (s.cast?.cast === "fixed" ? s.cast.name : (content.enemies[s.enemy]?.name ?? s.enemy)))));
-  for (const n of waveNames) if (!enc.enemies.some((e) => (e.cast ?? e.name) === n)) later.push(name(n, "enemy name"));
+  for (const n of waveNames) if (!enc.enemies.some((e) => (e.cast ?? e.name) === n)) later.push(named(n, "enemy name"));
   if (later.length > 0) push({ title: `The fight, later turns`, what: "The same fight as its next steps open and more people come in.", words: later });
 }
 
@@ -396,7 +415,7 @@ function reward(ctx: Ctx, obs: Observation, push: Push, cardWords: (c: { card: s
   const c = obs.screen.choice;
   if (c.choice === "card")
     push({ title: "The reward", what: "The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.", words: [ui(ctx, "run/Reward.tsx", "CASE CLOSED"), ...(c.take !== null ? [{ text: c.take, kind: "heading" as Kind, cls: "screen" as Class, who: null }] : []), ...c.options.flatMap((o) => cardWords(o)), ui(ctx, "run/Reward.tsx", "SKIP")] });
-  else push({ title: c.choice === "bossRelic" ? "The reward: a boss's relic" : "The reward: a relic", what: "Relics to choose from, each its picture, its name and its text.", words: c.options.flatMap((o) => [name(o.name, "relic name"), rules(o.text)]) });
+  else push({ title: c.choice === "bossRelic" ? "The reward: a boss's relic" : "The reward: a relic", what: "Relics to choose from, each its picture, its name and its text.", words: c.options.flatMap((o) => [name(o.name, "relic name", `content.relics[${o.relic}].name`), rules(o.text)]) });
 }
 
 /** The close scene and the walk home. */
@@ -407,21 +426,24 @@ function closeAndHome(ctx: Ctx, told: Told, place: string | null, push: Push, ac
     push({
       title: "The close",
       what: `${pic}, dimmed; ${sc.speaker === "augie" ? "a card of typed words over it" : `${inSentence(speaker(ctx, sc.speaker))}'s portrait beside a card of typed words`}${sc.under !== undefined ? ", and under a thin rule a second paragraph with a pin beside it" : ""}.`,
-      words: [...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", "Augie (narration)")), ...(sc.under ?? []).map((l, i) => story(l, i === 0 ? "case close" : "channel passage", "Augie (narration)"))],
+      words: [...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", "Augie (narration)", keyOf(ctx, l, TOLD, act))), ...(sc.under ?? []).map((l, i) => story(l, i === 0 ? "case close" : "channel passage", "Augie (narration)", keyOf(ctx, l, TOLD, act)))],
     });
   }
   if (!actEnds) push({ title: "The walk home", what: "The city map, a dotted line from the case to the office.", words: [ui(ctx, "run/hub/Close.tsx", "OFFICE")] });
 }
 
+/** Where the story's told lines are kept (closes, days off, passages, calls), for finding a told line's census key. */
+const TOLD = ["noirStory.cases[", "noirStory.daysOff[", "noirStory.leads[", "noirStory.channels[", "noirStory.acts["] as const;
+
 /** The office: each passage a page, then the room at rest. */
 function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: string) => Shown[]): void {
+  const act = obs.run.act as ActNo;
   for (const p of told.office) {
     const who = speaker(ctx, p.speaker);
     const beside = CHANNEL_THING[p.speaker] ?? `${inSentence(who)}'s face`;
-    push({ title: "The office: a passage", what: `Augie's office; a page rises from the notebook, ${beside} beside it.`, words: p.lines.map((l, i) => story(l, p.leads.length === 0 ? "act call" : i === 0 && p.lines.length > 1 ? "channel passage" : "channel passage", who)) });
+    push({ title: "The office: a passage", what: `Augie's office; a page rises from the notebook, ${beside} beside it.`, words: p.lines.map((l, i) => story(l, p.leads.length === 0 ? "act call" : i === 0 && p.lines.length > 1 ? "channel passage" : "channel passage", who, keyOf(ctx, l, TOLD, act))) });
   }
   if (obs.screen.view !== "board") return;
-  const act = obs.run.act as ActNo;
   const caption = obs.run.day === 2 ? (ctx.story.acts.find((a) => a.act === act)?.caption ?? null) : null;
   const onlyWalk = obs.legal.length === 1 && obs.legal[0]!.action.t === "walkBeat";
   const restOpen = obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest");
@@ -433,7 +455,7 @@ function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: s
     words: [
       { text: `ACT ${act} ${ctx.game.content.acts.find((a) => a.act === act)!.name.toUpperCase()}`, kind: "label", cls: "screen", who: null },
       ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
-      ...(caption !== null ? [story(caption, "office caption", "Augie (narration)")] : []),
+      ...(caption !== null ? [story(caption, "office caption", "Augie (narration)", `noirStory.acts[${act}].caption`)] : []),
       ui(ctx, "run/hub/Office.tsx", "THE MAP"),
       onlyWalk ? ui(ctx, "run/hub/Office.tsx", "WALK THE BEAT") : ui(ctx, "run/hub/Office.tsx", "GO OUT"),
       ui(ctx, "run/hub/Office.tsx", "CALENDAR"),
@@ -466,8 +488,8 @@ function board(ctx: Ctx, obs: Observation, action: Action, push: Push, once: (id
     title: "The map",
     what: `${ctx.pics.of(noirCity.map)}; closed districts in haze; a pin for each lead with its case's picture; the day strip along the top; the office's sign.`,
     words: [
-      ...DISTRICT_IDS.map((d) => name(noirCity.districts[d].name, "map")),
-      name(fence, "map"),
+      ...DISTRICT_IDS.map((d) => name(noirCity.districts[d].name, "map", `noirCity.districts[${d}].name`)),
+      name(fence, "map", `noirCity.buildings[${city.fence}].name`),
       ui(ctx, "run/hub/CityMap.tsx", "OFFICE"),
       ...once("map"),
       ...(leads.some((l) => l.redPencil) ? once("red-pencil") : []),
@@ -481,7 +503,7 @@ function board(ctx: Ctx, obs: Observation, action: Action, push: Push, once: (id
     push({
       title: `A lead's card: ${l.title}`,
       what: `The lead's card over the map: its case's picture, its title${l.redPencil ? " ringed in red pencil" : ""}, a line, its days as dots, its pay as symbols, and FOLLOW.`,
-      words: [name(l.title, "lead card"), ...(hook !== null ? [story(hook, "lead card", "Augie (narration)")] : []), ui(ctx, "run/LeadCard.tsx", "FOLLOW")],
+      words: [name(l.title, "lead card", `content.leads[${l.lead}].title`), ...(hook !== null ? [story(hook, "lead card", "Augie (narration)", `leadHooks[${l.lead}]`)] : []), ui(ctx, "run/LeadCard.tsx", "FOLLOW")],
     });
   }
 }

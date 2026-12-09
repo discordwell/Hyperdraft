@@ -3,12 +3,15 @@
 //
 //   node tools/words/census.ts            writes docs/yard/noir/words/census.json, census.md and first-run.md
 //   node tools/words/census.ts --check    writes nothing; fails when a written file differs from what it would write
+//   node tools/words/census.ts sections   writes docs/yard/noir/words/sections/ (sections.ts): the rows split among five
+//                                         writers; fails when a row is in no section or in two, or the census is stale
+//   node tools/words/census.ts sections --check
 //
 // The rows come from the game's own tables (content.ts), the client's source (client.ts) and the story's plan
 // (plan.ts); the first run's text comes from the rules walked on the owner's recorded run with no fight played
 // (route.ts). Nothing is typed in by hand but the plan's lines, which have no other home.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir, noirStory } from "../../packages/content-noir/src/index.ts";
@@ -18,6 +21,7 @@ import { pictures } from "./pictures.ts";
 import { walkPlan } from "./plan.ts";
 import { firstRun } from "./route.ts";
 import { Rows } from "./rows.ts";
+import { split } from "./sections.ts";
 import { censusMd, firstRunMd } from "./write.ts";
 
 const yard = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -45,16 +49,47 @@ const files: Readonly<Record<string, string>> = {
   "first-run.md": firstRunMd(run),
 };
 
-if (process.argv.includes("--check")) {
-  const stale = Object.entries(files).filter(([name, text]) => {
-    try {
-      return readFileSync(join(out, name), "utf8") !== text;
-    } catch {
-      return true;
+/** The files in a folder that differ from what the tool writes (or are missing). */
+const staleIn = (dir: string, fs: Readonly<Record<string, string>>): string[] =>
+  Object.entries(fs)
+    .filter(([name, text]) => {
+      try {
+        return readFileSync(join(dir, name), "utf8") !== text;
+      } catch {
+        return true;
+      }
+    })
+    .map(([n]) => n);
+
+if (process.argv.includes("sections")) {
+  // The sections name the census's keys, so the census on disk must be this one.
+  const census = staleIn(out, files);
+  if (census.length > 0) {
+    console.error(`sections: ${census.join(", ")} differ from what the census tool writes; run node tools/words/census.ts first`);
+    process.exit(1);
+  }
+  const { files: sectionFiles, problems } = split(rows, run, ctx.rows.phases());
+  if (problems.length > 0) {
+    console.error(`sections: ${problems.length} rows are not in exactly one section:\n${problems.map((p) => `  ${p}`).join("\n")}`);
+    process.exit(1);
+  }
+  const dir = join(out, "sections");
+  if (process.argv.includes("--check")) {
+    const stale = staleIn(dir, sectionFiles);
+    if (stale.length > 0) {
+      console.error(`sections: ${stale.join(", ")} differ from what the tool writes; run node tools/words/census.ts sections`);
+      process.exit(1);
     }
-  });
+    console.log(`sections: every row in exactly one section, the files are current`);
+  } else {
+    mkdirSync(dir, { recursive: true });
+    for (const [name, text] of Object.entries(sectionFiles)) writeFileSync(join(dir, name), text);
+    console.log(`sections: every row in exactly one section; ${Object.keys(sectionFiles).length} files written to ${dir}`);
+  }
+} else if (process.argv.includes("--check")) {
+  const stale = staleIn(out, files);
   if (stale.length > 0) {
-    console.error(`census: ${stale.map(([n]) => n).join(", ")} differ from what the tool writes; run node tools/words/census.ts`);
+    console.error(`census: ${stale.join(", ")} differ from what the tool writes; run node tools/words/census.ts`);
     process.exit(1);
   }
   console.log(`census: ${rows.length} rows, the files are current`);

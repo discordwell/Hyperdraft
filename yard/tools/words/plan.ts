@@ -77,11 +77,40 @@ function quotes(line: string): { who: string | null; text: string; label: string
   return out;
 }
 
+/** A case as the plan's tables name it, cut to its name: "Night Court (cold open)" and "The Ragman's Loft: the Roofs" read "night court" and "the ragman's loft". */
+const caseName = (cell: string): string =>
+  cell
+    .replace(/\*/g, "")
+    .split(/[(:,]/)[0]!
+    .trim()
+    .toLowerCase();
+
+/** The act of each case the plan's tables 6.1 to 6.3 list, by its name. */
+function caseActs(secs: readonly Section[]): ReadonlyMap<string, 1 | 2 | 3> {
+  const out = new Map<string, 1 | 2 | 3>();
+  for (const sec of secs) {
+    const act = ({ "6.1": 1, "6.2": 2, "6.3": 3 } as const)[sec.id as "6.1" | "6.2" | "6.3"];
+    if (act === undefined) continue;
+    for (const { text } of sec.lines) {
+      if (!text.startsWith("|")) continue;
+      const first = cells(text)[0] ?? "";
+      if (first === "" || /^-+$/.test(first) || first === "Case") continue;
+      out.set(caseName(first), act);
+    }
+  }
+  return out;
+}
+
 /** The act and phase a plan section's lines belong to, and when a player would see them. */
-function placeOf(id: string, slot: string): { act: 1 | 2 | 3 | null; phase: number; when: string } {
+function placeOf(id: string, slot: string, acts: ReadonlyMap<string, 1 | 2 | 3>): { act: 1 | 2 | 3 | null; phase: number; when: string } {
+  const phaseOf = (n: 1 | 2 | 3 | null) => (n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : n === 3 ? PHASE.act3 : PHASE.names);
+  // The case tables: 6.1 to 6.3 are one act each; 6.5's rows name a case of any act.
+  if (/^6\.[1235]$/.test(id)) {
+    const n = acts.get(caseName(slot)) ?? null;
+    return { act: n, phase: phaseOf(n), when: n === null ? "as the plan places it" : `Act ${n}, as the plan places it` };
+  }
   const actIn = /Act ([123])|\b([123]), day|^([123])\b/.exec(slot);
   const a = actIn === null ? null : (Number(actIn[1] ?? actIn[2] ?? actIn[3]) as 1 | 2 | 3);
-  const phaseOf = (n: 1 | 2 | 3 | null) => (n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : n === 3 ? PHASE.act3 : PHASE.names);
   if (id === "7.1") return { act: 1, phase: PHASE.opening, when: "every run (the panels once a profile)" };
   if (id === "7.2") return /Closing/.test(slot) ? { act: 1, phase: PHASE.seam12, when: "every run that wins Act 1" } : { act: 2, phase: PHASE.seam12, when: "every run that reaches Act 2" };
   if (id === "7.3") return /Closing/.test(slot) ? { act: 2, phase: PHASE.seam23, when: "every run that wins Act 2" } : { act: 3, phase: PHASE.seam23, when: "every run that reaches Act 3" };
@@ -100,6 +129,8 @@ const ITALIC = /(?<!\*)\*([A-Z][^*_]+)\*(?!\*)/g;
 function proseKind(id: string, label: string, q: { who: string | null; text: string; before: string }): Kind {
   // The words before the quote with the plan's bold and italic marks taken off, the flags' names kept apart.
   const before = q.before.replace(/\*\*/g, "");
+  // Section 9's tooltip is a trait's (a status chip's), which is rules text.
+  if (id === "9" && /tooltip reads\s*$/.test(before)) return "rules";
   if (/(\bmeans|\*[a-z_]+\*\s*:)\s*$/.test(before) || /tooltip reads\s*$/.test(before)) return "tooltip";
   if (/(passage|telephone|toe tag|handbill)[^"]{0,60}:\s*$/i.test(before) || /^Arrives/.test(label)) return "office passage";
   if (/\bcall\b[^"]{0,40}:\s*$/i.test(before)) return "act call";
@@ -113,18 +144,20 @@ function proseKind(id: string, label: string, q: { who: string | null; text: str
 /** The plan's lines, in the plan's order. */
 function planned(md: string, pics: Pictures): Planned[] {
   const out: Planned[] = [];
+  const secs = sections(md);
+  const acts = caseActs(secs);
   const add = (sec: Section, slot: string, raw: string, kind: Kind, opts: { who?: string | null; picture?: string | null } = {}) => {
     // "(as built)" marks a line the plan keeps as the game has it: the game's own row stands for it.
     if (/\(as built/.test(raw)) return;
     for (const p of spoken(clean(raw))) {
       const text = p.text.trim();
       if (text === "" || /^(none|as built|as v2|v2|kept|\(none\))$/i.test(text) || !/\p{L}/u.test(text)) continue;
-      const place = placeOf(sec.id, slot);
+      const place = placeOf(sec.id, slot, acts);
       out.push({ slot: `STORY.md §${sec.id} [${slot}]`, text, who: p.who ?? (opts.who !== undefined ? opts.who : "Augie (narration)"), kind, when: place.when, picture: opts.picture ?? null, act: place.act, phase: place.phase });
     }
   };
 
-  for (const sec of sections(md)) {
+  for (const sec of secs) {
     const id = sec.id;
     // Tables: the cutscenes (7.x), the case lines (6.5), the days off, the calendar and the day passages (10.x).
     let header: string[] | null = null;
@@ -211,7 +244,10 @@ function planned(md: string, pics: Pictures): Planned[] {
         add(sec, label, q.text, proseKind(id, label, q), { who: q.who });
       }
       // New step and intent names in the acts and the water ("*Down the cage*: 3 of key").
-      if (/^(5\.[23]|9)$/.test(id)) for (const m of text.matchAll(/(?<!\*)\*([A-Z][^*_]{2,40})\*(?!\*)(?=[:,.]| \(| becomes| is| and|, )/g)) add(sec, `${ctx || "names"}`, m[1]!, /Gavel|Sluice|Harrow|Shove|Stand Between|Black Water|water rises/.test(m[1]!) ? "intent name" : "step name", { who: null });
+      // A name just after "chip," is a trait's, a status chip like Diving Dress, which is rules text.
+      if (/^(5\.[23]|9)$/.test(id))
+        for (const m of text.matchAll(/(?<!\*)\*([A-Z][^*_]{2,40})\*(?!\*)(?=[:,.]| \(| becomes| is| and|, )/g))
+          add(sec, `${ctx || "names"}`, m[1]!, /\bchip,\s*$/.test(text.slice(0, m.index)) ? "rules" : /Gavel|Sluice|Harrow|Shove|Stand Between|Black Water|water rises/.test(m[1]!) ? "intent name" : "step name", { who: null });
     }
   }
   return out;

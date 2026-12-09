@@ -160,7 +160,8 @@ function scan(src: string, rel: string, ast: Node): Found[] {
   const kindIn = (stack: readonly Node[], text: string): Kind => {
     const names = stack.map(nameOf);
     if (rel.includes("narrate.ts")) return "log line";
-    if (rel.includes("index.html") || rel.includes("serve.ts") || rel.includes("variant.ts")) return "page";
+    // The play page is tools/play-server/serve.ts; core's observe.ts must not match it.
+    if (rel.includes("index.html") || /(^|\/)serve\.ts$/.test(rel) || rel.includes("variant.ts")) return "page";
     if (names.some((n) => /^(button|a|ActionButton|MenuButton|Button)$/.test(n))) return "button";
     if (names.some((n) => /^h[1-6]$/.test(n)) || stack.some((e) => /kicker|title/.test(classOf(e)))) return "heading";
     if (rel.includes("Settings.tsx")) return "settings";
@@ -367,6 +368,23 @@ function kindFor(rel: string, f: Found, rules: boolean): Kind {
   return f.kind;
 }
 
+/**
+ * The story's words the client holds itself, whose place their file and element do not say: each is found by its file
+ * and text and given its kind, act and speaker. Every entry must match a string, or the client has changed under it.
+ */
+const STORY_IN_CLIENT: readonly { readonly file: string; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
+  { file: "packages/client/src/shared/theme/skin-a.ts", text: /^(HYPERDRAFT YARD|Her Mark|Harrow, 1931)$/, kind: "title screen", act: null, who: null, screen: "the title screen and the new-run screen, the game's name and place" },
+  { file: "packages/client/src/run/NewRun.tsx", text: /^The Flats smell like wet coal/, kind: "new-run screen", act: null, who: "Augie (narration)", screen: "the new-run screen, its quotation" },
+  { file: "packages/client/src/run/ActCard.tsx", text: /^ACT \{ORDINAL/, kind: "act card", act: null, who: null, screen: "the act card, its number" },
+  { file: "packages/client/src/run/set-words.ts", text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
+  { file: "packages/client/src/run/set-words.ts", text: /^A\. Sloane$/, kind: "seam panel", act: 1, who: null, screen: "Act 1's closing cutscene, the book's pages: the witness column set on the painting", when: "every run that wins Act 1", phase: PHASE.seam12 },
+  { file: "packages/client/src/run/Over.tsx", text: /^(THE HARROW LEDGER|MAYOR HALE DEAD AT 71|HEART FAILURE|LEAGUE NAMES NEW CHAIRMAN)$/, kind: "ending", act: 3, who: null, screen: "the ending's Ledger panel, its masthead and headlines set on the painting", when: "every won run", phase: PHASE.ending },
+  { file: "packages/client/src/run/Over.tsx", text: /, Mr\. Sloane\. This is the one we'll keep\.$/, kind: "won screen", act: null, who: "Lt. Strand", screen: "the summary after a won run, Strand's line" },
+  { file: "packages/client/src/run/hub/Office.tsx", text: /^I read it to her\./, kind: "office caption", act: 1, who: "Augie", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 1, on hover" },
+  { file: "packages/client/src/run/hub/Office.tsx", text: /^“Keep it, Mr\. Sloane\./, kind: "office caption", act: 2, who: "Ida Pruitt", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 2, on hover" },
+  { file: "packages/client/src/encounter/LineBubble.tsx", text: /^Raid at midnight/, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
+];
+
 export async function walkClient(rows: Rows, yard: string): Promise<void> {
   const parse = await parser(yard);
   const found: { rel: string; f: Found }[] = htmlTitle(yard).map((f) => ({ rel: "packages/client/index.html", f }));
@@ -376,9 +394,12 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
     for (const f of scan(src, rel, parse(src, path))) found.push({ rel, f });
   }
   const onLine = new Map<string, number>();
+  const placed = new Set<(typeof STORY_IN_CLIENT)[number]>();
   for (const { rel, f } of found) {
     const place = placeOf(rel);
     const rules = rel.startsWith("packages/core/");
+    const story = STORY_IN_CLIENT.find((s) => s.file === rel && s.text.test(f.text));
+    if (story !== undefined) placed.add(story);
     // A second string on one line is keyed `file:line:2`, a third `:3`, in the order they stand on the line.
     const at = `yard/${rel}:${f.line}`;
     const nth = (onLine.get(at) ?? 0) + 1;
@@ -387,13 +408,15 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
       key: nth === 1 ? at : `${at}:${nth}`,
       text: f.text,
       words: f.words,
-      kind: kindFor(rel, f, rules),
-      screen: place.screen,
-      who: f.kind === "log line" ? "the log" : null,
-      when: place.when,
+      kind: story?.kind ?? kindFor(rel, f, rules),
+      screen: story?.screen ?? place.screen,
+      who: story !== undefined ? story.who : f.kind === "log line" ? "the log" : null,
+      when: story?.when ?? place.when,
       picture: null,
       status: "built",
-      act: null,
-    }, place.phase);
+      act: story?.act ?? null,
+    }, story?.phase ?? place.phase);
   }
+  const unplaced = STORY_IN_CLIENT.filter((s) => !placed.has(s));
+  if (unplaced.length > 0) throw new Error(`client: no string in ${unplaced.map((s) => `${s.file} matches ${s.text}`).join("; ")}; the client changed, update STORY_IN_CLIENT`);
 }

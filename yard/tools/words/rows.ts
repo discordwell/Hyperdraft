@@ -108,6 +108,11 @@ export class Rows {
     return this.keys.has(key);
   }
 
+  /** The stretch of a run each row belongs to (PHASE), by key. */
+  phases(): ReadonlyMap<string, number> {
+    return new Map(this.rows.map((r) => [r.row.key, r.phase]));
+  }
+
   /** `words` overrides the count where the text holds code in braces that shows as one word (a client template). */
   push(r: Omit<Row, "words"> & { readonly words?: number }, phase: number = this.phase): void {
     const text = r.text.trim();
