@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Shape, stageOf } from "../../graph.ts";
+import { type Shape, STAGES, stageOf } from "../../graph.ts";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath } from "../../../tools/art/catalog.ts";
@@ -22,7 +22,8 @@ import { gameFiles } from "../../scaffold/scaffold.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
 
-const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7"] as const;
+// A1 to F7 (2026-12-08): the stages after the first stop, written before the second game reaches them (BRIEF 5.20).
+const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "G1", "G2", "G3", "G4", "G5", "W1", "J1", "F1", "F2", "F3", "F4", "F5", "F6", "F7"] as const;
 const MISSING = "No stage text exists yet for this seat";
 const TEXTS = join(import.meta.dirname, "..", "..", "stages");
 const SHAPES = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
@@ -71,8 +72,10 @@ describe("the stage texts of research, story, style and mechanic", () => {
     }
   });
 
-  it("are still missing for a stage the acceptance run writes later", () => {
-    expect(seats("A1").some((b) => b.text.includes(MISSING))).toBe(true);
+  // Until 2026-12-08 this held that A1 still lacked its text. Every stage an agent works in has one now, so it holds
+  // the whole graph: a stage added without a text fails here. The session's own stages (intake, the pages) have no seat.
+  it("leave no seat of any stage an agent works in without a text", () => {
+    for (const g of STAGES.filter((x) => x.work.some((w) => SHAPES.has(w)))) for (const b of seats(g.id)) expect(b.text.includes(MISSING), b.where).toBe(false);
   });
 });
 
