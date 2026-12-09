@@ -150,9 +150,10 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
         const id = JSON.stringify([scope, e.old, e.new, free.map((r) => r.key)]);
         twins.set(id, { entries: [...(twins.get(id)?.entries ?? []), e], free });
       }
-      // A cut whose key is gone and whose string no other key of its scope shows is done (the same words in another
-      // case are another string).
-      else if (!rowAt.has(e.key) && e.new === null) gone++;
+      // A cut whose key is gone and whose string no other key of its scope shows is done: the same words held by
+      // another case's entry are another string. Words no entry holds may be the string moved to another file, and are
+      // listed below with where they stand.
+      else if (!rowAt.has(e.key) && e.new === null && !written.some((r) => ts.includes(r.text) && !holder.has(r.key))) gone++;
       else {
         nowhere.add(e);
         listed.set(e, `${e.new === null ? "the string it cuts stands" : e.new === e.old ? "its text stands" : "its old and new texts stand"} at no other key of its ${CLIENT.test(e.key) ? "file" : "object"}${elsewhere(e)}`);

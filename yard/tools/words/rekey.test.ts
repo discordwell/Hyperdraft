@@ -127,6 +127,10 @@ describe("planRekey: a built string at a new key", () => {
     const other = planRekey([row("content.cases[b].opening.says", "Next stop.")], [entry("content.cases[a].opening.says", "Next stop.", null, "act2"), entry("content.cases[b].opening.says", "Next stop.", null, "act1")]);
     expect(other.counts.gone).toBe(1);
     expect(other.listed).toEqual([]);
+    // Words no entry holds in another file may be the string, moved there: listed with where they stand.
+    const moved = planRekey([row(`${G}:14`, "LEAGUE NAMES NEW CHAIRMAN")], [entry("yard/packages/client/src/run/Over.tsx:50", "LEAGUE NAMES NEW CHAIRMAN", null, "act3")]);
+    expect(moved.counts.gone).toBe(0);
+    expect(moved.listed[0]!.why).toContain(`outside its file at ${G}:14`);
   });
 
   it("retires a cut whose string is gone when another string follows to its key", () => {
