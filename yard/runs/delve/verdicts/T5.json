@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T09:33:59.969Z",
+  "at": "2026-12-09T11:07:50.338Z",
   "machine": {
-    "mechanicsHash": "b3b656b6b89823de",
-    "contentHash": "0be0e052fd1ca27c",
-    "commit": "b53f57e11ae1",
-    "load": 14.96
+    "mechanicsHash": "d13d6b770bb2fdd0",
+    "contentHash": "99f5eacfa2592d51",
+    "commit": "a56a87e949fa",
+    "load": 12.24
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -20,7 +20,7 @@
       "archetypes": 4,
       "spikes": 4,
       "seamsPerFight": 1,
-      "promises": 23
+      "promises": 25
     },
     "mechanics": {
       "defining": "course",
@@ -29,7 +29,7 @@
     "growth": [
       "the course's length: four, five, six blocks by place, and props in a fight",
       "the ladder: a card's tier, raised at the forge, the last step a jump",
-      "the row: next and to the right, fire twice and gain a tier",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
       "what stands: walls, hones and spikes firing at every Work",
       "keepsakes and the house"
     ],
@@ -68,7 +68,9 @@
       "A fight's first hand holds up to two built things, in the shuffle's order.",
       "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
       "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
-      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal."
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left."
     ]
   },
   "classes": {
@@ -84,12 +86,12 @@
         "difficulty": "-",
         "acts": "-",
         "seeds": "-",
-        "mechanicsHash": "b3b656b6b89823de",
-        "contentHash": "0be0e052fd1ca27c",
-        "commit": "b53f57e11ae1",
-        "load": 14.96
+        "mechanicsHash": "d13d6b770bb2fdd0",
+        "contentHash": "99f5eacfa2592d51",
+        "commit": "a56a87e949fa",
+        "load": 12.24
       },
-      "evidence": "judged by the session, by hand: Read forks.json in the lane: all nine forks keep T4's measure and direction; eight are closed on the job's numbers and the six players' reports (flat-wall-leaves, lamp-free, guard-first, forge-cheaper, four as decided); one stays open (spike-bill) as the variant ring-and-a-half with what settles it. variants.test.ts and probes-findings.test.ts pass (24). Nine findings fixed at their causes with tests. Carried to later stages as late notes: the Fell's first-minute promise is unmet in every arm, the reference player reads weaker than the model players, arrivals outgrow long fights, the run layer is still the chassis's board."
+      "evidence": "judged by the session, by hand: Round 2 read in the lane at a56a87e9: nine forks keep their measure and direction, eight closed, spike-bill open as the variant; variants, forks and first-minute tests pass (51). The Fell's first minute now holds the plan's two lines on the fork's own runner (46.8% and 3.4%, from 17.9% and 22.9%); no closed pick moved past the interval. Round 2's open list goes to round 3 by LN32."
     }
   ],
   "refused": [],

@@ -1,0 +1,2 @@
+{"t":"head","format":1,"game":"delve-probe","build":{"commit":"b53f57e1","contentHash":"0be0e052fd1ca27c","schema":13,"tuning":"ef3f52902ed8a401"},"setup":{"seed":1004217,"difficulty":"hard","coldOpen":"delve_fight_1"},"runId":"s-first-1004217","playerId":"model-session-0000","startedAt":null,"who":{"kind":"model","name":"session"},"start":"2ca5495745c85802","source":"live"}
+{"t":"act","n":1,"key":"endTurn:10@0"}
