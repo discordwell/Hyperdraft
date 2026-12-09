@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { brokenLinks } from "../page.ts";
 import { writeStopPage } from "../write.ts";
 import { type FixtureRun, HARNESS, furnishStop2, hoursLater, runAtStop } from "./fixture.ts";
@@ -184,6 +185,21 @@ describe("the stop page at the theme and at the end", () => {
     expect(html).toMatch(/<p class="grade-line grade untuned">Grade: complete, untuned<\/p>/);
     expect(html).toContain("passed without you");
     expect(sections(html)).not.toContain("questions");
+  });
+
+  // Regression (the second game's slice, 2026-12-09): stops 2 and 3 named `--variant base` and `--variant bold-1`, which a
+  // game names as it likes. They name the game as tuned, and each other variant its pack lists, by its own name.
+  it("names the game as tuned and each of its other variants by the names its pack gives them", async () => {
+    const f = at(2);
+    writeFileSync(join(f.root, "pack.mjs"), `export const g = { tunings: { list: [{ name: "as-made", title: "As made", about: "The game as tuned." }, { name: "a-step-up", title: "A step up", about: "One step bolder." }] } };\n`);
+    const manifest = { ...readManifest("probe"), root: f.root, pack: { module: "pack.mjs", export: "g" } };
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest })).file, "utf8");
+    const play = part(html, "play");
+    expect(play).toContain(`pnpm yard play --game ${f.game}<`);
+    expect(play).toContain(`pnpm yard play --game ${f.game} --variant a-step-up<`);
+    expect(play).toContain("A step up");
+    expect(play).not.toContain("--variant as-made");
+    expect(play).not.toMatch(/--variant (base|bold-1)\b/);
   });
 
   it("draws a run folder with nothing furnished, and says what was not read", async () => {
