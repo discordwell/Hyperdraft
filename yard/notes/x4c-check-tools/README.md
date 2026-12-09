@@ -20,8 +20,13 @@ Run from `yard/`. None writes the repository but `plants.py`, which puts back ea
 - `fold/`: `template-fold.test.ts`, the client template's engine with delve's pack (by `vi.mock`), three whole runs by
   t2, the template's fold held to the engine's view after every step, and with no status table shown to differ. Run
   `node_modules/.bin/vitest run --config notes/x4c-check-tools/fold/vitest.config.ts`.
-- `plants.py [--workers N] [name ...]`: 48 plants, one part of an X4c member, verb, fix or gate hold each, against the
+- `plants.py [--workers N] [name ...]`: 49 plants, one part of an X4c member, verb, fix or gate hold each, against the
   tests that should hold it. Never kill it mid-plant: the file's copy stays beside it (`<file>.x4c-plant`).
+- `trace-shard.ts <yard> <shard> <shards>`: the trace gate's items by the sim's own `traceLine`, compared with the record by
+  label (the X4b check's tool compares by index, which a record that leaves an item out shifts), skipping an item the
+  record does not hold. Two shards at once are the gate's work on two workers, with no wait on the worker lock.
+- `text-shard.ts <yard> <shard> <shards> [--skip LABEL]`: the full text digest's items by `textLine`, one shard, at any
+  build; compare two builds' files. `--skip "run expert regular 1063010"` at the one-tuning trunk, where that item stalls.
 - `saves.ts <yard> make|play <file>`: saves made by the build before X4c (the trunk), played on by the head.
 - `x4cwon-arm.patch`: the builder's four steps for the arm (harness-X4c.md item 3) plus the job chunk they missed, as
   played in the scratch copy. To use the scratch game: copy `games/delve` to `games/x4cwon` (content, mechanics,

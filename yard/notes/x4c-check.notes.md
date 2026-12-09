@@ -67,3 +67,8 @@ Checker's notes, appended as the check goes. Branch yard-x4c.
   compared by index, so the 100-line record misaligned it: 50 of 51 "differ" by index, 51 of 51 the same by label) and
   text-shard.ts (the digest's items by textLine, --skip). Running: the trace shard 1 at the head; text shards at the
   trunk b1635c508, then at the head.
+- At the second merged head 705c56155 against the trunk b1635c508: text shards (100 items, 1063010 skipped at both) the
+  same at the trunk and the head; trace by label 100 the same, 0 differ; 8 saves made at the trunk play the same at
+  the head (29 to 151 steps); pnpm game --workers 2 ok 224.9 s (fast 3897, harness 212). Client tests with the
+  builder's old frames: 8 fail at the head and the same 8 at the trunk (stale frames against the one-tuning content);
+  game:frames --workers 2 recording at the head to run them whole. Gate on delve, fold check, a typed run: as before.

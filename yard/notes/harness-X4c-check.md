@@ -71,7 +71,9 @@ chunk in `forks.json`'s `job` and `job.arms` raised to 27. I added that to the s
    the first game's (energy, spend, case steps, rule numbers) on any game (delve's wiki stage). `OPS_ALLOWED_IN` is read
    only by the first game's lints, so taking `mend` out of the intent list changes nothing for another game. The engine
    bounds a hold by the module's `most` as it reads at run time, not by `CLEARED_MOST`; the gate catches a bound out of
-   range and the probe one that changes.
+   range and the probe one that changes. At the trunk's one tuning, the trace and text digest item "run expert regular
+   1063010" plays into Act 3's stall for hours, so neither whole gate ends at that trunk (the one-tuning check's open
+   item); Part 3 says how the first game was proved here without it.
 6. **Not run:** `pnpm game:soak`.
 
 ## Part 1: the second game, played
@@ -188,23 +190,30 @@ examined 7.
 
 ## Part 3: the first game
 
-Her Mark plays and reads exactly as on the trunk.
+Her Mark plays and reads exactly as on the trunk, at both trunks this check met.
 
-- **The text digest is the same.** Recorded at a clean sparse worktree of the trunk's tip `01e7301f` (101 items, 1186.9 s
-  on 2 workers), then read at the head `891901f5` (the check's fixes in): "the same text", 101 items, 976.5 s on 2
-  workers. Each item's line carries its behaviour line too (the actions offered and taken, HP, the result), so the play
-  is the same as well as the words. The trunk's commits merged after it (`4749c49e`) touch no file the digest reads.
-- **The trace.** The trace gate's 101 items played at `891901f5` by the sim's own `traceLine`, in two lock-free shards
-  (`x4b-check-tools/trace-shard.ts`: the machine's worker lock was 8 of 8 held when I looked), against the record, which
-  is the trunk's: 101 the same, 0 differ (1012 s).
-- **Saves from the build before X4c.** Eight saves made at the trunk's tip (`x4c-check-tools/saves.ts` and the X4 check's
+**Against the trunk's tip `b1635c50`** (the first game's one tuning; merged at `705c5615`):
+
+- **The text digest.** The trunk's one-tuning content sends one item of the full digest, "run expert regular 1063010",
+  into Act 3's stall for hours (the one-tuning check's open item; its trace record leaves that item out too), so a whole
+  digest at that trunk did not end in 1 h 53 min and I stopped it. The other 100 items, played by the digest's own
+  `textLine` in two lock-free shards (`x4c-check-tools/text-shard.ts`) at a clean worktree of the trunk and at the head:
+  every line the same (51 + 49). Each line carries the item's behaviour line (actions offered and taken, HP, result).
+- **The trace.** The record at that trunk holds 100 of the 101 items. Played at the head by `traceLine`, compared by label
+  (`x4c-check-tools/trace-shard.ts`; the X4b check's shard tool compares by index, which the missing item shifts): 100 the
+  same, 0 differ; 1063010 not played.
+- **Saves from the build before X4c.** Eight saves made at the trunk (`x4c-check-tools/saves.ts` and the X4 check's
   `saves.ts`: a card reward, the Fence, Study, a board with an upgraded card, a fight with one in hand, a fight with a
-  choice waiting, a boss fight) load through `migrateSave`, are observed, and play on 4 to 163 greedy steps at the head
-  step for step as at the trunk.
-- **The client's tests** (`vitest --project client`, one worker): 90 files, 605 pass, 1 skipped, with the frames the
-  builder recorded (`pnpm game:frames` at `fb4ffc5a7`); the check's code changes reach no screen of the first game.
-- **`pnpm game --workers 2`** at the merged head `4749c49e`: ok in 241.8 s (fast tests 3,905 passed, delve's among them;
-  harness tests 212; the wiki check, 360 pages; `yard ledger check` ok).
+  choice waiting, a boss fight) load through `migrateSave`, are observed, and play on 29 to 151 greedy steps at the
+  head step for step as at the trunk.
+- **`pnpm game --workers 2`** at `705c5615`: ok in 224.9 s (fast tests 3,897 passed, delve's among them; harness tests
+  212; the wiki check, 360 pages; `yard ledger check` ok).
+- **The client's tests** (`vitest --project client`): CLIENT_RESULT
+
+**Against the trunk's earlier tip `01e7301f`** (before the one tuning), at `891901f5`: the whole text digest the same
+(101 items, recorded at the trunk in 1186.9 s, read at the head in 976.5 s on 2 workers); the trace 101 the same; the
+same eight kinds of save played the same (4 to 163 steps); the client's tests 90 files, 605 pass, 1 skipped (with the
+frames the builder recorded at `fb4ffc5a7`); `pnpm game --workers 2` ok in 241.8 s at the first merge `4749c49e`.
 
 ## Part 4: what X4c changed in the second game
 
@@ -220,10 +229,12 @@ Nothing else under `yard/games/delve` changed. Delve's tests: 13 files, 246 pass
 
 ## Part 5: the trunk
 
-`origin/yard-trunk` moved once while I checked (`01e7301f` to `10c7c49d`: harness unit HE and its check, the text-size
-floor, delve's run records) and was merged at `4749c49e` with no conflict. It touches the harness's readers, checks and
-jobs, the shell and the scaffold client's intro, and no file of the engine, the protocol, the sim, the content or delve.
-After it: `pnpm install --offline`, `pnpm typecheck` clean, `pnpm game --workers 2` ok (Part 3), the shell's tests 230
-pass (38 files, the check's `tier-face` among them), the template fold check passes again, and delve's T4 gate passes.
-The digest and the trace ran before the merge, which changed no file they read. Pushed to `yard-x4c`; the trunk is not
-touched, and nothing under `yard/runs` was edited (the merge brings the trunk's own records).
+`origin/yard-trunk` moved twice while I checked. `10c7c49d` (harness unit HE and its check, delve's run records) merged
+at `4749c49e` with no conflict and touched no file of the engine, the protocol, the sim, the content or delve. `b1635c50`
+(the first game's one tuning and its check) merged at `705c5615` with one conflict, in
+`packages/client/test/run/variants.test.ts`: the trunk's new form of the test kept, its card face given X4c's
+`tierMark`. After each: `pnpm install --offline`, `pnpm typecheck` clean, `pnpm game --workers 2` ok; after the
+first, the shell's tests 230 pass (38 files, the check's `tier-face` among them). After the second: delve's T4 gate
+passes, the template fold check passes, a typed run and Stowe's fight read as before; the first game as in Part 3.
+Pushed to `yard-x4c`; the trunk is not touched, and nothing under `yard/runs` was edited (the merges bring the trunk's
+own records).
