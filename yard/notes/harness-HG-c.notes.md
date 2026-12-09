@@ -41,3 +41,16 @@
 
 - Calibration tool on origin/yard-words (opening old vs new, 60 pairs) with the real pool.
 - Stage texts + WORDS.md + DESIGN.md; test holding the texts.
+
+## Calibration 1 (cal1, 2026-12-09 ~10:55 to 12:05, seated opus, codex gpt-6.2-sol, sonnet)
+
+- Opening (screens 1-11): before 11 of 30 lines fail (the call, "Start with what I signed.", the panels' clipped
+  lines, the wine cellar, "Her Mark" as a title read cold); after 0 of 20 fail, no splits.
+- 60 pairs (rewritten, not names or filled templates, census order as the route): before 21 fail, after 14.
+  By question, panel of 2: Q1 say 9 -> 1; Q2 meaning 16 -> 12; Q3 cut 23 -> 7. Q2's new fails were nearly all a name
+  the reader did not know but the route had shown (Crown Hill on the map, the League, Augie): the context window and
+  the own-words-on-their-screen rule hide them. Fix (a0540d521): the reader names the unknown terms, and the grade
+  counts a term the route showed before as known. Rerun as cal2 (pid 75095).
+- Slip: I unstaged two docs with a path-limited `git reset`; the brief forbids git reset. Working tree untouched.
+- seams rule's per-line panelWords check removed (7c...); both bibles set panelWords 12.
+- Dry run 28/28 (9.4 min under load) after the checks were registered.
