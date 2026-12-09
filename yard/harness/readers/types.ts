@@ -48,7 +48,7 @@ export type Question = Words & {
    */
   readonly calibrate?: {
     readonly knownGood: readonly string[];
-    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string }>>;
+    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string | null }>>;
     readonly onReference?: (gameId: string, f: FrameFacts) => Promise<Question>;
   };
 };
@@ -99,6 +99,10 @@ export type CacheEntry = {
   readonly version: string;
   readonly answer: Answer;
   readonly at: string;
+  /** The look of the picture the reader was shown (look.ts), or null for a scripted reader on a page read without one. */
+  readonly look: string | null;
+  /** The game whose folder it was written in, inside what is signed. */
+  readonly game?: string;
   /** The reader stage's signature (sign.ts): an entry without one that verifies is not counted. */
   readonly sig?: string;
 };
@@ -120,6 +124,8 @@ export type Calibration = {
   /** A model reader's calls on the calibration frames: how many, and the mean time and tokens of one. */
   readonly spend?: { readonly calls: number } & Spend;
   readonly at: string;
+  /** The game whose folder it was written in, inside what is signed. */
+  readonly game?: string;
   /** The reader stage's signature (sign.ts). */
   readonly sig?: string;
 };

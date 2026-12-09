@@ -14,6 +14,7 @@ import type { TestRoot } from "../../checks/screen/test/ctx.ts";
 import { faultsOf, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
 import { openCache } from "../cache.ts";
 import { frameKey } from "../frames.ts";
+import { lookIn } from "../look.ts";
 import { declaredIntro, introQuestion } from "../intro.ts";
 import { promptOf } from "../models.ts";
 
@@ -80,7 +81,7 @@ describe("screen.intro-read", () => {
     const run = (JSON.parse(readFileSync(join(ctx.root, "loops/.cache/stub/facts/index.json"), "utf8")) as { build: string }).build;
     for (const r of ["a", "b"]) {
       cache.putCalibration({ question: "intro", reader: r, version: `v-${r}`, kind: "model", run, trusted: true, frames: [], at: "" });
-      cache.put({ key: frameKey(f.hash, "1440x900", f.pages["1440x900"]!), question: "intro", reader: r, version: `v-${r}`, answer: { who: "hero", doing: "aim" }, at: "" });
+      cache.put({ key: frameKey(f.hash, "1440x900", f.pages["1440x900"]!), question: "intro", reader: r, version: `v-${r}`, answer: { who: "hero", doing: "aim" }, at: "", look: lookIn(f.pages["1440x900"]!) });
     }
     const v = await introRead.run(game, ctx);
     expect(faultsOf(v)).toEqual([]);

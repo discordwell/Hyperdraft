@@ -1,0 +1,23 @@
+# T7 r1 p0 verifier notes
+
+- 2026-12-09 start. Late notes read: LN1..LN35 (35 rows). Lane: yard-trunk-lanes/graphics.
+- Gate reproduced at 7737df31d into scratch runs: all gates pass, art.screens band fails 20/16. Client tests 80/80 pass.
+- Scratch copy for breaks: scratchpad/v/repo/yard (rsync of lane yard, node_modules symlinked). Lane untouched.
+- Asks T3-course-screen, -r2 already closed by integrator; verify their claims.
+- Unit breaks (scratchpad/v/mutate.py, 49 + control): 25 caught, 24 missed. Missed of note: opening dropped (LN25), no lift legal, "Dig on" back to "let the day pass", Work undoable, widths all 1, status tips/chips dropped, refused drop silent, W key, view-level controls. Running loop-level breaks next (mutate_loops.py).
+- Loop breaks: Work removed, lift control removed, forge off reward, reward routed to run, wrong after-hp: caught by frames. Statuses not drawn (Wren or foe), status tip = id, ore off the bar: MISSED by frames, facts and every T7 check.
+- gfx:input baseline in scratch: play.spec fails at the ask's step (T7-play-off-still). With the ask's one-line fix applied in scratch, play.spec still fails: continued false (policy lost fight 1, Regular, random seed) -> T7-play-first-fight; so no loop proves undo/continue/reward/run/ending by gestures.
+- Mouse play 1440x900, Hard seed 2, sim greedy plan, every action by its gesture: 140 steps, 10 fights, act 2, lost; every gesture took; refusal words shown; 0 console errors. Work replay 3.2-5.2 s at Normal.
+- Mouse play 1024x768, Regular seed 1: 222 steps, all three acts, lost; every gesture took; 0 console errors. Run logs replay (footer hash checked): 0 refused.
+- Seen: wolves overlap into a chain with 3 standing + 1 told (both sizes), told wolf runs off the right edge; two-line card titles lose the tops of capitals at 1024 (hand) and at the reward's 152px cards; front mark reads as the letter K; Work replays 4-6 s at Normal.
+- packet-proof.mts exits 0; art:catalog --plan says style print. screen.intro-read examined 0 (G4); screen.wired fails 13 on alias-named finals (G4/G1, not T7's gate).
+- Late notes re-read at this append: LN1..LN35, no new rows.
+- More breaks: hidden intent drawn as nothing, intent number off by one, batter chip gone, width glyphs one block, front mark gone, dark foe drawn lit, lost move shown: all MISSED by frames, facts and the T7 gate (the unit tests catch some, but no loop runs them: T7-client-tests). Opening dropped, lift never legal (laid card a dead control), first game's "Follow <title>" back, ending's way back gone: missed by tests, loops and gate.
+- Pile 0 before the deal: caught by start spec. Drop that lays nothing: caught only by play.spec with the ask's patch; the loop as run is already red before any drag.
+- Names test (engine.test "names every action...") misses "Follow The Bread Store" (protocol words through plain(), capitalised; the regex is lowercase).
+- Late notes re-read: LN1..LN35, no new rows. Lane tree clean at 7737df31d.
+- LN36 appeared (A1: forge offer naming, rule id in canPlay text, won-fight fork). Not mine.
+- Front mark zoomed: reads as the letter K. Ore nuggets on the bar differ only by outline ink.
+- Both mouse runs replay (sim:runlog): 2 runs, 370 decisions, 0 refused; footer hashes checked by packages/shell/node/replay.ts.
+- Play server on 4972 stopped; my browsers closed. Writing the report now.
+- Report written: results/T7/r1/p0/verifier.md. Fell measure redone on the first 20 dev seeds (greedy Hard 16/20 no health lost; random 20/20 lost). Final late-notes read: LN1..LN36. Lane untouched at 7737df31d.

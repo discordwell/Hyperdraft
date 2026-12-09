@@ -126,6 +126,20 @@ export type GamePageFacts = {
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
 export const STAGING_TAG = "staging";
 
+/**
+ * A frame held at a step's moment of action (the HE report, 2026-12-09: frames taken at rest show nobody acting, so the
+ * staging question had nothing to read). `moment:<key>`: the shell presses the legal action of that key on the frame's
+ * save, then moves the held clock until a figure takes the blow (a hit, a stagger or a guard pose): the actor has
+ * stepped in and the target reacts. A frame tagged `staging` should be one of these.
+ */
+export const MOMENT_TAG = "moment";
+
+/** `motion:<off|light|lively>`: the motion level a frame is drawn at (stage/level.ts), for this frame alone. */
+export const MOTION_TAG = "motion";
+
+/** The poses a figure takes a blow in: what the moment of action waits for. */
+export const STRUCK_POSES: readonly string[] = ["hit", "stagger", "guard"];
+
 /** What the stage shows now, for the motion tests (the stage's own `probe`): figures, poses, where each is drawn. */
 export type StageProbe = {
   /** Stage time now, in ms. */
@@ -166,7 +180,10 @@ export type ShellHooks = {
   frames(): readonly FrameRecord[];
   /** Opens a frame's save as a fixture with every cue landed (null: the title, no run); errors are counted from here. */
   loadSave(save: unknown): Promise<void>;
-  /** Moves the page to a frame's moment past its save (a drawer open, a cursor), as its tags say. */
+  /**
+   * Moves the page to a frame's moment past its save (a drawer open, a cursor, a step held at its moment of action), as
+   * its tags say.
+   */
   place(tags: readonly string[]): Promise<void>;
   /** Resolves once the fonts, the page's images and the stage's drawings have landed and the frame after them is drawn. */
   settled(): Promise<void>;

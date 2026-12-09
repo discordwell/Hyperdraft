@@ -5,7 +5,8 @@
 
 import type { GameShape, TestClock } from "../game.ts";
 import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
-import { ATTR, INTRO_TAG, isPageKind } from "../page.ts";
+import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STRUCK_POSES, isPageKind } from "../page.ts";
+import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { Store } from "../app/store.ts";
@@ -55,6 +56,39 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     return { ok: true };
   };
   const pageKind = (): string => document.body.getAttribute(ATTR.pageKind) ?? "title";
+  // The motion setting the page opened with: a frame drawn at another level (`motion:<level>`) has it back at the next save.
+  const openedMotion: MotionSetting = store.getSnapshot().shell.settings.motion;
+  const SETTING_OF: Readonly<Record<string, MotionSetting>> = { off: "reduced", light: "full", lively: "lively" };
+  /** Held time let pass before a moment's step: longer than any window the stage keeps of what came before (a second). */
+  const HISTORY_MS = 2000;
+  /**
+   * Presses the legal action `key` and moves the held clock, a frame at a time, until a figure takes the blow: the
+   * moment of action (page.ts MOMENT_TAG). Throws when the action is not legal, or nobody is struck within the steps.
+   */
+  const holdMoment = async (key: string): Promise<void> => {
+    if (!clock.frozen()) throw new Error(`${MOMENT_TAG}:${key}: the page's clock is not held (open it with &frozen=1)`);
+    await untilIdle();
+    // What the stage keeps of the moments before (a flash's rate, at most a few a second) lapses first, so a step held
+    // here looks the same whatever frames the page drew before it.
+    clock.advance(HISTORY_MS);
+    await frame();
+    store.holding = true;
+    const refused = store.press(key);
+    if (refused !== null) throw new Error(`${MOMENT_TAG}:${key}: ${refused}`);
+    const STEP = 16;
+    const seen = new Set<string>();
+    let t: number | null = null;
+    for (let i = 0; i < 600; i++) {
+      clock.advance(STEP);
+      await frame();
+      const p = store.stageApi?.probe();
+      if (p === undefined) continue;
+      t = p.t;
+      for (const f of p.figures) seen.add(`${f.id}:${f.pose}`);
+      if (p.figures.some((f) => STRUCK_POSES.includes(f.pose))) return;
+    }
+    throw new Error(`${MOMENT_TAG}:${key}: no figure took a blow within ${(600 * STEP) / 1000} s of held time (the stage ${store.stageApi === null ? "never drew" : `at ${t} ms, poses seen ${[...seen].join(", ")}`}; busy ${store.getSnapshot().shell.busy})`);
+  };
 
   const hooks: ShellHooks = {
     version: 2,
@@ -63,6 +97,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
+      if (store.getSnapshot().shell.settings.motion !== openedMotion) store.setSettings({ motion: openedMotion });
+      store.holding = false;
       if (save === null) store.toTitle();
       else store.loadFixture(save as G["state"]);
       store.settleNow();
@@ -75,8 +111,17 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       if (drawer !== undefined) store.openDrawer(drawer);
       // A frame of the run's introduction, drawn over the page as a new run opens it.
       if (tags.includes(INTRO_TAG)) store.openIntro();
+      const level = tagValue(tags, MOTION_TAG);
+      if (level !== undefined) {
+        const setting = SETTING_OF[level];
+        if (setting === undefined) throw new Error(`${MOTION_TAG}:${level}: the levels are ${Object.keys(SETTING_OF).join(", ")}`);
+        store.setSettings({ motion: setting });
+      }
       game.frames.place(tags, send);
       await untilIdle();
+      // A step held at its moment of action: what plays is left playing, held where the blow lands.
+      const moment = tagValue(tags, MOMENT_TAG);
+      if (moment !== undefined) await holdMoment(moment);
     },
     settled: async () => {
       await document.fonts.ready;
