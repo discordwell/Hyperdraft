@@ -12,7 +12,9 @@
 // no frame. Items real play never showed (a later turn of a beat that always fills on its first) are listed apart.
 //
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
-// unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
+// unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git). Each round of play is
+// kept as it ends (loops/frames-rounds.ts, `frames-<hash>.rounds/`), so a record stopped part way resumes at the next
+// round (a graphics loop holds it to a budget of its own: loops/client.ts FRAMES_BUDGET_MS); `--force` starts afresh.
 //
 //   pnpm game:frames [--workers N] [--force] [--game ID] [--tuning NAME]
 //       --tuning plays the game under one of its named tunings (BRIEF 5.11) and writes loops/frames.<NAME>.jsonl
@@ -31,6 +33,7 @@ import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
+import { dropRounds, keepRound, keptRounds } from "./frames-rounds.ts";
 import { loopGame, needClient, workersOf } from "./steps.ts";
 
 const argv = process.argv.slice(2);
@@ -174,7 +177,15 @@ const ROUNDS = 10;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;
-for (let r = 0; r < ROUNDS; r++) {
+const roundsDir = join(CACHE, `frames-${key}.rounds`);
+if (argv.includes("--force")) dropRounds(roundsDir);
+const resumed = keptRounds<Tagged>(roundsDir);
+for (const k of resumed) {
+  states.push(...k.states);
+  played += k.played;
+}
+if (resumed.length > 0) console.log(`game:frames: resumed after round ${resumed.length}, kept from a record stopped part way: ${played} runs and encounters played, ${states.length} states`);
+for (let r = resumed.length; r < ROUNDS && !(r > 0 && needed.every((t) => states.some(t.test))); r++) {
   const batch: Where[] = [];
   for (const skill of TRACE_SKILLS) {
     if (skill !== "greedy" && r % 2 === 1) continue;
@@ -198,9 +209,9 @@ for (let r = 0; r < ROUNDS; r++) {
   jobs.forEach(({ i }, j) => (byIndex[i] = scanned[j] ?? []));
   states.push(...byIndex.flat());
   played += batch.length;
+  keepRound(roundsDir, r, { played: batch.length, states: byIndex.flat() });
   const lacking = needed.filter((t) => !states.some(t.test));
   console.log(`game:frames: round ${r + 1}: ${played} runs and encounters played, ${states.length} states, ${lacking.length} needed items without one${lacking.length === 0 ? "" : ` (${lacking.map((t) => t.name).join(", ")})`} (${secs()} s on ${workers} workers)`);
-  if (lacking.length === 0) break;
 }
 
 /** Greedy set cover: the state that covers the most targets still open, first in play order on a tie; runs' states before sampled encounters'. */
@@ -314,6 +325,8 @@ const places = placeFrames(taken);
 console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue)`);
 writeFrames(cached, [...taken, ...places]);
 copyFileSync(cached, OUT);
+// The record is whole: its rounds, and any left by a record of another state of the game, go.
+for (const n of readdirSync(CACHE)) if (/^frames-[0-9a-f]+\.rounds$/.test(n)) dropRounds(join(CACHE, n));
 // The cache keeps the last few games' frames (a branch switched back costs nothing), oldest dropped first.
 const kept = readdirSync(CACHE).filter((n) => /^frames-[0-9a-f]+\.jsonl$/.test(n)).sort((a, b) => statSync(join(CACHE, b)).mtimeMs - statSync(join(CACHE, a)).mtimeMs);
 for (const n of kept.slice(CACHE_KEEP)) for (const f of [n, n.replace(/\.jsonl$/, ".report.txt")]) rmSync(join(CACHE, f), { force: true });

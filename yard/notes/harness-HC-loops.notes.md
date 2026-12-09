@@ -84,3 +84,26 @@ Appended as I go. Continue from here if this file exists.
 - For W1: its first unit is now to write the game's wiki module (`wikiGame`) and the game's rules data in the
   RuleBook form (`bible: null` when the data is its own source); the check and the loop take it from there. The
   pages' own words still name the first game in places (glossary.ts, manual.ts's Act 1): the generator's.
+
+## Item 3: the frames record (2026-12-08)
+
+- `loops/frames-rounds.ts`: each round of the record kept as it ends (`loops/.cache/frames-<hash>.rounds/<r>.jsonl`,
+  written to a `.part` file and renamed); `loops/frames.ts` resumes after the last round kept (each round's seeds and
+  cases follow from the rounds before, so a resumed record plays what it would have), and drops the rounds once whole.
+  `--force` drops them first.
+- `loops/client.ts`: the record step (recordFirst) has a budget of its own (`FRAMES_BUDGET_MS`, 40 minutes,
+  `YARD_FRAMES_BUDGET_S`) and is noted as the loop's waiting in the stage end's waits file (noteWait), so the end does not
+  count it (up to its hour's cap). Past its own budget it is stopped with its rounds kept; the steps that read the frames
+  (`needsFrames`: client unit tests, frames pass, facts, resize sweep, input specs) are listed as not run and the loop
+  does not fail for them. A record that fails (not one stopped) still stops its lane.
+- Tests: loops/frames-rounds.test.ts (3), loops/client.test.ts "the frames record's own budget" (3).
+
+## Item 4: the client build's audio step (2026-12-08)
+
+- The cause is in the frozen client folder: `yard/packages/client/tools/audio/music.ts`, run as `--ensure` before every
+  build. A fresh lane's downloads cache (`packages/client/node_modules/.cache/yard-audio`) is empty, so `--ensure`
+  fetches each bed afresh, builds it with today's date as `checked`, sets `changed`, and writes
+  `src/audio/manifest.gen.ts` and `public/audio/CREDITS.md`.
+- The one-line fix, not made (the folder is frozen): music.ts line 465 in `main`, `  if (changed) {` becomes
+  `  if (changed && !ensure) {`. A build then restores only the beds git ignores; only `pnpm client:music` writes the two
+  tracked files. Written at the loop's put-back (`buildRewrites` in loops/client.ts), which stays until then.
