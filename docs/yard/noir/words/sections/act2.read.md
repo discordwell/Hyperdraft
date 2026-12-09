@@ -94,7 +94,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 10. The fight, later turns
 
-*The raid comes in at the front door: the dry squad, and a gunman with «SPECIAL POLICE» lettered on his armband and his kind's name, Hired Gun (chrome's), on his plate, as every Hired Gun in Act 2 has it. This is the first time a run sees the term, on a man.*
+*The raid comes in at the front door: the dry squad, and a gunman with «SPECIAL POLICE» lettered on his armband and his kind's name, Torpedo (chrome's), on his plate, as every Torpedo in Act 2 has it. This is the first time a run sees the term, on a man.*
 
 > Out the back
 
@@ -302,7 +302,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Trowel
 >
-> the detective Gus paid
+> Gus's detective
 >
 > The men in the forms
 
@@ -568,7 +568,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 ## 63. The Steward's Report: the fight
 
-*the site office at night; a union man at its gate (chrome's name, the union man); later a Hired Gun with his armband; no line as it opens.*
+*the site office at night; a union man at its gate (chrome's name, the walking delegate); later a Torpedo with his armband; no line as it opens.*
 
 > The Cut
 >
@@ -706,7 +706,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > The Wake at the Anchor
 >
-> A miner died of bad gin, and his brother has the man who sold it by the collar.
+> A miner died of bathtub gin, and his brother has the man who sold it by the collar.
 >
 > He drank your gin, Feeney. Now he's dead.
 >
@@ -770,7 +770,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Ask the old man
 >
-> Get the coffee back
+> Off the scabs' wagon
 >
 > Share the coffee
 
@@ -796,7 +796,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Walt Pacek's reports
 >
-> What the city pays its special police
+> The special police's pay
 >
 > Ostrow's plates
 >

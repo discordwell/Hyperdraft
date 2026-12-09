@@ -10,17 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 447 | 195 | 1156 | 539 | 3368 | 1074 |
+| story (narration and speech) | 447 | 190 | 1156 | 541 | 3368 | 1076 |
 | the screen's own words (buttons, headings, labels, notices) | 97 | 58 | 161 | 67 | 281 | 83 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 343 | 344 | 832 | 802 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 343 | 339 | 832 | 795 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 69 | 74 | 82 | 97 | 82 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 13 | 0 | 33 | 0 | 33 |
-| **Words, each string once** | **843** | **568** | **2178** | **1516** | **5415** | **2941** |
-| Distinct strings | 136 | 116 | 307 | 260 | 675 | 497 |
-| Words as shown, repeats included | 984 | 685 | 2770 | 2004 | 7463 | 4545 |
+| **Words, each string once** | **843** | **563** | **2178** | **1513** | **5415** | **2936** |
+| Distinct strings | 136 | 116 | 307 | 261 | 675 | 498 |
+| Words as shown, repeats included | 984 | 680 | 2770 | 2001 | 7463 | 4535 |
 | Screens | 39 | 36 | 114 | 102 | 316 | 280 |
 | Screens with no words | 0 | 8 | 0 | 19 | 1 | 68 |
+
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,076, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -28,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 8 | 17 | 124 | 10 | 1934 | 244 |
-| act1 | 217 | 141 | 181 | 9 | 5617 | 2315 |
-| act2 | 149 | 117 | 127 | 27 | 3927 | 1401 |
+| seams | 8 | 17 | 124 | 10 | 1934 | 241 |
+| act1 | 221 | 138 | 180 | 9 | 5617 | 2281 |
+| act2 | 150 | 116 | 127 | 27 | 3927 | 1396 |
 | act3 | 123 | 116 | 165 | 20 | 3724 | 1350 |
-| chrome | 820 | 298 | 86 | 2 | 5556 | 5284 |
-| **All** | **1317** | **689** | **683** | **68** | **20758** | **10594** |
+| chrome | 844 | 274 | 86 | 2 | 5556 | 5271 |
+| **All** | **1346** | **661** | **682** | **68** | **20758** | **10539** |
 
 ## The story, in play order
 
@@ -77,7 +79,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intro panel | Ida Pruitt can't read. She brought me her carbon from '21. | I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me? |
 | intro panel | It put Dot on the Ragman's account at nine. She ran. | That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home? |
 | intro panel | An X isn't a signature without a witness. I was the witness. | I put my X on that paper, and a policeman signed it for me. |
-| new |  | I read it all to her except the line with my name. |
+| new |  | I read her all of it but my name. |
 | new |  | OCT. 1921 |
 | new |  | Ida Pruitt, her mark |
 
@@ -217,7 +219,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| case close | Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft. | The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft. |
+| case close | Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft. | The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft. |
 
 ## Act 1, day 3
 
@@ -278,13 +280,13 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Jungle Under the Viaduct | *kept* |
-| lead card | A red-haired girl slept four nights in the hobo jungle. | That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow. |
+| lead card | A red-haired girl slept four nights in the hobo jungle. | That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow. |
 | case opening | Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes. | *cut* |
 | case line | They don't like your smell, Sloane. Precinct. | They can tell a cop by his shoes, Sloane. |
-| enemy name | the road kid | the young tramp |
+| enemy name | the road kid | *kept* |
 | step name | Learn the marks | Learn the chalk marks |
 | step name | Dot's bedroll | *kept* |
-| case line | Hers is the third roll from the fire. | *cut* |
+| case line | Hers is the third roll from the fire. | Hers is the third bedroll from the fire. |
 | case close | Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.' | She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours. |
 
 ## Act 1, day 6
@@ -381,7 +383,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| case close | The Peacoat stopped laughing long enough. A gentleman in a gray homburg had paid him for the clerk's notes, a story about men who go missing from the jungle. I took the notes back to the *Ledger*. | All right, all right! Some swell in a gray hat paid me for that reporter's notebook. It was all about bums going missing out of the jungle. |
+| case close | The Peacoat stopped laughing long enough. A gentleman in a gray homburg had paid him for the clerk's notes, a story about men who go missing from the jungle. I took the notes back to the *Ledger*. | All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle. |
 
 ## Act 1, day 9
 
@@ -416,7 +418,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| case close | Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop. | He didn't say a word till we got to his mother's stop. |
+| case close | Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop. | He didn't say a word until his mother's stop. |
 
 ## Act 1, day 10
 
@@ -514,8 +516,8 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Which one has it | Which one has her scarf |
 | step name | Corner him | *kept* |
 | step name | What Dot took | *kept* |
-| case close | The kid with her scarf talked to keep his teeth. Dot had lifted a little black book off a gentleman slumming on Fulton. Since then every fence in Harrow wanted it. | She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it. |
-| case close | The crew ran and left the kid with her scarf in the gutter. He talked to keep his teeth: a little black book, off a gentleman slumming on Fulton. | She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it. |
+| case close | The kid with her scarf talked to keep his teeth. Dot had lifted a little black book off a gentleman slumming on Fulton. Since then every fence in Harrow wanted it. | She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it. |
+| case close | The crew ran and left the kid with her scarf in the gutter. He talked to keep his teeth: a little black book, off a gentleman slumming on Fulton. | She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it. |
 | case close | He had one more thing to trade. | *cut* |
 
 ### Down in the Wine Cellar
@@ -699,7 +701,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | I put Ida's pawn ticket on Sorkin's counter. He looked at it like it owed him money. | *cut* |
 | room name | The Back Room | *kept* |
 | case close | The back room was kindling, and Sorkin was under his desk. His tickets put the Ragman's vault under the loft. The noise carried uptown. The Ragman would know I was coming. | Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that? |
-| case close | Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft. | The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft. |
+| case close | Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft. | The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft. |
 | case close | His runner was out the back before I turned a page. | And the boy who went out the back while you read? Where do you think he's running? |
 | case close | The back room was kindling, and Sorkin was under his desk. His tickets put the Ragman's vault under the loft. The noise carried uptown. The Ragman would know I was coming. | Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that? |
 | case close | Sorkin had heard of one thing, for a dollar. | *cut* |
@@ -841,7 +843,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | channel passage | A yard bull had a drifter against a boxcar at the Kessler yards. The drifter said he knew me from the Fourth. | *cut* |
 | lead card | The Paddy Wagon | *kept* |
-| lead card | A yard bull has a drifter who knew me at the Fourth. | A railroad cop's got a drifter against a boxcar at the yards. The drifter says he knew you on the force. |
+| lead card | A yard bull has a drifter who knew me at the Fourth. | A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force. |
 | lead card | A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times. | *cut* |
 | case card | The Paddy Wagon | *kept* |
 | case opening | The drifter saw me from the boxcar and called me by my old rank. | *cut* |
@@ -889,22 +891,22 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | Won't share his fire. Won't give a name. Coffee's short. | That's him, Sloane. He won't listen to me, but he might listen to you. |
 | room name | The Jungle | *kept* |
 | enemy name | the new man | *kept* |
-| enemy name | the road kid | the young tramp |
+| enemy name | the road kid | *kept* |
 | enemy name | the new man's partner | *kept* |
 | step name | Ask Tuesday about him | *kept* |
 | step name | Share the coffee | *kept* |
 | case close | The new man shared his fire after that, and his name, which was Carl. The coffee came back. Tuesday said nothing, which is his thanks. | *cut* |
 | case close | Tuesday spat in the fire and had one more. | *cut* |
 
-### Pickpockets on the Trolley
+### Dips on the Trolley
 
 | | Before | After |
 |---|---|---|
 | channel passage | Two dips worked the Cable Street trolley at the shift change. The motorman got a quarter not to look. | *cut* |
-| lead card | Dips on the Trolley | Pickpockets on the Trolley |
+| lead card | Dips on the Trolley | *kept* |
 | lead card | Two dips work the Cable Street trolley at the shift change. | The motorman on the Cable Street trolley takes a quarter to look the other way. |
 | lead card | Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them. | *cut* |
-| case card | Dips on the Trolley | Pickpockets on the Trolley |
+| case card | Dips on the Trolley | *kept* |
 | case opening | I rode the Cable Street car to the end of the line, standing. | *cut* |
 | case line | Next stop, the car barn. End of the line. | *kept* |
 | room name | The Trolley | *kept* |
@@ -1019,10 +1021,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Sorkin's tickets put the Ragman's vault under his loft, and Dot in it. I went in under. | *cut* |
 | case opening | Somebody had warned the Ragman. He waited on the roofs in the rain, Dot in his pigeon loft. | *cut* |
 | tooltip | The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money. | The Ragman's men have Dot. One of them joins every case. |
-| office passage | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. | Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning. |
-| case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours. |
+| office passage | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. | Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning. |
+| case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 | new |  | SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN |
-| case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours. |
+| case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 | case line | Come about a debt, Mr. Sloane? You witnessed hers, at my stove. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | case line | Principal ain't the debt, Mr. Sloane. Interest is. | *cut* |
 | case close | Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist. | You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper. |
@@ -1440,7 +1442,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Gus pours footings at night. Three Treasury talkers are on the roster. | *cut* |
 | case opening | Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late. | *cut* |
 | case line | Ten o'clock. I ain't never been late for a pour. | *kept* |
-| enemy name | the inspector Gus paid | the detective Gus paid |
+| enemy name | the inspector Gus paid | Gus's detective |
 | step name | Over the site fence | *kept* |
 | step name | The pour | *kept* |
 
@@ -1830,7 +1832,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | channel passage | A sandhog died of bathtub gin, and his wake at the Anchor had found the man who sold it. The whole room was standing rounds. | *cut* |
 | lead card | The Wake at the Anchor | *kept* |
-| lead card | A sandhog died of bathtub gin. His brother found the seller. | A miner died of bad gin, and his brother has the man who sold it by the collar. |
+| lead card | A sandhog died of bathtub gin. His brother found the seller. | A miner died of bathtub gin, and his brother has the man who sold it by the collar. |
 | lead card | A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him by the collar, and the whole room is standing rounds. Somebody is going to swing before the toast is done. | *cut* |
 | case card | The Wake at the Anchor | *kept* |
 | case opening | The wake had the bootlegger by the collar. Nobody had the dead man's brother by the arm. | *cut* |
@@ -1897,7 +1899,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | The Picket Line | *kept* |
 | enemy name | the scab foreman | the special policeman |
 | step name | Ask the old man | *kept* |
-| step name | Off the scabs' wagon | Get the coffee back |
+| step name | Off the scabs' wagon | *kept* |
 | step name | Share the coffee | *kept* |
 | case close | The scabs' wagon went back empty and the coffee came back hot. The old sandhog poured me the first cup, which on a picket line is a speech. | *cut* |
 | case close | Over the second cup, the old man talked. | *cut* |
@@ -2104,7 +2106,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One of them joins every case. |
 | tooltip | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. | One more man joins every case. |
 | tooltip | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station. | Walt Pacek's reports |
-| tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | What the city pays its special police |
+| tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | The special police's pay |
 | tooltip | Augie has read Ostrow's plates of Section Four. | Ostrow's plates |
 | tooltip | Nobody went down for the men under Section Four. | *cut* |
 | tooltip | Augie picked up a brass lamp pin under the union hall's seats. | A brass lamp pin |

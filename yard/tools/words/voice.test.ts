@@ -33,9 +33,24 @@ describe("the words check", () => {
       said("Witness: A. Sloane, Fourth Pct.", { key: "new:intro-panel-4:witness", kind: null, act: 1 }),
       said("HALE COLLIERY · NO. 9", { key: "new:act2-open-panel-3:headframe", kind: null }),
       said("A drink costs $1.50.", { kind: "case line" }),
-      said("{place}. You get {heal} HP back and will have {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.", { key: "yard/packages/client/src/run/hub/dayoff.tsx:74", kind: "notice", act: null }),
+      said("{place}. You heal {heal} HP.", { key: "yard/packages/client/src/run/hub/dayoff.tsx:74", kind: "notice", act: null }),
     ])
       expect(faults(s)).toEqual([]);
+  });
+
+  // The owner, 2026-12-09: "Period talk is fine, BTW." A name keeps its period word, and so does a line.
+  it.each([
+    ["Yard Bull", "enemy name", 1],
+    ["the dry squad dick", "enemy name", 2],
+    ["Torpedo", "enemy name", 2],
+    ["Not a bull", "step name", 1],
+    ["Off his bindle", "step name", 3],
+    ["Dips on the Trolley", "case card", 1],
+    ["Telephone Slug", "relic name", null],
+    ["Sneaky Pete", "card name", null],
+    ["A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.", "lead card", 1],
+  ] as const)("passes a period word: %s", (text, kind, act) => {
+    expect(faults(said(text, { kind, act }))).toEqual([]);
   });
 
   it("keeps the act a name belongs to: the Alderman in Act 3 only", () => {

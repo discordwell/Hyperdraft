@@ -231,7 +231,7 @@ One line each, joined from the five sections' pictures files and `voice-decision
 - Exists: `bust.augie`, `bust.ida` (intro panels 2 to 4), `bust.dot`, `bust.landlady`, `bust.sorkin`, `bust.lottie`, `bust.tuesday`, `bust.bridget`, `bust.stanley`, `bust.brakeman`, `bust.doc`, `bust.june`, `bust.desk_sergeant`, `bust.housekeeper`, `bust.haller`, `bust.drifter`, `bust.motorman`, `bust.super`, `bust.vendor` (the newsstand man), `bust.strand`, `bust.shift_boss`, `bust.rosa`, `bust.benny`, `bust.chairman` (Gorski), `bust.ostrow`, `bust.hale`.
 - Paint: `bust.augie_paper` *(proposed)*, Augie at his desk in 1931 with Ida's paper in his hands, for intro panel 4.
 - Paint: `bust.big_sal`, `bust.ragman`, `bust.peacoat` (holding his jaw at his close), `bust.professor` *(proposed)*, for closes and receipts.
-- Paint: `bust.daly` (Mrs. Daly, the Ashworths' cook), `bust.kowalczyk` (in her church hat), `bust.neighbor` (the Fire Bell's neighbor), `bust.cobbler` (Feld, in his apron), `bust.road_kid` (the boy from Tuesday's fire, a face of his own, never the young tramp's), `bust.fulton_kid` (Dot's crew, her green scarf), `bust.harbor_cop`, `bust.sal_boy` (a Goon's face, for "Want a tip?") *(all proposed)*.
+- Paint: `bust.daly` (Mrs. Daly, the Ashworths' cook), `bust.kowalczyk` (in her church hat), `bust.neighbor` (the Fire Bell's neighbor), `bust.cobbler` (Feld, in his apron), `bust.road_kid` (the boy from Tuesday's fire, a face of his own, never the jungle's road kid's), `bust.fulton_kid` (Dot's crew, her green scarf), `bust.harbor_cop`, `bust.sal_boy` (a Goon's face, for "Want a tip?") *(all proposed)*.
 - Paint: `bust.nell`, `bust.miner` (the honest miner; `person.old_miner` in story v2's plan), `bust.pour_man` (one of the three, gray to the knees), `bust.night_man` (the bank's ex-boxer), `bust.stevedore`, `bust.pit_miner` *(proposed)*.
 - Paint: `bust.foreman` (the night foreman in his ink apron; `person.foreman` exists), `bust.graves`, `bust.vail`, `bust.yard_man` (a railroad cap), `bust.truck_driver` (wet through, palms chalked) *(proposed)*.
 - Paint: `bust.strand_statement` *(proposed)*, Strand at his Room 9 table squaring the typed statement, for the won screen.
@@ -280,7 +280,7 @@ One line each, joined from the five sections' pictures files and `voice-decision
 ### Act 2
 
 - Paint: Section Four's plate as a coal mine (snapped props, the pipe, a miner's arm in the rubble); the company guard and Strand at the gate; five tap-marks, one deeper; its close, four men in blankets and Hale in white tie, wet shoes on dry boards.
-- Paint: the Gilded Bell, the bouncer at the coat room's half door, Benny at the front door; the raid's Hired Gun with «SPECIAL POLICE» on his armband (`new:enemy:hired_gun:armband`), as every Hired Gun in Act 2. Last Call's close: the briefcase, its pay list set in code (`new:close:last_call:painted`).
+- Paint: the Gilded Bell, the bouncer at the coat room's half door, Benny at the front door; the raid's Torpedo with «SPECIAL POLICE» on his armband (`new:enemy:hired_gun:armband`), as every Torpedo in Act 2. Last Call's close: the briefcase, its pay list set in code (`new:close:last_call:painted`).
 - Paint: `bg/case/down_number_nine` (new), the heading of black glass, the deep shift dark and humming (a new kind and its moves), Nell at the cage, the honest miner; the Pale Crawler on turn 3; its close, the glass in Augie's hand with his face turned wrong and the crates' stencil set in code (`new:close:down_number_nine:painted`); with *walt_home*, Walt at the cage.
 - Paint: Benny's close (holding his jaw), the envelope set in code (`new:close:bennys_envelope:painted`).
 - Paint: the Sergeant's Game, the bookkeeper's glass in his left hand; Rosa wiping the table.
@@ -309,8 +309,8 @@ One line each, joined from the five sections' pictures files and `voice-decision
 ### The chrome
 
 - Draw: the run bar with no act and no HARD; the office's things named under the pointer; the calendar's strip of twelve squares; the padlocks; the step's dots; the red track; Window under the pointer on the seen cards; the scry panel's line.
-- Paint: name plates whose portraits must match their new names (Camp Bully with his bottle, Razor Man with his razor, Railroad Cop with a badge and lantern, Decoy, Hired Gun with a gun, Miner with a lamp on his cap, the Prohibition detective and agent with a badge).
-- Paint: card art for Crowbar and Cheap Wine; relic art for Nickel for the Phone, Address Book, Inside Pocket, Open Tab and Head Start.
+- Paint: name plates whose portraits say what a period name means, so no line has to (the maintainer's ruling, 2026-12-09): Jungle Buzzard with his bottle, Mack with his razor, Yard Bull with a railroad badge and lantern, the Nightbird under a street lamp, whistling, Torpedo with a gun, the dry squad dick and the dry agent with a badge at a raid; Miner with a lamp on his cap.
+- Paint: card art for Jimmy (a crowbar) and Sneaky Pete (a cheap bottle in a paper bag); relic art for Telephone Slug (a slug by a pay telephone), Address Book, Sleeve Holdout (the rig up a sleeve), Open Tab and Head Start.
 - Intro panel 1's billboard keeps Hale's face with no name (`VOICE.md` keeps his name for Act 2's poster).
 
 ---

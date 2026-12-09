@@ -644,14 +644,14 @@
  {
   "key": "content.cases[the_jungle_under_the_viaduct].beats[0].steps[not_a_bull].name",
   "old": "Not a bull",
-  "new": "Not a cop anymore",
-  "why": "cold read r1 asked; it stands: VOICE names it as the step that shows Augie was a cop, and Tuesday's «They can tell a cop by his shoes» above it gives it its sense; the step's symbols say what it asks"
+  "new": "Not a bull",
+  "why": "cold read r1 asked; it stands: VOICE names it as the step that shows Augie was a cop, and Tuesday's «They can tell a cop by his shoes» above it gives it its sense; the step's symbols say what it asks Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one word with the Yard Bull's plate in the same fight, and Tuesday's «They can tell a cop by his shoes, Sloane.» gives it its sense."
  },
  {
   "key": "content.enemies[jungle_buzzard].name",
   "old": "Jungle Buzzard",
-  "new": "Camp Bully",
-  "why": "fault in first-run.new.md screen 47: \"buzzard\" is hobo slang a newcomer cannot read; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Jungle Buzzard",
+  "why": "fault in first-run.new.md screen 47: \"buzzard\" is hobo slang a newcomer cannot read; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); his bottle and his Swig say what he does."
  },
  {
   "key": "content.cards[hangover].name",
@@ -668,20 +668,20 @@
  {
   "key": "content.cases[the_jungle_under_the_viaduct].beats[1].steps[out_past_the_bulls].name",
   "old": "Out past the bulls",
-  "new": "Out past the railroad cops",
-  "why": "fault in first-run.new.md screen 48: slang in a step name (VOICE rule 4)"
+  "new": "Out past the bulls",
+  "why": "fault in first-run.new.md screen 48: slang in a step name (VOICE rule 4) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one word with the Yard Bull's plate."
  },
  {
   "key": "content.enemies[mack].name",
   "old": "Mack",
-  "new": "Razor Man",
-  "why": "fault in first-run.new.md screen 48: \"Mack\" reads as a man's name and means a pimp; his move is Razor; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Mack",
+  "why": "fault in first-run.new.md screen 48: \"Mack\" reads as a man's name and means a pimp; his move is Razor; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with the Nightbird who whistles him up, and his razor says what he does."
  },
  {
   "key": "content.enemies[yard_bull].name",
   "old": "Yard Bull",
-  "new": "Railroad Cop",
-  "why": "fault in first-run.new.md screen 48 and 104: \"bull\" is slang for a railroad policeman; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Yard Bull",
+  "why": "fault in first-run.new.md screen 48 and 104: \"bull\" is slang for a railroad policeman; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); his portrait's railroad badge and lantern say what a yard bull is."
  },
  {
   "key": "content.cards[rotgut].name",
@@ -794,8 +794,8 @@
  {
   "key": "content.relics[telephone_slug].name",
   "old": "Telephone Slug",
-  "new": "Nickel for the Phone",
-  "why": "fault in first-run.new.md screen 90: a slug is a fake coin, which a newcomer reads as a bullet or an animal (rule 5)"
+  "new": "Telephone Slug",
+  "why": "fault in first-run.new.md screen 90: a slug is a fake coin, which a newcomer reads as a bullet or an animal (rule 5) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the relic's picture is a slug beside a pay telephone."
  },
  {
   "key": "content.cards[dead_to_rights].name",
@@ -830,8 +830,8 @@
  {
   "key": "content.cases[chalk_on_the_water_tower].enemies[0].cast.name",
   "old": "the gate bull",
-  "new": "the gate guard",
-  "why": "cold read r2 found the plates' capitals uneven; it stands: a case's own person is written in lowercase, as the acts write «the road kid» and «the Ragman's yard man» (first-run.new.md 47, 12), and a kind of enemy in capitals (Goon, Railroad Cop); the plate's tooltip reads «the gate guard · Railroad Cop» (EnemyPlate.tsx:105)"
+  "new": "the gate bull",
+  "why": "cold read r2 found the plates' capitals uneven; it stands: a case's own person is written in lowercase, as the acts write «the road kid» and «the Ragman's yard man» (first-run.new.md 47, 12), and a kind of enemy in capitals (Goon, Railroad Cop); the plate's tooltip reads «the gate guard · Railroad Cop» (EnemyPlate.tsx:105) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with Yard Bull, and the tooltip reads «the gate bull · Yard Bull»."
  },
  {
   "key": "content.cards[pick_the_lock].name",
@@ -890,26 +890,26 @@
  {
   "key": "content.cases[the_paddy_wagon_act1].enemies[1].cast.name",
   "old": "the stoolie",
-  "new": "the informer",
-  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the stoolie",
+  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4)."
  },
  {
   "key": "content.cases[the_ragmans_cart_act1].waves[1].enemies[0].cast.name",
   "old": "the yard bull",
-  "new": "the railroad cop",
-  "why": "one name with Railroad Cop; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the yard bull",
+  "why": "one name with Railroad Cop; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with Yard Bull."
  },
  {
   "key": "content.cases[coffee_in_the_jungle_act1].beats[1].steps[off_his_bindle].name",
   "old": "Off his bindle",
-  "new": "Go through his bedroll",
-  "why": "\"bindle\" is a hobo's word a newcomer cannot read; the step is Augie going through the new man's bedroll for the coffee"
+  "new": "Off his bindle",
+  "why": "\"bindle\" is a hobo's word a newcomer cannot read; the step is Augie going through the new man's bedroll for the coffee Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the bindles under the girders are the reverse shot."
  },
  {
   "key": "content.cases[dips_on_the_trolley_act1].beats[0].steps[spot_the_dips].name",
   "old": "Spot the dips",
-  "new": "Spot the pickpockets",
-  "why": "slang in a step name (VOICE rule 4): a dip is a pickpocket, and Pickpocket is the plate's own word"
+  "new": "Spot the dips",
+  "why": "slang in a step name (VOICE rule 4): a dip is a pickpocket, and Pickpocket is the plate's own word Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the Pickpocket plates beside it say what a dip is."
  },
  {
   "key": "noirStory.acts[1].hazed[lantern_row]",
@@ -932,26 +932,26 @@
  {
   "key": "content.enemies[nightbird].name",
   "old": "Nightbird",
-  "new": "Decoy",
-  "why": "a newcomer cannot tell what a Nightbird is; she distracts you and whistles up a man to fight, and leaves; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Nightbird",
+  "why": "a newcomer cannot tell what a Nightbird is; she distracts you and whistles up a man to fight, and leaves; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); her moves (Whistle, Distract, Leave) say what she does."
  },
  {
   "key": "content.cases[last_call_at_the_gilded_bell].enemies[1].cast.name",
   "old": "the dry squad dick",
-  "new": "the Prohibition detective",
-  "why": "\"dry squad dick\" is two slang words on one plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the dry squad dick",
+  "why": "\"dry squad dick\" is two slang words on one plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with the Raid Wagon's plate."
  },
  {
   "key": "content.enemies[flatfoot].name",
   "old": "Flatfoot on the Take",
-  "new": "Cop on the Take",
-  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Flatfoot on the Take",
+  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4)."
  },
  {
   "key": "content.cards[jimmy].name",
   "old": "Jimmy",
-  "new": "Crowbar",
-  "why": "\"Jimmy\" reads as a man's name, the fault sections/README.md gives for Mack; it is a burglar's crowbar, and the card is an attack"
+  "new": "Jimmy",
+  "why": "\"Jimmy\" reads as a man's name, the fault sections/README.md gives for Mack; it is a burglar's crowbar, and the card is an attack Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the card's picture is a crowbar, not a man."
  },
  {
   "key": "content.cards[cross_reference].name",
@@ -992,14 +992,14 @@
  {
   "key": "content.enemies[precinct_dick].name",
   "old": "Precinct Dick",
-  "new": "Precinct Detective",
-  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Precinct Dick",
+  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4)."
  },
  {
   "key": "content.enemies[torpedo].name",
   "old": "Torpedo",
-  "new": "Hired Gun",
-  "why": "a newcomer reads \"Torpedo\" as a weapon; the plan's \"Coyle's guns\" are hired gunmen; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "Torpedo",
+  "why": "a newcomer reads \"Torpedo\" as a weapon; the plan's \"Coyle's guns\" are hired gunmen; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); his gun and his «SPECIAL POLICE» armband say what he is."
  },
  {
   "key": "content.cards[sucker_punch].name",
@@ -1035,7 +1035,7 @@
   "key": "content.enemies[sandhog].name",
   "old": "Sandhog",
   "new": "Miner",
-  "why": "a tunnel digger's word a newcomer cannot read; the plan makes him a miner"
+  "why": "a tunnel digger's word a newcomer cannot read; the plan makes him a miner Ruling (notes/rulings.md, 2026-12-09): the old word is wrong here, not only old: a sandhog digs tunnels under rivers, and the plan's Act 2 is a coal pit, so Miner stands."
  },
  {
   "key": "content.relics[bar_tab].name",
@@ -1130,14 +1130,14 @@
  {
   "key": "content.cases[crates_off_the_molly_b].enemies[1].cast.name",
   "old": "the harbor dick",
-  "new": "the harbor detective",
-  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the harbor dick",
+  "why": "slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4)."
  },
  {
   "key": "content.cases[the_steward_in_the_footing].enemies[0].cast.name",
   "old": "the walking delegate",
-  "new": "the union man",
-  "why": "\"walking delegate\" is a union office a newcomer cannot read (rule 5)"
+  "new": "the walking delegate",
+  "why": "\"walking delegate\" is a union office a newcomer cannot read (rule 5) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the tooltip reads «the walking delegate · Union Man»."
  },
  {
   "key": "content.cases[the_policy_writer_act2].beats[0].steps[spot_the_slips].name",
@@ -1148,14 +1148,14 @@
  {
   "key": "content.cases[the_raid_wagon_act2].enemies[1].cast.name",
   "old": "the dry squad dick",
-  "new": "the Prohibition detective",
-  "why": "one name with the Gilded Bell's plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the dry squad dick",
+  "why": "one name with the Gilded Bell's plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with the Gilded Bell's plate."
  },
  {
   "key": "content.cases[rye_on_the_trolley_act2].waves[1].enemies[0].cast.name",
   "old": "the dry agent",
-  "new": "the Prohibition agent",
-  "why": "\"dry agent\" is Prohibition slang; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "new": "the dry agent",
+  "why": "\"dry agent\" is Prohibition slang; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4)."
  },
  {
   "key": "noirStory.acts[2].hazed[crown_hill]",
@@ -1185,13 +1185,13 @@
   "key": "content.people[old_sandhog].name",
   "old": "The old sandhog",
   "new": "The old miner",
-  "why": "\"sandhog\" is a word a newcomer cannot read; one word with the Miner plate"
+  "why": "\"sandhog\" is a word a newcomer cannot read; one word with the Miner plate Ruling (notes/rulings.md, 2026-12-09): one word with the Miner plate; a sandhog digs tunnels, not coal."
  },
  {
   "key": "content.people[trapped_sandhog].name",
   "old": "The trapped sandhog",
   "new": "The trapped miner",
-  "why": "\"sandhog\" is a word a newcomer cannot read; one word with the Miner plate"
+  "why": "\"sandhog\" is a word a newcomer cannot read; one word with the Miner plate Ruling (notes/rulings.md, 2026-12-09): one word with the Miner plate; a sandhog digs tunnels, not coal."
  },
  {
   "key": "content.cards[under_the_table].name",
@@ -1280,8 +1280,8 @@
  {
   "key": "content.cases[coffee_in_the_jungle_act3].beats[1].steps[off_his_bindle].name",
   "old": "Off his bindle",
-  "new": "Go through his bedroll",
-  "why": "\"bindle\" is a hobo's word a newcomer cannot read; one name with Act 1's step"
+  "new": "Off his bindle",
+  "why": "\"bindle\" is a hobo's word a newcomer cannot read; one name with Act 1's step Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with Act 1's step."
  },
  {
   "key": "content.cases[the_spur].beats[1].steps[read_the_working_backwards].name",
@@ -2973,7 +2973,7 @@
   "key": "yard/packages/client/src/run/LeadCard.tsx:219",
   "old": "Its take",
   "new": "Extra pay",
-  "why": "\"take\" is slang for a cut of money (rule 7)"
+  "why": "\"take\" is slang for a cut of money (rule 7) Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a label a player reads to choose a lead."
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:227",
@@ -3249,7 +3249,7 @@
   "key": "yard/packages/client/src/run/account.ts:34",
   "old": "THE FENCE",
   "new": "SHOP",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang. The calendar's label says what the day was spent on, as SHOP says on the button. The map keeps each act's shop under its own sign (the Pawnshop, the Gilded Bell); \"the Fence\" would be a third name for both."
  },
  {
   "key": "yard/packages/client/src/run/account.ts:80",
@@ -3680,8 +3680,8 @@
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:74",
   "old": "{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
-  "new": "{place}. You get {heal} HP back and will have {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
-  "why": "cold read r2: «up to «…» of» was a template's tail; a whole clause"
+  "new": "{place}. You heal {heal} HP.",
+  "why": "cold read r2: «up to «…» of» was a template's tail; a whole clause Ruling (notes/rulings.md, 2026-12-09): the check: clumsier than the line it replaced, and the rest screen's heart and number already say where it leaves you. One plain sentence, as the full-HP line beside it is."
  },
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
@@ -5619,7 +5619,7 @@
   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:77",
   "old": "No relics yet. A case can pay one, and the Fence sells them.",
   "new": "No relics yet. A case can pay one, and the shop sells them.",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a note that teaches, one name with SHOP."
  },
  {
   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:98",
@@ -6518,8 +6518,8 @@
  {
   "key": "content.cards[sneaky_pete].name",
   "old": "Sneaky Pete",
-  "new": "Cheap Wine",
-  "why": "\"Sneaky Pete\" reads as a man's name (rule 5); it is cheap fortified wine, and the card is a Drink"
+  "new": "Sneaky Pete",
+  "why": "\"Sneaky Pete\" reads as a man's name (rule 5); it is cheap fortified wine, and the card is a Drink Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the card's picture is a cheap bottle in a paper bag, and it is a Drink."
  },
  {
   "key": "content.relics[brass_knuckles].name",
@@ -6578,8 +6578,8 @@
  {
   "key": "content.relics[sleeve_holdout].name",
   "old": "Sleeve Holdout",
-  "new": "Inside Pocket",
-  "why": "a holdout is a card cheat's device a newcomer cannot read; the relic keeps a card in your hand, as Pocket does"
+  "new": "Sleeve Holdout",
+  "why": "a holdout is a card cheat's device a newcomer cannot read; the relic keeps a card in your hand, as Pocket does Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the relic's picture is the rig up a sleeve, holding a card."
  },
  {
   "key": "content.relics[reading_glasses].name",
@@ -6861,7 +6861,7 @@
   "key": "noirWords.dayOffName.fence",
   "old": "The Fence",
   "new": "Shop",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a log line, one name with SHOP."
  },
  {
   "key": "noirWords.dayOffAction.rest",
@@ -6879,7 +6879,7 @@
   "key": "noirWords.dayOffAction.fence",
   "old": "fence",
   "new": "shop",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a log line, one name with SHOP."
  },
  {
   "key": "noirWords.finishUpgrades",
@@ -6891,7 +6891,7 @@
   "key": "noirWords.leaveShop",
   "old": "leave the fence",
   "new": "leave the shop",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a log line, one name with SHOP."
  },
  {
   "key": "noirWords.passDay",

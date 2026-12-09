@@ -9,7 +9,7 @@ Every fact the story (the bible, `yard/games/four-dollars/bible/story.ts`, and `
 | The game is Her Mark. | The browser tab, `yard/packages/client/index.html:6` «Her Mark»; the title screen is the seams'. |
 | It is Harrow, in 1931. | The title screen (seams); `wiki.tagline`. |
 | You play Augie Sloane, a private detective. | The door's glass, `client/run/hub/Office.tsx:337`, `:338` «A. SLOANE · INQUIRIES»; `wiki.people[augie].line`. |
-| Augie was a policeman and is not one now. | The step «Not a cop anymore» (`content.cases[the_jungle_under_the_viaduct]...steps[not_a_bull].name`); panel 4's blue cuff and Ida's «a policeman» (seams). |
+| Augie was a policeman and is not one now. | Panel 4's blue cuff and Ida's «a policeman» (seams); the door's glass «A. SLOANE · INQUIRIES»; Tuesday's card, «The boys won't want a cop in the jungle. Come anyhow.» (act1), and the step «Not a bull» (`content.cases[the_jungle_under_the_viaduct]...steps[not_a_bull].name`) under his «They can tell a cop by his shoes, Sloane.» |
 | Augie's office is his home, over the shoe repair in the Flats. One name, the office, for the place. | The boot sign over the office on the map and in the office window, and the cot he sleeps on; the sign's tooltip «The office» (`client/run/hub/CityMap.tsx:273:2`, `client/run/hub/Close.tsx:204:2`). «Home, over the shoe repair.» is cut (round 3). |
 | Ida's paper lies on Augie's desk. | The blotter's tooltip, `client/run/hub/Office.tsx:358` «Ida's paper», and the paper painted on the blotter. |
 | Ida is the client, and Dot is her daughter. | The intro panels (seams); `wiki.people[ida].line`. |
@@ -17,12 +17,12 @@ Every fact the story (the bible, `yard/games/four-dollars/bible/story.ts`, and `
 | The county morgue is in the Narrows. | The map's sign `noirCity.buildings[morgue].name` «The Morgue»; it stood in the Narrows' cut tag before. |
 | Sorkin's pawnshop is in the Flats, and Abe Sorkin keeps its counter. | The map's sign `noirCity.buildings[pawnshop].name` «The Pawnshop»; the landlady's lead card names Abe Sorkin (act1, first-run.new.md 20); the shop's label `client/run/Fence.tsx:37` «Abe Sorkin» under his portrait. |
 | Rosa Quill keeps the Gilded Bell, a speakeasy on Lantern Row. | The sign `noirCity.buildings[gilded_bell].name`; the shop's label `client/run/Fence.tsx:37:2` «Rosa Quill» under her portrait; Act 2's cases (act2). |
-| It is Prohibition. | Card names (Bathtub Gin, Needle Beer, Sacramental Wine); the plates «the Prohibition detective» and «the Prohibition agent». |
-| Railroad police guard the yards and chase the men in the jungle. | The plates «Railroad Cop» and «the railroad cop», the step «Out past the railroad cops». |
+| It is Prohibition. | Card names (Bathtub Gin, Needle Beer, Sacramental Wine); the plates «the dry squad dick» and «the dry agent», at a raid. |
+| Railroad police guard the yards and chase the men in the jungle. | The plates «Yard Bull», «the yard bull» and «the gate bull», each portrait with a railroad badge and lantern; the step «Out past the bulls». |
 | Hale is the mayor. | `content.people[hale].name` «Mayor Hale»; his billboard («MAYOR HALE», chrome.pictures.md). |
 | Benny Lusk is a police sergeant who brings Augie an envelope. | `content.people[benny].name` «Benny Lusk»; his uniform and Act 2's lead «Benny's Envelope» (act2). Assumed: act2 keeps «Benny Lusk wants to buy me a drink» or a line like it, so the name is met there first. |
 | Men dig the Cut as miners. | The plate «Miner»; `content.people[old_sandhog].name` «The old miner», `[trapped_sandhog]` «The trapped miner». |
-| The company hires gunmen. | The plate «Hired Gun» (`content.enemies[torpedo].name`); Act 2's «special police» line (act2). |
+| The company hires gunmen. | The plate «Torpedo» (`content.enemies[torpedo].name`), his gun and his «SPECIAL POLICE» armband; Act 2's «special police» line (act2). |
 | The drowned man at the morgue is Whistling Joe Mercer. | The Casebook, `content.flags[joe_named].meaning`. His chalked palms are Act 3's step «His chalked palms» (act3) and the card Chalked Palm. |
 | The little black book is Dot's, and only Dot's. | The relic once called Little Black Book is now `content.relics[little_black_book].name` «Address Book», so no relic claims her book. |
 
@@ -101,9 +101,9 @@ The reader answered «no one would say it» for every label, button, card and re
 - **The Cut as «a hole in the ground with the city's money in it».** The hazed teaser is cut. Act 2's cases show the dig and who pays for it, so the story reads without it, and the line was a plant (VOICE rule 6).
 - **Lantern Row's speakeasies, in words.** The tag «Every barbershop pours» is cut. The Gilded Bell's sign and Act 2's cases show them; the story reads.
 - **Crown Hill as «Uptown», where the rich live.** The second name is cut. The plate's fences and gas lamps and the Ashworths' house (act1) show it; the story reads.
-- **The fence as a trade.** «The Fence» is now the shop, so the slang that Sorkin and Rosa buy stolen goods is gone. Sorkin is a pawnbroker in his own scenes, and nothing in the story turns on it; it reads.
+- **The fence as a trade.** The shop is SHOP on its button and the Pawnshop or the Gilded Bell on the map, so no screen calls Sorkin or Rosa a fence; the Fulton Street kid says «every fence in town» of the Ragman's book. Nothing in the story turns on it; it reads.
 - **The doctor's name on the morgue.** «Doc's» is now «The Morgue», and the Casebook says «the morgue» for «Doc Hennessy's morgue». Doc is met in his own cases (act2, act3); it reads.
-- **The Nightbird's trade, and that Mack is her pimp.** «Decoy» and «Razor Man» say what each does in the fight. Night Court's own lines (act1) carry who they are if the case needs it; nothing later turns on it.
+- **The Nightbird's trade, and that Mack is her pimp.** Back on their plates (the maintainer's ruling, 2026-12-09): the names say it to a reader who knows the words, and their moves and portraits say what each does in the fight to one who does not.
 - **The envelope in Benny's name.** «The envelope's sergeant» is now «Benny Lusk». Act 2's lead «Benny's Envelope» carries the envelope; it reads.
 - **«At 0 the run is over.» and «Spent at the shop.» under the heart and the coin.** Cut in round 2: the cold read would not miss the first, and nobody says the second. Room 9, the summary and the wiki carry the first; the shop's prices carry the second.
 - **«Choose where this card goes.»** Cut in round 2: the banner over every choice says it in full.

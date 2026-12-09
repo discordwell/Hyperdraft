@@ -9,7 +9,7 @@ For the art list and the builders, one line each, beside `voice-decision.md`'s l
 - A lead card has one line and no back. The Casebook shows that same line, never a longer one.
 - The landlady's "Here's one for nothing." (row 9) and Sal's boy's "Want a tip? Costs a dollar." (row 60) show before a lead's line only on a card that person brought, with their face in its corner.
 - The road kid's "Old Tuesday sent me." (row 94) shows only on a card that came by chalk, and never on Old Tuesday's own card (the midpoint).
-- The boy who brings chalk leads has a face of his own and no plate. The jungle's enemy, plated the young tramp (rows 44 and 377), never wears that face.
+- The boy who brings chalk leads has a face of his own and no plate. The jungle's enemy, plated the road kid (rows 44 and 377), never wears that face, so the game shows one road kid.
 - The Fire Bell always arrives by its own bringer, the neighbor at the window, and is never handed on at a close: its line is a shout, and it reads wrong after another person's words.
 - The log and the Casebook name a case by the lead the run followed (The Fire Bell, The Cook Won't Go Down, The Brakeman's Tab, The Cigar Box, A Wedding Band), so a run sees one name for one case.
 - A room with no chip shows its name under the pointer, as its Inspect title (The Study, The Back Room, Sal's Office, The Morgue and the rest).
@@ -33,14 +33,14 @@ For the art list and the builders, one line each, beside `voice-decision.md`'s l
 - The Anchor: Haller's hat on the bar beside him. Its close: Haller's portrait, his hat in his hand and the letter out of its band.
 - Sal's close: the ledger page headed «TAR STREET · COLLECTED FOR THE RAGMAN» over the row (new:sal-close:ledger-head), so the page says whose debts Sal keeps.
 - Sorkin's back room: shelves of pawned silver plate behind the curtain, a ticket tied to each, so the step Who buys the silver names a thing the player has seen. Closed by fighting: the room in splinters and Sorkin under his desk.
-- The water tower: a pair of boots standing empty under it, in the first frame. With *mark_copied*: Augie's notebook open in front of the close, the chalk door copied in pencil. Closed by fighting: the railroad cops' lanterns broken behind the brakeman.
+- The water tower: a pair of boots standing empty under it, in the first frame. With *mark_copied*: Augie's notebook open in front of the close, the chalk door copied in pencil. Closed by fighting: the yard bulls' lanterns broken behind the brakeman.
 - The Packard on Pier Nine's close: a harbor policeman's portrait (new); in front, the crates open on silver plate and hand mirrors, each stencilled «CIVIC IMPROVEMENT LEAGUE · CROWN HILL»; below, the harbor police lifting a drowned man out of the lake, no shoes, chalk ground into both palms; by fighting, the Packard's driver swimming off behind.
 - No Name on the Tag: on the lead's card, a bare foot on a slab with a blank toe tag. The morgue: Doc at the left with his back turned, the coal door open. Doc's close: a dented harmonica from the coat lining in his fingers and the toe tag on the slab.
 - The Jungle with *tuesday_taught*: Tuesday at his pillar behind the bedroll, chalk in hand, showing Augie the marks.
 - Ninth Street: the newsstand man's portrait, counting his week's money twice, a crutch against his stand (he lost a leg in the war; no line says it now). Sal's boy's face, a Goon's, for the tip he sells. The Cigar Box's card: the newsstand, the crutch, the cigar box on the counter.
 - Smoke Over Tar Street: Ida's face on the card when she brought it, and in the card's picture the engine at the curb, its men arguing with the landlord in his vest and nobody on the hose; Lottie's plate upstairs in the fire.
 - The street closes, each with no words: a man from the shell game's crowd with his money back in his fist, the shell man's table empty; the super at the lit furnace, counting out a dollar; the truck's driver on the pier, blue, in Augie's coat, loaves floating below; the big dockworker with an arm round the little one; the widow with the good coat over her arm; Tuesday pouring Augie coffee, the new man at the fire with the others; the motorman at the car barn, the two pickpockets put off.
-- Pickpockets on the Trolley: the lead and the case carry this name now.
+- Dips on the Trolley: the lead and the case keep this name (the maintainer's ruling, 2026-12-09); the Pickpocket plates beside the step Spot the dips say what a dip is.
 - The Ragman's Cart and every form of the boss: Debtors with strangers' faces, plated Debtor.
 - The Packard on Pier Nine's card: the Packard's long nose behind a warehouse door. Under the Pier's first frame: up the ladder, that door with a bright new padlock on it (the step The new padlock).
 - The Shell Game's fight: the shell man's friend behind him with a length of pipe.

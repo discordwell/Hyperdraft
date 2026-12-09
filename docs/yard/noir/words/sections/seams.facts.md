@@ -15,7 +15,7 @@ Every fact the story needs a player to have from the seams, taken from the bible
 | The witness was Augie (*augie-witness*) | 2.1 | `yard/packages/client/src/run/set-words.ts:75:2` («Witness: A. Sloane, Fourth Pct.») against the door's glass A. SLOANE (chrome's); every run, Ida's paper on the blotter opens to that line | once a profile; every run |
 | Augie was a policeman | 2.1 | panel 4's blue wool cuff; Ida's "a policeman" | once a profile |
 | A gentleman in gray gloves held out the pen | 2.3 | panel 4's picture | once a profile |
-| Augie read Ida all of it but his name (*name-on-carbon*) | 2.1, 10.4 | `new:intro-panel-4:augie` ("I read it all to her except the line with my name."), beside his portrait, under Ida's | once a profile |
+| Augie read Ida all of it but his name (*name-on-carbon*) | 2.1, 10.4 | `new:intro-panel-4:augie` ("I read her all of it but my name."), beside his portrait, under Ida's | once a profile |
 
 ## Closing Act 1
 
@@ -118,5 +118,5 @@ Every fact the story needs a player to have from the seams, taken from the bible
 - act3's Room 9 keeps Strand taking Augie's statement from the top, which is what "We'll keep this one" answers; the client shows that line only on a profile that has lost a run. One masthead for the Ledger: THE HARROW LEDGER (`Over.tsx:43`), and Act 1's cobbler holds up the same (editor F9).
 - act3 cut the last boss's "This time I read every one", which the first pass leaned on to keep Augie's line on Act 1's closing panel 3. The line stands on its own now; act3's court line ("I swore to what I'd witnessed") answers it.
 - The act cards: `first-run.new.md` screens 9 and 114 show ACT ONE and ACT TWO alone. Act 3's card does the same.
-- Intro panel 4's Augie line is rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; the editor carried both into `first-run.new.md` screens 6 to 8 and `VOICE.md` (rule 3, Augie's row, the touchstones).
+- Intro panel 4's Augie line was rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; the editor carried both into `first-run.new.md` screens 6 to 8 and `VOICE.md`. The maintainer ruled the line back to the judges' touchstone, "I read her all of it but my name." (2026-12-09, `../notes/rulings.md`).
 - The seed is cut from the won and lost screens; chrome's COPY and COPIED (`Over.tsx:247`) went with it (editor F4).

@@ -2,7 +2,7 @@
 
 Act 1's words as `act1.words.json` has them, in `first-run.new.md`'s format. Part one is one likely run: a profile's second run, on Regular, which opens on Night Court and takes the Ashworths' letter, Big Sal, the Jungle, Sorkin by the wedding band, the Peacoat, the water tower's three cases and the Roofs. Part two is every other case and outcome of Act 1, under its own name, so each of the section's lines shows once. Part three is the plan's Act 1 (`story-v3/STORY.md` 5.1): Dot in the Ragman's cage. The boss's close is the plan's in every form, since `BUILD.md` C1 rewrites the same keys and the built close contradicted the rest, so Part one ends on it.
 
-Only this section's words are quoted. Cards, rewards, notes, buttons, the office's captions and the names `sections/README.md` gives to chrome (the Railroad Cop, the Goon, the Sewer Rat and the rest) stand in the pictures and are left out. Each screen says what is on it in italics, with any change the picture needs in brackets, then the words as shown. Words painted into a picture are in its line, between « and ». A screen with no words keeps its heading.
+Only this section's words are quoted. Cards, rewards, notes, buttons, the office's captions and the names `sections/README.md` gives to chrome (the Yard Bull, the Goon, the Sewer Rat and the rest) stand in the pictures and are left out. Each screen says what is on it in italics, with any change the picture needs in brackets, then the words as shown. Words painted into a picture are in its line, between « and ». A screen with no words keeps its heading.
 
 **Editor, 2026-12-09.** The editor's changes across sections (`../notes/editor.md`) have a `why` starting "Editor". Here: the shared street cases' steps take Act 3's action names (Force the cab door, Search the glovebox, Hear him out, Light the furnace), the two exhibits in the Casebook are named as things (Mr. Ashworth's letter, Sorkin's pawn tickets), and the paper's masthead is «THE HARROW LEDGER». Sentence words, each string once (tally.ts): 1243 to 1233.
 
@@ -182,7 +182,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Jungle Under the Viaduct
 >
-> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow.
+> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
 
 ## 21. The fight: The Jungle
 
@@ -190,7 +190,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > They can tell a cop by his shoes, Sloane.
 >
-> the young tramp
+> the road kid
 >
 > Pickpocket
 >
@@ -198,8 +198,10 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 22. The fight, later turns
 
-*The same fight as its next steps open and the railroad cops come through.*
+*The same fight as its next steps open and the yard bulls come through. Tuesday, at his fire, points.*
 
+> Hers is the third bedroll from the fire.
+>
 > Dot's bedroll
 
 ## 23. The close
@@ -252,7 +254,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *the back room, dimmed; Abe Sorkin's portrait beside his words.*
 
-> The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
+> The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
 >
 > And the boy who went out the back while you read? Where do you think he's running?
 
@@ -262,7 +264,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 30. The office: an arrival
 
-*Augie's office; a road kid at the door, the boy from Tuesday's fire who brings chalk leads, with a face of his own (not the jungle's young tramp), yellow chalk on the door frame. [No page and no line; a new pin on the wall map.]*
+*Augie's office; a road kid at the door, the boy from Tuesday's fire who brings chalk leads, with a face of his own (not the jungle's road kid), yellow chalk on the door frame. [No page and no line; a new pin on the wall map.]*
 
 ## 31. A lead's card: Twelve Dollars and a Watch
 
@@ -302,7 +304,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *under the Viaduct, dimmed; the Peacoat's portrait beside his words, holding his jaw.*
 
-> All right, all right! Some swell in a gray hat paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
+> All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
 ## 35. A lead's card: Chalk on the Water Tower
 
@@ -524,7 +526,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *Fulton Street, dimmed; the kid with her scarf, in a portrait of his own. By its steps, he is cornered against the shutters; by fighting, the crew has run and left him in the gutter. The same words either way.*
 
-> She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it.
+> She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it.
 
 ## 57. A lead's card: The Cook Won't Go Down
 
@@ -576,7 +578,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 63. Chalk on the Water Tower: the close, by fighting
 
-*the water tower, dimmed; the brakeman's portrait, sober enough, the railroad cops' lanterns broken behind him. The same words as screen 38.*
+*the water tower, dimmed; the brakeman's portrait, sober enough, the yard bulls' lanterns broken behind him. The same words as screen 38.*
 
 ## 64. The Packard on Pier Nine and No Name on the Tag: the closes by fighting
 
@@ -678,7 +680,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Class Is in Session
 >
-> He didn't say a word till we got to his mother's stop.
+> He didn't say a word until his mother's stop.
 >
 > You won't tell my ma about the wallets, will you?
 
@@ -774,7 +776,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Paddy Wagon
 >
-> A railroad cop's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.
+> A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.
 >
 > Sloane! Tell him you know me! Tell him I'm all right!
 >
@@ -830,11 +832,11 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Share the coffee
 
-## 78. Pickpockets on the Trolley
+## 78. Dips on the Trolley
 
 *The card, then the Cable Street trolley at night on its last run, two pickpockets working the standing passengers; then the close with no words: the motorman at the car barn, the two pickpockets put off.*
 
-> Pickpockets on the Trolley
+> Dips on the Trolley
 >
 > The motorman on the Cable Street trolley takes a quarter to look the other way.
 >
@@ -956,7 +958,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *Augie's office; a road kid at the door's glass, the boy from Tuesday's fire who brings chalk leads, and on the door frame a cage drawn in yellow chalk. [The kid speaks from the doorway, his face beside his words, the morning the calendar reaches 9.]*
 
-> Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning.
+> Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
 
 ## 85. A lead's card, from day 9
 
@@ -968,7 +970,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *the jungle, dimmed; Old Tuesday's portrait. [In front: Dot's tin of lockpicks, open, and under the picks a folded newspaper clipping with Augie's photograph and its headline «SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN».] The same words either way.*
 
-> The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours.
+> The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.
 
 ## 87. The Ragman's Loft, any form: as it opens
 

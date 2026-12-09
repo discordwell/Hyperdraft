@@ -7,7 +7,11 @@ import type { Kind } from "./rows.ts";
 /** A string as the check reads it: its text, the act it stands in, its census kind (null for a new string). */
 export type Said = { readonly key: string; readonly text: string; readonly act: 1 | 2 | 3 | null; readonly kind: Kind | null };
 
-/** VOICE.md's terms and rule 7, and WORDS.md rule 7: words no new string may hold (in Act 1 or 2 where `acts` says). */
+/**
+ * VOICE.md's terms and rule 7, and WORDS.md rule 7: words no new string may hold (in Act 1 or 2 where `acts` says).
+ * A period word is never banned, in a name or in a mouth: the owner, 2026-12-09, "Period talk is fine, BTW." (VOICE.md
+ * rule 4). Whether one stands in a button or a note is a reader's call, not this list's.
+ */
 export const BANNED: readonly { readonly word: RegExp; readonly why: string; readonly acts?: readonly number[] }[] = [
   { word: /\bcarbons?\b/i, why: "Ida's paper is never a carbon (VOICE.md, the story's terms)" },
   // A rule, ruling or brief section by number, a section sign, the editor's W and F numbers, or a section number such

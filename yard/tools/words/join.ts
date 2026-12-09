@@ -295,6 +295,10 @@ async function totals(): Promise<string> {
   const head = `| | ${parts.map((p) => `${p.name}: before | after`).join(" | ")} |`;
   const rule = `|---|${parts.map(() => "---:|---:").join("|")}|`;
   const row = (label: string, f: (t: ReturnType<typeof tally>) => number | string) => `| ${label} | ${parts.map((p) => `${f(p.b)} | ${f(p.a)}`).join(" | ")} |`;
+  // The independent check's recount (check.md, step 5): the walk is the built Acts 2 and 3, so the whole run's "after"
+  // misses the plan's words there. Its estimates are fixed here; the walk's own numbers are this table's.
+  const whole = parts[2]!.a.by;
+  const floor = `The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (\`check.md\`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than ${whole["story"]!.toLocaleString("en-US")}, and its painted words nearer 200 than ${whole["painted"]}. The first ten minutes and Act 1 are honest: the owner's route, as \`first-run.new.md\` shows it.`;
   return [
     head,
     rule,
@@ -304,6 +308,8 @@ async function totals(): Promise<string> {
     row("Words as shown, repeats included", (t) => t.shown),
     row("Screens", (t) => t.screens),
     row("Screens with no words", (t) => t.silent),
+    "",
+    floor,
   ].join("\n");
 }
 

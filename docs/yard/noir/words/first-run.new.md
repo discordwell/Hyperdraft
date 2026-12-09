@@ -2,7 +2,7 @@
 
 The same run as `first-run.md`, screen by screen, in the same order and under the same numbers: the owner's run r-a7cea61f, a new profile on Hard, told as `VOICE.md` says. Each screen gives what is on it, then the words exactly as shown. Words painted into a picture are in its line, between « and ». A screen with no words keeps its heading and its picture; a screen that is no longer shown keeps its number and says what took its place. Where the picture has to change to carry something the words no longer say, the change is in brackets. Pencil notes show once a profile.
 
-Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a reader in the second part faulted a line, the section's revision stands here, as `words.json` holds it. `node tools/words/join.ts --check`, run from `yard/`, fails when a line here is no entry's new text.
+Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a reader in the second part faulted a line, the section's revision stands here, as `words.json` holds it. The maintainer's rulings of the same day (`notes/rulings.md`) are here too: the period names back on the plates, steps and relics, and the lines the owner was shown back where a change only smoothed them. `node tools/words/join.ts --check`, run from `yard/`, fails when a line here is no entry's new text.
 
 ## 1. The title screen
 
@@ -66,7 +66,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 > I put my X on that paper, and a policeman signed it for me.
 >
-> I read it all to her except the line with my name.
+> I read her all of it but my name.
 
 ## 9. The act card
 
@@ -278,7 +278,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 *the back room of an old pawnshop in the Flats at night, dimmed; Abe Sorkin's portrait beside his words.*
 
-> The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
+> The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
 
 ## 26. The walk home
 
@@ -448,7 +448,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 >
 > Old Tuesday
 >
-> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow.
+> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
 >
 > FOLLOW
 
@@ -462,11 +462,11 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 > They can tell a cop by his shoes, Sloane.
 >
-> Not a cop anymore
+> Not a bull
 >
-> Camp Bully
+> Jungle Buzzard
 >
-> the young tramp
+> the road kid
 >
 > Pickpocket
 >
@@ -492,13 +492,15 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 *The same fight as its next steps open and more people come in.*
 
+> Hers is the third bedroll from the fire.
+>
 > Dot's bedroll
 >
-> Out past the railroad cops
+> Out past the bulls
 >
-> Razor Man
+> Mack
 >
-> Railroad Cop
+> Yard Bull
 >
 > Goon
 
@@ -840,7 +842,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 *the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; the Peacoat's portrait beside his words, holding his jaw.*
 
-> All right, all right! Some swell in a gray hat paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
+> All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
 ## 82. The walk home
 
@@ -916,7 +918,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 *Relics to choose from, each its picture, its name and its text.*
 
-> Nickel for the Phone
+> Telephone Slug
 >
 > Whenever a step fills, next turn, gain 1 energy.
 >
@@ -954,7 +956,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 *A night trolley, dimmed; Augie's portrait beside his line, Stanley's beside his. [Stanley on the seat beside Augie, his hands deep in his own coat pockets.]*
 
-> He didn't say a word till we got to his mother's stop.
+> He didn't say a word until his mother's stop.
 >
 > You won't tell my ma about the wallets, will you?
 
@@ -1024,7 +1026,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 >
 > The chalk mark
 >
-> the gate guard
+> the gate bull
 >
 > Ragpicker
 >
@@ -1050,7 +1052,7 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 > Over the fence
 >
-> Railroad Cop
+> Yard Bull
 >
 > the yard boss
 

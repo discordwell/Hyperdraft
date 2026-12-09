@@ -10,7 +10,7 @@ The bible's `must` list, each boss's reasons, and the turn. Every one still reac
 
 | Fact (bible id) | Where a player gets it now | When |
 |---|---|---|
-| Augie was the witness on Ida's note (`augie-witness`, must) | Intro panel 4: the note's foot painted large, «Witness: A. Sloane, Fourth Pct.», with Ida's "a policeman signed it for me" and Augie's "I read it all to her except the line with my name." (`new:intro-panel-4:augie`); every run after, Ida's paper on the blotter opens to that line when pointed at | once a profile; every run |
+| Augie was the witness on Ida's note (`augie-witness`, must) | Intro panel 4: the note's foot painted large, «Witness: A. Sloane, Fourth Pct.», with Ida's "a policeman signed it for me" and Augie's "I read her all of it but my name." (`new:intro-panel-4:augie`); every run after, Ida's paper on the blotter opens to that line when pointed at | once a profile; every run |
 | Augie witnessed two years of the Ragman's notes and never read one (`augie-witnessed`, must) | Closing Act 1, panel 3, Augie beside his portrait: "I signed the Ragman's papers for two years and never read one." (`plan:STORY.md §7.2 [Closing Act 1, panel 3]`), after panel 2's witness column, «A. Sloane» on every row | every run that wins Act 1 |
 | The Hill stakes the Ragman, and the note went back up to it (`hill-stakes-ragman`, must) | The Ragman dying, in every boss form: "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper." (`noirStory.cases[the_roofs].cracked[0]` and its two twins). Some runs also read the letter («...lend the Ragman whatever he asks»). | every run that wins Act 1 |
 | Some of the Ragman's names are marked for the Hill in another hand (`marked-for-the-hill`, must) | Picture: closing Act 1, panel 2, a small mark in another ink after some names, that hand's marks below them. "Dot's too" is lost (below). | every run that wins Act 1 |
@@ -21,7 +21,7 @@ The bible's `must` list, each boss's reasons, and the turn. Every one still reac
 | Page one says how his door opens: names read, something rung, something lit, words said, a door drawn (`door-working`, must) | Picture: the book's find is page one, five drawings and no words (`new:reward:find:the-reading-room`); the ritual steps at the mirror, each drawn with its piece. "Three will do" is lost (below). | every run, Act 3 day 4 on |
 | Augie swears to what he witnessed, and the court voids every note in the Trust's books (`notes-void`, must) | The ending's court panel, Augie: "I swore to what I'd witnessed, and the court threw out every debt in his books."; the front page «ASHWORTH TRUST CLOSES ITS DOORS»; on the doorstep, Dot's "Nothing now, Ma." | every won run |
 | Act 1's boss: Dot went on account at nine (`dot-on-account`) | Intro panel 3, Ida: "I owed the Ragman money, and he took her for it when she was nine."; the note's «OCT. 1921»; Sal's ledger row (some runs) | once a profile; the blotter every run |
-| Act 1's boss: the Ragman's men found Dot (`ragman-has-dot`) | Day 9, the road kid at the door: "Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning."; the chalked cage on the door frame; the mark on every lead card, "The Ragman's men have Dot. One of them joins every case." | every run, from Act 1 day 9 |
+| Act 1's boss: the Ragman's men found Dot (`ragman-has-dot`) | Day 9, the road kid at the door: "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning."; the chalked cage on the door frame; the mark on every lead card, "The Ragman's men have Dot. One of them joins every case." | every run, from Act 1 day 9 |
 | Act 1's boss: Dot is in his cage (`dot-in-cage`) | Picture: Dot behind wire, behind the vault's bars or in the last pigeon loft, in every boss form's first frame | every run |
 | Act 1's boss: he names Augie her witness in front of her (`loft-accusation`) | The Ragman as the fight opens: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." | every run |
 | Act 2's boss: the colliery left four men under a fall and called it God (`section-four`) | Section Four, Act 2's cold open: Strand, "This is company business, Mr. Sloane. Go home."; the shift boss's close, "The company's calling it an act of God, and I told them those props wouldn't hold." The clause "as it called Tom Pruitt's death" is lost (below). | every run |
@@ -43,7 +43,7 @@ The bible's `must` list, each boss's reasons, and the turn. Every one still reac
 | Ida asks Augie, who stood up to his captain, to bring Dot home (`ida-asks`) | Intro panel 3: "Will you bring her home?" The captain moves to the Jungle's clipping (`dot-clipping`) and the drifter (some runs). | once a profile |
 | Augie's name is on Ida's paper, and he read her all of it but that line (`name-on-carbon`) | Intro panel 4, Augie's line | once a profile |
 | Augie's name stands in the witness column of the Ragman's book (`witness-column`) | Closing Act 1, panel 2: «A. Sloane» on every row | every run that wins Act 1 |
-| The Ragman's children who do not learn pockets go up the Hill (`rest-go-up-the-hill`) | The Jungle's close, Tuesday: "The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back." (the plan's closes, `plan:STORY.md §5.1 [Cracked]` and `[Passed]`) | every run, Act 1 day 4 |
+| The Ragman's children who do not learn pockets go up the Hill (`rest-go-up-the-hill`) | Half of it: the Jungle's close, Tuesday over Dot's tin of picks, "The Ragman taught her that." (the plan's closes, `plan:STORY.md §5.1 [Cracked]` and `[Passed]`). Where the rest go is lost from Act 1 (below) | every run, Act 1 day 4 |
 | Dot keeps a clipping of Augie at his captain's trial (`dot-clipping`) | Picture: under her picks, «SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN» (`new:jungle-close:clipping`) | every run |
 | Dot ran from a gentleman in gray gloves (`dot-ran-from-gloves`) | Night Court, June (one cold open in three); Lottie's "It was some gentleman" (some runs); the gloved hand of panel 4 | some runs |
 | The big house is Ashworth's, and even his maid is in debt (`ashworth-house`) | The housekeeper's or Mrs. Daly's card ("Mr. Ashworth", "the Ashworths' cook"); Bridget, "I owe him eleven dollars". "Alderman" waits for Act 3. | some runs |
@@ -53,14 +53,14 @@ The bible's `must` list, each boss's reasons, and the turn. Every one still reac
 | Doc names the drowned man Whistling Joe Mercer (`joe-named`) | Doc: "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct." | some runs |
 | The Ragman's collectors take interest on interest (`interest-on-interest`) | The newsstand man: "I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring." | some runs |
 | Dot feared a gentleman, not the Ragman (`dot-feared-gentleman`) | Lottie | some runs |
-| The Ragman's silver goes to a charity that melts it down; his vault is under his loft (`silver-to-charity`) | Sorkin's close | some runs |
+| The Ragman's silver goes to a charity; his vault is under his loft (`silver-to-charity`) | Sorkin's close: "A charity buys it, and who am I to ask?" That it melts it down for soup kitchens is lost (below) | some runs |
 | Ida pawned her wedding band at Sorkin's (`ida-pawned`) | The cobbler's card, A Wedding Band. "Cannot read what she marked" rests on the intro. | some runs |
 | Ida's page in Sal's ledger, witnessed by Augie (`sal-page`) | The painted row and page head (`new:sal-close:ledger-row`, `:ledger-head`); Sal: "There's your Pruitt. Look who witnessed it." | some runs (an elite) |
-| A gray homburg paid the Peacoat for notes on men gone from the jungle (`homburg-pays-peacoat`) | The Peacoat: "Some swell in a gray hat paid me for that reporter's notebook." | some runs |
+| A gray homburg paid the Peacoat for notes on men gone from the jungle (`homburg-pays-peacoat`) | The Peacoat: "Some swell in a gray homburg paid me for that reporter's notebook." | some runs |
 | Small coats on the school's pegs (`coats-on-pegs`) | Picture | some runs (Hard elite) |
 | Hale's miners owe on the Ragman's paper, and the Trust holds it (`miners-owe-ragman`) | Act 2's opening, Dot with the miners' papers: "Half the miners at Number Nine signed one of these, mister. They're still paying on them."; the Rally's stamped note; the front page «ASHWORTH TRUST SAYS MINERS STILL OWE» | every run in Act 2 |
 | Number Nine killed Tom Pruitt in 1921 (`tom-killed`) | Lost (below) | (lost) |
-| The company hired Coyle's guns as special police (`special-police`) | The armband «SPECIAL POLICE» on every Hired Gun; the day-5 mark, "The company has hired gunmen as special police. One of them joins every case." Coyle's part is his Furnace's (some runs). | every run, Act 2 day 5 on |
+| The company hired Coyle's guns as special police (`special-police`) | The armband «SPECIAL POLICE» on every Torpedo; the day-5 mark, "The company has hired gunmen as special police. One of them joins every case." Coyle's part is his Furnace's (some runs). | every run, Act 2 day 5 on |
 | The Hill remembers its witnesses (`hill-remembers`) | Picture: day 7, a gray kid glove across Ida's paper, over its witness line | every run, Act 2 day 7 |
 | Hale wants the strike broken before the vote (`strike-broken`) | Shown, not said: the special police on the union's walls, Gorski's "Nobody digs for Hale till then.", the flood; the day-9 mark is Hale's gavel | every run |
 | The men's notes are made out to the Trust, and Dunne threatens the gate (`rally-notes`) | The Rally's close, «Pay to the order of the Ashworth Trust»; Dunne: "Go on, sit down in Number Nine! I hope you drown down there." | every run, Act 2 day 11 |
@@ -91,6 +91,11 @@ Each section's facts file lists the facts its cases need beyond the bible, case 
 ## Lost, and the ruling on each
 
 "Accept" means the story reads without it and nothing is put back. Each was cut by a section for a reason its file gives; the ruling here is the editor's, reading the five as one game.
+
+**The maintainer's rulings, 2026-12-09** (`notes/rulings.md`)
+
+- **Where the Ragman's other children go** (`rest-go-up-the-hill`, the second half). Accept. Tuesday's close said "the rest go up Crown Hill and don't come back" as a warning about a later act, in 37 words on every run, and `VOICE.md` lists its older form as his wrong line. He now says whose she was, over her picks. The Ragman's own close sends Augie up Crown Hill, and Act 3's house of windows, somebody sitting in each, shows where they went.
+- **The soup kitchens** (`silver-to-charity`). Accept. Sorkin had no reason to say what the charity does with the silver. Pier Nine's crates, «CIVIC IMPROVEMENT LEAGUE · CROWN HILL», show where it goes on the runs that reach them.
 
 **The hook, and the frame**
 

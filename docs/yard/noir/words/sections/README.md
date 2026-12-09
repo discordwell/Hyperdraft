@@ -2,7 +2,7 @@
 
 Five writers rewrite the rest of Her Mark's words under `../VOICE.md`, side by side. This page says who holds which rows of the census (`../census.json`) and the order a player meets them. It is made by the census tool: run `node tools/words/census.ts sections` from `yard/` (with `--check` it writes nothing and fails when these files are out of date); do not edit it by hand. The census files must be current first.
 
-Each `<section>.keys.json` beside this page lists that section's rows in the order of a read-through: its census key, kind, act, status, words, the stretch of the run it stands in, the walk's screen that first shows it (`met`), the screen of `../first-run.new.md` that already decides it (`firstRunNew`; those lines stand as written unless a reader finds a fault), why a name breaks the standard (`breaks`), and its text.
+Each `<section>.keys.json` beside this page lists that section's rows in the order of a read-through: its census key, kind, act, status, words, the stretch of the run it stands in, the walk's screen that first shows it (`met`), the screen of `../first-run.new.md` that already decides it (`firstRunNew`; those lines stand as written unless a reader finds a fault), why chrome holds a name (`breaks`), and its text.
 
 Every row of the census is in exactly one section, except the rules and glossary text (the exact text on cards, relics, statuses and intents), which is in none and is not rewritten for voice. Each section is a test of a row, written the way its brief reads; the command puts every row to all five and fails when a row is in no section or in two.
 
@@ -41,32 +41,32 @@ Choices the briefs left open, made here:
 - **The calls.** Act 2's brief names its call; Act 3's is held the same way. Act 1's is the seams', with the black beat and the intro.
 - **After the last boss.** The ending of a won run (with the Ledger's front page set on its panel) and Room 9 are act3's; the summary screen after a won or lost run is the seams'.
 - **The census's acts.** A person belongs to the one act whose cases they stand or speak in, a flag to the one act whose content sets it, and a plan line in the case tables to its case's act. Names, people and flags of several acts are chrome's, so one writer keeps each name the same everywhere.
-- **Names that break the standard** go to chrome wherever they stand, matched by text:
+- **Names one writer settles for the whole game** go to chrome wherever they stand, matched by text: a name that breaks the standard, and a name that keeps its period word (`../VOICE.md` rule 4):
 
-- "Not a bull" (step name, Act 1): slang in a step name (a bull is a railroad policeman).
-- "Out past the bulls" (step name, Act 1): slang in a step name.
-- "Spot the dips" (step name, Act 1): slang in a step name (a dip is a pickpocket).
-- "Off his bindle" (step name, Act 1, Act 3): a word a newcomer cannot read (a hobo's bedroll).
+- "Not a bull" (step name, Act 1): a period word, kept (a bull is a railroad policeman); one word with the Yard Bull's plate in the same fight.
+- "Out past the bulls" (step name, Act 1): a period word, kept; one word with the Yard Bull's plate.
+- "Spot the dips" (step name, Act 1): a period word, kept (a dip is a pickpocket); the Pickpocket plates beside it say what one is.
+- "Off his bindle" (step name, Act 1, Act 3): a period word, kept (a hobo's bedroll), the same step in Acts 1 and 3.
 - "Shore the set" (step name, Act 2): a miner's words a newcomer cannot read.
 - "Spot the slips" (step name, Act 2): a newcomer cannot tell the numbers game's slips.
 - "Read the working backwards" (step name, Act 3): "the working" is the ritual's word, never shown.
-- "the dry squad dick" (enemy name, Act 2): slang on a name plate (a dick is a detective).
-- "the harbor dick" (enemy name, Act 2): slang on a name plate.
-- "Precinct Dick" (enemy name, Act 2): slang on a name plate.
-- "Flatfoot on the Take" (enemy name, Act 2): slang on a name plate.
-- "Torpedo" (enemy name, Act 2): slang a newcomer reads as a weapon (a hired gunman).
-- "the stoolie" (enemy name, Act 1): slang on a name plate (an informer).
-- "Mack" (enemy name, Act 1): slang a newcomer reads as a man's name (a pimp).
-- "Nightbird" (enemy name, Act 1): a newcomer cannot tell what he is.
-- "Jungle Buzzard" (enemy name, Act 1): hobo slang a newcomer cannot read.
-- "Yard Bull" (enemy name, Act 1): slang on a name plate (a railroad policeman).
-- "the yard bull" (enemy name, Act 1): slang on a name plate.
-- "the gate bull" (enemy name, Act 1): slang on a name plate.
-- "Sandhog" (enemy name, Act 2): a tunnel digger's word a newcomer cannot read; the plan makes him a Miner.
+- "the dry squad dick" (enemy name, Act 2): period words, kept (a Prohibition detective); one plate in both its cases.
+- "the harbor dick" (enemy name, Act 2): a period word, kept (a dick is a detective).
+- "Precinct Dick" (enemy name, Act 2): a period word, kept.
+- "Flatfoot on the Take" (enemy name, Act 2): a period word, kept (a flatfoot is a patrolman).
+- "Torpedo" (enemy name, Act 2): a period word, kept (a hired gunman); his gun and armband say what he is.
+- "the stoolie" (enemy name, Act 1): a period word, kept (an informer).
+- "Mack" (enemy name, Act 1): a period word, kept (a pimp); his razor says what he does.
+- "Nightbird" (enemy name, Act 1): a period word, kept (a woman of the night streets); her moves say what she does.
+- "Jungle Buzzard" (enemy name, Act 1): a period word, kept (a hobo who preys on the camps).
+- "Yard Bull" (enemy name, Act 1): a period word, kept (a railroad policeman); his badge and lantern say what he is.
+- "the yard bull" (enemy name, Act 1): a period word, kept; one name with Yard Bull.
+- "the gate bull" (enemy name, Act 1): a period word, kept; one name with Yard Bull.
+- "Sandhog" (enemy name, Act 2): a tunnel digger's word, wrong in the plan's coal pit; the plan makes him a Miner.
 - "The old sandhog" (person name, Act 2): the same word.
 - "The trapped sandhog" (person name, Act 2): the same word.
-- "the walking delegate" (enemy name, Act 2): a union word a newcomer cannot read.
-- "the dry agent" (enemy name, Act 2): Prohibition slang (a federal liquor agent).
+- "the walking delegate" (enemy name, Act 2): a period word, kept (a union's paid organizer).
+- "the dry agent" (enemy name, Act 2): a period word, kept (a federal liquor agent).
 - "The envelope's sergeant" (person name, Act 2): two names for one man: his plate in the fight says Benny Lusk.
 - "Hod" (intent name, Act 2): a bricklayer's word a newcomer cannot read.
 - "Sinker" (intent name, Act 2): a newcomer cannot tell what the move is.
@@ -386,7 +386,7 @@ Not met on the walk, by what each row is part of (90 rows):
 
 ### chrome
 
-The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name that breaks the standard.
+The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name one writer settles for the whole game (sections/README.md).
 
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|

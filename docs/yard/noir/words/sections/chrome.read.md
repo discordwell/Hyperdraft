@@ -348,11 +348,11 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 47. The fight: The Jungle
 
-*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk; Old Tuesday by his fire; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The optional step's frame is dotted, and what it pays, a card, is drawn on it.] [The name plates read Camp Bully and the road kid.]*
+*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk; Old Tuesday by his fire; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The optional step's frame is dotted, and what it pays, a card, is drawn on it.] [The name plates read Jungle Buzzard and the road kid.]*
 
-> Not a cop anymore
+> Not a bull
 >
-> Camp Bully
+> Jungle Buzzard
 >
 > Gumshoe · ATTACK
 >
@@ -370,13 +370,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 48. The fight, later turns
 
-*The same fight as its next steps open and more people come in. [The name plates read Razor Man and Railroad Cop.]*
+*The same fight as its next steps open and more people come in. [The name plates read Mack and Yard Bull.]*
 
-> Out past the railroad cops
+> Out past the bulls
 >
-> Razor Man
+> Mack
 >
-> Railroad Cop
+> Yard Bull
 >
 > Goon
 
@@ -676,9 +676,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 90. The reward: a relic
 
-*Relics to choose from, each its picture, its name and its text. [The relic's name is Nickel for the Phone; its picture is a nickel by a pay telephone.]*
+*Relics to choose from, each its picture, its name and its text. [The relic's name is Telephone Slug; its picture is a slug by a pay telephone.]*
 
-> Nickel for the Phone
+> Telephone Slug
 >
 > Marked Deck
 
@@ -754,9 +754,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 103. The fight: The Yard Office
 
-*the Kessler rail yards in the Flats at night, by a railway water tower; the brakeman with his bottle at the left; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The gate's name plate reads the gate guard.]*
+*the Kessler rail yards in the Flats at night, by a railway water tower; the brakeman with his bottle at the left; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The gate's name plate reads the gate bull.]*
 
-> the gate guard
+> the gate bull
 >
 > Shot of Rye · SKILL
 >
@@ -772,9 +772,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 104. The fight, later turns
 
-*The same fight as its next steps open and more people come in. [The name plate reads Railroad Cop.]*
+*The same fight as its next steps open and more people come in. [The name plate reads Yard Bull.]*
 
-> Railroad Cop
+> Yard Bull
 
 ## 105. The reward
 
@@ -860,19 +860,19 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 *the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
-> the Prohibition detective
+> the dry squad dick
 
 ## 117. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
-> Cop on the Take
+> Flatfoot on the Take
 
 ## 118. The reward
 
 *The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
 
-> Crowbar · ATTACK
+> Jimmy · ATTACK
 >
 > Cross-Reference · SKILL
 >
@@ -902,13 +902,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 *a small savings bank on Lantern Row in 1931, after hours, at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
-> Precinct Detective
+> Precinct Dick
 
 ## 143. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
-> Hired Gun
+> Torpedo
 
 ## 144. The reward
 
@@ -1288,7 +1288,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «place». You are at full HP.
 >
-> «place». You get «heal» HP back and will have «after» of «maxHp».
+> «place». You heal «heal» HP.
 >
 > «place». Buy cards and relics, or get rid of a card. You have «gold» gold.
 >
@@ -1322,33 +1322,33 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## Name plates in a fight
 
-*Wherever one shows. The case or act after each name, in brackets, is this page's note: the plate shows the name alone. A case's own person is written in lowercase («the informer»), a kind of enemy in capitals («Decoy»), as in the acts.*
+*Wherever one shows. The case or act after each name, in brackets, is this page's note: the plate shows the name alone. A case's own person is written in lowercase («the stoolie»), a kind of enemy in capitals («Nightbird»), as in the acts.*
 
-> the informer (The Paddy Wagon)
+> the stoolie (The Paddy Wagon)
 >
-> the railroad cop (The Ragman's Cart)
+> the yard bull (The Ragman's Cart)
 >
-> Decoy (Act 1)
+> Nightbird (Act 1)
 >
-> the harbor detective (Crates Off the Molly B.)
+> the harbor dick (Crates Off the Molly B.)
 >
-> the union man (The Steward in the Footing)
+> the walking delegate (The Steward in the Footing)
 >
-> the Prohibition detective (The Raid Wagon)
+> the dry squad dick (The Raid Wagon)
 >
-> the Prohibition agent (Rye on the Trolley)
+> the dry agent (Rye on the Trolley)
 
 ## Steps in a case
 
 *Wherever one shows. The case after each step, in brackets, is this page's note: the tile shows the step alone.*
 
-> Go through his bedroll (Coffee in the Jungle)
+> Off his bindle (Coffee in the Jungle)
 >
-> Spot the pickpockets (Dips on the Trolley)
+> Spot the dips (Dips on the Trolley)
 >
 > Find the betting slips (The Policy Writer)
 >
-> Go through his bedroll (Coffee in the Jungle)
+> Off his bindle (Coffee in the Jungle)
 >
 > Read the chalk ring backwards (Under Crown Hill)
 
@@ -2992,7 +2992,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Chalked Palm
 >
-> Cheap Wine
+> Sneaky Pete
 
 ## Relics' names
 
@@ -3016,7 +3016,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Skeleton Key
 >
-> Inside Pocket
+> Sleeve Holdout
 >
 > Reading Glasses
 >

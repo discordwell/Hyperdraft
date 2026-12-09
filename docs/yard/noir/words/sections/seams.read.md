@@ -52,7 +52,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 > I put my X on that paper, and a policeman signed it for me.
 >
-> I read it all to her except the line with my name.
+> I read her all of it but my name.
 
 ## 9. The act card
 

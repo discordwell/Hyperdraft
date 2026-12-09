@@ -29,38 +29,39 @@ const OWN: ReadonlySet<Kind> = new Set(["page", "notice", "button", "heading", "
 /** After the last boss: the ending of a won run, and Room 9 after a death. */
 const LAST: ReadonlySet<Kind> = new Set(["ending", "room 9"]);
 
-/** The kinds of name a breach of the standard moves to chrome. */
+/** The kinds of name that BREAKS moves to chrome. */
 const BREAKABLE: ReadonlySet<Kind> = new Set(["step name", "enemy name", "intent name", "person name"]);
 /**
- * Names that break the standard (VOICE.md rules 4, 5 and 7): slang on a name nobody says aloud, two names for one thing,
- * a name a newcomer cannot read. Wherever one stands it is chrome's, so one writer settles each name for the whole game.
- * Matched by text, so a name used in two cases is one entry. Every entry must name a row.
+ * Names one writer settles for the whole game: each is chrome's wherever it stands. Two kinds. A name that breaks the
+ * standard (VOICE.md rules 4 and 5): two names for one thing, a trade word or a story term a newcomer cannot read. And a
+ * name that keeps its period word, whose tooltip or picture says what it is (VOICE.md rule 4; the owner, 2026-12-09:
+ * "Period talk is fine, BTW."). Matched by text, so a name used in two cases is one entry. Every entry must name a row.
  */
 export const BREAKS: readonly { readonly text: string; readonly why: string }[] = [
-  { text: "Not a bull", why: "slang in a step name (a bull is a railroad policeman)" },
-  { text: "Out past the bulls", why: "slang in a step name" },
-  { text: "Spot the dips", why: "slang in a step name (a dip is a pickpocket)" },
-  { text: "Off his bindle", why: "a word a newcomer cannot read (a hobo's bedroll)" },
+  { text: "Not a bull", why: "a period word, kept (a bull is a railroad policeman); one word with the Yard Bull's plate in the same fight" },
+  { text: "Out past the bulls", why: "a period word, kept; one word with the Yard Bull's plate" },
+  { text: "Spot the dips", why: "a period word, kept (a dip is a pickpocket); the Pickpocket plates beside it say what one is" },
+  { text: "Off his bindle", why: "a period word, kept (a hobo's bedroll), the same step in Acts 1 and 3" },
   { text: "Shore the set", why: "a miner's words a newcomer cannot read" },
   { text: "Spot the slips", why: "a newcomer cannot tell the numbers game's slips" },
   { text: "Read the working backwards", why: "\"the working\" is the ritual's word, never shown" },
-  { text: "the dry squad dick", why: "slang on a name plate (a dick is a detective)" },
-  { text: "the harbor dick", why: "slang on a name plate" },
-  { text: "Precinct Dick", why: "slang on a name plate" },
-  { text: "Flatfoot on the Take", why: "slang on a name plate" },
-  { text: "Torpedo", why: "slang a newcomer reads as a weapon (a hired gunman)" },
-  { text: "the stoolie", why: "slang on a name plate (an informer)" },
-  { text: "Mack", why: "slang a newcomer reads as a man's name (a pimp)" },
-  { text: "Nightbird", why: "a newcomer cannot tell what he is" },
-  { text: "Jungle Buzzard", why: "hobo slang a newcomer cannot read" },
-  { text: "Yard Bull", why: "slang on a name plate (a railroad policeman)" },
-  { text: "the yard bull", why: "slang on a name plate" },
-  { text: "the gate bull", why: "slang on a name plate" },
-  { text: "Sandhog", why: "a tunnel digger's word a newcomer cannot read; the plan makes him a Miner" },
+  { text: "the dry squad dick", why: "period words, kept (a Prohibition detective); one plate in both its cases" },
+  { text: "the harbor dick", why: "a period word, kept (a dick is a detective)" },
+  { text: "Precinct Dick", why: "a period word, kept" },
+  { text: "Flatfoot on the Take", why: "a period word, kept (a flatfoot is a patrolman)" },
+  { text: "Torpedo", why: "a period word, kept (a hired gunman); his gun and armband say what he is" },
+  { text: "the stoolie", why: "a period word, kept (an informer)" },
+  { text: "Mack", why: "a period word, kept (a pimp); his razor says what he does" },
+  { text: "Nightbird", why: "a period word, kept (a woman of the night streets); her moves say what she does" },
+  { text: "Jungle Buzzard", why: "a period word, kept (a hobo who preys on the camps)" },
+  { text: "Yard Bull", why: "a period word, kept (a railroad policeman); his badge and lantern say what he is" },
+  { text: "the yard bull", why: "a period word, kept; one name with Yard Bull" },
+  { text: "the gate bull", why: "a period word, kept; one name with Yard Bull" },
+  { text: "Sandhog", why: "a tunnel digger's word, wrong in the plan's coal pit; the plan makes him a Miner" },
   { text: "The old sandhog", why: "the same word" },
   { text: "The trapped sandhog", why: "the same word" },
-  { text: "the walking delegate", why: "a union word a newcomer cannot read" },
-  { text: "the dry agent", why: "Prohibition slang (a federal liquor agent)" },
+  { text: "the walking delegate", why: "a period word, kept (a union's paid organizer)" },
+  { text: "the dry agent", why: "a period word, kept (a federal liquor agent)" },
   { text: "The envelope's sergeant", why: "two names for one man: his plate in the fight says Benny Lusk" },
   { text: "Hod", why: "a bricklayer's word a newcomer cannot read" },
   { text: "Sinker", why: "a newcomer cannot tell what the move is" },
@@ -99,7 +100,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     id: "chrome",
-    brief: "The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name that breaks the standard.",
+    brief: "The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name one writer settles for the whole game (sections/README.md).",
     has: (r) => breaks(r) !== null || OWN.has(r.kind) || (NAMED.has(r.kind) && r.act === null),
   },
 ];
@@ -373,7 +374,7 @@ ${unitLines.join("\n")}`;
 
 Five writers rewrite the rest of Her Mark's words under \`../VOICE.md\`, side by side. This page says who holds which rows of the census (\`../census.json\`) and the order a player meets them. It is made by the census tool: run \`node tools/words/census.ts sections\` from \`yard/\` (with \`--check\` it writes nothing and fails when these files are out of date); do not edit it by hand. The census files must be current first.
 
-Each \`<section>.keys.json\` beside this page lists that section's rows in the order of a read-through: its census key, kind, act, status, words, the stretch of the run it stands in, the walk's screen that first shows it (\`met\`), the screen of \`../first-run.new.md\` that already decides it (\`firstRunNew\`; those lines stand as written unless a reader finds a fault), why a name breaks the standard (\`breaks\`), and its text.
+Each \`<section>.keys.json\` beside this page lists that section's rows in the order of a read-through: its census key, kind, act, status, words, the stretch of the run it stands in, the walk's screen that first shows it (\`met\`), the screen of \`../first-run.new.md\` that already decides it (\`firstRunNew\`; those lines stand as written unless a reader finds a fault), why chrome holds a name (\`breaks\`), and its text.
 
 Every row of the census is in exactly one section, except the rules and glossary text (the exact text on cards, relics, statuses and intents), which is in none and is not rewritten for voice. Each section is a test of a row, written the way its brief reads; the command puts every row to all five and fails when a row is in no section or in two.
 
@@ -404,7 +405,7 @@ Choices the briefs left open, made here:
 - **The calls.** Act 2's brief names its call; Act 3's is held the same way. Act 1's is the seams', with the black beat and the intro.
 - **After the last boss.** The ending of a won run (with the Ledger's front page set on its panel) and Room 9 are act3's; the summary screen after a won or lost run is the seams'.
 - **The census's acts.** A person belongs to the one act whose cases they stand or speak in, a flag to the one act whose content sets it, and a plan line in the case tables to its case's act. Names, people and flags of several acts are chrome's, so one writer keeps each name the same everywhere.
-- **Names that break the standard** go to chrome wherever they stand, matched by text:
+- **Names one writer settles for the whole game** go to chrome wherever they stand, matched by text: a name that breaks the standard, and a name that keeps its period word (\`../VOICE.md\` rule 4):
 
 ${breakList}
 
