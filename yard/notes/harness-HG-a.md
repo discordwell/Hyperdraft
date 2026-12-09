@@ -1,7 +1,8 @@
 # Harness HG-A: the loops and the gate
 
-2026-12-09. Branch `yard-hg-a`, cut from `origin/yard-hf`, with `origin/yard-hf` merged again at `81150eda1` (the HF
-check's resize fix; `origin/yard-trunk` had nothing newer). This unit answers the asks the second game's slice (T7)
+2026-12-09. Branch `yard-hg-a`, cut from `origin/yard-hf`. `origin/yard-hf` was merged again at `81150eda1`, for the HF
+check's resize fix. At the end, `origin/yard-hf` and `origin/yard-trunk` were merged once more: the HF check's report,
+the trunk's merge of HF and delve's run records. They changed no code the runs below read. This unit answers the asks the second game's slice (T7)
 filed against the loops and the gate. The harness names no game: every change is a rule, measured on the slice and on
 the fixture. Running notes: `harness-HG-a.notes.md`.
 
