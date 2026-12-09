@@ -70,6 +70,19 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
   src/story/content.ts:174-184` builds each seam from the boss's close, the rewards, the heal, the act card's `line`
   and the cold opens, and reads no `ActDef.closing`/`opening` and no office before day 1. Listed for a harness stage.
 
+- K1/K2 committed b246d062, pushed.
+- **Browser checks, first pass** (browser lock 06:42; `pnpm client:build` with `YARD_ART_OUT=art-runs/yard-noir/
+  final/B-frozen-story3`: this worktree's `final/B` holds 11 Git LFS pointers, among them `panel.ledger`, and a build
+  from it drew the Ledger dark, which the contrast check caught at 1.51 to 1; port 4871, one worker):
+  `cutscene.spec.ts` 2 of 2 pass (all 14 pictures at 1024: each line in two rows or fewer, under its picture, its
+  contrast held; a press, Esc, the notebook's replay); `run-screens.spec.ts` "between acts no fight shows..." passes;
+  `set-words.spec.ts`: the intro's and the opening's pass; the cutscenes' failed once at 1440: the witness column's
+  first "A. Sloane" rose 1.3 px over its blank (built in stage 1's K10 and not checked in a browser until now). Fixed:
+  the column's hand 30 to 28 (its rows on the right page are 34 apart, so the blank cannot grow). Passes at 1024 and
+  1440. Looked at by eye: the pages ("A. Sloane" reads, every row), the carbon (the band on the paper's slant, the X
+  and the names in carbon violet), the Ledger (masthead and MAYOR LOST IN MINE FLOOD · GORSKI ELECTED, no fold), the
+  clerk's panel (two speakers side by side), the notebook's Scenes, the heal, the act card, the day-1 office.
+
 ## Asks
 
 1. **To pays: the rule texts (after R1).** As the split's R1 section writes them, the seam's rule numbered **186**

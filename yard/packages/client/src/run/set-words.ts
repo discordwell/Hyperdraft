@@ -46,7 +46,9 @@ function witnessColumn(): WordBlock[] {
     { rule: { top: [710, 45], bottom: [650, 775] }, rows: [65, 106, 142, 179, 220, 261, 300, 349, 394, 439, 481, 525, 568, 607, 649, 687, 730], w: 150 },
     { rule: { top: [1170, 45], bottom: [1160, 775] }, rows: [110, 144, 181, 220, 256, 293, 327, 365], w: 200 },
   ];
-  return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 30, print: 30, align: "start" })));
+  // The hand at 28 (was 30): its capitals' ink stands above the em box's middle, and at 1440 the first row's rose 1.3 px
+  // over its blank (K1's set-words.spec, 2026-12-09); the right page's rows are 34 apart, so the blank cannot grow.
+  return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 28, print: 28, align: "start" })));
 }
 
 /** Every painting with words set on it, by its art key: the intro's two, Act 1's closing's pages and Act 3's opening's carbon. */
