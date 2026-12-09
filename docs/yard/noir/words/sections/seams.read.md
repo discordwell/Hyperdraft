@@ -1,8 +1,8 @@
 # The seams, as a player meets them
 
-The seams section of Her Mark's words (`seams.words.json`), read in the order one likely run meets it: a new profile on Hard that wins, through Acts 2 and 3 as `story-v3/STORY.md` section 5 lays out their days. Screens 1 to 9 are `first-run.new.md`'s screens 1 to 9, and their words stand as it wrote them. Each screen gives what is on it in italics, with any change the picture needs in brackets, then this section's words exactly as shown. Words painted into a picture are in its line, between « and ». Only this section's words are quoted: a screen's other words (the day's number, a button, a lead card's speech, a case) belong to other sections and are named in the italics. A screen with no words keeps its heading. Part 2 lists every other line and picture of the section once, under what shows it.
+The seams section of Her Mark's words (`seams.words.json`), read in the order one likely run meets it: a new profile on Hard that wins, through the plan's three acts. Act 1 ends on the plan's boss (`act1.read.md` part three: Dot in the Ragman's cage, the book off his wrist), and Acts 2 and 3 keep the days of `story-v3/STORY.md` section 5. Screens 1 to 9 are `first-run.new.md`'s screens 1 to 9, and their words stand as it wrote them. Each screen gives what is on it in italics, with any change the picture needs in brackets, then this section's words exactly as shown. Words painted into a picture are in its line, between « and ». Only this section's words are quoted: a screen's other words (the day's number, a button, a lead card's speech, a case) belong to other sections and are named in the italics. A screen with no words keeps its heading. Part 2 gives every other line of the section once; which picture brings which lead in Acts 2 and 3 is in `seams.pictures.md`. The screens keep the numbers the cold read used (`../cold2/seams.r1.md`).
 
-The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the census counts them. It now holds 266: 209 on its rows and 57 in ten new strings, counting a template as shown. Of the 266, 127 are spoken (66 in the intro, decided by `first-run.new.md`, and 61 in the cutscenes between acts), 89 are painted into pictures, and 50 are the title, the act cards and the end of a run. Spoken and narrated words fall from 1,777 to 127. This file shows 291 words once each, 182 of them in sentences (`node tools/words/tally.ts` on this file).
+The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the census counts them. It now holds 248: 194 on its rows and 54 in nine new strings, counting a template as shown. Of the 248, 131 are spoken (66 in the intro, decided by `first-run.new.md`; 57 in the cutscenes between acts; Strand's 8 on the won screen of a profile that has lost a run), 82 are painted into pictures, and 35 are the title, the act cards and the end of a run. Spoken and narrated words fall from 1,777 to 131. This file shows 255 words once each, 158 of them in sentences (`node tools/words/tally.ts` on this file).
 
 ## Part 1: one run
 
@@ -68,17 +68,17 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 12. Closing Act 1 (1 of 4)
 
-*After the Ragman's close and the rewards (act1's). The loft after the fight, rag lines still swaying, the coat of coats empty on the boards; Dot in her gray tweed by the open cage, her cigarette tin in her hands; Augie under the skylight with a small black book open, its chain hanging from it.*
+*After the Ragman's Loft, its close and its rewards (act1's: on day 9 the Ragman's men took Dot and the book; she was in his cage when Augie came in; at the close she stands out of it, and the book, off the Ragman's wrist, is in Augie's hand). The loft after the fight, rag lines still swaying, the coat of coats empty on the boards; Dot in her gray tweed by the open cage, her cigarette tin in her hands; Augie under the skylight with the small black book open, its chain hanging from it.*
 
 ## 13. Closing Act 1 (2 of 4)
 
-*The open pages, close, in Augie's taped hand: pencilled names in rows, and beside every row, in a ruled column, «A. Sloane». Partway down the right page the names stop. [One row reads plainly in the Ragman's pencil, «Pruitt, Ida · one girl», with a small mark after it in another ink; below the names run marks in that other hand, painted so the eye slides off them.]*
+*The open pages, close, in Augie's taped hand: pencilled names in rows, too small to read, and beside every row, in a ruled column, «A. Sloane». Partway down the right page the names stop. [After some of the names, a small mark in another ink; below them run marks in that other hand, painted so the eye slides off them.]*
 
 ## 14. Closing Act 1 (3 of 4)
 
 *Augie's lighter under the book's corner, the flame taking, the strange marks the last to catch. [Augie's portrait beside his line.]*
 
-> I'd witnessed two years of them and never read one.
+> I signed the Ragman's papers for two years and never read one.
 
 ## 15. Closing Act 1 (4 of 4)
 
@@ -90,11 +90,9 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 17. The act card
 
-*an alley behind the speakeasies of Lantern Row at night, Augie standing in it; the act's number and its name at the left. [Better: Number Nine's headframe over the black lake at night, since the act is no longer Lantern Row's rye.]*
+*Augie at the colliery gate at night, Number Nine's headframe over the black lake behind him; the act's number at the left. [A repaint: `bg/act/2` shows Lantern Row's speakeasies, the old Act 2. No name.]*
 
 > ACT TWO
->
-> Black Water
 
 ## 18. Opening Act 2 (1 of 3)
 
@@ -104,17 +102,17 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 19. Opening Act 2 (2 of 3)
 
-*The office at night, rain on the window, Dot in the doorway with a sheaf of papers in her hand; the knotted handkerchief small on the blotter; Dot's line under it. [The sheaf reads as notes: ruled forms with signatures.]*
+*The office at night, rain on the window, Dot in the doorway with a sheaf of papers in her hand; the knotted handkerchief small on the blotter; Dot's line under it. [The sheaf is the miners' papers: folded forms like Ida's, with an X or a name at the foot of each.]*
 
-> Half the men at Number Nine owe on the Ragman's notes, mister. My pa died down there.
+> Half the miners at Number Nine signed one of these, mister. The Ragman's dead, and they still owe.
 
 ## 20. Opening Act 2 (3 of 3)
 
-*Number Nine's headframe against the lake at dawn, a blank poster on the lamp house, women at the shaft gate. [«HALE COLLIERY · NO. 9» painted on the headframe's crossbeam; on the poster, the billboard's face from panel 1 and «HALE AGAIN».]*
+*Number Nine's headframe against the lake at dawn, a poster on the lamp house, women at the shaft gate. [«HALE COLLIERY · NO. 9» painted on the headframe's crossbeam; on the poster, the billboard's face from panel 1 and «RE-ELECT MAYOR HALE».]*
 
 ## 21. The office, Act 2, day 1
 
-*Augie's office, rain on the window; Ida's paper on the blotter in its handkerchief. Act 2's call and Section Four's pin are act2's. [No caption.]*
+*Augie's office, rain on the window; Ida's paper on the blotter in its handkerchief. Act 2's call and Section Four's pin are act2's; at Section Four the player meets Strand, his name under his portrait. [No caption.]*
 
 ## 22. The office, Act 2, day 2
 
@@ -130,7 +128,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 25. The office, Act 2, day 5
 
-*Augie's office. [A toe tag pushed through the letter slot onto the floor. Pointed at, it opens large, in Doc's hand: «Augie, two drowned miners came in with salt water in their lungs. Where did they find salt water in Harrow? Doc»]*
+*Augie's office. [A morgue toe tag pushed through the letter slot onto the floor. Pointed at, it opens large, in pencil: «Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?»]*
 
 ## 26. The office, Act 2, day 7
 
@@ -138,11 +136,11 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 27. Rest, Act 2, day 9
 
-*The close of a day on the cot under the map. [Rain on the glass, gray morning, Doc at six on a chair by the cot with needle and thread at Augie's arm.]*
+*The close of a day on the cot under the map. [Rain on the glass, gray morning, a doctor at six on a chair by the cot with needle and thread at Augie's arm.]*
 
 ## 28. The office, Act 2, day 10
 
-*Augie's office. [A handbill on the floor inside the door; pointed at, it opens large: «MINERS OF LOCAL 12 · LAST RALLY BEFORE THE VOTE · GORSKI FOR MAYOR». The Union Hall's pin is beside it.]*
+*Augie's office. [A handbill on the floor inside the door, its biggest line readable where it lies; pointed at, it opens large: «LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR». The Last Rally's pin is beside it.]*
 
 ## 29. Closing Act 2 (1 of 3)
 
@@ -162,23 +160,19 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 33. The act card
 
-*the iron gates of a mansion on Crown Hill at dusk, Augie standing in it; the act's number and its name at the left.*
+*the iron gates of a mansion on Crown Hill at dusk, Augie standing in it; the act's number at the left. [No name.]*
 
 > ACT THREE
->
-> The Long Night
 
 ## 34. Opening Act 3 (1 of 4)
 
-*The office at night under the green lamp, Dot sitting on the desk's corner in her gray tweed with a fat law book open on her knee, Augie in his chair; Dot's line under it.*
-
-> You burned it? That was evidence, mister.
+*The office at night under the green lamp, Dot sitting on the desk's corner in her gray tweed with a fat law book open on her knee, Augie in his chair. [No line: the law book shows where she has turned.]*
 
 ## 35. Opening Act 3 (2 of 4)
 
 *Dot's cigarette tin open on the blotter, and Ida's paper unfolded under her hand. [Its whole foot legible, in the hands of panel 4: «Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.» Dot's portrait beside her line.]*
 
-> We can sue the Trust on Ma's paper. You're the witness.
+> We can sue the Trust over Ma's paper. You're the witness.
 
 ## 36. Opening Act 3 (3 of 4)
 
@@ -226,39 +220,35 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 *The close of a day on the cot. [Augie asleep under the map with the blind down, the lamp's light round its edges till dawn.]*
 
-## 47. The run is won
+## 47. The won screen
 
-*After the Ashworth House and the ending's panels (act3's). The run's days as a row of tiles, each case its picture with what it cost and healed; the deck; the relics; the seed with COPY; NEW RUN and TITLE (chrome's). [Strand's portrait beside his line, with no name under it. No CASE CLOSED stamp.]*
+*After the Ashworth House and the ending's panels (act3's). The run's days as a row of tiles, each case its picture with what it cost and healed; the deck; the relics; the seed with COPY; NEW RUN and TITLE (chrome's). [No CASE CLOSED stamp. On this profile no run has been lost, so Augie has never sat in Room 9, and Strand's line does not show (screen 51).]*
 
-> The run is won.
->
-> You've told it seven times, Mr. Sloane. We'll keep this one.
+> You won.
 >
 > SEED 48213
 
-## Part 2: every other line and picture once
+## Part 2: every other line once
 
-## 48. The run is lost
+## 48. The lost screen
 
 *The same screen after a loss, the row of days ending on the case that ended the run. [That tile struck through and marked, clear at a glance: no line names it.]*
 
-> The run is lost.
+> You lost.
 >
 > SEED 48213
 
 ## 49. A day tile's tooltip
 
-*A tile pointed at, under the day's title (chrome's): one of each line this section holds, as a run fills them.*
+*Four tiles pointed at, each under its day's title (chrome's): a case closed with a heal, a case closed at no cost, a day of rest, and the case that ended a lost run.*
 
-> Augie went down.
+> Closed the case and healed 6. HP 70 to 58.
 >
-> Closed, healed 6.
->
-> HP 58.
->
-> HP 70 to 58.
+> Closed the case. HP 58.
 >
 > HP 64 to 70.
+>
+> The run ended here.
 
 ## 50. A card counted in the deck list
 
@@ -266,13 +256,11 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 > ×2
 
-## 51. The won screen, on a profile's first and second run
+## 51. The won screen, on a profile that has lost a run
 
-*As the won screen above.*
+*As the won screen above, with Strand's portrait beside his line and no name under it. After the profile's first loss he took Augie's statement in Room 9 and sent him back to tell it from the top (act3's).*
 
-> You've told it once, Mr. Sloane. We'll keep this one.
->
-> You've told it twice, Mr. Sloane. We'll keep this one.
+> That'll do, Mr. Sloane. We'll keep this one.
 
 ## 52. Walking the beat, every act
 
@@ -292,26 +280,4 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 56. A soured elite's arrival
 
-*As its channel's arrival below; its lead card's pay holds no card. [No line saying why.]*
-
-## 57. Act 2's other arrivals
-
-*Each is part of the office, with a new pin; the lead is told on its card (act2's).*
-
-- *The Molly B., the Wake at the Anchor, Rye on the Trolley: Feld the cobbler behind the glass.*
-- *The Fish Trucks, the Policy Writer: the evening paper on the mat.*
-- *The Hill Account, the Sergeant's Game, the Raid Wagon, Rosa Hears Things, the Bag Man, Benny's Envelope: the telephone ringing.*
-- *The Steward's Report: Nell Pacek behind the glass.*
-- *Coffee on the Picket Line, the Pit Mouth: a note pushed under the door.*
-- *Rye Under the Bread: a toe tag through the letter slot.*
-
-## 58. Act 3's other arrivals
-
-*Each is part of the office, with a new pin; the lead is told on its card (act3's).*
-
-- *Tuesday's Tally, the Paddy Wagon, Coffee in the Jungle: yellow chalk on the door frame and a road kid behind the glass.*
-- *The Kessler Lamp, Rats in the Coal Cellar: somebody calling up from under the new lamp outside the window.*
-- *Stop Press: the telephone ringing. [With Lottie's fire left cold in Act 1, LOTTIE BRANDT is set fourth among the eleven names on the case's slugs (act3's).]*
-- *The Last Car Up the Hill, Two Drunks Swinging: Feld the cobbler behind the glass.*
-- *A Truck Off Pier Nine, the Dead Cart: a toe tag through the letter slot.*
-- *The Shell Game: a note pushed under the door.*
+*As its channel's arrival; its lead card's pay holds no card. [No line saying why.]*

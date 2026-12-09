@@ -63,7 +63,7 @@
     "key": "yard/packages/client/src/run/ActCard.tsx:22",
     "old": "ACT {ORDINAL[c.act] ?? c.act}",
     "new": "ACT {ORDINAL[c.act] ?? c.act}",
-    "why": "first-run.new.md screens 9 and 114: the act's number, the only words an act card always has"
+    "why": "first-run.new.md screens 9 and 114: the act's number, the only words on any act card"
   },
   {
     "key": "content.acts[0].name",
@@ -164,8 +164,8 @@
   {
     "key": "content.acts[1].name",
     "old": "Dry Work",
-    "new": "Black Water",
-    "why": "the plan's name for Act 2 (STORY.md 11); unlike Dry Work it reads plainly cold (VOICE screens table), and the boss's flood pays it off"
+    "new": null,
+    "why": "cut on the cold read: \"Black Water\" made sense only after the flood, and VOICE gives an act card a name only when it reads plainly cold; with no name on any card the three cards match, and the picture carries the act"
   },
   {
     "key": "content.acts[1].card.line",
@@ -182,14 +182,14 @@
   {
     "key": "new:act1-close-panel-2:row",
     "old": null,
-    "new": "Pruitt, Ida · one girl",
-    "why": "one row on the Ragman's page legible in his pencil, A. Sloane beside it and a mark in another hand after it, so the picture says \"some marked, hers too\" (fact marked-for-the-hill) where panel 1's line said it"
+    "new": null,
+    "why": "cut on the cold read (seams.r1): the column of «A. Sloane» on every row is the page's one point, and a second legible row pulls the eye off it; that Dot is on the Hill's list is Act 3's to show (Discovery's \"Page eleven's me, mister.\", act3)"
   },
   {
     "key": "plan:STORY.md §7.2 [Closing Act 1, panel 1]",
     "old": "Ten years of names. Some marked for the Hill. Hers, too.",
     "new": null,
-    "why": "VOICE rule 4 (fragments, a turn on the last) and rule 6: panel 2's painted row and marks show which names are marked and that hers is one; panel 1 is the loft, Dot by the open cage with her tin"
+    "why": "VOICE rule 4 (fragments, a turn on the last) and rule 6: panel 2 shows the names and «A. Sloane» beside every one, with marks in another hand after some and below them; that Dot is on the Hill's list is Act 3's (Discovery); panel 1 is the loft, Dot and the book"
   },
   {
     "key": "plan:STORY.md §7.2 [Closing Act 1, panel 2]",
@@ -200,8 +200,8 @@
   {
     "key": "plan:STORY.md §7.2 [Closing Act 1, panel 3]",
     "old": "I'd witnessed two years of them and never read one.",
-    "new": "I'd witnessed two years of them and never read one.",
-    "why": "VOICE rule 3: Augie's one plain past-tense sentence of what he did, beside his portrait, which no picture can show (two years, never read); \"This time I read every one\" at the last boss answers it"
+    "new": "I signed the Ragman's papers for two years and never read one.",
+    "why": "VOICE rule 3: Augie's one plain past-tense sentence beside his portrait, saying what no picture shows (two years, never read). Rewritten on the cold read, which found \"I'd witnessed two years of them\" was not how a man says it (witnessed as a verb, \"them\" with no word to point at) and that it rhymed with panel 4's line. Kept, not cut: without it the reader took him to have known what he signed. act3 cut the last boss's \"This time I read every one\", so this line now stands on its own; act3's court line (\"I swore to what I'd witnessed\") answers it"
   },
   {
     "key": "plan:STORY.md §7.2 [Closing Act 1, panel 4]",
@@ -213,7 +213,7 @@
     "key": "plan:STORY.md §7.2 [the act card]",
     "old": "ACT TWO · BLACK WATER",
     "new": null,
-    "why": "the card is two rows already: the number (ActCard.tsx:22) over the act's name (content.acts[1].name); counted once there"
+    "why": "the card shows its number only (ActCard.tsx:22); the act's name is cut (content.acts[1].name)"
   },
   {
     "key": "plan:STORY.md §7.2 [Opening Act 2, panel 1]",
@@ -224,8 +224,8 @@
   {
     "key": "plan:STORY.md §7.2 [Opening Act 2, panel 2]",
     "old": "You know the Ragman's paper, mister. Hale's miners owe on it.",
-    "new": "Half the men at Number Nine owe on the Ragman's notes, mister. My pa died down there.",
-    "why": "VOICE rule 2 and Dot's row: her first words, from his doorway with a sheaf of notes, said because she wants his help; \"Hale's miners\" waits for panel 3's painted signs, and her pa carries Tom Pruitt's death (fact tom-killed)"
+    "new": "Half the miners at Number Nine signed one of these, mister. The Ragman's dead, and they still owe.",
+    "why": "VOICE rule 2 and Dot's row: her first words, in his doorway with the miners' papers in her hand. \"The miners at Number Nine\" says what Number Nine is before panel 3 paints it; \"one of these\" points at the paper in her hand, where \"notes\" read as written notes; \"the Ragman's dead\" asks the act's question (who holds the paper now), which Act 2's cases and the front page answer. \"My pa died down there\" is cut: it stood beside the debt with nothing joining them"
   },
   {
     "key": "plan:STORY.md §7.2 [Opening Act 2, panel 3]",
@@ -242,8 +242,8 @@
   {
     "key": "new:act2-open-panel-3:poster",
     "old": null,
-    "new": "HALE AGAIN",
-    "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale's name and his race for mayor, shown before any line uses them"
+    "new": "RE-ELECT MAYOR HALE",
+    "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)"
   },
   {
     "key": "noirStory.leads[a2_4_the_hill_account].what[0]",
@@ -488,8 +488,8 @@
   {
     "key": "plan:STORY.md §5.2 [Day 10's office passage]",
     "old": "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.",
-    "new": "MINERS OF LOCAL 12 · LAST RALLY BEFORE THE VOTE · GORSKI FOR MAYOR",
-    "why": "painted on the handbill under the door, as Sal's card is painted in Act 1: who, what and for whom, the way a handbill prints it; the special police on the walls are the case's to show (act2)"
+    "new": "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR",
+    "why": "painted on the handbill under the door, as Sal's card is in Act 1; its big line, GORSKI FOR MAYOR, reads in the office without pointing. \"Local 12\" is cut: the game never shows what it is, and \"the miners' union hall\" names the room the Last Rally plays in (act2)"
   },
   {
     "key": "plan:STORY.md §10.1 [Act 2, Rest]",
@@ -506,8 +506,8 @@
   {
     "key": "plan:STORY.md §10.2 [2, day 5, Doc's toe tag]",
     "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
-    "new": "Augie, two drowned miners came in with salt water in their lungs. Where did they find salt water in Harrow? Doc",
-    "why": "painted on the toe tag through the slot, in Doc's hand; pointed at, it opens large. One plain note in the way Doc writes to a friend (VOICE: only Doc calls him Augie), not three beats with a turn"
+    "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
+    "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend"
   },
   {
     "key": "plan:STORY.md §10.2 [2, day 7, the telephone]",
@@ -524,8 +524,8 @@
   {
     "key": "content.acts[2].name",
     "old": "The Long Night",
-    "new": "The Long Night",
-    "why": "reads plainly cold (VOICE screens table); the last boss's opening and his rival meter pay it off"
+    "new": null,
+    "why": "cut on the cold read: a stock title that no screen explains, and act3 has dropped it from the last boss's meter, so nothing pays it off; no act card carries a name (content.acts[0].name, content.acts[1].name)"
   },
   {
     "key": "content.acts[2].card.line",
@@ -567,19 +567,19 @@
     "key": "plan:STORY.md §7.3 [the act card]",
     "old": "ACT THREE · THE LONG NIGHT",
     "new": null,
-    "why": "the card is two rows already: the number (ActCard.tsx:22) over the act's name (content.acts[2].name); counted once there"
+    "why": "the card shows its number only (ActCard.tsx:22); the act's name is cut (content.acts[2].name)"
   },
   {
     "key": "plan:STORY.md §7.3 [Opening Act 3, panel 1]",
     "old": "You burned it? That was evidence. There's a whole legal system.",
-    "new": "You burned it? That was evidence, mister.",
-    "why": "VOICE's own example for Dot, word for word; she says it on the desk's corner with a law book on her knee, to the man who burned it at Act 1's close"
+    "new": null,
+    "why": "cut on the cold read: Dot stood in the loft when he opened the book (Closing Act 1, panel 1), so her surprise does not fit the pictures; the law book on her knee shows the turn to the courts, and panel 2's line gives the plan"
   },
   {
     "key": "plan:STORY.md §7.3 [Opening Act 3, panel 2]",
     "old": "Ma's carbon. Your name under her mark. That's a case.",
-    "new": "We can sue the Trust on Ma's paper. You're the witness.",
-    "why": "VOICE names the old line wrong (\"Ma's carbon...\"): Dot says what she wants to do, with her hand on the paper; the band above her hand says whom it pays and who witnessed it (new:act3-open-panel-2:band); no second \"mister\" after panel 1's"
+    "new": "We can sue the Trust over Ma's paper. You're the witness.",
+    "why": "VOICE names the old line wrong (\"Ma's carbon...\"): Dot says what she wants to do, with her hand on the paper whose foot names the Trust and the witness (new:act3-open-panel-2:band); \"over\" in place of \"on\", which the cold read took for \"with\""
   },
   {
     "key": "new:act3-open-panel-2:band",
@@ -879,25 +879,25 @@
     "key": "yard/packages/client/src/run/Over.tsx:214",
     "old": "CASE CLOSED",
     "new": null,
-    "why": "VOICE rule 6, once: the heading \"The run is won.\" says it; CASE CLOSED is the receipt's word for one case"
+    "why": "VOICE rule 6, once: the heading \"You won.\" says it; CASE CLOSED is the receipt's word for one case"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:218",
     "old": "The run is won.",
-    "new": "The run is won.",
-    "why": "VOICE rule 7: the game's own words, plain, once"
+    "new": "You won.",
+    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is won.\" was nobody's sentence"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:35",
     "old": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
-    "new": "You've told it {n === 1 ? \"once\" : n === 2 ? \"twice\" : `${word} times`}, Mr. Sloane. We'll keep this one.",
-    "why": "VOICE rules 1 and 4: Strand, beside his portrait, in ordinary order; nobody says \"tellings\"; the count stays, since it is the run's own history"
+    "new": "That'll do, Mr. Sloane. We'll keep this one.",
+    "why": "Strand, beside his portrait, closing a statement. Shown only on a profile that has lost a run, and so has sat in Room 9 while Strand took the statement from the top (act3): \"keep this one\" answers that. A profile that has never lost sees no line, since nothing has set the statement up. The count is cut: \"once\" contradicted \"keep this one\", and a number dropped into a fixed sentence read as a machine's"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:228",
     "old": "LT. ABEL STRAND",
     "new": null,
-    "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line"
+    "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line, and his name was under it at Section Four (act2)"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:128",
@@ -914,14 +914,14 @@
   {
     "key": "yard/packages/client/src/run/Over.tsx:129",
     "old": "Augie went down.",
-    "new": "Augie went down.",
-    "why": "VOICE rule 7: the lost case's tooltip, plain; with the fatal line cut it is where the words for it live"
+    "new": "The run ended here.",
+    "why": "VOICE rule 7: the game's own words belong to nobody, and nothing has shown \"Augie\" as the player's name; the lost tile's tooltip has no HP line (the case never closed), so it needs one plain sentence, which the screen reader also reads"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:129:2",
     "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
-    "new": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
-    "why": "VOICE rule 7: a closed case's tooltip, plain"
+    "new": "Closed the case{l.healed > 0 ? ` and healed ${l.healed}` : \"\"}.",
+    "why": "a closed case's tooltip as a phrase, not log shorthand (\"Closed, healed 6.\"); the HP line after it is what the fight cost, and the heal came at the close"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:137",
@@ -932,8 +932,8 @@
   {
     "key": "yard/packages/client/src/run/Over.tsx:218:2",
     "old": "The run is lost.",
-    "new": "The run is lost.",
-    "why": "VOICE rule 7: the game's own words, plain, once"
+    "new": "You lost.",
+    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is lost.\" was nobody's sentence"
   },
   {
     "key": "yard/packages/client/src/run/Over.tsx:220",
