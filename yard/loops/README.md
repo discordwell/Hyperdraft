@@ -169,7 +169,7 @@ belong to its owner.
   tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it. A test that
   plays many runs or fights can run twice in its file, on the whole input tagged `sweep` and on a small one untagged as
   `pnpm game`'s sample, each played in the first test that reads it (L2, 2026-12-08: the census's T2 runs, the behaviour
-  digest's share, sim:spread's three runs, lint 6's model over the whole content, and extra loose's elite takes).
+  digest's share, sim:spread's three runs, lint 6's model over the whole content, and the elites' takes).
 - **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
   once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
   `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`
@@ -193,11 +193,11 @@ belong to its owner.
   a case's beat or a whole fight has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one
   whole run instead, every K-th state and the last, to `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or
   `--out PATH`.
-- **Tunings** (BRIEF 5.11): the game has two named tunings, loose (the default) and extra loose. `pnpm game` checks
-  the default; `pnpm game:soak --tuning extra-loose` plays the slow tests under extra loose (YARD_TUNING), the census
-  under it, and the trace gate against `test/trace/digest.extra-loose.txt` (`node packages/sim/bin/trace.ts --tuning
-  extra-loose [--write]`); `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`, so the
-  graphics loop can draw either.
+- **Tunings** (BRIEF 5.11): a game with named tunings is checked on its default by `pnpm game`; `pnpm game:soak
+  --tuning NAME` plays the slow tests under another (YARD_TUNING), the census under it, and the trace gate against
+  `test/trace/digest.NAME.txt` (`node packages/sim/bin/trace.ts --tuning NAME [--write]`); `pnpm game:frames --tuning
+  NAME` writes `loops/frames.NAME.jsonl`, so the graphics loop can draw either. The first game has one tuning since
+  2026-12-08 (BRIEF 5.19: extra loose folded into its content and dialled), so it names none.
 - **After a change**: `pnpm game`; before calling a step done, `pnpm game:soak`, and `pnpm game:frames` when the game
   changed, so the graphics side draws the game as it now is. A change to the game changes which states the frames
   hold and their ids; the graphics side reads the new ones on its next run.

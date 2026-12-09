@@ -182,7 +182,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
-100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, a second card reward of 3 rares (soured or not), and a boss case 100 gold.
+100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
@@ -276,7 +276,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Rare pity, upgraded offers | −5, +1 per common; 0/25/50% by act | R: spire-economy §6 |
 | Card rewards per winning run | 23, so each common is offered about 1.2 times, each rare 0.4 | D: 24 cases less the final boss; Spire's measured split (gap F5) |
 | Starting deck | 10 cards, 12 symbols, all five present | R: spire-economy rec 3; dual-use rec 4 |
-| Reward pool | 100: 30 common, 50 uncommon, 20 rare | R: card-craft R2 |
+| Reward pool | 100: 30 common, 55 uncommon, 15 rare (each deck's power uncommon since extra loose, the one tuning, 2026-12-08) | R: card-craft R2 |
 | Symbols per reward card | mean 1.5, 12% wild | R: dual-use rec 4; D from rec 6 |
 | Home-symbol share | 40% | R: dual-use rec 5 |
 | Relic pool | 56: 23 common, 15 uncommon, 8 rare, 10 boss | R: spire-economy rec 9 |
@@ -348,7 +348,7 @@ The hazards multiply to 80/57/55% act survival, one win in four **[R: gap-spire-
 
 ## 4. Archetypes
 
-Five archetypes, one per symbol, each of 13 cards (4 common, 6 uncommon, 3 rare) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
+Five archetypes, one per symbol, each of 13 cards (4 common, 7 uncommon, 2 rare: its power is uncommon, so it is offered before the boss, since extra loose) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
 
 - **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the next turn reads it, and spends a punch marked to miss rather than throw it. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
 - **Legwork (lens).** Builds a long known window, then draws the exact hand the case needs. Enablers: Snoop, Canvass, Pocket Loupe. Payoffs: Paper Trail, and every draw card, because it draws known cards. Bridges: the window sets draw order, building Fixer's pairs and Scholar's four symbols.
@@ -414,14 +414,14 @@ Costs are energy, symbols are in brackets, and upgrades are printed in full. Num
 
 | Card | Type, cost | Text | Symbols | Upgraded |
 |---|---|---|---|---|
-| Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 9 damage. |
-| Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 8 Block. |
-| Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 11 damage. Apply 2 Exposed. |
-| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 4. Draw 1 card. |
+| Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 11 damage. |
+| Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 9 Block. |
+| Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 14 damage. Apply 2 Exposed. |
+| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 5. Draw 1 card. |
 | Sweet Talk | Skill, 1 | Apply 2 Shaken. | [lips] | Apply 3 Shaken. |
 | Shot of Rye | Skill, 0 | Gain 1 energy. Drink. | [lips] | Gain 1 energy. Draw 1 card. Drink. |
-| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 2 cards. |
-| Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 6 damage. Gain 6 Block. |
+| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. |
+| Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 7 damage. Gain 7 Block. |
 
 Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy **[R: spire-economy rec 4]**, and the two weakest effects carry two symbols each **[R: dual-use rec 4]**. No two starters show 4 different symbols, so the starter never makes a Hunch: Hunch is a deckbuilding goal.
 
@@ -461,7 +461,7 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 
 | Relic | Rarity | Text | For |
 |---|---|---|---|
-| Brass Knuckles | Common | Start each encounter with 1 Grit. | Bruiser |
+| Brass Knuckles | Common | Start each encounter with 2 Grit. | Bruiser |
 | Pocket Loupe | Common | Whenever you scry, scry 1 more. | Legwork |
 | Rap Sheet | Uncommon | At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy. | Grifter, status variety |
 | Matchbook | Common | Whenever a card you draw becomes Paired, gain 2 Block. | Fixer |

@@ -1,6 +1,10 @@
 // Bible part 4 section 3: the 13 Grifter (lips) reward cards, in the
 // section's table order. Bluff, Mark, Every Angle and Con Artist are part 1's
 // samples.
+//
+// Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
+// since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): Bleeding enough to
+// be a plan, and statuses that pay; The Long Con is uncommon.
 
 import type { Amount, CardDef, Count, HabitFace, Op, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -20,9 +24,9 @@ const subject = { sel: "subject" } as const;
 // Demon Form, Spire's Noxious Fumes. With rule 77's decay of 1 a stack grows by 2 a turn, so a boss carries about 10 as
 // turn 6 starts, and every application is one Con Artist and Switchblade read. The old text (Exposed and Shaken on
 // enemies do not drop) was taken on 0 of 49 offers, and rule 76 now keeps the Exposed you put on.
-const theLongCon: Trigger = { on: "turnStart", when: null, effect: [apply("bleeding", 3, allEnemies)] };
+const theLongCon: Trigger = { on: "turnStart", when: null, effect: [apply("bleeding", 4, allEnemies)] };
 // Con Artist at Spire's Sadistic Nature's size (the statuses design): taken on 0 of 61 offers at 2 for 3.
-const conArtist: Trigger = { on: "statusApplied", to: "enemy", when: null, effect: [damage(4, { target: subject })] };
+const conArtist: Trigger = { on: "statusApplied", to: "enemy", when: null, effect: [damage(5, { target: subject })] };
 
 export const grifterCards: readonly CardDef[] = [
   {
@@ -32,13 +36,13 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("get_under_his_skin"), name: "Get Under His Skin", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips"],
-    base: face(1, [apply("exposed", 2), apply("shaken", 1)]),
-    upgraded: face(1, [apply("exposed", 3), apply("shaken", 2)]),
+    base: face(1, [apply("exposed", 3), apply("shaken", 1)]),
+    upgraded: face(1, [apply("exposed", 4), apply("shaken", 2)]),
   },
   {
     id: cardId("cheap_shot"), name: "Cheap Shot", rarity: "common", archetype: "grifter", type: "attack", symbols: ["boot", "wild"],
-    base: face(1, [damage(5), apply("bleeding", 2)]),
-    upgraded: face(1, [damage(7), apply("bleeding", 3)]),
+    base: face(1, [damage(6), apply("bleeding", 3)]),
+    upgraded: face(1, [damage(9), apply("bleeding", 4)]),
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
@@ -48,33 +52,33 @@ export const grifterCards: readonly CardDef[] = [
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
     id: cardId("mark"), name: "Size Him Up", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [apply("bleeding", 4)]),
-    upgraded: face(1, [apply("bleeding", 6)]),
+    base: face(1, [apply("bleeding", 5)]),
+    upgraded: face(1, [apply("bleeding", 8)]),
   },
   {
     id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],
-    base: face(1, [damage({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
-    upgraded: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
+    base: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
+    upgraded: face(1, [damage({ base: 6, per: 6, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (multipliers that need the base first): Spire's Catalyst, in the slot Cold Feet left when
     // it merged into Beat Him to It (act1-rulings 16-17). Exhaust is its timing, not safety: doubling on every redraw
     // is geometric, and "double now or after the stack grows" is the decision. Upgraded it works the whole room.
     id: cardId("rub_salt_in"), name: "Rub Salt In", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips"],
-    base: face(1, [apply("bleeding", 2), apply("bleeding", perBleeding(1, 0))], ["exhaust"]),
-    upgraded: face(1, [apply("bleeding", 2, allEnemies), apply("bleeding", perBleeding(1, 0), allEnemies)], ["exhaust"]),
+    base: face(1, [apply("bleeding", 3), apply("bleeding", perBleeding(1, 0))], ["exhaust"]),
+    upgraded: face(1, [apply("bleeding", 3, allEnemies), apply("bleeding", perBleeding(1, 0), allEnemies)], ["exhaust"]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (statuses that pay in damage): the Bleeding cash-in, an Attack so Grit and Exposed count, and
     // it leaves the Bleeding ticking. The old card (Shaken, and Fill 1 at 4 Shaken) was taken on 0 of 65 offers.
     id: cardId("twist_the_knife"), name: "Twist the Knife", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["boot"],
-    base: face(1, [apply("bleeding", 2), damage(perBleeding(2, 4))]),
-    upgraded: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4))]),
+    base: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4))]),
+    upgraded: face(1, [apply("bleeding", 4), damage(perBleeding(4, 4))]),
   },
   {
     id: cardId("mutual_friend"), name: "Mutual Friend", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
-    base: face(1, [apply("exposed", 1), apply("shaken", 1), apply("bleeding", 1)]),
-    upgraded: face(1, [apply("exposed", 2), apply("shaken", 2), apply("bleeding", 2)]),
+    base: face(1, [apply("exposed", 2), apply("shaken", 1), apply("bleeding", 2)]),
+    upgraded: face(1, [apply("exposed", 3), apply("shaken", 2), apply("bleeding", 3)]),
   },
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],
@@ -87,7 +91,7 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: habit(0, conArtist),
   },
   {
-    id: cardId("the_long_con"), name: "The Long Con", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips", "key"],
+    id: cardId("the_long_con"), name: "The Long Con", rarity: "uncommon", archetype: "grifter", type: "habit", symbols: ["lips", "key"],
     base: habit(1, theLongCon),
     upgraded: habit(0, theLongCon),
   },

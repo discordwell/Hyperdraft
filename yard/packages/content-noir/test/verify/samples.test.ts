@@ -35,24 +35,24 @@ const cost = (id: string, upgraded: boolean) => {
 };
 
 describe("section 6.1 starter cards", () => {
-  it.each([[false, 6], [true, 9]])("Jab (upgraded %s) deals %i to the chosen enemy only, costs 1", (up, n) => {
+  it.each([[false, 6], [true, 11]])("Jab (upgraded %s) deals %i to the chosen enemy only, costs 1", (up, n) => {
     const s = play(g, withCard("jab", up), 1, 2);
     expect([hp(s, 1), hp(s, 2)]).toEqual([200, 200 - n]);
     expect(enc(s).player.energy).toBe(2);
     expect(where(s, 1)).toBe("discard");
   });
-  it.each([[false, 5], [true, 8]])("Duck (upgraded %s) gains %i Block, costs 1", (up, n) => {
+  it.each([[false, 5], [true, 9]])("Duck (upgraded %s) gains %i Block, costs 1", (up, n) => {
     const s = play(g, withCard("duck", up), 1);
     expect(enc(s).player.block).toBe(n);
     expect(enc(s).player.energy).toBe(2);
   });
-  it.each([[false, 9, 1], [true, 11, 2]])("Rough Up (upgraded %s) deals %i then applies %i Exposed, costs 2", (up, n, x) => {
+  it.each([[false, 9, 1], [true, 14, 2]])("Rough Up (upgraded %s) deals %i then applies %i Exposed, costs 2", (up, n, x) => {
     const s = play(g, withCard("rough_up", up), 1, 1);
     expect(hp(s, 1)).toBe(200 - n);
     expect(enc(s).enemies[0]!.statuses.exposed).toBe(x);
     expect(enc(s).player.energy).toBe(1);
   });
-  it.each([[false, 3], [true, 4]])("Snoop (upgraded %s) scries %i, then draws 1 from the window", (up, n) => {
+  it.each([[false, 3], [true, 5]])("Snoop (upgraded %s) scries %i, then draws 1 from the window", (up, n) => {
     let s = play(g, withCard("snoop", up), 1);
     expect(scryShows(s)).toHaveLength(n);
     s = scryKeepAll(g, s);
@@ -72,13 +72,13 @@ describe("section 6.1 starter cards", () => {
     s = play(g, withCard("shot_of_rye", true), 1);
     expect([enc(s).player.energy, enc(s).player.drunk, hand(s).length]).toEqual([4, 1, 5]);
   });
-  it("Case File draws 2 for 1 energy; upgraded draws 2 for 0", () => {
+  it("Case File draws 2 for 1 energy; upgraded draws 3 for 0", () => {
     let s = play(g, withCard("case_file"), 1);
     expect([enc(s).player.energy, hand(s)]).toEqual([2, [2, 3, 4, 5, 6, 7]]);
     s = play(g, withCard("case_file", true), 1);
-    expect([enc(s).player.energy, hand(s)]).toEqual([3, [2, 3, 4, 5, 6, 7]]);
+    expect([enc(s).player.energy, hand(s)]).toEqual([3, [2, 3, 4, 5, 6, 7, 8]]);
   });
-  it.each([[false, 4], [true, 6]])("Gumshoe (upgraded %s) deals %i and gains as much Block", (up, n) => {
+  it.each([[false, 4], [true, 7]])("Gumshoe (upgraded %s) deals %i and gains as much Block", (up, n) => {
     const s = play(g, withCard("gumshoe", up), 1, 1);
     expect([hp(s, 1), enc(s).player.block]).toEqual([200 - n, n]);
   });
@@ -94,7 +94,7 @@ describe("section 6.1 starter cards", () => {
 });
 
 describe("section 6.2 reward cards", () => {
-  it.each([[false, 3], [true, 4]])("Flurry (upgraded %s) hits %i three times, each hit with Grit and Exposed worked out on its own", (up, n) => {
+  it.each([[false, 3], [true, 4]])("Flurry (upgraded %s) hits %i four times, each hit with Grit and Exposed worked out on its own", (up, n) => {
     let s = withCard("flurry", up);
     s = edit(s, (c) => {
       enc(c).player.statuses.grit = 1;
@@ -103,10 +103,10 @@ describe("section 6.2 reward cards", () => {
     const r = act(g, s, { t: "play", card: 1 as never, target: 1 as never });
     const hits = flatEvents(r.events).filter((e) => e.e === "hit").map((e) => e["amount"]);
     const each = Math.floor(((n + 1) * 3) / 2);
-    expect(hits).toEqual([each, each, each]);
+    expect(hits).toEqual([each, each, each, each]);
   });
   // 2026-12-06, BRIEF 5.10: Heavy Blade, Grit counted by the card and again by rule 65.
-  it.each([[false, 0, 15], [false, 3, 24], [true, 0, 20], [true, 3, 35]])("Haymaker (upgraded %s) at %i Grit deals %i for 2 energy", (up, grit, n) => {
+  it.each([[false, 0, 15], [false, 3, 27], [true, 0, 20], [true, 3, 38]])("Haymaker (upgraded %s) at %i Grit deals %i for 2 energy", (up, grit, n) => {
     const s = play(g, edit(withCard("haymaker", up), (c) => { enc(c).player.statuses.grit = grit; }), 1, 1);
     expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - n, 1]);
   });
@@ -114,25 +114,26 @@ describe("section 6.2 reward cards", () => {
     const r = act(g, withCard("haymaker"), spendAction([1] as never));
     expect([enc(r.state).player.statuses.grit, caseShape(r.state)]).toEqual([1, ["1/40"]]);
   });
-  it.each([[false, 2], [true, 3]])("Knuckle Up (upgraded %s) gains %i Grit and Exhausts; Grit adds to each later attack hit", (up, n) => {
+  it.each([[false, 3, "exhausted"], [true, 4, "discard"]])("Knuckle Up (upgraded %s) gains %i Grit and goes to the %s pile; Grit adds to each later attack hit", (up, n, pile) => {
     let s = withCard("knuckle_up", up, { deck: ["jab", ...FILLER] });
     s = play(g, s, 1);
     expect(enc(s).player.statuses.grit).toBe(n);
-    expect(where(s, 1)).toBe("exhausted");
+    expect(where(s, 1)).toBe(pile);
     s = play(g, s, 2, 1);
     expect(hp(s, 1)).toBe(200 - 6 - n);
   });
-  it.each([[false, 4], [true, 6]])("Bar Brawl (upgraded %s) deals %i to every enemy twice", (up, n) => {
+  it.each([[false, 4], [true, 5]])("Bar Brawl (upgraded %s) deals %i to every enemy three times", (up, n) => {
     const s = play(g, withCard("bar_brawl", up), 1);
-    expect([hp(s, 1), hp(s, 2)]).toEqual([200 - 2 * n, 200 - 2 * n]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([200 - 3 * n, 200 - 3 * n]);
   });
-  // 2026-12-06, BRIEF 5.10: 1 plus the Drunk, then doubled; rule 68 reads the Grit after the first gain.
-  it("Dutch Courage gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy", () => {
+  // 2026-12-06, BRIEF 5.10: 1 plus the Drunk, then doubled; rule 68 reads the Grit after the first gain. It costs 1 on
+  // both faces (the one tuning's dial, 2026-12-08), so the upgrade's energy pays it back.
+  it("Dutch Courage costs 1, gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy", () => {
     const drunk = (s: GameState, grit = 0) => edit(s, (c) => { enc(c).player.drunk = 3; enc(c).player.statuses.grit = grit; });
     let s = play(g, drunk(withCard("dutch_courage")), 1);
-    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([8, 3, "exhausted"]);
+    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([8, 2, "exhausted"]);
     s = play(g, drunk(withCard("dutch_courage", true), 2), 1);
-    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([12, 4, "exhausted"]);
+    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([12, 3, "exhausted"]);
     s = play(g, withCard("dutch_courage"), 1);
     expect(enc(s).player.statuses.grit).toBe(2);
   });
@@ -145,7 +146,7 @@ describe("section 6.2 reward cards", () => {
     expect(hand(s)).toEqual([2, 3, 4, 5]);
   });
   // 2026-12-06, BRIEF 5.10: it counts every card your scries have revealed this encounter, not the window.
-  it.each([[false, 1], [true, 2]])("Paper Trail (upgraded %s) deals 3, plus %i for each card scried this encounter", (up, per) => {
+  it.each([[false, 2], [true, 3]])("Paper Trail (upgraded %s) deals 3, plus %i for each card scried this encounter", (up, per) => {
     expect(hp(play(g, withCard("paper_trail", up), 1, 1), 1)).toBe(200 - 3);
     let s = play(g, withCard("paper_trail", up, { deck: ["canvass", ...FILLER] }), 2);
     s = scryKeep(g, s, []);
@@ -174,7 +175,7 @@ describe("section 6.2 reward cards", () => {
     expect(s.run.hp).toBe(67);
     expect(cost("bluff", true)).toBe(0);
   });
-  it.each([[false, 4], [true, 6]])("Size Him Up (upgraded %s) applies %i Bleeding", (up, n) => {
+  it.each([[false, 5], [true, 8]])("Size Him Up (upgraded %s) applies %i Bleeding", (up, n) => {
     const s = play(g, withCard("mark", up), 1, 1);
     expect(enc(s).enemies[0]!.statuses.bleeding).toBe(n);
   });
@@ -185,7 +186,7 @@ describe("section 6.2 reward cards", () => {
     s = play(g, withCard("rumor_mill", true), 1);
     expect(enc(s).player.energy).toBe(2);
   });
-  it("Con Artist stays in play and deals 4 (not an attack) to an enemy each time you apply a status to it; costs 1, upgraded 0", () => {
+  it("Con Artist stays in play and deals 5 (not an attack) to an enemy each time you apply a status to it; costs 1, upgraded 0", () => {
     let s = withCard("con_artist", false, { deck: ["rumor_mill", "sweet_talk", "duck", "duck", ...FILLER] });
     s = edit(s, (c) => { enc(c).player.energy = 10; enc(c).player.statuses.grit = 5; enc(c).enemies[0]!.statuses.exposed = 3; });
     s = play(g, s, 1);
@@ -193,10 +194,10 @@ describe("section 6.2 reward cards", () => {
     expect(enc(s).player.energy).toBe(9);
     s = play(g, s, 3, 1);
     // Rule 64: Habit damage is not an attack, so Grit and Exposed do not change it.
-    expect(hp(s, 1)).toBe(196);
+    expect(hp(s, 1)).toBe(195);
     s = play(g, s, 2);
-    // Two statuses on each enemy: 2 more hits of 4 each.
-    expect([hp(s, 1), hp(s, 2)]).toEqual([188, 192]);
+    // Two statuses on each enemy: 2 more hits of 5 each.
+    expect([hp(s, 1), hp(s, 2)]).toEqual([185, 190]);
     expect(cost("con_artist", true)).toBe(0);
   });
   it("rule 79: with Con Artist, each status's 3 damage lands before the next status is applied", () => {
@@ -208,7 +209,7 @@ describe("section 6.2 reward cards", () => {
     const seq = flatEvents(r.events).filter((e) => e.e === "status" || e.e === "hit").map((e) => `${e.e}:${who(e)}`);
     expect(seq).toEqual(["status:1", "hit:1", "status:2", "hit:2", "status:1", "hit:1", "status:2", "hit:2"]);
   });
-  it.each([[false, 4], [true, 5]])("Every Angle (upgraded %s) deals %i plus as much again per different status on the target", (up, n) => {
+  it.each([[false, 5], [true, 6]])("Every Angle (upgraded %s) deals %i plus as much again per different status on the target", (up, n) => {
     let s = withCard("every_angle", up);
     s = edit(s, (c) => { const st = enc(c).enemies[0]!.statuses; st.shaken = 2; st.bleeding = 3; st.grit = 1; });
     s = play(g, s, 1, 1);
@@ -220,7 +221,7 @@ describe("section 6.2 reward cards", () => {
     s = play(g, setHand(withCard("pick_the_lock", up), [1, 2, 3, 4, 5], [1]), 1);
     expect(hand(s).length).toBe(4 + pairedN);
   });
-  it.each([[false, 6], [true, 9]])("Inside Man (upgraded %s) gains %i Block, and 1 energy only when Paired", (up, n) => {
+  it.each([[false, 7], [true, 10]])("Inside Man (upgraded %s) gains %i Block, and 1 energy only when Paired", (up, n) => {
     let s = play(g, setHand(withCard("inside_man", up), [1, 2, 3, 4, 5], []), 1);
     expect([enc(s).player.block, enc(s).player.energy]).toEqual([n, 2]);
     s = play(g, setHand(withCard("inside_man", up), [1, 2, 3, 4, 5], [1]), 1);
@@ -235,7 +236,7 @@ describe("section 6.2 reward cards", () => {
     // Next turn the limit is 2 again (rule 24).
     expect(maxSpend(s)).toBe(2);
   });
-  it.each([[false, 7], [true, 9]])("Double Cross (upgraded %s) deals %i, and as much again when Paired", (up, n) => {
+  it.each([[false, 8], [true, 11]])("Double Cross (upgraded %s) deals %i, and as much again when Paired", (up, n) => {
     let s = play(g, setHand(withCard("double_cross", up), [1, 2, 3, 4, 5], []), 1, 1);
     expect(hp(s, 1)).toBe(200 - n);
     s = play(g, setHand(withCard("double_cross", up), [1, 2, 3, 4, 5], [1]), 1, 1);
@@ -268,7 +269,7 @@ describe("section 6.2 reward cards", () => {
     expect(where(s, 1)).toBe("exhausted");
   });
   // 2026-12-06, BRIEF 5.10: hits, not one hit, so each carries Grit.
-  it.each([[false, 3], [true, 4]])("Theory (upgraded %s) hits %i once, plus once per different symbol among the other cards in hand", (up, per) => {
+  it.each([[false, 4], [true, 5]])("Theory (upgraded %s) hits %i once, plus once per different symbol among the other cards in hand", (up, per) => {
     // Other cards: Jab [boot], Gumshoe [lens, key], Bathtub Gin [wild], Jab [boot]: boot, lens, key: 4 hits.
     const deck = ["jab", "gumshoe", "bathtub_gin", "jab", ...FILLER];
     expect(hp(play(g, withCard("theory", up, { deck }), 1, 1), 1)).toBe(200 - 4 * per);
@@ -310,11 +311,11 @@ describe("section 6.3 relics", () => {
   const deck = ["jab", "duck", "snoop", "case_file", "sweet_talk", "jab", "duck", "duck", "jab", "duck"];
   const at = (relics: string[], d = deck) => start(g, { case: "v_arena", deck: d, relics });
 
-  it("Brass Knuckles: 1 Grit at the start of each encounter, so Jab deals 7", () => {
+  it("Brass Knuckles: 2 Grit at the start of each encounter, so Jab deals 8", () => {
     let s = at(["brass_knuckles"]);
-    expect(enc(s).player.statuses.grit).toBe(1);
+    expect(enc(s).player.statuses.grit).toBe(2);
     s = play(g, s, 1, 1);
-    expect(hp(s, 1)).toBe(193);
+    expect(hp(s, 1)).toBe(192);
   });
   it("Pocket Loupe: Snoop scries 4", () => {
     let s = play(g, at(["pocket_loupe"]), 3);
@@ -432,14 +433,14 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
   // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
-  it("Big Sal: 50 HP (the maintainer's ruling 3's 36, grown x1.4 by tune-cards, 2026-12-06); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 2 Grit), Shakedown", () => {
+  it("Big Sal: 72 HP (the maintainer's ruling 3's 36, grown x1.4 by tune-cards and again by extra loose, 2026-12-06); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 4 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
-    expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 2 Grit");
-    expect(log[3]!.intents[0]).toBe("Shakedown 10");
+    expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 4 Grit");
+    expect(log[3]!.intents[0]).toBe("Shakedown 12");
     expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 2]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(50);
+    expect(enc(s).enemies[0]!.maxHp).toBe(72);
     // Up to 1 Goon: with a Goon already there, Call the Boys brings none.
     const full = fight(["big_sal", "goon"], 3);
     expect(full.log.map((l) => l.enemies)).toEqual([2, 2, 2]);

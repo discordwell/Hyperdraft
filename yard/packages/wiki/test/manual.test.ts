@@ -66,7 +66,7 @@ describe("the manual", () => {
     // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft).
     const rows = md.split("\n").filter((l) => l.startsWith("| "));
     for (const c of acting) expect(rows.some((r) => r.startsWith(`| ${c.scene.name} | `) && r.split(" | ")[1]!.split(", ").includes(c.def.name)), c.def.name).toBe(true);
-    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | Sorkin's Vault, The Ledger Cage, The Roofs | From turn 6 on: Interest: the Ragman gains 1 Grit. On other turns it does nothing. |"]);
+    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | Sorkin's Vault, The Ledger Cage, The Roofs | From turn 6 on: Interest: the Ragman gains 2 Grit. On other turns it does nothing. |"]);
   });
 
   it("counts words, not Markdown marks", () => {

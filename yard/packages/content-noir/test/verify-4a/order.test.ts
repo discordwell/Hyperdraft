@@ -194,31 +194,32 @@ describe("rule 53: after the Scene, enemy statuses drop, then intents", () => {
 });
 
 describe("rule 65: each hit in order", () => {
-  it("Grit is added before Exposed multiplies: Jab with 2 Grit on an Exposed target is (6+2) x 1.5 = 12, not 11", () => {
+  it("Grit is added before Exposed multiplies: Jab with 3 Grit on an Exposed target is (6+3) x 1.5 = 13, not 12", () => {
     let s = play(begin("v4_post", ["knuckle_up", "jab"]), 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; });
-    expect(hp(play(s, 2, 1), 1)).toBe(188);
+    expect(hp(play(s, 2, 1), 1)).toBe(187);
   });
   it("rounding happens once, after both multipliers: Rough Up 9 from a Shaken you on an Exposed target is 9, not 8", () => {
     let s = begin("v4_post", ["rough_up"]);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; (e.player.statuses as Record<string, number>)["shaken"] = 1; });
     expect(hp(play(s, 1, 1), 1)).toBe(191);
   });
-  it("Block absorbs last: 12 against 5 Block takes 7", () => {
+  it("Block absorbs last: 13 against 5 Block takes 8", () => {
     let s = play(begin("v4_post", ["knuckle_up", "jab"]), 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; e.enemies[0]!.block = 5; });
-    expect(hp(play(s, 2, 1), 1)).toBe(193);
+    expect(hp(play(s, 2, 1), 1)).toBe(192);
   });
 });
 
 describe("rule 68: an effect's parts in order; several targets left to right as the part starts", () => {
-  it("Sucker Punch applies Exposed before its hits: 4 + 4", () => {
-    expect(hp(play(begin("v4_post", ["sucker_punch"]), 1, 1), 1)).toBe(192);
+  it("Sucker Punch applies Exposed before its hits: 4 + 4 + 4", () => {
+    expect(hp(play(begin("v4_post", ["sucker_punch"]), 1, 1), 1)).toBe(188);
   });
   it("Bar Brawl with Lead Pipe: each kill's Grit lands before the next target is hit", () => {
-    // [frail 3, frail 3, post]: hit 1 kills frail A (+1 Grit), hits frail B for 5 (+1 Grit), hits the post for 6; hit 2 hits the post for 6.
+    // [frail 3, frail 3, post]: pass 1 kills frail A (+2 Grit), hits frail B for 6 (+2 Grit), hits the post for 8; passes 2
+    // and 3 hit the post for 8 each.
     const s = play(begin("v4_frail", ["bar_brawl"], { relics: ["lead_pipe"] }), 1);
-    expect(hp(s, 3)).toBe(200 - 6 - 6);
+    expect(hp(s, 3)).toBe(200 - 8 - 8 - 8);
   });
 });
 
