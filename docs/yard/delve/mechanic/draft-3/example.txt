@@ -1,0 +1,66 @@
+turn 1  Wren 70  wall 0  edge 1  lights 0  noise 3  enemies [('ridge', 75, ('roof', 6), 0, '')]
+  hand ['pick', 'pick', 'pick+blade', 'pick+trowel', 'wedge']
+  | L  S  S  L 
+  | 3  S  3* 3*
+  | S  S  S  L 
+  cuts:
+    wedge@c0r0:SS => L S S L / 3 S 3* 3* / . . S L
+    pick@c0r1:3L(face +1) => S S L S / S 3* 3* 3* / . S L S
+    pick@c1r0:S => S S L S / S 3* 3* 3* / . . L S
+    pick+blade@c2r0:L => S S L S / S 3* 3* 3* / . . . S
+    pick+trowel@c2r1:3L => S S . S / S 3* . 3* / . . . S
+  makes {'whetstones': 1, 'prop': 0, 'lights': 0, 'packed': 1, 'wall_laid': 0, 'struck_for': 17}  dealt 17
+  after the enemies: Wren 64  wall 0  told ['wolf']  noise 8
+turn 2  Wren 64  wall 0  edge 2  lights 0  noise 8  enemies [('ridge', 58, ('atk', 15), 0, ''), ('wolf', 14, ('over', 4), 0, 'just in')]
+  hand ['bar', 'chisel', 'pick', 'pick', 'wedge']
+  | S  S  .  S 
+  | S  3* .  3*
+  | L  L  .  S 
+  cuts:
+    chisel@c1r1:33 => S S . S / S . . 3* / L L . S
+    bar@c3r0:3SS => S S . . / S . . . / L L . .
+    wedge@c0r0:LL => S S . . / S . . . / . . . .
+    pick@c0r1:S => S S . . / . . . . / . . . .
+    pick@c0r2:S(face +1) => S . . S / . . . S / . . . L
+  makes {'whetstones': 1, 'prop': 0, 'lights': 0, 'packed': 2, 'wall_laid': 0, 'struck_for': 17}  dealt 17
+  after the enemies: Wren 49  wall 0  told []  noise 12
+turn 3  Wren 49  wall 0  edge 3  lights 0  noise 12  enemies [('ridge', 55, ('atk', 12), 0, '')]
+  hand ['bar', 'pick', 'pick', 'pick', 'wedge']
+  | S  .  .  S 
+  | .  .  .  S 
+  | .  .  .  L 
+  cuts:
+    pick@c0r2:S(face +3) => S S S L / S S 4 5 / L S S G
+    bar@c0r0:LSS(face +1) => S S L L / S 4 5 S / S S G L
+    wedge@c0r1:4S => S S L L / . . 5 S / S S G L
+    pick@c2r1:5L => S S . L / . . . S / S S G L
+    pick@c2r0:G => S S . L / . . . S / S S . L
+  makes {'whetstones': 0, 'prop': 0, 'lights': 0, 'packed': 0, 'wall_laid': 12, 'struck_for': 28}  dealt 28
+  after the enemies: Wren 49  wall 0  told ['wolf']  noise 17
+turn 4  Wren 49  wall 0  edge 3  lights 0  noise 17  enemies [('ridge', 27, ('roof', 6), 0, ''), ('wolf', 14, ('over', 4), 0, 'just in')]
+  hand ['chisel', 'pick', 'pick+blade', 'pick+trowel', 'wedge']
+  | S  S  .  L 
+  | .  .  .  S 
+  | S  S  .  L 
+  cuts:
+    chisel@c1r0:SS => S S . L / . . . S / S . . L
+    wedge@c0r2:SS => . . . L / . . . S / S . . L
+    pick@c0r0:S(face +3) => L S L S / S S S G / L H S S
+    pick+blade@c0r1:LS => . S L S / . S S G / L H S S
+    pick+trowel@c1r2:S => . . L S / . S S G / L H S S
+  makes {'whetstones': 0, 'prop': 0, 'lights': 0, 'packed': 0, 'wall_laid': 0, 'struck_for': 40}  dealt 40
+  after the enemies: Wren 49  wall 0  told []  noise 18
+turn 5  Wren 49  wall 0  edge 3  lights 0  noise 18  enemies [('wolf', 1, ('over', 4), 0, '')]
+  hand ['pick', 'pick', 'pick', 'pick', 'pick+blade']
+  | .  .  L  S 
+  | .  S  S  G 
+  | L  H  S  S 
+  cuts:
+    pick@c0r0:L(breach)(face +1) => . L S S / S S G S / . S S S
+    pick@c0r1:S(face +1) => L S S L / S G S S / S S S 6
+    pick@c0r1:LS => . S S L / . G S S / S S S 6
+    pick@c0r0:S(face +1) => S S L L / G S S 6 / S S 6 S
+    pick+blade@c0r1:G => S S L L / . S S 6 / S S 6 S
+  makes {'whetstones': 0, 'prop': 1, 'lights': 1, 'packed': 0, 'wall_laid': 6, 'struck_for': 10}  dealt 1
+  after the enemies: Wren 49  wall 6  told ['wolf']  noise 21
+{"won": true, "turns": 5, "hp_lost": 21, "dmg": [17, 17, 28, 40, 1], "made": [17, 17, 28, 40, 10], "power": [28, 33, 44, 40, 31], "makes": {"turns": 5, "whet": 2, "wall": 2, "light": 1, "prop": 1, "pack": 2, "strike": 5}, "arrivals": 2, "turned_back": 0, "falls": 9, "breaches": 1, "whets": 2, "props": 1, "packed": 3, "seam": true, "seam_cut": true, "adv": 12}

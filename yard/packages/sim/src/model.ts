@@ -11,8 +11,8 @@
 // functions instead of `step`, which re-derives every legal action to check
 // the one given (the search only applies actions it enumerated itself).
 
-import type { Action, CardUid, EncSim, Game, GameState, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed } from "@yard/core";
+import type { Action, CardUid, EncSim, Game, GameState, StatusStacks, Statuses } from "@yard/core";
+import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // Keys
@@ -151,12 +151,11 @@ export function nodeKey(es: EncSim): string {
   const enc = es.enc;
   const p = enc.player;
   const ts = enc.turnState;
-  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${p.statuses.grit},${p.statuses.exposed},${p.statuses.shaken},${p.statuses.bleeding}|${p.firstDrinkUsed ? 1 : 0}|`;
+  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
   for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""},`;
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
-    const s = e.statuses;
-    k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""};`;
+    k += `${e.uid}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""};`;
   }
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
   const o = enc.progress.optional;
@@ -183,8 +182,23 @@ export function planKey(game: Game, state: GameState): string {
   return nodeKey(simIn(game, determinize(game, state, PLAN_SAMPLE)));
 }
 
-function statusKey(s: Statuses): string {
-  return `${s.grit},${s.exposed},${s.shaken},${s.bleeding}`;
+const statusIds = new WeakMap<Game, readonly string[]>();
+
+/**
+ * A unit's stacks of each of the game's statuses, in its table's order (core statuses.ts): the four classic ids read as
+ * they always did, and a game's own ids and a fifth status count too (wave 4b: keyed by the classic four alone, two
+ * states that differed only in a game's own status shared a key, and the search took one for the other).
+ */
+function statusKey(game: Game, s: Statuses): string {
+  let ids = statusIds.get(game);
+  if (ids === undefined) {
+    ids = statusTableOf(game).map((d) => d.id);
+    statusIds.set(game, ids);
+  }
+  const stacks = s as unknown as StatusStacks;
+  let k = "";
+  for (let i = 0; i < ids.length; i++) k += `${i === 0 ? "" : ","}${stacks[ids[i]!] ?? 0}`;
+  return k;
 }
 
 /**
@@ -208,11 +222,11 @@ export function outcomeKey(es: EncSim): string {
     return c === undefined ? "?" : c.tier > 0 ? `${c.card}+` : c.card;
   };
   const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
-  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
+  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
   k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
-    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
+    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
     .sort()
     .join(";");
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;

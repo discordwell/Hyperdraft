@@ -775,7 +775,7 @@ export type Limit = {
 
 export const LIMITS = {
   // 2.5: loops and jobs
-  "loop.game": { what: "`pnpm game`", value: 90, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
+  "loop.game": { what: "`pnpm game`", value: 120, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86).", note: "90 s when measured on 2026-12-05. Raised on 2026-12-09: the suite grew by the client shell, the mechanic contract and the harness's own tests (about 3,590 fast tests from about 2,900), and the players' unit measured the loop at about 85 s at ordinary load before those landed." },
   "loop.soak": { what: "`pnpm game:soak`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.gfx": { what: "`pnpm gfx`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.bench-scale": { what: "The most a loop budget is scaled for load from outside the harness's own process tree", value: 2, unit: "times†", from: "proposed", proposed: true, section: "2.5", heldBy: "`yard bench`, read by `stage end` just before each loop (harness/run/bench.ts). A machine the harness itself loaded earns no longer budget." },
