@@ -484,7 +484,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     waves: [],
     progress: goals.init(game, def, runState(spec)),
-    stage: { augie: def.beats[0].steps[0].key, line: null },
+    stage: { augie: def.beats[0]!.steps[0].key, line: null },
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, scried: 0, bonusRewards: [], delayed: [], pending: null,
   };
 }

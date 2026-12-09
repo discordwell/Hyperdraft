@@ -24,6 +24,7 @@ import {
 import { openStudy, rest } from "./off-duty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
+import { applyHub, hubOffers } from "../mechanic.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -164,6 +165,8 @@ export function boardActions(game: Game, state: GameState): Action[] {
     out.push({ t: "offDuty", what: "rest" }, { t: "offDuty", what: "study" }, { t: "offDuty", what: "fence" });
   }
   if (out.length === 0) out.push({ t: "walkBeat" });
+  // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's: none ends the day.
+  for (const h of hubOffers(game, run)) out.push(h.action);
   return out;
 }
 
@@ -178,7 +181,7 @@ function walkBeat(sim: Sim): void {
   playCase(sim, cases[rollIndex(run, rngKeys.street(run.act, run.day), cases.length)]!, false);
 }
 
-/** Applies a board action: leads.followLead, rest.rest, study, fence.openFence, or a street case. */
+/** Applies a board action: leads.followLead, rest.rest, study, fence.openFence, a street case, or a module's act between fights. */
 export function boardAction(sim: Sim, action: Action): void {
   switch (action.t) {
     case "follow":
@@ -189,6 +192,8 @@ export function boardAction(sim: Sim, action: Action): void {
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);
+    case "mech":
+      return applyHub(sim, action.id, action.payload);
     default:
       throw new Error(`not a board action: ${action.t}`);
   }

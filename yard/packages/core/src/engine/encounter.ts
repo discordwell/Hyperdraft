@@ -22,6 +22,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
+import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 
@@ -73,7 +74,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
-  const hp = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
+  const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -127,7 +128,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     waves: initWaves(def),
     progress: game.rules.goals.init(game, def, run),
     // Rule 175: the opening line shows until your first action; Augie stands at the open beat's first step.
-    stage: { augie: def.beats[0].steps[0].key, line: def.opening === null ? null : "opening" },
+    stage: { augie: def.beats[0]?.steps[0].key ?? NO_STEP, line: def.opening === null ? null : "opening" },
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
@@ -365,7 +366,11 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): 
 }
 
 /** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null };
+/**
+ * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ */
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

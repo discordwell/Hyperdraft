@@ -50,7 +50,7 @@ describe("sim:cases", () => {
     const harder = applyOverrides(noir, { tuning: [], content: [{ path: ["cases", id, "beats", "0", "steps", "0", "goals", "0", "count"], value: 20 }] });
     const [plain] = replayBoards(noir, spec, [b], 2, "regular");
     const [long] = replayBoards(harder, spec, [b], 2, "regular");
-    expect(c.beats[0].steps[0]!.goals[0]!.goal).toBe("symbols");
+    expect(c.beats[0]!.steps[0]!.goals[0]!.goal).toBe("symbols");
     const turns = (fs: readonly FightRow[]) => fs.reduce((a, f) => a + f.turns, 0);
     expect(turns(long!.fights)).toBeGreaterThan(turns(plain!.fights));
     expect(long!.fights.map((f) => f.hpStart)).toEqual(plain!.fights.map((f) => f.hpStart));

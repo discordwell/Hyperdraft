@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, enemiesOfCase, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, enemiesOfCase, mechCardText, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
@@ -305,7 +305,11 @@ export function collisions(faces: readonly Face[]): string[] {
 export function checkTextCollisions(model: Model): CheckResult {
   const tc = textCtx(model.game);
   const faces: Face[] = model.cards.flatMap((c) =>
-    (c.def.type === "junk" ? [false] : [false, true]).map((up) => ({ who: `${c.def.name}${up ? "+" : ""}`, text: cardText(tc, c.def, up), effect: effectKey(c.def, up) })),
+    (c.def.type === "junk" ? [false] : [false, true]).map((up) => {
+      // A card a module words (X4b) does what its module says, not what its face's operations say: its words are its effect.
+      const words = mechCardText(model.game, c.def, up ? 1 : 0);
+      return { who: `${c.def.name}${up ? "+" : ""}`, text: words ?? cardText(tc, c.def, up), effect: words === null ? effectKey(c.def, up) : `module: ${words}` };
+    }),
   );
   const details = collisions(faces);
   return {

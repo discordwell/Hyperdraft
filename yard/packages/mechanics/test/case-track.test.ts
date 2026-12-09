@@ -383,7 +383,7 @@ function setup(spec: Spec) {
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     waves: [],
     progress: initCase(game, caseDef, run),
-    stage: { augie: caseDef.beats[0].steps[0].key, line: null },
+    stage: { augie: caseDef.beats[0]!.steps[0].key, line: null },
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
     encounterSpendDelta: 0,
@@ -1063,7 +1063,9 @@ describe("the case module's spend sets (rules 9, 22-24; moved from core's turn.t
   it("the module's menu lists each spend as its payload, and its turn end spends it", () => {
     const t = setup({ steps: cellarSteps(), hand: [["lips"], ["lens"]] });
     expect(caseModule.endTurn!.menu(t.es)).toEqual(["", "1", "2", "1,2"]);
-    expect(caseModule.endTurn!.problem(t.es, "2,1")).toBeNull();
+    // One key for one spend (X4b): the same set written out of order is refused, naming the key that is taken.
+    expect(caseModule.endTurn!.problem(t.es, "1,2")).toBeNull();
+    expect(caseModule.endTurn!.problem(t.es, "2,1")).toBe("write the spend's cards in ascending order: 1,2");
     expect(caseModule.endTurn!.problem(t.es, "1,2,9")).not.toBeNull();
     expect(caseModule.endTurn!.name("2,1", (u) => `#${u}`)).toBe("spend #1 + #2");
   });

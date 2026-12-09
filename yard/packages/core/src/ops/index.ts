@@ -27,6 +27,7 @@ import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
+import { mech } from "./mech.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -54,4 +55,5 @@ export const coreOps: CoreOps = {
   topdeck,
   exhaustFromHand,
   giveBoth,
+  mech,
 };

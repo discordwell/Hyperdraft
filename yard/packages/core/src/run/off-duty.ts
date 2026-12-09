@@ -3,6 +3,7 @@
 import type { Action } from "../actions.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
+import type { CardUid } from "../ids.ts";
 import { cardDef, cardOf, deckCards } from "../engine/lookup.ts";
 import { mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -57,10 +58,16 @@ export function studyAction(sim: Sim, action: Action): void {
   if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
   const card = cardOf(state.run, action.card);
   if (card.tier >= topTier(game) || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
-  state.run.deck[card.uid] = { ...card, tier: card.tier + 1 };
-  sim.log.emit({ e: "cardUpgraded", card: card.uid });
+  raiseTier(sim, card.uid);
   screen.left -= 1;
   if (screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
+}
+
+/** Raises a card in the deck one tier, as Study does and a module's act between fights may (X4b): a new instance, and its event. */
+export function raiseTier(sim: Sim, uid: CardUid): void {
+  const card = cardOf(sim.state.run, uid);
+  sim.state.run.deck[uid] = { ...card, tier: card.tier + 1 };
+  sim.log.emit({ e: "cardUpgraded", card: uid });
 }
 
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */
