@@ -9,7 +9,7 @@
 // first game's client by its own build, tests and runners, unchanged; a shell game by the shell's.
 
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
@@ -129,9 +129,11 @@ function factsArgs(argv: readonly string[]): string[] {
 /**
  * `pnpm gfx` on a game. `argv` is the loop's own (`--game` taken out); with a `--tag` or an `--id` it builds and draws
  * only. The first game: the client's typecheck, its unit tests beside its build, frames pass, facts and drawn suite.
- * A shell game: the shell's typecheck, its unit tests beside the game's build, the shell's frames pass and the facts.
+ * A shell game: the shell's typecheck and the game client folder's projects (`projects`, by default every tsconfig.json
+ * found in it), the shell's unit tests and the client's own beside the game's build, the shell's frames pass and the
+ * facts.
  */
-export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean): LoopPlan {
+export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean, projects: (dir: string) => readonly string[] = tsProjects): LoopPlan {
   const only = argv.some((a) => a === "--tag" || a === "--id");
   const facts = node("facts", "loops/facts.ts", ["--game", g.id, ...factsArgs(argv)]);
   if (g.client.kind === "app") {
@@ -154,17 +156,33 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
       ],
     };
   }
-  // The game's client folder's own TypeScript project, where it has one (the client template's tsconfig.json, copied
-  // with it): the build does not typecheck, so a game's views are checked here.
+  // The game's client folder's own, found by rule and never by a list of games (the second game's slice, 2026-12-09: its
+  // client's regression tests and their project ran in no loop): every TypeScript project in the folder, its own (the
+  // client template's tsconfig.json, copied with it) and any below it, such as its tests' (the build does not
+  // typecheck, so a game's views are checked here); and its tests, where the folder has a vitest.config.ts.
   const folder = g.client.module.replace(/^yard\//, "").split("/").slice(0, -1).join("/");
-  const own = exists(join(YARD, folder, "tsconfig.json")) ? [{ label: `${g.id} client typecheck`, cmd: bin("tsc"), args: ["-p", folder] }] : [];
+  const own = projects(folder).map((p) => ({ label: `${g.id} client typecheck${p === folder ? "" : ` (${p.slice(folder.length + 1)})`}`, cmd: bin("tsc"), args: ["-p", p] }));
+  const tests = exists(join(YARD, folder, "vitest.config.ts")) ? [[{ label: `${g.id} client tests`, cmd: bin("vitest"), args: ["run", "--config", `${folder}/vitest.config.ts`], quiet: true }]] : [];
   return {
     first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }, ...own],
     lanes: [
-      ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }]]),
+      ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }], ...tests]),
       [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts],
     ],
   };
+}
+
+/** Every folder under `dir` (from yard/, itself included) that holds a tsconfig.json, outside node_modules and builds. */
+export function tsProjects(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string): void => {
+    const abs = join(YARD, d);
+    if (!existsSync(abs)) return;
+    if (existsSync(join(abs, "tsconfig.json"))) out.push(d);
+    for (const e of readdirSync(abs, { withFileTypes: true })) if (e.isDirectory() && !["node_modules", "dist", "out"].includes(e.name) && !e.name.startsWith(".")) walk(`${d}/${e.name}`);
+  };
+  walk(dir);
+  return out.sort();
 }
 
 /**
