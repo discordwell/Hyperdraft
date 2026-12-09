@@ -537,6 +537,15 @@ The trunk is `main`. There is no long-lived branch.
   once it has committed that work. A merge that conflicts is undone, and the
   stage does not launch until the lane is merged by hand; the line names the
   files.
+- **A gate reads records of the tree it gates.** The screen checks read what a
+  loop wrote under `loops/.cache/<game>/`: the frame facts, the resize sweep
+  and the whole-game record, each stamped with the client build and, for the
+  facts, the walker. Each check names the records it reads. After the gate's
+  merge the gate builds the client from the lane's tree and makes again each
+  record that is not of that build or of the tree's facts module, and its log
+  says which and why (`yard check --record`, `harness/run/records.ts`). A step
+  that fails is run once more. A client that does not build is the stage's
+  defect, a gate of its own (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -669,6 +678,13 @@ see, read from `plan.ts`: a census over enemies must see every enemy the plan
 counts. Under that count the verdict is `fail`, whatever it found. A check
 that looked at nothing has not passed.
 
+A check whose record the gate could not make for its tree (2.3) is not run:
+it fails as "nothing examined". That is not the stage's defect. A gate that
+fails only so opens no round: the stage waits at its gate, the run halts as
+for the machine (2.8), and the halt names the command that reads the gate
+again once the records can be made. Beside a gate that found a defect, it is
+named and the fix round is for the defect alone.
+
 A gate refused by a fault of the harness's own (a guard that misread a file,
 a loop timed on a trunk a harness unit was fixing) is read again once the
 harness is fixed: `pnpm yard advance --game <id> --regate <stage> --why "<what
@@ -738,7 +754,8 @@ minutes†; an API that does not come back after the prefix's probes; a deploy
 or other confirmed action; a stage's end refused by the machine alone (a loop
 past its budget while the bench reads the machine as loaded from outside at
 its cap, or past the wait for the worker lock a budget forgives; a lane whose
-packages do not install). That last opens no fix round, since the work was not
+packages do not install), or a gate whose checks examined nothing for records
+it could not make (2.6). That last opens no fix round, since the work was not
 at fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
 --regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a

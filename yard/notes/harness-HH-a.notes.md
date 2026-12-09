@@ -11,3 +11,16 @@ ask forms, 3 the four guards in the stage texts, 4 the cold read and period talk
   1f3da04e02cc; resize record build 1f3da04e02cc). `yard check --stage T7 --game delve`: every screen gate and
   screen.truth "examined 0" ("the facts were read by walker 57cd2312ceba, the facts module is now 5ff0a7448fd2"),
   resize-sweep passes on the pre-merge build (6 screens). The same as the HG check's part 1.
+- item 1 built (9b5af4bdf): records.ts, check.ts --record (gateInLane passes it), Check.reads, nothing-examined
+  verdicts, afterGate holds (RECORDS_HOLD, halt "machine", regate). Unit tests (records.test.ts 11), registry, a
+  lanes-run halt-and-regate test: green.
+- real path, first try in $S/slice (lane records, --record, port 4871): the port was held by another worker's process
+  (packages/client/gfx/run.ts), so the facts and the sweep failed twice: every screen gate "nothing examined: the gate
+  could not make the frame facts ... (EADDRINUSE)", no defect. That is the hold path, on a real machine fault.
+- the build id: the shell's vite config embeds the commit ("-dirty" with changes) in the bundle, so every commit and
+  every dirty tree makes a new build id. That explains the HG check's open note (0b6e873ee930 vs e962c87c5f4c: dirty
+  vs clean). So a gate after any merge re-records; correct, costs the facts step and the sweep.
+- real path, port 4893: the gate built delve (226bda76d305), found the facts and the sweep of build 1f3da04e02cc
+  (walker 57cd2312ceba), made the facts again in 98.7 s and the sweep in 87.3 s, and every screen gate read: 245
+  pages each, resize-sweep 6 screens, all pass; only art.screens (no art run in scratch) and the advisory cold-read
+  list (no reader answers) are red. 3 min 10 s in all. Log: $S/gate-record2.log.
