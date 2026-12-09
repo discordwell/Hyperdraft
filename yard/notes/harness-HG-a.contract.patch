@@ -1,0 +1,132 @@
+diff --git a/yard/harness/scaffold/client/facts.tsx b/yard/harness/scaffold/client/facts.tsx
+index 1638a812a..103b2f690 100644
+--- a/yard/harness/scaffold/client/facts.tsx
++++ b/yard/harness/scaffold/client/facts.tsx
+@@ -5,7 +5,7 @@
+ // first turn of every encounter of the pack. A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`): the
+ // wiring check holds every encounter of the acts built to a frame so tagged.
+ 
+-import type { Action, CaseDef, EncounterState, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
++import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
+ import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+ import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
+ import { INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+@@ -14,6 +14,29 @@ import { game } from "../content/index.ts";
+ import type { Shape } from "./engine.tsx";
+ import { HERO, enemyId } from "./table.tsx";
+ 
++/** An intent's part as the state holds it, by the glyph the screen draws it with (table.tsx chipOf). */
++function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
++  switch (p.part) {
++    case "hit":
++      return { glyph: "hit", n: p.perHit, times: p.hits };
++    case "block":
++      return { glyph: "guard", n: p.amount, times: 1 };
++    case "status":
++      return { glyph: p.status, n: p.stacks, times: 1 };
++    case "arrives":
++    case "call":
++      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
++    case "flees":
++      return { glyph: "flee", n: null, times: 1 };
++    case "heal":
++      return { glyph: "act", n: p.amount, times: 1 };
++    case "mend":
++      return { glyph: "health", n: p.amount, times: 1 };
++    default:
++      return { glyph: "act", n: null, times: 1 };
++  }
++}
++
+ export const facts: FactsTable<Shape> = {
+   budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+   truth: (o) => {
+@@ -28,6 +51,21 @@ export const facts: FactsTable<Shape> = {
+     return t;
+   },
+   reach: ["hand"],
++  // Each figure as the observation holds it: its statuses, and its intent's parts as the chips the screen draws them
++  // with (a hit, a guard, a status by its id), or unread when hidden.
++  figures: (o) => {
++    if (o.screen.view !== "encounter") return [];
++    const held = (s: Readonly<Record<string, number>>) => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
++    const e = o.screen;
++    return [
++      { figure: HERO, statuses: held(e.statuses), intent: null },
++      ...e.enemies.map((x) => ({
++        figure: enemyId(x.uid),
++        statuses: held(x.statuses),
++        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
++      })),
++    ];
++  },
+   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
+   // The step's cast (L78): on the player's turn the hero acts, on the enemies of the room; the pack's cases declare no
+   // bystander. A game's names are those its screen draws: the hero, and each enemy by its kind's name.
+diff --git a/yard/packages/shell/src/game.ts b/yard/packages/shell/src/game.ts
+index 6872a0b91..20cf9a773 100644
+--- a/yard/packages/shell/src/game.ts
++++ b/yard/packages/shell/src/game.ts
+@@ -7,7 +7,7 @@
+ // change in their notes and works against it as it stands.
+ 
+ import type { ComponentType, ReactNode } from "react";
+-import type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
++import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
+ 
+ export type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe };
+ 
+@@ -728,6 +728,8 @@ export type FactsTable<G extends GameShape> = {
+    * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+    */
+   staging?(obs: ObsOf<G>): Staging | null;
++  /** On a fight, each figure as the state holds it (page.ts `FigureFacts`), from the observation and never from the views. */
++  figures?(obs: ObsOf<G>): readonly FigureFacts[];
+ };
+ 
+ /** A fight's cast as the step declares it, by display name. */
+diff --git a/yard/packages/shell/src/hooks/hooks.ts b/yard/packages/shell/src/hooks/hooks.ts
+index 708fdaf38..b6f515035 100644
+--- a/yard/packages/shell/src/hooks/hooks.ts
++++ b/yard/packages/shell/src/hooks/hooks.ts
+@@ -140,7 +140,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
+       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
+       const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
+       const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
+-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }) };
++      const figures = obs === null || kind !== "fight" ? undefined : game.facts.figures?.(obs);
++      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }) };
+     },
+     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
+     gesture: (key) => {
+diff --git a/yard/packages/shell/src/page.ts b/yard/packages/shell/src/page.ts
+index 1fffb52ee..b84af1bde 100644
+--- a/yard/packages/shell/src/page.ts
++++ b/yard/packages/shell/src/page.ts
+@@ -113,6 +113,17 @@ export const INTRO_TAG = "intro";
+  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
+  * number the screen may show, by field, as the engine says it.
+  */
++/**
++ * A figure as the state holds it, by the id its plate, status chips and intent row carry: every status by its glyph id
++ * (`data-status`) with its count (0 is not held), and its intent's chips (glyph, number, times), or `unread` when the
++ * intent is hidden. The screen truth check holds what the page draws to it.
++ */
++export type FigureFacts = {
++  readonly figure: string;
++  readonly statuses: Readonly<Record<string, number>>;
++  readonly intent: { readonly unread: boolean; readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number }[] } | null;
++};
++
+ export type GamePageFacts = {
+   readonly budget: number | null;
+   readonly reach: readonly string[];
+@@ -121,6 +132,8 @@ export type GamePageFacts = {
+   readonly intro?: { readonly who: string; readonly doing: string };
+   /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
+   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
++  /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (game.ts `FigureFacts`). */
++  readonly figures?: readonly FigureFacts[];
+ };
+ 
+ /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */

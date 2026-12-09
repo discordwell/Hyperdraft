@@ -1,0 +1,22 @@
+# T7 r2 p0 fixer: notes
+
+- start: lane graphics at 8bdc8dd32, clean tree. Late notes LN1..LN36 read (no change since lookers).
+- inputs read: looker-screen (11 findings), looker-rules (11), looker-first-timer (F1..F7), r1p1 fixer report, verdict T7 (all screen checks examined 0: stale facts after trunk merge).
+- 12:45 fixed + tested (unfix script fx2/tools/unfix.py, unfix.json): R1 others from page obs, named by nameOf; R2 W under intro (fightKeys guard); S2/S1 fan cover <= 6 px (cards shrink when crowded); F1/R3 lost move forecast (Outcome.foes.lost, after tag glyph); F2 marks row nowrap + scale.
+- late notes re-read: unchanged (LN1..LN36).
+- 13:05 more fixed + tested: S4 crowded foes move left (FOE_SLOT_MIN 160) + plateScale; S10 guardSize; R4 cover words (before/after); R9/F3 common foes sized at a pack of 3; S6/R6 drag shows targets (useDragged), F7 press on Rubble says why (pressCard); R7 statusWords + foeWords (name once); F7 Rise explained in the Howl intent chip.
+- late notes re-read: unchanged.
+- 13:20 more fixed + tested: R8 Skip tip + told figure tip; S5 Delve Sans (space from another run, measured 69.2->74.2 px); S8 reward-raised via press tag; S9 Mattock ore / Chisel reach glyphs.
+- next: F5 Names on marks, S10 Salt after-tag wrap, fire mark words (F7), R10 bear stand-in, F4 act seam, S7 OFF pacing, S11 lantern; then asks, loops, gate.
+- late notes re-read: unchanged.
+- 13:40 more fixed + tested: F5 Names on marks + key ink on pale grounds; F7 fire words name the tier; R10/F6 bear stand-in (family bear).
+- asks filed: T7-cover-wrapper, T7-tip-nested, T7-intro-keys, T7-shell-words, T7-off-pace (harness); T7-prop-on-fell (gameplay).
+- decided: F4 (act seam card) routed to the stage that puts the story's seams on screen, not built here (a panel over act 2/3 fights risks play.spec and the encounter frames).
+- next: loops (pnpm gfx, gfx:input), screens.ts, gate; look at photos for S10 salt tag, S11 lantern, plates.
+- late notes re-read: unchanged.
+- 14:10 R5 wall mend forecast (Outcome.walls, wall-after chip, raised hover words); coverWords plainer. Crowded hand: cards laid out at full size and scaled (84 px layout broke names). Photos checked at 1024: hall-8 names/numbers whole, fight_18 plates hold 250/250, salt-row tags inside plates, intro spaces back.
+- late notes re-read: unchanged.
+- 14:45 final: block words while held; fire mark nowrap (seen wrapping mid-replay at 1024). 30 fixes, each taken back alone fails its test (fx2/unfix.log). Client tests 172 pass; tsc clean.
+- loops on one build: pnpm gfx 49 frames 0 failing, facts 245 pages, red only on 10 plants (T7-plants-no-choice); gfx:input resize ok, 10/11, play.spec red at OFF (T7-play-off-still) and on some seeds at the motion step's flash (filed T7-play-flash-seed). screens.ts wrote 20. Gate: all gates + advisories pass on 245 pages; art.screens band 11/20 out (same set as r1).
+- my gate run wrote yard/runs/delve/verdicts/T7.json in the lane (untracked): moved to scratch fx2/runs/delve/verdicts/T7.json; trunk's verdict untouched.
+- late notes re-read before finishing: LN1..LN36, unchanged.

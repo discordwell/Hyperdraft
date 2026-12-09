@@ -1,0 +1,30 @@
+# T7 r2p0 looker-screen notes
+
+- Start 2026-12-09. Read worker.md, brief, late-notes LN1..LN36 (no new rows since brief).
+- Lane: yard-trunk-lanes/graphics at 8bdc8dd32 (merge trunk into lane), clean tree.
+- r1 end gate: every screen.* check except resize-sweep failed with "examined 0 of at least 5" at 8bdc8dd32. Find out why: frames missing after trunk merge?
+- r1 end gate cause: every facts-reading check was "untrusted": facts read by walker 518ca3d30f9b, trunk's HF merge brought walker 57cd2312ceba; the stage end did not rerun the facts step after taking the trunk. Running `pnpm gfx --game delve` in the lane now (log ls2/gfx.log). Tools copied from r1 looker into ls2/tools.
+- pnpm gfx --game delve at 8bdc8dd32: build cf84b66f38ac, 49 frames 0 failing; facts FAILED only on 5 hand-veil plants x2 sizes "no frame of the kind it needs" (T7-plants-no-choice, open to harness). Facts index written, walker 57cd2312ceba.
+- Gate (--runs ls2/runs) on fresh facts: clipping/glyphs/pending/contrast/size/words pass on 245 pages. FAIL screen.hand-veiled: hall-8@1024 Pick 0%, Drive Home 0%, Chisel 2%, Mattock 6% shown. resize-sweep untrusted (record of build 873edbf290c8) -> running gfx:input.
+- facts overlays: hall-8@1024 card wrapper covers "2" (Pick dig) and "12" (Mattock hit); fight-aim/example-2 every size: course button covers seam "4"; hall-row@1024/1280 and hall-8-row every size: course button covers seam "8". Settings (≡) no tip on 240 pages (T7-settings-tip).
+- Intro (Gill Sans): sentences run together: "You'reWren.Where", "light.You", "it.The" (font kerning of space before W/T/Y). Text has plain spaces.
+- gfx:input: resize sweep ok (6 screens); play.spec "drag, undo, motion at each level" FAILED (known T7-play-off-still?) - read error.
+- gfx:input on build cf84b66f38ac: resize sweep ok (6 screens); 10 of 11 specs pass; play.spec fails at setting(motion-full) after the OFF turn: spec presses ≡ while the foes' replay still runs (>2.7 s at OFF), the shell takes the press as a skip (App.tsx onPointerDownCapture, interceptsInput), drawer never opens. Trace in ls2/trace.
+- Gate with fresh sweep: only screen.hand-veiled blocks (hall-8@1024).
+- hand-veiled root cause (ls2/tools/lift.ts, lift-hall-8-1024-*.png/json): cover.ts liftOver lifts delve's HandCard tip wrapper divs (data-tip) that HOLD cards in reach (uids 5,14,9,8); in the bare photo those cards vanish -> 0%. Check artefact (harness). The fan's real overlap still hides numbers at 1024 (r1 #13): Pick dig 2, Mattock 12, Chisel far, LAMPSTON, MATTOC.
+- Played by mouse: 1440 Regular (won fight 1 in 8 turns, lost fight 2 Bread Store turn 4); 1024 Hard (won 3, lost Ice Cave turn 10). No page errors. Play server first page still the orange-on-black chooser AS DECIDED / RING AND A HALF (asks T7-play-chooser, T7-variant-titles).
+- New: hall-row/encounter 18 @1024: Cage-Tender plate "250/250" bar overflows the 110-px plate (HpBar minWidth 36 + nowrap number).
+- New: intro Gill Sans kerning runs sentences together ("You'reWren.Where").
+- Laid cards show glyph not picture (laidFace, deliberate for busyness): Pick and Mattock share one picture on the course.
+- Tooltips: after hovering a card's rarity corner, its glyphs show no tooltip (Drive Home, Read the Grain, Temper); Skip and ≡ have none.
+- Run page after fight 3 at 1024 Hard offered one cell only ("The Ice Cave"): a chooser with one choice (A1's run layer).
+- Motion (ls2/tools/motion.ts, 3 cards, 1440): Work busy 5.1 s at OFF, 6.1 s LIGHT, 6.1 s LIVELY. Dark double behind Wren at LIGHT 882 ms (motion/full-1440-882.png): T7-keyline-walk still.
+- Live resize (ls2/live): intro, entrance, tip, drag, replay, drawer: no error; drag ghost keeps old place/size until next frame (T7-drag-resize).
+- Sweep of 7 frames clean (title..fight-deck) before I stopped it (80 min at this load); targeted sweep of 7 more running.
+- states2 at 1440: after hovering a card's rarity corner, the card's tooltip never returns (glyphs, picture, body) until the pointer leaves the card: shell Tip.tsx one open tip, inner leave hides, outer gets no new enter. Mattock aimed + press block 4 lays it on 3 (OK). Forge raise by mouse shows RaisedTile live; frame reward-raised shows none (Local.raised not in save).
+- Runs replayed: pnpm sim:runlog ls2/runlogs: 2 runs, 147 decisions, 0 refused.
+- tor-stood @1024/1280: foe guard "10" wider than its shield badge. salt-row @1024: after-tag wraps to a third line on the plate's bottom edge (two foes).
+- Drag: no block marked as a target during a drag (course.tsx marks only for m.aim; DragLayer's `over` unread by delve); click-aim marks them.
+- Gill Sans kerning also in tooltips ("The seam's face.A Pick", "hitting.The rings").
+- Report draft written at results/T7/r2/p0/looker-screen.md; targeted sweep: fell-told, reward, run, tor-stood, salt-row clean so far.
+- Done: report at results/T7/r2/p0/looker-screen.md; play server on 4977 stopped; late notes LN1..LN36 at last read, no new rows.

@@ -1,19 +1,26 @@
 // A game on the shell played from its title by the page's own controls (docs/yard/harness/X5-shell.md section 4): what a
 // frame cannot show. NEW RUN, a difficulty and START; then every action taken by the game's own gesture for it
 // (page.ts `ShellHooks.gesture`: a click, a drag of a card onto its target, a key), never by the hooks' `act`. On the
-// way, in the first fight: the figures idle, an enemy's attack moves it and its blow makes a figure flash, at LIGHT and
-// LIVELY, and nothing moves at OFF; a play is undone by UNDO; the run is saved, the page reloaded and CONTINUE goes
-// on where it was. A page with no action takes its control that moves on. Every page kind reached draws with no error.
-// Which action it takes is the progress rule (policy.ts): it reaches an ending on a game whose actions undo each other
-// (a card placed and lifted again), where taking anything that does not move the game on looped.
+// way, in the first fight: the figures idle at LIGHT and LIVELY and not at OFF, at rest; at LIGHT a turn's end moves an
+// attacker and its blow makes a figure flash, and at OFF the next turn's end glides no one; a play is undone by UNDO and
+// made again; on the first page of the run layer the run is saved, the page reloaded and CONTINUE goes on where it was.
+// Every page kind reached draws with no error. Every press of a setting waits for the page to be still first: a press
+// during a replay is taken as a skip (the second game's slice, 2026-12-09: the OFF turn's replay swallowed it).
+//
+// Which runs, and which actions: the play plan (loops/play-plan.ts), which this spec derives and prints. Seeds are
+// played on the engine alone by the sim's expert, and those whose run wins its first fight and ends are listed, fewest
+// actions first; the spec plays the first, makes each of its actions by its gesture, and plays the next listed seed
+// when a run ends before every page kind was seen. It fails, naming the kind, when no listed run reaches one. The
+// second game's slice, 2026-12-09: a player that takes whatever moves the game on lost that game's first fight on most
+// seeds, so the run never reached a reward or the run layer.
 // And without the hooks, as a player's page: the run is recorded, kept in the browser and sent to the run log.
 
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
 import { perform, still } from "../drive.ts";
-import type { Choice } from "./policy.ts";
-import { Progress, choose } from "./policy.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -22,8 +29,26 @@ test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] ===
 const LIVE_PAGE = "index.html?hooks=1";
 /** Longer than a breath of the slowest idle a fighter of medium weight takes (stage/rig.ts IDLES, 3.8 s). */
 const BREATH_MS = 4200;
-/** A whole run at the fastest replay; a game with a longer one stops here, having shown every page it reached. */
-const MAX_STEPS = 400;
+/** The longest a turn's end is watched for its blows: past it the samples stop, still or not. */
+const TURN_MS = 10_000;
+/** The page kinds every run that passes a fight and ends goes through. */
+const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
+const YARD = fileURLToPath(new URL("../../../../", import.meta.url));
+
+/** The play plan's shape (loops/play-plan.ts `Plan`), as the spec reads it. */
+type Tried = { readonly seed: number; readonly firstFight: string; readonly result: string | null; readonly actions: number };
+type Plan = { readonly game: string; readonly player: string; readonly rule: string; readonly tried: readonly Tried[]; readonly runs: readonly (Tried & { readonly keys: readonly string[] })[] };
+
+/** The play plan of the game served, derived in Node (loops/play-plan.ts) and printed. */
+function derivePlan(game: string): Plan {
+  const r = spawnSync(process.execPath, [`${YARD}loops/play-plan.ts`, "--game", game], { cwd: YARD, encoding: "utf8", maxBuffer: 64 << 20 });
+  if (r.status !== 0) throw new Error(`the play plan of ${game} failed: ${(r.stderr || r.stdout).trim().split("\n").slice(-4).join(" ")}`);
+  const plan = JSON.parse(r.stdout.trim().split("\n").at(-1)!) as Plan;
+  console.log(`play: ${plan.rule}`);
+  console.log(`play: tried ${plan.tried.map((t) => `${t.seed} (first fight ${t.firstFight}, ${t.result ?? "no end"} in ${t.actions})`).join(", ")}`);
+  console.log(`play: listed ${plan.runs.length === 0 ? "none" : plan.runs.map((x) => `seed ${x.seed} (${x.actions} actions)`).join(", ")}`);
+  return plan;
+}
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
 
@@ -41,7 +66,6 @@ async function pastPanels(page: Page): Promise<void> {
   }
 }
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
-const probe = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.stage());
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
 
 async function open(page: Page, url: string): Promise<void> {
@@ -50,14 +74,15 @@ async function open(page: Page, url: string): Promise<void> {
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Picks a setting in the shell's settings drawer by its control (`data-setting`), and closes it. */
+/** Picks a setting in the shell's settings drawer by its control (`data-setting`), and closes it; the page still first. */
 async function setting(page: Page, name: string): Promise<void> {
+  await still(page);
   await page.locator('[data-control="settings"]').first().click();
   await page.locator(`[data-setting="${name}"]`).click();
   await page.locator('[data-control="drawer-close"]').click();
 }
 
-/** Whether a legal action's control moves the game on (END TURN, SKIP, LEAVE): the policy takes those last. */
+/** Whether a legal action's control moves the game on (END TURN, SKIP, LEAVE). */
 async function movesOn(page: Page, key: string): Promise<boolean> {
   return page.evaluate((k) => {
     const g = (window as unknown as Win).__yard.gesture(k);
@@ -65,29 +90,9 @@ async function movesOn(page: Page, key: string): Promise<boolean> {
   }, key);
 }
 
-/** Each legal action as the policy weighs it: its look-ahead, and how its control is made. */
-async function choices(page: Page): Promise<Choice[]> {
-  return page.evaluate(() => {
-    const y = (window as unknown as Win).__yard;
-    return y.ahead().map((a) => {
-      const g = y.gesture(a.key);
-      const movesOn = g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
-      return { key: a.key, drag: g?.kind === "drag", movesOn, state: a.state, commits: a.commits, options: a.options };
-    });
-  });
-}
-
-/** The policy's next action (policy.ts), and the choice it weighed. */
-async function pick(page: Page, progress: Progress): Promise<Choice> {
-  const cs = await choices(page);
-  const here = await page.evaluate(() => (window as unknown as Win).__yard.here());
-  const k = choose(cs, { ...progress.at(here), options: cs.length });
-  return cs.find((c) => c.key === k)!;
-}
-
-/** Samples the stage every animation frame in the page for `ms`, while `during` runs: no frame is missed under load. */
-async function sample(page: Page, ms: number, during: () => Promise<unknown> = async () => {}): Promise<StageProbe[]> {
-  const taken = page.evaluate(
+/** Samples the stage every animation frame in the page for `ms`: no frame is missed under load. */
+async function sample(page: Page, ms: number): Promise<StageProbe[]> {
+  return page.evaluate(
     (span) =>
       new Promise<StageProbe[]>((done) => {
         const out: StageProbe[] = [];
@@ -101,6 +106,28 @@ async function sample(page: Page, ms: number, during: () => Promise<unknown> = a
         requestAnimationFrame(tick);
       }),
     ms,
+  );
+}
+
+/** Samples the stage every animation frame while `during` runs and its replay plays, until the page is still again. */
+async function sampleTurn(page: Page, during: () => Promise<unknown>): Promise<StageProbe[]> {
+  const taken = page.evaluate(
+    (cap) =>
+      new Promise<StageProbe[]>((done) => {
+        const out: StageProbe[] = [];
+        const t0 = performance.now();
+        let busy = false;
+        const tick = () => {
+          const y = (window as unknown as Win).__yard;
+          const p = y.stage();
+          if (p !== null) out.push(p);
+          busy ||= !y.idle();
+          if ((busy && y.idle()) || performance.now() - t0 > cap) done(out);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    TURN_MS,
   );
   await during();
   return taken;
@@ -122,18 +149,47 @@ function reach(samples: readonly StageProbe[]): { readonly moved: number; readon
   return { moved, breath, flashed };
 }
 
-/** The END TURN of a fight: the legal action whose control moves the game on. */
-async function endOfTurn(page: Page): Promise<string | null> {
-  for (const k of await legal(page)) if (await movesOn(page, k)) return k;
-  return null;
+/**
+ * The figures that glide over the samples: moved on two frames running, as a step out or a walk does. A figure set down
+ * in a new place in one frame (a foe falls and the line closes up, at OFF) does not glide. The second game's slice,
+ * 2026-12-09: the OFF turn of a played run moved a figure 180 px when a foe fell, where the spec's old turn, ended with
+ * nothing played, never felled one.
+ */
+function glides(samples: readonly StageProbe[]): string[] {
+  const xs = new Map<string, number[]>();
+  for (const s of samples) for (const f of s.figures) xs.set(f.id, [...(xs.get(f.id) ?? []), f.x]);
+  const out: string[] = [];
+  for (const [id, x] of xs) {
+    const run = x.findIndex((v, i) => i > 0 && i < x.length - 1 && Math.abs(v - x[i - 1]!) > 0.5 && Math.abs(x[i + 1]! - v) > 0.5);
+    if (run >= 0) out.push(`${id} from ${Math.round(x[run - 1]!)} through ${Math.round(x[run]!)} to ${Math.round(x[run + 1]!)}`);
+  }
+  return out;
 }
 
-test("a run played from the title by the page's own controls: drag, undo, motion at each level, save and continue", async ({ page }) => {
-  test.setTimeout(600_000);
-  await open(page, LIVE_PAGE);
-  expect(await kind(page)).toBe("title");
+/** What the runs have shown so far, across runs. */
+type Shown = {
+  readonly seen: Set<string>;
+  readonly gestures: Set<Gesture["kind"]>;
+  /** Where the motion checks stand: at rest still to do, a turn's end at LIGHT, one at OFF, or done. */
+  motion: "rest" | "light" | "off" | "done";
+  undo: boolean;
+  continued: boolean;
+};
+
+/** One listed run, from the title to its ending; the page kinds it reached, in order. */
+async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Promise<string[]> {
+  const url = `${LIVE_PAGE}&seed=${run.seed}`;
+  const reached: string[] = [];
+  const saw = async (): Promise<string> => {
+    const k = (await kind(page)) ?? "title";
+    if (!reached.includes(k)) reached.push(k);
+    shown.seen.add(k);
+    return k;
+  };
+  await open(page, url);
+  expect(await saw()).toBe("title");
   await page.locator('[data-control="new-run"]').click();
-  expect(await kind(page)).toBe("newRun");
+  expect(await saw()).toBe("newRun");
   // Two difficulties, Regular picked.
   await expect(page.locator('[data-setting^="difficulty-"]')).toHaveCount(2);
   await page.locator('[data-setting="difficulty-regular"]').click();
@@ -144,20 +200,17 @@ test("a run played from the title by the page's own controls: drag, undo, motion
   if (intro === "intro") await expect(page.locator('[data-region="intro"] [data-words="story"]').first()).toBeVisible();
   await pastPanels(page);
 
-  const seen = new Set<string>();
-  const gestures = new Set<Gesture["kind"]>();
-  const progress = new Progress();
-  const done = { motion: false, undo: false, continued: false };
-  for (let i = 0; i < MAX_STEPS; i++) {
+  let n = 0;
+  for (let step = 0; step < run.keys.length + 50; step++) {
     await still(page);
-    const k = (await kind(page))!;
-    seen.add(k);
-    expect(await errors(page), `${k}, step ${i}`).toEqual([]);
-    if (k === "ending") break;
+    await pastPanels(page);
+    const k = await saw();
+    expect(await errors(page), `seed ${run.seed}: ${k}, action ${n}`).toEqual([]);
+    if (k === "ending") return reached;
 
-    // The first fight: motion at each level, then undo.
-    if (k === "fight" && !done.motion) {
-      await test.step("motion: idle, attack and hit at LIGHT and LIVELY; still at OFF", async () => {
+    // The first fight at rest: the figures breathe at LIGHT and LIVELY, and not at OFF.
+    if (k === "fight" && shown.motion === "rest") {
+      await test.step("motion at rest: idle at LIGHT and LIVELY; still at OFF", async () => {
         await setting(page, "motion-full");
         // A whole breath of a medium figure (stage/rig.ts IDLES) at each level, so the peak is in the window.
         const light = reach(await sample(page, BREATH_MS));
@@ -168,58 +221,24 @@ test("a run played from the title by the page's own controls: drag, undo, motion
         await setting(page, "motion-reduced");
         const off = reach(await sample(page, 800));
         expect(off.breath, "OFF: nothing breathes").toBe(0);
-        // The enemies' turn at LIGHT: an enemy steps out and back, and its blow lands.
-        await setting(page, "motion-full");
-        const end = await endOfTurn(page);
-        expect(end, "a fight has a control that ends the turn").not.toBeNull();
-        const turn = reach(await sample(page, 2500, () => perform(page, end!)));
-        expect(turn.moved, "an attacker moves when it attacks").toBeGreaterThan(10);
-        expect(turn.flashed, "a figure flashes when hit").toBe(true);
-        await still(page);
-        // The next turn at OFF: blows land with no one moving.
-        const end2 = await endOfTurn(page);
-        if (end2 !== null && (await kind(page)) === "fight") {
-          await setting(page, "motion-reduced");
-          const still2 = reach(await sample(page, 2500, () => perform(page, end2)));
-          expect(still2.moved, "OFF: no one moves").toBeLessThan(1);
-          await setting(page, "motion-full");
-        }
-        done.motion = true;
       });
+      shown.motion = "light";
       continue;
-    }
-    if (k === "fight" && done.motion && !done.undo) {
-      const before = await legal(page);
-      const play = await pick(page, progress);
-      if (!play.movesOn) {
-        gestures.add(await perform(page, play.key));
-        progress.took(play);
-        await still(page);
-        if (await page.locator('[data-control="undo"]').isEnabled()) {
-          await test.step("undo: a play taken back by UNDO", async () => {
-            await page.locator('[data-control="undo"]').click();
-            await still(page);
-            expect(await legal(page)).toEqual(before);
-            done.undo = true;
-          });
-        }
-        continue;
-      }
     }
 
     // Save and continue, on the first page of the run layer: reloaded, CONTINUE opens the same page.
-    if (k === "run" && !done.continued) {
+    if (k === "run" && !shown.continued) {
       await test.step("save and continue", async () => {
         const before = await legal(page);
-        await open(page, LIVE_PAGE);
+        await open(page, url);
         expect(await kind(page)).toBe("title");
         await page.locator('[data-control="continue"]').click();
         await still(page);
         expect([await kind(page), await legal(page)]).toEqual(["run", before]);
-        done.continued = true;
       });
-      // From here the run plays at once: what is left to show is every page, not its motion.
-      await setting(page, "speed-instant");
+      shown.continued = true;
+      // From here the run plays at once, once the motion is shown: what is left to show is every page.
+      if (shown.motion === "done") await setting(page, "speed-instant");
       continue;
     }
 
@@ -229,20 +248,81 @@ test("a run played from the title by the page's own controls: drag, undo, motion
       await page.locator("[data-move-on]:not([disabled])").first().click();
       continue;
     }
-    const next = await pick(page, progress);
-    const made = await perform(page, next.key);
-    progress.took(next);
-    gestures.add(made);
+    const key = run.keys[n];
+    if (key === undefined) throw new Error(`seed ${run.seed}: the run's ${run.keys.length} actions are taken and the page is on a ${k} page, not an ending`);
+    expect(keys, `seed ${run.seed}, action ${n + 1}: the page offers ${key}, which the engine alone took there`).toContain(key);
+    const moves = await movesOn(page, key);
+
+    // A turn's end in a fight: at LIGHT an attacker steps out and its blow lands; at OFF no one moves.
+    if (k === "fight" && moves && (shown.motion === "light" || shown.motion === "off")) {
+      const level = shown.motion;
+      await test.step(`motion: a turn's end at ${level === "light" ? "LIGHT" : "OFF"}`, async () => {
+        await setting(page, level === "light" ? "motion-full" : "motion-reduced");
+        const samples = await sampleTurn(page, () => perform(page, key));
+        const turn = reach(samples);
+        if (level === "light") {
+          expect(turn.moved, "an attacker moves when it attacks").toBeGreaterThan(10);
+          expect(turn.flashed, "a figure flashes when hit").toBe(true);
+        } else expect(glides(samples), "OFF: no one glides from place to place").toEqual([]);
+      });
+      n++;
+      shown.gestures.add("click");
+      if (level === "off") {
+        await setting(page, "motion-full");
+        if (shown.continued) await setting(page, "speed-instant");
+      }
+      shown.motion = level === "light" ? "off" : "done";
+      continue;
+    }
+
+    // A play in a fight, taken back by UNDO and made again.
+    if (k === "fight" && !moves && shown.motion !== "rest" && !shown.undo) {
+      shown.gestures.add(await perform(page, key));
+      await still(page);
+      if (await page.locator('[data-control="undo"]').isEnabled()) {
+        await test.step("undo: a play taken back by UNDO", async () => {
+          await page.locator('[data-control="undo"]').click();
+          await still(page);
+          expect(await legal(page)).toEqual(keys);
+        });
+        shown.undo = true;
+        continue;
+      }
+      n++;
+      continue;
+    }
+
+    const made = await perform(page, key);
+    shown.gestures.add(made);
+    n++;
     if (made === "drag") {
       // A drag that lands takes its action: the page moves on from the legal actions it had.
       await still(page);
       expect(await legal(page), "a card dragged onto its target is played").not.toEqual(keys);
     }
   }
-  expect(done, "every part shown").toEqual({ motion: true, undo: true, continued: true });
-  expect([...gestures].sort(), "actions made by click and by drag").toEqual(expect.arrayContaining(["click", "drag"]));
-  for (const k of ["fight", "reward", "run", "ending"]) expect([...seen], `the run reached a ${k} page`).toContain(k);
-  test.info().annotations.push({ type: "pages", description: [...seen].join(", ") });
+  throw new Error(`seed ${run.seed}: no ending within ${run.keys.length + 50} steps`);
+}
+
+test("runs played from the title by the page's own controls: drag, undo, motion at each level, save and continue, every page kind", async ({ page }) => {
+  test.setTimeout(1_200_000);
+  const plan = derivePlan(process.env["YARD_GAME"]!);
+  expect(plan.runs.length, `no seed of ${plan.tried.length} wins its first fight and ends: ${plan.rule}`).toBeGreaterThan(0);
+  const shown: Shown = { seen: new Set(), gestures: new Set(), motion: "rest", undo: false, continued: false };
+  const played: string[] = [];
+  for (const [i, run] of plan.runs.entries()) {
+    if (KINDS.every((k) => shown.seen.has(k)) && shown.motion === "done" && shown.undo && shown.continued) break;
+    // A fresh profile and save for each run, as the engine alone played it.
+    if (i > 0) await page.evaluate(() => localStorage.clear());
+    const reached = await playRun(page, run, shown);
+    played.push(`seed ${run.seed}: ${reached.join(" ")}`);
+    console.log(`play: played seed ${run.seed}: reached ${reached.join(", ")}`);
+  }
+  test.info().annotations.push({ type: "seeds", description: played.join("; ") });
+  const bound = `${played.length} of the ${plan.runs.length} listed runs (${played.join("; ")})`;
+  expect({ motion: shown.motion, undo: shown.undo, continued: shown.continued }, `every part shown, in ${bound}`).toEqual({ motion: "done", undo: true, continued: true });
+  expect([...shown.gestures].sort(), "actions made by click and by drag").toEqual(expect.arrayContaining(["click", "drag"]));
+  for (const k of KINDS) expect([...shown.seen], `no run reached a ${k} page, in ${bound}`).toContain(k);
 });
 
 test("a run recorded as a player's page records it: kept in the browser and sent to the run log", async ({ page }) => {

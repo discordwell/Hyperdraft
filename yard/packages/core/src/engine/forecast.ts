@@ -48,6 +48,7 @@ import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
+import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechanic.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
@@ -350,4 +351,19 @@ function dryTurnDrunk(sim: EncSim): number {
   runTurnStart(sim);
   runTurnEnd(sim, payloadsOf(sim.game).none(sim));
   return enc.player.drunk;
+}
+
+/**
+ * What ending the turn on `payload` would fire (mechanic.ts `EndTurnPayloads.forecast`; ask T5-forecast-member), read on
+ * a copy of the fight drawn from public information with the log off, so it changes nothing in `es` and reads nothing
+ * hidden. Null for a payload the defining module refuses; undefined for a module that forecasts nothing.
+ */
+export function payloadForecast(es: EncSim, payload: string): readonly PayloadFire[] | null | undefined {
+  const p = payloadsOf(es.game);
+  if (p.forecast === undefined) return undefined;
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  const copy = encSim({ game: es.game, state, log: quiet });
+  if (p.problem(copy, payload) !== null) return null;
+  return p.forecast(copy, payload);
 }

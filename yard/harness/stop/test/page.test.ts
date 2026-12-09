@@ -1,9 +1,12 @@
 // The stop page (BUILD.md N5's check, second line): it renders every part of DESIGN 1.3 from a run folder, the
 // spoilers folded shut, the marks page first when asked; one self-contained file, light and dark.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { writePage } from "../../cmd/advance.ts";
+import { readState, writeState } from "../../run/state.ts";
 import { brokenLinks } from "../page.ts";
 import { writeStopPage } from "../write.ts";
 import { type FixtureRun, HARNESS, furnishStop2, hoursLater, runAtStop } from "./fixture.ts";
@@ -169,6 +172,13 @@ describe("the stop page at the theme and at the end", () => {
     expect(w.questions.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
     expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
     expect(part(html, "play")).toContain("The slice");
+    // Regression (the second game's slice, 2026-12-09): the page named `pnpm yard play --game <id> --variant base`, a
+    // command that did not exist, under a variant the game did not have. Every yard command the page names exists, and
+    // the slice is the game's own default.
+    const commands = [...part(html, "play").matchAll(/pnpm yard ([a-z][a-z0-9-]*)[^<]*/g)];
+    expect(commands.length).toBeGreaterThan(0);
+    for (const c of commands) expect(existsSync(join(HARNESS, "cmd", `${c[1]}.ts`)), c[0]).toBe(true);
+    expect(part(html, "play")).toContain(`pnpm yard play --game ${f.game}<`);
   });
 
   it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {
@@ -177,6 +187,39 @@ describe("the stop page at the theme and at the end", () => {
     expect(html).toMatch(/<p class="grade-line grade untuned">Grade: complete, untuned<\/p>/);
     expect(html).toContain("passed without you");
     expect(sections(html)).not.toContain("questions");
+  });
+
+  // Regression (the second game's slice, 2026-12-09): stops 2 and 3 named `--variant base` and `--variant bold-1`, which a
+  // game names as it likes. They name the game as tuned, and each other variant its pack lists, by its own name.
+  it("names the game as tuned and each of its other variants by the names its pack gives them", async () => {
+    const f = at(2);
+    writeFileSync(join(f.root, "pack.mjs"), `export const g = { tunings: { list: [{ name: "as-made", title: "As made", about: "The game as tuned." }, { name: "a-step-up", title: "A step up", about: "One step bolder." }] } };\n`);
+    const manifest = { ...readManifest("probe"), root: f.root, pack: { module: "pack.mjs", export: "g" } };
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest })).file, "utf8");
+    const play = part(html, "play");
+    expect(play).toContain(`pnpm yard play --game ${f.game}<`);
+    expect(play).toContain(`pnpm yard play --game ${f.game} --variant a-step-up<`);
+    expect(play).toContain("A step up");
+    expect(play).not.toContain("--variant as-made");
+    expect(play).not.toMatch(/--variant (base|bold-1)\b/);
+  });
+
+  // The cold read's list at the slice (BRIEF 5.21) is shown at the stop: the page drew its count alone, "T7 advisory:
+  // words.cold-read-list (2)", and the lines it lists were only in the verdict file.
+  it("shows an advisory list's lines, on the stop page and the runner's page, from the stage's verdict file", async () => {
+    const f = at(1);
+    const s = readState(f.dir);
+    s.stages["T7"]!.listed.advisories = ["t.cold-list (2)"];
+    writeState(f.dir, s);
+    mkdirSync(join(f.dir, "verdicts"), { recursive: true });
+    const lines = ["title, the button: Begin the night", "fight, a hover: play Strike #2 -> Dummy 1"];
+    writeFileSync(join(f.dir, "verdicts", "T7.json"), JSON.stringify({ game: f.game, ran: { stage: "T7" }, at: hoursLater(9), classes: { "t.cold-list": "advisory" }, verdicts: [{ check: "t.cold-list", state: "pass", examined: 2, entries: lines.map((path) => ({ path })), evidence: "" }], refused: [], blocking: [] }));
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
+    const listed = part(html, "listed");
+    expect(listed).toContain("t.cold-list");
+    for (const l of lines) expect(listed).toContain(l.replace(/>/g, "&gt;"));
+    const runner = readFileSync(join(f.dir, writePage(f.dir, readState(f.dir), 1)), "utf8");
+    expect(runner).toContain("- T7 advisory: t.cold-list (2)\n  - title, the button: Begin the night\n  - fight, a hover: play Strike #2 -> Dummy 1\n");
   });
 
   it("draws a run folder with nothing furnished, and says what was not read", async () => {

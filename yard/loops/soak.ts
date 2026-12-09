@@ -29,7 +29,7 @@
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { finish, loopGame, runStep, vitest, workersOf } from "./steps.ts";
+import { finish, loopGame, rerunTimeouts, runStep, vitest, workersOf } from "./steps.ts";
 import type { Done, Step } from "./steps.ts";
 
 const argv = process.argv.slice(2);
@@ -74,4 +74,4 @@ const sweeps = withArgs(vitest("sweeps", "sweeps", 1), "--tags-filter", "sweep",
 const censusThenSweeps = runStep(censusStep).then(async (c): Promise<Done[]> => [c, await runStep(sweeps)]);
 const done = (await Promise.all([...steps.map(runStep), censusThenSweeps])).flat();
 rmSync(census, { force: true });
-process.exit(finish("pnpm game:soak", t0, done));
+process.exit(finish("pnpm game:soak", t0, await rerunTimeouts(done)));

@@ -145,6 +145,8 @@ function byThen(i: IntentView, table: StatusTable): string[] {
 function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): string {
   if (hidden) return "intent hidden";
   if (i === null) return "does nothing";
+  // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
+  if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
   if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses);
@@ -172,7 +174,10 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
   if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
-  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
+  const ft = v.fightThrough;
+  // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
+  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: beat the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
+  if (ft !== null && ft.coming !== undefined) out.push(`Beat the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
   return out;
 }
 
@@ -247,7 +252,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
+  // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
+  if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
+  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}.`);
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that

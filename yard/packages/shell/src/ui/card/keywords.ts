@@ -55,6 +55,57 @@ function wordParts(text: string, keywords: Readonly<Record<string, string>>): Te
   return out;
 }
 
+/** A glyph with the text touching it, drawn as one run a line never breaks inside. */
+export type GlyphGroup = { readonly t: "group"; readonly parts: readonly TextPart[] };
+
+/** The run at a text's end and at its start with no space a line may break at (a no-break space is not one). */
+const RUN_END = /[^ \t\n\r]*$/;
+const RUN_START = /^[^ \t\n\r]*/;
+
+/**
+ * The parts with each glyph and the text that touches it with no breaking space between gathered into one group, so a
+ * line breaks only at a space (ask T7-glyph-break: a browser breaks before and after an inline picture whatever character
+ * touches it, a word joiner or a no-break space included, so a dig glyph ended one line and its "4" began the next). A
+ * keyword is never pulled into a group.
+ */
+export function glyphGroups(parts: readonly TextPart[]): (TextPart | GlyphGroup)[] {
+  const out: (TextPart | GlyphGroup)[] = [];
+  let group: TextPart[] | null = null;
+  const close = () => {
+    if (group !== null) out.push({ t: "group", parts: group });
+    group = null;
+  };
+  for (const p of parts) {
+    if (p.t === "glyph") {
+      if (group === null) {
+        group = [];
+        const last = out.at(-1);
+        const run = last?.t === "text" ? RUN_END.exec(last.text)![0] : "";
+        if (last?.t === "text" && run !== "") {
+          const before = last.text.slice(0, last.text.length - run.length);
+          if (before === "") out.pop();
+          else out[out.length - 1] = { t: "text", text: before };
+          group.push({ t: "text", text: run });
+        }
+      }
+      group.push(p);
+    } else if (p.t === "text" && group !== null) {
+      const run = RUN_START.exec(p.text)![0];
+      if (run !== "") (group as TextPart[]).push({ t: "text", text: run });
+      const rest = p.text.slice(run.length);
+      if (rest !== "") {
+        close();
+        out.push({ t: "text", text: rest });
+      }
+    } else {
+      close();
+      out.push(p);
+    }
+  }
+  close();
+  return out;
+}
+
 /** The text as a screen reader and a word count read it: each glyph by its title. */
 export function plainText(text: string, title: (glyph: string) => string): string {
   return text.replace(GLYPH, (_, name: string) => title(name));
