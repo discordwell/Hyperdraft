@@ -41,3 +41,10 @@ Progress log, appended as work goes. Continue from the last entry.
   unless dew) says what it is: Stowe's moves end with `unless(dew, mend self 12)` (foes.ts; appended, not prepended:
   forks.json's arm four-four-five sets Stowe's effect paths by index, and his parts read nothing of his health).
   kit.test's todo is now "promise 17: dew" [12, 0]. Delve tests 246 pass, no todo.
+- Item 3 done: Mechanic.cleared {most, say(es, s)} (ClearedSay), CLEARED_MOST 3, runner runCleared (defining then risk,
+  risk under L62, only while held < most; a say that brings no one is not counted); EncounterState.held (absent until
+  a module holds a room; replaced whole). waves.ts checkCleared calls it once no written wave is left, before the room
+  ends (victory, or the last wave again). The screen's ifCleared reads it through the engine's own kill path. Tests X4c
+  3 (4): told arrival comes at once and the screen says so; nothing told / no say ends as before; the bound (most 2:
+  held 1, 2, then won); L62. Plants: call gone -> 3 fail; bound gone -> 1 fails. Delve's won-fight arm: no switch in
+  forks.json, so not wired; the report says the next stage's steps.

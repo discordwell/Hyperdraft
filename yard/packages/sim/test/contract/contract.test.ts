@@ -909,3 +909,79 @@ describe("X4c 2: an enemy mends itself or another enemy of its fight", () => {
     expect(leaf(fixture)).toBeLessThan(leaf(still));
   });
 });
+
+// X4c (ask T4-won-fight): the chassis ended a cleared room before any module could act, so a module could not bring in
+// what it had told (delve's fork won-fight, its second arm). `cleared` is a module's say before the room ends, under
+// the L62 guard, at most `most` times a fight.
+describe("X4c 3: a module's say as a cleared room would end", () => {
+  /** The echo with a say: what it owes comes in at once when the room would end. */
+  const answering = (most = 1, always = false): Mechanic => ({
+    ...echo,
+    cleared: {
+      most,
+      say: (es, s) => {
+        const e = s as unknown as EchoState;
+        if (e.owed === 0 && !always) return;
+        e.owed = 0;
+        e.arrived += 1;
+        addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null });
+      },
+    },
+  });
+  const withEcho = (risk: Mechanic): Game => ({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk } } });
+  /** A strike that fells the last enemy at 1 HP, with the echo owing one arrival (or `owed`). */
+  const felling = (game: Game, owed = 1) => {
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      stateOf<EchoState>(es, echo).owed = owed;
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    return { s0, key: `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}` };
+  };
+  const strikeLast = (s: GameState, game: Game) => {
+    const t = edit(s, (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    return act(t, `endTurn:${hand(t).find((u) => cardOf(t, u) === STRIKE)!}`, game);
+  };
+
+  it("the room is not cleared while what the module told stands: the told arrival comes in at once, and the screen says so", () => {
+    const game = withEcho(answering());
+    const { s0, key } = felling(game);
+    const v = observe(game, s0).screen;
+    expect(v.view === "encounter" && v.ifCleared?.comes.map((c) => [c.enemy, c.count])).toEqual([[DUMMY, 1]]);
+    const { state, events } = act(s0, key, game);
+    expect(state.screen.screen).toBe("encounter");
+    expect(flat(events).filter((e) => e.e === "arrived").map((e) => (e as { def: string }).def)).toEqual([DUMMY]);
+    expect(stateOf<EchoState>(read(state, game), echo)).toMatchObject({ owed: 0, arrived: 1 });
+    // Nothing more owed: felling the arrival ends the room, won.
+    expect(strikeLast(state, game).state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  it("with nothing told the room ends as the chassis ends it; a module with no say never holds it (the fixture's echo)", () => {
+    const game = withEcho(answering());
+    const { s0, key } = felling(game, 0);
+    expect(act(s0, key, game).state.run.lastEncounter?.result).toBe("victory");
+    const plain = felling(fixture);
+    expect(act(plain.s0, plain.key).state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  it("the bound: a say that always brings someone holds the room open `most` times in the fight, and then the room ends", () => {
+    const game = withEcho(answering(2, true));
+    const { s0, key } = felling(game);
+    let r = act(s0, key, game);
+    const held: number[] = [];
+    for (let n = 0; r.state.screen.screen === "encounter" && n < 6; n++) {
+      held.push(read(r.state, game).enc.held?.["echo"] ?? 0);
+      r = strikeLast(r.state, game);
+    }
+    expect(held).toEqual([1, 2]);
+    expect(r.state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  it("L62: a risk module's say that writes the defining module's state stops the step", () => {
+    const sly: Mechanic = { ...echo, cleared: { most: 1, say: (es) => void (stateOf<CairnState>(es, cairn).height = 9) } };
+    const game = withEcho(sly);
+    const { s0, key } = felling(game);
+    expect(() => act(s0, key, game)).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in cleared/);
+  });
+});

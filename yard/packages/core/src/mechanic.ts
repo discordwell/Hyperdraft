@@ -76,6 +76,17 @@ export type HubActs<R extends Json = Json> = {
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
 };
 
+/**
+ * A module's say as a cleared room would end (X4c; ask T4-won-fight): `say` may bring in what the module told (core
+ * `addEnemy`, as at a turn's start); while anyone it brought stands, the room is not cleared and the fight goes on. It
+ * holds a room open at most `most` times in one fight, a whole number from 1 to CLEARED_MOST (`mechanic.contract`
+ * holds it), so a room cannot be held open for ever.
+ */
+export type ClearedSay<S extends Json = Json> = { readonly most: number; readonly say: (es: EncSim, s: S) => void };
+
+/** The most times one module may hold a cleared room open in a fight (X4c): a room held longer is a fight that does not end. */
+export const CLEARED_MOST = 3;
+
 /** One rule a module states, with its text (A.3). */
 export type MechRule = { readonly id: string; readonly text: string };
 
@@ -115,6 +126,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
+  /**
+   * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
+   * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
+   */
+  readonly cleared?: ClearedSay<S>;
   /** Ask 6: whether this enemy's intent is hidden now. */
   readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
   /**
@@ -306,6 +322,23 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
   }
   return { pass, block };
+}
+
+/**
+ * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
+ * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
+ * room is not cleared. A say that brings no one is not counted.
+ */
+export function runCleared(es: EncSim): boolean {
+  for (const m of modulesOf(es.game)) {
+    const c = m.cleared;
+    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    const held = es.enc.held?.[m.id] ?? 0;
+    if (held >= c.most) continue;
+    guarded(es, m, "cleared", () => c.say(es, mechState(es, m)));
+    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+  }
+  return es.enc.enemies.length > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
