@@ -233,3 +233,14 @@ Progress:
 - pnpm game --workers 3: ok in 611.8 s (fast tests 3,507 passed; the time is the worker lock, 8 of 8 held by four
   runs). Text digest's sample re-recorded (`node packages/sim/bin/text-digest.ts --sample --out
   packages/sim/test/text/digest.txt`): 4 lines moved.
+- The trunk moved again (X5 shell, harness screen checks, loops): merged clean at 50a4cb62, `pnpm install`.
+- pnpm game:frames (3,266 s under the lock): loops/frames.jsonl recorded on the one tuning. First pnpm gfx: client unit
+  tests 2 failed (the elite reference fight now leaves its Pickpocket at 1 HP bleeding out, so the ducking chip drew
+  nothing: its fifth turn marks the Peacoat instead; the stage replay test's 1200 ms was 1.44 px short of a slide in
+  run/careless/hard/1056080/94, at rest by 1600), drawn 4 failed (the rarity sheet's rare Habit was Bad Temper, now
+  uncommon: Back Alley Rules), frames 24 failed. Of the frames: run/expert/regular/1056003/92 @1440 is an elite's
+  five-card reward whose fifth offer and SKIP stood past the window (my first fit left out each offer button's 16 px):
+  fixed. The rest are the stage's in states the new frames reach (Acts 2 and 3): chips over faces (the bouncer, the
+  pale crawler, the chairman, Hale under the band, the usher), a by-then mark 13.8-16.8 px tall and Exposed 9.2 px at
+  1024, "IN PLAY" contrast 1.00, 33 words at rest on a ten-card hand, the room's chips over an enemy's. None is on the
+  new-run screen or the run bar; they are the graphics side's, listed for it.
