@@ -45,6 +45,7 @@ export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
 export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
+export { payloadForecast } from "./engine/forecast.ts";
 
 export { coreOps } from "./ops/index.ts";
 export { hesitate } from "./ops/changeIntent.ts";

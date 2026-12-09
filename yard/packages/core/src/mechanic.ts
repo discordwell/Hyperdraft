@@ -23,8 +23,19 @@ export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
 
-/** A public event a module emits: logged as `{ e: "mech" }`, and heard by the risk module when the defining module emits it. */
-export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number };
+/**
+ * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
+ * it, the place it stands in the module's own order (delve's block, from 0), the enemy it touched. A screen stamps the
+ * enemy, flies the card from its place and moves the place's numbers on the event's own cue; the narration names none
+ * of it (the module's `tell` and `say` word it).
+ */
+export type MechAbout = { readonly card?: CardUid; readonly block?: number; readonly foe?: EnemyUid };
+
+/**
+ * A public event a module emits: logged as `{ e: "mech" }`, and heard by the risk module when the defining module emits
+ * it. `about`, where the module gave one.
+ */
+export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number; readonly about?: MechAbout };
 
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
@@ -60,6 +71,15 @@ export type EndTurnPayloads = {
    */
   readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
   /**
+   * What ending the turn on this payload would fire, in the order it fires (HG; ask T5-forecast-member; delve's rule 2.3
+   * and promise 3, "what is shown is what happens"): each fire's place in the module's own order, its card, the tier it
+   * fires at and which fire of that card this is. A screen draws it before the turn ends. Called only through core's
+   * `payloadForecast`, on a copy of the fight drawn from public information with the log off, and only for a payload
+   * `problem` takes: it may run the turn's end itself (delve's Work on a recording port), and nothing it writes reaches
+   * the game. Null: the module refuses the payload after all.
+   */
+  readonly forecast?: (es: EncSim, payload: string) => readonly PayloadFire[] | null;
+  /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
    */
@@ -68,6 +88,13 @@ export type EndTurnPayloads = {
     readonly grow?: (es: EncSim, payload: string) => readonly string[];
   };
 };
+
+/**
+ * One fire of a forecast turn (`EndTurnPayloads.forecast`): `at`, its place in the module's own order from 0 (delve's
+ * block); `card`, the card that fires; `tier`, the tier it fires at; `times`, which fire of that card this is in the
+ * turn, from 1.
+ */
+export type PayloadFire = { readonly at: number; readonly card: CardUid; readonly tier: number; readonly times: number };
 
 /**
  * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
@@ -315,14 +342,15 @@ export function runTurnEnd(es: EncSim, payload: string): void {
  * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
  * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only. `say`, when
  * given, is the module's words for this one event, naming what `tell` cannot see (the card and the block: delve's Work,
- * T5 r3 looker-screen S17); it is called only while the log is on.
+ * T5 r3 looker-screen S17); it is called only while the log is on. `about`: what the event is about (`MechAbout`), carried
+ * on the logged event and on what the risk module hears; absent, the event is as it was before the member existed.
  */
-export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number, say?: () => string | null): void {
-  const event: MechEvent = { by, ev, n };
+export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number, say?: () => string | null, about?: MechAbout): void {
+  const event: MechEvent = about === undefined ? { by, ev, n } : { by, ev, n, about };
   if (es.log.enabled) {
     const tell = modulesOf(es.game).find((m) => m.id === by)?.tell;
     const told = say?.() ?? (tell === undefined ? null : tell(event, wordsOf(es.game)));
-    es.log.emit(told === null ? { e: "mech", ...event } : { e: "mech", ...event, told });
+    es.log.emit({ e: "mech", by, ev, n, ...(told === null ? {} : { told }), ...(about === undefined ? {} : { about }) });
   }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
 }

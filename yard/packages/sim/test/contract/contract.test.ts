@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
+import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, payloadForecast, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -1098,5 +1098,64 @@ describe("X4c 7: the nits", () => {
     expect(kinds[0]).toBe("walkBeat");
     expect(kinds.slice(1).every((t) => t === "mech")).toBe(true);
     expect(kinds.length).toBeGreaterThan(1);
+  });
+});
+
+// HG (ask T7-mech-about): a module's event named nothing it was about, though the module knew it, so a screen could not
+// stamp the enemy a card shied, fly a card from its place or move a place's numbers on the event's own cue.
+describe("HG 1: a module's event says what it is about", () => {
+  it("the cairn's strike names its card, its place and the enemy it hits; its stacking names its card and place", () => {
+    const s0 = fight("first");
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const front = read(s0).enc.enemies[0]!.uid;
+    const { events } = act(s0, `endTurn:${strike},${guard}`);
+    const mech = flat(events).filter((e): e is Extract<GameEvent, { e: "mech" }> => e.e === "mech" && e.by === "cairn" && (e.ev === "struck" || e.ev === "stacked"));
+    expect(mech.map((e) => [e.ev, e.about])).toEqual([
+      ["struck", { card: strike, block: 0, foe: front }],
+      ["stacked", { card: guard, block: 1 }],
+    ]);
+  });
+
+  it("an event its module says nothing about carries no `about`, so the first game's events are as they were", () => {
+    const { events } = act(fight("first"), "endTurn:");
+    const told = flat(events).filter((e) => e.e === "mech" && e.by === "cairn" && e.ev === "stands");
+    expect(told.length).toBeGreaterThan(0);
+    for (const e of told) expect("about" in e).toBe(false);
+  });
+});
+
+// HG (ask T5-forecast-member): a game whose turn's end fires cards in an order (delve's Work) shows before the turn ends
+// what will fire where and at which tier, and what is shown is what happens. The member is the module's; core runs it on
+// a public copy.
+describe("HG 2: the forecast of a turn's end", () => {
+  const s0 = edit(fight("first"), (es) => {
+    for (const c of Object.values(es.run.deck)) if (c.card === GUARD) es.run.deck[c.uid] = { ...c, tier: 1 };
+  });
+  const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+  const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+
+  it("names each fire's place, card, tier and count, in order, and changes nothing", () => {
+    const before = JSON.stringify(s0);
+    expect(payloadForecast(read(s0), `${strike},${guard}`)).toEqual([
+      { at: 0, card: strike, tier: 0, times: 1 },
+      { at: 1, card: guard, tier: 1, times: 1 },
+    ]);
+    expect(JSON.stringify(s0)).toBe(before);
+  });
+
+  it("what is shown is what happens: the fires are the stones the step then works, card and place", () => {
+    const payload = `${guard},${strike}`;
+    const shown = payloadForecast(read(s0), payload)!.map((f) => ({ card: f.card, block: f.at }));
+    const { events } = act(s0, `endTurn:${payload}`);
+    const worked = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cairn" && e.about?.card !== undefined ? [{ card: e.about.card, block: e.about.block }] : []));
+    expect(worked).toEqual(shown);
+  });
+
+  it("is null for a payload the module refuses, and undefined for a module that forecasts nothing (the first game)", () => {
+    expect(payloadForecast(read(s0), `${strike},${strike}`)).toBeNull();
+    expect(payloadForecast(read(s0), "not a stack")).toBeNull();
+    expect(noir.rules.mechanics.defining.endTurn?.forecast).toBeUndefined();
+    expect(payloadForecast(read(s0, noir), "")).toBeUndefined();
   });
 });
