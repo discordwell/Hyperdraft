@@ -60,3 +60,77 @@ def test_every_pinned_folder_is_checked_and_none_outside_art_runs(tmp_path):
         "yard_art art-runs/y/final/B: missing (0 of 4 files)",
         "yard_art ../etc: not a folder under art-runs/",
     ]
+
+
+# Step 5 (scripts/deploy/compose-up.sh): `compose up -d --build` hung twice on this machine after both images were
+# built (docs/yard/site/CHECK.md 5), and the maintainer could not tell whether the old site was still up. Now the build
+# and the swap run apart, each under a time limit, and the last lines always say which site container runs. A fake
+# docker stands in: its build and its `up` can hang (exec sleep, so the limit's SIGTERM reaches it), fail or succeed,
+# and its state file is the site container's id.
+FAKE_DOCKER = r"""#!/bin/bash
+state="$FAKE_STATE"
+echo "$*" >> "$state.calls"
+args=" $* "
+case "$args" in
+  *" ps -q "*) cat "$state" 2>/dev/null; exit 0 ;;
+  *" ps --format "*) [ -s "$state" ] && echo "  hyperdraft: running (Up), created now"; exit 0 ;;
+  " inspect "*) [ -s "$state" ] && echo true; exit 0 ;;
+  *" build "*|*" build") case "$FAKE_BUILD" in hang) exec sleep 600 ;; fail) exit 3 ;; *) exit 0 ;; esac ;;
+  *" up "*) case "$FAKE_UP" in
+      hang) exec sleep 600 ;;
+      hang-after-stop) : > "$state"; exec sleep 600 ;;
+      fail) exit 4 ;;
+      *) echo new0123456789ab > "$state"; exit 0 ;;
+    esac ;;
+esac
+exit 0
+"""
+
+
+def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok") -> tuple[subprocess.CompletedProcess, list[str]]:
+    docker = tmp_path / "docker"
+    docker.write_text(FAKE_DOCKER)
+    docker.chmod(0o755)
+    state = tmp_path / "state"
+    state.write_text("old0123456789ab\n")
+    env = {**subprocess.os.environ, "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2"}
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], env=env, capture_output=True, text=True, timeout=60)
+    calls = (tmp_path / "state.calls").read_text().splitlines()
+    return r, calls
+
+
+def test_a_build_that_hangs_is_stopped_and_the_old_site_stays_up(tmp_path):
+    r, calls = compose_up(tmp_path, build="hang")
+    assert r.returncode == 1
+    assert "the image build did not finish in 2 s and was stopped. Nothing was replaced." in r.stdout
+    assert "The old site is still up: its container (old012345678) was not replaced." in r.stdout
+    assert not any(" up " in f" {c} " for c in calls), "no container is touched after a build that did not finish"
+
+
+def test_a_build_that_fails_replaces_nothing(tmp_path):
+    r, _ = compose_up(tmp_path, build="fail")
+    assert r.returncode == 1
+    assert "the image build failed (exit 3). Nothing was replaced." in r.stdout
+    assert "The old site is still up" in r.stdout
+
+
+def test_up_never_builds_and_a_hang_there_says_what_runs(tmp_path):
+    r, calls = compose_up(tmp_path, up="hang")
+    assert r.returncode == 1
+    assert "docker compose up did not finish in 2 s and was stopped." in r.stdout
+    assert "The old site is still up" in r.stdout
+    assert [c for c in calls if " up " in f" {c} "] == ["compose -f docker-compose.prod.yml -p hyperdraft up -d --no-build"]
+
+
+def test_a_hang_after_the_old_container_went_says_the_site_is_down(tmp_path):
+    r, _ = compose_up(tmp_path, up="hang-after-stop")
+    assert r.returncode == 1
+    assert "No site container is running: the site is down. Start it with: docker compose -f docker-compose.prod.yml -p hyperdraft up -d --no-build" in r.stdout
+
+
+def test_a_good_deploy_builds_then_swaps_and_says_the_new_site_runs(tmp_path):
+    r, calls = compose_up(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "A new site container (new012345678) is running in place of the old one." in r.stdout
+    steps = [c.split(" -p hyperdraft ")[1] for c in calls if " -p hyperdraft " in c and ("build" in c or " up " in f" {c} ")]
+    assert steps == ["build", "up -d --no-build"]

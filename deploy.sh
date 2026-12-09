@@ -54,7 +54,7 @@ ensure_ssh
 
 # --- Step 1: pre-deploy gate — refuse mid-game wipes ---
 #
-# session_manager.sessions is in-memory; ``docker compose up -d --build``
+# session_manager.sessions is in-memory; step 5's ``docker compose up``
 # replaces the container and wipes every running match. Query the existing
 # server for live Ultra matches; abort unless --force is passed.
 echo ">> [1/6] Pre-deploy gate (checking for in-flight ultra matches)..."
@@ -196,14 +196,12 @@ fi
 echo ">> [5/6] Migrating off systemd (no-op if already migrated)..."
 "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && bash scripts/deploy/migrate_off_systemd.sh"
 
-echo ">> Building and (re)starting docker compose..."
-# --pull is omitted to keep base layer cached between deploys; rebuild from scratch with
-# DOCKER_BUILD_FRESH=1 if a new base image is desired.
-BUILD_FLAGS=""
-if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
-  BUILD_FLAGS="--pull"
-fi
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+echo ">> Building, then (re)starting docker compose..."
+# scripts/deploy/compose-up.sh (rsync'd above): `compose build`, then `compose up -d --no-build`, each under a time
+# limit (COMPOSE_BUILD_TIMEOUT, default 1800 s; COMPOSE_UP_TIMEOUT, default 300 s). Whatever stops it, its last lines
+# say whether the old site is still up, a new one runs, or none does; scripts/roguelike/local-site.sh runs the same
+# script here. --pull is omitted to keep the base layer cached between deploys; DOCKER_BUILD_FRESH=1 adds it.
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && DOCKER_BUILD_FRESH=${DOCKER_BUILD_FRESH:-0} COMPOSE_BUILD_TIMEOUT=${COMPOSE_BUILD_TIMEOUT:-1800} COMPOSE_UP_TIMEOUT=${COMPOSE_UP_TIMEOUT:-300} bash scripts/deploy/compose-up.sh -f docker-compose.prod.yml -p hyperdraft"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
