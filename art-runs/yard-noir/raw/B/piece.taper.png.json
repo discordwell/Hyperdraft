@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/piece.taper.png",
+ "prompt": "One small object on its own for a game screen, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins.\nObject: A long thin lamplighter's taper of pale wax in a short brass holder on a wooden pole's tip, lit, its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow, no halo and no light round it, never orange or amber.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "72de275e0abf497433c30eadb81a5f49916a2f013f1952ce730dfdb9d3ead4b8",
+ "generation_id": "e59ab4e7-19b7-4520-9cdc-6eac6603800b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-32-20-01a25bdd-02dd-7282-9b1a-edd30ff0fa15.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bdd-02dd-7282-9b1a-edd30ff0fa15/exec-f5ab76af-973d-49f2-af27-87150fa06c6b.png",
+ "wall_seconds": 44.1,
+ "tool_seconds": 24.5
+}

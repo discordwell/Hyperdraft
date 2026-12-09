@@ -81,6 +81,23 @@ describe("a character's poses share one canvas", () => {
     expect(() => layoutCharacter(500, new Map([["idle", { ...idle, drawn: 0.8 }]]))).toThrow(/idle/);
   });
 
+  // Words-art 2 (2026-12-09): the first game's four falls (gus, peacoat, picket_captain, sandhog) lie behind the prop they
+  // dropped; standing the whole alpha box on the baseline floated each man up to 96 px off it, which the art check failed.
+  it("stands a pose in several pieces on its largest piece, the piece below it hanging under the baseline", () => {
+    const idle: Figure = { box: [0, 0, 100, 1000], feetX: 50 };
+    const fall: Figure = { box: [0, 400, 300, 1000], feetX: 100, lift: 200 };
+    const lay = layoutCharacter(500, new Map([["idle", idle], ["defeat", fall]]));
+    const [i, d] = [lay.poses.get("idle")!, lay.poses.get("defeat")!];
+    expect(i.at[1] + i.size[1]).toBe(lay.baseline);
+    expect(d.at[1] + (1000 - 200 - 400) * lay.scale).toBe(lay.baseline);
+    expect(d.at[1] + d.size[1]).toBe(lay.baseline + 100);
+    expect(lay.canvas[1]).toBe(lay.baseline + 100 + PAD);
+    expect(Math.abs(d.at[0] + (100 * d.size[0]) / 300 - lay.anchor)).toBeLessThanOrEqual(1);
+    // With no piece below, the canvas is as before: the baseline its last row but the pad.
+    const plain = layoutCharacter(500, new Map([["idle", idle], ["defeat", { ...fall, lift: 0 }]]));
+    expect(plain.canvas[1]).toBe(plain.baseline + PAD);
+  });
+
   it("divides a pose the generator drew at another scale by its ratio, its feet still on the baseline and anchor", () => {
     fc.assert(
       fc.property(posesArb, fc.double({ min: 0.5, max: 2, noNaN: true }), fc.integer({ min: 100, max: 1200 }), (poses, ratio, idlePx) => {
@@ -520,6 +537,57 @@ figure("char.augie.idle", (300, 450), 100, 40, 1)
 figure("char.augie.lens", (300, 450), 60, 200, 0.5)
 print(json.dumps("ok"))
 `;
+
+/** A fall in two pieces: the man kneeling, and below him the sign he dropped, apart from him. */
+const PAINT_FALL = `
+import json, sys
+from PIL import Image, ImageDraw
+raw = sys.argv[1]
+im = Image.new("RGBA", (300, 450), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+d.rectangle((100, 40, 179, 400), fill=(220, 30, 30, 255))
+im.save(f"{raw}/char.augie.idle.png")
+im = Image.new("RGBA", (400, 450), (0, 0, 0, 0))
+d = ImageDraw.Draw(im)
+d.rectangle((150, 150, 249, 330), fill=(220, 30, 30, 255))
+d.rectangle((40, 360, 139, 399), fill=(240, 240, 200, 255))
+im.save(f"{raw}/char.augie.hurt.png")
+print(json.dumps("ok"))
+`;
+
+/** The largest piece's bottom row of a final, read as the art check reads it (alpha over 127, 4-connected). */
+const PIECE_BOTTOM = `
+import json, sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+a = np.asarray(Image.open(sys.argv[1]).convert("RGBA").getchannel("A")) > 127
+lbl, n = ndimage.label(a)
+sizes = ndimage.sum(a, lbl, range(1, n + 1))
+ys = np.nonzero((lbl == int(np.argmax(sizes)) + 1).any(1))[0]
+print(json.dumps({"pieces": int(n), "bottom": int(ys.max()) + 1, "all": int(np.nonzero(a.any(1))[0].max()) + 1}))
+`;
+
+// Words-art 2 (2026-12-09): the art check failed four falls whose dropped prop, lying lowest, was set on the baseline.
+describe("pnpm art:finals on a fall in two pieces", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-fall-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  py(PAINT_FALL, raw);
+  makeFinals({ style: "T", from: raw, out, j: 1 });
+  const c = (JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest).characters["augie"]!;
+  const fall = py(PIECE_BOTTOM, join(out, "char.augie.hurt.webp")) as { pieces: number; bottom: number; all: number };
+  const idle = py(PIECE_BOTTOM, join(out, "char.augie.idle.webp")) as { pieces: number; bottom: number; all: number };
+
+  it("stands the man on the baseline, as the art check reads him, with the sign he dropped below it", () => {
+    expect(fall.pieces).toBe(2);
+    expect(Math.abs(fall.bottom - c.baseline)).toBeLessThanOrEqual(2);
+    expect(fall.all).toBeGreaterThan(c.baseline + 10);
+    expect(fall.all).toBeLessThanOrEqual(c.canvas[1]);
+    expect(Math.abs(idle.bottom - c.baseline)).toBeLessThanOrEqual(2);
+  });
+});
 
 describe("pnpm art:finals on a pose the generator drew at another scale", () => {
   const root = mkdtempSync(join(tmpdir(), "yard-finals-drawn-"));

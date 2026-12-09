@@ -305,6 +305,7 @@ A garment's colour in light and shade together, as the character's line under Ch
 | Chorister | seafoam-green cassock to the floor | `#93D1B8` | the cassock's hem over his feet | `#93D1B8` | white |
 | Bridget | navy-blue dress to mid-calf over dark stockings | `#24305A` | plain black shoes | `#1A1818` | blue |
 | The landlady | thick grey stockings under a sage-green housedress | `#8A8A86` | black lace-up shoes | `#1C1A1A` | green |
+| Mrs. Daly | black stockings under a deep teal dress | `#1E1C1B` | black lace-up shoes | `#1A1818` | teal |
 | Lottie Brandt | white cotton nightdress to mid-calf | `#E8E4DA` | grey felt slippers | `#8E8C88` | white |
 | June Lacey | the dark walnut bench she sits on | `#4A3226` | navy-blue shoes | `#1E2440` | blue |
 | Old Tuesday | the grey steel oil drum before him | `#7A7C80` | worn brown boots | `#4A3424` | olive |
@@ -367,6 +368,14 @@ A garment's colour in light and shade together, as the character's line under Ch
 | The old miner | dark trousers caked pale grey at the knees | `#5E5A56` | black boots | `#1E1C1B` | grey |
 | The laundry driver | dark trousers soaked through | `#3A3A40` | black shoes | `#1C1A1A` | lilac grey |
 | Corwin Ashworth at the ball | black evening trousers | `#1C1A1E` | black patent shoes | `#151414` | black and white |
+| The company guard | khaki trousers under an olive-drab greatcoat to the knees | `#8C8466` | black boots | `#1E1C1B` | olive drab |
+| Lt. Abel Strand | mid-grey suit trousers | `#7E7C7A` | black shoes | `#171515` | grey |
+| Corwin Ashworth at the lectern | the polished mahogany lectern before him | `#4A2A22` | hidden by the lectern | `#4A2A22` | black and white |
+| The forty-first | seafoam-green cassock to the floor | `#93D1B8` | the cassock's hem over its feet | `#93D1B8` | white |
+| The marked man | brown trousers under a worn brown overcoat | `#6E5A48` | black shoes | `#1C1A1A` | brown |
+| The black candle | the iron stand's grey shaft | `#6E6E6E` | the stand's three grey feet | `#6E6E6E` | black |
+| Hale's portrait in crepe | the easel's dark wooden legs | `#4A2A22` | the easel's feet | `#4A2A22` | gilt and black |
+| The strikebreakers' wagon | the wagon's grey-brown wheels | `#7A6A58` | the wheels' rims on the ground | `#7A6A58` | grey-brown |
 
 ## Character colours
 
