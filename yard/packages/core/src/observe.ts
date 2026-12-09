@@ -959,6 +959,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         };
   const meter = enc.progress.meter;
   const pending = enc.pending;
+  const cleared = ifClearedView(es);
   return {
     view: "encounter",
     case: { id: enc.caseId, name: kase.name },
@@ -994,8 +995,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
     stage: stageView(es),
-    ifCleared: ifClearedView(es),
-    fightThrough: fightThroughView(es),
+    ifCleared: cleared,
+    // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
+    // standing does not win the fight, so the line that says it would is not shown.
+    fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,

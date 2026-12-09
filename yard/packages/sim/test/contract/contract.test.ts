@@ -959,6 +959,16 @@ describe("X4c 3: a module's say as a cleared room would end", () => {
     expect(strikeLast(state, game).state.run.lastEncounter?.result).toBe("victory");
   });
 
+  // Regression (the X4c check): with an arrival told, the screen said both "Clear the room and 1 ... comes in." and "The
+  // last of them are in: beat the 1 standing to win the fight.", and the second was false.
+  it("while the say would bring someone, the screen does not say that beating those standing wins the fight", () => {
+    const game = withEcho(answering());
+    const told = renderObservation(observe(game, felling(game).s0));
+    expect(told).toMatch(/Clear the room and 1 Scaffold Dummy comes in\./);
+    expect(told).not.toContain("The last of them are in");
+    expect(renderObservation(observe(game, felling(game, 0).s0))).toContain("The last of them are in: beat the 1 standing to win the fight.");
+  });
+
   it("with nothing told the room ends as the chassis ends it; a module with no say never holds it (the fixture's echo)", () => {
     const game = withEcho(answering());
     const { s0, key } = felling(game, 0);
@@ -1034,6 +1044,26 @@ describe("X4c 7: the nits", () => {
     expect(one).toContain("Clear the room and the fight is won.");
     // The first game's words keep its rules' numbers and its "passed" (its text digest holds every line).
     expect([noir.words?.ruleNumbers, noir.words?.pass, noir.words?.passed]).toEqual([true, "pass", "passed"]);
+  });
+
+  // Regression (the X4c check): only the room's lines followed `Words.ruleNumbers`. On the second game the text game
+  // still printed "(rule 155)" after a move that does nothing (Stowe at full health), "(rule 120)" on the board's leads,
+  // "Junk cannot be played (rule 9)" on Rubble.
+  it("no line of the text game names a rule on a game whose words name none: a move that does nothing, the board, Junk", () => {
+    const idle = edit(fight("tend", [STRIKE, "scaffold_junk", GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE]), (es) => {
+      stateOf<CairnState>(es, cairn).height = 4;
+      es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp;
+      for (const h of es.enc.piles.hand) if (es.run.deck[h.uid]!.card === "scaffold_strike") es.run.deck[h.uid] = { ...es.run.deck[h.uid]!, card: "scaffold_junk" as never };
+    });
+    const screen = renderObservation(observe(fixture, idle));
+    expect(screen).toMatch(/does nothing now: /);
+    expect(screen).toMatch(/\[cannot play: Junk cannot be played\]/);
+    const run = newRun(fixture, { seed: seed(3), difficulty: "regular" });
+    const board = renderObservation(observe(fixture, { ...cloneState(run), screen: { screen: "board" } }));
+    expect(board).toMatch(/would heal \d+ HP\./);
+    for (const text of [screen, board]) expect(text).not.toMatch(/\(rules? \d|, rules? \d/);
+    // The first game's words keep its rules' numbers (its text digest holds every line).
+    expect(renderObservation(observe(noir, { ...cloneState(newRun(noir, { seed: seed(3), difficulty: "regular" })), screen: { screen: "board" } }))).toMatch(/would heal \d+ HP \(rule 110\)\./);
   });
 
   it("a game with no card that scries shows no window", () => {
