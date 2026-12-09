@@ -312,7 +312,8 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
     // a Debtor.
     expect(poseLine(job("char/mugger/attack"))).toContain('"Swing"');
     expect(poseLine(job("char/ragman/attack1"))).toContain('"Hooked Pole"');
-    expect(poseLine(job("char/ragman/attack2"))).toContain('"Foreclose"');
+    // His second strike by the words table's name (2026-12-09): Foreclose is Collect.
+    expect(poseLine(job("char/ragman/attack2"))).toContain('"Collect"');
   });
 });
 
