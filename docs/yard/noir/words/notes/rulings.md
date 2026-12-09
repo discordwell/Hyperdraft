@@ -64,3 +64,12 @@ Compared `first-run.new.md` at eee8fbd86 with HEAD: 30 lines differ. Spoken line
 ### Checks, after units 1 to 4
 
 join.ts --check, census.ts --check, census.ts sections --check, vitest (22), tsc: all pass. The render check fails on chrome's card and bracketed lines as it did before this run.
+
+### owner-lines.md, and the read-aloud
+
+- `owner-lines.md`: Act 1 on the owner's run, every spoken line with its speaker, in play order. Each line that differs from what he was sent has the sent line under it and why. The plan's day-9 line and the Ragman's arrival are marked new; Tuesday's close is the plan's, with the built one he was sent under it. A short closing note lists the period names back on the run.
+- Read Act 1's read-through aloud after the changes (all three parts). No line read as built: the restored lines sound like their people, Sorkin's close reads as his shrug, Tuesday's close is said in one breath.
+
+### Done
+
+Committed and pushed on yard-words. Open for the builders, not for this run: `dayoff.tsx:48` titles the shop sign's tooltip "The Fence" and is in no census row.
