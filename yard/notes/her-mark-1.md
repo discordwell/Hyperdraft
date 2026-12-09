@@ -162,8 +162,9 @@ Each plant was removed after its check ran.
 - **gfx/known.ts's frame ids** (above) need a harness stage, unless the fight screen's four defects are fixed first.
 - **The bots' tie-break on a relic's key** makes play depend on an id. The sim players' run owns that code.
 - Section 7's story findings stay with their units (R1, K1, K2, C1p, C4, C6, C8, C10, C12; R7 with K6).
-- `art-runs/yard-noir/final/B-frozen-acts` (the folder production mounts) is not re-frozen. That is the design branch's
-  art run and the deploy's step. B-frozen-story3 holds top-up 6.
+- The folder production mounts was `final/B-frozen-acts`, frozen before top-up 6. After the look (finding 1) the mount,
+  `make seed-yard-art` and deploy.sh name `B-frozen-story3` (752fe1fa); the host is seeded at the deploy, the owner's
+  stop. The look's other fixes, what is left and the lines for the maintainer: `her-mark-1.fix.notes.md`.
 - Seen in the base by the client builder, not this story's: e2e/run-screens.spec.ts:24 expects a lost Over view with no
   `ending` field; Tip.tsx's development check throws on a cold open's card with a key step ("key A symbol this step
   takes.").
