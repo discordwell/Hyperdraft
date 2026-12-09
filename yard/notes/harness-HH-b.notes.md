@@ -74,3 +74,12 @@ yard/packages/core, yard/packages/protocol.
 - On the delve slice + this branch (scratch): cover, drag, fill, layers, tip specs all pass; on the pre-fix delve
   build drag (ghost size at 1024), fill (Drystone Wall 12 px), layers (Ctrl+Z under the intro), tip ("Block 4" lost
   after its inner "4 bluesilver ore") fail.
+- 9 chassis text (commit 08ede4efb): core Words.health ("HP" absent), foeNumbers ("every" absent; "twins"),
+  notesOnIntent (false absent), storyStarts ("when the first case closes" absent); Mechanic.standing and
+  EncounterView.standing (absent unless a module states it); protocol text/narrate use them (foeName in names.ts; typed
+  action names keep the number). The scaffold states health/twins/notesOnIntent for new games. Tests:
+  protocol/test/chassis-words.test.ts, core/test/standing.test.ts. Delve scratch with its words adopted (one line in
+  games/delve/content/index.ts) and the course's `standing` (one line): "Health 70/70", "health 20/20", Rise's note on
+  turn 1, "arrives (health 20)", "The Great Tor: health 130/130", "Exhausted: 0. Standing: 1." with a Cairn on block 2
+  (was "Exhausted: 1"). The story line itself is in packages/players/bin/session.ts (not mine): checker line.
+- first game: text digest base (git archive of 767f176e6, own install, scratchpad/base) vs head running.
