@@ -5,7 +5,7 @@
 
 import type { GameShape, TestClock } from "../game.ts";
 import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
-import { ATTR, isPageKind } from "../page.ts";
+import { ATTR, INTRO_TAG, isPageKind } from "../page.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { Store } from "../app/store.ts";
@@ -60,7 +60,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     version: 2,
     gameId: game.id,
     ready: () => ready.then(untilIdle),
-    frames: () => game.frames.scripted(),
+    frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
       if (save === null) store.toTitle();
@@ -73,6 +73,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");
       if (drawer !== undefined) store.openDrawer(drawer);
+      // A frame of the run's introduction, drawn over the page as a new run opens it.
+      if (tags.includes(INTRO_TAG)) store.openIntro();
       game.frames.place(tags, send);
       await untilIdle();
     },
@@ -91,7 +93,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       // own rules, not the page's (the first game's live checks did the same): none.
       const drawer = store.getSnapshot().shell.drawer !== null;
       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs) };
+      const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
+      const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

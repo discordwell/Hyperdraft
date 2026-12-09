@@ -30,7 +30,7 @@ import { serve as serveClient } from "../../packages/client/gfx/serve.ts";
 import { CLIENT_FRAMES, readFrames } from "../../packages/client/gfx/frames.ts";
 import { collectFacts as collectV1 } from "../../packages/client/src/shared/facts.ts";
 import type { CalFrame, PlantKind } from "./calibrate.ts";
-import { KNOWN_GOOD_SIZES, PLANTS } from "./calibrate.ts";
+import { calibrationOf } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
 import type { Picture, Question, ReaderFrame } from "./types.ts";
 
@@ -83,7 +83,8 @@ async function openGame(browser: Browser, root: string, gameId: string): Promise
   const page = await ctx.newPage();
   await page.goto(`${server.url}index.html?hooks=1&frozen=1`);
   await page.evaluate("window.__yard.ready()");
-  const frames: Frame[] = version === 1 ? readFrames([join(root, "loops", "frames.jsonl"), CLIENT_FRAMES]) : await pageFrames(page as never);
+  // The client's own frames are read when the facts step wrote them; a facts pass over a named frames file has none.
+  const frames: Frame[] = version === 1 ? readFrames([join(root, "loops", "frames.jsonl"), ...(existsSync(CLIENT_FRAMES) ? [CLIENT_FRAMES] : [])]) : await pageFrames(page as never);
   const { buildId } = await import("../../loops/facts.ts");
   return { version, build: buildId(dist), frames, page, close: () => server.close() };
 }
@@ -100,7 +101,7 @@ async function factsNow(d: Drawn, f: Frame, size: string): Promise<FrameFacts> {
   return { version: d.version, frame: { id: f.id, tags: f.tags, hash: frameHash(f) }, size: { w, h }, build: d.build, ...read } as unknown as FrameFacts;
 }
 
-/** Lays a plant on the page as drawn: an element over the cards a choice must leave in sight, or a wall of words. */
+/** Lays a plant on the page as drawn: an element over the cards a choice must leave in sight, a wall of words, or every word at 5 px. */
 async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
   const laid = await page.evaluate((k) => {
     const hooks = (window as unknown as { __yard: { facts?(): { reach: readonly string[] } } }).__yard;
@@ -109,6 +110,33 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
     if (cards.length === 0) cards = [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")];
     const div = document.createElement("div");
     div.setAttribute("data-region", `planted-${k}`);
+    if (k === "stage-dark") {
+      // The fight's scene drawn over: an opaque box over the stage, its figures and its light out of sight.
+      const stage = document.querySelector<HTMLElement>("[data-region=stage]");
+      if (stage === null) return false;
+      const r = stage.getBoundingClientRect();
+      const box = document.createElement("div");
+      box.setAttribute("data-region", "planted-stage-dark");
+      Object.assign(box.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: "2147483647", background: "rgb(20, 20, 24)" });
+      document.body.appendChild(box);
+      return true;
+    }
+    if (k === "no-who") {
+      // The intro with every line that says who the player is taken out: each of its story lines that holds a word of
+      // the declared `who` (three letters or more).
+      const who = hooks.facts?.() as { intro?: { who: string } } | undefined;
+      const words = (who?.intro?.who ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && w !== "the" && w !== "and");
+      const lines = [...document.querySelectorAll<HTMLElement>("[data-region=intro] [data-words=story]")].filter((p) => words.some((w) => (p.textContent ?? "").toLowerCase().includes(w)));
+      for (const p of lines) p.remove();
+      return lines.length > 0;
+    }
+    if (k === "tiny") {
+      // Every word at 5 px, wherever it is drawn (the HD check's plant, 2026-12-09).
+      const style = document.createElement("style");
+      style.textContent = "*, *::before, *::after { font-size: 5px !important; line-height: 1.1 !important; }";
+      document.head.appendChild(style);
+      return true;
+    }
     if (k === "wall") {
       div.innerHTML = [
         "Each turn you draw five cards from your draw pile and gain three energy. Playing a card spends the energy shown in its corner, and a card you cannot pay for stays in your hand until the turn ends.",
@@ -128,6 +156,8 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
     const x1 = Math.max(...rs.map((r) => r.right));
     const y1 = Math.max(...rs.map((r) => r.bottom));
     if (k === "tray") Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px`, zIndex: "2147483647", background: "rgb(34, 34, 38)", border: "2px solid #555" });
+    // A dark veil the cards show faintly through, taking no pointer (the HD check's plant, 2026-12-09).
+    else if (k === "veil") Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px`, zIndex: "2147483647", background: "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
     else {
       // A panel a client might well draw: a titled box of a few short lines, standing over the hand.
       const pad = 24;
@@ -221,16 +251,19 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
           }
         }
         if (refFrame === undefined) throw new Error(`the reference ${reference} draws no page the question ${q.id} applies to`);
-        for (const size of KNOWN_GOOD_SIZES) {
+        const cal = calibrationOf(q);
+        for (const size of cal.knownGood) {
           const s = await shoot(r, refFrame, size);
-          if (s !== null) out.push({ name: `${reference}'s ${refFrame.id} at ${size}, known good`, expect: "reads", frame: look("known good", refFrame, size, s.facts), picture: s.picture });
+          // A question whose options are the judged game's own asks the reference's page the reference's question.
+          const own = s === null || cal.onReference === undefined || reference === opts.gameId ? undefined : await cal.onReference(reference, s.facts);
+          if (s !== null) out.push({ name: `${reference}'s ${refFrame.id} at ${size}, known good`, expect: "reads", frame: look("known good", refFrame, size, s.facts), picture: s.picture, ...(own === undefined ? {} : { question: own }) });
         }
         const f = byId(game, on.frame.id, on.frame.hash);
         if (f === undefined) throw new Error(`${on.at}: no frame of this id and hash among ${opts.gameId}'s frames, to plant on`);
-        for (const kind of Object.keys(PLANTS) as PlantKind[]) {
+        for (const [kind, p] of Object.entries(cal.plants) as [PlantKind, (typeof cal.plants)[string]][]) {
           const s = await shoot(game, f, on.size, kind);
-          if (s === null) throw new Error(`${on.at}: ${PLANTS[kind].name} could not be laid`);
-          out.push({ name: `${PLANTS[kind].name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: PLANTS[kind].field, value: PLANTS[kind].value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture });
+          if (s === null) throw new Error(`${on.at}: ${p.name} could not be laid`);
+          out.push({ name: `${p.name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: p.field, value: p.value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture });
         }
         return out;
       },

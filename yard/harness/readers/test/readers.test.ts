@@ -13,6 +13,8 @@ import { baseFrame, plantRoot } from "../../plants/screen/base.ts";
 import { layTray } from "../../plants/screen/hand-covered.plant.ts";
 import firstLookTray from "../../plants/screen/first-look-tray.plant.ts";
 import firstLookUnread from "../../plants/screen/first-look-unread.plant.ts";
+import firstLookForged from "../../plants/screen/first-look-forged.plant.ts";
+import { keyFile } from "../sign.ts";
 import type { TestRoot } from "../../checks/screen/test/ctx.ts";
 import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
 import { openCache } from "../cache.ts";
@@ -45,7 +47,7 @@ describe("calibration", () => {
       { reader: `${FAULTY.failsGood.id}@scripted-1`, why: expect.stringMatching(/^failed the known-good frame "an exhaust choice, as the trunk draws it" \(the hand reads as hidden\)/) },
     ]);
     // The replaced readers read no frame of the game: only the calibration frames.
-    const cache = openCache(ctx.root, ctx.gameId);
+    const cache = openCache(ctx.root, ctx.gameId, { sign: true });
     const got = await openFacts(ctx);
     if (!("set" in got)) throw new Error(got.why);
     for (const page of got.set.pages()) {
@@ -108,7 +110,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
   it("counts no answer of a reader that was not trusted, whatever it says", async () => {
     const f = baseFrame("exhaust");
     const ctx = plantRoot(t.ctx, "untrusted-answers", [f]);
-    const cache = openCache(ctx.root, ctx.gameId);
+    const cache = openCache(ctx.root, ctx.gameId, { sign: true });
     const run = `${f.pages["1440x900"]!.build}+plant:untrusted-answers`;
     const frames = calibrationFrames(FIRST_LOOK);
     for (const r of [HONEST[0]!, HONEST[1]!, FAULTY.passesTray, FAULTY.passesWall]) cache.putCalibration(await calibrate(r, FIRST_LOOK, frames, run));
@@ -126,7 +128,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
   it("gives no verdict when the trusted readers split evenly", async () => {
     const f = baseFrame("exhaust");
     const ctx = plantRoot(t.ctx, "even-split", [f]);
-    const cache = openCache(ctx.root, ctx.gameId);
+    const cache = openCache(ctx.root, ctx.gameId, { sign: true });
     const run = `${f.pages["1440x900"]!.build}+plant:even-split`;
     const four = [...HONEST, { ...HONEST[0]!, id: "honest-fourth" }];
     for (const r of four) cache.putCalibration(await calibrate(r, FIRST_LOOK, calibrationFrames(FIRST_LOOK), run));
@@ -137,6 +139,28 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     const v = await firstLook.run(NO_GAME, ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((x) => `${x.code} ${x.message}`)).toEqual(Array(5).fill("screen.no-verdict no verdict: the trusted readers split 2 to 2"));
+  });
+
+  // The HD notes (2026-12-09): the graphics lane's seat writes the readers' folder, so an answer typed into it counted.
+  it("counts no answer typed into the folder: one unsigned, one signed and then edited", async () => {
+    const v = await onPlant(firstLook, firstLookForged, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toEqual(["screen.first-look"]);
+    expect(v.evidence).toMatch(/[1-9]\d* lines on file not signed by this machine.s reader stage, not counted/);
+  });
+
+  it("counts nothing signed with another machine's key, and says so", async () => {
+    const ok = plantRoot(t.ctx, "other-machine", [baseFrame("exhaust")]);
+    await readerStage({ root: ok.root, gameId: ok.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect((await firstLook.run(NO_GAME, ok)).state).toBe("pass");
+    writeFileSync(keyFile(ok.root), `${"ab".repeat(32)}\n`);
+    const v = await firstLook.run(NO_GAME, ok);
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/lines on file not signed by this machine's reader stage/);
+    // The stage asks again what no longer verifies.
+    const again = await readerStage({ root: ok.root, gameId: ok.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect(again.asked).toBeGreaterThan(0);
+    expect((await firstLook.run(NO_GAME, ok)).state).toBe("pass");
   });
 
   it("fails a frame with no verdict and does not call a reader for one", async () => {
@@ -170,8 +194,9 @@ describe("screen.first-look reads the cache and calls no reader", () => {
   });
 
   it("imports no reader: only the cache, the frame hash and the question", () => {
-    const src = readFileSync(new URL("../../checks/screen/first-look.check.ts", import.meta.url), "utf8");
-    const imports = [...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
-    expect(imports.filter((p) => p!.includes("readers/"))).toEqual(["../../readers/cache.ts", "../../readers/frames.ts", "../../readers/questions.ts"]);
+    const of = (f: string) => [...readFileSync(new URL(`../../checks/screen/${f}`, import.meta.url), "utf8").matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]!).filter((p) => p.includes("readers/"));
+    expect(of("first-look.check.ts")).toEqual(["../../readers/questions.ts"]);
+    expect(of("intro-read.check.ts")).toEqual(["../../readers/intro.ts"]);
+    expect(of("readers-verdict.ts")).toEqual(["../../readers/types.ts", "../../readers/cache.ts", "../../readers/frames.ts"]);
   });
 });
