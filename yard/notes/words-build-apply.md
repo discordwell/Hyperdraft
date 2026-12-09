@@ -104,9 +104,12 @@ The tests that quoted old lines and names now quote the table's. The text game t
 ## Checks at the head
 
 - `pnpm typecheck`: 27 projects clean. `tsc -p tools/words`: clean. The words tools' tests: 71 pass.
-- Fast gameplay (`vitest run --project 'game*' --tags-filter '!sweep'`): all pass. The first game's text digest was recorded again: every line's behaviour part is unchanged, and only the text hashes moved.
-- Client: all pass except the 8 that read `loops/frames.jsonl` until `pnpm game:frames` writes it. The section after the frames record gives the final count.
-- `pnpm game --workers 2` and the trace gate: see "The loops" below.
+- The fast gameplay tests (`vitest run --project 'game*' --tags-filter '!sweep'`) all pass. The first game's text digest was recorded again at the head; its three behaviour lines are byte for byte the trunk's, and only the text hashes moved.
+- The client's tests: 645 pass, 1 skipped. The 8 that read `loops/frames.jsonl` pass once `pnpm game:frames` has written it (1,614 s on 2 workers, loaded).
+- **The trace gate**, recorded again (`node packages/sim/bin/trace.ts --write --workers 2`, 676 s). 100 of its 101 digests moved. Each line's outcome, act, day and action count is the trunk's, item for item (diff of the lines with the digest set aside: none). The digest hashes the final state, which carries the content hash, and the act events, which carry the seams' lines. Those moved; no item played differently.
+- **`pnpm game --workers 2`:** 37 of 38 steps pass.
+  - The art check's screen tests read review JPEGs this worktree held as LFS pointers. Pulled with `git lfs pull --include="art-runs/yard-noir/review/b-quiet/**"`, they pass.
+  - The one red step is the harness's story check tests, 4 failures, all W12's: the bible's lines that play on no screen (83 bible `say` lines not matched), the `refrain-twice` plant (it plants «Bring my Dot home.», which no line says now), rule 9 pinning the cast «the shift boss» (the table's «the gang boss»), and default 10 pinning «The lamp on the floor» (the table's «The pin under the seats»). `yard/harness` is a harness stage's to change, as W12 says, and this build leaves it alone.
 
 ## For the three builders: what still shows that the table cuts
 
