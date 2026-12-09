@@ -124,6 +124,26 @@ describe("jobs.one-head", () => {
     expect(v.evidence).toMatch(/the tree this gate reads at/);
   });
 
+  // The HF check, 2026-12-09: J1.md and F6.md run the reader stage last, on the job's build; the answers and the
+  // calibration it wrote under games/<id>/readers/ sent a sound result stale, so every J1 and F6 ran its job twice.
+  it("passes a result when the reader stage wrote the game's reader cache after the job", async () => {
+    const at = await plantHead(game, ctx, "readers-after", "J1");
+    const readers = join(root, "games", "stub", "readers");
+    mkdirSync(readers, { recursive: true });
+    writeFileSync(join(readers, "answers.jsonl"), "{}\n");
+    writeFileSync(join(readers, "calibration.json"), "[]\n");
+    try {
+      expect(codes(await oneHead.run(game, { ...at, stage: "J1" }))).toEqual([]);
+      // The game's other files are still read: a client change beside the cache is a change since.
+      writeFileSync(join(root, "games", "stub", "client.ts"), "export const c = 1;\n");
+      const v = await oneHead.run(game, { ...at, stage: "J1" });
+      expect(codes(v)).toEqual(["jobs.stale"]);
+      expect(v.faults![0]!.message).toMatch(/1 file its steps read changed since: games\/stub\/client.ts$/);
+    } finally {
+      rmSync(join(root, "games"), { recursive: true, force: true });
+    }
+  });
+
   it("fails a result measured at the gated head on files changed since, and one at a commit the repository lacks", async () => {
     const at = await plantHead(game, ctx, "dirty", "J1");
     writeFileSync(join(root, "code.ts"), "export const a = 3;\n");

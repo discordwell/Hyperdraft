@@ -4,10 +4,13 @@
 // for the tree it measured.
 //
 // "What the steps read" is decided by subtraction, so that it stays simple enough to be right: every file of the
-// checkout a `git add -A` would take (tracked or not, ignored files left out), less two folders no step reads from the
-// tree: `yard/runs/`, the run's records (a job's result, the stages' verdicts and notes; the steps that read a run read
-// it by the path the job hands them), and `yard/notes/`, prose. So a merge that brings only records leaves a result
-// standing, and any other change, a fix after the job, the trunk's code, a file a step writes, is a change since.
+// checkout a `git add -A` would take (tracked or not, ignored files left out), less the folders no step's outcome
+// rests on: `yard/runs/`, the run's records (a job's result, the stages' verdicts and notes; the steps that read a run
+// read it by the path the job hands them), `yard/notes/`, prose, and each game's reader cache, `yard/games/<id>/readers/`
+// (the HF check, 2026-12-09: J1 and F6 run the reader stage last, after the job, on the job's build, and its answers
+// sent a sound result stale; the gate's own screen checks read the cache where the gate runs). So a merge that brings
+// only records leaves a result standing, and any other change, a fix after the job, the trunk's code, a file a step
+// writes, is a change since.
 //
 // The tree is written by `git add -A` into a copy of the checkout's index in a temporary file, which leaves the
 // checkout's own index alone and re-hashes only what changed since that index was written; files outside a sparse
@@ -23,8 +26,8 @@ import { fileURLToPath } from "node:url";
 
 const YARD = fileURLToPath(new URL("../../", import.meta.url));
 
-/** The folders of the yard no step reads from the tree, relative to the yard folder. */
-export const RECORDS = ["runs", "notes"] as const;
+/** The folders of the yard no step's outcome rests on, relative to the yard folder; `*` is one folder's name. */
+export const RECORDS = ["runs", "notes", "games/*/readers"] as const;
 
 export type ReadTree = { readonly commit: string; readonly tree: string };
 
@@ -34,8 +37,8 @@ function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): str
   return r.stdout.trim();
 }
 
-/** The records' paths from the top of the checkout that holds `yard`. */
-const recordsOf = (top: string, yard: string): string[] => RECORDS.map((r) => relative(realpathSync(top), join(realpathSync(yard), r)));
+/** The records as pathspecs from the top of the checkout that holds `yard`: each folder and everything under it. */
+const recordsOf = (top: string, yard: string): string[] => RECORDS.map((r) => `:(glob)${relative(realpathSync(top), join(realpathSync(yard), r))}/**`);
 
 /**
  * The head of the checkout that holds the yard folder `yard`, and the tree its steps read now (the head's files with
