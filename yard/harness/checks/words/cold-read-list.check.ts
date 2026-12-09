@@ -13,6 +13,7 @@ const check: Check = {
   cls: "advisory",
   stages: ["T7", "A4", "G4", "J1", "F1", "F5"],
   plants: ["words.cold-read-owner-line"],
+  reads: ["facts"],
   least: () => 1,
   run: (game, ctx) => wordsVerdict(check.id, game, ctx, false),
 };

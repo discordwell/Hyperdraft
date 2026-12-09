@@ -21,7 +21,7 @@ import { heldActs } from "../../graph.ts";
 const ROW = "B5.13-record";
 
 /** The game's record under the root, or why there is none (no client, a client of its own, no record) or it cannot be trusted. */
-async function openRecord(root: string, gameId: string): Promise<{ readonly record: WholeRecord; readonly build: string; readonly path: string } | { readonly state: "blind" | "untrusted"; readonly why: string }> {
+export async function openWhole(root: string, gameId: string): Promise<{ readonly record: WholeRecord; readonly build: string; readonly path: string } | { readonly state: "blind" | "untrusted"; readonly why: string }> {
   const c = clientOfGame(gameId);
   if (!("client" in c)) return c;
   const path = wholeSubpath(gameId);
@@ -46,9 +46,10 @@ const check: Check = {
   cls: "gate",
   stages: ["J1", "F6"],
   plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind", "screen.whole-held-short"],
+  reads: ["whole"],
   least: () => 1,
   async run(_game, ctx) {
-    const got = await openRecord(ctx.root, ctx.gameId);
+    const got = await openWhole(ctx.root, ctx.gameId);
     if (!("record" in got)) return noFacts(check.id, ctx, got);
     const { record, path } = got;
     const faults: Fault[] = [];

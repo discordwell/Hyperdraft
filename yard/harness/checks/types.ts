@@ -23,8 +23,15 @@ export type Rung = On["player"];
 export type CheckClass = "gate" | "band" | "advisory";
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 
+/**
+ * A record a screen check reads, which a loop writes into `loops/.cache/<game>/`: the frame facts (`pnpm gfx`), the
+ * resize sweep (`pnpm gfx:input`) and the whole-game record (`pnpm full`). A gate makes again any of them that is not
+ * the gated tree's before its checks read them (harness/run/records.ts).
+ */
+export type RecordKind = "facts" | "resize" | "whole";
+
 /** Who a play-level check reads: the player, the difficulty, and the acts from and to. */
-export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
+export type CheckOn ={ readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
 
 /**
  * What a game's plan promises (DESIGN 2.6, 6.1): counts a check's `least` reads, and the mechanic's parts the contract
@@ -65,6 +72,11 @@ export type Check = {
   readonly plants: readonly PlantId[];
   /** The fewest things it must examine. Under it the verdict is `fail`, whatever it found. */
   readonly least?: (plan: Plan) => number;
+  /**
+   * The records it reads. When one is not the tree's and cannot be made for it, the check is not run: its verdict is
+   * "nothing examined", which is the harness's to mend and never the stage's defect.
+   */
+  readonly reads?: readonly RecordKind[];
   run(game: Game, ctx: Ctx): Promise<Verdict>;
 };
 

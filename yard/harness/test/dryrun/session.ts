@@ -31,7 +31,7 @@ import { scriptedHarness } from "./registry.ts";
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
  * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
  */
-export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string };
+export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; readonly examined?: number; readonly code?: string };
 
 /** What one part of one round returns, and how long it takes on the clock. */
 export type WorkSpec = {

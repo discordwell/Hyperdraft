@@ -16,6 +16,7 @@ const check: Check = {
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   target: "screen.words-at-rest-fight",
   plants: ["screen.words-wall", "screen.v2-words-wall"],
+  reads: ["facts"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

@@ -14,6 +14,7 @@ const check: Check = {
   cls: "gate",
   stages: ["F6"],
   plants: ["words.cold-read-owner-line", "words.cold-read-unread"],
+  reads: ["facts"],
   least: () => 1,
   run: (game, ctx) => wordsVerdict(check.id, game, ctx, true),
 };

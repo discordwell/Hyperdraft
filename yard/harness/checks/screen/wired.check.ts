@@ -146,6 +146,7 @@ const check: Check = {
   cls: "gate",
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.wired-no-finals", "screen.wired-no-frame"],
+  reads: ["facts"],
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
     const given = (ctx as WiredCtx).wiring;
