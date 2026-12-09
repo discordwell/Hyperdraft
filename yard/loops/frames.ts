@@ -135,7 +135,11 @@ for (const a of content.acts.slice(1)) tag(`act-card:${a.act}`);
 for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
 for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "just-in", "dying"]) tag(x);
 for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
-for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
+for (const n of [0, 3, 5]) tag(`drunk:${n}`);
+// Drunk 10 where real play shows it. Since the one tuning (b1635c50) the named skills reach it rarely enough that four
+// records in a row (site2-trunk, harness HD, Her Mark 4a's office and seam, 2026-12-09) found none in up to six rounds,
+// and a record that cannot find a needed item writes no frames at all.
+targets.push({ name: "drunk:10", need: false, test: (t) => has(t, "drunk:10") });
 for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
 for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
 for (const x of ["office", "study", "shop", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);

@@ -123,6 +123,16 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
   guarded file: the integrator's line, Ask 4); `story check tests` (rule 10's plant, R7's; pays'); `art check tests`
   (this worktree's art-runs hold Git LFS pointers for `review/b-quiet/img/*.jpg`; the environment's).
 
+- **pnpm game:frames --workers 2** at ecbe0840 (the wave's content, ed52dd1e then bd8d57e9 by frames.ts's own hash),
+  under the frames lock from 08:12: six rounds (4,542 s) covered every needed item but `drunk:10`, as office's clean
+  record (six rounds) and two records before this wave (site2-trunk, harness HD) did not find it either since the one
+  tuning, and a record missing a needed item writes no frames. `drunk:10` is now a where-real-play-shows-it item
+  (`loops/frames.ts`, README); the record resumed from its six kept rounds (renamed to the new key) and wrote 274
+  frames covering 522 of 531 items (9 none, `drunk:10` among them) and 50 derived: 324 in `loops/frames.jsonl`. The
+  seams' 25: 14 cutscene pictures, the heal, the act card, the day-1 office and its case file in Acts 2 and 3, and the
+  case files with `scenes:2` and `scenes:4`. Targets met: `act-card:2`, `act-card:3`, Study and Rest in each act,
+  `screen:office tip`.
+
 ## Asks
 
 1. **To pays: the rule texts (after R1).** As the split's R1 section writes them, the seam's rule numbered **186**

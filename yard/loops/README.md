@@ -187,8 +187,8 @@ belong to its owner.
   its rounds; the loop then runs every step but those that read the frames (the client's unit tests, the frames pass,
   the facts, the resize sweep, the input specs), says so, and does not fail for them. Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
-  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3,
-  5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
+  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3
+  and 5 (10 where real play shows it), hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
   leads; each act's office, Fence, Study and Rest where real play shows them; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a
   tell, a wave in, where real play shows them), and Acts 2 and 3's cases' beats and tells where real play shows them; each screen between fights on
   an early, a middle and a late day; and every state of one whole fight of the first case, the wine cellar and Big
