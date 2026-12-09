@@ -10,10 +10,10 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace } from "../../game.ts";
-import { useStore } from "../../app/context.tsx";
+import { useSnap, useStore } from "../../app/context.tsx";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
-import { Glyph } from "../Glyph.tsx";
+import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { useTip } from "../Tip.tsx";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
@@ -68,12 +68,31 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
   );
 }
 
+/**
+ * A glyph in rules text, sized in the text's own em so the face's fit measures it at every size it tries; with Names on,
+ * its name is written under it, as a chip's is (ask T7-shell-words: the glyphs on a card's face took no name where the
+ * intents' and statuses' did).
+ */
+function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: boolean }) {
+  const title = useGlyphTitle(props.name);
+  const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
+  if (!props.labels) return glyph;
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1 }}>
+      {glyph}
+      <span className="small" data-label-of={props.name} style={{ fontSize: "0.62em", whiteSpace: "nowrap" }}>
+        {title}
+      </span>
+    </span>
+  );
+}
+
 /** Rules text with each keyword in small caps and each glyph drawn. */
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean }) {
   const store = useStore();
+  const labels = useSnap().shell.settings.labels;
   const part = (p: TextPart, i: number | string): ReactNode =>
-    // A glyph is sized in the text's own em, so the face's fit measures it at every size it tries.
-    p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <Glyph key={i} name={p.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
+    p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
   // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
   const out: ReactNode[] = glyphGroups(textParts(props.text, store.game.words.keywords)).map((p, i) =>
     p.t === "group" ? (
@@ -153,7 +172,8 @@ export function Card(props: CardProps) {
   const names = nameSteps(narrow, f.title.trim().includes(" "));
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}`;
+  const labels = useSnap().shell.settings.labels;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);

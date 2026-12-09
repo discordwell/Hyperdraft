@@ -33,3 +33,37 @@ yard/packages/core, yard/packages/protocol.
 9. chassis text (delve text game, seed 15): "HP 70/70" and "HP 20/20" beside "(20 health)" and "10 health";
    "intends Howl: gains 2 Rise" on turn 1, Rise's note only from turn 2; "Exhausted: 0". The story line is in
    packages/players/bin/session.ts (not mine).
+
+## Built
+- 1 intro keys: `src/app/keys.ts` routeKey + pageTakenBy (intro, drawer, over panel: no game key, no undo); unit
+  test/keys.test.ts (3 of 4 fail with the guard out); browser plant gfx/input/layers.spec.ts presses a-z, 0-9, Enter and
+  Ctrl+Z under the intro and the settings drawer: on the pre-fix stub build "e under the intro" fails, after: passes.
+  Scratch repro after: Ctrl+Z and E under the intro and drawer change nothing. Commit 4a346bc03.
+- 2 tip nested: Tips owns the hover (one wait at a time) and a stack of hovered anchors; leaving an inner re-arms the
+  outer. test/tip.test.ts; gfx/input/tip.spec.ts fails on the old build ("back on You from Grit": null), passes after.
+  Commit d79b80e79.
+- 3 cover wrapper: liftOver skips an element that holds any card in reach. gfx/input/cover.spec.ts (a hand-made fan in
+  overlapping wrappers + a 90% veil): before card 2 read 0; after every card > 0.9 and under the veil < 0.3. Stub
+  fight-choice in wrappers: before null x4, after 1 x5; under the veil 0.097 x5. Commit 6b8949e72.
+- 6 drag resize: drag.ts `refit` (card's new size, same grab share, pointer's new design point), read again in the
+  frame after a resize. test/drag.test.ts; gfx/input/drag.spec.ts fails on the old build at 1920 (1.39 of the ghost
+  off), passes after, and the drop still lays the card. Commit 4416dec60.
+- 5 keyline walk: each outline copy is a sprite at the body's anchor and full scale (the return's stretch with it) or,
+  while the mesh draws, a Mesh on the body's own mesh geometry; the drain masks `fig` (body and outline), since the
+  harness showed the keyline standing whole as a dark silhouette while an inked figure drained. test/stage/keyline.test.ts
+  (bounds within the body's +1.6 px over a strike, walk home and breath; the old code fails at the first frame; the
+  drain test fails with the body-only mask). Stage harness frames (pw/keyline-before-after.png): before, a dark rim
+  offset behind the head on the walk home and above it at rest; after, tight. Stray keyline px over 80 frames 4391 ->
+  857 (the rest is the arm and e2 in the crop, by eye legit). Fall: pw/fall-after.png (silhouette left) vs
+  fall-after2.png (drains). Commit 2e605dcf6.
+- 7 off pace: timing.ts at off: attack, turn, defeat, pose, card, cut 0; hit, guard, heal, status readMs(n) =
+  240 + 60 a digit past the first (a blocked hit reads its 0); arrive 240; no walk home (timeline.ts returnMs); a game's
+  hold is its own and its cue table gets `at.level`; a still pop stands only for its cue. Stub, three plays and END TURN
+  at Normal: off 3634 -> 1445 ms, light 4406 -> 4405, lively 4347 -> 4355. Commit (see log).
+- 4 card text fill: Card.tsx TEXT_SIZES 16..11, `fitText` tries each size on the drawn box (glyphs sized 1.15em so they
+  scale with it) and the window steps past 11; the words stand in the middle of their box ("safe center"). Measured
+  (pw/fill-*-before*.txt, fill-*-after.txt; 1024/1280/1440 all scale 1): stub hand 12 -> 16 px (free 26 -> 24%, half
+  above, half below), reward 13 -> 16; delve hand 12 -> 14-16 px, free 4-31% -> 0-15% (centered), reward 13 -> 16 px,
+  free 31-37% -> 24-34% split. Smallest other text 14 (fight), 12 (delve reward note): the turn's numbers are no longer
+  the smallest. Picture pw/fill-delve-1280.png. gfx/input/fill.spec.ts fails on the old stub build ("drawn at 12 px
+  where the next size up fits too"), passes after.

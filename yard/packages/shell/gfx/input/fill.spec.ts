@@ -49,7 +49,7 @@ test("each card's words are drawn at the largest size that fits its face", async
             }
             return { card: t.closest("[data-card]")!.getAttribute("data-card"), px, fits, larger };
           });
-      }, [...TEXT_SIZES]);
+      }, [...TEXT_SIZES] as number[]);
       for (const c of read) {
         const at = `${c.card} on ${f.id} at ${size.width}x${size.height}`;
         expect(c.fits, `${at}: its words fit their box`).toBe(true);
