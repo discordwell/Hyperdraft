@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { openHarness } from "../checks/registry.ts";
 import type { Check, Ctx, Plan, Plant } from "../checks/types.ts";
-import type { Game } from "../../packages/core/src/index.ts";
+import type { ActionCardDef, Game } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
@@ -130,5 +130,45 @@ describe("the mechanic contract's check, progress (A.2; the second game's promis
   it("fails a progress that a foe lowers: the cairn's height, which hits knock down", async () => {
     const v = await check.run(withProgress((s) => Math.min(1, s.height / 30)), ctxOf("x4-fixture", PLAN));
     expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.progress"]);
+  });
+});
+
+// X4b: what is new in the contract, where a break would be silent (yard/notes/harness-X4b.notes.md).
+describe("the mechanic contract's check, X4b's members", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  const withModules = (defining: M, risk: M, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { defining, risk } } });
+  const codes = async (game: Game) => (await check.run(game, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+
+  it("fails a module whose leaf value writes the state it reads: the search would value a state no step made", async () => {
+    const sly: M = { ...cairn, value: (es, s) => (((s as { height: number }).height += 1), cairn.value!(es, s)) };
+    expect(await codes(withModules(sly, echo))).toEqual([["mechanic.value", null]]);
+  });
+
+  it("fails a risk module whose act between fights writes the defining module's run state (L62)", async () => {
+    // It shouts the cairn's stones down to none, once.
+    const stones = (run: { readonly mech?: Readonly<Record<string, unknown>> }) => (run.mech?.["cairn"] as { stones: number }).stones;
+    const sly: M = { ...echo, hub: { menu: (_g, run) => (stones(run) === -1 ? [] : [{ payload: "x", name: "shout", price: "nothing" }]), apply: (sim, r) => (((sim.state.run.mech!["cairn"] as { stones: number }).stones = -1), r ?? null) } };
+    expect(await codes(withModules(cairn, sly))).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  it("fails a module whose act between fights is listed forever: the day could never end", async () => {
+    const forever: M = { ...echo, hub: { menu: () => [{ payload: "x", name: "listen", price: "nothing" }], apply: (_sim, r) => r ?? null } };
+    expect(await codes(withModules(cairn, forever))).toEqual([["mechanic.hub", null]]);
+  });
+
+  it("fails a card with no words: a face that does nothing that no module words; passes it once the module words it", async () => {
+    const strike = fixture.content.cards["scaffold_strike" as never]! as ActionCardDef;
+    const blank = { ...strike, id: "scaffold_blank" as never, name: "Blank", base: { ...strike.base, effect: [] }, upgraded: { ...strike.upgraded, effect: [] } };
+    const game: Game = { ...fixture, content: { ...fixture.content, cards: { ...fixture.content.cards, [blank.id]: blank } } };
+    const { cardText: _, ...plain } = cairn;
+    expect(await codes(withModules(plain, echo, game))).toEqual([["mechanic.card-words", null]]);
+    expect(await codes(game)).toEqual([]);
+  });
+
+  it("fails an enemy's word to a module that takes none", async () => {
+    const { enemyOp: _, ...deaf } = cairn;
+    expect(await codes(withModules(deaf, echo))).toEqual([["mechanic.enemy-op", null]]);
   });
 });
