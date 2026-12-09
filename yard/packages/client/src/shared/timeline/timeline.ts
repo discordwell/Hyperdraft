@@ -30,6 +30,8 @@ export type Replay = {
   readonly kind: ReplayKind;
   /** Client beats played before the events (the intro card of a new run, Rest). */
   readonly beats?: readonly BeatKind[];
+  /** A beat held longer than durations.ts `beatTimings` says, in ms at Normal (the run's first card, with Act 1's call). */
+  readonly holds?: { readonly [B in BeatKind]?: number };
   /** The bill's moments, each laid after the event or at the block edge it names (cue.ts `Mark`). */
   readonly marks?: readonly Mark[];
   /**
@@ -200,11 +202,12 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0): { readonly cues: readonly TimedCue[]; readonly total: number } {
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}): { readonly cues: readonly TimedCue[]; readonly total: number } {
   const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null };
   for (const beat of beats) {
-    push(s, { t: "beat", beat, edge: "start" }, s.t, beatTimings[beat]);
-    s.t += beatTimings[beat];
+    const ms = holds[beat] ?? beatTimings[beat];
+    push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
+    s.t += ms;
     push(s, { t: "beat", beat, edge: "end" }, s.t, 0);
   }
   s.busyUntil = s.t;
@@ -301,7 +304,7 @@ export class Timeline {
     if (this.running) this.finish();
     this.id++;
     this.current = replay;
-    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash);
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash, replay.holds);
     this.cues = laid.cues;
     this.total = laid.total;
     this.next = 0;

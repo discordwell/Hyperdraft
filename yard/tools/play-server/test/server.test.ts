@@ -14,7 +14,7 @@ import { DRAFT, gameOfDir, playGameOf, playPage, startPlayServer } from "../serv
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Four Dollars</title>");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -48,7 +48,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Four Dollars");
+    expect(await r.text()).toContain("Her Mark");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 
@@ -58,7 +58,7 @@ describe("the play server", () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
-    expect(page).toContain("Four Dollars");
+    expect(page).toContain("Her Mark");
     const links = [...page.matchAll(/<a class="v" href="([^"]+)" data-variant="([^"]+)">/g)].map((m) => [m[1], m[2]]);
     expect(links).toEqual(variantsOf(noir).map((v) => [`index.html?variant=${v.name}`, v.name]));
     expect(links.map((l) => l[1])).toEqual(["loose", "extra-loose"]);

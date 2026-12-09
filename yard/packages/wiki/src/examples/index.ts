@@ -188,21 +188,21 @@ const bleedingAndExhaust: Example = {
   setup: {
     ...regular,
     case: NINTH_STREET,
-    deck: [card("Mark", MARK), card("KnuckleUp", KNUCKLE_UP), card("Jab", JAB), card("DuckA", DUCK), card("DuckB", DUCK)],
+    deck: [card("SizeHimUp", MARK), card("KnuckleUp", KNUCKLE_UP), card("Jab", JAB), card("DuckA", DUCK), card("DuckB", DUCK)],
     shuffles: [
-      ["Mark", "KnuckleUp", "Jab", "DuckA", "DuckB"],
-      ["Mark", "Jab", "DuckA", "DuckB"],
+      ["SizeHimUp", "KnuckleUp", "Jab", "DuckA", "DuckB"],
+      ["SizeHimUp", "Jab", "DuckA", "DuckB"],
     ],
     picks: [],
     enemies: { Mugger: 1, Pickpocket: 2 },
   },
   script: [
-    play("Mark", "Pickpocket"),
+    play("SizeHimUp", "Pickpocket"),
     play("KnuckleUp"),
     { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "status", unit: "player", status: "grit", is: 2 }] },
     endTurn(),
     { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 3 }, { check: "hp", is: 62 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Mark", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 2 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["SizeHimUp", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 2 }] },
   ],
 };
 

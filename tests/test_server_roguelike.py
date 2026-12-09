@@ -5,6 +5,7 @@ server writes that status from the art on disk, so a bind-mounted finals
 folder shows its art and a missing one leaves every picture drawn in code.
 """
 
+import re
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -120,3 +121,16 @@ def test_hashed_files_keep_for_a_year(tmp_path):
     app = FastAPI()
     app.mount("/assets", HashedFiles(directory=str(tmp_path)))
     assert TestClient(app).get("/assets/index-abc.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_the_mount_the_seed_and_the_deploy_name_one_art_folder():
+    """Regression (Her Mark stage 1's look, 2026-12-08, defect 1): the play copy mounted final/B-frozen-acts, frozen
+    before art top-up 6, so the game's new words would have stood over the old hook's pictures (the doorstep's coin
+    knot) and its new pictures would have been drawn in code. The folder the container mounts, the one `make
+    seed-yard-art` writes and the one deploy.sh checks are one, and it is the freeze that holds Her Mark's pictures."""
+    root = Path(__file__).resolve().parent.parent
+    compose = re.search(r"HYPERDRAFT_YARD_ART_PATH:-/opt/hyperdraft/art-runs/yard-noir/final/([^}]+)\}", (root / "docker-compose.prod.yml").read_text())
+    make = re.search(r"^YARD_ART_FOLDER \?= (\S+)$", (root / "Makefile").read_text(), re.M)
+    deploy = re.search(r'^YARD_ART_DIR="\$\{REMOTE_DIR\}/art-runs/yard-noir/final/([^"]+)"$', (root / "deploy.sh").read_text(), re.M)
+    assert compose and make and deploy
+    assert {compose.group(1), make.group(1), deploy.group(1)} == {"B-frozen-story3"}

@@ -46,7 +46,8 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(1, [apply("shaken", 2), block(perShaken(2, 2))]),
   },
   {
-    id: cardId("mark"), name: "Mark", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
+    // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
+    id: cardId("mark"), name: "Size Him Up", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
     base: face(1, [apply("bleeding", 4)]),
     upgraded: face(1, [apply("bleeding", 6)]),
   },

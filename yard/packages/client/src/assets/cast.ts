@@ -37,7 +37,8 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
 export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman"] as const;
-export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss"] as const;
+// Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight.
+export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss", "ida"] as const;
 
 /**
  * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk

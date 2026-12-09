@@ -1,9 +1,10 @@
 // The story between cases on the client (office-and-city.md §1.1, §11.4): the step that ends a case's reward turns
 // the day, and its telling is the case's how as the close scene, with the day's arrivals handed on or sent to the
-// office; the journal keeps it, so a resumed run reopens on it; the opening plays its panels once a profile.
+// office; the journal keeps it, so a resumed run reopens on it; the opening plays its black line every run and its
+// panels until a profile has seen this intro.
 
 import { describe, expect, it } from "vitest";
-import { noir, noirStory } from "@yard/content-noir";
+import { INTRO_VERSION, noir, noirStory } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -50,7 +51,7 @@ describe("the pins", () => {
 });
 
 describe("the opening", () => {
-  it("plays the freeze, the black line and four panels on a new profile, then the case card; and only the freeze after", () => {
+  it("plays the freeze, the black line, four panels and Act 1's card on a new profile, then the case card; and the freeze, then black, then the card after", () => {
     const { store } = testStore();
     store.newRun("regular", { seed: 3 });
     const phases: string[] = [];
@@ -59,10 +60,12 @@ describe("the opening", () => {
       phases.push(p.phase === "panel" ? `panel${p.panel}` : p.phase);
       store.advancePrologue();
     }
-    expect(phases).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3"]);
-    expect(store.getSnapshot().profile.introSeen).toBe(true);
+    expect(phases).toEqual(["freeze", "black", "panel0", "panel1", "panel2", "panel3", "act"]);
+    expect(store.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
     store.newRun("regular", { seed: 4 });
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
+    store.advancePrologue();
+    expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
     store.advancePrologue();
     expect(store.getSnapshot().prologue).toBeNull();
   });
