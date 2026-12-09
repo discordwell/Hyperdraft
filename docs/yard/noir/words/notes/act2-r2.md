@@ -10,7 +10,7 @@ Section: act2. Revising the four files under sections/ (act2.words.json, .read.m
 - [x] act2.pictures.md, act2.facts.md revised.
 - [x] Read aloud, Part 1 then Part 2; fixed Gorski's lead (shorter, "The union needs those pages"), three Rosa lines that all ended on "Sloane", screen 7's "office as on day 1".
 - [x] Counts after: per row 1455; each string once 1296 (591 sentences, 577 labels, 128 painted; tally.ts agrees); Part 1 662 (315 sentences). Rows: 162 kept, 105 changed, 126 cut; 27 new strings stand, 1 cut.
-- [ ] Commit and push (only my paths).
+- [x] Committed and pushed: dab215574 on yard-words.
 
 ## The cold read, answered
 
