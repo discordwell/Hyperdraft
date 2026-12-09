@@ -127,7 +127,8 @@ no track. A cleared room is named in the game's words ("the fight is passed").
 - **A starting tier:** `tier` beside `upgraded` on `RunSetup.deck`, the sim's `EncounterSetup.deck` and the `addCard`
   operation, and `Tuning.starterTier` for the starter deck.
 - **A module's words for its events** (`tell`): the narration prints them in place of "course: built.".
-- **Nits.** An `init` that changes the draw pile's cards (not only their order) stops the fight's start. The first
+- **Nits.** An `init` that changes the draw pile's cards (not only their order) stops the fight's start: the same uids,
+  each the card and tier it was. The first
   game's case module takes one key for one spend, its cards in ascending order. A save migration step that does not
   raise the schema is an error.
 
@@ -175,9 +176,11 @@ stage). The plan (`yard/games/<id>/bible/plan.ts`, written by T4) names a defini
 game's, with its role and its members' types, and neither is a first-game module the scaffold's pack lends; the risk
 module's `writes` names nothing of the defining module's; the plan names three or more distinct growth systems (L9);
 every enemy's `mech` operation names a module with `enemyOp`; every card has words at every tier to the top (its face's
-or a module's `cardText`). A probe plays three runs' first turns under the L62 guard, ending each turn on a payload the
-module lists or grows, chosen at random, and taking an act between fights where the board lists one; it holds the
-modules' state to plain JSON, the defining module's `progress` to never falling, and the modules' `value` to a finite
-number that changes nothing it reads; and on each run's board it takes the first listed act between fights until none
-is listed, so a risk module that writes the defining module's state between fights fails (L62) and so does a module
-that would list an act forever. A game with no plan is blind, with that reason.
+or a module's `cardText`). A probe plays four walks under the L62 guard: three runs' first turns, each turn ending on a
+payload the module lists or grows, chosen at random, and one run by the sim's greedy player, whose leaf reads the
+modules' `value` and so earns what a module sells between fights (random turns earn nothing). It holds the modules'
+state to plain JSON, the defining module's `progress` to never falling, and the modules' `value` to a finite number that
+changes nothing it reads, at each state and at the leaf each end of the turn makes (a fight won by it included); and on
+every board a walk reaches it takes each listed act between fights, then the first listed until none is, so a risk
+module that writes the defining module's state between fights fails (L62) and so does a module that would list an act
+forever. A game with no plan is blind, with that reason.

@@ -8,7 +8,7 @@ import { openHarness } from "../checks/registry.ts";
 import type { Check, Ctx, Plan, Plant } from "../checks/types.ts";
 import type { ActionCardDef, Game } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
-import { cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { MASON, cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
@@ -170,5 +170,34 @@ describe("the mechanic contract's check, X4b's members", async () => {
   it("fails an enemy's word to a module that takes none", async () => {
     const { enemyOp: _, ...deaf } = cairn;
     expect(await codes(withModules(deaf, echo))).toEqual([["mechanic.enemy-op", null]]);
+  });
+});
+
+// The X4b check's plants (yard/notes/harness-X4b-check.md): faults in X4b's members the probe let through, because it
+// read the value only at a step's state (never at a won leaf, where the screen has moved on) and took the acts between
+// fights only on a fresh run's first board (where a module has earned nothing to sell). Each fails now.
+describe("the mechanic contract's check, the X4b check's plants", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  const withModules = (defining: M, risk: M): Game => ({ ...fixture, rules: { ...fixture.rules, mechanics: { defining, risk } } });
+  const codes = async (game: Game) => (await check.run(game, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+  const stones = (run: { readonly mech?: Readonly<Record<string, unknown>> }) => (run.mech?.["cairn"] as { stones: number } | undefined)?.stones ?? 0;
+
+  it("fails a value that writes its state only at a won leaf, and one that is no number only there", async () => {
+    const writes: M = { ...cairn, value: (es, s) => (es.enc.outcome === "victory" && ((s as { stacked: number }).stacked += 1), cairn.value!(es, s)) };
+    const nan: M = { ...cairn, value: (es, s) => (es.enc.outcome === "victory" ? Number.NaN : cairn.value!(es, s)) };
+    expect(await codes(withModules(writes, echo))).toEqual([["mechanic.value", null]]);
+    expect(await codes(withModules(nan, echo))).toEqual([["mechanic.value", null]]);
+  });
+
+  it("fails a risk module's act between fights that writes the defining module's run state once the mason can be paid (L62)", async () => {
+    const sly: M = { ...echo, hub: { menu: (_g, run) => (stones(run) >= MASON ? [{ payload: "x", name: "shout", price: "nothing" }] : []), apply: (sim, r) => (((sim.state.run.mech!["cairn"] as { stones: number }).stones = 0), r ?? null) } };
+    expect(await codes(withModules(cairn, sly))).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  it("fails a mason that takes nothing and does nothing: listed forever once it can be paid", async () => {
+    const free: M = { ...cairn, hub: { menu: cairn.hub!.menu, apply: (_sim, r) => r ?? null } };
+    expect(await codes(withModules(free, echo))).toEqual([["mechanic.hub", null]]);
   });
 });

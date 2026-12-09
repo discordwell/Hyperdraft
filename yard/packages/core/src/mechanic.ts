@@ -182,15 +182,24 @@ export function initEncMech(es: EncSim): Record<string, Json> | undefined {
   for (const m of modulesOf(es.game)) {
     const init = m.init;
     if (init === undefined) continue;
-    // The opening (delve round 2's first hand): an init may order the draw pile, never change what is in it (X4b).
-    const pile = [...es.enc.piles.unseen].sort((a, b) => a - b).join(",");
+    // The opening (delve round 2's first hand): an init may order the draw pile, never change what is in it (X4b): the
+    // same cards, each the card and tier it was (the X4b check: one that rewrote a card in the deck kept its uid).
+    const pile = pileCards(es);
     const s = guarded(es, m, "init", () => init(es, mechRunState(es.run, m)));
-    if ([...es.enc.piles.unseen].sort((a, b) => a - b).join(",") !== pile) throw new Error(`the ${m.role} module ${m.id}'s init changed the cards in the draw pile: an opening may only order them`);
+    if (pileCards(es) !== pile) throw new Error(`the ${m.role} module ${m.id}'s init changed the cards in the draw pile: an opening may only order them`);
     es.enc.mech ??= {};
     es.enc.mech[m.id] = s;
     any = true;
   }
   return any ? es.enc.mech : undefined;
+}
+
+/** The draw pile's cards in uid order, each with the card and tier its uid holds: what an opening may not change. */
+function pileCards(es: EncSim): string {
+  return [...es.enc.piles.unseen]
+    .sort((a, b) => a - b)
+    .map((u) => `${u}:${es.run.deck[u]?.card ?? "-"}:${es.run.deck[u]?.tier ?? "-"}`)
+    .join(",");
 }
 
 /** The defining module's state as JSON text, in the fight (null between fights) and in the run: what a risk hook may not change (L62). */

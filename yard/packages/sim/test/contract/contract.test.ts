@@ -581,6 +581,12 @@ describe("X4b 2: a module's act between fights", () => {
     expect(hubKeys(s, game)).toContain("mech:echo:x");
     expect(() => step(game, s, { t: "mech", id: "echo", payload: "x" })).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in hub.apply/);
   });
+
+  it("L62: a risk module's menu between fights that writes the defining module's run state stops the listing (X4b check)", () => {
+    const sly: Mechanic = { ...echo, hub: { menu: (_g, run) => (((run.mech!["cairn"] as unknown as { stones: number }).stones = 0), []), apply: (_sim, r) => r ?? null } };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: sly } } };
+    expect(() => legalActions(game, board(MASON))).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in hub.menu/);
+  });
 });
 
 // X4b (finding 3): a card the module fires has no operations of its own to read its text from; the module words it,
@@ -612,6 +618,19 @@ describe("X4b 3: the words of a card a module fires", () => {
     expect(offered.choice.options[0]!.text).toBe(words(GUARD, 2));
     // At the top tier there is no next tier to peek at.
     expect(offered.choice.options[0]!.upgrade).toBeNull();
+  });
+
+  it("a face off the hand peeks at the module's next tier, and the fight's discard pile reads its words (X4b check)", () => {
+    const run = newRun(fixture, { seed: seed(5), difficulty: "regular" });
+    const uid = Object.values(run.run.deck).find((c) => c.card === STRIKE)!.uid;
+    const face = observe(fixture, { ...run, screen: { screen: "study", left: 1 } }).run.deck.find((c) => c.uid === uid)!;
+    expect(face.upgrade).toEqual({ from: { cost: null, text: words(STRIKE, 0) }, to: { cost: null, text: words(STRIKE, 1) } });
+    const s0 = fight("first");
+    const { state } = act(s0, `endTurn:${hand(s0).find((u) => cardOf(s0, u) === GUARD)!}`);
+    const v = observe(fixture, state).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.discard.length).toBeGreaterThan(0);
+    for (const c of v.discard) expect(c.text).toBe(words(c.card, c.tier));
   });
 
   it("a card the module leaves to the chassis reads its face, as the first game's every card does", () => {
@@ -652,6 +671,9 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
     expect(s0.screen.screen).toBe("encounter");
     const won = act(edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1)), `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}`);
     expect(flat(won.events).find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", way: "passed" });
+    // The screen's line for a cleared room is in the game's words (the fixture's "fight"), not the first game's "case" (X4b check).
+    const v = observe(fixture, s0).screen;
+    expect(v.view === "encounter" && v.ifCleared?.text).toBe("the fight is passed");
   });
 });
 
@@ -667,6 +689,15 @@ describe("X4b 5: the small ones", () => {
     expect(stateOf<CairnState>(read(state), cairn).height).toBe(3);
     expect(state.run.hp).toBe(s0.run.hp);
     expect(narrate(events, v, observe(fixture, state))).toContain("The chill takes 2 off the cairn.");
+  });
+
+  it("L62: a risk module's enemy operation that writes the defining module's state stops the step (X4b check)", () => {
+    const sly: Mechanic = { ...echo, enemyOp: { apply: (es) => void (stateOf<CairnState>(es, cairn).height = 0), text: () => "shrieks" } };
+    const chiller = fixture.content.enemies[CHILLER]!;
+    const shrieker = { ...chiller, pattern: { ...chiller.pattern, actions: [{ ...chiller.pattern.actions[0]!, effect: [{ op: "mech" as const, id: "echo", ev: "shriek", n: 1 }] }] as typeof chiller.pattern.actions } };
+    const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [CHILLER]: shrieker } }, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: sly } } };
+    const s0 = edit(fight("chill", undefined, 7, game), (es) => void (stateOf<CairnState>(es, cairn).height = 5));
+    expect(() => act(s0, "endTurn:", game)).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in enemyOp/);
   });
 
   it("the chassis's verbs a module calls: an enemy made to hesitate, and an arrival of a weight", () => {
@@ -737,6 +768,19 @@ describe("X4b 6: the nits", () => {
       },
     };
     const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: thief, risk: echo } } };
+    expect(() => fight("first", undefined, 7, game)).toThrow(/^the defining module cairn's init changed the cards in the draw pile/);
+  });
+
+  it("an opening may not turn a card in the draw pile into another: an init that rewrites the deck stops the fight's start (X4b check)", () => {
+    const swap: Mechanic = {
+      ...cairn,
+      init: (es, run) => {
+        const uid = es.enc.piles.unseen.find((u) => es.run.deck[u]!.card === STRIKE)!;
+        es.run.deck[uid] = { ...es.run.deck[uid]!, card: GUARD as never };
+        return cairn.init!(es, run);
+      },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: swap, risk: echo } } };
     expect(() => fight("first", undefined, 7, game)).toThrow(/^the defining module cairn's init changed the cards in the draw pile/);
   });
 

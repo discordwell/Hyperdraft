@@ -15,10 +15,12 @@
 // changes nothing; and each run's board takes the modules' acts between fights, the first listed each time, under the
 // same guard, until none is listed, so a risk module that writes the defining module's state between fights fails
 // (L62) and so does one that would never let the day end. A game with no plan has not reached T4: the check is blind
-// and says so.
+// and says so. The X4b check: the value is read at the leaf each probed end of the turn makes (a won fight's too), the
+// acts between fights on every board a run reaches, and a fourth run is the sim's greedy player's, which earns what a
+// module sells between fights where random turns earn nothing.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { Action, GameState } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -149,59 +151,109 @@ async function probe(game: Game): Promise<Fault[]> {
     if (progress === undefined || s.screen.screen !== "encounter" || s.screen.enc.outcome !== null) return null;
     return progress(core.encSim({ game, state: s, log: core.createLog(false) }), core.mechState(core.encSim({ game, state: s, log: core.createLog(false) }), defining));
   };
-  /** The modules' worth at a leaf of the fight on screen (X4b `value`): a finite number, read without changing the state. */
+  /**
+   * The modules' worth at a leaf of the fight on screen (X4b `value`): a finite number, read without changing the state.
+   * A lost leaf is not read (the sim's evaluate never asks it); a won one is.
+   */
   const valueFault = (s: GameState): Fault | null => {
-    if (s.screen.screen !== "encounter") return null;
+    if (s.screen.screen !== "encounter" || s.screen.enc.outcome === "loss" || s.run.hp <= 0) return null;
     const before = JSON.stringify(s);
     const v = core.mechValue(core.encSim({ game, state: s, log: core.createLog(false) }));
-    if (JSON.stringify(s) !== before) return fault("mechanic.value", "rules.mechanics", "a module's value changed the state it read: the search's leaf would play a state no step made");
-    return Number.isFinite(v) ? null : fault("mechanic.value", "rules.mechanics", `the modules' value is ${v}, not a finite number of HP`);
+    if (JSON.stringify(s) !== before) return fault("mechanic.value", "rules.mechanics", `a module's value changed the state it read${s.screen.enc.outcome === "victory" ? " at a won leaf" : ""}: the search's leaf would play a state no step made`);
+    return Number.isFinite(v) ? null : fault("mechanic.value", "rules.mechanics", `the modules' value is ${v}${s.screen.enc.outcome === "victory" ? " at a won leaf" : ""}, not a finite number of HP`);
   };
   /**
-   * The modules' acts between fights on a board of this run (X4b `hub`), the first listed taken each time, as the sim's
-   * run policy takes them, under the engine's L62 guard: a module that still lists one after 64 takes would never let
-   * the day end.
+   * The leaf a search values after this end of the turn (sim turn-search leafValue): the turn ended and the enemy turn
+   * played on a copy, a fight won by it included, where no step's state ever shows the module's state (the screen has
+   * moved on). X4b check: a value that wrote its state, or was no number, only at a won leaf passed.
+   */
+  const leafFault = (s: GameState, payload: string): Fault | null => {
+    if (s.screen.screen !== "encounter") return null;
+    const leaf = core.cloneState(s);
+    core.endTurnThroughEnemyTurn(core.encSim({ game, state: leaf, log: core.createLog(false) }), payload);
+    return valueFault(leaf);
+  };
+  /**
+   * The modules' acts between fights on a board of this run (X4b `hub`), under the engine's L62 guard: from the board,
+   * each listed act in turn (X4b check: taking only the first, the defining module's, spent what the risk module's act
+   * waited on, so the risk module's was never taken), then the first listed each time, as the sim's run policy takes
+   * them: a module that still lists one after 64 takes would never let the day end.
    */
   const hubFault = (from: GameState): Fault | null => {
-    let s: GameState = { ...core.cloneState(from), screen: { screen: "board" } };
-    for (let k = 0; k < 64; k++) {
-      const hub = core.legalActions(game, s).find((l) => l.action.t === "mech");
-      if (hub === undefined) return null;
-      const r = core.step(game, s, hub.action);
-      if (!r.ok) return fault("mechanic.hub", "rules.mechanics", `the engine refused ${hub.key}, which the board listed`);
-      s = r.state;
+    const board: GameState = { ...core.cloneState(from), screen: { screen: "board" } };
+    const listed = core.legalActions(game, board).filter((l) => l.action.t === "mech");
+    for (const first of listed) {
+      let s = board;
+      let take = first;
+      for (let k = 0; k < 64; k++) {
+        const r = core.step(game, s, take.action);
+        if (!r.ok) return fault("mechanic.hub", "rules.mechanics", `the engine refused ${take.key}, which the board listed`);
+        s = r.state;
+        const next = core.legalActions(game, s).find((l) => l.action.t === "mech");
+        if (next === undefined) break;
+        if (k === 63) return fault("mechanic.hub", "rules.mechanics", "a module still lists an act between fights after 64 taken in a row: the day could never end");
+        take = next;
+      }
     }
-    return fault("mechanic.hub", "rules.mechanics", "a module still lists an act between fights after 64 taken in a row: the day could never end");
+    return null;
   };
+  /** A random action of the probe: a listed act between fights or card half the time, else a listed payload grown at random. */
+  const randomly = (next: () => number) => (s: GameState): Action | undefined => {
+    const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+    const legal = core.legalActions(game, s);
+    const ends = legal.filter((l) => l.action.t === "endTurn");
+    const plays = legal.filter((l) => l.action.t === "play");
+    const hub = legal.filter((l) => l.action.t === "mech");
+    if (hub.length > 0 && next() < 0.5) return pickOf(hub).action;
+    if (plays.length > 0 && next() < 0.5) return pickOf(plays).action;
+    if (ends.length > 0) {
+      const es = core.encSim({ game, state: s, log: core.createLog(false) });
+      let payload = (pickOf(ends).action as { readonly payload: string }).payload;
+      for (let g = 0; g < 8 && payloads.search.grow !== undefined && next() < 0.7; g++) {
+        const more = payloads.search.grow(es, payload).filter((p) => payloads.problem(es, p) === null);
+        if (more.length === 0) break;
+        payload = pickOf(more);
+      }
+      return { t: "endTurn", payload };
+    }
+    return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+  };
+  /**
+   * The sim's greedy player, whose leaf reads the modules' `value`: it earns what a module sells between fights (delve's
+   * ore for the forge), which random turns never do, so the boards after its fights list the acts a random run never
+   * reaches. X4b check: an act listed only once something was earned passed the probe unread, L62 and the endless list
+   * alike.
+   */
+  const sim = await import("../../../packages/sim/src/index.ts");
+  const greedily = (): ((s: GameState) => Action | undefined) => {
+    const bot = sim.makeBot(game, { bot: "greedy" });
+    bot.reset();
+    return (s) => core.legalAction(game, s, bot.decide(core.observe(game, s), sim.publicModel(game, s)).key)?.action;
+  };
+  const walks = [
+    ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
+    { runSeed: 1, steps: 300, choose: greedily() },
+  ];
   try {
-    for (const runSeed of [1, 2, 3]) {
-      const next = seeded(runSeed);
-      const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+    for (const { runSeed, steps, choose } of walks) {
       let s = core.newRun(game, { seed: core.seed(runSeed), difficulty: "regular" });
       const hubbed = hubFault(s);
       if (hubbed !== null) return [hubbed];
-      for (let i = 0; i < 80 && s.screen.screen !== "over"; i++) {
-        const legal = core.legalActions(game, s);
-        const ends = legal.filter((l) => l.action.t === "endTurn");
-        const plays = legal.filter((l) => l.action.t === "play");
-        const hub = legal.filter((l) => l.action.t === "mech");
-        let action = (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+      for (let i = 0; i < steps && s.screen.screen !== "over"; i++) {
+        // Every board of the run, not only its first: a module's acts may open once something is earned.
+        if (s.screen.screen === "board") {
+          const h = hubFault(s);
+          if (h !== null) return [h];
+        }
         const before = progressOf(s);
         const valued = valueFault(s);
         if (valued !== null) return [valued];
-        if (hub.length > 0 && next() < 0.5) action = pickOf(hub).action;
-        else if (plays.length > 0 && next() < 0.5) action = pickOf(plays).action;
-        else if (ends.length > 0) {
-          const es = core.encSim({ game, state: s, log: core.createLog(false) });
-          let payload = (pickOf(ends).action as { readonly payload: string }).payload;
-          for (let g = 0; g < 8 && payloads.search.grow !== undefined && next() < 0.7; g++) {
-            const more = payloads.search.grow(es, payload).filter((p) => payloads.problem(es, p) === null);
-            if (more.length === 0) break;
-            payload = pickOf(more);
-          }
-          action = { t: "endTurn", payload };
-        }
+        const action = choose(s);
         if (action === undefined) break;
+        if (action.t === "endTurn") {
+          const leaf = leafFault(s, action.payload);
+          if (leaf !== null) return [leaf];
+        }
         const r = core.step(game, s, action);
         if (!r.ok) return [fault("mechanic.probe", "rules.mechanics", `the engine refused ${core.actionKey(action)} in the probe`)];
         s = r.state;
