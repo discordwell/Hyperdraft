@@ -22,3 +22,4 @@ Section: seams. Revising the four files under sections/ (seams.words.json, .read
 - Totals (census rule, a template as shown, ACT counted as two words as before): section 248 (189 on rows, 59 in ten new strings); spoken 128, painted 84, labels 36. Read-through 252 once, 155 in sentences (tally.ts).
 - Read aloud every changed line; all pass.
 - Next: commit my five paths and push.
+- Committed d387b82f3 and pushed to origin/yard-words.
