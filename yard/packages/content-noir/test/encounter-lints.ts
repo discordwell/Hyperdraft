@@ -338,3 +338,34 @@ export function uncappedGrowth(content: Content): string[] {
   }
   return [...new Set(out)];
 }
+
+/**
+ * R7 (story v2 BUILD R7; story v3 10.3, the owner, BRIEF 5.14: "I'd like it if you had a small benefit from all of
+ * them"): every optional step pays something small when it fills, from the table every act draws from: gold, a heal, a
+ * second card choice (a `reward` op's card grant, rule 43) or a hot tip. A flag it sets is kept beside the pay, never
+ * in its place. Each fault names the case and the step.
+ */
+export function optionalsWithNoPay(content: Content): string[] {
+  const pays = (op: Op): boolean =>
+    op.op === "heal" || op.op === "tip" || (op.op === "reward" && (op.grant.grant === "gold" || op.grant.grant === "card"));
+  return Object.values(content.cases).flatMap((c) => (c.optional === null || opsIn(c.optional.reward).some(pays) ? [] : [`${c.id}: ${c.optional.key}`]));
+}
+
+/**
+ * The hot tip is an optional step's pay and nothing else's (ops.ts TipOp: OPS_ALLOWED_IN lets any case effect hold it,
+ * and this lint holds it to the optional step's reward): a case's step, Scene, rival, close or wave that tips names the
+ * case and where.
+ */
+export function tipsOutsideOptionals(content: Content): string[] {
+  const tips = (effect: Effect): boolean => opsIn(effect).some((op) => op.op === "tip");
+  return Object.values(content.cases).flatMap((c) => {
+    const where = [
+      ...caseSteps(c).flatMap((s) => (tips(s.onFill) ? [`step ${s.key}`] : [])),
+      ...(c.rival !== null && tips(c.rival.result) ? ["rival"] : []),
+      ...(tips(c.onClose) ? ["close"] : []),
+      ...c.waves.flatMap((w, i) => (w.onIn !== undefined && tips(w.onIn) ? [`wave ${i}`] : [])),
+      ...(c.scene.pattern !== null && c.scene.pattern.actions.some((a) => tips(a.effect)) ? ["scene"] : []),
+    ];
+    return where.map((w) => `${c.id}: ${w}`);
+  });
+}

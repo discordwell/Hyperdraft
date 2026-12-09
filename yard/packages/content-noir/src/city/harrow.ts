@@ -75,8 +75,8 @@ const acts: Readonly<Record<ActNo, ActCity>> = {
     lights: "map/lights.2",
     rain: { districts: ["lantern_row", "flats"], whileLead: [] },
     fog: ["narrows"],
-    rest: "morgue",
-    study: "library",
+    rest: "cot",
+    study: "desk",
     fence: "gilded_bell",
     office: { window: "office/window.2", dusk: false },
   },
@@ -86,8 +86,8 @@ const acts: Readonly<Record<ActNo, ActCity>> = {
     lights: "map/lights.3",
     rain: { districts: [], whileLead: ["a3_1_the_man_in_the_rain" as LeadId, "a3_1b_tuesdays_tally" as LeadId] },
     fog: [],
-    rest: "morgue",
-    study: "athenaeum",
+    rest: "cot",
+    study: "desk",
     fence: "gilded_bell",
     office: { window: "office/window.3", dusk: false },
   },
@@ -226,10 +226,9 @@ export const noirCity: City = {
   safe: { runBar: box(0, 0, 1, 0.054), dayStrip: box(0.7, 0.9, 1, 1) },
 };
 
-/** The building that holds a day off in an act, or the office for Act 1's cot and desk. */
+/** The building that holds a day off in an act: the office for Rest and Study (the cot and the desk lamp), the act's Fence. */
 export function dayOffBuilding(act: ActNo, off: "rest" | "study" | "fence"): BuildingId {
-  const b = noirCity.acts[act][off];
-  return b === "cot" || b === "desk" ? "office" : b;
+  return off === "fence" ? noirCity.acts[act].fence : "office";
 }
 
 /** A case's place on the map, or null for a case the city does not place (a lint fails on one). */

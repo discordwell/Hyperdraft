@@ -165,7 +165,7 @@ describe("the walker", () => {
   // `page.evaluate(collectFacts, ...)` sends only its source: a name of the module inside it is a ReferenceError in the page.
   it("names nothing of its module", () => {
     const src = collectFacts.toString();
-    for (const name of ["MAX_AT_REST", "RUN_TARGETS", "runTarget", "FACTS_VERSION", "MATCHED", "wordsProblems", "moveOnProblems", "offScreenProblems", "handProblems", "compareVerdict", "hitWords", "outsideWindow", "handCovers", "untrueNumbers"])
+    for (const name of ["MAX_AT_REST", "RUN_TARGETS", "runTarget", "FACTS_VERSION", "CUTSCENE_REGIONS", "MATCHED", "wordsProblems", "moveOnProblems", "offScreenProblems", "handProblems", "compareVerdict", "hitWords", "outsideWindow", "handCovers", "untrueNumbers"])
       expect(src, name).not.toMatch(new RegExp(`(?<![.\\w])${name}\\b`));
     expect(src).not.toMatch(/(?<![.\w])round\(/);
     expect(() => new Function(`return (${src});`)).not.toThrow();

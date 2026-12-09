@@ -19,6 +19,13 @@ describe("flags in words", () => {
     expect(plainLine("Flag set: *letter_found*: Augie has the letter.", meanings)).toBe("In the casebook: Augie has the letter.");
   });
 
+  // Regression (Her Mark 4a's look, finding 11): the live region and the LOG read each cutscene line with its art key.
+  it("read a cutscene's line without its picture's key", () => {
+    expect(plainLine("[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.", meanings)).toBe("Ten years of names. Some marked for the Hill. Hers, too.");
+    expect(plainLine("[panel.a3.clerk] The clerk: “Plaintiff's name?” Dot Pruitt: “Dorothy Pruitt. Spell it right.”", meanings)).toBe("The clerk: “Plaintiff's name?” Dot Pruitt: “Dorothy Pruitt. Spell it right.”");
+    expect(plainLine("[1, 2] stays", meanings)).toBe("[1, 2] stays");
+  });
+
   it("leave no flag id or asterisk on the case band", async () => {
     await assets();
     const { store, clock } = testStore();

@@ -57,14 +57,15 @@ describe("rule 101 after the Act 1 boss", () => {
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;
   }
-  // "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares."
-  // D3, fixed: rule 101 is read by act number, not "not the last act". The heal is full since 2026-12-06 (BRIEF 5.14).
-  it("DEFECT (fixed): closing the Act 1 boss heals all missing HP and offers 1 of 3 boss relics", () => {
+  // "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186)."
+  // D3, fixed: rule 101 is read by act number, not "not the last act". The heal is full since 2026-12-06 (BRIEF 5.14), and
+  // since rule 186 it comes between the acts, after the rewards.
+  it("DEFECT (fixed): closing the Act 1 boss offers 1 of 3 boss relics, rule 96's 5 healed as it closes", () => {
     const s = closeBoss();
-    expect(s.run.hp).toBe(70);
+    expect(s.run.hp).toBe(35);
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
-  it("after the Act 1 boss's relic and rare card, Act 2 begins: its act card, then day 1's cold open (run-whole.md R8)", () => {
+  it("after the Act 1 boss's relic and rare card, rule 186 in one step: Act 1's closing, the heal between acts, Act 2's card and opening, then day 1's cold open", () => {
     let s = closeBoss();
     const relics = legalActions(G, s).filter((l) => l.action.t === "takeRelic");
     expect(relics.length).toBe(3);
@@ -79,8 +80,33 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(r.state.run.act).toBe(2);
     expect(r.state.run.day).toBe(1);
     expect(r.state.screen.screen).toBe("encounter");
-    const started = flatEvents(r.events).find((e) => e.e === "actStarted");
-    expect(started).toEqual({ e: "actStarted", act: 2, name: "Dry Work", line: "That book ain't worth what they paid. Somebody up the Hill wants it back bad." });
+    expect(r.state.run.hp).toBe(r.state.run.maxHp);
+    const events = flatEvents(r.events);
+    const order = events.filter((e) => ["leadGone", "actEnded", "hp", "actStarted", "day", "encounterStarted"].includes(e.e)).map((e) => e.e);
+    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day", "encounterStarted"]);
+    expect(order.indexOf("actEnded")).toBe(order.filter((e) => e === "leadGone").length);
+    const ended = events.find((e) => e.e === "actEnded");
+    expect(ended).toEqual({
+      e: "actEnded",
+      act: 1,
+      panels: [
+        { panel: "panel.a1.book", lines: [{ name: "Augie", says: "Ten years of names. Some marked for the Hill. Hers, too.", narrated: true }] },
+        { panel: "panel.a1.pages", lines: [{ name: "Augie", says: "A. Sloane, every row. Past them, marks that hurt to look at.", narrated: true }] },
+        { panel: "panel.a1.lighter", lines: [{ name: "Augie", says: "I'd witnessed two years of them and never read one.", narrated: true }] },
+        { panel: "panel.a1.hill", lines: [{ name: "Augie", says: "Up on the Hill, a man in gray gloves felt it burn.", narrated: true }] },
+      ],
+    });
+    const started = events.find((e) => e.e === "actStarted");
+    expect(started).toEqual({
+      e: "actStarted",
+      act: 2,
+      name: "Black Water",
+      panels: [
+        { panel: "panel.a2.home", lines: [{ name: "Augie", says: "Dot went home. Ida wouldn't have her carbon back in the house.", narrated: true }] },
+        { panel: "panel.a2.office", lines: [{ name: "Dot Pruitt", says: "You know the Ragman's paper, mister. Hale's miners owe on it." }] },
+        { panel: "panel.a2.pithead", lines: [{ name: "Augie", says: "Number Nine killed Tom Pruitt in '21. It fell again at dawn.", narrated: true }] },
+      ],
+    });
   });
 });
 

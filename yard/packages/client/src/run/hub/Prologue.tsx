@@ -44,7 +44,7 @@ export function Prologue(props: { readonly p: PrologueState }) {
           <StoryLine text={noirStory.black} />
         </div>
       )}
-      {act1 !== undefined && <ActCard card={{ act: act1.act, name: act1.name, line: act1.card?.line ?? null }} />}
+      {act1 !== undefined && <ActCard card={{ act: act1.act, name: act1.name }} />}
       {panel !== undefined && (
         <>
           <div className="panel-pic" data-panel-pic={panel.panel} style={{ position: "relative", width: "min(1100px, 80%)", aspectRatio: "1672 / 941" }}>

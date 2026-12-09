@@ -17,7 +17,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { CasePicture } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
-import { LeadPop } from "./CityMap.tsx";
+import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
 import { figureOf } from "./parts.tsx";
 import type { Pin } from "./places.ts";
@@ -74,7 +74,7 @@ function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly
   );
 }
 
-/** Who keeps a day-off building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
+/** Who keeps a building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
 const KEEPER: Readonly<Partial<Record<BuildingId, string>>> = { morgue: "bust/doc", pawnshop: "bust/sorkin", gilded_bell: "bust/rosa" };
 
 function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: number; readonly w: number; readonly tagW: number; readonly act: number; readonly day: number; readonly arrived: boolean; readonly onOpen: (x: number, y: number) => void }) {
@@ -118,6 +118,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
               <span key={i} className="day-pip" />
             ))}
           </span>
+          {l.tip === true && <TipMark size={16} />}
           {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}

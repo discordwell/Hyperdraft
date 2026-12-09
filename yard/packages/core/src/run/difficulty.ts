@@ -94,7 +94,7 @@ export function healAfterCase(game: Game, run: RunState): number {
   return economyValue(game, run, "healAfterCase");
 }
 
-/** Rules 101 and 133: HP healed after an Act 1 or Act 2 boss (a share of missing HP, rounded down). */
-export function healAfterBoss(game: Game, run: RunState): number {
+/** Rules 133 and 186: the heal between acts, after an Act 1 or Act 2 boss's rewards (a share of missing HP, rounded down). */
+export function healBetweenActs(game: Game, run: RunState): number {
   return mulBps(run.maxHp - run.hp, game.content.economy.bossHealMissing[run.difficulty]);
 }

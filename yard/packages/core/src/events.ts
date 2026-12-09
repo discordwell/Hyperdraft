@@ -140,13 +140,18 @@ export type GameEvent =
   | { readonly e: "runEnded"; readonly result: "won" | "lost" }
   /** CaseDef.told: said in the log as the case closes (Act 2's twist; run-whole.md R1, R8). */
   | { readonly e: "told"; readonly case: CaseId; readonly says: string }
-  /** Run-whole.md R8: a new act begins, after the last act's rewards and before its day 1; its card shows `name` and `line`. */
-  | { readonly e: "actStarted"; readonly act: ActNo; readonly name: string; readonly line: string | null }
+  /** Rule 186: the act ends after its boss case's rewards, and its closing cutscene plays these pictures (ActDef.closing). */
+  | { readonly e: "actEnded"; readonly act: ActNo; readonly panels: readonly EndingPanel[] }
+  /**
+   * Rule 186: a new act begins, after the heal between acts and before its day 1; its card shows its number and `name`,
+   * then its opening cutscene plays these pictures (ActDef.opening).
+   */
+  | { readonly e: "actStarted"; readonly act: ActNo; readonly name: string; readonly panels: readonly EndingPanel[] }
   /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
   | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
 
 /**
- * A picture of the ending as chosen (ActDef.ending), and its lines in order (none, one or two), each with its speaker
+ * A picture of a cutscene as chosen (ActDef.closing, opening or ending), and its lines in order (none, one or two), each with its speaker
  * named as the screen names them. A line of the hero's is his narration (`narrated`), shown plain as the intro's
  * panels show theirs, not quoted as a speaker's (Her Mark's court: "I swore to what I'd witnessed...").
  */

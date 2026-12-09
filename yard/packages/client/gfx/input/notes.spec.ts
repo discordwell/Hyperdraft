@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
 import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
-import { frameObs, frameWhere, loadFrame } from "./frames.ts";
+import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
 
 const note = "[data-region=margin-note]";
 
@@ -43,8 +43,7 @@ test("the office's closed-day note stands inside the window at 1024 by 768", asy
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   // An Act 1 office on a day no day off may be taken yet (rule 109): the cot and the lamp say CLOSED.
-  const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.offDutyNot !== null && o.screen.offDutyLeft > 0);
-  await loadFrame(page, [office.id], { save: true });
+  await loadState(page, closedDayOffice(["screen:office", "act:1"]), { save: true });
   await hooks(page, (y) => y.settle());
   await page.keyboard.press("Escape");
   await hooks(page, (y) => y.clock.freeze());

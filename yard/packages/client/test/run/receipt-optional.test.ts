@@ -1,0 +1,55 @@
+// Regression (Her Mark 4a's look, finding 9): an optional step's pay showed on the band during the fight only. Learn the
+// marks' card came as a second card offer with nothing to say why, and the night wire's 15 gold (paid at the fill) never
+// reached the receipt, which read the case's close alone. The receipt now keeps the step that filled and what it paid,
+// as its band drew it.
+
+import { describe, expect, it } from "vitest";
+import type { EventBlock, Observation } from "@yard/core";
+import { noir, wineCellarExample } from "@yard/content-noir";
+import { firstTurnSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { receiptOf } from "../../src/shared/session/receipt.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
+
+/** A victory's close, as the step that ends a case logs it, with `fill` the optional step's fill before it. */
+const won = (fill: boolean): EventBlock[] => [
+  ...(fill ? [{ block: "turnEnd", label: "end", children: [{ e: "stepFilled", step: "opt", optional: true }] } as unknown as EventBlock] : []),
+  { block: "encounterEnd", label: "close", children: [{ e: "encounterEnded", result: "victory", way: "cracked" }] } as unknown as EventBlock,
+];
+
+/** The case's first turn, its optional step filled or not. */
+function before(caseId: string, filled: boolean): Observation {
+  const o = firstTurnSession(noir, caseId).obs();
+  if (o.screen.view !== "encounter" || o.screen.optional === null) throw new Error(`${caseId}: no optional step`);
+  return { ...o, screen: { ...o.screen, optional: { ...o.screen.optional, filled } } };
+}
+
+describe("the receipt keeps the optional step's pay", () => {
+  it("a step filled on an earlier turn, or by the closing step, is on the receipt with its pay; one left empty is not", () => {
+    for (const caseId of ["rosa_hears_things", "the_jungle_under_the_viaduct", "a_truck_off_pier_nine_act1"]) {
+      const earlier = before(caseId, true);
+      const opt = earlier.screen.view === "encounter" ? earlier.screen.optional! : null;
+      expect(receiptOf(won(false), earlier, earlier)?.optional, caseId).toEqual({ name: opt!.name, parts: opt!.rewardParts });
+      const open = before(caseId, false);
+      expect(receiptOf(won(true), open, open)?.optional, caseId).toEqual({ name: opt!.name, parts: opt!.rewardParts });
+      expect(receiptOf(won(false), open, open)?.optional, caseId).toBeUndefined();
+    }
+  });
+
+  it("draws the pay after the case's own, its name and pay a tooltip", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(exampleSession(noir, "wine-cellar", wineCellarExample.script.filter((st) => "act" in st).length));
+    t.clock.advance(400);
+    t.store.timeline.finish();
+    t.clock.advance(400);
+    const session = t.store.currentSession()!;
+    expect(t.store.getSnapshot().obs?.screen.view).toBe("reward");
+    session.receipt = { ...session.receipt!, optional: { name: "The night wire", parts: [{ part: "tip", gold: 15 }] } };
+    t.store.goHub({ at: "office" });
+    const markup = render(t.store);
+    const paid = tagsWith(markup, { "data-optional-paid": "coin" });
+    expect(paid).toHaveLength(1);
+    expect(markup).toContain('aria-label="The night wire · optional. 15 gold."');
+  });
+});

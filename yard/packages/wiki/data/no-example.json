@@ -72,6 +72,10 @@
     "159": {
       "kind": "retired",
       "why": "Late Stalling went with Stalling (encounter v2, 2026-12-04); the number stays so later numbers do not move."
+    },
+    "187": {
+      "kind": "content",
+      "why": "Its two optional steps are in Acts 2 and 3 (Rosa's tip, The night wire), and a worked example plays Act 1. core's tip tests (packages/core/test/run/tip.test.ts) play it: the elite the next day, gone cold at its end, never again on its own day, never Hard's first, 15 gold with none left, and a full board leaving it be."
     }
   }
 }

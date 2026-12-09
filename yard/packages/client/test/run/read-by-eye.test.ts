@@ -156,8 +156,12 @@ describe("the board's days off, earned (ruling 22)", () => {
       expect(board.offDutyNot, `day ${day}`).not.toBeNull();
       const markup = closedDaysOff(store);
       for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-dayoff": what, "data-closed": "true" }), `day ${day} ${what}`).toHaveLength(1);
-      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}"`);
+      // A sentence with its stop (Her Mark 4a's look, nit: the shut reasons had none).
+      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}."`);
     }
+    // Regression (Her Mark 4a's look, finding 7): the day after the cold open, which Acts 2 and 3 follow from the
+    // office, "until you have followed a lead this act" read false. The cold open is not a lead (rule 107).
+    expect(boardOn(2, { followed: 0, lastOffDuty: 0 }).board.offDutyNot).toBe("No day off until you have followed a lead after the cold open");
     // A lead followed, no day off yesterday: the cot opens.
     const { store } = boardOn(5, { followed: 2, lastOffDuty: 3 });
     expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);

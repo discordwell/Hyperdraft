@@ -25,7 +25,7 @@ import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
+import { eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -375,6 +375,43 @@ describe("encounter v2's lints 15 to 21: every case passes", () => {
 
   it("lint 18: a meter is filled only by enemies, in every case", () => {
     expect(metersNotByEnemies(content)).toEqual([]);
+  });
+});
+
+// R7 (story v2 BUILD R7; story v3 10.3; Her Mark stage 4, wave a, 2026-12-09): optionalPays. Every optional step pays
+// something small when it fills: gold, a heal, a card grant or a hot tip. Three pay nothing yet, each until the unit
+// that rebuilds it lands, so the list only shrinks: a listed step that pays, or that no longer exists, fails here.
+const PAYS_LATER: Readonly<Record<string, string>> = {
+  // Story v3 10.3 names their cases as C4 and C8 rebuild them: the step is the same one.
+  "the_reading_room: page_nine": "C8 (Discovery, Act 3): a second card choice",
+  "union_hall_thursday_night: the_lamp_on_the_floor": "C4 (the Last Rally, Act 2): 10 gold",
+  "the_long_stair: talk_dot_down": "C10 (the Ashworth House), which retires it",
+  "the_spur: talk_dot_down": "C10 (the Ashworth House), which retires it",
+};
+
+describe("optionalPays: every optional step pays gold, a heal, a card grant or a hot tip", () => {
+  it("holds for every case but the steps listed with the unit that pays them", () => {
+    expect(optionalsWithNoPay(content).sort()).toEqual(Object.keys(PAYS_LATER).sort());
+  });
+
+  it("catches a copy of an optional step that only sets a flag, and passes each kind of pay", () => {
+    const rosa = cases.find((c) => c.optional?.key === "rosas_tip")!;
+    const as = (reward: Effect): Content => ({ ...content, cases: { [rosa.id]: { ...rosa, optional: { ...rosa.optional!, reward } } } }) as Content;
+    expect(optionalsWithNoPay(as([{ op: "setFlag", flag: FIRE_UNANSWERED }]))).toEqual([`${rosa.id}: rosas_tip`]);
+    expect(optionalsWithNoPay(as([{ op: "reward", grant: { grant: "relic", tier: "normal" } }]))).toEqual([`${rosa.id}: rosas_tip`]);
+    for (const pay of [
+      [{ op: "reward", grant: { grant: "gold", amount: 10 } }],
+      [{ op: "heal", amount: 4 }],
+      [{ op: "reward", grant: { grant: "card", tier: "normal" } }],
+      [{ op: "tip" }],
+      [{ op: "setFlag", flag: FIRE_UNANSWERED }, { op: "tip" }],
+    ] as Effect[]) expect(optionalsWithNoPay(as(pay))).toEqual([]);
+  });
+
+  it("a hot tip is an optional step's pay only: in every case, and it catches one on a case's close", () => {
+    expect(tipsOutsideOptionals(content)).toEqual([]);
+    const rosa = cases.find((c) => c.optional?.key === "rosas_tip")!;
+    expect(tipsOutsideOptionals({ ...content, cases: { [rosa.id]: { ...rosa, onClose: [...rosa.onClose, { op: "tip" }] } } } as Content)).toEqual([`${rosa.id}: close`]);
   });
 });
 

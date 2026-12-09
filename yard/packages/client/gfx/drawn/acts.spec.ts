@@ -1,5 +1,5 @@
 // Acts 2 and 3's moments no save holds (notes/acts-client-asks.md items 1, 2 and 10): the card between acts over each
-// later act's cold open (R8), the Ball's wordless panel as its second beat opens, and the won run's ending pictures one
+// later act's cold open (rule 186: its kicker and name, no line), the Ball's wordless panel as its second beat opens, and the won run's ending pictures one
 // by one before Room 9's win (R9), the Ledger's type set over its blank bands. Each is photographed into
 // gfx/out/shots/drawn/ at 1440 by 900 with every check the frames pass makes that applies.
 
@@ -37,10 +37,12 @@ for (const act of [2, 3] as const)
     const errors = watchErrors(page);
     await open(page, [`act-card:${act}`]);
     const def = noir.content.acts[act - 1]!;
-    await page.evaluate((c) => (window as unknown as Hooks).__yard.actCard(c), { act, name: def.name, line: def.card?.line ?? null });
+    await page.evaluate((c) => (window as unknown as Hooks).__yard.actCard(c), { act, name: def.name });
     await shoot(page, `act-card-${act}`);
     await expect(page.locator("[data-region=act-card]")).toBeVisible();
     await expect(page.locator("[data-region=act-card] h1")).toHaveText(def.name.toUpperCase());
+    // Rule 186 (story v3 7): the kicker and the name, no quoted line.
+    await expect(page.locator("[data-region=act-card] blockquote")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

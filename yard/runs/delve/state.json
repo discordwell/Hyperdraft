@@ -270,16 +270,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 3,
+      "round": 4,
       "part": 0,
       "role": "look-fix",
-      "why": "6 defects still open: art.screens (band) out on 11 of 20 composed screens: the Salt at 1024-1920 and the Hall at 6 blocks at 1024 and 1280 over the busy line; the Hall at 8 blocks under its hues at every size. The band round's work.; pnpm gfx red only on 10 plants needing a pending choice (T7-plants-no-choice); gfx:input red on play.spec at OFF (T7-play-off-still) and, on some seeds, at the motion step's flash (T7-play-flash-seed). Harness asks.; Nothing on screen marks the act seam when Act 1 ends (first-timer F4): not built here, as the seams' panels are the story's and a panel over act 2 and 3 fights would cover the encounter frames and play.spec.; A card's tooltip is lost after its rarity corner is hovered (screen 3): the shell's Tip.tsx, ask T7-tip-nested.; Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-settings-tip, T7-title-pages.; Small things: a told wolf that shies shows 'Loses its move' two turns running with no why; the Great Tor's fight opens with 'Something stirs out in the dark' before any card; OFF's pace (T7-off-pace); rarity words and 'ELSEWHERE' (T7-shell-words).",
+      "why": "the gate failed: screen.clipping (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.glyphs (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.hand-veiled (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.pending-choice (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-contrast (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-size (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.truth (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.words-at-rest-fight (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed)",
       "work": [
         "look-fix"
       ],
-      "run": "wf_b23127cb-b09",
-      "started": "2026-12-09T19:22:06.776Z",
-      "progress": "2026-12-09T19:22:06.776Z",
+      "run": "wf_bf2e42ae-cf4",
+      "started": "2026-12-09T21:12:28.475Z",
+      "progress": "2026-12-09T21:12:28.475Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -287,7 +287,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 1,
         "redo": 0,

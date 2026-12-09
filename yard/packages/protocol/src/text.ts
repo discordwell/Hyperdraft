@@ -348,8 +348,9 @@ function board(v: BoardView, w: Words): string[] {
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
   for (const l of v.leads) {
-    // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite").
-    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : ""].filter((t) => t !== "");
+    // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
+    // (rule 187): open today only, as the client's lead card marks it.
+    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
     const pushed = l.pushedOutNext ? ` Tomorrow's new lead pushes it off the board if the board is still full then${ruleCited(w, "rule 116")}.` : "";

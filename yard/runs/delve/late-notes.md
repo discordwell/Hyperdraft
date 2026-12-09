@@ -298,3 +298,19 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: From harness X4c (yard/notes/harness-X4c.md, harness-X4c-check.md): (1) the forge's offer names the card bare ('Forge Mattock #3 to salt-iron' for a bluesilver Mattock): name it with core cardOnScreen. (2) Delve's text still cites '(rule course.width)' in canPlay: no rule ids in player text (WORDS.md rule 7). (3) The won-fight fork's second arm (what the noise told still comes in when the room is cleared) can now be wired through Mechanic.cleared: the four steps and the job chunk are in harness-X4c.md item 3. On a scratch copy it cut digs on the winning turn from 9.2% to 1.3% and every room still ended; A2 measures it on the whole run and decides, since free digs on the winning turn are a dominant line as the fork stands.
 - mark: instruction, kept
 - placed: A1
+
+## LN37
+
+- at: 2026-12-09T20:13:44.135Z
+- by: maintainer
+- rule: From harness unit HG, now on the trunk (yard/notes/harness-HG.md, 'what delve's lanes must change'; yard/notes/harness-HG-check.md): the graphics lane takes these when it next takes the trunk. (1) games/delve/client/facts.tsx states figures(o): each figure's statuses and its intent's parts by the glyphs the table draws, or unread; until then the gate screen.truth compares delve's controls and not its figures. (2) words.block = { word: 'Guard', line } and the shell's own plate shield, in place of delve's GuardShield. (3) The hidden intent goes back to the shell's unread stamp, which now draws the game's unread glyph. (4) pnpm gfx now runs the client's own tests and their typecheck, and its plants a game cannot show are carried by the fixture; pnpm gfx:input plays listed seeds. (5) The hand at eight blocks and ten cards at 1024x768 fails screen.hand-veiled: the layout is delve's. (6) After the lane takes a trunk whose facts module changed, the lane's facts are stale and every screen gate reads 'examined 0': run pnpm gfx --game delve in the lane before the gate reads them (a harness defect a follow-up unit is mending).
+- mark: instruction, kept
+- placed: T7
+
+## LN38
+
+- at: 2026-12-09T20:13:44.409Z
+- by: maintainer
+- rule: From harness unit HG (yard/notes/harness-HG.md): the gameplay lane, in delve's modules: the course's endTurn states the contract's forecast member (EndTurnPayloads.forecast; builder B's report gives the code) in place of its plain function; port.ts emitAbout passes its About as emitMech's sixth argument; the noise module states coming (told plus owed); content words state hesitates: 'loses its next move'; no rule reads limits.panelWords any more (WORDS.md: a screen has a budget, a sentence does not). The variants' titles 'As decided' and 'Ring and a half' are workshop words a player can reach at stops 2 and 3 (ask T7-variant-titles); and Set a Prop is offered on the Fell against synthesis 13.6 (ask T7-prop-on-fell).
+- mark: instruction, kept
+- placed: A1

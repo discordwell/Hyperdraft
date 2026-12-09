@@ -8,7 +8,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
-import { frame, frameObs, loadFrame } from "./frames.ts";
+import { frame, frameObs, loadFrame, loadState } from "./frames.ts";
 
 async function open(page: Page): Promise<string[]> {
   const errors = watchErrors(page);
@@ -122,8 +122,11 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   const errors = await open(page);
   await hooks(page, (y) => y.setSpeed("instant"));
   // An Act 2 fight on Hard, played on as a run the player continues, so its loss reaches the profile.
-  const f = frameObs(["act:2"], (o: Observation) => o.screen.view === "encounter" && o.run.difficulty === "hard" && o.run.hp <= 35);
-  await loadFrame(page, [f.id], { save: true });
+  // Made from the record's first Act 2 fight on Hard at 35 HP or less (the record of 2026-12-09 kept none so low).
+  const f = frameObs(["act:2"], (o: Observation) => o.screen.view === "encounter" && o.run.difficulty === "hard");
+  const save = structuredClone(f.save);
+  save.run.hp = Math.min(save.run.hp, 35);
+  await loadState(page, save, { save: true });
   expect(await hooks(page, (y) => y.driveTo("over", 4000))).toBe(true);
   const over = await hooks(page, (y) => y.observation());
   test.skip(over.screen.view !== "over" || over.screen.result !== "lost" || over.run.act !== 2, "the simple policy did not lose this run in Act 2");

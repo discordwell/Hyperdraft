@@ -148,6 +148,34 @@ function neverCold(game: Game, run: RunState, lead: LeadId): boolean {
   return isMidpoint(game, run, lead) || isForcedElite(game, run, lead);
 }
 
+/** The hot tip's rule: its gold when no elite is left for it. */
+export const TIP_GOLD = 15;
+
+/**
+ * The hot tip's rule (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived (the soonest by
+ * its rolled day, rule 121), other than Hard's first (rule 132), whose case can still be played; null when none is left,
+ * or when tomorrow is the boss's day and no lead can be followed then (rule 108), so the tip pays its gold instead.
+ */
+export function tipLead(game: Game, run: RunState): LeadId | null {
+  if (run.day + 1 > game.content.economy.daysPerAct - 1) return null;
+  const days = eliteDays(game, run);
+  const left = actElites(game, run)
+    .map((lead, i) => ({ lead, day: days[i]! }))
+    .filter(({ lead }) => !run.offered.includes(lead) && run.tip !== lead && !isForcedElite(game, run, lead))
+    .filter(({ lead }) => routeCases(leadDef(game.content, lead)).some((c) => caseIsPlayable(game, run, c)));
+  left.sort((a, b) => a.day - b.day);
+  return left[0]?.lead ?? null;
+}
+
+/**
+ * What a tip's step pays as the fight stands: the elite its fill noted (until the case closes), else the elite a fill
+ * would note now, else null for its gold. Regression (Her Mark 4a's look, finding 5): read through tipLead alone, a fill
+ * that took the act's last elite turned the step's mark and words to "15 gold" while the elite came the next day.
+ */
+export function tipPays(game: Game, run: RunState): LeadId | null {
+  return run.tip ?? tipLead(game, run);
+}
+
 /** The cases a lead's routes lead to: one, or two for a split lead. */
 function routeCases(lead: LeadDef): CaseId[] {
   return lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
@@ -264,6 +292,8 @@ type ColdAction = "vanish" | "sour" | "consequence";
  * vanishes too.
  */
 function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
+  // The hot tip: its elite had its one day (story v3 10.3: "let go, that elite is lost for the act").
+  if (open.tip === true) return "vanish";
   const cold = leadDef(game.content, open.lead).cold;
   if (cold.cold === "sour") return !open.soured && coldDay < game.content.economy.daysPerAct ? "sour" : "vanish";
   if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag, coldDay) ? "consequence" : "vanish";
@@ -293,7 +323,8 @@ function openDays(game: Game, run: RunState, open: OpenLead): number {
  * V32: a lead's lifespan is read live, so a relic that changes it (Wanted
  * Poster) changes the leads already open, soured ones included. `change` gives
  * the relic; each open lead whose last day came from its lifespan (not the
- * midpoint's or a forced elite's deadline) moves by the difference.
+ * midpoint's or a forced elite's deadline, nor the hot tip's one day) moves by
+ * the difference.
  */
 export function shiftOpenLeads(sim: Sim, change: () => void): void {
   const { game, state } = sim;
@@ -301,7 +332,8 @@ export function shiftOpenLeads(sim: Sim, change: () => void): void {
   const before = run.leads.map((open) => openDays(game, run, open));
   change();
   run.leads.forEach((open, i) => {
-    if (neverCold(game, run, open.lead)) return;
+    // The hot tip's elite is open its one day whatever its lifespan.
+    if (neverCold(game, run, open.lead) || open.tip === true) return;
     open.lastDay = lastOpenDay(game, open.lastDay + openDays(game, run, open) - before[i]!);
   });
 }
@@ -345,9 +377,9 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
 
 const leadIdOf = (l: LeadDef): string => l.id;
 
-/** Rules 116 and 117: follow-ups do not count toward the cap of 4. */
+/** Rules 116 and 117: follow-ups, the hot tip's elite among them, do not count toward the cap of 4. */
 export function capped(game: Game, run: RunState): OpenLead[] {
-  return run.leads.filter((open) => leadDef(game.content, open.lead).kind !== "followUp");
+  return run.leads.filter((open) => open.tip !== true && leadDef(game.content, open.lead).kind !== "followUp");
 }
 
 /**
@@ -393,10 +425,12 @@ export function newLeadArrives(sim: Sim): void {
   let lead: LeadDef | null;
   if (day === MIDPOINT_DAY) lead = leadDef(game.content, act.midpoint);
   else {
+    // An elite the hot tip brought already was offered: its rolled day draws the day's lead as any other day (rule 149).
     const elite = eliteDays(game, run).indexOf(day);
+    const due = elite === -1 ? null : actElites(game, run)[elite]!;
     lead =
-      elite !== -1
-        ? leadDef(game.content, actElites(game, run)[elite]!)
+      due !== null && !run.offered.includes(due)
+        ? leadDef(game.content, due)
         : drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf));
   }
   if (lead === null) return;
@@ -420,7 +454,7 @@ export function openingLeads(sim: Sim): void {
     added += 1;
   };
   eliteDays(game, run).forEach((d, i) => {
-    if (d === day) add(leadDef(game.content, elites[i]!));
+    if (d === day && !run.offered.includes(elites[i]!)) add(leadDef(game.content, elites[i]!));
   });
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
@@ -433,12 +467,19 @@ export function openingLeads(sim: Sim): void {
 /**
  * Rule 117: follow-ups join regardless of the cap, open for their full
  * lifespan. They join after the day's one action, so their lifespan counts
- * from the next day.
+ * from the next day. Then the hot tip's elite, noted when its optional step
+ * filled (ops/tip.ts), joins as a follow-up open the next day only, and is
+ * offered, so its rolled day passes it by (newLeadArrives).
  */
 export function addFollowUps(sim: Sim, leads: readonly LeadId[]): void {
   const { game, state } = sim;
   const run = state.run;
   for (const id of leads) offer(sim, leadDef(game.content, id), run.day + leadLifespan(game, run, leadDef(game.content, id)));
+  const tipped = run.tip;
+  if (tipped === undefined) return;
+  delete run.tip;
+  if (!run.offered.includes(tipped)) run.offered.push(tipped);
+  addLead(sim, { lead: tipped, lastDay: run.day + 1, soured: false, tip: true });
 }
 
 /**

@@ -40,7 +40,10 @@ export const RUN_CSS = `
 .fact-n { font-variant-numeric: tabular-nums; }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
-.lead-facts .fact[data-tone="spot"] { --cut: var(--paper); }
+/* On paper (a lead card, a map pin's tag, a station's tag) the spot is a chip, its glyph in the colour drawn on the spot,
+   ringed in ink. Regression (Her Mark 4a's look, finding 4): the spot meant for ink drew the hot tip and the soured mark
+   cream on cream paper in Act 2 (and yellow and lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
+.lead-facts .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
 .fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -134,6 +137,8 @@ export const RUN_CSS = `
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+/* The optional step's pay, dashed as its tile is on the band. */
+.receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 .stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.12em; padding: 2px 10px; border: var(--stroke) solid currentColor; transform: rotate(-4deg); align-self: flex-start; }
 .offer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .relic-offer { display: flex; flex-direction: column; }
