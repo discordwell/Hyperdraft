@@ -1367,6 +1367,23 @@ The maintainer's reading:
   that every optional step pays (5.14). The rewrite changes how they are
   told, not what happens.
 
+### 5.22 The owner asks for the story and its words, to iterate (2026-12-09)
+
+After being shown the new opening lines and what he might still dislike
+(among them the period talk):
+
+> Tell me the story; tell me the words you're using so I can iterate on it
+> Period talk is fine, BTW.
+
+The maintainer's reading:
+
+- **He edits the words himself from here.** He is told the story plainly and
+  given the lines as they stand, in play order, each with who says it. What he
+  changes is his wording and is kept as an owner's detail (dated, in code
+  comments, never in player text).
+- **Period talk stays.** "ain't", "fellas", "flatfoot" and the like, in the
+  mouths that would use them, are approved.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
