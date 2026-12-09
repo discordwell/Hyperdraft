@@ -303,3 +303,8 @@
 {"at":"2026-12-09T09:35:01.621Z","key":"note|LN30","event":"note","row":"LN30","by":"maintainer","what":"appended to late-notes.md","placed":"A3"}
 {"at":"2026-12-09T09:35:10.572Z","key":"started|T5|r2|p0|wf_70915891-58a","event":"started","stage":"T5","round":2,"part":0,"work":"look-fix","run":"wf_70915891-58a"}
 {"at":"2026-12-09T09:35:42.827Z","key":"note|LN31","event":"note","row":"LN31","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-09T11:06:51.196Z","key":"result|T5|r2|p0","event":"result","stage":"T5","round":2,"part":0,"work":"look-fix","result":"results/T5/r2/p0.json"}
+{"at":"2026-12-09T11:06:51.196Z","key":"hours|T5|r2|p0","event":"agent-hours","stage":"T5","round":2,"hours":1.5269366666666666,"from":"the workflow's wall time"}
+{"at":"2026-12-09T11:06:51.196Z","key":"judge|T5|r2","event":"gate","stage":"T5","round":2,"waits":"the session's judgment","gate":"each fork has a named measure and direction; at most two forks stay open"}
+{"at":"2026-12-09T11:06:51.196Z","key":"note-taken|LN27","event":"note","row":"LN27","state":"taken","by":["T5 r2 p0"]}
+{"at":"2026-12-09T11:06:51.196Z","key":"note-taken|LN31","event":"note","row":"LN31","state":"taken","by":["T5 r2 p0"]}

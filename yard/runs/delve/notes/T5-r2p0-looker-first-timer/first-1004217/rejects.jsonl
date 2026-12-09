@@ -1,0 +1,2 @@
+{"afterLine":0,"command":"Work: Mattock+ #3 on 4","reason":"rejected by the game: card #3 is 2 wide: from block 4 it runs past the course's 4 blocks","at":{"act":1,"day":1,"hp":70,"screen":"encounter","turn":1,"case":"delve_fight_1"}}
+{"afterLine":0,"command":"Work: Lampstone+ #10 on 1, Lampstone+ #10 on 2","reason":"rejected by the game: card #10 is laid twice","at":{"act":1,"day":1,"hp":70,"screen":"encounter","turn":1,"case":"delve_fight_1"}}
