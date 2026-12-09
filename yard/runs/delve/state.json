@@ -159,13 +159,13 @@
       "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (0.9 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.1 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,33): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc loops (1.9 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log))",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 118.8 s (90 s, scaled for load from outside the harness), with 725.1 s more spent waiting for the machine's worker lock, which the budget does not count at the merged head and was stopped (L86))",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-09T01:55:39.243Z",
+      "progress": "2026-12-09T02:07:16.926Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
