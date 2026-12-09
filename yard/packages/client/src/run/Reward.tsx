@@ -49,18 +49,20 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
 
 /** The gap between two card offers. */
 const OFFER_GAP = 28;
+/** What an offer's button adds to its face's width: `.ware`'s 6 px of padding and its hairline border, each side. */
+export const OFFER_WARE = 16;
 
 /**
  * The card offers' scale: OFFER_K's, but never wider than the row holds `n` faces. Rule 100 (the one tuning,
  * 2026-12-08, BRIEF 5.19): an elite's card choice is five, the take's power and rare beside its own three; at OFFER_K's
- * scale five faces made the row 1317 px at 1440 and 1112 at 1024, wider than the screen. From 1280 the row is the middle
- * column (the receipt's column at least 190 beside it); below, the screen's width.
+ * scale five offers made the row about 1390 px at 1440 and 1180 at 1024, wider than the screen. From 1280 the row is
+ * the middle column (the receipt's column at least 190 beside it); below, the screen's width.
  */
 export function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide);
   if (n <= 0) return k;
   const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
-  return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP) / (n * skin.card.wide.w)) * 1000) / 1000);
+  return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 
 /** A card offered: the button that takes it. */
