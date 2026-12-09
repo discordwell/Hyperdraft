@@ -292,6 +292,7 @@ describe("the game's own way of talking", () => {
     ],
   };
   const partly = (unknown: string): Answer => ({ say: "yes", meaning: "partly", needed: "yes", instead: "", means: "", unknown, lost: "" });
+  const { voice: _, ...unvoiced } = route;
 
   it("reads the period, the trades and their words off the voice page's section, and nothing else of the page", () => {
     expect(voice.told).toBe("A port city on a lake in 1931: a detective among hobos and railroad police.");
@@ -304,7 +305,7 @@ describe("the game's own way of talking", () => {
     expect(q).toContain("The game's period and trade, as the game states them: A port city on a lake in 1931: a detective among hobos and railroad police. Its words of them: yard bull, bull, fella.");
     expect(q).toMatch(/talk of the game's period or trade, in what one of its people says or in a name, is no fault when the sentence around it is one a person would say/);
     expect(q).toMatch(/A word of the game's period or trade, said by one of its people or in a name, is not one you need to know first/);
-    expect(askOf({ ...route, voice: undefined }, 1).ask).toContain("The game's period and trade: the game does not say.");
+    expect(askOf(unvoiced, 1).ask).toContain("The game's period and trade: the game does not say.");
   });
 
   it("passes period talk in a mouth and in a name that a reader did not know, and fails it where the reader is lost", () => {
@@ -312,8 +313,8 @@ describe("the game's own way of talking", () => {
     expect(gradeLine(route, 0, partly("Yard Bull")).reads).toBe(true);
     expect(gradeLine(route, 1, { ...partly("yard bull"), meaning: "lost" }).reads).toBe(false);
     // Without the game's voice, the enemy's name before it on the route has shown the word; with neither, it is not yet known.
-    expect(gradeLine({ ...route, voice: undefined }, 1, partly("yard bull")).reads).toBe(true);
-    expect(gradeLine({ ...route, voice: undefined, lines: route.lines.slice(1) }, 0, partly("yard bull")).why).toBe('"yard bull" is not yet known');
+    expect(gradeLine(unvoiced, 1, partly("yard bull")).reads).toBe(true);
+    expect(gradeLine({ ...unvoiced, lines: route.lines.slice(1) }, 0, partly("yard bull")).why).toBe('"yard bull" is not yet known');
     // In the game's own words, a period word the reader did not know is not excused.
     expect(gradeLine({ ...route, lines: route.lines.slice(2) }, 0, partly("Yard Bull")).reads).toBe(false);
   });

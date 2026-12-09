@@ -34,3 +34,11 @@ ask forms, 3 the four guards in the stage texts, 4 the cold read and period talk
   (draft numbers marked draft). Each text within 500 words; a test holds each guard (stage-texts.test.ts). F5 and F6
   also now say a line fails on "would a person say it" or "understood cold", never on a period or trade word alone,
   and a failed line is said again keeping those words, or cut (item 4's text half).
+- item 4 built (code, 53d2509c4 + type fix): readers/voice.ts (the voice page `<docs>/words/VOICE.md`, section
+  `## Period and trade`); words.ts: names on the route (`namesOf` from content and story; a page's words that are a
+  name read as `name`), the reader told the period and trade, Q1/Q2 say period talk in a mouth or a name is no fault,
+  `gradeLine` excuses a voice word in a story line or a name, `ruleFault` fails a voice word in the game's own words
+  (a name it quotes kept, a label that is only the word failed); words-stage.ts: every line read (no one-in-three),
+  rule-failed lines asked of no reader, the yard-bull line a known-good line (words-known.md, with the reference's
+  period and trade); verdict.ts: the rule first. Plant words.cold-read-period-button. WORDS.md "A game's voice",
+  DESIGN 6.8, T2.synthesis writes the voice page. Screen and readers suite green.
