@@ -178,6 +178,11 @@ export type GiveBothOp = { readonly op: "giveBoth" };
 export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount; readonly flags?: readonly string[] };
 export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf"> };
 /**
+ * An enemy mends (X4c; ask T4-mend-enemy), beside the player's `heal`: itself, or every enemy of a type on the board (a
+ * tender its boss), each by `amount` and never above its max HP. Its event is `hp` with cause "heal" on the enemy.
+ */
+export type MendOp = { readonly op: "mend"; readonly amount: Amount; readonly target: SelOf<"self" | "named"> };
+/**
  * An enemy's word to a game's module (X4b; mechanic.ts Mechanic.enemyOp): `ev` and `n` are the module's, which does
  * them and words them ("rimes 1 block"). The engine names none. A move need not hit to reach a module.
  */
@@ -246,6 +251,7 @@ export type Op =
   | GiveBothOp
   | AttackOp
   | GainBlockOp
+  | MendOp
   | MechOp
   | SummonOp
   | FleeOp
@@ -293,7 +299,7 @@ export const OPS_ALLOWED_IN = {
   ],
   passive: PASSIVE,
   spent: PASSIVE,
-  intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if"],
+  intent: ["attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

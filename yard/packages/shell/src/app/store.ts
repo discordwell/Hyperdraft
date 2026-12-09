@@ -92,6 +92,11 @@ export class Store<G extends GameShape> {
   private variantChoice: string | null;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
+  /**
+   * A step held at its moment of action (hooks.ts, a frame's `moment:` tag): on a frozen page its moves play on the held
+   * clock instead of snapping to their end. Cleared when the next save is loaded.
+   */
+  holding = false;
   /** The effects over the page (cards flying, numbers, stamps), laid from the replay's cues. */
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */

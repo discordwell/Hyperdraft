@@ -59,7 +59,9 @@ export function joinJob(g: JobGame): Record<string, unknown> {
   const shell = clientOf(g.m)?.kind === "shell";
   return headJob({
     what: `the join of ${id} at one head`,
-    steps: [...loopSteps(id, g.client), artTopupStep(id), ...(g.client ? [buildStep(id), ...(shell ? [pilotStep(id)] : []), fullStep(id, "J1")] : [])],
+    // The top-up writes pictures into the tree: it runs before the head is read, so every loop measures what it leaves.
+    first: [artTopupStep(id)],
+    steps: [...loopSteps(id, g.client), ...(g.client ? [buildStep(id), ...(shell ? [pilotStep(id)] : []), fullStep(id, "J1")] : [])],
     measured: variantRuns(g),
     keep: keepRuns,
     lacks: g.client && !shell ? JOIN_LACKS : [],

@@ -78,7 +78,10 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
   const legal = legalActions(game, state);
   const key = actionKey(action);
-  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action) && !payloadLegal(game, state, action)) return { ok: false, rejected: { reason: "illegal", key }, legal };
+  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action) && !payloadLegal(game, state, action)) {
+    const why = payloadProblem(game, state, action);
+    return { ok: false, rejected: { reason: "illegal", key, ...(why === null ? {} : { why }) }, legal };
+  }
 
   const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
   const screen = sim.state.screen.screen;
@@ -190,6 +193,18 @@ function payloadLegal(game: Game, state: GameState, action: Action): boolean {
   const enc = state.screen.enc;
   if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
   return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload) === null;
+}
+
+/**
+ * Why the defining module does not take this end of the turn, in its words, or null: the reason a refused row gives
+ * (T5 r1 finding F6: a refused row said only "illegal").
+ */
+function payloadProblem(game: Game, state: GameState, action: Action): string | null {
+  if (action.t !== "endTurn" || state.screen.screen !== "encounter") return null;
+  const enc = state.screen.enc;
+  if (enc.outcome !== null || enc.phase !== "player") return null;
+  if (enc.pending !== null) return "a choice is open: answer it first";
+  return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload);
 }
 
 /**

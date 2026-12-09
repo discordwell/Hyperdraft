@@ -11,6 +11,7 @@ import { runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
   caseIsPlayable,
+  firstEliteBy,
   followLead,
   goCold,
   isForcedElite,
@@ -120,7 +121,7 @@ export function mustFollow(game: Game, state: GameState): { readonly lead: LeadI
   const run = state.run;
   const eco = game.content.economy;
   for (const l of run.leads) {
-    const rule = isForcedElite(game, run, l.lead) && run.day >= eco.hard.firstEliteBy ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
+    const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game) ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
     if (rule !== null && followActions(game, run, l.lead).length > 0) return { lead: l.lead, rule };
   }
   return null;
@@ -167,6 +168,16 @@ export function offDutyUsable(game: Game, run: RunState): number {
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
+  const out = dayActions(game, state);
+  // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's, on every board day, a forced one
+  // included (T5 r1 finding F2: the forge was listed and refused on the day a lead had to be followed): none ends the day.
+  for (const h of hubOffers(game, run)) out.push(h.action);
+  return out;
+}
+
+/** The day's one action: the forced lead's routes (rules 120, 132), or every lead, off duty, and walkBeat when none. */
+function dayActions(game: Game, state: GameState): Action[] {
+  const run = state.run;
   const forced = mustFollow(game, state);
   if (forced !== null) return followActions(game, run, forced.lead);
   const out = run.leads.flatMap((l) => followActions(game, run, l.lead));
@@ -174,8 +185,6 @@ export function boardActions(game: Game, state: GameState): Action[] {
     out.push({ t: "offDuty", what: "rest" }, { t: "offDuty", what: "study" }, { t: "offDuty", what: "fence" });
   }
   if (out.length === 0) out.push({ t: "walkBeat" });
-  // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's: none ends the day.
-  for (const h of hubOffers(game, run)) out.push(h.action);
   return out;
 }
 

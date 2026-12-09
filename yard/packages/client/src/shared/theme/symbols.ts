@@ -665,6 +665,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "tip":
       return p.gold === null ? "tip" : "coin";
     case "heal":
+    case "mend":
       return "heal";
     case "mech":
       // A module's word (X4b): the first game's modules take none; a game's own client draws its own.

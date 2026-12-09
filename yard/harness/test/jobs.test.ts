@@ -197,7 +197,8 @@ describe("the jobs at one head (J1, F4, F6)", () => {
 
   it("runs each lane's loop, the build and the browser once at one head, and refuses the parts no tool makes", () => {
     const j1 = parseSpec(joinJob(game(true, ["base", "bold-1"])), "J1");
-    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "pilot", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
+    // The art top-up writes pictures into the tree: it runs before the head is read, so every step measures what it leaves.
+    expect(ids(j1)).toEqual(["art", "head", "game", "gfx", "gfx-input", "build", "pilot", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
     // The join holds the whole game to the acts it holds built (graph.ts heldActs): pnpm full is told the stage.
     expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-6)).toEqual(["pnpm", "full", "--game", "toy", "--stage", "J1"]);
     expect(j1.chunks.find((c) => c.id === "runs-bold-1-random-regular")!.cmd!.join(" ")).toContain("--variant bold-1 --bot random");
@@ -206,10 +207,10 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     expect(j1.chunks.find((c) => c.id === "pilot")!.cmd!.join(" ")).toContain("pnpm pilot --game toy --minutes 20");
     expect(j1.lacks).toBeUndefined();
     const app = parseSpec(joinJob(game("app")), "J1");
-    expect(ids(app)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "full", "head-after"]);
+    expect(ids(app)).toEqual(["art", "head", "game", "gfx", "gfx-input", "build", "full", "head-after"]);
     expect(app.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one model pilot/)]);
     // A game with no client has no graphics loop to run.
-    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "art", "head-after"]);
+    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["art", "head", "game", "head-after"]);
   });
 
   it("the integration runs every gating check into the run's own folder", () => {
@@ -228,8 +229,12 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     // The graphics loop's facts pass on each variant of a shell game; a client with a build of its own draws none.
     expect(ids(f4).filter((i) => i.startsWith("gfx-"))).toEqual(["gfx-base", "gfx-bold-1"]);
     expect(f4.chunks.find((c) => c.id === "gfx-bold-1")!.cmd!.join(" ")).toContain("pnpm gfx:facts --game toy --variant bold-1");
-    expect(ids(parseSpec(variantsJob(game("app", ["base"])), "F4")).filter((i) => i.startsWith("gfx-"))).toEqual([]);
+    const own = parseSpec(variantsJob(game("app", ["base"])), "F4");
+    expect(ids(own).filter((i) => i.startsWith("gfx-") || i === "saves")).toEqual([]);
     expect(f4.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/input specs and resize record on each variant/), expect.stringMatching(/breakers/)]);
+    // The HE check, 2026-12-09: for a client with a build of its own the job ran no graphics pass on a variant, nor the
+    // save rule, and did not say so. Each is refused by name.
+    expect(own.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/input specs/), expect.stringMatching(/breakers/), expect.stringMatching(/facts pass on each variant/), expect.stringMatching(/save rule on each variant/)]);
     expect(() => variantsJob(game(true))).toThrow(/lists no variant in its `tunings`/);
   });
 
@@ -237,10 +242,15 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     const steps = [{ id: "game", what: "g", cmd: ["x"], seconds: 1 }, { id: "gfx", what: "f", cmd: ["x"], seconds: 1 }];
     const chunks = [{ id: "head" }, { id: "game" }, { id: "gfx" }, { id: "head-after" }];
     const r = (code: number, tail: string[] = []) => ({ cmd: ["x"], code, ms: 1000, failed: [], tail });
-    const ok = foldHead(steps, [], chunks, [r(0, ["abc"]), r(0), r(0), r(0, ["abc"])]);
-    expect([ok.head, ok.oneHead, ok.green]).toEqual(["abc", true, true]);
-    const moved = foldHead(steps, [], chunks, [r(0, ["abc"]), r(0), r(1, ["FAIL a"]), r(0, ["def"])]);
+    const ok = foldHead(steps, [], chunks, [r(0, ["abc t1"]), r(0), r(0), r(0, ["abc t1"])]);
+    expect([ok.head, ok.tree, ok.oneHead, ok.green]).toEqual(["abc", "t1", true, true]);
+    const moved = foldHead(steps, [], chunks, [r(0, ["abc t1"]), r(0), r(1, ["FAIL a"]), r(0, ["def t1"])]);
     expect([moved.oneHead, moved.green, moved.steps[1]!.tail]).toEqual([false, false, ["FAIL a"]]);
+    // The same head, and the files the steps read changed while they ran (a step that wrote into the tree).
+    const wrote = foldHead(steps, [], chunks, [r(0, ["abc t1"]), r(0), r(0), r(0, ["abc t2"])]);
+    expect([wrote.oneHead, wrote.treeAfter]).toEqual([false, "t2"]);
+    // A head step from before the tree was read: no tree, so not one head.
+    expect(foldHead(steps, [], chunks, [r(0, ["abc"]), r(0), r(0), r(0, ["abc"])]).oneHead).toBe(false);
   });
 
   it("a step records how its command ended and exits 0, with the home folder hidden", () => {

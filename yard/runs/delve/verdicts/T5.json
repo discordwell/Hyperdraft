@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T11:07:50.338Z",
+  "at": "2026-12-09T13:28:13.237Z",
   "machine": {
-    "mechanicsHash": "d13d6b770bb2fdd0",
-    "contentHash": "99f5eacfa2592d51",
-    "commit": "a56a87e949fa",
-    "load": 12.24
+    "mechanicsHash": "dc99d68c3c476091",
+    "contentHash": "9a73e259821dc200",
+    "commit": "dc11b000189c",
+    "load": 11.75
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -20,7 +20,7 @@
       "archetypes": 4,
       "spikes": 4,
       "seamsPerFight": 1,
-      "promises": 25
+      "promises": 26
     },
     "mechanics": {
       "defining": "course",
@@ -48,9 +48,9 @@
     "promises": [
       "The course fires from left to right, laid cards and built things alike.",
       "A card's width is its only cost; there is no energy.",
-      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
       "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-      "A built thing keeps its block for the fight and fires at every Work; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
       "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
       "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
       "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
@@ -69,8 +69,9 @@
       "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
       "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
       "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
-      "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap.",
-      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left."
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
   "classes": {
@@ -86,12 +87,12 @@
         "difficulty": "-",
         "acts": "-",
         "seeds": "-",
-        "mechanicsHash": "d13d6b770bb2fdd0",
-        "contentHash": "99f5eacfa2592d51",
-        "commit": "a56a87e949fa",
-        "load": 12.24
+        "mechanicsHash": "dc99d68c3c476091",
+        "contentHash": "9a73e259821dc200",
+        "commit": "dc11b000189c",
+        "load": 11.75
       },
-      "evidence": "judged by the session, by hand: Round 2 read in the lane at a56a87e9: nine forks keep their measure and direction, eight closed, spike-bill open as the variant; variants, forks and first-minute tests pass (51). The Fell's first minute now holds the plan's two lines on the fork's own runner (46.8% and 3.4%, from 17.9% and 22.9%); no closed pick moved past the interval. Round 2's open list goes to round 3 by LN32."
+      "evidence": "judged by the session, by hand: Round 5 changed only tests (the type error in probes-r4.test.ts fixed; the behaviour digest's sample given its own timeout): tsc for games/delve is clean in the lane; forks unchanged from round 4 (nine with measure and direction, one open)."
     }
   ],
   "refused": [],

@@ -21,6 +21,7 @@ import { boxFor } from "../src/layout/screens.ts";
 import { stageResolution } from "../src/stage/resolution.ts";
 import type { Frame } from "./frames.ts";
 import { pageFrames } from "./frames.ts";
+import { MOMENT_TAG } from "../src/page.ts";
 
 /** What one frame showed, read after layout and before paint. Positions are CSS pixels of the window. */
 export type Sample = {
@@ -348,10 +349,18 @@ export async function loadFrame(page: Page, f: Frame): Promise<void> {
   await page.evaluate((tags) => (window as unknown as Hooks).__yard.place(tags), f.tags);
 }
 
+/**
+ * Whether a frame can be drawn on a page whose clock runs: a frame held at a step's moment of action (page.ts
+ * MOMENT_TAG) needs the clock held (the HF check, 2026-12-09: the template's moment frames threw on the resize spec's
+ * page, so `pnpm gfx:input` was red for every game the shell draws, and with it the join's and the integration's jobs).
+ * The fight's frames at rest stand for its page.
+ */
+export const onRunningClock = (f: Frame): boolean => !f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));
+
 /** Every kind of page the game's frames hold: the first frame of each, named by the kind the page says it is. */
 export async function screensOf(page: Page): Promise<Screen[]> {
   const byKind = new Map<string, Frame>();
-  for (const f of await pageFrames(page)) {
+  for (const f of (await pageFrames(page)).filter(onRunningClock)) {
     await loadFrame(page, f);
     await page.evaluate(() => (window as unknown as Hooks).__yard.settled());
     const kind = await page.evaluate(() => document.body.getAttribute("data-page-kind") ?? "unsaid");

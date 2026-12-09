@@ -25,6 +25,7 @@ import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { ruleCited, wordsOf } from "../text/words.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -210,15 +211,16 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
-  if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn (rule 160)`;
+  const cite = (rule: number) => ruleCited(wordsOf(es.game), `rule ${rule}`);
+  if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
   if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
-  if (face === null) return "Junk cannot be played (rule 9)";
+  if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy} (rule 15)`;
-  if (needsTarget(face) && enc.enemies.length === 0) return "it targets an enemy and none is on the board (rule 71)";
+  if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (needsTarget(face) && enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
   return mechRefusal(es, uid, face);
 }
 

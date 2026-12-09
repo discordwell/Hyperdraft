@@ -31,6 +31,7 @@
 // term its own rule names in bold, in a line past 20 words, points to that rule.
 
 import type { Rarity } from "@yard/core";
+import { hasEnergyPool } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
@@ -105,7 +106,8 @@ function cardRows(model: Model, rarity: Rarity): string[][] {
     .map((c: CardFacts) => {
       const cost = c.cost === null ? "–" : c.upgradedCost !== c.cost ? `${c.cost} (${c.upgradedCost})` : String(c.cost);
       const up = c.upgraded === null ? "no upgrade" : c.upgraded === c.text ? "same text" : c.upgraded;
-      return [c.def.name, c.typeName, cost, symbolsText(c.symbols), c.text, up];
+      // A game with no energy pool has no cost column (X4c).
+      return [c.def.name, c.typeName, ...(hasEnergyPool(model.game) ? [cost] : []), symbolsText(c.symbols), c.text, up];
     });
 }
 
@@ -198,12 +200,12 @@ export function buildManual(model: Model): Manual {
   ];
 
   const cardBlocks: ManualBlock[] = [
-    { kind: "p", text: `${model.cards.length} cards. Cost is in energy, with the upgraded cost in brackets where it changes. Cards are the same on Regular and Hard.` },
+    { kind: "p", text: `${model.cards.length} cards.${hasEnergyPool(model.game) ? " Cost is in energy, with the upgraded cost in brackets where it changes." : ""} Cards are the same on Regular and Hard.` },
   ];
   for (const rarity of RARITY_ORDER) {
     const rows = cardRows(model, rarity as Rarity);
     if (rows.length === 0) continue;
-    cardBlocks.push({ kind: "h3", text: `${cap(rarity)} cards` }, { kind: "table", head: ["Card", "Type", "Cost", "Symbols", "Text", "Upgraded"], rows });
+    cardBlocks.push({ kind: "h3", text: `${cap(rarity)} cards` }, { kind: "table", head: ["Card", "Type", ...(hasEnergyPool(model.game) ? ["Cost"] : []), "Symbols", "Text", "Upgraded"], rows });
   }
   sections.push({ id: "cards", title: "Cards", blocks: cardBlocks });
 

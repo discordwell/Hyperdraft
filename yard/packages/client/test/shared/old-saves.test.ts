@@ -13,6 +13,7 @@ import { noir } from "@yard/content-noir";
 import { Session } from "../../src/shared/session/session.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
+import { saveFormat } from "../../src/shared/session/save-format.ts";
 
 const at = (name: string): string => readFileSync(new URL(`./old-saves/${name}.json`, import.meta.url), "utf8").trim();
 const hashes = JSON.parse(at("hashes")) as Record<string, string>;
@@ -32,6 +33,13 @@ describe("a save of an old tuning", () => {
   it("was written under a hash the game lists as retired, and the content as it is has another", () => {
     expect(noir.retired?.map((r) => r.contentHash).sort()).toEqual([hashes["loose"], hashes["extra-loose"]].sort());
     expect(Object.values(hashes)).not.toContain(now);
+  });
+
+  // The site's door read only the build's own hash from save-format.json, so it said Play over a run the title continues.
+  it("is one the published save format tells the site this build continues", () => {
+    const f = saveFormat(noir);
+    expect([...f.retired].sort()).toEqual([hashes["loose"], hashes["extra-loose"]].sort());
+    expect(f.retired).not.toContain(f.contentHash);
   });
 
   for (const tuning of ["loose", "extra-loose"]) {

@@ -17,6 +17,7 @@ import { readersDir } from "../cache.ts";
 import type { CalFrame } from "../calibrate.ts";
 import { calibrationFrames } from "../calibrate.ts";
 import type { Camera } from "../pictures.ts";
+import { lookIn } from "../look.ts";
 import { FIRST_LOOK } from "../questions.ts";
 import { readerStage } from "../stage.ts";
 import type { Answer, ModelReader, Picture } from "../types.ts";
@@ -50,11 +51,11 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
     return {
       async page(p) {
         events.push(`photo ${p.at}`);
-        return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
+        return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)), look: lookIn(p.facts) };
       },
       async calibration(q) {
         events.push("photo calibration");
-        return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value }) }));
+        return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value ?? "unclear" }) }));
       },
       async closeBrowser() {
         events.push("browser closed");

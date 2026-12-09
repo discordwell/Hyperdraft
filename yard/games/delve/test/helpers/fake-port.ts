@@ -16,10 +16,11 @@ export type Call =
   | { readonly k: "usedUp"; readonly card: number }
   | { readonly k: "toppled"; readonly card: number }
   | { readonly k: "emit"; readonly ev: CourseEvent; readonly n: number }
-  | { readonly k: "fired"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number };
+  | { readonly k: "fired"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number }
+  | { readonly k: "snap"; readonly foe: FoeRef; readonly amount: number };
 
-/** A foe of the fake fight: its uid, its health (Infinity stands through anything) and whether it is a night thing. */
-export type FakeFoe = { readonly uid: FoeRef; hp: number; readonly night: boolean };
+/** A foe of the fake fight: its uid, its health (Infinity stands through anything), whether it is a night thing and what it snaps back for. */
+export type FakeFoe = { readonly uid: FoeRef; hp: number; readonly night: boolean; readonly snaps: number };
 
 export type FakeFight = {
   readonly port: WorkPort;
@@ -34,14 +35,16 @@ export type FakeFight = {
  * lose its next move does, unless `stones` is false (a foe with no move to lose, or one that hesitates already: core's
  * `hesitate` answers false).
  */
-export function fakeFight(foes: readonly { readonly hp?: number; readonly night?: boolean }[] = [{}], stones = true): FakeFight {
+export function fakeFight(foes: readonly { readonly hp?: number; readonly night?: boolean; readonly snaps?: number }[] = [{}], stones = true): FakeFight {
   const f: FakeFight = {
     calls: [],
-    foes: foes.map((x, i) => ({ uid: 100 + i, hp: x.hp ?? Infinity, night: x.night ?? false })),
+    foes: foes.map((x, i) => ({ uid: 100 + i, hp: x.hp ?? Infinity, night: x.night ?? false, snaps: x.snaps ?? 0 })),
     guard: 0,
     port: {
       foes: () => f.foes.filter((x) => x.hp > 0).map((x) => x.uid),
       night: (foe) => f.foes.find((x) => x.uid === foe)!.night,
+      snaps: (foe) => f.foes.find((x) => x.uid === foe)!.snaps,
+      snap: (foe, amount) => void f.calls.push({ k: "snap", foe, amount }),
       hit: (card, foe, amount) => {
         f.calls.push({ k: "hit", card, foe, amount });
         f.foes.find((x) => x.uid === foe)!.hp -= amount;

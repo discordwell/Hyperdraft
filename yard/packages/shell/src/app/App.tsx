@@ -98,6 +98,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
         frozen={store.clock.frozen()}
+        holding={() => store.holding}
         onApi={(api) => {
           store.stageApi = api;
         }}

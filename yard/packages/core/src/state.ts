@@ -460,6 +460,11 @@ export type EncounterState = {
   bonusRewards: RewardGrant[];
   /** Each module's state in this fight (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
+  /**
+   * How many times each module has held a cleared room open in this fight (mechanic.ts `cleared`, X4c), by module id;
+   * absent until one has. Replaced whole on each change, never changed in place.
+   */
+  held?: Readonly<Record<MechanicId, number>>;
   /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */
   delayed: DelayedEffect[];
   pending: Pending | null;

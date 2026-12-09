@@ -2,11 +2,12 @@
 // The job runs chunks of a made-up measurement under a worker lock of the test's own, in the OS temp folder.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
 import { headJob } from "../../jobs/head.ts";
+import { unsigned } from "../../checks/jobs/one-head.check.ts";
 import { simOutOf } from "../../jobs/ladder.ts";
 import { parseResult } from "../../run/state.ts";
 import { YARD, alive, scratch, until } from "./scratch.ts";
@@ -24,6 +25,8 @@ beforeAll(() => {
   // job refused, and the tests read the disk, not the job. The floor test gives its own small volume.
   process.env["YARD_TEST_VOLUME_BYTES"] = String(1024 ** 4);
   process.env["YARD_TEST_VOLUME_ROOT"] = s.root;
+  // The key the results are signed with: the test's own, never this machine's.
+  process.env["YARD_READER_KEY_FILE"] = join(s.root, "reader-key");
   // A chunk: logs that it ran, notes the worker lock's holders while it runs, sleeps, writes its seeds' "results".
   chunkScript = s.write(
     "chunk.cjs",
@@ -130,6 +133,10 @@ describe("a job", () => {
     expect(res.job.lacks).toEqual(lacks);
     expect(res.measured.oneHead).toBe(true);
     expect(res.measured.head).toMatch(/^[0-9a-f]{40}$/);
+    // The tree its steps read, and the result signed as written: an edit after does not verify.
+    expect(res.measured.tree).toMatch(/^[0-9a-f]{40}$/);
+    expect(unsigned(res, YARD)).toBeNull();
+    expect(unsigned({ ...res, measured: { ...res.measured, green: true } }, YARD)).toMatch(/does not verify/);
     expect(res.measured.green).toBe(false);
     expect(res.measured.steps.map((x: { step: string; code: number }) => [x.step, x.code])).toEqual([["green", 0], ["red", 4]]);
     expect(res.measured.steps[1].failed).toEqual(["FAIL the step"]);
@@ -237,9 +244,37 @@ describe("a job", () => {
   it("prints the bill alone with --bill, and what is left on a restart", () => {
     const sp = spec("/dev/null", 1, 4);
     const lines = billLines("A5", 2, sp, [
-      { id: "c1", ms: 2000, slots: 1, at: "", result: null },
-      { id: "c2", ms: 4000, slots: 1, at: "", result: null },
+      { id: "c1", ms: 2000, slots: 1, at: "", cmd: [], result: null },
+      { id: "c2", ms: 4000, slots: 1, at: "", cmd: [], result: null },
     ]);
     expect(lines[3]).toBe("  done 2 of 4 chunks at 3 thread-seconds a chunk, measured; left 2: 0.00 thread-hours, about 0.00 h");
+  });
+
+  // The HF check, 2026-12-09: the job folded whatever chunk files lay in its folder, and signed the result. A red step's
+  // chunk edited to exit 0, or every chunk written by hand, came out as a signed green result the one-head gate passed.
+  it("continues only from chunks its runner wrote for the command it runs: one typed, edited or of another command runs again", async () => {
+    const dir = s.dir("own-chunks");
+    const log = join(dir, "ran.log");
+    const out = join(dir, "runs", "toy", "results", "A5", "r1", "p0.json");
+    const sp = spec(log, 1, 4);
+    expect((await runJob({ stage: "A5", game: "toy", round: 1, out, spec: sp, chunks: chunksFor(out), cwd: dir, print: () => {} })).code).toBe(0);
+    expect(ran(log)).toEqual(["c1", "c2", "c3", "c4"]);
+    const chunks = chunksFor(out);
+    const read = (id: string) => JSON.parse(readFileSync(join(chunks, `${id}.json`), "utf8")) as Record<string, unknown> & { result: { seeds: { won: boolean }[] } };
+    // c1 edited after its runner wrote it; c2 typed by hand, unsigned; c3 signed, but of another command.
+    const c1 = read("c1");
+    writeFileSync(join(chunks, "c1.json"), JSON.stringify({ ...c1, result: { ...c1.result, seeds: c1.result.seeds.map((x) => ({ ...x, won: true })) } }));
+    const { sig: _sig, ...c2 } = read("c2");
+    writeFileSync(join(chunks, "c2.json"), JSON.stringify(c2));
+    const other = spec(log, 1, 4, { cmd: [process.execPath, chunkScript, "{chunk}", "{from}", "{to}", "{out}", log, "2"] });
+    rmSync(out);
+    rmSync(join(chunks, "c3.json"));
+    expect((await runJob({ stage: "A5", game: "toy", round: 1, out, spec: { ...other, chunks: other.chunks.filter((c) => c.id === "c3") }, chunks, cwd: dir, print: () => {} })).code).toBe(0);
+    rmSync(out);
+    const lines: string[] = [];
+    expect((await runJob({ stage: "A5", game: "toy", round: 1, out, spec: sp, chunks, cwd: dir, print: (l) => lines.push(l) })).code).toBe(0);
+    expect(lines).toContain("  not counted, run again: 3 chunk files on disk this job's runner did not write for its command as it stands (c1, c2, c3)");
+    expect(ran(log).slice(4).sort()).toEqual(["c1", "c2", "c3", "c3"]);
+    expect(read("c1").result.seeds.filter((x) => x.won).length).toBe(4);
   });
 });

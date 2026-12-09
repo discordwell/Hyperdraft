@@ -533,7 +533,11 @@ export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] |
  */
 export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: EndingSays }>;
 
-export type FlagDef = { readonly id: FlagId; readonly meaning: string };
+/**
+ * A run flag (rule 103): what it records, and, where a game names it for the player, its name ("Warmth, a piece of the
+ * morning"), which the screens print in place of the id (T5 r3, LN32 (3): delve's pieces printed as flag ids).
+ */
+export type FlagDef = { readonly id: FlagId; readonly meaning: string; readonly name?: string };
 
 // ---------------------------------------------------------------------------
 // Numbers (bible part 1 section 3.1). Percentages are basis points.
@@ -623,7 +627,7 @@ export type Tuning = {
    * own screen.
    */
   readonly topTier?: number;
-  /** The tier the starter deck's cards start at (X4b; delve's slate, a tier above a bare found card). Absent: 0. */
+  /** The tier the starter deck's cards start at (X4b; delve's slate), and a found card too (rewards.ts `foundTier`). Absent: 0. */
   readonly starterTier?: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.

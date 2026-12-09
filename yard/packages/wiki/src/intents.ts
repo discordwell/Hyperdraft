@@ -45,6 +45,9 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] 
       case "gainBlock":
         out.push({ part: { part: "block" }, family: "self", n: String(op.amount), note: "" });
         break;
+      case "mend":
+        out.push({ part: { part: "heal" }, family: "self", n: num(op.amount), note: op.target.sel === "self" ? "" : (content.enemies[op.target.enemy]?.name ?? "") });
+        break;
       case "applyStatus": {
         const on = op.target.sel === "player" ? "you" : op.target.sel === "self" ? "self" : "enemies";
         out.push({ part: { part: "status", status: op.status, on }, family: on === "you" ? "hurt" : "help", n: num(op.stacks), note: "" });

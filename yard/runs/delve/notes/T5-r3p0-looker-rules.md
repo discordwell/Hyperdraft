@@ -1,0 +1,23 @@
+# T5 r3 p0 looker-rules: notes
+
+- Started 2026-12-09. Late notes read: LN1..LN32. Lane at a56a87e94 (T5 r2 checkpoint), tree clean.
+- Lane: the gameplay lane (yard-trunk-lanes/gameplay)
+- Late notes re-read: still LN1..LN32.
+- Gate: 9 forks, each with measure+direction; 1 open (spike-bill, variant ring-and-a-half). won-fight's direction says "a fight with a spike standing can still end": S1 breaks that clause.
+- Played seed 1000213 (Regular) fight 1: turn 1 "Cairn 1, Swing 2, Pick 3, Lampstone 4": front wolf killed by the 2nd hit; the Lampstone was built after the kill, so the back wolf had become the front and did not shy; it bit for 8. Rules-consistent (light.fell-shy), but no card or screen line says a light shies a night thing, nor that the front's fall takes the next foe out of the dark. Turn 2 Mattock + Drive Home won. 14 health lost.
+- Probe (scratchpad probe/rules.ts):
+  - A: snap from the back wolf (dark) with Guard 6: amount 6 absorbed 0; from the front wolf: absorbed 6. Rule course.snaps says the snap "meets her Guard". Module: beforeBlock's `unseen` applies to the snap.
+  - B: Drive Home's words "for each card fired before it"; Swing+Pick+Drive hits 20 (fires), words give 15.
+  - C: wolf with Rise 2 snaps 8; the foe line says "snaps back 6".
+  - D: forecast of Swing on 1, empty 2, Pick on 3: shows Swing fired, Pick once; nothing says the Swing's effect fell on nothing (promise 3).
+- Scratch moved to scratchpad/t5r3-looker-rules/ (the scratchpad is shared: my first write overwrote probe/fell.ts, the r2 fixer's scratch probe; its numbers are in its report).
+- Baseline (fell.ts; fell-turn as decided, 20 dev seeds, 1 slot under the lock, 3 s): (a) 46.8%, (b) 3.4%, won 100%, 8.2 health a fight. Won on turn 1: fight 1 27/100 (bare starter 2/20), fight 2 26/100 (7/20), fight 4 10/100, fight 5 7/100. Fight 1 bare starter: (a) 65.9%, (b) 0.0%, 2.1 health. Great Tor: reference 100% won every deck (starter 15.6 health); careless row (t2's cards, an order at random via ordersOf) 98% won (starter 100%, 27.1 health). The runner plays Regular only; the owner plays Hard.
+- S1 at this head (full.ts, fight 8, starter + the 12 kinds, t2): seeds 1000185 and 1000199 fill the course by turn 5 and 4; from then the only row is the empty Work; at turn 120 foes 1,400 to 2,375 health, Wren unchanged (the Fold's walls), level ~1 a turn. Seed 1000213 kept a block free and won on turn 7.
+- Hard probe (hard.ts: fell-turn population, Rubble added, the run on Hard): (a) 44.4% (under the 44.8% line), (b) 3.9%, won 99.9%, 10.2 health; fight 1 won on turn 1 26/100 (bare starter 3/20); bare starter fight 1 (a) 57.8% (b) 2.2%; the Tor won 99.0%, 24.2 health.
+- LN32 (3) words at this head: "You: Block 0" and "after Block" still shown; a row naming a card not in hand reads "unknown command"; narrate.ts:433 still prints "Flag set: *<id>*". The snap's line is "You take 6." with no foe named; a built thing's line "A card stands on the course." names no card or block.
+- Late notes re-read: LN1..LN32, no new rows.
+- More: synthesis section 2 holds no snap rule (only the opening, section 3's starter paragraph and 16.2 row 24); section 9's example still plays the old starter (Brace) and a flat drystone wall keeping its block, unmarked. Fell mason deck holds a Brace, so finding A shows in the fork populations (mason deck, fell-light's brace-for-lamp control).
+- In seed 1000213's first hand the kill (Cairn, Swing, Pick off the face) forces the Lampstone onto block 4, right of the kill: the hand makes the player choose the kill or the shy, and nothing on screen says so.
+- Next: write the report.
+- rules.ts E: a Lampstone built while the back wolf is behind the front: shied 1, the back wolf loses its move; laid after the kill: shied 0, the wolf (now front) bites 8. (A Mattock on blocks 3-4 digs: its last block is the face.)
+- Report written: results/T5/r3/p0/looker-rules.md (R1 to R10). Late notes re-read before finishing: LN1..LN32.

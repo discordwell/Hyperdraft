@@ -1,7 +1,9 @@
 // Signed answers (the HD notes, 2026-12-09: "a seat could write answers by hand and the check would count them"). The
 // reader cache sits in the game's folder, which the graphics lane's seat writes, so an answer typed into
 // `answers.jsonl` was counted like a model's. The reader stage now signs every answer and calibration it writes with a
-// key of this machine's (an HMAC), and the cache counts only what verifies.
+// key of this machine's (an HMAC), with the game's id inside what is signed (the HE check, 2026-12-09: one game's signed
+// answers copied into another's folder counted), and the cache counts only what verifies for its game. The job runner
+// signs its results with the same key (harness/cmd/job.ts).
 //
 // The key lies outside every worktree, in the repository's git folder (`<git common dir>/yard/reader-key`, beside the
 // lanes' config), so no lane commits it and every lane of this machine reads it. A root outside any repository (a

@@ -23,7 +23,7 @@ import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
-import { LAST_WAVE_AGAIN } from "../mechanic.ts";
+import { LAST_WAVE_AGAIN, runCleared } from "../mechanic.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -121,7 +121,9 @@ export function callWave(es: EncSim): void {
  * module has a second way (mechanic.ts), up to LAST_WAVE_AGAIN times, and is
  * passed after that, or at once when the module has no second way. A wave that
  * brings no one (rule 55's cap, an enemy its flag leaves out) leaves the room
- * cleared, so the next is brought, except a last wave coming again.
+ * cleared, so the next is brought, except a last wave coming again. Before
+ * the room ends that way, a module may bring in what it told (X4c, mechanic.ts
+ * `cleared`), and then the room is not cleared.
  */
 export function checkCleared(es: EncSim): void {
   const { enc } = es;
@@ -135,6 +137,8 @@ export function checkCleared(es: EncSim): void {
       bringIn(es, next, "cleared");
       continue;
     }
+    // X4c: before the room ends, each module's say (mechanic.ts runCleared): what one brings in holds it open.
+    if (runCleared(es)) return;
     // The owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting." The
     // case closes as cracked does (run/rewards.ts closeCase), so passing pays the same, never more. Rule 182 holds an
     // elite or boss to the defining module's second way; a module with none (mechanic.ts secondWay) is passed by fighting.

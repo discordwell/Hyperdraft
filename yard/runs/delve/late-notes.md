@@ -273,3 +273,28 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The trunk now gates a shell game's intro (harness unit HE, on the trunk since b867ab76): the client declares it in client/intro.ts (the lines, and who the player is and what they are doing as a newcomer should say them), the shell draws it over a new run, and screen.intro-read fails a game that kept the template's intro; write this game's from the story's first scene when the slice is built, and read harness/stages/G4.wire.md for what the declaration holds. Two more checks read every page from now on: the smallest drawn text at each size (screen.text-size) and what lies over the cards in reach (screen.hand-veiled).
 - mark: instruction, kept
 - placed: T7
+
+## LN34
+
+- at: 2026-12-09T11:59:24.863Z
+- by: owner
+- rule: Every string a player of this game reads is held to docs/yard/harness/WORDS.md (the owner on the first game's opening line, 2026-12-09, BRIEF 5.21): a person would say it aloud in that moment; a newcomer who has seen only what the game has shown understands it; no line exists to carry a fact for the plan or to pass a check; whole plain sentences, never a run of clipped fragments each ending on a turn; far fewer words, the picture and the board first; the screen is budgeted, never the sentence; nothing from the workshop (a build's state, a stage's name, a rule number, an id) reaches the player; and no page or step with one choice stands before the game. The story stage's lines in the bible (the hook as shown, each person's voice lines, the seams' panels, the hints) were written before this rule and are rewritten to it by the stage that first puts each on a screen, judged by a reader who has not seen the game's documents and is shown the line with only what a player has seen before it.
+- quote: my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well. Excess "unmeasured" a whole selection screen at the beginning
+- mark: instruction, kept
+- placed: T7, A1, A4, F1, W1
+
+## LN35
+
+- at: 2026-12-09T12:19:39.104Z
+- by: maintainer
+- rule: T5's last look round (round 4) ends the stage, so it leaves nothing in open that this lane cannot fix: (1) lookers read every string the text game shows in the first act against docs/yard/harness/WORDS.md (LN34) as a newcomer would: the foes' and cards' names and words, the leads' text, the forecast's lines, the reward and forge lines: a line nobody would say, a term used before it is shown, a rule number or id, or a line the screen does not need is a finding with the words a person would use; the first-timer plays Wolves at the Fold through the Great Tor on Hard using the forecast and says whether the sized Fell is a fight worth playing or a chore; (2) the fixer fixes what is this lane's (delve's content, its modules, its words), and round 3's three open items are routed now: the stage line that says the last of them are in while an arrival is told, the status line that names a foe twice, and the first game's furniture on the text screen are the chassis's text, shared with the first game's pinned record: file one ask to the harness lane for the three with pnpm yard ask and list them in left; (3) open holds only a defect in this lane's own paths that the round did not fix, and a defect in another lane's paths is always an ask and goes in left.
+- mark: instruction, kept
+- placed: T5
+
+## LN36
+
+- at: 2026-12-09T15:51:58.163Z
+- by: maintainer
+- rule: From harness X4c (yard/notes/harness-X4c.md, harness-X4c-check.md): (1) the forge's offer names the card bare ('Forge Mattock #3 to salt-iron' for a bluesilver Mattock): name it with core cardOnScreen. (2) Delve's text still cites '(rule course.width)' in canPlay: no rule ids in player text (WORDS.md rule 7). (3) The won-fight fork's second arm (what the noise told still comes in when the room is cleared) can now be wired through Mechanic.cleared: the four steps and the job chunk are in harness-X4c.md item 3. On a scratch copy it cut digs on the winning turn from 9.2% to 1.3% and every room still ended; A2 measures it on the whole run and decides, since free digs on the winning turn are a dominant line as the fork stands.
+- mark: instruction, kept
+- placed: A1

@@ -8,6 +8,7 @@ import { factsSubdir } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import { openCache } from "../../readers/cache.ts";
 import { frameKey } from "../../readers/frames.ts";
+import { lookIn } from "../../readers/look.ts";
 import { introQuestion } from "../../readers/intro.ts";
 import { plantRoot } from "./base.ts";
 import { INTRO, introFrame } from "./intro-base.ts";
@@ -27,7 +28,7 @@ const plant: Plant = {
     const at = new Date().toISOString();
     for (const r of ["a", "b", "c"]) {
       cache.putCalibration({ question: q.id, reader: r, version: `v-${r}`, kind: "model", run, trusted: true, frames: [], at });
-      for (const [size, page] of Object.entries(f.pages)) cache.put({ key: frameKey(f.hash, size, page), question: q.id, reader: r, version: `v-${r}`, answer: { who: "unclear", doing: "aim" }, at });
+      for (const [size, page] of Object.entries(f.pages)) cache.put({ key: frameKey(f.hash, size, page), question: q.id, reader: r, version: `v-${r}`, answer: { who: "unclear", doing: "aim" }, at, look: lookIn(page) });
     }
     return { game, ctx: planted };
   },

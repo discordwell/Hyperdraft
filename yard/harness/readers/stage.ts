@@ -2,8 +2,9 @@
 // photographs the pages and the calibration frames (pictures.ts), calibrates the pool's model readers in seat order and
 // keeps the first `panel` it can trust, each one that passed a plant or failed a good frame replaced by the next; then
 // it asks every page the question applies to, at every size, of each trusted reader that has no answer on file for it,
-// and writes the answers to the cache (cache.ts). A page already answered by a reader's version is never asked again,
-// and a reader calibrated on this build is not calibrated again.
+// and writes the answers to the cache (cache.ts), each with the look of the picture its reader was shown (look.ts). A
+// page already answered by a reader's version is not asked again while its words, boxes and look stay the same, and a
+// reader calibrated on this build is not calibrated again.
 //
 //   node harness/readers/stage.ts --game <id> [--question first-look | intro | staging] [--panel 3] [--sample N] [--recalibrate]
 //                                 [--root DIR] [--scripted]
@@ -33,6 +34,7 @@ import { openCache } from "./cache.ts";
 import type { CalFrame } from "./calibrate.ts";
 import { calibrate, calibration, calibrationFrames, distrust, pictureFrames } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
+import { lookIn } from "./look.ts";
 import { AT_ONCE, call, gate, poolFor } from "./models.ts";
 import type { Camera } from "./pictures.ts";
 import { QUESTIONS } from "./questions.ts";
@@ -115,6 +117,8 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   const pages = picked.asked.filter((p) => (q.unaskable?.(p.facts) ?? null) === null);
   for (const u of unaskable.slice(0, 5)) log(`  not asked ${u}`);
   const keyOf = (p: Page): string => frameKey(p.frame.hash, p.size, p.facts);
+  // An answer counts for a page while the page looks as the picture its reader was shown (look.ts).
+  const has = (p: Page, r: Reader): boolean => cache.answer(q.id, keyOf(p), r.id, r.version, lookIn(p.facts)) !== undefined;
   const kinds = new Set(opts.pool.map((r) => r.kind));
   if (kinds.size > 1) throw new Error("reader stage: a pool is all model readers or all scripted ones");
   if (opts.pool.every((r) => r.kind === "scripted")) return scriptedStage(opts, set, run, panel, all.length, picked.asked);
@@ -125,12 +129,14 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   const onFile = new Map(opts.recalibrate === true ? [] : cache.calibrations(q.id, run).filter((c) => c.kind === "model").map((c) => [`${c.reader}@${c.version}`, c]));
   const before = pool.flatMap((r) => cache.history(q.id).filter((c) => c.reader === r.id && c.version === r.version && c.spend !== undefined)).map((c) => c.spend!);
   const firstSeats = pool.slice(0, panel);
-  const lacking = (r: ModelReader) => pages.filter((p) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined).length;
+  const lacking = (r: ModelReader) => pages.filter((p) => !has(p, r)).length;
   const toCalibrate = firstSeats.filter((r) => !onFile.has(`${r.id}@${r.version}`)).length;
   const pageCalls = firstSeats.reduce((n, r) => n + lacking(r), 0);
   log(`bill: ${q.id} on ${opts.gameId}, build ${run}: ${pages.length} pages asked of ${all.length} the question applies to; ${pool.length} readers in the pool (${pool.map((r) => r.id).join(", ")}), a panel of ${panel}`);
   log(`  calls: calibration ${toCalibrate} readers of ${panel} not yet calibrated on this build, ${pictureFrames(q)} frames each (and as many for each one replaced); pages ${pageCalls} of ${pages.length * panel} not on file; at most ${AT_ONCE} at once`);
   log(before.length === 0 ? "  a call: not measured yet; calibration measures it" : `  a call, at the last calibrations: ${secs(mean(before.map((s) => s.ms)))}, ${Math.round(mean(before.map((s) => s.input)))} tokens in and ${Math.round(mean(before.map((s) => s.output)))} out (${before.length} readers)`);
+  if (cache.old > 0) log(`  ${cache.old} lines on file were signed before an answer named its game and picture: not counted, so their pages are asked again, once`);
+  if (cache.unsigned > 0) log(`  ${cache.unsigned} lines on file do not verify for ${opts.gameId} (typed, edited, another machine's or another game's): not counted`);
 
   const at = gate(AT_ONCE);
   const trusted: Calibration[] = [];
@@ -199,17 +205,17 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     log(`  seated: ${seated.map((r) => `${r.id} (${r.model})`).join(", ")}${other ? "" : "; no seat of another model family"}`);
 
     // ---- the pages
-    const todo = pages.flatMap((p) => seated.filter((r) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined).map((r) => ({ p, r })));
+    const todo = pages.flatMap((p) => seated.filter((r) => !has(p, r)).map((r) => ({ p, r })));
     const now = trusted.flatMap((c) => (c.spend === undefined || c.spend.calls === 0 ? [] : [c.spend]));
     const per = now.length === 0 ? null : { ms: mean(now.map((s) => s.ms)), input: mean(now.map((s) => s.input)), output: mean(now.map((s) => s.output)) };
     log(`bill: ${todo.length} page calls (${pages.length * seated.length - todo.length} on file)${per === null ? "" : `; a call measured ${secs(per.ms)}, ${Math.round(per.input)} tokens in and ${Math.round(per.output)} out; about ${secs((todo.length * per.ms) / AT_ONCE)} at ${AT_ONCE} at once`}`);
-    const shots = new Map<string, Picture>();
+    const shots = new Map<string, { readonly picture: Picture; readonly look: string | null }>();
     if (todo.length > 0) {
       const c = await cam();
       for (const p of new Set(todo.map((t) => t.p))) {
         const s = await c.page(p);
         if ("why" in s) notDrawn.push(s.why);
-        else shots.set(p.at, s.picture);
+        else shots.set(p.at, s);
       }
       await c.closeBrowser();
     }
@@ -219,11 +225,12 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     await Promise.all(
       todo.map(({ p, r }) =>
         at(async () => {
-          const picture = shots.get(p.at);
-          if (picture === undefined) return;
-          const got = await call(r, q, picture, opts.wait);
+          const shot = shots.get(p.at);
+          if (shot === undefined) return;
+          const got = await call(r, q, shot.picture, opts.wait);
           if ("answer" in got) {
-            cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer: got.answer, at: new Date().toISOString() });
+            // Filed with the look of the picture the reader was shown.
+            cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer: got.answer, at: new Date().toISOString(), look: shot.look });
             asked++;
           } else if ("fault" in got) {
             silent++;
@@ -268,12 +275,12 @@ async function scriptedStage(opts: StageOpts, set: FactsSet, run: string, panel:
     const { frame: meta, size } = page;
     const key = frameKey(meta.hash, size, page.facts);
     for (const reader of seated) {
-      if (cache.answer(q.id, key, reader.id, reader.version) !== undefined) {
+      if (cache.answer(q.id, key, reader.id, reader.version, lookIn(page.facts)) !== undefined) {
         cached++;
         continue;
       }
       const answer = await reader.read(q, { key, frame: { id: meta.id, tags: meta.tags, hash: meta.hash }, size, facts: page.facts });
-      cache.put({ key, question: q.id, reader: reader.id, version: reader.version, answer, at: new Date().toISOString() });
+      cache.put({ key, question: q.id, reader: reader.id, version: reader.version, answer, at: new Date().toISOString(), look: lookIn(page.facts) });
       asked++;
     }
   }

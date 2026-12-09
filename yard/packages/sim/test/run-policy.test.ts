@@ -82,7 +82,7 @@ describe("the run policy reads what things do", () => {
     const obs = observe(noir, reward);
     const offer = (cards: readonly string[]): Observation => ({
       ...obs,
-      screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, text: "", upgrade: null })) } },
+      screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, tierMark: { word: null, plus: 0 }, text: "", upgrade: null })) } },
       legal: cards.map((c) => ({ t: "takeCard", card: c }) as Action).map((action) => ({ key: actionKey(action), action })),
     });
     const hard = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", "jab", "base", "effect", "0", "amount"], value: 18 }] });

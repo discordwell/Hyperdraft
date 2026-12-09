@@ -11,7 +11,7 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { DRAFT, gameOfDir, playGameOf, playPage, startPlayServer } from "../serve.ts";
+import { gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -54,27 +54,33 @@ describe("the play server", () => {
   });
 
   // BUILD.md V1 (the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the play
-  // page lists every variant of the game, the default first, each a link to the game under it, marked as not measured
-  // yet. The first game has one tuning since 2026-12-08 (BRIEF 5.19), so its page is one link to the game, and the
-  // variants are held on a test game: noir's content with a test tuning beside it.
+  // page lists every variant of the game, the default first, each a link to the game under it. The first game has one
+  // tuning since 2026-12-08 (BRIEF 5.19), and the variants are held on a test game: noir's content with a test tuning
+  // beside it.
   const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
   const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
   const links = (page: string) => [...page.matchAll(/<a class="v" href="([^"]+)"(?: data-variant="([^"]*)")?>/g)].map((m) => [m[1], m[2] === undefined || m[2] === "" ? null : m[2]]);
 
-  it("lists the first game as one link to it, marked draft, not measured", async () => {
+  // The owner, 2026-12-09 (BRIEF 5.21), on a first page that held one link marked "draft, not measured": "Excess
+  // \"unmeasured\" a whole selection screen at the beginning (fine with multiple games ...)". A game with one way to
+  // play opens straight into itself, and no page says "measured".
+  it("opens a game with nothing to choose straight into the game: no page of one link before it", async () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
-    expect(page).toContain("Her Mark");
-    expect(links(page)).toEqual([["index.html", null]]);
-    expect(page.split(DRAFT).length - 1).toBe(1);
+    expect(page).toBe(readFileSync(join(site, "index.html"), "utf8"));
+    expect(page).not.toContain('class="v"');
+    expect(page).not.toMatch(/measured/i);
+    expect(straightIn({ name: "One", variants: [] })).toBe("index.html");
+    expect(straightIn({ name: "One", variants: [{ name: "only one", title: "Only", about: null }] })).toBe("index.html?variant=only%20one");
+    expect(straightIn({ name: "Two", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] })).toBeNull();
   });
 
-  it("lists every variant of a game that has them, the default first, each marked draft, not measured", () => {
+  it("lists every variant of a game that has two or more, the default first, and marks none", () => {
     const page = playPage({ name: "Four Dollars", variants: variantsOf(tuned).map((v) => ({ name: v.name, title: v.title, about: v.about })) });
     expect(links(page)).toEqual(variantsOf(tuned).map((v) => [`index.html?variant=${v.name}`, v.name]));
     expect(links(page).map((l) => l[1])).toEqual(["base", "step"]);
-    expect(page.split(DRAFT).length - 1).toBe(2);
+    expect(page).not.toMatch(/measured|draft/i);
     for (const v of variantsOf(tuned)) expect(page).toContain(v.title);
   });
 
@@ -90,11 +96,18 @@ describe("the play server", () => {
     expect(stub.name).toBe("Stub");
     const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
     try {
-      const page = await (await fetch(s.url)).text();
-      expect(page).toContain("<title>Stub: play</title>");
+      const r = await fetch(s.url);
+      const page = await r.text();
       expect(page).not.toContain("Four Dollars");
-      const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
-      expect(links).toEqual(stub.variants.length === 0 ? ["index.html"] : stub.variants.map((v) => `index.html?variant=${v.name}`));
+      if (stub.variants.length < 2) {
+        // Nothing to choose: the game's own page, at `/` or at its one variant's address.
+        expect(page).toContain("<title>Stub</title>");
+        expect(new URL(r.url).search).toBe(stub.variants.length === 1 ? `?variant=${stub.variants[0]!.name}` : "");
+      } else {
+        expect(page).toContain("<title>Stub: play</title>");
+        const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
+        expect(links).toEqual(stub.variants.map((v) => `index.html?variant=${v.name}`));
+      }
     } finally {
       await s.close();
     }

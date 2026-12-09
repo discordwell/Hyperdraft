@@ -5,7 +5,7 @@
 // to the timeline's cues. No state library (SPEC §12).
 
 import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant, parseSpendPayload } from "@yard/core";
+import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -346,7 +346,7 @@ export class Store {
     this.pageVariant = knownVariant(deps.game, deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.variantChoice = this.firstChoice();
-    this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
+    this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict, statuses: statusTableOf(deps.game) });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());

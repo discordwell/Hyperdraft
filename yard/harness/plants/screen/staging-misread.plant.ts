@@ -9,6 +9,7 @@ import type { FrameFactsV2 } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import { openCache } from "../../readers/cache.ts";
 import { frameKey } from "../../readers/frames.ts";
+import { lookIn } from "../../readers/look.ts";
 import { stagingQuestion } from "../../readers/staging.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrameV2, plantRoot } from "./base.ts";
@@ -39,7 +40,7 @@ const plant: Plant = {
     const cache = openCache(planted.root, planted.gameId, { sign: true });
     for (const r of ["a", "b", "c"]) {
       cache.putCalibration({ question: q.id, reader: r, version: `v-${r}`, kind: "model", run, trusted: true, frames: [], at: "" });
-      cache.put({ key: frameKey(f.hash, "1440x900", f.pages["1440x900"]!), question: q.id, reader: r, version: `v-${r}`, answer: { actor: key("the dummy"), on: key("the hero"), by: "nobody" }, at: "" });
+      cache.put({ key: frameKey(f.hash, "1440x900", f.pages["1440x900"]!), question: q.id, reader: r, version: `v-${r}`, answer: { actor: key("the dummy"), on: key("the hero"), by: "nobody" }, at: "", look: lookIn(f.pages["1440x900"]!) });
     }
     return { game, ctx: planted };
   },

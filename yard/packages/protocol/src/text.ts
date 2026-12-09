@@ -1,9 +1,9 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { midSentence, statusNameIn } from "@yard/core";
-import { actionNames, vocabularyOf } from "./names.ts";
+import type { BoardView, CardFaceView, ChassisPart, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import { blockWord, cardLabel, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { actionNames, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -24,7 +24,7 @@ export type RenderOptions = {
 
 /** A card's identity for the brief form: its name and its text as now rendered. */
 export function cardTextKey(c: CardFaceView): string {
-  return `${c.name}${c.upgraded ? "+" : ""}: ${c.text}`;
+  return `${cardLabel(c)}: ${c.text}`;
 }
 
 /** A status note's identity for the brief form. */
@@ -74,11 +74,12 @@ function statusesOnBoard(v: EncounterView, table: StatusTable): StatusDef[] {
   return table.filter((d) => all.some((st) => stacks(st, d.id) > 0));
 }
 
-/** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it. */
-function withFlagMeanings(text: string, meanings: Readonly<Record<string, string>>): string {
+/** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it; a flag the game names, by its name. */
+function withFlagMeanings(text: string, meanings: Readonly<Record<string, string>>, names: Readonly<Record<string, string>> = {}): string {
   return text.replace(/\*([a-z0-9_]+)\*/g, (whole, id: string) => {
     const meaning = meanings[id];
-    return meaning === undefined ? whole : `${whole} (${meaning.replace(/\.$/, "")})`;
+    const shown = names[id] ?? whole;
+    return meaning === undefined ? shown : `${shown} (${meaning.replace(/\.$/, "")})`;
   });
 }
 
@@ -87,10 +88,10 @@ function capital(s: string): string {
 }
 
 /** "Exposed 2, Shaken 1"; an enemy's Exposed you put on this turn says it keeps it through the enemy turn (rule 76). */
-function statusText(s: object, table: StatusTable, exposedFresh = false): string {
+function statusText(s: object, table: StatusTable, exposedFresh = false, ruleNumbers = true): string {
   return table
     .filter((d) => stacks(s, d.id) > 0)
-    .map((d) => `${d.name} ${stacks(s, d.id)}${d.sparesFresh === true && exposedFresh ? " (none lost this enemy turn, rule 76)" : ""}`)
+    .map((d) => `${d.name} ${stacks(s, d.id)}${d.sparesFresh === true && exposedFresh ? ` (none lost this enemy turn${ruleNumbers ? ", rule 76" : ""})` : ""}`)
     .join(", ");
 }
 
@@ -101,7 +102,7 @@ function sentence(s: string): string {
 
 /** "Jab #1 (1) [boot]"; an offered card has no uid yet. */
 function cardHead(c: CardFaceView | CardView): string {
-  const name = `${c.name}${c.upgraded ? "+" : ""}${"uid" in c ? ` #${c.uid}` : ""}`;
+  const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
   const cost = c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
   return `${name}${cost}${symbols}`;
@@ -144,10 +145,10 @@ function byThen(i: IntentView, table: StatusTable): string[] {
 function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): string {
   if (hidden) return "intent hidden";
   if (i === null) return "does nothing";
-  if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)} (rule 155)`;
+  if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then, rule 47)`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -167,17 +168,30 @@ function stageLines(v: EncounterView, w: Words): string[] {
   const out: string[] = [];
   const st = v.stage;
   if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
-  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")} (rule 184).`);
-  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")} (rule 184).`);
+  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")}${rule(w, 184)}.`);
+  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
-  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
-  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to pass the ${w.fight} (rule 181).`);
+  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
+  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
   return out;
+}
+
+/** " (rule 181)": the rule a room line follows, for a game whose words name its rules (Words.ruleNumbers, X4c); else nothing. */
+function rule(w: Words, n: number): string {
+  return ruleCited(w, `rule ${n}`);
 }
 
 /** "40%": basis points as a whole percentage (the owner's numbers are whole). */
 function percent(bps: number): string {
   return `${bps / 100}%`;
+}
+
+/** The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. */
+function sharedReason(whys: readonly (string | null)[]): string | null {
+  const counts = new Map<string, number>();
+  for (const w of whys) if (w !== null) counts.set(w, (counts.get(w) ?? 0) + 1);
+  const [best] = [...counts].sort((a, b) => b[1] - a[1]);
+  return best === undefined || best[1] < 2 ? null : best[0];
 }
 
 /** Rules 167, 168: a hand card's marks, as the screen stamps them. */
@@ -196,11 +210,11 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
   const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
-  const uses = (p: "energy" | "drunk" | "spendLimit") => !(v.unused ?? []).includes(p);
+  const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
     ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
-    `Block ${v.block}`,
-    ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`] : []),
+    `${blockWord(w)} ${v.block}`,
+    ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
   ];
   const st = statusText(v.statuses, names.statuses);
@@ -217,44 +231,52 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
   }
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
-  if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens, rule 28)`);
+  if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens${w.ruleNumbers ? ", rule 28" : ""})`);
   if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
-    const st = statusText(e.statuses, names.statuses, e.exposedFresh);
+    const st = statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
-    const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
-  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
-  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
+  // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
+  // three hidden hits of 14 came (T5 r2 looker-screen S2).
+  const allHidden = v.intentsHidden || v.enemies.every((e) => e.intentHidden === true);
+  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
   // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
-  if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols (rules 165-168); cards drawn later this turn come clean (rule 169).`);
-  lines.push("Hand:");
+  if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.`);
+  // A game with no energy whose module lays cards rather than playing them refuses every card for one reason: said once
+  // on the hand's line, never as "cannot play" on every card (T5 r3 looker-screen S10). A card refused for another
+  // reason (delve's Rubble) still says its own.
+  const shared = uses("energy") ? null : sharedReason(v.hand.map((h) => h.why));
+  lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
-  lines.push(...cardList("Window", v.window, card));
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  // X4c: a game with no card that scries has no window to show.
+  if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
-  if (v.floorOff) lines.push("No Floor this turn: something already went onto the case (rule 29).");
+  if (v.floorOff) lines.push(`No Floor this turn: something already went onto the case${ruleCited(w, "rule 29")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {
@@ -262,11 +284,11 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // Rule 28: a later step that still needs symbols holds what it takes; with none, a spend now is lost.
     const later = v.beats.slice(at + 1).some((b) => b.steps.some((s) => !s.filled && s.size !== null && s.placed < s.size));
     const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
-    lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""} (rule 28).`);
+    lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""}${ruleCited(w, "rule 28")}.`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn reads if you end your turn now.
-  if (v.drinking.next !== null) lines.push(`${v.drinking.next.text} (rule 172).`);
+  if (v.drinking.next !== null) lines.push(`${v.drinking.next.text}${ruleCited(w, "rule 172")}.`);
   // Rule 160: shown once the count nears the limit.
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;
@@ -275,7 +297,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       // Rules 86-90 (2026-12-06, BRIEF 5.12): the whole scry at once, the window's cards and the new ones, one answer.
       lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
       // The window's texts are listed above; the new cards' are here.
-      p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${c.name}${c.upgraded ? "+" : ""} #${c.uid}`));
+      p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${cardLabel(c)} #${c.uid}`));
       // A card revealed after rule 90's shuffle reads as any other: the owner, 2026-12-06 (BRIEF 5.14): "Cards that came
       // in after the shuffle don't need to be specifically marked. You can just shuffle."
       p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));
@@ -287,38 +309,56 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   return lines;
 }
 
-/** Rules 120 and 132, said where the board offers only one lead (tier 2 pilot 1, missing information 11). */
-const MUST_FOLLOW: Readonly<Record<120 | 132, string>> = {
-  120: "the act's midpoint lead must be followed on day 11 if it is still open (rule 120)",
-  132: "on Hard the act's first elite lead must be followed by day 10 (rule 132)",
+/**
+ * Rules 120 and 132, said where the board offers only one lead (tier 2 pilot 1, missing information 11), on the day the
+ * lead must be followed by, as the game's calendar sets it (a twelve-day act's 11 and 10 were printed in a six-day act).
+ * The rule itself is cited after it where the game's words name rules (the X4c check, core `ruleCited`).
+ */
+const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
+  120: (day) => `the act's midpoint lead must be followed on day ${day} if it is still open`,
+  132: (day) => `on Hard the act's first elite lead must be followed by day ${day}`,
 };
 
+/** The modules' acts between fights, each by its action's own name, so the line can be typed as it reads (X4b). */
+/**
+ * The modules' acts between fights. Only a game with a hub shows them (delve's forge), so the first game's text is
+ * unchanged. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33, looker-rules R8).
+ */
+function hubLines(hub: BoardView["hub"], before: string): string[] {
+  if (hub === undefined) return [];
+  return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+}
+
 function board(v: BoardView, w: Words): string[] {
-  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer.
+  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
+  // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [`Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
-  if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot} (rule 109).`);
-  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} HP (rule 110).`);
+  if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
+  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} HP${ruleCited(w, "rule 110")}.`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
-  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);
+  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
   for (const l of v.leads) {
-    // The hot tip's elite (rule 187): open today only, as the client's lead card marks it.
-    const tags = [l.redPencil ? "red pencil" : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
+    // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
+    // (rule 187): open today only, as the client's lead card marks it.
+    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
-    const pushed = l.pushedOutNext ? " Tomorrow's new lead pushes it off the board if the board is still full then (rule 116)." : "";
+    const pushed = l.pushedOutNext ? ` Tomorrow's new lead pushes it off the board if the board is still full then${ruleCited(w, "rule 116")}.` : "";
     // Rules 120 and 132 (act1-tuned, 2026-12-07; break-bleed met them only on the forced morning): the board says from the
     // first day that a lead that never goes cold must be followed on its last day, as the client's lead card does.
-    const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed (rule ${l.redPencil ? 132 : 120}).` : ` Cold: ${sentence(l.cold)}`;
-    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
+    const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed${ruleCited(w, `rule ${l.redPencil ? 132 : 120}`)}.` : ` Cold: ${sentence(l.cold)}`;
+    // A case that names no symbol has no hint (T5 r1: "Hints: boot." on every lead of a game with no steps).
+    const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
+    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
-    if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once (rule 122).`);
+    if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  if (v.hub !== undefined) lines.push("Between fights (does not end the day):", ...v.hub.map((h) => `  ${h.name}: ${h.price}`));
+  lines.push(...hubLines(v.hub, "Before the next fight"));
   return lines;
 }
 
@@ -332,8 +372,12 @@ function rarityOf(c: CardFaceView): string {
 
 function reward(v: RewardView): string[] {
   // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:".
-  if (v.choice.choice === "card") return [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)];
-  return ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+  const choice =
+    v.choice.choice === "card"
+      ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
+      : ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+  // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
+  return [...choice, ...hubLines(v.hub, "Before you choose")];
 }
 
 function fence(v: FenceView, w: Words): string[] {
@@ -357,7 +401,9 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const w = names.words;
   const relics = r.relics.length === 0 ? "" : `, relics: ${r.relics.map((x) => x.name).join(", ")}`;
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
+  // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
+  const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
   switch (s.view) {
     case "encounter":

@@ -17,7 +17,14 @@
 //   <chunks>/job.lock       the running job's process id: a second start waits for nothing and refuses
 //   --out                   the stage's result file, written once every chunk is done. A refusal for the disk floor, or
 //                           the harness over its slots for 20 minutes, is written there as a halt (2.8), which `advance`
-//                           reads.
+//                           reads. Signed with this machine's key (harness/readers/sign.ts), its game and stage inside
+//                           what is signed: a gate that reads the signature counts no result typed, edited or copied
+//                           in from another machine (the HE check, 2026-12-09: the one-head result was unsigned).
+// A chunk's file is signed the same way, with the command its chunk runs (before {from} and the rest are filled): the
+// job continues only from chunks its runner wrote for the job as it stands. A chunk file typed or edited by hand, one a
+// stand-in command wrote, and one of a job whose command has changed since run again (the HF check, 2026-12-09: a red
+// step's chunk edited to exit 0, or every chunk written by hand, was folded into a signed result the one-head gate
+// passed).
 // <chunks> defaults to runs/<game>/jobs/<stage>/r<n>/p<part>/ beside runs/<game>/results/, so the disk plan prunes
 // it to the last two rounds (`yard reap output`).
 //
@@ -32,6 +39,7 @@ import { machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
+import { keyFile, signerAt } from "../readers/sign.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -163,7 +171,17 @@ export async function loadSpec(ctx: JobCtx, specPath: string | null, harness = j
 
 // ---- the bill ----------------------------------------------------------------------------------------------------------
 
-export type ChunkFile = { readonly id: string; readonly from?: number; readonly to?: number; readonly ms: number; readonly slots: number; readonly at: string; readonly result: unknown };
+export type ChunkFile = {
+  readonly id: string;
+  readonly from?: number;
+  readonly to?: number;
+  readonly ms: number;
+  readonly slots: number;
+  readonly at: string;
+  /** The command the chunk ran, as its job defines it ({from} and the rest not filled). */
+  readonly cmd: readonly string[];
+  readonly result: unknown;
+};
 
 const hours = (s: number): string => `${(s / 3600).toFixed(s < 360 ? 2 : 1)}`;
 
@@ -201,6 +219,8 @@ export type JobOptions = {
   readonly print?: (line: string) => void;
   /** For a test: the watch of the harness's own load (DESIGN 2.8). */
   readonly overSlots?: { readonly windowMs: number; readonly sampleMs: number; readonly slots: number; readonly sample?: () => number };
+  /** The key the result is signed with: this machine's (sign.ts `keyFile` of the folder the job runs in) by default. */
+  readonly key?: string;
 };
 
 export type JobOut = { readonly code: 0 | 1 | 3; readonly done: number; readonly of: number };
@@ -214,21 +234,46 @@ function writeAtomic(file: string, value: unknown): void {
   renameSync(tmp, file);
 }
 
-/** The chunks already on disk that parse: a chunk killed half way left none. */
-export function chunksDone(dir: string, spec: JobSpec): ChunkFile[] {
-  const ids = new Set(spec.chunks.map((c) => c.id));
-  const out: ChunkFile[] = [];
-  if (!existsSync(dir)) return out;
+/** The result as written: signed with the machine's key, made when the machine has none. */
+export function signedResult(key: string, value: Record<string, unknown>): Record<string, unknown> {
+  // Signed as it will be read back: JSON drops what it cannot hold (an undefined, a NaN) before the signature covers it.
+  const { sig: _drop, ...rest } = JSON.parse(JSON.stringify(value)) as Record<string, unknown> & { sig?: unknown };
+  return { ...rest, sig: signerAt(key, true)!.sign(rest) };
+}
+
+/** The command a chunk of the spec runs, as the spec writes it. */
+const chunkCmd = (spec: JobSpec, c: JobChunk): readonly string[] => c.cmd ?? spec.cmd!;
+
+/**
+ * The chunks already on disk that count: each parses (a chunk killed half way left none), its signature verifies with
+ * `key`, and it ran the command its chunk runs now. `refused` names the chunk files on disk that do not count; those
+ * chunks run again.
+ */
+export function chunksOnFile(dir: string, spec: JobSpec, key: string): { readonly done: ChunkFile[]; readonly refused: readonly string[] } {
+  const byId = new Map(spec.chunks.map((c) => [c.id, c]));
+  const done: ChunkFile[] = [];
+  const refused: string[] = [];
+  if (!existsSync(dir)) return { done, refused };
+  const signer = signerAt(key, false);
   for (const f of readdirSync(dir)) {
-    if (!f.endsWith(".json") || !ids.has(f.slice(0, -5))) continue;
+    const c = f.endsWith(".json") ? byId.get(f.slice(0, -5)) : undefined;
+    if (c === undefined) continue;
+    let chunk: ChunkFile & { readonly sig?: string };
     try {
-      out.push(JSON.parse(readFileSync(join(dir, f), "utf8")) as ChunkFile);
+      chunk = JSON.parse(readFileSync(join(dir, f), "utf8")) as ChunkFile & { readonly sig?: string };
     } catch {
       // a file that does not parse is not a chunk: it runs again
+      continue;
     }
+    const own = signer !== null && signer.verify(chunk) && JSON.stringify(chunk.cmd) === JSON.stringify(chunkCmd(spec, c));
+    if (own) done.push(chunk);
+    else refused.push(c.id);
   }
-  return out;
+  return { done, refused };
 }
+
+/** The chunks already on disk that count (chunksOnFile). */
+export const chunksDone = (dir: string, spec: JobSpec, key: string): ChunkFile[] => chunksOnFile(dir, spec, key).done;
 
 const alive = (pid: number): boolean => {
   try {
@@ -269,6 +314,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     print(`job ${o.stage}: already running${holder > 0 ? ` (process ${holder})` : ""}; this start does nothing`);
     return { code: 1, done: 0, of: n };
   }
+  const key = o.key ?? keyFile(o.cwd);
+  const writeResult = (value: Record<string, unknown>): void => writeAtomic(o.out, signedResult(key, value));
   const started = join(o.chunks, "started");
   let stopReason: { reason: "over-slots" | "disk-floor"; message: string } | null = null;
   let watch: ReturnType<typeof setInterval> | null = null;
@@ -278,8 +325,9 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     if (left.stopped.length > 0) print(`stopped ${left.stopped.length} process${left.stopped.length === 1 ? "" : "es"} a killed start of this job left running`);
     for (const f of existsSync(o.chunks) ? readdirSync(o.chunks) : []) if (f.endsWith(".tmp")) rmSync(join(o.chunks, f), { force: true });
 
-    const done = chunksDone(o.chunks, spec);
+    const { done, refused } = chunksOnFile(o.chunks, spec, key);
     for (const l of billLines(o.stage, o.round, spec, done)) print(l);
+    if (refused.length > 0) print(`  not counted, run again: ${refused.length} chunk file${refused.length === 1 ? "" : "s"} on disk this job's runner did not write for its command as it stands (${refused.join(", ")})`);
     const doneIds = new Set(done.map((c) => c.id));
     const todo = spec.chunks.filter((c) => !doneIds.has(c.id));
 
@@ -292,7 +340,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     };
     if (todo.length > 0 && !room()) {
       print(stopReason!.message);
-      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: done.length, of: n }, halt: stopReason, decisions: [] });
+      writeResult({ job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: done.length, of: n }, halt: stopReason, decisions: [] });
       return { code: 1, done: done.length, of: n };
     }
     if (todo.length > 0) print(`  disk: ${fits(volume, outputLeft, "the output left").lines[0]}`);
@@ -356,18 +404,18 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
         return { code: 1, done: count, of: n };
       }
       rmSync(tmp, { force: true });
-      writeAtomic(file, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), result } satisfies ChunkFile);
+      writeAtomic(file, signedResult(key, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), cmd: argv, result } satisfies ChunkFile));
       count++;
       print(`  chunk ${c.id}: ${count} of ${n} in ${(r.ms / 1000).toFixed(1)} s on ${r.slots} worker${r.slots === 1 ? "" : "s"}`);
     }
     if (stopReason !== null) {
       const why = stopReason as { reason: "over-slots" | "disk-floor"; message: string };
       print(`job ${o.stage}: halted: ${why.message}`);
-      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: count, of: n }, halt: why, decisions: [] });
+      writeResult({ job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: count, of: n }, halt: why, decisions: [] });
       return { code: 1, done: count, of: n };
     }
 
-    const all = chunksDone(o.chunks, spec);
+    const all = chunksDone(o.chunks, spec, key);
     const byId = new Map(all.map((c) => [c.id, c]));
     const ordered = spec.chunks.map((c) => byId.get(c.id)!);
     const threadSeconds = ordered.reduce((a, c) => a + (c.ms / 1000) * c.slots, 0);
@@ -380,7 +428,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       print(`job ${o.stage}: the chunks do not fold: ${e instanceof Error ? e.message : String(e)}`);
       return { code: 1, done: n, of: n };
     }
-    writeAtomic(o.out, {
+    writeResult({
       job: {
         stage: o.stage,
         round: o.round,
@@ -448,7 +496,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const out = resolve(values.out);
   const chunks = values.chunks === undefined ? chunksFor(out) : resolve(values.chunks);
   if (values.bill) {
-    for (const l of billLines(stage, round, spec, chunksDone(chunks, spec))) console.log(l);
+    for (const l of billLines(stage, round, spec, chunksDone(chunks, spec, keyFile(process.cwd())))) console.log(l);
     return 0;
   }
   if (existsSync(out)) {
