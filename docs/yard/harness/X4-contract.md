@@ -1,4 +1,4 @@
-# The mechanic contract (X4, X4b)
+# The mechanic contract (X4, X4b, X4c)
 
 `yard/packages/core/src/mechanic.ts`. It replaces the first game's two engine slots (`CaseTrack`, `DrinkRules`) and
 answers ask `T3-contract`. A game's `Rules` is `{ ops, goals, mechanics: { defining, risk? } }`: the operations, the
@@ -27,6 +27,8 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   progress?: (es, s) => number;              // 0 to 1 in this fight; never falls (the gate's probe holds it)
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
+  tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
+  cleared?: { most: number; say: (es, s) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
 };
@@ -46,13 +48,14 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   `addBlock`, `addEnemy`, `gainGold`, `emitMech`). **A risk module writes none of the defining module's state (L62).**
   Its hooks are given only their own state; its `writes` may not name the defining module (`mechanic.contract`);
   and every risk member the engine calls (`init`, the hooks, `canPlay`, `beforeBlock`, `draw`, `intentHidden`,
-  `observe`, `run.close`) runs under a comparison of the defining module's JSON before and after, which throws
+  `observe`, `run.close`, `enemyOp`, `hub`, `cleared.say`) runs under a comparison of the defining module's JSON before and after, which throws
   `L62: the risk module ... wrote the defining module ...'s state`. Its bill lands through chassis paths (an
   arrival), which meet the defining module's step before Block as any hit does.
 - **What a payload would do.** `endTurnPlan(game, state, payload)` carries the modules' events of that turn end
   (`mech`, absent when they say nothing), so a screen shows a row's price before Work.
 - **Left out of A.2:** `legal`, `apply` mid-turn, `won`, `features`, `frameTags`, and the hooks `cardPlayed`,
-  `cardDrawn`, `enemyDefeated`. Each comes back with its first reader and its test.
+  `cardDrawn`, `enemyDefeated`. Each comes back with its first reader and its test. X4c's `cleared` is a module's say
+  at the one moment a fight ends by its room, not A.2's `won`: a module still cannot win a fight by itself.
 
 ## What X4b added (the X4 check's findings 1 to 13)
 
@@ -132,6 +135,56 @@ no track. A cleared room is named in the game's words ("the fight is passed").
   game's case module takes one key for one spend, its cards in ascending order. A save migration step that does not
   raise the schema is an error.
 
+## What X4c added (the second game's T4 asks)
+
+Each has a test on the fixture game (`packages/sim/test/contract/contract.test.ts`, "X4c 1" to "X4c 7") that fails with
+it taken out, and the gate holds each where a break would be silent. The first game's modules state none of them and its
+words keep its own, so its play and its words are unchanged (the full text digest and the trace gate,
+`yard/notes/harness-X4c.md`).
+
+### A card's tier, read in one place (`tierWord`; ask T4-tier-word)
+
+Core's `tierMark(game, card, tier)` (observe.ts) is the one reading of a card's tier, which the observation's every face
+carries as `tierMark: { word, plus }` and `cardLabel(face)` says: where a module words tiers, the card reads by the word,
+"Pick (bluesilver)", with no "+"; else it is marked "+" once for each tier above the game's starting tier
+(`Tuning.starterTier`), so a game whose starter is above tier 0 shows its starter plain, and a card raised twice reads
+"++". Junk has no upgrade and reads by its name. The text game's names, narration and card heads, the row names, the
+players' screens, the wiki and the client template's card read it. `upgraded` stays on the face: it says which of the
+chassis's two faces a card plays.
+
+### An enemy's mend (`mend`; ask T4-mend-enemy)
+
+Beside the player's `heal`, the intent operation `{ op: "mend", amount, target: self | named }` heals the actor itself
+or every enemy of a type on the board, never past its max HP. Its event is `hp`, cause "heal", on the enemy; the
+narration says "Aldous Stowe 1 mends 12, to 600."; its part on the intent, `{ part: "mend", amount, who, name }`, is what
+lands at the state the actor comes to act in (0, and the action does nothing, at full HP). The searching players read
+it through the state, as any enemy operation: the leaf after the enemy turn holds the mended HP.
+
+### A module's say as a cleared room would end (`cleared`; ask T4-won-fight)
+
+Once no enemy stands and no written wave is left, and before the room ends (the fight won, or an elite's or boss's last
+wave again, rule 182), each module's `cleared.say(es, s)` runs, defining then risk, the risk module's under the L62
+comparison. It may bring in what it told (`addEnemy`, as at a turn's start); while anyone it brought stands, the room is
+not cleared and the fight goes on, and the screen's "Clear the room" line, read by the engine's own kill path on a copy,
+says who comes. A module holds a room open at most `most` times in one fight (the engine counts it in
+`EncounterState.held`), and `most` is a whole number from 1 to `CLEARED_MOST` (3). A say that brings no one is not
+counted. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in what it told, under a switch of
+the noise's tuning, which delve's next stage adds.
+
+### The rest
+
+- **Folds read the game's statuses** (asks T4-fold-scaffold, T4-fold-client): the client template's engine, the shell's
+  bench engine and the first game's client timeline (`TimelineOptions.statuses`, which its store fills from its game)
+  fold with `statusTableOf(game)`.
+- **The wiki** lists a module-worded card's words at every tier to the top, each named as screens name it; a game with
+  no energy pool shows no cost on the card page, in the cards index or in the manual; the text check reads every tier of
+  such a card by the module's words (`cardFaces`).
+- **A Study of no upgrades** ends the day as it opens, and a Study lists no upgrade once its count is spent.
+- **The room's words are the game's** (`Words.pass`, `Words.passed`: the chassis's "win" and "won", the first game's
+  "pass" and "passed"), and its lines name a rule only where `Words.ruleNumbers` says so (the first game's).
+- **The window** is a part a game does not use when no card of it scries (`unusedParts` names `window`); the text game
+  then prints no window.
+
 ## The order of play
 
 | When | The engine runs, in order |
@@ -142,9 +195,9 @@ no track. A cleared room is named in the game's words ("the fight is passed").
 | Turn end | **defining `turnEnd(payload)`, then risk `turnEnd(heard)`**, the risk module's also on a turn end that won the fight; the hand discarded; statuses drop |
 | A hit on you | its number; **each `beforeBlock`, defining first**; Block, unless one said `block: false`; HP |
 | Intents shown | hidden where `hideIntents` stands or any module's `intentHidden` says so, enemy by enemy |
-| Room cleared | the next wave, or the fight won; the last wave again only when the defining module has a `secondWay` |
+| Room cleared | the next wave; with none left, each module's `cleared.say` (defining, then risk) while it has held the room fewer than its `most` times, and the room goes on while anyone it brought stands (X4c); then the fight won, or the last wave again only when the defining module has a `secondWay` |
 | Fight won | each module's `run.close`, then the case closes and pays |
-| An enemy acts | its intent's operations in order; a `mech` one is its module's `enemyOp.apply` (X4b) |
+| An enemy acts | its intent's operations in order; a `mech` one is its module's `enemyOp.apply` (X4b); a `mend` heals it or an enemy of a type (X4c) |
 | A board day | the day's actions, then the modules' acts between fights, defining first; taking one keeps the day (X4b) |
 | A search's leaf | the chassis's terms, then each module's `value`, defining then risk (X4b) |
 
@@ -183,4 +236,8 @@ state to plain JSON, the defining module's `progress` to never falling, and the 
 changes nothing it reads, at each state and at the leaf each end of the turn makes (a fight won by it included); and on
 every board a walk reaches it takes each listed act between fights, then the first listed until none is, so a risk
 module that writes the defining module's state between fights fails (L62) and so does a module that would list an act
-forever. A game with no plan is blind, with that reason.
+forever. X4c: a module's `tierWord` is a word at every tier from 0 to the top; a `cleared.most` is a whole number from 1
+to `CLEARED_MOST`, and at every fight state a walk reaches the probe fells the room on a copy (its waves spent, the fight
+ordinary) until it ends, so a say that never lets it end fails, and so does a risk module's say that writes the defining
+module's state (L62); every enemy's or Scene's `mend` names the actor (an enemy) or an enemy the game has. A game with
+no plan is blind, with that reason.

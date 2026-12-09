@@ -30,7 +30,8 @@ The client compiles against the new action and events with mechanical edits only
 
 ## A game's T4, step by step
 
-As the contract stands after X4b (`docs/yard/harness/X4-contract.md`; X4b's record is `yard/notes/harness-X4b.notes.md`).
+As the contract stands after X4c (`docs/yard/harness/X4-contract.md`; X4b's record is `yard/notes/harness-X4b.notes.md`,
+X4c's `yard/notes/harness-X4c.md`).
 What a game's mechanic stage writes, and nothing else: `yard/games/<id>/bible/plan.ts`, the two modules under
 `yard/games/<id>/mechanics/`, the pack's rules and content under `yard/games/<id>/content/`, and its tests under
 `yard/games/<id>/test/`.
@@ -52,7 +53,10 @@ What a game's mechanic stage writes, and nothing else: `yard/games/<id>/bible/pl
    from the game's own rules as the contract says, never fitted to a win rate. Test it as the fixture does: a player
    with it does what a player without it never does.
 5. Word every card a module fires in `cardText(game, card, tier)`: its face's operations are not what it does. Every
-   screen, the text game and the wiki read it; the gate fails a card with no words at any tier.
+   screen, the text game and the wiki read it; the gate fails a card with no words at any tier. Where the game names its
+   tiers (delve's slate to roots-metal), give the module `tierWord(tier)`: every card then reads "Pick (bluesilver)", on
+   every screen and in the wiki, and the gate fails an empty word at any tier to the top. Without it a card is marked
+   "+" once for each tier above `Tuning.starterTier`.
 6. Put the act between fights (a forge, a workshop) in `hub`: `menu` best first, only what the player can pay for,
    empty once nothing is left; `apply` writes the run with core's verbs (`raiseTier`, `gainGold`) and returns the run
    state. It never ends the day.
@@ -65,9 +69,15 @@ What a game's mechanic stage writes, and nothing else: `yard/games/<id>/bible/pl
    forecast read `game.rules.mechanics`. A game with no pool sets `economy.energy` to 0; one with no spend sets
    `tuning.spendLimit` to 0; neither then shows on any screen.
 9. Write each foe's hit words as `flags` on its `attack` operations, which a module's `beforeBlock` reads; a move that
-   speaks to a module with no hit is the operation `{ op: "mech", id, ev, n }`, done and worded by its `enemyOp`. The
-   chassis's verbs a module calls: `hesitate`, `addEnemy` with `hp`, `dealHit`, `addBlock`, `gainGold`.
-10. A case the game wins by clearing the room has no step: `beats: []`.
+   speaks to a module with no hit is the operation `{ op: "mech", id, ev, n }`, done and worded by its `enemyOp`. A foe
+   that heals itself or another foe of its fight uses `{ op: "mend", amount, target: { sel: "self" } }` or `{ sel:
+   "named", enemy }`. The chassis's verbs a module calls: `hesitate`, `addEnemy` with `hp`, `dealHit`, `addBlock`,
+   `gainGold`.
+10. A case the game wins by clearing the room has no step: `beats: []`. A module that must answer as such a room would
+   end (bring in what it told) states `cleared: { most, say }`, `most` from 1 to `CLEARED_MOST`; the gate fells the room
+   to check it ends. The game's words say how a cleared room reads (`words.pass`, `words.passed`: "win", "won" unless
+   the game says otherwise), and no line of its text game names a first-game rule number (`words.ruleNumbers` stays
+   false).
 11. Copy the tests from `packages/sim/test/contract/contract.test.ts` into `yard/games/<id>/test/`: one a promise of
    the plan, the L62 pair (the defining module's JSON before and after a bill; a planted write stopping the step), the
    value pair (with and without), the text game playing whole fights, and both players finishing fights. The
