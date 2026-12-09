@@ -72,10 +72,16 @@ state="$FAKE_STATE"
 echo "$*" >> "$state.calls"
 args=" $* "
 case "$args" in
-  *" ps -q "*) cat "$state" 2>/dev/null; exit 0 ;;
-  *" ps --format "*) [ -s "$state" ] && echo "  hyperdraft: running (Up), created now"; exit 0 ;;
+  *" ps -q "*|*" ps --format "*)
+    # FAKE_PS=hang: every ps hangs, as when the daemon does not answer; hang-after-build: once a build has run.
+    if [ "$FAKE_PS" = hang ] || { [ "$FAKE_PS" = hang-after-build ] && [ -e "$state.built" ]; }; then exec sleep 600; fi
+    case "$args" in
+      *" ps -q "*) cat "$state" 2>/dev/null ;;
+      *) [ -s "$state" ] && echo "  hyperdraft: running (Up), created now" ;;
+    esac
+    exit 0 ;;
   " inspect "*) [ -s "$state" ] && echo true; exit 0 ;;
-  *" build "*|*" build") case "$FAKE_BUILD" in hang) exec sleep 600 ;; fail) exit 3 ;; *) exit 0 ;; esac ;;
+  *" build "*|*" build") : > "$state.built"; case "$FAKE_BUILD" in hang) exec sleep 600 ;; fail) exit 3 ;; *) exit 0 ;; esac ;;
   *" up "*) case "$FAKE_UP" in
       hang) exec sleep 600 ;;
       hang-after-stop) : > "$state"; exec sleep 600 ;;
@@ -87,13 +93,13 @@ exit 0
 """
 
 
-def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok") -> tuple[subprocess.CompletedProcess, list[str]]:
+def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok", ps: str = "ok") -> tuple[subprocess.CompletedProcess, list[str]]:
     docker = tmp_path / "docker"
     docker.write_text(FAKE_DOCKER)
     docker.chmod(0o755)
     state = tmp_path / "state"
     state.write_text("old0123456789ab\n")
-    env = {**subprocess.os.environ, "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2"}
+    env = {**subprocess.os.environ, "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "FAKE_PS": ps, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2", "COMPOSE_PS_TIMEOUT": "2"}
     r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], env=env, capture_output=True, text=True, timeout=60)
     calls = (tmp_path / "state.calls").read_text().splitlines()
     return r, calls
@@ -134,3 +140,20 @@ def test_a_good_deploy_builds_then_swaps_and_says_the_new_site_runs(tmp_path):
     assert "A new site container (new012345678) is running in place of the old one." in r.stdout
     steps = [c.split(" -p hyperdraft ")[1] for c in calls if " -p hyperdraft " in c and ("build" in c or " up " in f" {c} ")]
     assert steps == ["build", "up -d --no-build"]
+
+
+# Regression (the site2 check, 2026-12-08, CHECK2.md 5): the site's container was asked for (`compose ps`) with no time
+# limit, before the build and after it. With a docker daemon that did not answer, the deploy hung at step 5 for good and
+# printed nothing, not even "Building the images", so the maintainer could not tell what ran.
+def test_a_daemon_that_does_not_answer_stops_the_step_before_anything_is_touched(tmp_path):
+    r, calls = compose_up(tmp_path, ps="hang")
+    assert r.returncode == 1
+    assert "ERROR: docker did not answer (compose ps) in 2 s. Nothing was built or replaced" in r.stdout
+    assert not any(" build" in f" {c} " or " up " in f" {c} " for c in calls)
+
+
+def test_a_daemon_that_stops_answering_after_the_build_is_said_so(tmp_path):
+    r, _ = compose_up(tmp_path, build="hang", ps="hang-after-build")
+    assert r.returncode == 1
+    assert "the image build did not finish in 2 s and was stopped. Nothing was replaced." in r.stdout
+    assert "docker did not answer in 2 s, so which site container runs is not known." in r.stdout

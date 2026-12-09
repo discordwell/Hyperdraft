@@ -65,3 +65,14 @@ as it happens; a later session continues from the last line.
   (fightsFromMarks: no open fight). Stub Regular: 2 fights, table shows 1 (Scaffold Pair); Hard: 3 fights, shows 2.
   noir: every run here played only its opening case: Fights "(none)", while "The biggest turns" (from the summary's
   cases) names those same cases. Not fixed here: the shell's fix needs the engine contract (marks for the start).
+- Step 5 on the live local site (site2-tools/plant-docker.sh: the real docker with one planted hang, through
+  compose-up.sh's DOCKER), the F2 site running: build hang -> "did not finish in 20 s ... Nothing was replaced. The old
+  site is still up: its container (be7b0a5f25b8) was not replaced", site 200, same container. up hang -> "docker compose
+  up did not finish ... The old site is still up", same container.
+- DEFECT: every `compose ps` hanging (a daemon that does not answer): compose-up.sh printed nothing at all and never
+  stopped (killed by an outer 90 s alarm, exit 142); its `site` and report calls had no limit. Fixed: ps and inspect
+  under COMPOSE_PS_TIMEOUT (default 30 s); before the build, "ERROR: docker did not answer (compose ps) in N s. Nothing
+  was built or replaced"; after it, "which site container runs is not known. Look with: ...". Regression tests in
+  tests/test_deploy_steps.py (2 failed before, 12 of 12 after). Live, fixed: ps hang -> the ERROR after 10 s, site 200.
+  up-after-stop (the plant stops the site's container, then hangs) -> "No site container is running: the site is down.
+  Start it with: docker compose ... up -d --no-build"; that command (local-site.sh start) brought it back, check OK.
