@@ -173,7 +173,8 @@ describe("Her Mark on the client", () => {
     expect(plain(markup)).not.toMatch(/AUGIE/);
   });
 
-  it("lays Ida's carbon on the blotter in Acts 1 and 2, its line by act, and a bare blotter in Act 3", async () => {
+  // The words table (2026-12-09): the blotter's paper is "Ida's paper" in every act it lies there, never a carbon.
+  it("lays Ida's paper on the blotter in Acts 1 and 2, and a bare blotter in Act 3", async () => {
     await assets();
     const seen = new Set<number>();
     for (const f of gameFrames()) {
@@ -193,7 +194,7 @@ describe("Her Mark on the client", () => {
         expect(prop, "Act 3").toHaveLength(0);
       } else {
         expect(spot, `Act ${act}`).toHaveLength(1);
-        expect(spot[0]).toContain(`aria-label="Ida&#x27;s carbon"`);
+        expect(spot[0]).toContain(`aria-label="Ida&#x27;s paper"`);
         expect(prop, `Act ${act}`).toHaveLength(1);
       }
     }
