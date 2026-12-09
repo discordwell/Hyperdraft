@@ -4,8 +4,8 @@
 // --all` never ran. It reads the latest result of the stage's job (harness/jobs/head.ts writes it) and fails:
 //
 // - a result that is missing, halted, unfinished, or another game's or stage's;
-// - a refusal it does not know by name: the job files export the parts each refuses (JOIN_LACKS, VARIANTS_LACKS,
-//   INTEGRATION_LACKS), and the gate lists those for the stage's seats;
+// - a refusal it does not know by name: the parts the job, as built for the game now, refuses (JOIN_LACKS for a client
+//   with a build of its own, VARIANTS_LACKS, INTEGRATION_LACKS), which the gate lists for the stage's seats;
 // - a step that is red, one that did not run (no exit: it could not start or was stopped), and one the job defines
 //   for this game now that the result does not hold;
 // - steps that ran at two heads, or a head the job did not read;
@@ -47,21 +47,18 @@ export async function jobShape(stage: OneHeadStage, gameId: string, game: Game):
   const { variantsOf } = await import("../../../packages/core/src/variant.ts");
   const j1 = await import("../../jobs/J1.job.ts");
   let spec: Record<string, unknown>;
-  let known: readonly Lack[];
   try {
     const m = readManifest(gameId);
     const g = { m, client: clientOf(m) !== null, variants: variantsOf(game).map((v) => v.name) };
-    if (stage === "J1") [spec, known] = [j1.joinJob(g), j1.JOIN_LACKS];
-    else if (stage === "F4") {
-      const f4 = await import("../../jobs/F4.job.ts");
-      [spec, known] = [f4.variantsJob(g), f4.VARIANTS_LACKS];
-    } else {
-      const f6 = await import("../../jobs/F6.job.ts");
-      [spec, known] = [f6.integrationJob(g, null), f6.INTEGRATION_LACKS];
-    }
+    if (stage === "J1") spec = j1.joinJob(g);
+    else if (stage === "F4") spec = (await import("../../jobs/F4.job.ts")).variantsJob(g);
+    else spec = (await import("../../jobs/F6.job.ts")).integrationJob(g, null);
   } catch (e) {
     return { why: e instanceof Error ? e.message : String(e) };
   }
+  // The parts the job as built for this game refuses (a shell game's join refuses none of JOIN_LACKS: the pilot is a
+  // step there), not every part its file names (the HE check, 2026-12-09).
+  const known = (spec["lacks"] as readonly Lack[] | undefined) ?? [];
   const ids = (spec["chunks"] as readonly { readonly id: string; readonly cmd?: readonly string[] }[]).map((c) => c.id).filter((id) => id !== "head" && id !== "head-after");
   // A measured chunk runs its own command, not step.ts.
   const stepIds = (spec["chunks"] as readonly { readonly id: string; readonly cmd?: readonly string[] }[]).filter((c) => c.cmd?.includes("harness/jobs/step.ts") === true).map((c) => c.id).filter((id) => id !== "head" && id !== "head-after");
@@ -73,7 +70,7 @@ export function headFaults(rec: HeadRecord | undefined, shape: JobShape, file: s
   const out: Fault[] = [];
   const fault = (code: string, path: string, message: string, fix: string | null): void => void out.push({ code, path, message, row: ROWS[0], fix });
   const again = `run the ${stage} job again at one head (advance prints its line); it continues from its chunks, so remove its chunks folder to measure afresh`;
-  if (rec === undefined || !Array.isArray(rec.steps)) {
+  if (rec === undefined || rec === null || !Array.isArray(rec.steps) || typeof rec.head !== "string") {
     fault("jobs.no-steps", file, "the result holds no steps (measured.steps): it is not a one-head job's", again);
     return out;
   }
@@ -125,7 +122,9 @@ const check: Check = {
         said.push(`no result of the ${stage} job`);
         continue;
       }
-      const rec = got.result.measured as HeadRecord | undefined;
+      const raw = got.result.measured as HeadRecord | null | undefined;
+      // Another job's result (a ladder, a pilot's runs) holds no head: read as no steps, not thrown on.
+      const rec = raw !== null && raw !== undefined && Array.isArray(raw.steps) && typeof raw.head === "string" ? raw : undefined;
       if (!head.faults.some((f) => f.code === "players.halted" || f.code === "players.unfinished")) faults.push(...headFaults(rec, shape, got.file, stage));
       const steps = rec?.steps ?? [];
       examined += steps.length + (rec?.measured?.length ?? 0);

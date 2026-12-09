@@ -48,7 +48,8 @@ describe("jobs.one-head", () => {
       const v = await oneHead.run(game, await plantHead(game, ctx, `sound-${stage}`, stage));
       expect(codes(v), stage).toEqual([]);
       expect(v.state).toBe("pass");
-      expect(v.evidence).toMatch(/one head; \d+ of \d+ steps green; not measured by the job, for the seats/);
+      // A shell game's join refuses nothing: its pilot is a step.
+      expect(v.evidence).toMatch(stage === "J1" ? /one head; \d+ of \d+ steps green; no fault/ : /one head; \d+ of \d+ steps green; not measured by the job, for the seats/);
     }
     const g = withVariants(game);
     expect(codes(await oneHead.run(g, await plantHead(g, ctx, "sound-F4", "F4")))).toEqual([]);
@@ -74,6 +75,22 @@ describe("jobs.one-head", () => {
     expect(v.evidence).toMatch(/J1's job result.*F4's job result/);
     const none = await oneHead.run(g, { ...ctx, stage: null, runs: join(root, "none") });
     expect(codes(none)).toEqual(["players.no-result", "players.no-result"]);
+  });
+
+  // The HE check, 2026-12-09: the gate knew JOIN_LACKS for every game, so a shell game's join that refused its pilot
+  // (a step there) was listed for the seats; and another job's result in the folder threw on its missing head.
+  it("knows only the refusals of the job as built for the game", async () => {
+    const j1 = await jobShape("J1", "stub", game);
+    expect("known" in j1 && j1.known).toEqual([]);
+    const at = await plantHead(game, ctx, "pilot-refused", "J1", undefined, () => [{ part: "one model pilot on the first twenty minutes in the browser", tool: "a model pilot" }]);
+    const v = await oneHead.run(game, { ...at, stage: "J1" });
+    expect(codes(v)).toEqual(["jobs.refused"]);
+  });
+
+  it("fails another job's result in its folder by name, without throwing", async () => {
+    const at = plantResult(ctx, "ladder-in-j1", "J1", { job: { stage: "A5", round: 1, game: "stub", complete: true, bill: { seeds: 300 } }, measured: { rungs: [] } });
+    const v = await oneHead.run(game, { ...at, stage: "J1" });
+    expect(codes(v)).toEqual(["jobs.no-steps", "players.other-result"]);
   });
 
   it("fails a job unfinished or halted", async () => {
