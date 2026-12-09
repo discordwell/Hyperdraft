@@ -54,3 +54,21 @@ game's mount, the art mount, deploy step 5, the words). Progress is appended bel
   context. Not fixable here without restarting or pruning the shared Colima daemon (other runs use it). The host's
   deploys of the same Dockerfile have finished (2026-12-06), so it is likely this daemon's; compose-up.sh's limits
   cover it either way.
+- 188b716a: games-json.mjs lists `storage` and refuses one prefix twice (the trunk side's patch from its notes; a
+  build without entry.storage reads its save key less the last name). Tests.
+- Local site from the staged images (`local-site.sh start`, stage fa5e26be): check-shelf OK, 2 games. games.json:
+  four-dollars "Her Mark" + story v3 line, commit 41eae9bc, art B-frozen-story3; stub "Stub", game "stub", save
+  format {yard.stub.save, v 2, schema 12, content 1d26f8d31dd0692f}. Browser: door "2 GAMES ON THE SHELF · STUB";
+  shelf No. 01 Her Mark with the new cover, No. 02 Stub on a plain plate. Defect: the stub's row linked "Rules wiki"
+  to a 404 (no wiki). Fixed in 01adab34 (games.json `wiki`, the shelf links only a listed wiki, check-shelf fails a
+  listed wiki not served), with tests.
+- Stub played by docs/yard/site/site2-tools/play-shell.mjs (no hooks, mouse only): fight > reward > run > fight >
+  reward > run > fight > ending, 183 actions, lost; 5 run log POSTs, all 200. On the volume: r-652d1b2e...jsonl, 185
+  lines (head game stub, commit 41eae9bc, content 1d26f8d31dd0692f; 183 actions; footer lost). builds.jsonl names
+  both games. fetch-runs.sh --local: 1 new. `pnpm sim:runlog` replays it through the stub's engine: 183 decisions,
+  0 refused, lost. `pnpm yard runs` at this head lists it as not replayed (shell runs: the trunk side's reader).
+- Art: YARD_SITE_ART_RUNS=<this worktree's art-runs> local-site.sh start: four-dollars status.json source art/B,
+  548 pictures (the folder's 548 + manifest = 549 files); the pulled bg.district.flats.webp served byte for byte.
+- 49f96245: the stub's fixture pin removed. ci_quick at 188b716a: 251 failed, 12137 passed; 250 fail the same at
+  origin/main (card interceptor suites); test_ygo_ignition bk_modified_mirror passes alone 3 of 3 (flaky, as in CHECK.md).
+- Final local up at 49f96245 with COMPOSE_BUILD_TIMEOUT=600, the old containers running: log local-site-up2.log.
