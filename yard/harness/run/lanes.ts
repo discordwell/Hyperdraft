@@ -210,6 +210,9 @@ export type LaneConfig = {
   readonly install?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
+  /** The most of a loop's wait for the machine's worker lock its budget forgives, in seconds (stage.ts; an hour when
+   * absent). A test sets it short. */
+  readonly lockWaitCap?: number;
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */

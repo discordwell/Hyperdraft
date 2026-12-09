@@ -727,7 +727,13 @@ floor; more than 20%† of image requests failing in a batch (art pauses, and
 the game goes on with drawn stand-ins for cards and relics only); the
 harness's own process tree holding the machine above its slots for 20
 minutes†; an API that does not come back after the prefix's probes; a deploy
-or other confirmed action. Twice the game's plan in agent-hours sends a
+or other confirmed action; a stage's end refused by the machine alone (a loop
+past its budget while the bench reads the machine as loaded from outside at
+its cap, or past the wait for the worker lock a budget forgives; a lane whose
+packages do not install). That last opens no fix round, since the work was not
+at fault: the stage waits at its gate, and the halt names the one command that
+reads the gate again once the machine is free, `pnpm yard advance --game <id>
+--regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
 message and does not halt (2.5).
 
 **The restart job.** Only a session can launch a workflow, and a wake-up set

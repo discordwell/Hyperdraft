@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, loopFor, loopSaid, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -293,6 +293,40 @@ describe("the bench before the loop", () => {
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
     expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
+  });
+
+  // HC (2026-12-08): a loop past its budget on a machine others loaded sent the stage to a fix round, whose agents
+  // revised work that was not at fault. Such an end is the machine's: its fault says so, and `advance` halts on it.
+  it("a loop past its scaled budget on a machine loaded from outside at the cap is the machine's fault", async () => {
+    const s = fresh();
+    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 });
+    s.loop("wait 8000");
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["machine.loaded"]);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for load from outside the harness\).*the machine's fault, not the stage's/);
+    expect(machineOnly(r)).toBe(true);
+    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
+  it("a loop that waited for the worker lock past the wait a budget forgives is the machine's fault", async () => {
+    const s = fresh();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the loop" } }, lockWaitCap: 1 });
+    s.loop("lockwait 2500 2500");
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["machine.lock-wait"]);
+    expect(r.faults[0]!.message).toMatch(/after waiting [\d.]+ s for the machine's worker lock, past the 1 s a budget forgives/);
+    // Under the forgiven wait, the same slow work is the loop's own.
+    const t = fresh();
+    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the loop" } }, lockWaitCap: 5 });
+    t.loop("lockwait 500 4000");
+    slowStage(t);
+    const own = await end(t, "A3");
+    expect(codes(own.faults)).toEqual(["loop.over-budget"]);
+    expect(machineOnly(own)).toBe(false);
   });
 
   it("a failed loop's fault names its failed steps, not the lines of a step that waited for the worker lock", () => {

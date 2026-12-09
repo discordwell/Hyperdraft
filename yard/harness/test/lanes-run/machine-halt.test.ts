@@ -1,0 +1,72 @@
+// A stage's end refused by the machine, not by its work (HC, 2026-12-08). The second game's ends were refused for a loop
+// past its budget while other runs' long simulations held the machine, and each refusal opened a fix round whose agents
+// revised work that was not at fault. Now an end refused by the machine alone (a loop past its budget on a machine
+// loaded from outside at the bench's cap, or past the wait for the worker lock a budget forgives; a lane whose packages
+// do not install) halts the run with its reason and the one command that reads the gate again, and opens no round. On
+// a scratch repository with a bare remote and the dry run's stub session.
+
+import { rmSync } from "node:fs";
+import { afterAll, describe, expect, it } from "vitest";
+import type { JournalRow } from "../../run/journal.ts";
+import { LANES } from "../../run/lanes.ts";
+import { DryRun, digest, drive } from "../dryrun/session.ts";
+import { CONFIG_DIR } from "../stage/scratch.ts";
+
+const made: DryRun[] = [];
+afterAll(() => {
+  made.forEach((r) => r.remove());
+  rmSync(CONFIG_DIR, { recursive: true, force: true });
+});
+
+const ofKind = (j: readonly JournalRow[], event: string) => j.filter((r) => r.event === event);
+const loops = (budget: number) => Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget, what: `the ${l} loop` }]));
+
+describe("a stage's end refused by the machine", () => {
+  it("halts the run with the command that reads the gate again, opens no fix round, and merges on that command", async () => {
+    const run = new DryRun({ name: "the machine at T1's end", stops: [], verdicts: {}, work: {} });
+    made.push(run);
+    // The machine: every loop stands waiting for the worker lock past the wait its budget forgives.
+    run.lanes.config({ loops: loops(1), lockWaitCap: 1 });
+    run.lanes.loop("lockwait 2500 2500");
+    const fails: string[] = [];
+    const out = await drive(run, (ok, what) => void (ok || fails.push(what)), (o) => o.standing === "halted");
+    expect(fails).toEqual([]);
+    expect(out.standing).toBe("halted");
+    const st = run.state();
+    expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
+    expect(st.halt!.message).toMatch(/machine\.lock-wait: .*No fix round is opened, since the work was not at fault\./);
+    expect(st.halt!.message).toContain('pnpm yard advance --game probe --regate T1 --why "<what freed the machine>"');
+    expect(out.lines.join("\n")).toContain('Once the machine is free: pnpm yard advance --game probe --regate T1 --why "<what freed the machine>"');
+    const t1 = st.stages["T1"]!;
+    expect([t1.status, t1.round, t1.loop.fix]).toEqual(["gating", 1, 0]);
+    expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
+
+    // Run again while halted: nothing moves.
+    const before = digest(run.dir);
+    await run.advance();
+    expect(digest(run.dir)).toBe(before);
+
+    // The machine is free; the one command reads the gate again and merges, with no round spent.
+    run.lanes.config({ loops: loops(20) });
+    run.lanes.loop("pass");
+    const again = await run.advance({ regate: { stage: "T1", why: "the long simulations ended" } });
+    expect(again.lines[0]).toMatch(/^regated T1: round 1's gate read again \(the long simulations ended\); T1 is done \(passed\), with no round spent$/);
+    const after = run.state();
+    expect(after.halt).toBeNull();
+    expect([after.stages["T1"]!.status, after.stages["T1"]!.round, after.stages["T1"]!.loop.fix]).toEqual(["done", 1, 0]);
+    expect(ofKind(run.journal(), "resume").find((r) => r.stage === "T1")).toMatchObject({ said: "the long simulations ended" });
+    expect((await run.advance()).launches.map((l) => l.stage)).toContain("T2");
+  });
+
+  it("a stage end the work refused still opens a fix round", async () => {
+    const run = new DryRun({ name: "the work at T1's end", stops: [], verdicts: {}, work: {} });
+    made.push(run);
+    run.lanes.loop("fail");
+    const fails: string[] = [];
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1"));
+    expect(fails).toEqual([]);
+    const st = run.state();
+    expect(st.halt).toBeNull();
+    expect([st.stages["T1"]!.round, st.stages["T1"]!.role]).toEqual([2, "gap-briefs"]);
+  });
+});

@@ -367,26 +367,27 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
 /** Where a stage's gate (`gating`) or end's loop (`ending`) writes its process id while it runs. */
 const leftFile = (a: StageArgs, what: "gating" | "ending"): string => join(L.yardDir(a.repo), what, a.game, `${a.stage.replace(":", "-")}.pid`);
 
-/** `runTimed`, with the command's process id in `file` while it runs. */
-/** The most of a loop's waiting for the machine's worker lock that its budget forgives: past it the loop is stopped. */
+/** The most of a loop's waiting for the machine's worker lock that its budget forgives: past it the loop is stopped.
+ * A lane config's `lockWaitCap` (seconds) sets it for a test. */
 const WAIT_CAP_MS = 60 * 60_000;
 
 /**
  * Runs a loop under its budget, its process recorded in `file`. The time its steps stand waiting for the machine's
- * worker lock (packages/lock/src/waits.ts) is not counted, up to WAIT_CAP_MS: `waited` is that time.
+ * worker lock (packages/lock/src/waits.ts) is not counted, up to `capMs`: `waited` is that time, and `waitedAll` the
+ * whole wait, which past the cap is the machine's other jobs and not the loop.
  */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly thin: number }> {
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number, capMs = WAIT_CAP_MS): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly waitedAll: number; readonly thin: number }> {
   mkdirSync(dirname(file), { recursive: true });
   const waits = `${file}.waits`;
   rmSync(waits, { force: true });
   const text = (): string => (existsSync(waits) ? readFileSync(waits, "utf8") : "");
-  const waited = (): number => Math.min(WAIT_CAP_MS, waitedMs(text(), Date.now()));
+  const waited = (): number => Math.min(capMs, waitedMs(text(), Date.now()));
   // `thin`: how many times fewer workers than it asked for a step of the loop ran on (1: all of them). The budget is
   // stretched by it: the machine's sharing, not the loop's tests.
   const thin = (): number => grantFactor(text());
   try {
     const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits }, () => waited() + limitMs * (thin() - 1));
-    return { ...r, waited: waited(), thin: thin() };
+    return { ...r, waited: waited(), waitedAll: waitedMs(text(), Date.now()), thin: thin() };
   } finally {
     rmSync(file, { force: true });
     rmSync(waits, { force: true });
@@ -567,6 +568,8 @@ function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promis
   return bench({ roots: Object.values(c.worktrees), pids: recorded, ...(c.bench ?? {}) });
 }
 
+const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 60_000)} min`);
+
 const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
 
 /** Whether the game's manifest, as the worktree holds it, names a client. */
@@ -648,12 +651,18 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     }
     const cmd = run.cmd;
     const began = Date.now();
-    const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
+    const capMs = c.lockWaitCap === undefined ? WAIT_CAP_MS : c.lockWaitCap * 1000;
+    const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000, capMs);
     await afterLoop(c, lanes, wt, began, loop.what, lines);
     const waited =
       (r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "") +
       (r.thin > 1 ? `, the budget stretched ${Math.round(r.thin * 100) / 100} times for a step that ran on that many times fewer workers than it asked for` : "");
-    if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped (L86)` };
+    if (r.hung) {
+      const over = `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped`;
+      if (reading.capped) return { code: "machine.loaded", path: loop.what, message: `${over}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+      if (r.waitedAll > capMs) return { code: "machine.lock-wait", path: loop.what, message: `${over}, after waiting ${duration(r.waitedAll)} for the machine's worker lock, past the ${duration(capMs)} a budget forgives: the machine's fault, not the stage's` };
+      return { code: "loop.over-budget", path: loop.what, message: `${over} (L86)` };
+    }
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
@@ -962,12 +971,26 @@ export function laneLines(repo: string): readonly string[] {
   });
 }
 
+// ---- for the runner: a fault of the machine's ---------------------------------------------------------------------------
+
+/**
+ * The faults of a stage's end that are the machine's and not the stage's work: a loop past its budget while the bench
+ * read the machine as loaded from outside at its cap (`machine.loaded`), or past the wait for the worker lock a budget
+ * forgives (`machine.lock-wait`); a lane whose packages did not install after the trunk's merge (`lane.install`). A
+ * fix round would send agents to revise work that was not at fault, so `advance` halts the run on an end refused by
+ * these alone, with the one command that reads the gate again once the machine is free.
+ */
+export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.lock-wait", "lane.install"]);
+
+/** Whether a stage end said no for the machine alone: every fault is one of MACHINE_FAULTS. */
+export const machineOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state !== "merged" && e.faults.length > 0 && e.faults.every((f) => MACHINE_FAULTS.has(f.code));
+
 // ---- for the runner: a stage end that said no reads as a red gate --------------------------------------------------------
 
 /** The ledger row each kind of refusal holds. */
 const ROW_OF: readonly (readonly [RegExp, string])[] = [
   [/^process\./, "L83"],
-  [/^loop\.over-budget$/, "L86"],
+  [/^loop\.over-budget$|^machine\./, "L86"],
   [/^diff\.shrink$/, "P11"],
   [/^pin\./, "L98"],
   [/^lane\.dirty$/, "P12"],
