@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Deps, Limits, Request } from "../hosted.ts";
-import { Hosted, LIMITS, hostedHandler, limitsFrom, sourceOf } from "../hosted.ts";
+import { Hosted, LIMITS, hostedHandler, limitsFrom, notAPerson, sourceOf } from "../hosted.ts";
 import { MAX_BODY } from "../handler.ts";
 
 const dirs: string[] = [];
@@ -121,6 +121,11 @@ describe("the hosted run log service", () => {
     const firstGame = header("r-key-0101", {}, { tuning: "loose", profile: { runsPlayed: 3, coldOpensSeen: ["night_court"] } });
     const shellGame = header("r-key-0102", { game: "stub" }, { coldOpen: "", profile: { runs: 2, seen: ["a"] } });
     for (const head of [firstGame, shellGame]) expect((await h.take(post(chunk(head.runId, 0, [head, act(1)])))).status).toBe(200);
+    // And the headers real browsers wrote: the site's recorded runs and the owner's.
+    const yard = join(import.meta.dirname, "..", "..", "..");
+    const real = ["harness/test/fixtures/site-runs", "playtests/runlogs"].flatMap((d) => readdirSync(join(yard, d)).filter((f) => f.startsWith("r-") && f.endsWith(".jsonl")).map((f) => join(yard, d, f)));
+    expect(real.length).toBeGreaterThanOrEqual(5);
+    for (const f of real) expect(notAPerson(JSON.parse(readFileSync(f, "utf8").split("\n")[0]!) as Parameters<typeof notAPerson>[0]), f).toBeNull();
   });
 
   // Regression (site check, 2026-12-08, "Open"): lines after a run's footer were appended, and the reader then dropped
