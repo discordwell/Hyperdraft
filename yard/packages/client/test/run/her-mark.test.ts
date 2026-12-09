@@ -1,7 +1,8 @@
 // The client's words for the new hook (story v3, BUILD.md S2). The owner, 2026-12-08 (BRIEF 5.14, 5.17): the old hook
 // "just doesn't fit" and was still on the title, the first line of every run, the office and the ending. The game is
-// Her Mark: the title, the epigraph, Act 1's call on the cold open's card, Ida's carbon on the blotter in Acts 1
-// and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP after a loss.
+// Her Mark: the title, the epigraph, the run's first fight with its name over it and no card (BUILD-WORDS W3), Ida's
+// paper on the blotter in Acts 1 and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP after
+// a loss.
 
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -11,7 +12,6 @@ import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { CaseCard } from "../../src/run/CaseCard.tsx";
 import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
 import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
@@ -22,8 +22,6 @@ import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { firstCardCall, wordsIn } from "../../src/shared/app/store.ts";
-import { READ_MS_PER_WORD, TITLE_MS } from "../../src/shared/timeline/durations.ts";
 import { hotRect, propRect } from "../../src/run/hub/Office.tsx";
 import { officeLayout } from "../../src/run/hub/city.ts";
 import { noirCity } from "@yard/content-noir";
@@ -49,49 +47,41 @@ describe("Her Mark on the client", () => {
     expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
   });
 
-  it("puts Act 1's call on the cold open's card, on Ida's channel", async () => {
+  // The owner's report (2026-12-09, BRIEF 5.21): the run's first card read him "Read me this carbon. Bring my Dot
+  // home." under the case's opening, "a whole bunch of claudeslop text". BUILD-WORDS W3: there is no case card and no
+  // call; the fight comes straight after the act card, its name over the first frame for a moment.
+  it("opens the run's first fight with its name over it, and no case card, no call and no opening", async () => {
     await assets();
     const { store } = testStore();
     store.setSettings({ speed: "normal" });
-    // Night Court: its steps take no key symbol, whose tooltip ("key A symbol this step takes.") trips the dev check on
-    // a tooltip that names a key (a fault the build already has, apart from this story).
     store.newRun("regular", { seed: 3, coldOpen: "night_court" });
     store.advancePrologue(true);
     store.advancePrologue(true);
-    const intro = store.getSnapshot().intro!;
-    expect(intro.firstOfRun).toBe(true);
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CaseCard, { intro })));
-    expect(tagsWith(markup, { "data-call": "true" })).toHaveLength(1);
-    expect(plain(markup)).toMatch(/Ida Pruitt on the landing, smelling of lye: .They say you stood up to your captain\. Read me this carbon\. Bring my Dot home\../);
+    const snap = store.getSnapshot();
+    expect(snap.prologue).toBeNull();
+    expect(snap.screen).toBe("encounter");
+    expect(snap.caseName?.name).toBe("Night Court");
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-region": "case-name" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-region": "intro" })).toHaveLength(0);
+    expect(tagsWith(markup, { "data-call": "true" })).toHaveLength(0);
+    expect(plain(markup)).not.toMatch(/carbon|Bring my Dot home|They say you stood up/);
   });
 
-  // Regression (Her Mark stage 1's look, defect 2): the card held 3.5 s, as it did when it carried the case's opening
-  // alone, so the call every run hears was the line a reader was least likely to finish. It holds the call's words at
-  // the intro's pace on top; a press still skips it.
-  it("holds the run's first card long enough to read Act 1's call, and a later case's card as before", () => {
-    const call = firstCardCall(1, 1)!;
-    expect(wordsIn(call)).toBe(24);
-    expect(firstCardCall(1, 2)).toBeNull();
-    expect(firstCardCall(2, 1)).toBeNull();
-    const { store, clock } = testStore();
+  // The name holds nothing: the hand is dealt and the fight is live under it, and its own moment ends it.
+  it("holds no press while the name stands, and takes it off after its moment", () => {
+    const { store } = testStore();
     store.setSettings({ speed: "normal" });
-    store.newRun("regular", { seed: 3, coldOpen: "night_court" });
-    store.advancePrologue(true);
-    store.advancePrologue(true);
-    expect(store.getSnapshot().intro).not.toBeNull();
-    clock.advance(TITLE_MS + 500);
-    expect(store.getSnapshot().intro, "the card is still up after the old hold").not.toBeNull();
-    clock.advance(24 * READ_MS_PER_WORD - 1000);
-    expect(store.getSnapshot().intro).not.toBeNull();
-    clock.advance(600);
-    expect(store.getSnapshot().intro).toBeNull();
-    // A press skips it as before: the first plays the rest at four times, the second ends it.
     store.newRun("regular", { seed: 4, coldOpen: "night_court" });
     store.advancePrologue(true);
     store.advancePrologue(true);
-    store.skip();
-    store.skip();
-    expect(store.getSnapshot().intro).toBeNull();
+    const named = store.getSnapshot().caseName!;
+    expect(store.getSnapshot().busy).toBe(false);
+    expect(store.getSnapshot().inert).toBe(false);
+    store.endCaseName(named.at - 1);
+    expect(store.getSnapshot().caseName, "an older showing's end leaves this one").not.toBeNull();
+    store.endCaseName(named.at);
+    expect(store.getSnapshot().caseName).toBeNull();
   });
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {

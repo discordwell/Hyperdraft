@@ -150,16 +150,20 @@ function boardOn(day: number, actLog: { readonly followed: number; readonly last
 // is followed in the act and none on the day after another (rule 109). The board says which (`offDutyNot`) and how many
 // of those left the act's days still allow (`offDutyUsable`).
 describe("the board's days off, earned (ruling 22)", () => {
-  it("closes every day off with the board's own reason before a lead is followed, and the day after a day off", async () => {
+  // BUILD-WORDS W4: a padlock where CLOSED stood, and its reason under the pointer in the words table's sentences
+  // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
+  it("closes every day off with a padlock and the table's reason before a lead is followed, and the day after a day off", async () => {
     await assets();
+    const why = { 2: "You can take a day off once you've followed a lead this act.", 5: "You can't take a day off two days running." } as const;
     for (const [day, log] of [[2, { followed: 0, lastOffDuty: 0 }], [5, { followed: 2, lastOffDuty: 4 }]] as const) {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
       expect(board.offDutyNot, `day ${day}`).not.toBeNull();
       const markup = closedDaysOff(store);
       for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-dayoff": what, "data-closed": "true" }), `day ${day} ${what}`).toHaveLength(1);
-      // A sentence with its stop (Her Mark 4a's look, nit: the shut reasons had none).
-      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}."`);
+      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${why[day]}"`);
+      expect(markup, `day ${day}: no word CLOSED`).not.toMatch(/>CLOSED</);
+      expect(tagsWith(markup, { "data-padlock": "true" }).length, `day ${day}: padlocks`).toBeGreaterThanOrEqual(3);
     }
     // Regression (Her Mark 4a's look, finding 7): the day after the cold open, which Acts 2 and 3 follow from the
     // office, "until you have followed a lead this act" read false. The cold open is not a lead (rule 107).

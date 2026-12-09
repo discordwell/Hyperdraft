@@ -988,6 +988,8 @@ export class Store {
     if (plan !== null) {
       this.timeline.play(r.replay);
       this.timeline.finish();
+      // The cold open's name waits for the seam's end, where its fight is first seen (W3).
+      this.caseName = null;
       this.seam = { plan, phase: firstPhase(plan) };
       this.enterPhase(this.seam.phase);
       this.emit();
