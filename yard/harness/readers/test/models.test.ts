@@ -115,6 +115,28 @@ describe("a claude reader", () => {
     expect("fault" in got && got.fault.message).toBe("the claude CLI: claude is not on this machine's path");
   });
 
+  // The cold read (HG-C, 2026-12-09): a line is read with no picture when no recorded page draws it, and the reader
+  // answers in its own words what a person would say instead.
+  it("with no picture, is handed the words alone in an empty folder of its own, with the question's standing words and free fields", async () => {
+    const LINE = { id: "line", system: "You read the words of a game cold.", ask: "The line: \"Read me this.\"", fields: { say: { yes: "yes", wording: "no" } }, free: { instead: "what a person would say instead" } };
+    const t = tool("claude", claudeSays(result({ say: "wording", instead: "  Would you read this to me?  " })));
+    const got = await claudeReader("c", "claude-test", "plain", LINE, { bin: t.bin }).read(LINE, null);
+    expect(got.answer).toEqual({ say: "wording", instead: "Would you read this to me?" });
+    const [seen] = t.log();
+    expect(seen!.files).toEqual([]);
+    expect(seen!.argv[seen!.argv.indexOf("--system-prompt") + 1]).toBe(LINE.system);
+    expect(JSON.parse(seen!.argv.at(-1)!)).toEqual({ type: "object", properties: { say: { type: "string", enum: ["yes", "wording"] }, instead: { type: "string" } }, required: ["say", "instead"], additionalProperties: false });
+    const msg = JSON.parse(seen!.stdin) as { message: { content: { type: string; text?: string }[] } };
+    expect(msg.message.content.map((c) => c.type)).toEqual(["text"]);
+    expect(msg.message.content[0]!.text).toContain("- instead: what a person would say instead");
+    // The empty folder is gone after the call.
+    expect(readdirSync(tmpdir()).includes(seen!.cwd.split("/").at(-1)!)).toBe(false);
+    // A free field missing from the reply is no answer.
+    const bare = tool("claude-bare", claudeSays(result({ say: "yes" })));
+    const no = await call(claudeReader("c", "m", "plain", LINE, { bin: bare.bin }), LINE, null);
+    expect("bad" in no && no.bad.message).toBe("instead is missing, not words");
+  });
+
   it("changes its version when its model or prompt does", () => {
     const a = claudeReader("c", "m1", "plain", FIRST_LOOK);
     expect(claudeReader("c", "m1", "plain", FIRST_LOOK).version).toBe(a.version);
