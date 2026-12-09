@@ -366,7 +366,7 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
     // A client string is a screen's: even a tooltip's line is required (TipWords.line), so the unit that owns the
     // screen takes it out.
     const unit = CLIENT_UNITS.find(([re]) => re.test(c.rel))?.[1];
-    outcome.set(e.key, { kind: "waiting", on: unit ?? "a person", what: unit === undefined ? "a screen's words in a file no unit names" : "a screen's words (a tooltip's line is required by TipWords)" });
+    outcome.set(e.key, { kind: "waiting", on: unit ?? "a person", what: unit === undefined ? "a client string in a file no unit names" : "a client string (its screen's unit takes it out; even a tooltip's line is required)" });
     continue;
   }
   // An expression the new text asks for that the old did not have is written only when it parses and reads names the
