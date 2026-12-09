@@ -170,6 +170,15 @@ describe('FrontDoor', () => {
     expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
   });
 
+  // The one-tuning check, 2026-12-08: the game continues a run of a tuning it retired (written at an older schema,
+  // under that tuning's hash), and the door said Play over it.
+  it('promises a run of a tuning the served build lists as retired', async () => {
+    served[`${herMark.href}save-format.json`] = { ...FORMAT, retired: ['a-retired-tuning'] };
+    window.localStorage.setItem(FORMAT.key, JSON.stringify({ ...JSON.parse(yardSave('board', 'a-retired-tuning')), schema: FORMAT.schema - 1 }));
+    renderAt('/');
+    expect(await screen.findByTestId('door-roguelike-note')).toBeTruthy();
+  });
+
   it('ignores a save it cannot read, and a game whose build is not served', async () => {
     window.localStorage.setItem(FORMAT.key, '{not json');
     const { unmount } = renderAt('/');
