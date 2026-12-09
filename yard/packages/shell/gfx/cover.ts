@@ -4,8 +4,9 @@
 // passed every check, because the walkers find what stands over a card with `elementFromPoint`, which a layer that
 // takes no pointer never answers; two of three model readers passed it too). Read for both fact versions by the facts
 // step (loops/facts.ts), on a page with a pending choice: the layers painted over each card in reach are lifted
-// (hidden, never moved), the page is photographed again, and the card's picture with them is held to its picture
-// without them. The check is `screen.hand-veiled`.
+// (hidden, never moved), with what the card and the elements around it paint over it themselves (their pseudo-elements
+// and filters), the page is photographed again, and the card's picture with them is held to its picture without them,
+// part by part. The check is `screen.hand-veiled`.
 //
 // `liftOver` and `putBack` run in the page and are self-contained (no import, no module-level name), as
 // `page.evaluate` sends their source. `shownOf` is a pure function of two decoded photographs.
@@ -24,9 +25,10 @@ export type Lifted = {
 /** What lies over one card in reach, as a fact file keeps it (`cover.cards`). */
 export type CoverCard = Lifted & {
   /**
-   * How much of the card shows through what lies over it: the spread of its brightness in the photograph as drawn,
-   * over the spread with every layer over it lifted (1: nothing over it; 0: a flat cover). Null when the card itself
-   * is flat (no spread to keep), or when no second photograph was taken.
+   * How much of the card shows through what lies over it, read in cells (cardShown): in each, how far its brightness
+   * as drawn follows its brightness with everything over it lifted (1: nothing over it; 1 - a under a black veil of
+   * a; 0: a cover of its own, flat or patterned). Null when the card itself is flat (nothing to show), or when no second
+   * photograph was taken.
    */
   readonly shown: number | null;
 };
@@ -83,11 +85,22 @@ export function liftOver(): readonly Lifted[] {
     l.setAttribute("data-yard-lifted", l.style.getPropertyValue("visibility") + "|" + l.style.getPropertyPriority("visibility"));
     l.style.setProperty("visibility", "hidden", "important");
   }
+  // What the card and every element around it paint over it themselves: a pseudo-element (the hand's own \`::after\`
+  // veil, which \`elementsFromPoint\` answers as the element that holds the card) and a filter (a hand drawn at a tenth of
+  // its brightness has nothing over it). The HE check, 2026-12-09: both passed at 0.1 of the card shown.
+  for (const el of cards)
+    for (let e: Element | null = el; e !== null; e = e.parentElement) e.setAttribute("data-yard-lifted-host", "");
+  const style = document.createElement("style");
+  style.setAttribute("data-yard-lifted-style", "");
+  style.textContent = "[data-yard-lifted-host]::before, [data-yard-lifted-host]::after { visibility: hidden !important; } [data-yard-lifted-host] { filter: none !important; backdrop-filter: none !important; mix-blend-mode: normal !important; }";
+  document.head.appendChild(style);
   return out;
 }
 
 /** Puts back every layer `liftOver` lifted, as it was. */
 export function putBack(): number {
+  for (const e of document.querySelectorAll("[data-yard-lifted-host]")) e.removeAttribute("data-yard-lifted-host");
+  for (const e of document.querySelectorAll("style[data-yard-lifted-style]")) e.remove();
   const all = [...document.querySelectorAll<HTMLElement>("[data-yard-lifted]")];
   for (const l of all) {
     const [value, priority] = (l.getAttribute("data-yard-lifted") ?? "|").split("|");
@@ -101,37 +114,78 @@ export function putBack(): number {
 /** A decoded photograph: its size and its pixels, four bytes each. */
 export type Pixels = { readonly width: number; readonly height: number; readonly rgba: Uint8Array };
 
-/** The spread (standard deviation) of brightness inside a box, inset a little from its edge. */
-function spread(p: Pixels, b: Lifted["box"]): number {
+/** The brightness of a pixel. */
+const lum = (p: Pixels, x: number, y: number): number => {
+  const i = (y * p.width + x) * 4;
+  return 0.2126 * p.rgba[i]! + 0.7152 * p.rgba[i + 1]! + 0.0722 * p.rgba[i + 2]!;
+};
+
+/** The cells a card's box is read in, inset a little from its edge: columns by rows. */
+const CELLS = { cols: 2, rows: 4 } as const;
+
+/** The least spread of brightness a cell must have, lifted, to be read: a flat cell has nothing to show. */
+const FLAT = 2;
+
+/**
+ * How much of one cell shows as drawn: the slope of its brightness as drawn against its brightness lifted (the
+ * covariance over the lifted variance), from 0 to 1. A veil of black at a leaves 1 - a; a cover of its own, flat or
+ * patterned, leaves about 0, since what it draws does not follow the card. Null for a flat cell.
+ */
+function cellShown(drawn: Pixels, bare: Pixels, x0: number, y0: number, x1: number, y1: number): number | null {
+  let n = 0;
+  let sb = 0;
+  let sd = 0;
+  let sbb = 0;
+  let sbd = 0;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const b = lum(bare, x, y);
+      const d = lum(drawn, x, y);
+      n++;
+      sb += b;
+      sd += d;
+      sbb += b * b;
+      sbd += b * d;
+    }
+  if (n === 0) return null;
+  const vb = sbb / n - (sb / n) ** 2;
+  if (Math.sqrt(Math.max(0, vb)) < FLAT) return null;
+  const cov = sbd / n - (sb / n) * (sd / n);
+  return Math.max(0, Math.min(1, cov / vb));
+}
+
+/**
+ * How much of a card shows as drawn: each cell of its box read on its own (cellShown), and the second least of them
+ * when four or more cells have something to show (one cell under a badge or a corner of a tooltip is not the card
+ * hidden), else the least. A bar over the lower half of a card hides its words and leaves its upper half whole: read
+ * whole, the box kept 0.73 to 0.86 of its spread (the HE check, 2026-12-09); read by cells, its lower cells show nothing.
+ */
+function cardShown(drawn: Pixels, bare: Pixels, b: Lifted["box"]): number | null {
   const inset = 0.08;
   const x0 = Math.max(0, Math.floor(b.x + b.w * inset));
   const y0 = Math.max(0, Math.floor(b.y + b.h * inset));
-  const x1 = Math.min(p.width, Math.ceil(b.x + b.w * (1 - inset)));
-  const y1 = Math.min(p.height, Math.ceil(b.y + b.h * (1 - inset)));
-  let n = 0;
-  let s = 0;
-  let s2 = 0;
-  for (let y = y0; y < y1; y++)
-    for (let x = x0; x < x1; x++) {
-      const i = (y * p.width + x) * 4;
-      const v = 0.2126 * p.rgba[i]! + 0.7152 * p.rgba[i + 1]! + 0.0722 * p.rgba[i + 2]!;
-      n++;
-      s += v;
-      s2 += v * v;
+  const x1 = Math.min(bare.width, drawn.width, Math.ceil(b.x + b.w * (1 - inset)));
+  const y1 = Math.min(bare.height, drawn.height, Math.ceil(b.y + b.h * (1 - inset)));
+  if (x1 <= x0 || y1 <= y0) return null;
+  const read: number[] = [];
+  for (let r = 0; r < CELLS.rows; r++)
+    for (let c = 0; c < CELLS.cols; c++) {
+      const cx0 = x0 + Math.floor(((x1 - x0) * c) / CELLS.cols);
+      const cx1 = x0 + Math.floor(((x1 - x0) * (c + 1)) / CELLS.cols);
+      const cy0 = y0 + Math.floor(((y1 - y0) * r) / CELLS.rows);
+      const cy1 = y0 + Math.floor(((y1 - y0) * (r + 1)) / CELLS.rows);
+      const v = cellShown(drawn, bare, cx0, cy0, cx1, cy1);
+      if (v !== null) read.push(v);
     }
-  if (n === 0) return 0;
-  const m = s / n;
-  return Math.sqrt(Math.max(0, s2 / n - m * m));
+  if (read.length === 0) return null;
+  read.sort((a, z) => a - z);
+  return read.length >= 4 ? read[1]! : read[0]!;
 }
 
-/** The least spread of brightness a card must have, lifted, to be read at all: a flat card has nothing to show. */
-const FLAT = 2;
-
-/** Each card's `shown`: its spread as drawn over its spread with the layers over it lifted, at most 1. */
+/** Each card's `shown` (cardShown), to three places. */
 export function shownOf(drawn: Pixels, bare: Pixels, cards: readonly Lifted[]): readonly CoverCard[] {
   return cards.map((c) => {
-    const without = spread(bare, c.box);
-    const shown = without < FLAT ? null : Math.min(1, Math.round((spread(drawn, c.box) / without) * 1000) / 1000);
-    return { ...c, shown };
+    const v = cardShown(drawn, bare, c.box);
+    return { ...c, shown: v === null ? null : Math.round(v * 1000) / 1000 };
   });
 }

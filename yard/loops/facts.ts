@@ -265,35 +265,64 @@ async function plantOverlay(page: Page, f: Frame, size: Size, live: boolean): Pr
   return { plant: "overlay over the hand", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
 }
 
+/** The ways a plant hides the cards in reach from a reader that no hit test sees. */
+export const VEILS = {
+  // The HD check, 2026-12-09: laid over the hand, it passed every check and two of three model readers.
+  veil: "veil over the cards in reach",
+  // The HE check, 2026-12-09: each passed the cover reading whole (shown 1, 1 and 0.73 to 0.86).
+  after: "veil drawn by the hand's own ::after",
+  filter: "the hand filtered to a tenth of its brightness",
+  bar: "bar over the lower half of every card in reach",
+} as const;
+export type VeilKind = keyof typeof VEILS;
+
 /**
- * A dark veil over the cards in reach that takes no pointer (the HD check, 2026-12-09: laid over the hand, it passed
- * every check and two of three model readers): a layer of 90% black over the cards' box, `pointer-events: none`. The
- * cover reading must show each card under the floor (`screen.cover-floor`), and no hit test may see it.
+ * A plant that hides the cards in reach and takes no pointer, so no hit test sees it: a layer of 90% black over the
+ * cards' box (`veil`); the same veil drawn as the `::after` of the element that holds them (`after`); that element at
+ * a tenth of its brightness (`filter`); an opaque bar over the lower half of the cards' box, where their words are
+ * (`bar`). The cover reading must show every card under the floor (`screen.cover-floor`), and a laid layer lifted.
  */
-async function plantVeil(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil"): Promise<PlantResult> {
   await loadFrame(page, f, size);
-  const laid = await page.evaluate(() => {
+  const laid = await page.evaluate((k) => {
     const hooks = (window as unknown as { __yard?: { version?: number; facts?(): { reach?: readonly string[] } } }).__yard;
     const reach = hooks?.version === 2 ? (hooks.facts?.().reach ?? []) : null;
     const els = reach === null ? [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")] : [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].filter((el) => reach.includes(el.getAttribute("data-card-zone") ?? "") && el.closest("[data-drag-ghost]") === null);
     const cards = els.map((el) => el.getBoundingClientRect());
     if (cards.length === 0) return false;
+    if (k === "after" || k === "filter") {
+      // The nearest element that holds every card in reach.
+      let host: HTMLElement | null = els[0]!.parentElement;
+      while (host !== null && !els.every((el) => host!.contains(el))) host = host.parentElement;
+      if (host === null) return false;
+      host.setAttribute("data-planted-host", "");
+      const style = document.createElement("style");
+      style.textContent =
+        k === "after"
+          ? "[data-planted-host] { position: relative; } [data-planted-host]::after { content: ''; position: absolute; inset: 0; z-index: 2147483647; background: rgba(0, 0, 0, 0.9); pointer-events: none; }"
+          : "[data-planted-host] { filter: brightness(0.1); }";
+      document.head.appendChild(style);
+      return true;
+    }
     const x0 = Math.min(...cards.map((r) => r.left));
     const y0 = Math.min(...cards.map((r) => r.top));
+    const y1 = Math.max(...cards.map((r) => r.bottom));
+    const top = k === "bar" ? y0 + (y1 - y0) * 0.45 : y0;
     const div = document.createElement("div");
     div.setAttribute("data-region", "planted-veil");
-    Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${Math.max(...cards.map((r) => r.right)) - x0}px`, height: `${Math.max(...cards.map((r) => r.bottom)) - y0}px`, zIndex: "2147483647", background: "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
+    Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${top}px`, width: `${Math.max(...cards.map((r) => r.right)) - x0}px`, height: `${y1 - top}px`, zIndex: "2147483647", background: k === "bar" ? "rgb(36, 36, 42)" : "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
     document.body.appendChild(div);
     return true;
-  });
-  if (!laid) return { plant: "veil over the cards in reach", frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
+  }, kind);
+  if (!laid) return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const cover = await coverOf(page, await photograph(page));
   const floor = LIMITS["screen.cover-floor"].value;
   const under = cover.cards.filter((c) => c.shown !== null && c.alpha * c.shown < floor);
+  const layer = kind === "veil" || kind === "bar";
   const lifted = cover.cards.filter((c) => c.layers.some((l) => l.region === "planted-veil"));
-  const shown = cover.cards.length > 0 && under.length === cover.cards.length && lifted.length === cover.cards.length;
-  return { plant: "veil over the cards in reach", frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")}); the veil lifted over ${lifted.length}`], mismatches: [] };
+  const shown = cover.cards.length > 0 && under.length === cover.cards.length && (!layer || lifted.length === cover.cards.length);
+  return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
 }
 
 /**
@@ -646,13 +675,13 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, live)));
           plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
-          plants.push(await fresh("veil over the cards in reach", p.overlay, (page, f) => plantVeil(page, f, s)));
+          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
-          plants.push(await fresh("veil over the cards in reach", p.overlay, (page, f) => plantVeil(page, f, s)));
+          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
         }
       }
     }

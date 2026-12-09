@@ -1,11 +1,12 @@
 // What lies over the cards in reach (the HD check, 2026-12-09: a dark veil laid over the hand with no pointer events
 // passed every check, since the walkers find what stands over a card by hit tests, and two of three trusted model
 // readers passed it too). On every page with a pending choice in a fight at rest, at every size: the facts step lifted
-// the layers painted over each card in reach and photographed the page again (packages/shell/gfx/cover.ts); a card
-// shows `shown` of its brightness's spread through them, times its own opacity. Under `screen.cover-floor` (targets.ts,
-// set from the first game's and the fixture's own pages) the hand is veiled: a fault, whatever made it (a layer that
-// takes no pointer, a gradient, a canvas, the card's own opacity). The hand's own veil during a choice counts like any
-// other layer: the floor was set above what the games' own veils leave.
+// the layers painted over each card in reach, and what the card and the elements around it paint over it themselves,
+// and photographed the page again (packages/shell/gfx/cover.ts); a card shows `shown` of itself through them, read part
+// by part, times its own opacity. Under `screen.cover-floor` (targets.ts, set from the first game's and the fixture's
+// own pages) the hand is veiled: a fault, whatever made it (a layer that takes no pointer, a pseudo-element, a filter, a
+// bar over the cards' words, a gradient, a canvas, the card's own opacity). The hand's own veil during a choice counts
+// like any other layer: the floor was set above what the games' own veils leave.
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault } from "../types.ts";
