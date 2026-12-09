@@ -115,6 +115,8 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   await capture("title");
   await page.locator("[data-control=new-run]").click();
   await page.locator(`[data-control=${difficulty}]`).click();
+  // Story v3 7.1 (K9): every run opens on the cold open frozen and the black line; Esc takes each on to the case card.
+  for (let i = 0; i < 3 && (await page.locator("[data-region=prologue]").count()) > 0; i++) await page.keyboard.press("Escape");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "intro");
   await hooks(page, (y) => y.setSpeed("fast"));
   await waitIdle(page);
