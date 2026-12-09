@@ -1,10 +1,10 @@
 {
  "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives.",
  "section": "act3",
- "rows": 423,
+ "rows": 424,
  "words": {
   "before": 3724,
-  "after": 1548
+  "after": 1490
  },
  "entries": [
   {
@@ -34,8 +34,8 @@
   {
    "key": "content.cases[the_civic_improvement_ball].opening.says",
    "old": "His Honor gets served tonight, charity ball or not.",
-   "new": "Ambrose Hale gave his whole life to this city. Harrow remembers its own.",
-   "why": "Ashworth, at the lectern, mid-eulogy: what he would say to the room at that moment (VOICE 1, 2); it tells the player this is Hale's memorial without a narrator, and echoes Hale's radio"
+   "new": "Ambrose Hale gave his whole life to this city.",
+   "why": "Ashworth at the lectern, mid-eulogy (VOICE 1); 'Harrow remembers its own' cut, a slogan and mood only (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.cases[the_civic_improvement_ball].beats[0].steps[serve_the_subpoena].name",
@@ -118,8 +118,8 @@
   {
    "key": "leadHooks[a3_3_stop_press]",
    "old": "Tomorrow's obituaries are set a day early: eleven paupers.",
-   "new": "It's the night foreman at the Ledger, Mr. Sloane. The Hill sent down eleven paupers' obituaries for tomorrow's paper, and I don't like it.",
-   "why": "the lead card's one speech, by the night foreman on the telephone, his face in the corner (VOICE: Lead card); what is wrong with them is said once, in the close; the Ledger is shown by its masthead in Act 1"
+   "new": "Somebody sent down eleven paupers' obituaries for tomorrow's paper, and I don't like it.",
+   "why": "the night foreman on the telephone, his face and name in the corner, so he does not say who he is twice (VOICE 6); 'somebody' leaves the usher's 'This copy is the League's' to say whose it is; 'the Hill' and 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "noirStory.cases[stop_press].opening[0]",
@@ -160,8 +160,8 @@
   {
    "key": "noirStory.cases[stop_press].cracked[0]",
    "old": "I lifted the column out of the form, eleven names in lead. The foreman let me take the slugs. 'Never set the dead early,' he said. 'Not once in thirty years.'",
-   "new": "Thirty years I've set obituaries, Mr. Sloane, and I never once set one before the man was dead.",
-   "why": "the foreman's one speech in the close (VOICE: Close); it says what a day early means, in his mouth; the column of slugs is in front"
+   "new": "Take them with you. Nobody in that column is dead yet.",
+   "why": "the foreman, as Augie holds the eleven slugs: what he wants now, the column gone (VOICE 2); 'Thirty years ..., and I never once ...' was the sting VOICE gives as Sorkin's wrong line (the cold read (cold2/act3.r1.md): the leads' same twist); 'nobody', since Lottie can be one of the eleven"
   },
   {
    "key": "content.leads[a3_1_the_man_in_the_rain].title",
@@ -220,8 +220,8 @@
   {
    "key": "noirStory.cases[the_man_in_the_rain].cracked[0]",
    "old": "I said his name, Joe Mercer, and he walked off into the rain toward Tuesday's fire. Tuesday rubbed out a tally on his pillar. 'That one's square,' he said.",
-   "new": "That one's square now, Sloane.",
-   "why": "Tuesday's one speech as he rubs a mark off his pillar and Joe walks off into the rain (VOICE: Close); the picture shows both"
+   "new": "That one's square now.",
+   "why": "Tuesday, rubbing the mark off his pillar's tally (VOICE: Old Tuesday; period talk approved, BRIEF 5.22); 'Sloane' cut, he says it as the fight opens (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "content.leads[a3_6_every_death_in_harrow].title",
@@ -268,8 +268,8 @@
   {
    "key": "content.cases[every_death_in_harrow].beats[1].line.says",
    "old": "Same hand since 1849. Ambrose Hale, every October.",
-   "new": "Mr. Ashworth has written up every October himself, sir, since 1849.",
-   "why": "the Recorder as the beat turns, not Augie; the hand is Ashworth's now (STORY.md 6.3), and 1849 says how old he is without a narrator"
+   "new": "Mr. Ashworth has signed every October himself since 1849.",
+   "why": "the Recorder as the beat turns, over the painted «C. Ashworth»; 'signed', since 'written up' read two ways, and one 'sir' fewer, he says it as the fight opens (the cold read, cold2/act3.r1.md); 1849 says how old he is without a narrator"
   },
   {
    "key": "content.cases[every_death_in_harrow].beats[1].steps[the_signature].name",
@@ -292,8 +292,8 @@
   {
    "key": "noirStory.cases[every_death_in_harrow].cracked[0]",
    "old": "Every October, one hand: Ambrose Hale, since 1849. I struck the Octobers through, one ledger at a time. The Recorder watched me do it and wrote down the time.",
-   "new": "I only keep the books, sir.",
-   "why": "the Recorder's one speech in the close; the struck ledgers and his black candle are in front (STORY.md 6.3's find)"
+   "new": null,
+   "why": "cut: the close is the struck October pages and the snuffed candle, with no portrait; the beat's line already says whose hand it is (the cold read (cold2/act3.r1.md): could go)"
   },
   {
    "key": "content.leads[street_last_car_act3].title",
@@ -304,8 +304,8 @@
   {
    "key": "leadHooks[street_last_car_act3]",
    "old": "Two men in black ride the last car, marking a passenger.",
-   "new": "Two men in black ride my last car up the Hill every night and pick out a passenger, Mr. Sloane. That one never rides back down.",
-   "why": "the motorman's own speech, his face in the corner (VOICE 2: he wants it stopped)"
+   "new": "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight, Mr. Sloane.",
+   "why": "the motorman's speech, his face in the corner, ending on what he wants (VOICE 2), not on the leads' shared twist (the cold read (cold2/act3.r1.md)); that nobody comes back is the close's"
   },
   {
    "key": "noirStory.cases[the_last_car_up_the_hill_act3].opening[0]",
@@ -334,8 +334,8 @@
   {
    "key": "content.cases[the_last_car_up_the_hill_act3].beats[1].steps[before_the_hill_stop].name",
    "old": "Before the Hill stop",
-   "new": "Before the Hill stop",
-   "why": "a plain step name in the game's words (VOICE 7)"
+   "new": "Keep him on the car",
+   "why": "a step named as a thing to do, like Act 1's 'Get her out' (VOICE 7); 'Before the Hill stop' read as the motorman calling a stop (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.cases[the_last_car_up_the_hill_act3].waves[1].enemies[0].cast.name",
@@ -346,8 +346,8 @@
   {
    "key": "noirStory.cases[the_last_car_up_the_hill_act3].cracked[0]",
    "old": "The marked man rode back down with me, white as his collar. The motorman rang the bell twice at the bottom, which he never does.",
-   "new": "That's the first one ever rode back down, Mr. Sloane.",
-   "why": "the motorman's one speech; the marked man on the bench and the bell he unscrews are in front"
+   "new": "He's the first one I ever brought back down.",
+   "why": "the motorman, the marked man on the bench behind him: a whole sentence (the old one dropped its 'who'), in his own words for his car (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.leads[a3_2b_the_kessler_lamp].title",
@@ -418,8 +418,8 @@
   {
    "key": "leadHooks[a3_4_ashworths_mirrors]",
    "old": "Alderman Ashworth let his staff go. His lamps burn in every room.",
-   "new": "Miss Pruitt's subpoena wanted my tickets, Mr. Sloane, so here they are. Forty silver hand mirrors, all to Mr. Ashworth's house. Who needs forty mirrors?",
-   "why": "Sorkin's speech, his face in the corner, answering with a question (VOICE: Abe Sorkin); the plan sends the ticket under Dot's subpoena (STORY.md 6.3)"
+   "new": "Dot Pruitt has subpoenaed my tickets, so here they are. I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?",
+   "why": "Sorkin's speech, his face in the corner, ending on his question (VOICE: Abe Sorkin); 'Dot Pruitt', since 'Miss Pruitt' could be Ida or Dot, the mirrors as a whole sentence, and no 'Mr. Sloane' (the cold read, cold2/act3.r1.md)"
   },
   {
    "key": "noirStory.cases[ashworths_mirrors].opening[0]",
@@ -454,8 +454,8 @@
   {
    "key": "content.cases[ashworths_mirrors].beats[1].line.says",
    "old": "It doesn't show the room. It shows the rent.",
-   "new": "Please don't touch the glass, sir. Mr. Ashworth is particular about it.",
-   "why": "Graves as the study's beat opens, the mirror lit behind him; Ashworth's 'It shows the rent' leaned on a word never taught"
+   "new": "Please don't touch the glass. Mr. Ashworth is particular about it.",
+   "why": "Graves before the glass as the beat turns (VOICE 1); one 'sir' fewer, he says it at the gate and on the stairs (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "content.cases[ashworths_mirrors].beats[1].steps[what_the_glass_shows].name",
@@ -496,8 +496,8 @@
   {
    "key": "leadHooks[a3_midpoint_the_reading_room]",
    "old": "Dot sent word: the Athenaeum library, after hours. Come alone.",
-   "new": "The court ordered the Trust's books produced, mister. Ashworth's lawyers say he's abroad. Meet me in the Athenaeum reading room at midnight.",
-   "why": "Dot's speech, her face in the corner: the plan's arrival (STORY.md 5.3) in her law words (VOICE: Dot); the Trust is named on the carbon in the seams' opening cutscene"
+   "new": "The court ordered the Trust's books produced, and Ashworth's lawyers say he's abroad. Meet me in the Athenaeum reading room at midnight.",
+   "why": "Dot's note, her face in the corner, in her law words (VOICE: Dot); the Trust is shown before Act 3, on Ida's paper («PAY TO THE ASHWORTH TRUST») and in Dot's 'We can sue the Trust on Ma's paper' (seams' Opening Act 3); two sentences, not three beats, and no 'mister'"
   },
   {
    "key": "noirStory.cases[the_reading_room].opening[0]",
@@ -538,8 +538,8 @@
   {
    "key": "content.cases[the_reading_room].beats[1].line.says",
    "old": "Page eleven's me, mister. Nobody looks for girls like me.",
-   "new": "Page eleven's me, mister. Pruitt, Dorothy, unpaid.",
-   "why": "Dot reading her own entry aloud as the beat turns, exact and never soft (VOICE: Dot); 'Nobody looks for girls like me' goes"
+   "new": "Here I am, on page eleven.",
+   "why": "Dot, her finger on her row as the beat turns, the way a person says it on finding her name in a list; 'Page eleven's me' was a construction nobody says, and the row's words are the close's painting (VOICE 6) (the cold read, cold2/act3.r1.md)"
   },
   {
    "key": "content.cases[the_reading_room].beats[1].steps[tuesdays_marks].name",
@@ -556,8 +556,8 @@
   {
    "key": "noirStory.cases[the_reading_room].cracked[0]",
    "old": "By the last lamp we read it: the League's rent roll, in hobo chalk, the names of people nobody looks for. Page eleven was Dot's. She tore it out and kept it. At the door a gentleman offered his arm, and she took it.",
-   "new": "You'll tell the judge about that, mister.",
-   "why": "Dot's one speech, her finger on the roll's row where A. Sloane stands as her witness (key new:reading-room-close:roll-row); she points, the picture says it (VOICE 6)"
+   "new": "That's your name next to mine, mister. You'll tell the judge about that.",
+   "why": "Dot, her finger on «WITNESS: A. SLOANE» in the painted row (key new:reading-room-close:roll-row), pointing as Sal points in Act 1 ('Look who witnessed it'); the cold reader took the close as testimony and missed that the name is Augie's, the fact the boss's why needs (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.cases[the_long_stair].name",
@@ -700,8 +700,8 @@
   {
    "key": "leadHooks[a3_1b_tuesdays_tally]",
    "old": "Tuesday says a man he buried is standing under the Viaduct.",
-   "new": "There's a fellow standing under the Viaduct who won't sit and won't say his name, Sloane. I ain't sleeping there till he's gone.",
-   "why": "Tuesday's own speech at the door, his face in the corner; the burial is said once, in the fight, by key content.cases[the_man_in_the_rain].opening.says"
+   "new": "There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone.",
+   "why": "Tuesday's own speech, his face in the corner (VOICE: Old Tuesday); 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
   },
   {
    "key": "content.leads[a3_1b_tuesdays_tally].text",
@@ -874,8 +874,8 @@
   {
    "key": "leadHooks[a3_5_the_athenaeum_choir]",
    "old": "The Ledger counted forty voices in the League choir. Then forty-one.",
-   "new": "The paper printed forty names for the League's choir, Mr. Sloane. Their photographer counted forty-one, and nobody's seen him since.",
-   "why": "the cobbler reading the society page, his face in the corner"
+   "new": "The paper says the League's choir has forty voices, but I count forty-one in the picture.",
+   "why": "the cobbler holding up the paper, his face in the corner: what he sees, in one sentence; 'their photographer' had two owners and 'nobody's seen him since' was the leads' shared twist (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.leads[a3_5_the_athenaeum_choir].text",
@@ -940,8 +940,8 @@
   {
    "key": "noirStory.cases[the_athenaeum_choir].cracked[0]",
    "old": "The hymn broke in the middle of a word, and the forty-first voice went out like a lamp. Honoria Vail sat down on the risers and did not sing again.",
-   "new": "We sing it for Mr. Ashworth every year, and every year there's one voice too many.",
-   "why": "Vail's one speech, sitting on the risers: the hymn is his, said by the one who sings it; the hymn sheet is in front; the simile goes"
+   "new": "Take it, then. Mr. Ashworth has us sing it every year, and I never liked it.",
+   "why": "Vail on the risers, the hymn sheet in front: she gives it up, and says whose it is (VOICE 2); the empty robe at the back shows the extra voice gone, so the line no longer ends on it (the cold read (cold2/act3.r1.md): the leads' same twist)"
   },
   {
    "key": "noirStory.cases[the_athenaeum_choir].hands",
@@ -1066,8 +1066,8 @@
   {
    "key": "leadHooks[street_coal_cellar_act3]",
    "old": "The rats are fleeing up the coal chute, not coming down.",
-   "new": "The rats are coming up out of my coal chute, Mr. Sloane, every one of them at once. Something's after them.",
-   "why": "the super's own speech, his face in the corner; a guess in his mouth, not a simile (VOICE 4)"
+   "new": "The rats are all coming up out of my coal chute at once, Mr. Sloane. Will you come down and look?",
+   "why": "the super's speech, a lantern in his hand, ending on what he wants (VOICE 2); what is after the rats is his line as the fight opens, so the card does not end on the leads' shared twist (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "content.leads[street_coal_cellar_act3].text",
@@ -1126,8 +1126,8 @@
   {
    "key": "noirStory.cases[rats_in_the_coal_cellar_act3].cracked[0]",
    "old": "The chute stayed shut and the furnace stayed lit. Whatever was long and white went back the way it came, toward the Cut. The super paid me two dollars and didn't want them back.",
-   "new": "It went back down toward the mine. I'm keeping the furnace lit from now on.",
-   "why": "the super's one speech; his candle is in front"
+   "new": "It went back down toward Number Nine. I'm keeping the furnace lit from now on.",
+   "why": "the super's one speech, his candle in front; 'Number Nine', the mine Act 2 names on its headframe and in Dot's opening, since 'the mine' had no owner (the cold read (cold2/act3.r1.md); STORY.md 6.3: Number Nine's drowned heading)"
   },
   {
    "key": "noirStory.cases[rats_in_the_coal_cellar_act3].hands",
@@ -1228,8 +1228,8 @@
   {
    "key": "leadHooks[street_two_drunks_act3]",
    "old": "Two League mourners swinging at each other outside the Anchor.",
-   "new": "Two fellows in funeral black are fighting outside the Anchor, Mr. Sloane, and buying the whole street drinks to watch.",
-   "why": "the cobbler's speech, his face in the corner; 'League mourners' asked the player to know who they were"
+   "new": "Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch.",
+   "why": "the cobbler's speech, his face in the corner; 'Mr. Sloane' cut, he says it on his other cards (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "content.leads[street_two_drunks_act3].text",
@@ -1384,8 +1384,8 @@
   {
    "key": "noirStory.cases[the_paddy_wagon_act3].cracked[0]",
    "old": "The black wagon went back up the Hill empty. The drifter scrubbed his palm raw in a rain barrel and shook my hand with it.",
-   "new": "They were taking me up the Hill like the others, weren't they, Sloane?",
-   "why": "the drifter's one speech, scrubbing his palm in a rain barrel"
+   "new": "They were taking me up the Hill like the others, weren't they?",
+   "why": "the drifter, scrubbing his palm in a rain barrel; 'Sloane' cut, he shouts it as the fight opens (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "noirStory.cases[the_paddy_wagon_act3].hands",
@@ -1402,8 +1402,8 @@
   {
    "key": "leadHooks[street_dead_cart_act3]",
    "old": "The League pays a dollar a body. A widow wants hers back.",
-   "new": "The League's cart took a widow's husband off Pier Nine before my wagon got there, Augie. She wants him buried under his own name.",
-   "why": "Doc's speech, his face in the corner, for the widow; the dollar a body is said once, by the carter in the fight (VOICE 6)"
+   "new": "The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.",
+   "why": "Doc's speech, his face in the corner, for the widow; the dollar a body is said once, by the carter in the fight (VOICE 6); 'Augie' cut, Doc says it on his other cards (the cold read, cold2/act3.r1.md: the vocative in almost every line)"
   },
   {
    "key": "content.leads[street_dead_cart_act3].text",
@@ -1468,8 +1468,8 @@
   {
    "key": "noirStory.cases[the_dead_cart_act3].cracked[0]",
    "old": "The widow's man went to Doc's cold room under his own name. The gentleman walked on beside an empty cart, back up the Hill.",
-   "new": "He's in my cold room with his name on his tag, Augie. The League can keep its dollar.",
-   "why": "Doc's one speech, a toe tag with a name on it in his hand"
+   "new": "He's in my cold room now, with his name on his tag.",
+   "why": "Doc, a toe tag with the man's name in his hand; 'The League can keep its dollar' cut, a sting on the carter's line, and 'Augie', said on the card (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "noirStory.cases[the_dead_cart_act3].hands",
@@ -1486,8 +1486,8 @@
   {
    "key": "leadHooks[street_jungle_coffee_act3]",
    "old": "Something with no face is drinking Tuesday's coffee.",
-   "new": "Something's been sitting at my fire every night, Sloane, drinking my coffee. I'd like somebody else to have a word with it.",
-   "why": "Tuesday's own speech at the door, his face in the corner"
+   "new": "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
+   "why": "Tuesday's own speech at the door, his face in the corner; 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
   },
   {
    "key": "content.leads[street_jungle_coffee_act3].text",
@@ -1510,8 +1510,8 @@
   {
    "key": "content.cases[coffee_in_the_jungle_act3].opening.says",
    "old": "Sits at my fire. Drinks the coffee. Got no face.",
-   "new": "That's him by my fire, Sloane. He ain't got a face.",
-   "why": "Tuesday's line as whole sentences in road talk, three clipped beats before (VOICE 4); the coffee is said once, on the card"
+   "new": "That's him by my fire. He ain't got a face.",
+   "why": "Tuesday's line in road talk (VOICE 4; BRIEF 5.22); 'Sloane' cut, he says it on the card and in the close (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "content.cases[coffee_in_the_jungle_act3].scene.name",
@@ -1822,8 +1822,8 @@
   {
    "key": "plan:STORY.md §5.3 [Behind the glass]",
    "old": "Come in, Mr. Sloane. You witnessed their notes. One window is yours.",
-   "new": "Come in, Mr. Sloane. You witnessed their notes, so I've kept a window for you.",
-   "why": "Ashworth as the beat behind the glass opens, courteous and financial; the windows with people in them, and one empty, are the picture"
+   "new": "Come in, Mr. Sloane. That one is yours.",
+   "why": "Ashworth as the beat behind the glass opens, courteous, his gray-gloved hand pointing at the one empty window (act3.pictures.md); 'kept a window for you' was a figure nobody says and 'their notes' had no owner (the cold read (cold2/act3.r1.md)); his name beside Dot's is the Reading Room's close"
   },
   {
    "key": "plan:STORY.md §5.3 [Behind the glass] #2",
@@ -2368,8 +2368,8 @@
   {
    "key": "yard/packages/client/src/run/Room9.tsx:30:2",
    "old": "'The chandeliers went out.' Last time you said the band stopped.",
-   "new": "A man walked into a mirror, Mr. Sloane? Tell it again, and leave the mirror out.",
-   "why": "Strand on a first death in Act 3, which has always passed the Ball; he wants a telling he can file (STORY.md 4); the chandeliers and the band are no longer told"
+   "new": "A man walked into a mirror? Tell it again, and leave the mirror out.",
+   "why": "Strand on a first death in Act 3, which has always passed the Ball; he wants a telling he can file (STORY.md 4); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "yard/packages/client/src/run/Room9.tsx:33",
@@ -2392,8 +2392,8 @@
   {
    "key": "yard/packages/client/src/run/Room9.tsx:34:2",
    "old": "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.",
-   "new": "The morgue sent this up, Mr. Sloane. It's off a John Doe with tape on his knuckles, like yours.",
-   "why": "the toe tag scene told by Strand, who is in the room, with the tag on the table (VOICE 1); 'Doc' is not shown to every run by Act 1's second death"
+   "new": "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.",
+   "why": "Strand, the toe tag on the table (VOICE 1); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
    "key": "yard/packages/client/src/run/Room9.tsx:35",
@@ -2410,8 +2410,8 @@
   {
    "key": "yard/packages/client/src/run/Room9.tsx:48",
    "old": "From the top, Mr. Sloane. Slower this time.",
-   "new": "Take it from the top, Mr. Sloane, slower this time.",
-   "why": "Strand's read-back as one sentence (VOICE 4)"
+   "new": null,
+   "why": "cut: the read-back with no case to name; a lost run always has its last case, and with none the panel has no line (VOICE: Room 9, often none); shown beside the case's line, it read as Strand saying it twice (the cold read (cold2/act3.r1.md))"
   },
   {
    "key": "yard/packages/client/src/run/Room9.tsx:49",
@@ -2434,14 +2434,20 @@
   {
    "key": "new:the-ball:lead-card:speech",
    "old": null,
-   "new": "Ashworth gives the eulogy at Hale's memorial ball tonight, mister. Serve him there, in front of the whole League.",
-   "why": "the Ball is the office's one pin on day 1 (STORY.md 7, step 8); Dot's speech on its card, her face in the corner, carries what the seams' cut panel 4 said and names the man to serve"
+   "new": "Ashworth gives the eulogy at Hale's memorial ball tonight. Serve him there, in front of the whole League.",
+   "why": "Dot's speech on the Ball's card, her face in the corner; the League is the banner over the ballroom on the card's picture and in the fight, and Act 2's crates are stencilled «Civic Improvement League»; 'mister' cut, Dot keeps it for the Reading Room (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
   },
   {
    "key": "new:the-ball:person-name",
    "old": null,
    "new": "Alderman Ashworth",
    "why": "under his figure at the Ball the first time, as Old Tuesday's name is under his (VOICE: Lead card); his first naming, which VOICE keeps for Act 3"
+  },
+  {
+   "key": "new:the-ball:banner",
+   "old": null,
+   "new": "THE CIVIC IMPROVEMENT LEAGUE",
+   "why": "painted on a banner over the ballroom's bandstand, on the Ball's card and in its fight: the League is shown before any line of Act 3 says its name (VOICE 5); Act 2's crates are stencilled «Civic Improvement League» too (the cold read (cold2/act3.r1.md): 'the League' not understood)"
   },
   {
    "key": "new:ashworths-mirrors:enemy-name",

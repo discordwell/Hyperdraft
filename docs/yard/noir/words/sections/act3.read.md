@@ -14,19 +14,19 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 2. A lead's card: The Civic Improvement Ball
 
-*The day-1 pin's card over the map: its case's picture, the Athenaeum's ballroom on a charity night; its title, its pay, and FOLLOW; it is the only lead today. [Dot in its corner.]*
+*The day-1 pin's card over the map: its case's picture, the Athenaeum's ballroom on a charity night [under a banner over the bandstand, «THE CIVIC IMPROVEMENT LEAGUE»]; its title, its pay, and FOLLOW; it is the only lead today. [Dot in its corner.]*
 
 > The Civic Improvement Ball
 >
-> Ashworth gives the eulogy at Hale's memorial ball tonight, mister. Serve him there, in front of the whole League.
+> Ashworth gives the eulogy at Hale's memorial ball tonight. Serve him there, in front of the whole League.
 
 ## 3. The fight: The Civic Improvement Ball
 
-*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the card has just named the case. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.]*
+*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [the League's banner over the bandstand, as on the card; Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the card has just named the case. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.]*
 
 > Alderman Ashworth
 >
-> Ambrose Hale gave his whole life to this city. Harrow remembers its own.
+> Ambrose Hale gave his whole life to this city.
 >
 > Serve the papers
 >
@@ -36,7 +36,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 4. The fight, later turns
 
-*Serve the papers fills; the wordless panel of masked dancers under the chandelier plays; then the same ballroom with its lights out, the mirror's glass gone dark with one lit window in it, Ashworth beside it with the papers. Things with a lit window for a face step out of the glass.*
+*Serve the papers fills [as Ashworth's gray-gloved hand takes the papers, close, the glove of intro panel 4's pen]; the wordless panel of masked dancers under the chandelier plays; then the same ballroom with its lights out, the mirror's glass gone dark with one lit window in it, Ashworth beside it with the papers. Things with a lit window for a face step out of the glass.*
 
 > Thank you, Mr. Sloane. I'll read every word.
 >
@@ -66,7 +66,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > The night foreman
 >
-> It's the night foreman at the Ledger, Mr. Sloane. The Hill sent down eleven paupers' obituaries for tomorrow's paper, and I don't like it.
+> Somebody sent down eleven paupers' obituaries for tomorrow's paper, and I don't like it.
 
 ## 8. The fight: Stop Press
 
@@ -96,7 +96,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The composing room, dimmed; the foreman's portrait beside his words. [In front: the column lifted out of the form, eleven names in lead in Augie's hand, a hymn verse set under them.]*
 
-> Thirty years I've set obituaries, Mr. Sloane, and I never once set one before the man was dead.
+> Take them with you. Nobody in that column is dead yet.
 
 ## 12. The office, day 3, and the map
 
@@ -108,7 +108,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Ashworth's Mirrors
 >
-> Miss Pruitt's subpoena wanted my tickets, Mr. Sloane, so here they are. Forty silver hand mirrors, all to Mr. Ashworth's house. Who needs forty mirrors?
+> Dot Pruitt has subpoenaed my tickets, so here they are. I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?
 
 ## 14. The fight: Ashworth's Mirrors
 
@@ -130,7 +130,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *Ashworth's study, every lamp lit, a tall silver mirror in the middle of the room and smaller hand mirrors on every wall; Graves before the glass.*
 
-> Please don't touch the glass, sir. Mr. Ashworth is particular about it.
+> Please don't touch the glass. Mr. Ashworth is particular about it.
 >
 > What the glass shows
 >
@@ -162,7 +162,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Reading Room
 >
-> The court ordered the Trust's books produced, mister. Ashworth's lawyers say he's abroad. Meet me in the Athenaeum reading room at midnight.
+> The court ordered the Trust's books produced, and Ashworth's lawyers say he's abroad. Meet me in the Athenaeum reading room at midnight.
 
 ## 20. The fight: The Reading Room
 
@@ -184,7 +184,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *Dot with a ledger open on the table, her finger on a row.*
 
-> Page eleven's me, mister. Pruitt, Dorothy, unpaid.
+> Here I am, on page eleven.
 >
 > Tuesday's marks
 >
@@ -202,7 +202,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The library, dimmed; Dot's portrait beside her words. [In front: the ledger open at one row, close enough to read, «PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID», Dot's finger on the witness's name; the rows above and below stamped paid.]*
 
-> You'll tell the judge about that, mister.
+> That's your name next to mine, mister. You'll tell the judge about that.
 
 ## 24. The office, day 5, and the map
 
@@ -244,7 +244,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The jungle, dimmed; Old Tuesday's portrait beside his words. [Joe walking off into the rain toward the fire; Tuesday rubbing one chalk mark off the tally on his pillar.]*
 
-> That one's square now, Sloane.
+> That one's square now.
 
 ## 29. The office, day 6, and the map
 
@@ -252,11 +252,11 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 30. A lead's card: The Athenaeum Choir
 
-*The lead's card: its case's picture, the Athenaeum's marble rotunda; its title ringed in red pencil; its days, its pay with a relic and [the small picture of a hymn sheet], and FOLLOW. [The cobbler in its corner, holding up the paper.]*
+*The lead's card: its case's picture, the Athenaeum's marble rotunda; its title ringed in red pencil; its days, its pay with a relic and [the small picture of a hymn sheet], and FOLLOW. [The cobbler in its corner, holding up the paper open at the choir's photograph.]*
 
 > The Athenaeum Choir
 >
-> The paper printed forty names for the League's choir, Mr. Sloane. Their photographer counted forty-one, and nobody's seen him since.
+> The paper says the League's choir has forty voices, but I count forty-one in the picture.
 
 ## 31. The fight: The Athenaeum Choir
 
@@ -292,7 +292,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The rotunda, dimmed; Vail's portrait beside her words. [Vail sitting on the risers; an empty robe on the floor at the back; in front, the hymn sheet.]*
 
-> We sing it for Mr. Ashworth every year, and every year there's one voice too many.
+> Take it, then. Mr. Ashworth has us sing it every year, and I never liked it.
 
 ## 35. The office, day 7, and the map
 
@@ -324,7 +324,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *A ledger open on the counter at an October page. [The signature at the foot of every October page is painted the same, «C. Ashworth».]*
 
-> Mr. Ashworth has written up every October himself, sir, since 1849.
+> Mr. Ashworth has signed every October himself since 1849.
 >
 > The signature
 >
@@ -340,9 +340,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 40. The close
 
-*The office, dimmed; Penhallow's portrait beside his words. [The October pages struck through; in front, his black candle, snuffed.]*
-
-> I only keep the books, sir.
+*The office, dimmed; no portrait. [The October pages struck through; in front, his black candle, snuffed.]*
 
 ## 41. The office, day 8: Study
 
@@ -358,7 +356,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Last Car Up the Hill
 >
-> Two men in black ride my last car up the Hill every night and pick out a passenger, Mr. Sloane. That one never rides back down.
+> Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight, Mr. Sloane.
 
 ## 44. The fight: The Last Car Up the Hill
 
@@ -380,13 +378,13 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The trolley slows at the top; more men in black board.*
 
-> Before the Hill stop
+> Keep him on the car
 
 ## 46. The close
 
 *The trolley stop, dimmed; the motorman's portrait beside his words. [The marked man on the bench, riding back down; the motorman unscrewing his bell from its bracket.]*
 
-> That's the first one ever rode back down, Mr. Sloane.
+> He's the first one I ever brought back down.
 
 ## 47. The office, day 10, and the map
 
@@ -462,9 +460,9 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 54. The fight, later turns: behind the glass
 
-*The last step fills. The mirror opens onto rows of lit windows (the wordless panel), and the room turns to the house of windows: a man's shape made of lit windows with somebody sitting in each, and one window, low down, empty, with its blind half up. The ushers are gone. Ashworth stands in the room in his gray homburg and gray gloves.*
+*The last step fills. The mirror opens onto rows of lit windows (the wordless panel), and the room turns to the house of windows: a man's shape made of lit windows with somebody sitting in each, and one window, low down, empty, with its blind half up. The ushers are gone. Ashworth stands in the room in his gray homburg and gray gloves[, one gloved hand pointing at the empty window].*
 
-> Come in, Mr. Sloane. You witnessed their notes, so I've kept a window for you.
+> Come in, Mr. Sloane. That one is yours.
 >
 > Defeat Alderman Ashworth
 >
@@ -526,7 +524,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Man in the Rain
 >
-> There's a fellow standing under the Viaduct who won't sit and won't say his name, Sloane. I ain't sleeping there till he's gone.
+> There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone.
 
 ## 63. The close: The Man in the Rain, put down
 
@@ -588,7 +586,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 71. The close: The Shell Game
 
-*The steps, dimmed; no portrait. [In front: the pea split open in Augie's fingers, chalk inside.]*
+*The steps, dimmed; no portrait. [In front: the pea split open in Augie's fingers, chalk inside, and his fingertips white with it.]*
 
 ## 72. A lead's card: Rats in the Coal Cellar
 
@@ -596,7 +594,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Rats in the Coal Cellar
 >
-> The rats are coming up out of my coal chute, Mr. Sloane, every one of them at once. Something's after them.
+> The rats are all coming up out of my coal chute at once, Mr. Sloane. Will you come down and look?
 
 ## 73. The fight: Rats in the Coal Cellar
 
@@ -622,7 +620,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The super's candle
 >
-> It went back down toward the mine. I'm keeping the furnace lit from now on.
+> It went back down toward Number Nine. I'm keeping the furnace lit from now on.
 
 ## 75. A lead's card: A Truck Off Pier Nine
 
@@ -662,7 +660,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Two Drunks Swinging
 >
-> Two fellows in funeral black are fighting outside the Anchor, Mr. Sloane, and buying the whole street drinks to watch.
+> Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch.
 
 ## 79. The fight: Two Drunks Swinging
 
@@ -718,7 +716,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The street, dimmed; the drifter's portrait beside his words. [The drifter scrubbing his palm in a rain barrel; the black wagon going back up the Hill, empty.]*
 
-> They were taking me up the Hill like the others, weren't they, Sloane?
+> They were taking me up the Hill like the others, weren't they?
 
 ## 84. A lead's card: The Dead Cart
 
@@ -726,7 +724,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Dead Cart
 >
-> The League's cart took a widow's husband off Pier Nine before my wagon got there, Augie. She wants him buried under his own name.
+> The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.
 
 ## 85. The fight: The Dead Cart
 
@@ -748,7 +746,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The pier, dimmed; Doc's portrait beside his words. [In his hand, a toe tag with a man's name written on it.]*
 
-> He's in my cold room with his name on his tag, Augie. The League can keep its dollar.
+> He's in my cold room now, with his name on his tag.
 
 ## 87. A lead's card: Coffee in the Jungle
 
@@ -756,13 +754,13 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Coffee in the Jungle
 >
-> Something's been sitting at my fire every night, Sloane, drinking my coffee. I'd like somebody else to have a word with it.
+> Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.
 
 ## 88. The fight: Coffee in the Jungle
 
 *the jungle beside the viaduct early on a clear morning; Tuesday at the left; at his fire, a figure holding a tin cup, a lit window where its face should be. [The optional step's frame dotted, a heal drawn on it.]*
 
-> That's him by my fire, Sloane. He ain't got a face.
+> That's him by my fire. He ain't got a face.
 >
 > Ask Tuesday about him
 >
@@ -844,7 +842,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > ROOM 9, FOURTH PRECINCT
 >
-> The morgue sent this up, Mr. Sloane. It's off a John Doe with tape on his knuckles, like yours.
+> The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.
 
 ## 99. Room 9, after the first death in Act 2
 
@@ -860,17 +858,15 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > ROOM 9, FOURTH PRECINCT
 >
-> A man walked into a mirror, Mr. Sloane? Tell it again, and leave the mirror out.
+> A man walked into a mirror? Tell it again, and leave the mirror out.
 
 ## 101. Room 9, when every scene has played
 
-*Strand reading from the statement. The case's name is the last case of the lost run; with none, the shorter line.*
+*Strand reading from the statement. The case's name is the last case of the lost run. [A lost run with no case to name gets this panel with no line.]*
 
 > ROOM 9, FOURTH PRECINCT
 >
 > Your statement stops at The Reading Room, Mr. Sloane. Take it from the top, slower this time.
->
-> Take it from the top, Mr. Sloane, slower this time.
 
 ## Part 4: names a player meets only under the pointer
 
