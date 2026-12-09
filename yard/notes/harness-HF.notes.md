@@ -76,3 +76,16 @@ as refused for a client with its own build; the text floor's margin on a fresh b
 - The first game at the merged head: its content changed (one tuning), so yard-story's recorded frames are another
   content's (`the save is from other content`), and the client's own frames file was stale too (the facts step makes
   it only when missing). Recording the frames afresh in the lane (`pnpm game:frames --workers 2`).
+- At the merged head: `pnpm gfx --game stub` green in 71.9 s (the frames pass and the facts over the moment frames,
+  18 of 18 plants); `pnpm full --game stub` green: four runs won by mouse, three plants caught; dry run 28 of 28;
+  machine 41; lanes-run 14; stage 49.
+- `3dd81322`: the facts step now asks for the first game's own frames each pass (they are kept under a hash); it made
+  them only when missing, so after the one tuning it read the old file and crashed on "the save is from other
+  content". Test loops/facts-frames.test.ts, fails on the old step.
+- The first game's frames recorded afresh in the lane: round 1 took 1929 s on 2 workers (384 runs and encounters,
+  89137 states, 3 items without one), round 2 waits on the worker lock (8 of 8 slots held by other jobs).
+- Round 2 of the frames record waited on the worker lock for over 10 minutes (8 of 8 slots held), and the record
+  allows ten rounds for the three rare items (Drunk 10, the Roofs' beat 3, the Ragman's Cart's beat 2). In the lane
+  only (a scratch edit, never committed) the record is cut to round 1 and written though those three items lack a
+  frame: the floors below are measured on round 1's frames. Its rounds folder was copied to the edited file's key.
+- At the merged head, unit 211 and shell 226 again green.
