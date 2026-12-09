@@ -43,7 +43,7 @@ export const act2Cases: readonly CaseStory[] = [
 
   // --- The pool leads' cases
   {
-    case: MOLLY_B, speaker: "augie", knows: ["docks", "river"],
+    case: MOLLY_B, speaker: "bust/stevedore", knows: ["docks", "river"],
     opening: ["Pier Nine on a Tuesday, the dock lights out. The *Molly B.* rode low for a boat full of fish."],
     openingBy: { [A2_1B]: ["I followed the fish trucks back to where they loaded: Pier Nine, lights out, and the *Molly B.*"] },
     cracked: ["That's going up to the company store at Number Nine. The miners pay double for it."],
@@ -72,7 +72,7 @@ export const act2Cases: readonly CaseStory[] = [
     hands: "Rosa topped me up and had one more.",
   },
   {
-    case: HILL_ACCOUNT, speaker: "augie", knows: ["lantern", "street"],
+    case: HILL_ACCOUNT, speaker: "bust/night_man", knows: ["lantern", "street"],
     opening: ["The Lantern Row Savings Bank after hours. The night man used to box, and told me so."],
     cracked: ["It all goes out again on Monday, to the mayor's campaign."],
     passed: ["It all goes out again on Monday, to the mayor's campaign."],
@@ -94,7 +94,7 @@ export const act2Cases: readonly CaseStory[] = [
     hands: "Coyle's stoker, hands up, had one more.",
   },
   {
-    case: POUR_NIGHT, speaker: "augie", knows: ["cut", "precinct"],
+    case: POUR_NIGHT, speaker: "bust/pour_man", knows: ["cut", "precinct"],
     opening: ["Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late."],
     cracked: ["We only talked to the union's lawyer. That's all we did."],
     hands: "At the gate, one of the three had one more.",
@@ -108,13 +108,13 @@ export const act2Cases: readonly CaseStory[] = [
 
   // --- The street, the same cracked or passed.
   {
-    case: POLICY_WRITER, speaker: "augie", knows: ["lantern", "street"],
+    case: POLICY_WRITER, speaker: "bust/big_sal", knows: ["lantern", "street"],
     opening: ["The policy writer worked the corner by the barbershop, slips in his hat and a Coyle man at his elbow."],
     cracked: ["That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead."],
     hands: "A barber in his doorway had one more.",
   },
   {
-    case: TUNNEL_MOUTH, speaker: "augie", knows: ["cut"],
+    case: TUNNEL_MOUTH, speaker: "bust/pit_miner", knows: ["cut"],
     opening: ["The tunnel mouth at night, lamps on wires, crates coming up hand over hand."],
     cracked: ["Those are company divers. They work the old flooded tunnels."],
     hands: "A sandhog off the night shift had one more.",

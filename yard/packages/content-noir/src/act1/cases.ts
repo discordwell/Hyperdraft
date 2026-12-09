@@ -580,7 +580,8 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   place: cableStreet,
-  opening: { who: { by: "augie" }, says: "Ma sent you, didn't she?" },
+  // BUILD-WORDS W2 (2026-12-09): Stanley says it at the cellar door, never Augie.
+  opening: { who: { by: "enemy", enemy: E.pickpocket, cast: STANLEY }, says: "Ma sent you, didn't she?" },
   people: [],
   enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
   waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],

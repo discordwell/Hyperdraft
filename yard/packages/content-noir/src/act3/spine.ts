@@ -10,7 +10,7 @@ import { LAPEL_LAMP, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
 import { COLUMN_PULLED, DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, RENT_ROLL_READ, TENANTS_OUT } from "./flags.ts";
 import { LAST_WAVE_TURN, action, allEnemies, apply, call, cycle, damage, defeat, later, player, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
-import { GUEST_FROM_BELOW, HALES_SHADOW, HALE_BOSS, HARROW_ENDURES, HARROW_ENDURES_ALONE, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, SMASH_THE_BLACK_LAMP, USHER } from "./enemies.ts";
+import { ASHWORTH, GUEST_FROM_BELOW, HALES_SHADOW, HALE_BOSS, HARROW_ENDURES, HARROW_ENDURES_ALONE, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, SMASH_THE_BLACK_LAMP, USHER } from "./enemies.ts";
 
 export const THE_CIVIC_IMPROVEMENT_BALL = caseId("the_civic_improvement_ball");
 export const THE_READING_ROOM = caseId("the_reading_room");
@@ -42,7 +42,9 @@ const OUT_THE_SIDE_DOOR = "out_the_side_door";
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
   place: ballroom,
-  opening: { who: { by: "augie" }, says: "Ambrose Hale gave his whole life to this city." },
+  // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served; neither is Augie's
+  // or the late mayor's.
+  opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Ambrose Hale gave his whole life to this city." },
   people: [{ who: HALE, at: { x: 0.5, lift: 0.08 } }],
   enemies: [aimed(USHER, "out_of_the_ballroom", "the house usher"), cast(LAMPLIGHTER, "a footman")],
   waves: [
@@ -59,7 +61,7 @@ export const theCivicImprovementBall: CaseDef = {
       steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(4, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
       people: [{ who: HALE, at: { x: 0.84, lift: 0.1 } }],
-      line: { who: { by: "person", person: HALE }, says: "Thank you, Mr. Sloane. I'll read every word." },
+      line: { who: { by: "enemy", enemy: ASHWORTH }, says: "Thank you, Mr. Sloane. I'll read every word." },
       panel: "panel.ball",
     },
     { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(4, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })], people: [] },

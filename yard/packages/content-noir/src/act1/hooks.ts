@@ -8,6 +8,7 @@
 // leads' texts and numbers can change without touching it.
 
 import type { LeadId } from "@yard/core";
+import type { Speaker } from "../story/types.ts";
 import { A1_1, A1_1B, A1_2, A1_3, A1_3B, A1_4, A1_5, A1_6, A1_6B, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_10, A1_11, A1_MIDPOINT } from "./leads.ts";
 
 /** A street lead's id (street.ts `streetLead`). */
@@ -35,4 +36,34 @@ export const leadHooks: Readonly<Record<LeadId, string>> = {
   [street("street_ragmans_cart_act1")]: "A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine.",
   [street("street_jungle_coffee_act1")]: "Somebody's been taking the coffee since the new man came.",
   [street("street_trolley_dips_act1")]: "The motorman on the Cable Street trolley takes a quarter to look the other way.",
+};
+
+/**
+ * Who says each lead's line: the face in its card's corner when the lead comes to the office (BUILD-WORDS W2, from the
+ * sections' read-throughs; VOICE rule 1). A lead a close hands on shows that close's speaker instead (W5).
+ */
+// The read-through names no face for the Shell Game's card (a note under the door): the cobbler, who carries the
+// building's messages up the stairs, stands in until W5 draws its bringer (2026-12-09).
+export const leadBringers: Readonly<Record<LeadId, Speaker>> = {
+  [A1_MIDPOINT]: "bust/tuesday",
+  [A1_1]: "bust/housekeeper",
+  [A1_1B]: "bust/daly",
+  [A1_2]: "bust/bridget",
+  [A1_3]: "bust/road_kid",
+  [A1_3B]: "bust/cobbler",
+  [A1_5]: "bust/doc",
+  [A1_6]: "bust/sal_boy",
+  [A1_6B]: "bust/cobbler",
+  [A1_7]: "bust/ida",
+  [A1_7B]: "bust/neighbor",
+  [A1_8]: "bust/landlady",
+  [A1_8B]: "bust/cobbler",
+  [A1_10]: "bust/cobbler",
+  [A1_11]: "bust/kowalczyk",
+  [street("street_shell_game_act1")]: "bust/cobbler",
+  [street("street_coal_cellar_act1")]: "bust/neighbor",
+  [street("street_paddy_wagon_act1")]: "bust/road_kid",
+  [street("street_ragmans_cart_act1")]: "bust/doc",
+  [street("street_jungle_coffee_act1")]: "bust/road_kid",
+  [street("street_trolley_dips_act1")]: "bust/cobbler",
 };

@@ -2,6 +2,7 @@
 // (act2-staged.md section 9; the owner, 2026-12-04, BRIEF 5.4: "there are way too many words").
 
 import type { LeadId } from "@yard/core";
+import type { Speaker } from "../story/types.ts";
 import { A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_8, A2_9, A2_MIDPOINT } from "./leads.ts";
 
 const street = (id: string): LeadId => id as LeadId;
@@ -18,4 +19,22 @@ export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
   [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.",
   [street("street_wake_at_the_anchor_act2")]: "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
   [street("street_bag_man_act2")]: "A bag man comes down Lantern Row tonight with two bags. Find out where the money goes."
+};
+
+/**
+ * Who says each lead's line: the face in its card's corner when the lead comes to the office (BUILD-WORDS W2, from the
+ * sections' read-throughs; VOICE rule 1). A lead a close hands on shows that close's speaker instead (W5).
+ */
+export const act2LeadBringers: Readonly<Record<LeadId, Speaker>> = {
+  [A2_MIDPOINT]: "bust/nell",
+  [A2_1]: "bust/cobbler",
+  [A2_2]: "bust/nell",
+  [A2_3]: "bust/rosa",
+  [A2_3B]: "bust/rosa",
+  [A2_4]: "bust/dot",
+  [A2_5]: "bust/chairman",
+  [A2_7]: "bust/benny",
+  [street("street_rye_under_the_bread_act2")]: "bust/doc",
+  [street("street_wake_at_the_anchor_act2")]: "bust/cobbler",
+  [street("street_bag_man_act2")]: "bust/rosa",
 };

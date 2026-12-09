@@ -54,7 +54,7 @@ export const act3Cases: readonly CaseStory[] = [
     hands: "Tuesday spat in the fire and had one more.",
   },
   {
-    case: LAMPLIGHTERS_ROUND, speaker: "augie", knows: ["rail", "flats"],
+    case: LAMPLIGHTERS_ROUND, speaker: "bust/yard_man", knows: ["rail", "flats"],
     opening: ["Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery."],
     openingBy: { [A3_2B]: ["The new lamp stood where the water tower's shadow used to fall. The lamplighters were early."] },
     cracked: ["Last time they lit a new lamp down here, the jungle was empty by spring."],
@@ -62,7 +62,7 @@ export const act3Cases: readonly CaseStory[] = [
     hands: "A yard man under the post had one more.",
   },
   {
-    case: STOP_PRESS, speaker: "augie", knows: ["press", "street"],
+    case: STOP_PRESS, speaker: "bust/foreman", knows: ["press", "street"],
     opening: ["The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards."],
     cracked: ["Take them with you. Nobody in that column is dead yet."],
     passed: [],
@@ -72,13 +72,13 @@ export const act3Cases: readonly CaseStory[] = [
 
   // --- The elites (never passed, rule 182)
   {
-    case: ASHWORTHS_MIRRORS, speaker: "augie", knows: ["hill", "house"],
+    case: ASHWORTHS_MIRRORS, speaker: "bust/graves", knows: ["hill", "house"],
     opening: ["The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg."],
     cracked: ["He's downstairs, sir. He's expecting you."],
     hands: "Ashworth, among the pieces, had one more.",
   },
   {
-    case: ATHENAEUM_CHOIR, speaker: "augie", knows: ["hill", "press"],
+    case: ATHENAEUM_CHOIR, speaker: "bust/vail", knows: ["hill", "press"],
     opening: ["The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back."],
     cracked: ["Take it. Mr. Ashworth has us sing it every year."],
     hands: "A chorister, shaking, had one more.",
@@ -104,7 +104,7 @@ export const act3Cases: readonly CaseStory[] = [
     hands: "He leaned on his shovel and talked.",
   },
   {
-    case: TRUCK_3, speaker: "augie", knows: ["docks", "river"],
+    case: TRUCK_3, speaker: "bust/truck_driver", knows: ["docks", "river"],
     opening: ["Another truck off Pier Nine, nose first. A laundry truck, riding high."],
     cracked: ["A man paid me to drive up the Hill and wait at the gate, and he chalked my hands for luck."],
     hands: "When his teeth stopped, he talked.",

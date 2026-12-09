@@ -125,7 +125,8 @@ export const nightCourt: CaseDef = {
 export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/fulton_street_at_dawn", mirror: false, ways: [] },
-  opening: { who: { by: "augie" }, says: "Dot ain't here, mister, and we don't know nothing." },
+  // BUILD-WORDS W2 (2026-12-09): Dot's old crew says it from the stoop, never Augie.
+  opening: { who: { by: "enemy", enemy: PICKPOCKET }, says: "Dot ain't here, mister, and we don't know nothing." },
   people: [],
   // tune-attrition (2026-12-05): a cold open met by the starting deck. The Mugger now swings from his first turn and grows
   // (enemies.ts), so he comes back down the street on turn 2, shown a turn ahead, and the rest of the crew are another

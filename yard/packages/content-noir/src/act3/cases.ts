@@ -200,7 +200,8 @@ export const everyDeath: CaseDef = {
         step("the_signature", "Compare the signatures", [symbols(6, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
         step("defeat_the_recorder", "Defeat the Recorder", [defeat(PENHALLOW)], { at: 0.38, pose: "boot" }),
       ],
-      line: { who: { by: "augie" }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
+      // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie.
+      line: { who: { by: "enemy", enemy: PENHALLOW }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
     },
   ],
   optional: null,

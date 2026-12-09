@@ -2,6 +2,7 @@
 // owner, 2026-12-04, BRIEF 5.4: "there are way too many words").
 
 import type { LeadId } from "@yard/core";
+import type { Speaker } from "../story/types.ts";
 import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "./leads.ts";
 
 const street = (id: string): LeadId => id as LeadId;
@@ -24,4 +25,28 @@ export const act3LeadHooks: Readonly<Record<LeadId, string>> = {
   [street("street_dead_cart_act3")]: "The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.",
   [street("street_jungle_coffee_act3")]: "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
   [street("street_last_car_act3")]: "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight.",
+};
+
+/**
+ * Who says each lead's line: the face in its card's corner when the lead comes to the office (BUILD-WORDS W2, from the
+ * sections' read-throughs; VOICE rule 1). A lead a close hands on shows that close's speaker instead (W5).
+ */
+export const act3LeadBringers: Readonly<Record<LeadId, Speaker>> = {
+  [A3_MIDPOINT]: "bust/dot",
+  [A3_1]: "bust/road_kid",
+  [A3_1B]: "bust/tuesday",
+  [A3_2]: "bust/cobbler",
+  [A3_2B]: "bust/yard_man",
+  [A3_3]: "bust/foreman",
+  [A3_4]: "bust/sorkin",
+  [A3_5]: "bust/cobbler",
+  [A3_6]: "bust/doc",
+  [street("street_shell_game_act3")]: "bust/rosa",
+  [street("street_coal_cellar_act3")]: "bust/super",
+  [street("street_truck_off_the_pier_act3")]: "bust/doc",
+  [street("street_two_drunks_act3")]: "bust/cobbler",
+  [street("street_paddy_wagon_act3")]: "bust/road_kid",
+  [street("street_dead_cart_act3")]: "bust/doc",
+  [street("street_jungle_coffee_act3")]: "bust/tuesday",
+  [street("street_last_car_act3")]: "bust/motorman",
 };

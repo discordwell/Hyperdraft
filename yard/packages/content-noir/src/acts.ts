@@ -13,10 +13,11 @@ import { act3BossDef, act3ColdOpens, act3Ending } from "./act3/spine.ts";
 import { A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./act3/leads.ts";
 import { act3StreetLeads } from "./act3/street.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./act3/flags.ts";
-import { CLERK, DOT } from "./act2/people.ts";
+import { CLERK, DOT, IDA } from "./act2/people.ts";
 
 const augie = (says: string): Line => ({ who: { by: "augie" }, says });
 const dot = (says: string): Line => ({ who: { by: "person", person: DOT }, says });
+const ida = (says: string): Line => ({ who: { by: "person", person: IDA }, says });
 /** A cutscene's picture with one choice (an empty `when` always holds) and its lines. */
 const panel = (id: string, ...says: [] | [Line] | [Line, Line]): EndingSlot => [{ when: [], panel: `panel.${id}`, says }];
 
@@ -33,7 +34,8 @@ const act1Closing: readonly EndingSlot[] = [
 
 /** Opening Act 2: Number Nine (35 words, 39 with the card). */
 const act2Opening: readonly EndingSlot[] = [
-  panel("a2.home", augie("Keep it, Mr. Sloane. I won't have it in the house.")),
+  // BUILD-WORDS W2 (2026-12-09): Ida's words as Augie holds the paper out to her (BUILD-WORDS C11), never Augie's.
+  panel("a2.home", ida("Keep it, Mr. Sloane. I won't have it in the house.")),
   panel("a2.office", dot("Half the miners at Number Nine signed one of these, mister. They're still paying on them.")),
   panel("a2.pithead"),
 ];

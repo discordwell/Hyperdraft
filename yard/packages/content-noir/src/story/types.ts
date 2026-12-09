@@ -13,7 +13,11 @@ export type Circle =
 /** How a lead reaches the office when the last speaker would not know it. */
 export type ChannelId = "door" | "phone" | "paper" | "chalk" | "tag" | "ida" | "window" | "cobbler" | "rosa";
 
-/** Who speaks a scene: a bust, or Augie alone with no bust. */
+/**
+ * Who says a line between fights, by the portrait beside it (BUILD-WORDS W2; VOICE.md rule 1, "a face beside every
+ * line"): a bust, or Augie. Augie says only his narrated lines (VOICE rule 3): in Act 1, intro panel 4 and the school's
+ * close; a close or a lead's card spoken by anyone else names them.
+ */
 export type Speaker = ArtKey | "augie";
 
 /** Sentences, joined with one space. */
@@ -28,6 +32,8 @@ export type CaseStory = {
   readonly opening: Words;
   /** When two leads reach the case, the card's opening by the lead followed. */
   readonly openingBy?: Readonly<Partial<Record<LeadId, Words>>>;
+  /** Who says the close, beside its words; on a close with no words, the one face in its picture, whose face is on a
+   *  lead it hands on (the sections' read-throughs). */
   readonly speaker: Speaker;
   /** The closing how, at most 45 words. */
   readonly cracked: Words;

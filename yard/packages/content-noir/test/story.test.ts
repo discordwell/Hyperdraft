@@ -5,9 +5,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ActNo, FlagId, GameState } from "@yard/core";
+import type { ActNo, FlagId, GameState, Line } from "@yard/core";
 import { buildRunExampleState, observe, step } from "@yard/core";
-import { content, noir, toldFromState, toldOf } from "../src/index.ts";
+import { content, leadBringers, leadHooks, noir, toldFromState, toldOf } from "../src/index.ts";
 import type { StateFacts } from "../src/index.ts";
 import { noirStory, openingFor, tell } from "../src/story/index.ts";
 import type { CaseStory, DayPassage, FlagCondition, LeadStory, Passage, When } from "../src/story/index.ts";
@@ -501,13 +501,48 @@ describe("flags (rules 5 and 6 of section 11.2)", () => {
 });
 
 describe("the speakers", () => {
-  /** The client's art catalog; `bust/vendor` is section 10.1's new picture, not yet painted. */
-  const catalog = readFileSync(fileURLToPath(new URL("../../client/src/shared/assets/catalog.gen.ts", import.meta.url)), "utf8");
-  const busts = new Set([...catalog.matchAll(/"(bust\/[a-z_]+)"/g)].map((m) => m[1]!));
-  const NEW_ART = new Set(["bust/vendor"]);
+  // BUILD-WORDS W2 (2026-12-09): every close, lead line and fight line the words table keeps carries who says it, a
+  // face with a portrait (VOICE.md rule 1), and Augie says only his narrated lines (VOICE rule 3).
+  const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+  /** The client's art catalog, and the portraits BUILD-WORDS section 4 lists to paint (W13 wires them in). */
+  const busts = new Set([...read("../../client/src/shared/assets/catalog.gen.ts").matchAll(/"(bust\/[a-z_]+)"/g)].map((m) => m[1]!));
+  const build = read("../../../../docs/yard/noir/words/BUILD-WORDS.md");
+  const toPaint = new Set([...build.slice(build.indexOf("## 4."), build.indexOf("## 5.")).matchAll(/`bust\.([a-z_]+)`/g)].map((m) => `bust/${m[1]!}`));
+  const portrait = (s: string): boolean => s === "augie" || busts.has(s) || toPaint.has(s);
+  /** The strings the table cuts: they wait on the unit that stops showing them, and are nobody's line in the new words. */
+  const table = (JSON.parse(read("../../../../docs/yard/noir/words/words.json")) as { entries: { old: string | null; new: string | null }[] }).entries;
+  const cut = new Set(table.flatMap((e) => (e.new === null && e.old !== null ? [e.old] : [])));
+  const kept = (ws: readonly string[]): string[] => ws.filter((w) => !cut.has(w));
+  const closeLines = (c: CaseStory): string[] =>
+    kept([...c.cracked, ...(c.passed ?? []), ...(c.swap ?? []).flatMap((s) => [...s.then.cracked, ...(s.then.passed ?? [])]), ...(c.add ?? []).map((a) => a.then)]);
+  /** Augie's narrated close in Act 1 (W2): the school's. */
+  const AUGIES_CLOSES = new Set<string>([CABLE_STREET_SCHOOL]);
 
-  it("speak through a bust the art has, or are Augie", () => {
-    const speakers = [...story.cases.map((c) => c.speaker), ...story.daysOff.map((d) => d.speaker), ...story.leads.flatMap((l) => l.about ?? [])];
-    expect(speakers.filter((s) => s !== "augie" && !busts.has(s) && !NEW_ART.has(s))).toEqual([]);
+  it("speak through a bust the art has or section 4 paints, or are Augie", () => {
+    const speakers = [...story.cases.map((c) => c.speaker), ...story.daysOff.map((d) => d.speaker), ...story.leads.flatMap((l) => l.about ?? []), ...Object.values(leadBringers)];
+    expect(speakers.filter((s) => !portrait(s))).toEqual([]);
+  });
+
+  it("give every close with words the face that says them; Augie closes only the school", () => {
+    const spoken = story.cases.filter((c) => closeLines(c).length > 0);
+    expect(spoken.length).toBeGreaterThan(30);
+    expect(spoken.filter((c) => c.speaker === "augie" && !AUGIES_CLOSES.has(c.case)).map((c) => `${c.case}: ${closeLines(c)[0]}`)).toEqual([]);
+    // The ones Augie held before W2, by the read-throughs: the Ragman dying, Big Sal, the kid with her scarf, Stanley's
+    // school (Augie's own line), Act 2's stevedore and the night man, Act 3's foreman and Vail.
+    expect([THE_ROOFS, BIG_SAL_OFFICE, MOLLY_B, HILL_ACCOUNT, STOP_PRESS, ATHENAEUM_CHOIR, CABLE_STREET_SCHOOL].map((id) => story.cases.find((c) => c.case === id)!.speaker)).toEqual([
+      "bust/ragman", "bust/big_sal", "bust/stevedore", "bust/night_man", "bust/foreman", "bust/vail", "augie",
+    ]);
+  });
+
+  it("give every lead's line a bringer, never Augie", () => {
+    expect(Object.keys(leadHooks).filter((l) => !cut.has(leadHooks[l as keyof typeof leadHooks]!) && leadBringers[l as keyof typeof leadBringers] === undefined)).toEqual([]);
+    expect(Object.entries(leadBringers).filter(([, b]) => b === "augie")).toEqual([]);
+  });
+
+  it("let Augie say no fight line, and of the seams only closing Act 1's panel 3 and the ending's court line", () => {
+    const fight = cases.flatMap((c) => [c.opening, ...c.beats.map((b) => b.line)].flatMap((l) => (l === null || l === undefined || l.who.by !== "augie" || cut.has(l.says) ? [] : [`${c.id}: ${l.says}`])));
+    expect(fight).toEqual([]);
+    const seams = content.acts.flatMap((a, i) => (["closing", "opening", "ending"] as const).flatMap((part) => (a[part] ?? []).flatMap((slots, p) => slots.flatMap((slot) => (slot.says === null ? [] : Array.isArray(slot.says) ? (slot.says as readonly Line[]) : [slot.says as Line]).flatMap((l) => (l.who.by === "augie" ? [`act ${i + 1} ${part} panel ${p + 1}: ${l.says}`] : []))))));
+    expect(seams).toEqual(["act 1 closing panel 3: I signed the Ragman's papers for two years and never read one.", "act 3 ending panel 2: I swore to what I'd witnessed, and the court threw out every debt in his books."]);
   });
 });

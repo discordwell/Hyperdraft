@@ -19,8 +19,9 @@ export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: t
 
 // Story v3 C1's close, for all three forms (STORY.md 5.1, 41 words), landed ahead of the rest of C1 (Her Mark 4a's look,
 // finding 1): the old close sold the black book to the Dunne people, and the closing cutscene that follows it burns it.
+// The words table's line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2).
 const ragmanLoft = {
-  speaker: "augie",
+  speaker: "bust/ragman",
   cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
   knows: [],
 } as const;
@@ -42,7 +43,7 @@ export const act1Cases: readonly CaseStory[] = [
     hands: "June knew one more thing.",
   },
   {
-    case: FULTON_STREET_AT_DAWN, speaker: "augie", knows: ["street", "pawn", "flats"],
+    case: FULTON_STREET_AT_DAWN, speaker: "bust/fulton_kid", knows: ["street", "pawn", "flats"],
     opening: ["Dot ran with a crew of dips off Fulton Street. They split the night's take on a stoop at dawn. One of them had something of hers."],
     cracked: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
     passed: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
@@ -75,7 +76,7 @@ export const act1Cases: readonly CaseStory[] = [
     hands: "Haller sold me one more thing for a beer.",
   },
   {
-    case: ASHWORTH_STUDY, speaker: "bust/housekeeper", knows: ["house", "hill"],
+    case: ASHWORTH_STUDY, speaker: "bust/bridget", knows: ["house", "hill"],
     opening: ["The Alderman dined at the Athenaeum on Thursdays. His housekeeper let me in by the area door and didn't watch."],
     cracked: [],
     passed: [],
@@ -92,7 +93,7 @@ export const act1Cases: readonly CaseStory[] = [
     add: [{ when: [on(MARK_COPIED)], then: "The mark went into my notebook." }],
   },
   {
-    case: GRAY_HOMBURG, speaker: "augie", knows: ["docks", "river"],
+    case: GRAY_HOMBURG, speaker: "bust/harbor_cop", knows: ["docks", "river"],
     opening: ["The Packard slept behind a Pier Nine warehouse. New padlock, old door. I brought a hatpin."],
     cracked: ["That's three this month out of the lake with no shoes on."],
     passed: ["That's three this month out of the lake with no shoes on."],
@@ -138,19 +139,19 @@ export const act1Cases: readonly CaseStory[] = [
 
   // --- The elites (never passed, rule 182)
   {
-    case: BIG_SAL_OFFICE, speaker: "augie", knows: ["street", "flats"],
+    case: BIG_SAL_OFFICE, speaker: "bust/big_sal", knows: ["street", "flats"],
     opening: ["Sal sees anybody who owes him. I told his boys at the door I owed him plenty."],
     cracked: ["There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed."],
     hands: "Want a tip? Costs a dollar.",
   },
   {
-    case: TWELVE_DOLLARS, speaker: "augie", knows: ["street", "jungle", "press"],
+    case: TWELVE_DOLLARS, speaker: "bust/peacoat", knows: ["street", "jungle", "press"],
     opening: ["Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing."],
     cracked: ["All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle."],
     hands: "The clerk, bandaged, gave me a tip for them.",
   },
   {
-    case: CABLE_STREET_SCHOOL, speaker: "bust/stanley", knows: ["street", "docks"],
+    case: CABLE_STREET_SCHOOL, speaker: "augie", knows: ["street", "docks"],
     opening: ["I trailed the class back from the fish market to Cable Street. Stanley was keeping the door."],
     cracked: ["He didn't say a word until his mother's stop."],
     hands: "At the door Stanley found his voice.",
