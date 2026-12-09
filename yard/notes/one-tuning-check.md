@@ -191,11 +191,12 @@ the tray), and after every action the page's observation compared with a Node co
 no console error. The player is the owner's line on Act 1 (`one-tuning-check-lab/one-tuning-player.ts`): the expert
 fights; between fights it takes a Grit card whenever one is offered, then a power; it studies on its days off, the
 starters first; it follows elite leads from day 6 at 60% HP or more. Seed 2, picked by a headless scan of seeds 1 to 5
-with the same player (all five clear Act 1; seed 2 builds the most Grit). Merged head c4c579eb.
+with the same player (all five clear Act 1; seed 2 builds the most Grit). First at c4c579eb, then again at the final
+build (section 5), with the same result.
 
 - **One selector.** NEW RUN shows REGULAR, HARD and BACK: no radio button, no variant row (`new-run-1440x900.webp`).
   HARD's tooltip: "Harder cases and fewer chances. The wiki's difficulty page has its rules."
-  (`new-run-hard-tip-1440x900.webp`). The HARD press starts a Hard run. The tab's title: "Her Mark · c4c579eb-dirty".
+  (`new-run-hard-tip-1440x900.webp`). The HARD press starts a Hard run. The tab's title: "Her Mark · e54073f6" (the build's commit).
   At every step I read the page's text, its title and every title, aria-label and tooltip attribute for "extra loose",
   "loose" (bar Loose Lips, Loose Thread and a floorboard), "variant" and "tuning": none, on any screen. The wiki as built
   (`pnpm wiki:build`, 360 pages) holds none either; its one "loose" outside card names is a case step, "The loose
@@ -220,7 +221,9 @@ with the same player (all five clear Act 1; seed 2 builds the most Grit). Merged
 
 The trunk had moved 126 commits since yard-tune's last merge: Her Mark stage 1 (the story), X4 (state schema 13 with
 `migrateSave`, cards' tiers), X5b and harness work. Merged as `8e3d384e` (origin/yard-trunk at 230e96c7) on a check
-branch cut from the builder's head. yard-tune's own checkout was left alone while the builder's sims still ran there: the
+branch cut from the builder's head. It moved 219 more while I worked (harness HD, the players' model keys, delve's
+runs); merged again as `f31c0821` (01e7301f), clean, and `content-diff.ts` again finds exactly the dial's 12 paths
+against the trunk's extra loose. yard-tune's own checkout was left alone while the builder's sims still ran there: the
 sim pool starts new worker threads that import the source fresh, so a merge under them mixes code into their results.
 16 files conflicted. Each resolution keeps the one tuning:
 
@@ -247,13 +250,18 @@ What the merge broke, and the fixes:
    ("soured: a power, 2 rares").
 3. Her Mark's AGAIN, FROM THE TOP test chose extra loose; it now plays the one tuning (a run's variant kept across Play
    again stays tested on a test game, `variants.test.ts`).
+4. At the second merge, two of HD's new harness tests read the first game as having variants: F4's bill (the stage that
+   writes a game's variants) now refuses the first game by name, as it refuses any game with none (its bill on a game
+   with variants stays tested), and an owner's run played on extra loose is refused for its tuning, which this build
+   cannot make, beside the content-hash and schema refusals (`e54073f6`).
 
 The gates, at the merged head:
 
-- **`pnpm game --workers 4`**: ok in 2,251 s at c4c579eb, the bench at 1.39 before it (load 104 on 16 cores, all of it
-  from outside the harness). The fast tests took 137 s once the worker lock granted them; the rest was the wait (the
-  lock was 8 of 8 held, five of them by the builder's two left-over expert sims). 200 files, 3,582 tests.
-- **The text digest's sample**: recorded again (`c4c579eb`; its three items' text moved with the story).
+- **`pnpm game --workers 4`**: ok in 95.9 s at the final head e54073f6, the bench at 1.02 before it; 215 files, 3,865
+  tests, 188 harness tests. (At the first merge, c4c579eb: ok in 2,251 s at bench 1.39 and load 104, nearly all of it
+  waiting for the worker lock, five of whose eight slots the builder's two left-over expert sims held.)
+- **The text digest's sample**: recorded again at the first merge (`c4c579eb`; its three items' text moved with the
+  story); the second merge leaves it as recorded (its test is green in `pnpm game`).
 - **`pnpm sim:coverage`** (3,000 encounters and 300 runs for each of random and greedy, Tier 0 deep on every step; T2
   runs cut from 500 to 3 for the machine, since one task of 25 T2 runs at Tier 0 deep was hours on one thread):
   problems 0, **stalemates 1**: greedy encounter a_truck_off_pier_nine_act3, seed 7001603. The same census finds the
@@ -262,8 +270,9 @@ The gates, at the merged head:
   the cap: no enemy left, the cab door at 3 of 4 boot or key, Low Blow in hand with `endTurn:3` (spend it) legal, and
   the greedy policy ending its turn without spending it, turn 569.
 - **The trace: not recorded whole, so its gate cannot pass at this head.** 100 of its 101 items are recorded again
-  (`packages/sim/test/trace/digest.txt`), each computed alone (`trace-item.ts`, `trace-scan.ts`); six of them computed
-  again through `bin/trace.ts`'s own job path came out equal. All 100 differ from the pre-merge record (the story and
+  (`packages/sim/test/trace/digest.txt`), each computed alone (`trace-item.ts`, `trace-scan.ts`); ten of them computed
+  again through `bin/trace.ts`'s own job path came out equal, and after the second merge all 100 computed again at
+  e54073f6 equal the record. All 100 differ from the pre-merge record (the story and
   X4 moved them). The 101st, "run expert regular 1063010", plays into the Act 3 stall (defect 4) in Ashworth's Mirrors
   and runs toward the trace's cap of 20,000 actions, slower with every turn the fight lasts (500 actions in 17 s, 1,000
   in 66 s, 1,500 in 141 s; alone it ran 80 minutes of CPU without ending, and `trace.ts --write` held it for over six
@@ -274,11 +283,12 @@ The gates, at the merged head:
 
 ## 5. The build to play
 
-`pnpm wiki:build` (360 pages, every check ok), then `YARD_ART_OUT=…/final/B pnpm client:build` at 3cc87dd9 (stamped
-clean: "3cc87dd9"; save format schema 13, content 4212ffca37cc7226; the wiki's 310 pictures all real), copied to
-`art-runs/yard-noir/review/play-build-one-tuning/` with `BUILT-FROM.txt` (branch, commit, date, art, what the tuning
-is). Not served. The commits after 3cc87dd9 change only notes and the trace record. The browser play in section 3 ran
-on the same client code (c4c579eb).
+`pnpm wiki:build` (360 pages, every check ok; none holds "loose", "extra loose" or "variant="), then
+`YARD_ART_OUT=…/final/B pnpm client:build` at the final head e54073f6 (stamped clean "e54073f6"; save format schema 13,
+content 4212ffca37cc7226; the wiki's 310 pictures all real), copied to `art-runs/yard-noir/review/play-build-one-tuning/`
+with `BUILT-FROM.txt` (branch, commit, date, art, what the tuning is). Not served. The browser play of section 3 was run
+again on this build: the same 211 steps, the same five-card takes, Act 1 cleared with 66 HP, no second tuning on any
+screen, no console error. Later commits change only this report and its notes.
 
 ## Open, for the maintainer
 

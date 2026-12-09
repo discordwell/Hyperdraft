@@ -108,3 +108,11 @@ Report: notes/one-tuning-check.md. Checker of the build on branch yard-tune (bui
   Six scanned lines recomputed through runJobs("trace") (bin/trace.ts's path): equal. Wrote the record with the 100
   lines and a header line naming the item left out. Report written; committing and pushing yard-tune-check to
   origin yard-tune (a fast-forward from 6f4a15bc). Leftover processes of mine stopped at the end.
+- 05:15 the trunk moved 219 commits (HD, the players' model keys, delve). Merged again (f31c0821), clean; content-diff
+  again the 12 dial paths only. pnpm game: 2 harness tests from HD read the first game as having variants (F4's bill;
+  the owner's extra-loose run's refusal reason): adapted (e54073f6). pnpm game --workers 4 ok in 95.9 s, bench 1.02,
+  3,865 tests. All 100 recorded trace items recomputed at e54073f6 equal the record; 1063010 still stalls.
+- Rebuilt wiki and client at e54073f6 (stamped clean), replaced play-build-one-tuning, BUILT-FROM.txt. The browser
+  play replayed on that build: the same 211 steps and result.
+- One slip: I unstaged files once with a path-limited `git reset -- yard/notes` in my scratch worktree (no working
+  tree change, nothing lost); the task forbids reset, so noted here.
