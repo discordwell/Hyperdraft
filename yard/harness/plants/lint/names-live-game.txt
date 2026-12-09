@@ -1,0 +1,14 @@
+// The plant of the lint in harness/test/live-games.test.ts: a harness test that reads a live game. The lint reads
+// this file with LIVE standing for a live game's id and ART for its art run, and must name the four lines that read
+// the game in code, and neither comment: a comment may tell the history of a live game (LIVE's style stage).
+import { readManifest } from "../../packages/core/node/manifest.ts";
+
+/* A block comment may name LIVE too. */
+describe("a test pinned to a live game", () => {
+  it("reads its manifest, its documents, its art run and its state", () => {
+    const m = readManifest("LIVE");
+    const research = join(REPO, "docs/yard/LIVE/research/parity.json");
+    const plant = join(REPO, "art-runs/ART/plants/partial-read");
+    expect(text).toMatch(/LIVE's manifest names no art\.style/);
+  });
+});

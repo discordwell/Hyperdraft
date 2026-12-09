@@ -1,0 +1,9 @@
+{
+  "id": "lamp-lit",
+  "title": "The Lamp, Lit",
+  "hook": "A lamp goes out, and you must light it.",
+  "pack": { "module": "yard/games/lamp-lit/content/index.ts", "export": "game" },
+  "docs": "docs/yard/lamp-lit",
+  "art": { "run": "art-runs/yard-lamp-lit", "style": "print", "references": "docs/yard/lamp-lit/style/references.json", "table": "content" },
+  "client": "yard/games/lamp-lit/client/index.ts"
+}

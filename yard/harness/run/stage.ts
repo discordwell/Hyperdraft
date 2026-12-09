@@ -23,7 +23,7 @@
 //
 // Nothing here stashes, resets, cleans or rebases: lanes.ts refuses those for every git call.
 
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -569,6 +569,50 @@ export function loopFor(loop: L.LoopSpec, game: string, client: boolean): { read
   return { cmd: loop.cmd };
 }
 
+/**
+ * Whether the commits from `from` to `to` change only run folders: a run's record, which `advance` commits on the
+ * trunk (run-folder.ts) and no loop reads. A stage end whose trunk moved by such a commit alone while its loop ran
+ * keeps the loop's pass: two games' advances commit their records while each other's loops run.
+ */
+export function onlyRunFolders(cwd: string, from: string, to: string): boolean {
+  const r = L.gitTry(cwd, ["diff", "--name-only", "--no-renames", from, to]);
+  return r.code === 0 && r.out.split("\n").filter(Boolean).every((f) => f.startsWith(L.RUNS_DIR));
+}
+
+/**
+ * After a loop at a stage's end, whatever it ran or however it ended: a loop commits nothing, and the lane was clean
+ * and held no process of the stage's before it ran (step 1). So a process working in the lane that started since the
+ * loop did is the loop's, which escaped its group (a browser the graphics loop's runner starts makes a group of its
+ * own and outlives a loop killed at its budget): it is stopped. A tracked file the loop changed is written back as the
+ * merged head holds it, and a file it wrote that git does not ignore is removed (the first game's client build rewrote
+ * its audio credits and manifest with the day's date in a fresh lane, 2026-12-08). Each is named in the end's lines.
+ */
+async function afterLoop(c: L.LaneConfig, lanes: readonly Lane[], wt: string, began: number, what: string, lines: string[]): Promise<void> {
+  const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
+  if (left.length > 0) {
+    await reapGroups(left.map((p) => p.pid));
+    const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
+    lines.push(`${what}: stopped ${left.length} process${left.length > 1 ? "es" : ""} the loop left in the lane (the first: ${plain(left[0]!.command, roots)})`);
+  }
+  const restored: string[] = [];
+  const removed: string[] = [];
+  for (const l of L.git(wt, ["status", "--porcelain=v1", "--untracked-files=all", "--no-renames"]).split("\n").filter((x) => x.trim() !== "")) {
+    const path = l.slice(3).replace(/^"(.*)"$/, "$1");
+    if (l.startsWith("??")) {
+      rmSync(join(wt, path), { force: true });
+      removed.push(path);
+      continue;
+    }
+    const blob = L.blobAt(wt, "HEAD", path);
+    if (blob === null) continue; // staged as new by the loop: left for the next start's refusal to name
+    mkdirSync(dirname(join(wt, path)), { recursive: true });
+    writeFileSync(join(wt, path), blob);
+    restored.push(path);
+  }
+  if (restored.length > 0) lines.push(`${what}: wrote back ${restored.length} tracked file${restored.length > 1 ? "s" : ""} the loop changed, as the merged head holds them (${restored.slice(0, 3).join(", ")}${restored.length > 3 ? ", ..." : ""})`);
+  if (removed.length > 0) lines.push(`${what}: removed ${removed.length} file${removed.length > 1 ? "s" : ""} the loop wrote that git does not ignore (${removed.slice(0, 3).join(", ")}${removed.length > 3 ? ", ..." : ""})`);
+}
+
 /** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
 async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
   const cwd = join(wt, "yard");
@@ -582,7 +626,9 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
       continue;
     }
     const cmd = run.cmd;
+    const began = Date.now();
     const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
+    await afterLoop(c, lanes, wt, began, loop.what, lines);
     const waited = r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "";
     if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };
@@ -594,13 +640,15 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
         lines.push(`${cmd}: not built yet (K1); it runs after every harness: stage once it is`);
         continue;
       }
+      const began = Date.now();
       const r = await runTimed(process.execPath, ["harness/bin/yard.ts", cmd], cwd, LIMITS["loop.soak"].value * 60_000);
+      await afterLoop(c, lanes, wt, began, `yard ${cmd}`, lines);
       if (r.hung || r.code !== 0) return { code: "loop.failed", path: cmd, message: `yard ${cmd} ${r.hung ? "ran past its budget" : `failed (exit ${r.code})`} after a harness: stage: ${tail(r.err || r.out)}` };
       lines.push(`${cmd}: green`);
     }
   }
   const left = L.dirtyFiles(wt);
-  if (left.length > 0) lines.push(`the loop left ${left.length} file${left.length > 1 ? "s" : ""} uncommitted in the lane (${left.slice(0, 3).join(", ")}); the next stage start refuses the lane until they are committed or removed`);
+  if (left.length > 0) lines.push(`the loop left ${left.length} file${left.length > 1 ? "s" : ""} staged in the lane that the merged head does not hold (${left.slice(0, 3).join(", ")}); the next stage start refuses the lane until they are committed or removed`);
   return null;
 }
 
@@ -614,9 +662,10 @@ type Step =
 /**
  * Fetches the remote's trunk, then merges the trunk and the remote's trunk into the lane's worktree `wt`, each under
  * the end's own subject (`trunkMergeSubject`), so what runs in the lane next runs the harness the trunk holds now.
- * Returns null, or the conflict as a fault with the merge undone and the lane as it was.
+ * Returns null, or the conflict as a fault with the merge undone and the lane as it was. `skipRunFolders`: a trunk
+ * that holds nothing the lane lacks but run folders is not merged (`trunkIntoHeld`); a stage's end merges it all.
  */
-async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[]): Promise<Fault | null> {
+async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
   if (c.remote !== null) {
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
@@ -624,6 +673,10 @@ async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: n
   for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
     const s = L.sha(wt, rev);
     if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
+    if (skipRunFolders) {
+      const base = L.gitTry(wt, ["merge-base", "HEAD", s]);
+      if (base.code === 0 && onlyRunFolders(wt, base.out.trim(), s)) continue;
+    }
     const m = L.gitTry(wt, ["merge", "--no-ff", "--no-edit", "-m", trunkMergeSubject(a.game, a.stage), s]);
     if (m.code !== 0) {
       const conflicted = L.gitTry(wt, ["diff", "--name-only", "--diff-filter=U"]).out.split("\n").filter(Boolean);
@@ -636,16 +689,48 @@ async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: n
 }
 
 /**
- * Merges the trunk into a held stage's lane before its gate is read again (`advance --regate`): the gate runs the
- * lane's own checks, and a regate follows a fix to the harness on the trunk, which the lane otherwise meets only at its
- * stage's end, after the gate. Without it a fix to a check was read again on the lane's old check and failed as before.
+ * What merging the trunk into a held stage's lane came to (`trunkIntoHeld`). `merged`: the lane took it, with the head
+ * before and after. `current`: the lane holds the trunk already. `waits`: the lane holds work not committed, or is not
+ * on the stage's branch, so it was not touched; each reason names a file or the branch. `conflict`: the merge was
+ * undone, and the lane is as it was; the fault names the conflicted files.
  */
-export async function mergeTrunkForRegate(a: StageArgs): Promise<{ readonly lines: readonly string[]; readonly fault: Fault | null }> {
+export type TrunkIn =
+  | { readonly kind: "merged"; readonly from: string; readonly to: string }
+  | { readonly kind: "current" }
+  | { readonly kind: "waits"; readonly reasons: readonly string[] }
+  | { readonly kind: "conflict"; readonly fault: Fault };
+
+/**
+ * Merges the trunk, and the remote's trunk, into a held stage's lane under the end's own subject (`trunkMergeSubject`),
+ * so what runs in the lane next (a round's agents and job, its gate, a regate) runs the harness the trunk holds now.
+ * `advance` calls it before each launch's brief is written, at each gate once the round's work is committed, and at a
+ * regate. A lane in a stage of several lanes works in its first; the rest are held clean at the trunk and not merged.
+ *
+ * A lane that holds files not committed is not touched: they are the work of a round in flight (a part before this one
+ * returned, and its work waits for the gate's checkpoint), and a merge is never made over work that is not committed.
+ * The round's gate commits that work and then takes the trunk. A merge that conflicts is undone (`git merge --abort`),
+ * so no half merge is left, and its fault names the files.
+ *
+ * A trunk that moved only in run folders is not merged, and the lane reads as holding the trunk: `advance` commits the
+ * run's record on the trunk at the end of every pass (run-folder.ts), so merging it made a commit in every ready
+ * stage's lane and a journal row at every advance, and a second advance with nothing new was no longer a no-op (the HB
+ * check's dry run, 2026-12-08). No lane reads `yard/runs/`; the stage's end merges it with the rest.
+ */
+export async function trunkIntoHeld(a: StageArgs): Promise<TrunkIn> {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
-  const lines: string[] = [];
-  const fault = await trunkIntoLane(a, c, c.worktrees[held.primary], c.push?.limit ?? L.PUSH_LIMIT, lines);
-  return { lines, fault };
+  const wt = c.worktrees[held.primary];
+  const reasons: string[] = [];
+  const on = currentBranch(wt);
+  if (on !== held.branch) reasons.push(`the ${held.primary} lane is on ${on ?? "a detached head"}, not ${held.branch}`);
+  if (L.gitTry(wt, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]).code === 0) reasons.push(`the ${held.primary} lane is in the middle of a merge`);
+  for (const f of L.dirtyFiles(wt)) reasons.push(`${held.primary}:${f} is not committed`);
+  if (reasons.length > 0) return { kind: "waits", reasons };
+  const from = L.sha(wt, "HEAD")!;
+  const fault = await trunkIntoLane(a, c, wt, c.push?.limit ?? L.PUSH_LIMIT, [], true);
+  if (fault !== null) return { kind: "conflict", fault };
+  const to = L.sha(wt, "HEAD")!;
+  return to === from ? { kind: "current" } : { kind: "merged", from, to };
 }
 
 /** Merges the stage into the trunk. See the head of this file for the four steps. */
@@ -686,11 +771,15 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
     if (merged !== null) return out("failed", null, null, [merged]);
     const head = L.sha(wt, "HEAD")!;
     const now1 = L.readRecord(a.repo, lanes[0]!);
-    if (!(now1.state === "held" && now1.looped === head)) {
+    const looped = now1.state === "held" ? now1.looped : undefined;
+    if (looped === head) lines.push(`the loop passed at ${head.slice(0, 12)} already`);
+    else if (looped !== undefined && onlyRunFolders(wt, looped, head))
+      lines.push(`the loop passed at ${looped.slice(0, 12)}; the trunk merged since changed only run folders (${L.RUNS_DIR}), which no loop reads`);
+    else {
       const f = await runLoops(a, c, lanes, wt, head, a.runs, lines);
       if (f !== null) return out("failed", null, null, [f], r1.checkFiles);
       L.writeRecord(a.repo, { ...held, looped: head });
-    } else lines.push(`the loop passed at ${head.slice(0, 12)} already`);
+    }
 
     // 3. The trunk, under the local lock; then the push.
     const step: Step = await underTrunkLock(a.repo, async (): Promise<Step> => {

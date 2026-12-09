@@ -80,6 +80,17 @@ export function attackMoves(def: EnemyDef): readonly { readonly name: string; re
 export function enemyPose(def: EnemyDef, pose: string, own: string | null = null, strikes: Readonly<Record<string, string>> = {}): string {
   const allowed = posesFor(def.role);
   if (!allowed.includes(pose)) throw new Error(`${def.id} has no pose "${pose}": a ${def.role === "boss" ? "boss" : "non-boss"} has ${allowed.join(", ")}`);
+  const words = poseWords(def, pose, own, strikes);
+  if (words === null) throw new Error(`no words for pose "${pose}"`);
+  return words;
+}
+
+/**
+ * The words of a pose the rule knows (idle, attack, attack1, attack2, hit, defeat), whatever the enemy's role, for a
+ * game whose pose plan paints it (style/poses.json); null for a pose the rule has no words for (a contact frame), whose
+ * words the game's tables give.
+ */
+export function poseWords(def: EnemyDef, pose: string, own: string | null = null, strikes: Readonly<Record<string, string>> = {}): string | null {
   if (own !== null) return own;
   const moves = attackMoves(def);
   const strike = (n: number): string => {
@@ -102,7 +113,7 @@ export function enemyPose(def: EnemyDef, pose: string, own: string | null = null
       // "Beaten" drew a figure bleeding from the cheek, mouth and knuckles in a pilot; nothing in these games is gory.
       return "knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it";
     default:
-      throw new Error(`no words for pose "${pose}"`);
+      return null;
   }
 }
 

@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import type { Game } from "../../../packages/core/src/index.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Batch } from "./batch.ts";
+import { SCAFFOLD_PREFIX } from "../../../harness/scaffold/mark.ts";
 
 /** The repository's root: yard/tools/art/check -> the folder above yard/. */
 export const REPO = resolve(import.meta.dirname, "../../../..");
@@ -155,14 +156,18 @@ export type Wanted = {
 export function wantedFromContent(game: Game, plan: PosePlan = { painted: DEFAULT_POSES, roles: {}, enemies: {}, code: [], from: "the default" }): readonly Wanted[] {
   const c = game.content;
   const w = (need: Need, id: string, own: readonly string[]): Wanted => ({ need, id, own, borrows: null, standin: null, facing: need === "enemy" ? "left" : null });
+  // The scaffold's stand-in keys (harness/scaffold/mark.ts) are not the game's content: no picture is asked of them, as
+  // the art plan counts none (a game's art stages may run while the pool still holds the scaffold's cards).
+  const own = (id: string): boolean => !id.startsWith(SCAFFOLD_PREFIX);
   return [
     ...Object.values(c.enemies)
+      .filter((e) => own(e.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .flatMap((e) => posesOf(plan, e.id, e.role).map((pose): Wanted => ({ ...w("enemy", e.id, [`char.${e.id}.${pose}`]), pose }))),
-    ...Object.keys(c.people).sort().map((id) => w("person", id, [`person.${id}`, `bust.${id}`])),
-    ...Object.keys(c.cards).sort().map((id) => w("card", id, [`card.${id}`])),
-    ...Object.keys(c.relics).sort().map((id) => w("relic", id, [`relic.${id}`])),
-    ...Object.keys(c.cases).sort().map((id) => w("place", `bg/case/${id}`, [`bg.case.${id}`])),
+    ...Object.keys(c.people).filter(own).sort().map((id) => w("person", id, [`person.${id}`, `bust.${id}`])),
+    ...Object.keys(c.cards).filter(own).sort().map((id) => w("card", id, [`card.${id}`])),
+    ...Object.keys(c.relics).filter(own).sort().map((id) => w("relic", id, [`relic.${id}`])),
+    ...Object.keys(c.cases).filter(own).sort().map((id) => w("place", `bg/case/${id}`, [`bg.case.${id}`])),
   ];
 }
 

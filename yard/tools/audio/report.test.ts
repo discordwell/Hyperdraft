@@ -1,5 +1,5 @@
 // The audio report (DESIGN 7.6, L47) and the picker, on a game's audio table: made-up tables that each break one rule,
-// the first game's table read through its manifest, and delve, which has no audio yet.
+// the first game's table read through its manifest, and the stub, which has no audio.
 //
 // Run: pnpm exec vitest run --config tools/audio/vitest.config.ts (from yard/).
 
@@ -127,12 +127,14 @@ describe("the first game's audio, through its manifest", () => {
   });
 });
 
+// On the stub, a fixed game with no audio: the second game, which this read before, is live and gains its audio at its
+// graphics stages (ask T6-pinned-tests).
 describe("a game with no audio yet", () => {
   it("has no table, and the report says so and exits 2", async () => {
-    expect(await loadAudio(readManifest("delve"))).toBeNull();
-    const r = spawnSync(process.execPath, ["tools/audio/report.ts", "--game", "delve"], { cwd: YARD, encoding: "utf8" });
+    expect(await loadAudio(readManifest("stub"))).toBeNull();
+    const r = spawnSync(process.execPath, ["tools/audio/report.ts", "--game", "stub"], { cwd: YARD, encoding: "utf8" });
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain("delve has no audio yet");
+    expect(r.stderr).toContain("stub has no audio yet");
   });
 });
 
@@ -176,7 +178,7 @@ describe("the verdict the registered check audio.report gives", () => {
   });
 
   it("fails a game with no audio table, having examined nothing", async () => {
-    const v = await audioVerdict({ ...ctx, gameId: "delve" });
+    const v = await audioVerdict({ ...ctx, gameId: "stub" });
     expect([v.state, v.examined]).toEqual(["fail", 0]);
   });
 });

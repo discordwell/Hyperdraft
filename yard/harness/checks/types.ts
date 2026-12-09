@@ -28,7 +28,7 @@ export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "re
 
 /** What a game's plan promises, as counts a check's `least` reads (DESIGN 2.6). */
 export type Plan = {
-  /** `games/<id>/plan.ts`, or counts derived from the content until the game has one. */
+  /** `games/<id>/bible/plan.ts` (cmd/check.ts `planPath`), or counts derived from the content until the game has one. */
   readonly source: string;
   readonly counts: Readonly<Record<string, number>>;
 };

@@ -16,20 +16,35 @@
 //                    busyness anchor (L57)
 //   discarded        the two palettes set aside (L58): B-orange, the cleared batch ("a bit less orange"), and C,
 //                    taken back for B's vibrancy; each measured on its raw cast as every style is
+//   accepted screens B cleared's three composed fights (review/b-quiet/img/screen_cleared*.jpg), measured whole
+//   (composed)       by screen.py: the least hues they hold, and their busiest figure band at each width a game ships
+//
+// `node tools/art/check/record.ts --screens <file> [--screens <file> ...] [--widths W,W] --into <file> --what <words>`
+// records composed screens the owner accepted into a references file's accepted block (`accepted.screens`); a game that
+// carries the first game's anchors names the first game's three. `--outline <folder> --into <file> --what <words>`
+// records the outline line from the composed screens in a folder, each with its figure mask in `masks/`
+// (`accepted.outline`). Both measure with screen.py and change nothing else in the file.
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { GROUP, MEASURE_KIND, readBatch } from "./batch.ts";
+import { SIZE_GRID } from "../../../harness/targets.ts";
+import { GROUP, MEASURE_KIND, maskOf, readBatch } from "./batch.ts";
 import { REPO, referencesPath } from "./game.ts";
-import { asReferences, mergeReferences, referencesText } from "./references.ts";
+import { asReferences, mergeReferences, parseReferences, referencesText } from "./references.ts";
 import type { Band, Colour, Measure } from "./pixels.ts";
-import { BANDS, measure, method } from "./pixels.ts";
-import type { References } from "./rules.ts";
-import { dominant, mean, meanBands, redOrange, spread } from "./rules.ts";
+import { BANDS, measure, measureScreens, method, screenMethod } from "./pixels.ts";
+import type { OutlineLine, References, ScreenAnchors } from "./rules.ts";
+import { OUTLINE_DE, dominant, mean, meanBands, redOrange, spread } from "./rules.ts";
 
 const CROP = [0.25, 0.95, 0.03, 0.97] as const;
+
+/** The first game's accepted composed screens, in its art run: B cleared's three fights (the owner: "that's fine"). */
+export const ACCEPTED_SCREENS = ["review/b-quiet/img/screen_cleared.jpg", "review/b-quiet/img/screen_cleared_office.jpg", "review/b-quiet/img/screen_cleared_rooftop.jpg"];
+export const ACCEPTED_SCREENS_WHAT =
+  "the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships";
 
 function colours(ms: readonly (Measure | { readonly error: string })[]): Colour[] {
   return ms.flatMap((m) => ("error" in m || m.colour.pixels === 0 ? [] : [m.colour]));
@@ -93,12 +108,71 @@ export function record(runs: string, workers: number): References {
       what: "the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
       plates: accepted,
       edgeBandMax: Math.max(...accepted.map((p) => p.edgeBand)),
+      screens: recordScreens(ACCEPTED_SCREENS.map((f) => join(runs, f)), SHIP_WIDTHS, ACCEPTED_SCREENS_WHAT, workers, (f) => `art-runs/yard-noir/${relative(runs, f)}`),
     },
     discarded: [
       discarded("B-orange", "the cleared batch, set aside at \"maybe a bit less orange--for whatever reason all of your designs are primarily orange/black\" (2026-12-03)"),
       discarded("C", "the Dark Deco cel batch, set aside when the owner took C back: \"I love the vibrancy of B I just wish it weren't so busy\" (2026-12-03)"),
     ],
   };
+}
+
+// ---- composed screens and outlines (T6-screens, T6-widths, T6-outline) -----------------------------------------------
+
+/** The widths a game ships: the read widths of the window sizes every recorded frame is checked at (DESIGN 7.4). */
+export const SHIP_WIDTHS: readonly number[] = SIZE_GRID.map(([w, h]) => Math.round(1920 / Math.max(1920 / w, 1080 / h)));
+
+/** A file's path as a page shows it, never an absolute path: from the repository's root (or another checkout's `art-runs/`). */
+function shownPath(f: string): string {
+  const r = resolve(f);
+  if (r.startsWith(`${REPO}/`)) return relative(REPO, r);
+  const i = r.indexOf("/art-runs/");
+  return i >= 0 ? r.slice(i + 1) : basename(r);
+}
+
+/**
+ * The anchors of composed screens the owner accepted: each screen measured whole by screen.py, its figure band read
+ * again at every width given (the screen resized to it), the least hues and the busiest band at each width.
+ */
+export function recordScreens(files: readonly string[], widths: readonly number[], what: string, workers: number, shown: (f: string) => string = shownPath): ScreenAnchors {
+  if (files.length === 0) throw new Error("--screens names no screen");
+  const ms = measureScreens(files.map((path) => ({ path, widths })), workers);
+  const read = ms.map((m, i) => {
+    if ("error" in m) throw new Error(`${files[i]}: ${m.error}`);
+    return { file: shown(files[i]!), sha256: createHash("sha256").update(readFileSync(files[i]!)).digest("hex"), size: m.size, hues: m.hues.held, edgeBand: m.at ?? {} };
+  });
+  const all = [...new Set(widths)].sort((a, b) => a - b);
+  return {
+    what,
+    method: screenMethod(),
+    widths: all,
+    files: read,
+    hues: Math.min(...read.map((r) => r.hues)),
+    edgeBandAt: Object.fromEntries(all.map((w) => [String(w), Math.max(...read.map((r) => r.edgeBand[String(w)] ?? Number.NEGATIVE_INFINITY))])),
+  };
+}
+
+/**
+ * The outline line from the composed screens in a folder, each with its figure mask beside it (`masks/<file>`): the
+ * least median difference across a figure's edge and the most share of the edge under `dE`, over every figure.
+ */
+export function recordOutline(dir: string, what: string, workers: number, dE = OUTLINE_DE): OutlineLine {
+  const shots = readBatch(dir, { screens: true }).pictures.map((p) => ({ p, mask: maskOf(p.path) })).filter((x) => x.mask !== null);
+  if (shots.length === 0) throw new Error(`${dir}: no composed screen with a mask beside it (masks/<file>)`);
+  const ms = measureScreens(shots.map(({ p, mask }) => ({ path: p.path, mask: mask!, line: dE })), workers);
+  const figures = ms.flatMap((m, i) => {
+    if ("error" in m) throw new Error(`${shots[i]!.p.file}: ${m.error}`);
+    if (m.mask_error !== undefined) throw new Error(`${shots[i]!.p.file}: its mask: ${m.mask_error}`);
+    return (m.figures ?? []).map((f) => ({ screen: shownPath(shots[i]!.p.path), box: [...f.box], median: f.median, under: f.under }));
+  });
+  if (figures.length === 0) throw new Error(`${dir}: the masks hold no figure`);
+  return { what, method: screenMethod(), dE, median: Math.min(...figures.map((f) => f.median)), under: Math.max(...figures.map((f) => f.under)), figures };
+}
+
+/** The references with their accepted block's screens or outline set. A file with no accepted block is refused. */
+export function withAccepted(refs: References, part: { readonly screens?: ScreenAnchors; readonly outline?: OutlineLine }, shown: string): References {
+  if (refs.accepted === null) throw new Error(`${shown} records no accepted block: record the screens the owner accepted (their plates) first`);
+  return { ...refs, accepted: { ...refs.accepted, ...part } };
 }
 
 /** A path as given, from here or from the repository's root (`docs/yard/<game>/...` from yard/). */
@@ -113,7 +187,38 @@ const said = (refs: References): string =>
   `${refs.summary.n} references, red plus orange ${(refs.summary.redOrange.mean * 100).toFixed(1)}%; ${refs.picked === null ? "no style picked yet (vibrancy's floor undecided)" : `picked ${refs.picked.style} floor ${(refs.picked.saturated.floor * 100).toFixed(1)}%`}; ${refs.accepted === null ? "no accepted screens yet (busyness undecided)" : `busyness anchor ${(refs.accepted.edgeBandMax * 100).toFixed(2)}%`}; discarded ${refs.discarded.length === 0 ? "none" : refs.discarded.map((d) => `${d.style} ${(d.redOrange * 100).toFixed(1)}%`).join(", ")}`;
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { runs: { type: "string" }, game: { type: "string" }, from: { type: "string", multiple: true }, out: { type: "string" }, workers: { type: "string", default: "2" } } });
+  const { values } = parseArgs({
+    options: {
+      runs: { type: "string" },
+      game: { type: "string" },
+      from: { type: "string", multiple: true },
+      out: { type: "string" },
+      workers: { type: "string", default: "2" },
+      screens: { type: "string", multiple: true },
+      outline: { type: "string" },
+      into: { type: "string" },
+      widths: { type: "string" },
+      what: { type: "string" },
+    },
+  });
+  if (values.screens !== undefined || values.outline !== undefined) {
+    if (values.into === undefined || values.what === undefined) {
+      console.error("usage: node tools/art/check/record.ts --screens <file> [--screens <file> ...] [--widths 1024,1280,...] --into <references file> --what \"<which screens, and the owner's word>\"\n       node tools/art/check/record.ts --outline <screens folder with masks/> --into <references file> --what \"<which screens>\"");
+      process.exit(2);
+    }
+    const into = given(values.into);
+    const refs = parseReferences(JSON.parse(readFileSync(into, "utf8")), values.into);
+    const workers = Number(values.workers);
+    const widths = values.widths === undefined ? SHIP_WIDTHS : values.widths.split(",").map(Number);
+    const part = {
+      ...(values.screens === undefined ? {} : { screens: recordScreens(values.screens.map(given), widths, values.what, workers) }),
+      ...(values.outline === undefined ? {} : { outline: recordOutline(given(values.outline), values.what, workers) }),
+    };
+    writeFileSync(into, referencesText(withAccepted(refs, part, values.into)));
+    if (part.screens !== undefined) console.log(`wrote ${values.into} accepted.screens: ${part.screens.files.length} screens, hues at least ${part.screens.hues.toFixed(2)}, figure band at most ${Object.entries(part.screens.edgeBandAt).map(([w, x]) => `${(x * 100).toFixed(2)}% at ${w}`).join(", ")}`);
+    if (part.outline !== undefined) console.log(`wrote ${values.into} accepted.outline: ${part.outline.figures.length} figures, median at least ${part.outline.median.toFixed(1)}, at most ${(part.outline.under * 100).toFixed(1)}% of an edge under ${part.outline.dE}`);
+    process.exit(0);
+  }
   if (values.game !== undefined) {
     if ((values.from ?? []).length === 0 || values.runs !== undefined) {
       console.error("usage: node tools/art/check/record.ts --game <id> --from <file> [--from <file>] [--out FILE]");
