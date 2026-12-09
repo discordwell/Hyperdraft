@@ -5,7 +5,7 @@
 // and writes the answers to the cache (cache.ts). A page already answered by a reader's version is never asked again,
 // and a reader calibrated on this build is not calibrated again.
 //
-//   node harness/readers/stage.ts --game <id> [--question first-look | intro] [--panel 3] [--sample N] [--recalibrate]
+//   node harness/readers/stage.ts --game <id> [--question first-look | intro | staging] [--panel 3] [--sample N] [--recalibrate]
 //                                 [--root DIR] [--scripted]
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
@@ -308,8 +308,19 @@ export async function main(argv: readonly string[]): Promise<number> {
     const { loadGame } = await import("../cmd/check.ts");
     question = introQuestion((await loadGame(values.game)) as never, declaredIntro(page.facts)!);
   }
+  if (values.question === "staging") {
+    // The staging question's options are the names of every cast the game's staging pages declare.
+    const { declaredCast, stagingQuestion } = await import("./staging.ts");
+    const got = await openFacts({ root: resolve(values.root ?? tree0), gameId: values.game });
+    const casts = "set" in got ? [...got.set.pages()].flatMap((p) => (p.frame.tags.includes("staging") ? [declaredCast(p.facts)].filter((c) => c !== null) : [])) : [];
+    if (casts.length === 0) {
+      console.error(`reader stage: ${values.game} declares no cast on a frame tagged staging: ${"set" in got ? "none recorded" : got.why}`);
+      return 1;
+    }
+    question = stagingQuestion(casts);
+  }
   if (question === undefined) {
-    console.error(`reader stage: no question ${values.question}; the questions are ${[...Object.keys(QUESTIONS), "intro"].join(", ")}`);
+    console.error(`reader stage: no question ${values.question}; the questions are ${[...Object.keys(QUESTIONS), "intro", "staging"].join(", ")}`);
     return 2;
   }
   const sample = values.sample === undefined ? undefined : Number(values.sample);

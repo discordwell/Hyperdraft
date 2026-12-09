@@ -94,7 +94,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const drawer = store.getSnapshot().shell.drawer !== null;
       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
       const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }) };
+      const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

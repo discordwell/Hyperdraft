@@ -715,6 +715,23 @@ export type FactsTable<G extends GameShape> = {
   readonly reach: readonly string[];
   /** The pending choice's name, or null: what `body[data-pending]` says. */
   pending(obs: ObsOf<G>): string | null;
+  /**
+   * Who the fight's picture shows doing what (L78, the owner 2026-12-04: "the characters will need to change their
+   * positions relative to what they're doing ... it should still make sense"), from the step's declared cast: who
+   * acts, on whom, who stands by, each by the name the screen gives them. Null off a fight; absent for a game that
+   * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+   */
+  staging?(obs: ObsOf<G>): Staging | null;
+};
+
+/** A fight's cast as the step declares it, by display name. */
+export type Staging = {
+  /** Who acts now: the figure in the light. */
+  readonly actor: string;
+  /** Whom it acts on; empty when it acts on nobody yet. */
+  readonly on: readonly string[];
+  /** Who stands in the picture and not in the fight. */
+  readonly by: readonly string[];
 };
 
 /** Sounds by beat and beds by kind of page. The shell's first build plays none: a game leaves this null. */

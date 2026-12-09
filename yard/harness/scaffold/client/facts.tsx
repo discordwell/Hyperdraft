@@ -8,7 +8,7 @@
 import type { Action, CaseDef, EncounterState, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { createLog, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -29,6 +29,12 @@ export const facts: FactsTable<Shape> = {
   },
   reach: ["hand"],
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
+  // The step's cast (L78): on the player's turn the hero acts, on the enemies of the room; the pack's cases declare no
+  // bystander. A game's names are those its screen draws: the hero, and each enemy by its kind's name.
+  staging: (o) =>
+    o.screen.view !== "encounter"
+      ? null
+      : { actor: "the hero", on: [...new Set(o.screen.enemies.map((e) => game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.name ?? String(e.enemy)))], by: [] },
 };
 
 /** A fixed policy: in a fight the first card a play has, else the turn's end with nothing spent; a card taken; else the first legal action. */
@@ -137,7 +143,7 @@ function scripted(): readonly FrameRecord[] {
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {
     const at = atEncounter(c);
-    if (at !== null) push(`encounter-${c.id}`, at);
+    if (at !== null) push(`encounter-${c.id}`, at, [STAGING_TAG]);
   }
   return out;
 }

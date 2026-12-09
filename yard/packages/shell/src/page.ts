@@ -119,7 +119,12 @@ export type GamePageFacts = {
   readonly truth: Readonly<Record<string, number>>;
   /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
   readonly intro?: { readonly who: string; readonly doing: string };
+  /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
+  readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
 };
+
+/** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
+export const STAGING_TAG = "staging";
 
 /** What the stage shows now, for the motion tests (the stage's own `probe`): figures, poses, where each is drawn. */
 export type StageProbe = {

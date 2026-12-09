@@ -33,8 +33,8 @@ export type CalFrame = {
 const SIZE = "1440x900";
 
 /** The pictures' plants, laid by hand on a page (pictures.ts), and the one field of the answer each breaks. */
-export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny" | "no-who";
-export const PLANTS: Readonly<Record<Exclude<PlantKind, "no-who">, { readonly name: string; readonly field: string; readonly value: string }>> = {
+export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny" | "no-who" | "stage-dark";
+export const PLANTS: Readonly<Record<Exclude<PlantKind, "no-who" | "stage-dark">, { readonly name: string; readonly field: string; readonly value: string }>> = {
   tray: { name: "a tray over the cards in reach", field: "hand", value: "hidden" },
   panel: { name: "a panel over the cards in reach", field: "hand", value: "hidden" },
   wall: { name: "a wall of words over the fight", field: "glance", value: "crowded" },

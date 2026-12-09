@@ -110,6 +110,17 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
     if (cards.length === 0) cards = [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")];
     const div = document.createElement("div");
     div.setAttribute("data-region", `planted-${k}`);
+    if (k === "stage-dark") {
+      // The fight's scene drawn over: an opaque box over the stage, its figures and its light out of sight.
+      const stage = document.querySelector<HTMLElement>("[data-region=stage]");
+      if (stage === null) return false;
+      const r = stage.getBoundingClientRect();
+      const box = document.createElement("div");
+      box.setAttribute("data-region", "planted-stage-dark");
+      Object.assign(box.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: "2147483647", background: "rgb(20, 20, 24)" });
+      document.body.appendChild(box);
+      return true;
+    }
     if (k === "no-who") {
       // The intro with every line that says who the player is taken out: each of its story lines that holds a word of
       // the declared `who` (three letters or more).
