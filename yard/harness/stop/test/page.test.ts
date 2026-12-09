@@ -1,7 +1,7 @@
 // The stop page (BUILD.md N5's check, second line): it renders every part of DESIGN 1.3 from a run folder, the
 // spoilers folded shut, the marks page first when asked; one self-contained file, light and dark.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { brokenLinks } from "../page.ts";
@@ -169,6 +169,13 @@ describe("the stop page at the theme and at the end", () => {
     expect(w.questions.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
     expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
     expect(part(html, "play")).toContain("The slice");
+    // Regression (the second game's slice, 2026-12-09): the page named `pnpm yard play --game <id> --variant base`, a
+    // command that did not exist, under a variant the game did not have. Every yard command the page names exists, and
+    // the slice is the game's own default.
+    const commands = [...part(html, "play").matchAll(/pnpm yard ([a-z][a-z0-9-]*)[^<]*/g)];
+    expect(commands.length).toBeGreaterThan(0);
+    for (const c of commands) expect(existsSync(join(HARNESS, "cmd", `${c[1]}.ts`)), c[0]).toBe(true);
+    expect(part(html, "play")).toContain(`pnpm yard play --game ${f.game}<`);
   });
 
   it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {

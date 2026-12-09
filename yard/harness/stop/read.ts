@@ -151,7 +151,9 @@ function playOf(dir: string, n: StopNo, run: RunConfig, unread: string[]): { ite
   const wanted: PlayItem[] =
     n === 1
       ? [
-          { label: "The slice", href: null, command: serve("base"), note: "One encounter in the picked style." },
+          // The game's own build as it stands, its default way to play (the second game's slice, 2026-12-09: this named
+          // a variant `base` the game did not have, through a command that did not exist yet).
+          { label: "The slice", href: null, command: `pnpm yard play --game ${game}`, note: "One encounter in the picked style." },
           { label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." },
         ]
       : [
