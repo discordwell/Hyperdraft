@@ -49,6 +49,8 @@ import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
 import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { lookOf } from "../harness/readers/look.ts";
+import { screenOf } from "../harness/checks/screen/screen.ts";
+import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
@@ -280,13 +282,16 @@ export const VEILS = {
 } as const;
 export type VeilKind = keyof typeof VEILS;
 
+/** The veil laid on a play turn, a fight at rest with no choice pending (the HE check, 2026-12-09). */
+const PLAY_VEIL = "veil over the hand on a play turn";
+
 /**
  * A plant that hides the cards in reach and takes no pointer, so no hit test sees it: a layer of 90% black over the
  * cards' box (`veil`); the same veil drawn as the `::after` of the element that holds them (`after`); that element at
  * a tenth of its brightness (`filter`); an opaque bar over the lower half of the cards' box, where their words are
  * (`bar`). The cover reading must show every card under the floor (`screen.cover-floor`), and a laid layer lifted.
  */
-async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil"): Promise<PlantResult> {
+async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil", name: string = VEILS[kind]): Promise<PlantResult> {
   await loadFrame(page, f, size);
   const laid = await page.evaluate((k) => {
     const hooks = (window as unknown as { __yard?: { version?: number; facts?(): { reach?: readonly string[] } } }).__yard;
@@ -318,7 +323,7 @@ async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "vei
     document.body.appendChild(div);
     return true;
   }, kind);
-  if (!laid) return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
+  if (!laid) return { plant: name, frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const cover = await coverOf(page, await photograph(page));
   const floor = LIMITS["screen.cover-floor"].value;
@@ -326,7 +331,7 @@ async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "vei
   const layer = kind === "veil" || kind === "bar";
   const lifted = cover.cards.filter((c) => c.layers.some((l) => l.region === "planted-veil"));
   const shown = cover.cards.length > 0 && under.length === cover.cards.length && (!layer || lifted.length === cover.cards.length);
-  return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
+  return { plant: name, frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
 }
 
 /**
@@ -636,9 +641,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
                   lap("live", at);
                 }
-                // What lies over the cards in reach, on a page with a pending choice (`screen.hand-veiled` reads it).
+                // What lies over the cards in reach (`screen.hand-veiled` reads it): on a page with a pending choice, and
+                // on a play turn, a fight at rest with cards in hand (the HE check, 2026-12-09: a veil there was read by
+                // no check that takes no pointer).
                 const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
-                const cover = png !== null && pending !== null ? await coverOf(page, png) : null;
+                const scr = screenOf({ version: t.version, ...read } as unknown as FrameFacts);
+                const cover = png !== null && (pending !== null || (scr.fight && scr.reach.length > 0)) ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
                 // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
                 const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
@@ -682,12 +690,14 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
+          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
+          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
         }
       }
     }

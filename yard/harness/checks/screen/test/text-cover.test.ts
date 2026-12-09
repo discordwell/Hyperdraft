@@ -8,6 +8,7 @@ import textSize, { floorAt, smallest } from "../text-size.check.ts";
 import handVeiled, { veiled } from "../hand-veiled.check.ts";
 import textTiny from "../../../plants/screen/text-tiny.plant.ts";
 import cardsVeiled, { choiceWithCover, coverOfPage } from "../../../plants/screen/v2-cards-veiled.plant.ts";
+import playVeiled, { playWithCover } from "../../../plants/screen/hand-veiled-play.plant.ts";
 import { baseFrameV2 } from "../../../plants/screen/base.ts";
 import { LIMITS } from "../../../targets.ts";
 import type { CoverFacts } from "../../../../packages/shell/gfx/cover.ts";
@@ -42,10 +43,18 @@ describe("screen.text-size", () => {
 });
 
 describe("screen.hand-veiled", () => {
+  // The HE check, 2026-12-09: a veil over the hand on a play turn was read by no check that takes no pointer.
+  it("fails a dark veil over the hand on a play turn, on its plant", async () => {
+    const v = await onPlant(handVeiled, playVeiled, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(new Set(faultsOf(v).map((f) => f.split(" ")[0]))).toEqual(new Set(["screen.hand-veiled"]));
+    expect(v.faults![0]!.message).toMatch(/shows 10% of itself on a play turn, under the floor/);
+  });
+
   it("passes the base shell page's pending choice with its cards clear", async () => {
-    const v = await onFrames(handVeiled, t.ctx, [choiceWithCover()]);
+    const v = await onFrames(handVeiled, t.ctx, [choiceWithCover(), playWithCover()]);
     expect(faultsOf(v)).toEqual([]);
-    expect(v.evidence).toMatch(/cards in reach read under a pending choice; the least shown 1/);
+    expect(v.evidence).toMatch(/15 cards in reach read under a pending choice, the least shown 1; 15 cards in reach read on a play turn, the least shown 1/);
   });
 
   it("fails a dark veil no hit test sees, on its plant", async () => {
@@ -63,8 +72,9 @@ describe("screen.hand-veiled", () => {
     expect(veiled(faint)[0]!.message).toMatch(/its own opacity 0\.1/);
     const { cover: _none, ...unread } = page;
     expect(veiled(unread as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
-    // A page with no pending choice is not read at all.
-    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
+    // A play turn is read as a choice is: a page whose cover was never read fails; a page between fights is not read.
+    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
+    expect(veiled(baseFrameV2("between").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
     expect(coverOfPage(page, 0.5).cards.length).toBeGreaterThan(0);
   });
 });
