@@ -4,7 +4,9 @@
 its notes). I built none of HG and changed no code: every break below ran in a scratch copy and was put back. Running
 notes: `hg-check.notes.md`. Scratch, in the session's scratchpad: `slice/` (the lane's committed T7, `8bdc8dd32`, with
 `yard-hg-a` merged), `slice2/` (the lane's T7 r2 checkpoint `bee566043`, committed while I worked, with `yard-hg-a`
-merged), `base/` (the trunk `7be0fcdf0`, archived), and the tools named below.
+merged), `base/` (the trunk `7be0fcdf0`, archived), and the tools named below. The two slice worktrees and their
+local branches were removed at the end; each is its named commit with `yard-hg-a` merged, and is made again the same
+way.
 
 ## For the maintainer
 
