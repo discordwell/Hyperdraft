@@ -23,7 +23,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir, noirStory } from "../../packages/content-noir/src/index.ts";
 import type { Edit, Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, jsxSource, pathTo, propName, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, propName, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { clientStrings, parser } from "./client.ts";
 import { walkContent, walkNames, walkWiki } from "./content.ts";
 import { Rows } from "./rows.ts";
@@ -44,7 +44,7 @@ type Entry = { readonly key: string; readonly old: string | null; readonly new: 
 
 // ------------------------------------------------------------------------------------------------ What a cut does
 
-type Cut = { readonly waits: string; readonly what: string } | { readonly how: "element" | "addElement" | "deleteProp" | "nullProp"; readonly prop?: string };
+type Cut = { readonly waits: string; readonly what: string } | { readonly how: "element" | "deleteProp" | "nullProp"; readonly prop?: string };
 
 /**
  * A content cut by its key: removed where its type lets it go, else waiting on the unit that stops showing it
@@ -62,6 +62,9 @@ const CUTS: readonly (readonly [RegExp, Cut])[] = [
   [/^noirStory\.(cases|daysOff)\[[^\]]+\]\.hands$/, { waits: "W6", what: "the joint before a handed-on lead (tell.ts hands a lead on only when it is there)" }],
   [/\.cast\.(name|fallback|choices\[\d+\]\.name)$/, { waits: "W7", what: "a cast name (a step or a line finds its enemy by it; the plate shows the kind's name)" }],
   [/^noirCity\.districts\[[^\]]+\]\.tag$/, { waits: "W8", what: "a district page's tag" }],
+  // An add's flag is read only there: taking it out would leave its flag with no reader (lint 6), and the close's
+  // picture shows the found thing by that flag (W6).
+  [/^noirStory\.cases\[[^\]]+\]\.add\[\d+\]\.then$/, { waits: "W6", what: "a line added to a close by a flag (its flag's only reader; the close's picture shows the thing)" }],
   [
     /^content\.(cases\[[^\]]+\]\.(name|scene\.name|scene\.pattern\.actions\[[^\]]+\]\.name|beats\[\d+\]\.steps\[[^\]]+\]\.name|optional\.name|rival\.name)|enemies\[[^\]]+\]\.(name|pattern\.actions\[[^\]]+\]\.name)|people\[[^\]]+\]\.name|flags\[[^\]]+\]\.meaning|leads\[[^\]]+\]\.(title|cold\.says))$/,
     { waits: "story", what: "the name of a thing the plan takes out of the game or the case (yard-story builds it)" },
@@ -70,7 +73,6 @@ const CUTS: readonly (readonly [RegExp, Cut])[] = [
   [/^noirStory\.daysOff\[[^\]]+\]\.(line|lineWhen\[\d+\]\.then)\[\d+\]$/, { how: "element" }],
   [/^noirStory\.acts\[\d\]\.beat\[\d+\]$/, { how: "element" }],
   [/^wiki\..*\[\d+\]$/, { how: "element" }],
-  [/^noirStory\.cases\[[^\]]+\]\.add\[\d+\]\.then$/, { how: "addElement" }],
   [/^content\.cases\[[^\]]+\]\.opening\.says$/, { how: "nullProp", prop: "opening" }],
   [/^noirCity\.districts\[[^\]]+\]\.owner$/, { how: "nullProp", prop: "owner" }],
   [/^content\.cases\[[^\]]+\]\.beats\[\d+\]\.line\.says$/, { how: "deleteProp", prop: "line" }],
@@ -302,15 +304,13 @@ for (const e of contentTodo) {
   if (how.how === "element") {
     if (up(1)?.type !== "ArrayExpression") unplaced(e, "not an element of an array literal");
     else remove(lit.file, up(1)!, up(1)!["elements"] as Node[], up(0)!, e.key, "element");
-  } else if (how.how === "addElement") {
-    if (propName(up(1)!) !== "then" || up(2)?.type !== "ObjectExpression" || up(3)?.type !== "ArrayExpression") unplaced(e, "not an add's then in an array literal");
-    else remove(lit.file, up(3)!, up(3)!["elements"] as Node[], up(2)!, e.key, "element");
   } else {
     // The property that holds the string, or the nearest one above it with the rule's name.
     const pi = how.prop === undefined ? path.length - 2 : path.findLastIndex((n) => propName(n) === how.prop);
     const prop = path[pi];
     const obj = path[pi - 1];
-    if (prop?.type !== "Property" || obj?.type !== "ObjectExpression") unplaced(e, `no ${how.prop ?? "property"} written as an object's property holds it`);
+    const helper = path.findLast((n) => n.type === "CallExpression");
+    if (prop?.type !== "Property" || obj?.type !== "ObjectExpression") unplaced(e, `no ${how.prop ?? "property"} written as an object's property holds it${helper === undefined ? "" : ` (it is an argument to ${read(lit.file).slice((helper["callee"] as Node).start, (helper["callee"] as Node).end)}(...))`}`);
     else if (how.how === "nullProp") {
       addEdit(lit.file, { start: (prop["value"] as Node).start, end: (prop["value"] as Node).end, text: "null" });
       outcome.set(e.key, { kind: "removed", file: lit.file });
@@ -361,14 +361,29 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
   const path = form === "jsx" ? null : pathTo(ast(c.rel), start, end);
   const parent = path?.[path.length - 2];
   if (e.new === null) {
-    // A tooltip's line under its title goes; anything else is a screen's, and waits on the unit that owns it.
-    const obj = path?.[path.length - 3];
-    if (parent !== undefined && propName(parent) === "line" && obj?.type === "ObjectExpression" && (obj["properties"] as Node[]).some((p) => propName(p) === "title")) remove(c.rel, obj, obj["properties"] as Node[], parent, e.key, "property");
-    else {
-      const unit = CLIENT_UNITS.find(([re]) => re.test(c.rel))?.[1];
-      outcome.set(e.key, { kind: "waiting", on: unit ?? "a person", what: unit === undefined ? "a screen's words no unit's files name" : "a screen's words" });
-    }
+    // A client string is a screen's: even a tooltip's line is required (TipWords.line), so the unit that owns the
+    // screen takes it out.
+    const unit = CLIENT_UNITS.find(([re]) => re.test(c.rel))?.[1];
+    outcome.set(e.key, { kind: "waiting", on: unit ?? "a person", what: unit === undefined ? "a screen's words in a file no unit names" : "a screen's words (a tooltip's line is required by TipWords)" });
     continue;
+  }
+  // An expression the new text asks for that the old did not have is written only when it parses and reads names the
+  // string's place already has (the typecheck is the proof); a plain string's braces are its own placeholders.
+  const codeOf = (t: string) => new Set((parts(t) ?? []).filter((p) => p.code).map((p) => p.text.trim()));
+  const asked = [...codeOf(e.new)].filter((x) => !codeOf(e.old!).has(x));
+  if (asked.length > 0) {
+    const near = namesNear(ast(c.rel), pathAround(ast(c.rel), start, end));
+    const missing = form === "literal" ? asked : asked.flatMap((x) => {
+      try {
+        return [...freeNames(parse(`(${x});`, "x.tsx") as Node)].filter((n) => !near.has(n));
+      } catch {
+        return [`{${x}} does not parse`];
+      }
+    });
+    if (missing.length > 0) {
+      unplaced(e, `the new text asks for code its place does not have (${[...new Set(missing)].join(", ")}); a person writes it`);
+      continue;
+    }
   }
   const old = src.slice(start, end);
   let text: string | null;
@@ -378,6 +393,11 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
   else text = readAs(jsxSource(old, e.old!) ?? "") === readAs(old) ? jsxSource(old, e.new) : null;
   if (text === null) {
     unplaced(e, `the ${form === "jsx" ? "JSX text" : "template"} does not read back as its census text, or the new text's braces do not balance`);
+    continue;
+  }
+  // A client key is its file and line: a text that takes more or fewer lines would renumber every key after it.
+  if ((text.match(/\n/g) ?? []).length !== (old.match(/\n/g) ?? []).length) {
+    unplaced(e, "its new text takes a different number of lines, which would renumber the keys after it in the file");
     continue;
   }
   addEdit(c.rel, { start, end, text });
@@ -460,7 +480,7 @@ const bible: BibleLine[] = [];
  * A test that quotes an old line is rewritten to its new one only when the line changes everywhere it stood in the
  * game, to the one new text: then the test still quotes the same line. A quoted cut line is listed for a person.
  */
-type Quote = { readonly file: string; readonly line: number; readonly text: string; readonly did: "rewritten" | "cut" | "left"; readonly why?: string };
+type Quote = { readonly file: string; readonly line: number; readonly text: string; readonly did: "rewritten" | "named" | "cut" | "left"; readonly why?: string };
 const quotes: Quote[] = [];
 {
   const rewrites = new Map<string, Set<string>>();
@@ -481,13 +501,35 @@ const quotes: Quote[] = [];
   const stands = new Map<string, number>();
   for (const rel of filesUnder(CONTENT, /\.ts$/)) for (const s of stringNodes(ast(rel))) if (written.has(s.value.trim())) stands.set(s.value.trim(), (stands.get(s.value.trim()) ?? 0) + 1);
   for (const c of client) if (written.has(c.f.text)) stands.set(c.f.text, (stands.get(c.f.text) ?? 0) + 1);
+  // A name inside a longer quote ("Foreclose: 4 damage once for each Debtor", an intent's text built from its name; a
+  // relic's text built from noirWords' "off-duty action"): each name the game now shows another way is rewritten where
+  // a test quotes it as a whole phrase, longest first. A name the game still shows as it was (kept, waiting, worded two
+  // ways) stands for itself, so "Feeds the Fire" keeps its "Fire" when only the room's Fire is renamed.
+  const NAME = /\.(name|title)$|^noirWords\./;
+  const named = new Map<string, Set<string>>();
+  for (const e of entries) {
+    if (!NAME.test(e.key) || e.old === null || e.new === null || CODE_WORD.test(e.old)) continue;
+    const to = outcome.get(e.key)?.kind === "rewritten" ? e.new : (live.get(e.key) ?? e.old);
+    named.set(live.get(e.key) === e.new ? e.new : e.old, (named.get(live.get(e.key) === e.new ? e.new : e.old) ?? new Set()).add(to));
+  }
+  const nameTo = new Map([...named].map(([from, tos]) => [from, tos.size === 1 ? [...tos][0]! : from]));
+  const alts = [...nameTo.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const nameRe = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join("|")})(?![\\p{L}\\p{N}])`, "gu");
   for (const dir of TESTS)
     for (const rel of filesUnder(dir, /\.(ts|tsx)$/)) {
       const src = read(rel);
       for (const s of stringNodes(ast(rel))) {
         const t = s.value;
         // A code word in a test ("fence") is an id, not a quoted line.
-        if (!written.has(t) || CODE_WORD.test(t)) continue;
+        if (CODE_WORD.test(t)) continue;
+        if (!written.has(t)) {
+          const renamed = t.replace(nameRe, (m) => nameTo.get(m) ?? m);
+          if (renamed !== t) {
+            addEdit(rel, { start: s.node.start, end: s.node.end, text: s.parent?.type === "JSXAttribute" ? attributeSource(renamed) : stringSource(src[s.node.start]!, renamed) });
+            quotes.push({ file: rel, line: lineOf(src, s.node.start), text: t, did: "named" });
+          }
+          continue;
+        }
         const line = lineOf(src, s.node.start);
         const to = rewrites.get(t);
         const everywhere = (stands.get(t) ?? 0) <= (written.get(t) ?? 0);
@@ -550,7 +592,7 @@ function report(): string {
     `| Could not place | ${of("unplaced").length} |`,
     `| Bible say(...) lines: rewritten, removed, already right | ${bibleOf("rewritten").length}, ${bibleOf("removed").length}, ${bibleOf("kept").length} |`,
     `| Bible say(...) lines not matched (or matched two ways, or part of a reworded line) | ${bibleOf("unmatched").length + bibleOf("ambiguous").length + bibleOf("part").length} |`,
-    `| Test quotes rewritten | ${quoteOf("rewritten").length} |`,
+    `| Test quotes rewritten: a whole line, a name inside a longer quote | ${quoteOf("rewritten").length}, ${quoteOf("named").length} |`,
     `| Test quotes of a cut line, or left as they stand | ${quoteOf("cut").length}, ${quoteOf("left").length} |`,
   ];
   const out = [`## Counts`, "", ...lines, ""];

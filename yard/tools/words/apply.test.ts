@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Node } from "./apply-source.ts";
-import { applyEdits, attributeSource, edges, jsxSource, parts, pathTo, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
+import { applyEdits, attributeSource, edges, freeNames, jsxSource, namesNear, parts, pathAround, pathTo, readAs, removeItems, stringNodes, stringSource, templateSource } from "./apply-source.ts";
 import { parser } from "./client.ts";
 
 const yard = new URL("../..", import.meta.url).pathname;
@@ -111,5 +111,21 @@ describe("finding strings", () => {
     const path = pathTo(root, lit.start, lit.end)!;
     expect(path.at(-1)!.type).toBe("Literal");
     expect(path.filter((n) => n.type === "Property").length).toBe(2);
+  });
+});
+
+describe("code a new text asks for", () => {
+  it("reads the names an expression uses, not its properties, keys or its own arrows' parameters", () => {
+    expect([...freeNames(tree('(and(riders.map((r) => `${r.stacks} ${STATUS[r.status]}`)), { title: x.y, z });'))].sort()).toEqual(["STATUS", "and", "riders", "x", "z"]);
+    expect([...freeNames(tree("(Math.min(run.maxHp, 3));"))]).toEqual(["run"]);
+  });
+
+  it("finds the names near a string: its functions' and the module's, not another function's", () => {
+    const src = 'import { a } from "m";\nconst top = 1;\nfunction f(run) { const n = run.hp; return `HP ${n}`; }\nfunction g(other) { return other; }';
+    const root = tree(src);
+    const lit = src.indexOf("`HP");
+    const near = namesNear(root, pathAround(root, lit, lit + 9));
+    expect(["a", "top", "f", "run", "n"].every((x) => near.has(x))).toBe(true);
+    expect(near.has("other")).toBe(false);
   });
 });

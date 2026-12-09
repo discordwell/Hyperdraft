@@ -321,7 +321,7 @@ describe('"carbon", in no string a player reads', () => {
   const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !leaving.has(x.text)).map((x) => `${x.path}: ${x.text}`);
 
   it("finds the word in a line and passes a key or a token that holds it", () => {
-    expect(["Read me this carbon.", "Ida's carbon", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
+    expect(["Read me this carbon.", "the carbon on the blotter", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
     expect(["panel.a3.carbon", 'fill="${P.carbon}"', "bg/carbon/desk", "carbonated"].filter((t) => CARBON.test(t))).toEqual([]);
     // A built line the table does not answer is caught; the owner's own line is one the table cuts.
     expect(unanswered([{ path: "plant", text: "Read me this carbon, Mr. Sloane." }])).toEqual(["plant: Read me this carbon, Mr. Sloane."]);

@@ -246,3 +246,77 @@ export function stringNodes(root: Node): { readonly node: Node; readonly value: 
   walk(root, null);
   return out;
 }
+
+// ------------------------------------------------------------------------------------------- Code a new text asks for
+
+const FUNCTION = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
+const GLOBALS = new Set(["Math", "JSON", "String", "Number", "Boolean", "Array", "Object", "undefined", "NaN", "Infinity"]);
+
+/** The names an expression reads (`a.b(c)` reads a and c), less those its own arrows bind. */
+export function freeNames(expr: Node): Set<string> {
+  const read = new Set<string>();
+  const bound = new Set<string>();
+  const walk = (n: Node, parent: Node | null, key: string): void => {
+    if (n.type === "Identifier") {
+      const prop = parent?.type === "MemberExpression" && key === "property" && parent["computed"] !== true;
+      const name = parent?.type === "Property" && key === "key" && parent["computed"] !== true && parent["shorthand"] !== true;
+      if (!prop && !name) read.add(String(n["name"]));
+    }
+    if (FUNCTION.test(n.type)) for (const p of (n["params"] as Node[]) ?? []) for (const id of identifiers(p)) bound.add(id);
+    for (const [k, v] of Object.entries(n)) {
+      if (k === "parent" || v === null || typeof v !== "object") continue;
+      for (const c of Array.isArray(v) ? v : [v]) if (c !== null && typeof c === "object" && typeof (c as Node).type === "string") walk(c as Node, n, k);
+    }
+  };
+  walk(expr, null, "");
+  return new Set([...read].filter((x) => !bound.has(x) && !GLOBALS.has(x)));
+}
+
+/** Every identifier written in a subtree. */
+function identifiers(n: Node): string[] {
+  const out: string[] = [];
+  const walk = (x: Node): void => {
+    if (x.type === "Identifier") out.push(String(x["name"]));
+    for (const [k, v] of Object.entries(x)) {
+      if (k === "parent" || v === null || typeof v !== "object") continue;
+      for (const c of Array.isArray(v) ? v : [v]) if (c !== null && typeof c === "object" && typeof (c as Node).type === "string") walk(c as Node);
+    }
+  };
+  walk(n);
+  return out;
+}
+
+/**
+ * The names a string's place can read, roughly: every name written in the functions around it and every name the
+ * module declares or imports. It is a filter for code a new text asks for (a name nowhere near is refused); the
+ * typecheck is the proof.
+ */
+export function namesNear(root: Node, path: readonly Node[]): Set<string> {
+  const out = new Set<string>();
+  for (const n of path) if (FUNCTION.test(n.type)) for (const id of identifiers(n)) out.add(id);
+  for (const s of (root["body"] as Node[]) ?? []) {
+    const decl = s.type === "ExportNamedDeclaration" || s.type === "ExportDefaultDeclaration" ? (s["declaration"] as Node | null) : s;
+    if (decl === null || decl === undefined) continue;
+    if (decl.type === "ImportDeclaration") for (const sp of decl["specifiers"] as Node[]) out.add(String((sp["local"] as Node)["name"]));
+    if (decl.type === "VariableDeclaration") for (const d of decl["declarations"] as Node[]) for (const id of identifiers(d["id"] as Node)) out.add(id);
+    if ((decl.type === "FunctionDeclaration" || decl.type === "ClassDeclaration") && decl["id"] !== null) out.add(String((decl["id"] as Node)["name"]));
+  }
+  return out;
+}
+
+/** The nodes from the root down to the deepest one that holds start..end. */
+export function pathAround(root: Node, start: number, end: number): Node[] {
+  const out: Node[] = [];
+  let n: Node | undefined = root;
+  while (n !== undefined) {
+    out.push(n);
+    let next: Node | undefined;
+    for (const [k, v] of Object.entries(n)) {
+      if (k === "parent" || v === null || typeof v !== "object") continue;
+      for (const c of Array.isArray(v) ? v : [v])
+        if (c !== null && typeof c === "object" && typeof (c as Node).type === "string" && (c as Node).start <= start && (c as Node).end >= end) next = c as Node;
+    }
+    n = next;
+  }
+  return out;
+}
