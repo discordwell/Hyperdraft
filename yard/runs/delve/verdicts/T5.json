@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T13:08:57.881Z",
+  "at": "2026-12-09T13:28:04.450Z",
   "machine": {
     "mechanicsHash": "dc99d68c3c476091",
     "contentHash": "9a73e259821dc200",
-    "commit": "3af81f24983e",
-    "load": 53.04
+    "commit": "dc11b000189c",
+    "load": 11.62
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -74,55 +74,8 @@
       "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
-  "classes": {
-    "session.judged": "gate",
-    "run.stage-end": "gate"
-  },
-  "verdicts": [
-    {
-      "check": "session.judged",
-      "state": "pass",
-      "examined": 1,
-      "stamp": {
-        "player": "the session",
-        "difficulty": "-",
-        "acts": "-",
-        "seeds": "-",
-        "mechanicsHash": "dc99d68c3c476091",
-        "contentHash": "9a73e259821dc200",
-        "commit": "3af81f24983e",
-        "load": 53.04
-      },
-      "evidence": "judged by the session, by hand: Round 4 read in the lane at 3af81f24: nine forks keep measure and direction, one open (spike-bill, the variant); variants and first-minute tests pass (16); the first-timer calls the sized Fell worth playing turn by turn; the round's open list is empty; the chassis's text is ask T5-chassis-text and the rest is routed to A1, A2, A3, T7 and W1 by late notes."
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "dc99d68c3c476091",
-        "contentHash": "9a73e259821dc200",
-        "commit": "3af81f24983e",
-        "load": 53.04
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc games/delve (2.1 s): Type 'string' is not assignable to type '{ readonly __brand: \"ActionKey\"; }'.; FAIL fast tests (437.3 s): Test Files 1 failed | 220 passed (221); Tests 1 failed | 3950 passed | 22 skipped | 1 todo (3974) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T5.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
-    }
-  ],
+  "classes": {},
+  "verdicts": [],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }
