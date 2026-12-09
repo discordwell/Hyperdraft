@@ -184,7 +184,11 @@ for (const k of resumed) {
   states.push(...k.states);
   played += k.played;
 }
-if (resumed.length > 0) console.log(`game:frames: resumed after round ${resumed.length}, kept from a record stopped part way: ${played} runs and encounters played, ${states.length} states`);
+console.log(
+  resumed.length > 0
+    ? `game:frames: resumed after round ${resumed.length}, kept from a record stopped part way: ${played} runs and encounters played, ${states.length} states (${relative(YARD, roundsDir)})`
+    : `game:frames: recording; each round is kept in ${relative(YARD, roundsDir)} as it ends`,
+);
 for (let r = resumed.length; r < ROUNDS && !(r > 0 && needed.every((t) => states.some(t.test))); r++) {
   const batch: Where[] = [];
   for (const skill of TRACE_SKILLS) {

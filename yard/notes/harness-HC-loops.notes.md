@@ -109,3 +109,12 @@ Appended as I go. Continue from here if this file exists.
   tracked files. Written at the loop's put-back (`buildRewrites` in loops/client.ts), which stays until then.
 - Moved the player to `loops/player.ts` (and its test to `loops/player.test.ts`, in `pnpm game`'s fast tests): the
   shell's no-game test refuses a shell file that imports core's rules or the sim, rightly.
+- Proof on the real script: `node loops/frames.ts --game four-dollars` now names its rounds folder as it starts. A round
+  0 written there by keepRound (320 played, one state) made the next start print "resumed after round 1, kept from a
+  record stopped part way: 320 runs and encounters played, 1 states" and go on to round 2; the planted round was then
+  removed. A real round could not be played to its end here: the worker lock was full for over 25 minutes (load 139 to
+  154 on 16 cores), the record held one slot and had not finished round 1 when I stopped it to free that slot for
+  `pnpm game`. The write path is keepRound after each round (unit-tested in frames-rounds.test.ts).
+- `pnpm full --game stub` and `--game bench` again at the head after the trunk merge (the sim's state keys changed):
+  both green, 85.2 s and 167.6 s, the same actions and plants caught. `yard check --check screen.recording-replays` on
+  each real record, with the build under the root: pass, 4 examined.
