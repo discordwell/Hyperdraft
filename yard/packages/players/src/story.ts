@@ -2,6 +2,8 @@
 // after the step that turned the day and before the board, and reprinted by `story`. The words are the story's own
 // (content-noir's `toldOf`); this file sets them as lines of text. The simulated players never call it.
 
+import type { Game } from "@yard/core";
+import { storyStartsWord, wordsOf } from "@yard/core";
 import type { Passage, Told } from "@yard/content-noir";
 
 /** Who a passage is said by, as a name: a bust's person, Augie, or nobody for a channel (its joint names it). */
@@ -26,3 +28,6 @@ export function storyText(told: Told | null): string[] {
   for (const p of told.office) out.push(`  At the office. ${plain(p.lines.join(" "))}`);
   return out;
 }
+
+/** What `story` says before any passage: when the game's story first speaks, in its own words (core `Words.storyStarts`). */
+export const noStoryYet = (game: Pick<Game, "words">): string => `No story yet: it starts ${storyStartsWord(wordsOf(game))}.`;

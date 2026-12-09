@@ -21,6 +21,8 @@ describe("session CLI", () => {
   it("starts a run, acts, refuses a bad command without touching the run, replays and summarizes", () => {
     expect(ok("new", "--dir", dir, "--seed", "3")).toContain("== Screen after log line 0 ==");
     expect(run("new", "--dir", dir, "--seed", "3").status).toBe(1);
+    // Before any passage, when the game's story starts, in its words (the first game states none: the chassis's line).
+    expect(ok("story", "--dir", dir)).toBe("No story yet: it starts when the first case closes.\n");
 
     const first = quietPlay(load(noir, dir).state).name;
     const acted = ok("act", "--dir", dir, `${first}; end turn`);
