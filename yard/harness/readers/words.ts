@@ -270,6 +270,7 @@ export const WORDS_QUESTION: Words = {
   free: {
     instead: "what a person would say here instead, or the line as it stands if it stands",
     means: "what it means, and who is speaking to whom",
+    unknown: "each name, place or word in it you do not know yet, written as the line writes it, separated by commas, or nothing",
     lost: "what a player would lose without it, or nothing",
   },
 };
@@ -286,20 +287,57 @@ export function askOf(route: Route, i: number): Words {
   return { ...WORDS_QUESTION, ask: WORDS_QUESTION.ask.replace("<what the screen shows>", screen).replace("<what the player read before>", read).replace("<the line>", line) };
 }
 
+/** The terms a reader named as not known yet ("the Ragman, Crown Hill"), each as written; none for "nothing". */
+export function unknownTerms(a: Answer): readonly string[] {
+  return (a["unknown"] ?? "")
+    .split(/[,;\n]|\band\b/)
+    .map((t) => t.trim().replace(/^["'“‘]+|["'”’.!?]+$/g, "").trim())
+    .filter((t) => t !== "" && !/^(nothing|none|n\/a|no)$/i.test(t));
+}
+
+const bare = (t: string): string => normal(t).replace(/^(the|a|an) /, "").replace(/[^\p{L}\p{N}' #]+/gu, " ").replace(/\s+/g, " ").trim();
+
 /**
- * A line reads when a person would say it as written and a player who has seen only this understands it (the first two
- * questions). The third, whether the screen needs it, is kept apart as `cut`: the readers would cut the line. It is
- * listed and never fails a line, because on the first game's rewritten opening the readers called lines its judges
- * chose to keep "not needed" wherever the picture showed the same thing (yard/notes/harness-HG-c.md), and a screen's
- * words are budgeted by the screen checks.
+ * Whether a term was shown before line `i` of a route: it stands in an earlier line of any kind (a story line, a heading,
+ * a name on the map), or in the picture of an earlier screen or the line's own, told in words (a sign, a name painted on
+ * it). A reader
+ * reads only what precedes a line within `BEFORE_WORDS`, and of the game's own words only its screen's, so a name the
+ * game showed further back is one it may not know; the route knows.
  */
-export function gradeWords(a: Answer): Grade & { readonly cut: boolean } {
+export function shownBefore(route: Route, i: number): (term: string) => boolean {
+  const own = route.lines[i]?.shown;
+  const texts = [...route.lines.slice(0, i).flatMap((l) => [l.text, ...("told" in l.shown ? [l.shown.told] : [])]), ...(own !== undefined && "told" in own ? [own.told] : [])].map(bare);
+  return (term) => {
+    const t = bare(term);
+    if (t.length < 2) return false;
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`, "u");
+    return texts.some((x) => re.test(x));
+  };
+}
+
+/**
+ * A line reads when a person would say it as written and a player who has seen only the game understands it (the first
+ * two questions). A reader that understands it only partly names what it does not know: when every such name stands
+ * earlier on the route (`shown`), the game has shown it, and the line is understood (WORDS.md rule 3). The third
+ * question, whether the screen needs it, is kept apart as `cut`: the readers would cut the line. It is listed and never
+ * fails a line, because on the first game's rewritten opening the readers called lines its judges chose to keep "not
+ * needed" wherever the picture showed the same thing (yard/notes/harness-HG-c.md), and a screen's words are budgeted
+ * by the screen checks.
+ */
+export function gradeWords(a: Answer, shown: (term: string) => boolean = () => false): Grade & { readonly cut: boolean } {
   const wrong: string[] = [];
   if (a["say"] !== "yes") wrong.push(a["say"] === "much" ? "far more than anyone would say here at once" : "nobody says it this way");
-  if (a["meaning"] !== "clear") wrong.push(a["meaning"] === "partly" ? "a name, place or word in it is not yet known" : "its meaning is lost");
+  const unknown = unknownTerms(a);
+  const notShown = unknown.filter((t) => !shown(t));
+  if (a["meaning"] === "lost") wrong.push("its meaning is lost");
+  else if (a["meaning"] === "partly" && (unknown.length === 0 || notShown.length > 0)) wrong.push(`${notShown.length === 0 ? "a name, place or word in it" : notShown.map((t) => `"${t}"`).join(", ")} is not yet known`);
+  else if (a["meaning"] !== "clear" && a["meaning"] !== "partly") wrong.push("its meaning is not answered");
   const instead = (a["instead"] ?? "").trim();
   return { reads: wrong.length === 0, why: wrong.length === 0 ? "reads" : `${wrong.join("; ")}${instead === "" ? "" : `; a person would say: ${instead}`}`, cut: a["needed"] === "no" };
 }
+
+/** A line's answer graded on its route: a name the route showed before it counts as known. */
+export const gradeLine = (route: Route, i: number, a: Answer): Grade & { readonly cut: boolean } => gradeWords(a, shownBefore(route, i));
 
 // ---- calibration -----------------------------------------------------------------------------------------------------
 

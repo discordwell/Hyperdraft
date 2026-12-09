@@ -18,7 +18,7 @@ import unread from "../../plants/words/cold-read-unread.plant.ts";
 import type { Answer } from "../types.ts";
 import { KNOWN_GOOD, SCRIPTED_WORDS, SCRIPTED_WORDS_POOL, calLinesOf, knownGood, referenceRoute, sampleOf, wordsStage } from "../words-stage.ts";
 import type { Route, Said } from "../words.ts";
-import { LONG_SPEECH, OWNER_LINE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeWords, lineKey, pagesRoute, plantsOn, screensRoute } from "../words.ts";
+import { LONG_SPEECH, OWNER_LINE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeLine, gradeWords, lineKey, pagesRoute, plantsOn, screensRoute, shownBefore, unknownTerms } from "../words.ts";
 
 let t: TestRoot;
 beforeEach(() => void (t = testRoot()));
@@ -119,11 +119,11 @@ describe("the question", () => {
     for (const n of ["1. Would a person say this, as written?", "2. In your own words, what does it mean, and who is speaking to whom?", "3. Would the screen lose anything a player needs if the line were gone?"]) expect(q.ask).toContain(n);
     expect(q.ask).toMatch(/talk of the game's time or trade[^.]*is fine/);
     expect(Object.keys(q.fields)).toEqual(Object.keys(WORDS_QUESTION.fields));
-    expect(Object.keys(q.free ?? {})).toEqual(["instead", "means", "lost"]);
+    expect(Object.keys(q.free ?? {})).toEqual(["instead", "means", "unknown", "lost"]);
   });
 
   it("grades a line on the first two questions, and keeps the third apart as a cut", () => {
-    const a = (say: string, meaning: string, needed: string): Answer => ({ say, meaning, needed, instead: "Would you read this to me?", means: "", lost: "" });
+    const a = (say: string, meaning: string, needed: string): Answer => ({ say, meaning, needed, instead: "Would you read this to me?", means: "", unknown: "", lost: "" });
     expect(gradeWords(a("yes", "clear", "yes"))).toEqual({ reads: true, why: "reads", cut: false });
     expect(gradeWords(a("yes", "clear", "no"))).toEqual({ reads: true, why: "reads", cut: true });
     expect(gradeWords(a("wording", "clear", "yes")).reads).toBe(false);
@@ -239,5 +239,33 @@ describe("the checks", () => {
     const read = await readBy(ctx, g);
     const v = await coldRead.run(NO_GAME, { ...read, stage: "F6", words: { ...g, set: null } } as WordsCtx);
     expect(v.faults!.map((f) => f.code)).toContain("words.no-pages");
+  });
+});
+
+// The first calibration (yard/notes/harness-HG-c.md): of the first game's rewritten lines, 12 in 60 were failed for a
+// name the reader did not know, most of them named earlier on the route (a district on the map, a man in an earlier
+// case) and out of what the reader was handed. Rule 3 asks whether the game has shown a name, and the route knows.
+describe("a name the reader does not know", () => {
+  const r = screensRoute("g", `## 1. The map\n\n*A city map; the districts named on it.*\n\n> Crown Hill\n>\n> Lantern Row\n\n## 2. A case\n\n*A pawnshop; the pawnbroker behind the counter.*\n\n> The Ragman keeps a vault under his loft, up on Crown Hill.\n`);
+  const partly = (unknown: string): Answer => ({ say: "yes", meaning: "partly", needed: "yes", instead: "", means: "", unknown, lost: "" });
+
+  it("reads the reader's list of names, and nothing for nothing", () => {
+    expect(unknownTerms(partly(`"Crown Hill", the Ragman and his loft.`))).toEqual(["Crown Hill", "the Ragman", "his loft"]);
+    expect(unknownTerms(partly("Nothing"))).toEqual([]);
+  });
+
+  it("counts a name as known when an earlier line or picture of the route shows it, and not otherwise", () => {
+    const shown = shownBefore(r, 2);
+    expect(shown("Crown Hill")).toBe(true);
+    expect(shown("crown hill.")).toBe(true);
+    expect(shown("the Ragman")).toBe(false);
+    expect(shown("pawnbroker")).toBe(true);
+    expect(shown("Crown")).toBe(true);
+    expect(shown("Hill Street")).toBe(false);
+    expect(gradeLine(r, 2, partly("Crown Hill")).reads).toBe(true);
+    expect(gradeLine(r, 2, partly("Crown Hill, the Ragman")).why).toBe('"the Ragman" is not yet known');
+    // A reader that says it understands only partly and names nothing is not passed.
+    expect(gradeLine(r, 2, partly("")).reads).toBe(false);
+    expect(gradeWords(partly("Crown Hill")).reads).toBe(false);
   });
 });

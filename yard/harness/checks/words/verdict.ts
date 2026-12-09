@@ -2,7 +2,7 @@
 // reader: `untrusted` until two model readers passed the calibration on the lines as they stand; per line of the
 // sample, two trusted readers agreeing decide, a side decides only when it outnumbers the other, and a line with no
 // verdict is not passed. A line the owner worded is read and listed, and never fails: it is his. A line two trusted
-// readers would cut (the third question) is listed, and never fails: see `gradeWords`. The reader stage writes the
+// readers would cut (the third question) is listed, and never fails: see `gradeWords` in readers/words.ts. The reader stage writes the
 // answers: `node harness/readers/stage.ts --game <id> --question words`.
 
 import type { Ctx, Fault, Game, Verdict } from "../types.ts";
@@ -12,7 +12,7 @@ import { lookIn } from "../../readers/look.ts";
 import type { GameRoute } from "../../readers/words-stage.ts";
 import { calLinesOf, calRunOf, routeOfGame, sampleOf } from "../../readers/words-stage.ts";
 import type { Said } from "../../readers/words.ts";
-import { WORDS_ID, gradeWords, lineKey } from "../../readers/words.ts";
+import { WORDS_ID, gradeLine, lineKey } from "../../readers/words.ts";
 
 /** A check's context with a route handed in (a plant's). */
 export type WordsCtx = Ctx & { readonly words?: GameRoute };
@@ -48,7 +48,7 @@ export async function wordsVerdict(check: string, game: Game, ctx: Ctx, gate: bo
     const l = route.lines[i]!;
     const p = "page" in l.shown ? g.pages.get(l.shown.page) : undefined;
     const answers = [...cache.answers(WORDS_ID, lineKey(route, i), p === undefined ? null : lookIn(p.facts))].filter(([who]) => panel.has(who));
-    const grades = answers.map(([, a]) => gradeWords(a));
+    const grades = answers.map(([, a]) => gradeLine(route, i, a));
     const yes = grades.filter((x) => x.reads);
     const no = grades.filter((x) => !x.reads);
     const said = `"${short(l.text)}" (${l.as}${l.by === null ? "" : `, ${l.by}`})`;

@@ -25,7 +25,7 @@ import { AT_ONCE, CODEX_MODEL, call, claudeReader, codexReader, gate } from "./m
 import type { Camera } from "./pictures.ts";
 import type { Answer, Calibration, CalibrationFrame, ModelReader, Picture, Spend } from "./types.ts";
 import type { CalLine, Route } from "./words.ts";
-import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeWords, joinRoutes, lineKey, normal, pagesRoute, plantsOn, screensRoute, tellingRoute } from "./words.ts";
+import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeLine, joinRoutes, lineKey, normal, pagesRoute, plantsOn, screensRoute, tellingRoute } from "./words.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const WORDS_PANEL = 3;
@@ -110,7 +110,7 @@ export type ScriptedWords = { readonly kind: "scripted"; readonly id: string; re
 export type WordsReader = ModelReader | ScriptedWords;
 
 const words = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
-const said = (a: { say: string; meaning: string; needed?: string }): Answer => ({ say: a.say, meaning: a.meaning, needed: a.needed ?? "yes", instead: "", means: "", lost: "" });
+const said = (a: { say: string; meaning: string; needed?: string }): Answer => ({ say: a.say, meaning: a.meaning, needed: a.needed ?? "yes", instead: "", means: "", unknown: "", lost: "" });
 
 /** Rules a careful cold reader keeps, by words alone: the owner's line, the workshop's words and a speech too long fail. */
 function byRules(route: Route, i: number): Answer {
@@ -163,7 +163,7 @@ export const calRunOf = (cal: readonly CalLine[]): string => createHash("sha256"
 
 function gradeCal(c: CalLine, a: Answer | { readonly none: string }): CalibrationFrame {
   if ("none" in a) return { name: c.name, expect: c.expect, got: "no answer", why: a.none };
-  const g = gradeWords(a);
+  const g = gradeLine(c.route, c.at, a);
   return { name: c.name, expect: c.expect, got: g.reads ? "reads" : "does not read", why: g.why };
 }
 

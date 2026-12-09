@@ -21,7 +21,7 @@ import type { Answer, ModelReader } from "./types.ts";
 import { AT_ONCE, call, gate } from "./models.ts";
 import { calLinesOf, wordsPool } from "./words-stage.ts";
 import type { CalLine, Route, Said } from "./words.ts";
-import { askOf, gradeWords, lineKey, normal, screensRoute } from "./words.ts";
+import { askOf, gradeLine, lineKey, normal, screensRoute } from "./words.ts";
 
 /** The census's kinds a cold read reads, and as what: story spoken or told, or the game's own words. Names, rules and the glossary are not read. */
 const STORY_KINDS = new Set(["intro panel", "black line", "act call", "case opening", "case line", "case close", "lead card", "office passage", "channel passage", "day off", "seam panel", "room 9", "ending", "walk line", "office caption", "won screen", "loss screen", "freeze line"]);
@@ -158,7 +158,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     const answers = await Promise.all(cal.map((c) => ask(r, { set: "calibration", name: c.name, route: c.route, at: c.at })));
     const frames = cal.map((c, i) => {
       const a = answers[i];
-      const g = a === null || a === undefined ? null : gradeWords(a);
+      const g = a === null || a === undefined ? null : gradeLine(cal[i]!.route, cal[i]!.at, a);
       return { name: c.name, expect: c.expect, got: g === null ? "no answer" : g.reads ? "reads" : "does not read", why: g?.why ?? "" };
     });
     const trusted = frames.every((f) => f.got === f.expect);
@@ -179,7 +179,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       seated.map(async (r) => {
         const a = await ask(r, j);
         if (a === null) return;
-        const g = gradeWords(a);
+        const g = gradeLine(j.route, j.at, a);
         const k = `${j.set}\0${n}`;
         grades.set(k, [...(grades.get(k) ?? []), { reader: r.id, reads: g.reads, cut: g.cut, why: g.why, instead: a["instead"] ?? "" }]);
       }),
