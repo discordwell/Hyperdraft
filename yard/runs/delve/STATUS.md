@@ -1,4 +1,4 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness free.
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
 | T4 | done, passed | 2 | fix |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
-| T5 | gating | 1 | first | 1.8 h | the session's judgment of its gate (no check is registered) | - Report written: results/T5/r1/p1/triage.md. Final: delve suite 12 failed (the finding tests, by de |
+| T5 | ready | 2 | look-fix |  |  | - Report written: results/T5/r1/p1/triage.md. Final: delve suite 12 failed (the finding tests, by de |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |

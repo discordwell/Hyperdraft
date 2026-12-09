@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T09:33:29.204Z",
+  "at": "2026-12-09T09:33:59.969Z",
   "machine": {
     "mechanicsHash": "b3b656b6b89823de",
     "contentHash": "0be0e052fd1ca27c",
     "commit": "b53f57e11ae1",
-    "load": 14.94
+    "load": 14.96
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -71,8 +71,27 @@
       "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "b3b656b6b89823de",
+        "contentHash": "0be0e052fd1ca27c",
+        "commit": "b53f57e11ae1",
+        "load": 14.96
+      },
+      "evidence": "judged by the session, by hand: Read forks.json in the lane: all nine forks keep T4's measure and direction; eight are closed on the job's numbers and the six players' reports (flat-wall-leaves, lamp-free, guard-first, forge-cheaper, four as decided); one stays open (spike-bill) as the variant ring-and-a-half with what settles it. variants.test.ts and probes-findings.test.ts pass (24). Nine findings fixed at their causes with tests. Carried to later stages as late notes: the Fell's first-minute promise is unmet in every arm, the reference player reads weaker than the model players, arrivals outgrow long fights, the run layer is still the chassis's board."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
