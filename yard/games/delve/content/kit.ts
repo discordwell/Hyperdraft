@@ -23,12 +23,15 @@ export const KIT: Readonly<Record<Piece, FlagId>> = {
   warmth: flagId("delve_warmth"),
 };
 
-/** What each piece takes off Stowe's side (section 12). */
+/**
+ * What each piece takes off Stowe's side (section 12), and its name on the screen: the pieces printed as flag ids,
+ * "Flag set: *delve_warmth*" (T5 r3, LN32 (3)).
+ */
 export const KIT_FLAGS: readonly FlagDef[] = [
-  { id: KIT.dew, meaning: "The kit holds dew: Stowe's tenders stop mending him." },
-  { id: KIT.song, meaning: "The kit holds song: Stowe's call brings no one." },
-  { id: KIT.colour, meaning: "The kit holds colour: every foe of the last fight is lit, as if a lampstone stood, and it takes no block." },
-  { id: KIT.warmth, meaning: "The kit holds warmth: Stowe's first blow does nothing." },
+  { id: KIT.dew, name: "Dew, a piece of the morning", meaning: "The kit holds dew: Stowe's tenders stop mending him." },
+  { id: KIT.song, name: "Song, a piece of the morning", meaning: "The kit holds song: Stowe's call brings no one." },
+  { id: KIT.colour, name: "Colour, a piece of the morning", meaning: "The kit holds colour: every foe of the last fight is lit, as if a lampstone stood, and it takes no block." },
+  { id: KIT.warmth, name: "Warmth, a piece of the morning", meaning: "The kit holds warmth: Stowe's first blow does nothing." },
 ];
 
 /** The kit holds this piece. */

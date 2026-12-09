@@ -525,7 +525,8 @@ describe("X4b 2: a module's act between fights", () => {
     const first = obs.screen.hub![0]!;
     expect(first).toEqual({ key: keys[0], by: "cairn", name: expect.stringMatching(/^raise Scaffold Strike #\d+ to tier 1$/), price: `${MASON} stones` });
     expect(actionNames(obs).find((n) => n.legal.key === keys[0])?.name).toBe(`${first.name} (${first.price})`);
-    expect(renderObservation(obs)).toContain(`  ${first.name}: ${first.price}`);
+    // The board lists it by the name its action is typed by (T5 r1, ask T5-hub-days: "name: price" was refused as typed).
+    expect(renderObservation(obs)).toContain(`\n  ${first.name} (${first.price})\n`);
     // Short of the price, nothing is offered, and the board's view has no hub.
     const short = observe(fixture, board(MASON - 1)).screen;
     expect(hubKeys(board(MASON - 1))).toEqual([]);

@@ -112,14 +112,14 @@ export async function main(argv: readonly string[]): Promise<void> {
     const cmd = line.trim();
     if (cmd === "quit" || cmd === "exit") break;
     if (cmd === "") continue;
-    const parsed = parseCommand(cmd, named, obs);
+    const parsed = parseCommand(cmd, named, obs, game);
     if (!parsed.ok) {
       complain(parsed.error);
       continue;
     }
     const result = step(game, state, parsed.legal.action);
     if (!result.ok) {
-      complain(`rejected: ${result.rejected.reason}`);
+      complain(`rejected: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
       continue;
     }
     const before = obs;

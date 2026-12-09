@@ -25,6 +25,7 @@ import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { wordsOf } from "../text/words.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -213,7 +214,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn (rule 160)`;
   if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
-  if (face === null) return "Junk cannot be played (rule 9)";
+  if (face === null) return wordsOf(es.game).junkRefused ?? "Junk cannot be played (rule 9)";
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;

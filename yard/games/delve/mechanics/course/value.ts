@@ -71,18 +71,27 @@ type Board = {
 const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
 
 /** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
-function opYield(op: CourseOp, n: number, tier: number, c: CourseState, t: CourseTuning, b: Board): number {
+function opYield(op: CourseOp, n: number, tier: number, c: CourseState, t: CourseTuning, b: Board, at: number, width: number): number {
+  // The blocks a word reaches from where the thing stands (2.4): next is the block after its last, if the course has one.
+  const reached = (where: "next" | "right"): number => {
+    if (at < 0) return 0;
+    const after = Math.max(0, c.len - (at + width));
+    return where === "next" ? Math.min(1, after) : after;
+  };
   switch (op.op) {
     case "hit":
+      return FOE_HP * sizeAt(t, op.size, tier) * targets(op.who, b);
+    // No card that stands holds it; valued as one plain hit if one did.
+    case "follow":
       return FOE_HP * sizeAt(t, op.size, tier) * targets(op.who, b);
     case "hitPer":
       return FOE_HP * op.per * (op.count === "own" ? n : c.dug + c.loose) * targets(op.who, b);
     case "guard":
       return Math.min(sizeAt(t, op.size, tier), b.threat);
     case "tier":
-      return FOE_HP * op.n * b.step * (op.at === "next" ? 1 : Math.max(1, (c.len - 1) / 2));
+      return FOE_HP * op.n * b.step * reached(op.at);
     case "twice":
-      return FOE_HP * b.m;
+      return FOE_HP * b.m * reached(op.at);
     case "edgeTier":
       return FOE_HP * op.per * n * b.step;
     case "foldMend":
@@ -107,7 +116,7 @@ function workYield(es: EncSim, c: CourseState, t: CourseTuning, b: Board, thing:
   const data = cardData(es.game, thing.card);
   if (data === null) return 0;
   let y = 0;
-  for (const op of data.ops) if (!(op.op === "light" && lightCounted)) y += opYield(op, n, thing.tier, c, t, b);
+  for (const op of data.ops) if (!(op.op === "light" && lightCounted)) y += opYield(op, n, thing.tier, c, t, b, thing.at, thing.width);
   if (data.wall !== undefined) y += Math.min(sizeAt(t, data.wall.mend, thing.tier), b.threat);
   return y - thing.width * FOE_HP * b.m;
 }

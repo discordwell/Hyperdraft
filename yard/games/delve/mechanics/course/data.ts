@@ -4,10 +4,11 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
-import { faceOf as cardFaceOf, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import { faceOf as cardFaceOf, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
 import { COURSE, PLACES } from "../types.ts";
+import type { RowWords } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
 
@@ -31,6 +32,7 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
 /** The fields of each op besides `op`, each with its test. */
 const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  follow: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
   hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
   guard: { size: (v) => isSize(v) },
   tier: { at: (v) => one(WHERE, v), n: isInt },
@@ -130,9 +132,18 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
 export function parseFoeData(v: Json | undefined, where = "mech.course"): { readonly data: CourseFoeData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a foe says whether it is a night thing`] };
-  strays(v, ["night"], where, out);
+  strays(v, ["night", "snaps"], where, out);
   if (typeof v["night"] !== "boolean") out.push(`${where}.night is not true or false`);
+  if (v["snaps"] !== undefined && !(isInt(v["snaps"]) && v["snaps"] >= 1)) out.push(`${where}.snaps is not a whole number from 1`);
   return out.length === 0 ? { data: v as unknown as CourseFoeData, problems: [] } : { data: null, problems: out };
+}
+
+/** The word on a snap's hit (port.ts `snap`): the course's own, never an attack's word in content. */
+export const SNAP = "snap";
+
+/** What a foe snaps back for when struck in the open (its `mech.course.snaps`); 0 for a foe that does not. */
+export function snapsOf(game: Game, enemy: EnemyId): number {
+  return parseFoeData(mechOf(game.content.enemies[enemy])).data?.snaps ?? 0;
 }
 
 /** A hit word's rime, as blocks (types.ts HitFlag): `rime` is 1, `rime:N` is N; null for any other word. */
@@ -207,6 +218,11 @@ function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning
   return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
 }
 
+/** A card's width as its words say it: the same rule as `widthOf`, read from its definition (both faces cost the same). */
+export function cardWidth(def: CardDef, data: CourseCardData, t: CourseTuning): number {
+  return data.kind === "spike" ? t.spikeWidth : def.type === "junk" ? 1 : def.base.cost;
+}
+
 /** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
 export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
   const out: HandCard[] = [];
@@ -224,6 +240,34 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
   return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
+}
+
+/**
+ * The names a refused row is said in (row.ts `RowWords`): a card in the hand by its name, any other by its name and
+ * number; a card in the hand the course never lays with why (Hard's Rubble, as the game's words say it); and what keeps
+ * a block from a card, the thing that stands there or the frost (T5 r4 looker-screen S25, S26; looker-rules R3).
+ */
+export function rowWords(es: EncSim, c: CourseState): RowWords {
+  const t = courseTuning(es.game);
+  const held = (uid: number) => es.enc.piles.hand.some((h) => h.uid === uid);
+  const named = (uid: number): string => {
+    const id = es.run.deck[uid as CardUid]?.card;
+    return id === undefined ? `card #${uid}` : (es.game.content.cards[id]?.name ?? id);
+  };
+  return {
+    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? named(uid) : `${named(uid)} #${uid}`),
+    never: (uid) => {
+      const id = es.run.deck[uid as CardUid]?.card;
+      if (id === undefined || !held(uid)) return null;
+      const def = es.game.content.cards[id];
+      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${named(uid)} is never laid`;
+      return t.dead.includes(id) || cardData(es.game, id) === null ? `${named(uid)} is never laid` : null;
+    },
+    holds: (b) => {
+      const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      return s === undefined ? `block ${b + 1} is frozen` : `${named(s.uid)} stands on block ${b + 1}`;
+    },
+  };
 }
 
 /** The row's cards as the Work fires them. The row has passed `problem`, so each is a hand card with course data. */

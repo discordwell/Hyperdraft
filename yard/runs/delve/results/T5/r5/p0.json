@@ -1,0 +1,504 @@
+{
+  "shape": "play",
+  "game": "delve",
+  "stage": "T5",
+  "round": 5,
+  "part": 0,
+  "role": "fix",
+  "agents": [
+    {
+      "role": "fixer",
+      "name": "fix",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r5/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: a three-act roguelike built through the harness. This fix kept to the harness's stage and lane."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: how a turn differs from Slay the Spire. This round changed no rule."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: the defining mechanic. This round changed no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1: the theme. This round changed no content."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0: Four Dollars' animations, in the graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2: the original-world list. No name, picture or sound was added."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6: colour and art."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: judging the mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1: research round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story's hook, title and villain."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: the story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: round 1 accepted as the base."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6: the style pick."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The stage's gap was fixed through the harness's own stage, in the lane. The harness-side class of the fault went to harness as ask T5-test-timeout. No stage was done by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6: the style's references and poses."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3: the five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3: judging the course."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8: stops do not wait for the owner. This fix asked nothing."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: painting ahead."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4: the forks as switches. They are unchanged here, and the gate's reading of forks.json is in the report."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4: the X4 contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7: the client's reader hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4: X4b stand-ins."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Round 2's work was done in earlier rounds. The routed items are listed in left and not reopened: the X4c asks, T7, W1, A2 and A3."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1: the run layer. Listed in left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2. Listed in left (closed forks' directions, spike-bill's run in order)."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3. Listed in left (O1, O3 to O6)."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T7. Listed in left."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Round 3's work was done in round 3. Open holds only this lane's unfixed defects, which is none. Later stages' items are in left."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed at T7: the intro. Listed in left."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "Placed at T7, A1, A4, F1 and W1. This round wrote no player-facing string; only test files changed."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "Open holds only a defect in this lane's own paths, which is none. The round-3 chassis text is ask T5-chassis-text, filed in round 4. This round's harness-side fault is ask T5-test-timeout. Both are listed in left."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "Harness: ask T5-test-timeout (new). The stage end calls a vitest timeout under load loop.failed (vitest.config.ts has a fixed 60 s testTimeout), but calls a loaded loop overrun machine.loaded. Fix by rerunning a timed-out file alone, or by scaling testTimeout by the bench.",
+        "Harness: asks T5-chassis-text, T5-found-tier, T5-forecast-member and T5-contract-members are still open.",
+        "X4c: asks T4-tier-word and T4-won-fight.",
+        "A1 (LN28, LN34): the board's days, leads and one-choice screens, gold with no use, and the forge at the act seam.",
+        "A2 (LN29): closed forks whose direction is unmet on the current tree, spike-bill's run in order, and the reference player's Hard and Act 2 walks.",
+        "A3 (LN30): O1 and O3 to O6, sized against the slate offers and the forge.",
+        "T7 (LN31, LN33): the client, its forecast, the course screen, the intro and the size grid.",
+        "W1: T5-wiki-hint and O7.",
+        "The whole pnpm game loop was not run by this fixer; the integrator or the stage end runs it. The touched files' tsc projects and tests are green in the lane."
+      ],
+      "tests": [],
+      "decisions": [
+        {
+          "kind": "fix",
+          "what": "Gave the behaviour digest's pnpm-game sample its own timeout of 300 s (packages/sim/test/behaviour-digest.test.ts). Before, it ran under the game project's fixed 60 s.",
+          "alternative": "Leave the test as it is, since it passes alone and is as slow on the trunk, and only report it. Or cut the sample's items, which weakens the check.",
+          "evidence": "At the stage end it ran 126 s at load 56. Alone it runs 28 to 36 s at load 16 to 33. Side by side, the trunk as merged took 29.2 and 27.2 s and the lane 28.7 and 28.8 s. With --testTimeout=5000 the 31 s test passes, so the sample's timeout applies.",
+          "overrule": "Change the sample's `also` back to {} in behaviour-digest.test.ts. Or close ask T5-test-timeout with a loop-level fix, then remove the per-test timeout."
+        },
+        {
+          "kind": "ask",
+          "what": "Filed ask T5-test-timeout to harness for the class fix, instead of editing harness/run/stage.ts or vitest.config.ts, which are outside this lane.",
+          "alternative": "No ask, with the per-test timeout as the only fix.",
+          "evidence": "harness/run/stage.ts runLoops scales the overall loop budget by the bench and returns machine.loaded for a loaded overrun. A vitest timeout under the same load returns loop.failed.",
+          "overrule": "Decline the ask in run/asks.jsonl."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T0: a three-act roguelike built through the harness. This fix kept to the harness's stage and lane.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T3: how a turn differs from Slay the Spire. This round changed no rule.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T3: the defining mechanic. This round changed no rule.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T1: the theme. This round changed no content.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T0: Four Dollars' animations, in the graphics lane.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T1: research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T2: the original-world list. No name, picture or sound was added.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T2: the story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T6: colour and art.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T3: judging the mechanic drafts.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T1: research round 2.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T2: the story's hook, title and villain.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T2: the story drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T2: round 1 accepted as the base.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T6: style drafts.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T6: the style pick.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "fix: taken (The stage's gap was fixed through the harness's own stage, in the lane. The harness-side class of the fault went to harness as ask T5-test-timeout. No stage was done by hand.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T6: the style's references and poses.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T3: the five drafts.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T3: judging the course.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T8: stops do not wait for the owner. This fix asked nothing.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at G3: painting ahead.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T4: the forks as switches. They are unchanged here, and the gate's reading of forks.json is in the report.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T4: the X4 contract.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T7: the client's reader hooks.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T4: X4b stand-ins.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "fix: taken (Round 2's work was done in earlier rounds. The routed items are listed in left and not reopened: the X4c asks, T7, W1, A2 and A3.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at A1: the run layer. Listed in left.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at A2. Listed in left (closed forks' directions, spike-bill's run in order).)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at A3. Listed in left (O1, O3 to O6).)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T7. Listed in left.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "taken",
+      "by": [
+        "fix: taken (Round 3's work was done in round 3. Open holds only this lane's unfixed defects, which is none. Later stages' items are in left.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T7: the intro. Listed in left.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (Placed at T7, A1, A4, F1 and W1. This round wrote no player-facing string; only test files changed.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "taken",
+      "by": [
+        "fix: taken (Open holds only a defect in this lane's own paths, which is none. The round-3 chassis text is ask T5-chassis-text, filed in round 4. This round's harness-side fault is ask T5-test-timeout. Both are listed in left.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "Harness: ask T5-test-timeout (new). The stage end calls a vitest timeout under load loop.failed (vitest.config.ts has a fixed 60 s testTimeout), but calls a loaded loop overrun machine.loaded. Fix by rerunning a timed-out file alone, or by scaling testTimeout by the bench.",
+    "Harness: asks T5-chassis-text, T5-found-tier, T5-forecast-member and T5-contract-members are still open.",
+    "X4c: asks T4-tier-word and T4-won-fight.",
+    "A1 (LN28, LN34): the board's days, leads and one-choice screens, gold with no use, and the forge at the act seam.",
+    "A2 (LN29): closed forks whose direction is unmet on the current tree, spike-bill's run in order, and the reference player's Hard and Act 2 walks.",
+    "A3 (LN30): O1 and O3 to O6, sized against the slate offers and the forge.",
+    "T7 (LN31, LN33): the client, its forecast, the course screen, the intro and the size grid.",
+    "W1: T5-wiki-hint and O7.",
+    "The whole pnpm game loop was not run by this fixer; the integrator or the stage end runs it. The touched files' tsc projects and tests are green in the lane."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "fix",
+      "what": "Gave the behaviour digest's pnpm-game sample its own timeout of 300 s (packages/sim/test/behaviour-digest.test.ts). Before, it ran under the game project's fixed 60 s.",
+      "alternative": "Leave the test as it is, since it passes alone and is as slow on the trunk, and only report it. Or cut the sample's items, which weakens the check.",
+      "evidence": "At the stage end it ran 126 s at load 56. Alone it runs 28 to 36 s at load 16 to 33. Side by side, the trunk as merged took 29.2 and 27.2 s and the lane 28.7 and 28.8 s. With --testTimeout=5000 the 31 s test passes, so the sample's timeout applies.",
+      "overrule": "Change the sample's `also` back to {} in behaviour-digest.test.ts. Or close ask T5-test-timeout with a loop-level fix, then remove the per-test timeout."
+    },
+    {
+      "kind": "ask",
+      "what": "Filed ask T5-test-timeout to harness for the class fix, instead of editing harness/run/stage.ts or vitest.config.ts, which are outside this lane.",
+      "alternative": "No ask, with the per-test timeout as the only fix.",
+      "evidence": "harness/run/stage.ts runLoops scales the overall loop budget by the bench and returns machine.loaded for a loaded overrun. A vitest timeout under the same load returns loop.failed.",
+      "overrule": "Decline the ask in run/asks.jsonl."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
