@@ -64,3 +64,5 @@
 - pnpm game four-dollars --workers 2 waited on the worker lock (8 of 8 held by other runs' sims) for its fast tests.
 - Scratch clones removed; the walk's logs kept in the scratch folder.
 - Report: harness-HC-check.md.
+- pnpm game four-dollars --workers 2: ok in 1562 s (fast tests 3608 passed after ~17 min on the lock; harness 165).
+  lanes-run 14 green after the merge. Trunk not moved since 0fceded5. Done.

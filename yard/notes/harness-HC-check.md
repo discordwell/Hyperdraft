@@ -110,9 +110,11 @@ my plant was named by the page's error, not by the two gold values.
 ## The trunk
 
 `origin/yard-trunk` (`0fceded5`, 100 commits: the second site unit, the shell's record and run log) merged with no
-conflict (`d40c4a4a`). At the merged head, from `yard/`: `pnpm typecheck` clean; stage 48, brief 68, jobs 22, job
-11, blind 5 tests green; `pnpm full --game stub` green; `pnpm game --game four-dollars --workers 2`: RESULT_GAME. The
-branch is pushed. The trunk is not.
+conflict (`d40c4a4a`). At the merged head, from `yard/`: `pnpm typecheck` clean; the stage tests 48, briefs 68, jobs
+22, the job runner 11, lanes-run 14 and the harness's dry run 28 of 28 green; `pnpm full --game stub` green in 87 s;
+`pnpm game --game four-dollars --workers 2` ok in 1562 s (the fast tests, 3608 passed, waited about 17 minutes for
+the worker lock, 8 of 8 slots held by other runs' sims; the harness tests 165; the wiki check). The branch is pushed.
+The trunk is not.
 
 ## Open
 
