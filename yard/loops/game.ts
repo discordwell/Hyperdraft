@@ -9,7 +9,7 @@
 //   - runs the art tool's and the audio report's tests, and the game's own art and audio tables' where it has them;
 //   - for a game whose manifest names a wiki, that wiki's check (`pnpm wiki:check --game <id>`: built in memory from the
 //     game's wiki module with every check of its build); a game with none lists the step as not run.
-// The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 90 s
+// The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 120 s
 // (DESIGN 2.5): 62 s on 4 workers at ordinary load, from 117 s before L1 (2026-12-07); the retune's tests took it to
 // 198 s, and L2 back to 66 to 68 s on four-dollars and 65 to 67 s on delve (2026-12-08, notes/harness-L2.notes.md).
 //
