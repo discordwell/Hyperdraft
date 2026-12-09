@@ -61,3 +61,9 @@ Checker's notes, appended as the check goes. Branch yard-x4c.
 - Trace by two lock-free shards (x4b-check-tools/trace-shard.ts) at 891901f54: 101 items, 0 differ (51 + 50), 1012 s wall.
 - Merged origin/yard-trunk 10c7c49d at 4749c49e (no conflict; no engine/protocol/sim/content/delve file). typecheck clean; pnpm game --workers 2 ok 241.8 s (fast 3905, harness 212, wiki check, ledger); shell tests 230 pass; fold check pass; delve T4 gate pass. Report written: notes/harness-X4c-check.md.
 - The trunk moved again (b1635c508: the first game's one tuning, 46 commits; core tunings/economy/leads/rewards/state/render, protocol runlog, the trace and text records). Merged at 705c56155; one conflict, client/test/run/variants.test.ts: the trunk's test kept, its CardFaceView given tierMark. typecheck clean. Re-running the first game's proofs against the new trunk: trunk digest recording (scratch trunk worktree now at b1635c508).
+- The new trunk's full text digest never ends: its item "run expert regular 1063010" plays into Act 3's stall for hours
+  (the one-tuning check's open item; its trace record leaves the item out, 100 of 101). Stopped my trunk digest after
+  1 h 53 min. New tools: x4c-check-tools/trace-shard.ts (by label, skipping items the record lacks; the X4b tool
+  compared by index, so the 100-line record misaligned it: 50 of 51 "differ" by index, 51 of 51 the same by label) and
+  text-shard.ts (the digest's items by textLine, --skip). Running: the trace shard 1 at the head; text shards at the
+  trunk b1635c508, then at the head.
