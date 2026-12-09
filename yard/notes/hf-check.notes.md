@@ -74,3 +74,27 @@ Started 2026-12-09. Worktree yard-hf, branch yard-hf, checking the HF unit (buil
     loops/facts.ts: the same dark words under a clear layer over the window, must be measured. Old reading: plant NOT
     SHOWN, 22 of 24. New: 24 of 24; dod fails 1.55 on 130 pages, lol fails END TURN 1:1 on fights, dim-strong fails
     1.33, veil-play-layer's words still held apart under the painted veil, pristine passes (least 7.44).
+- Item 4 (staging) on wick and the stub. The staging reader stage on wick (pictures kept): 0 seated; all six readers
+  replaced for passing the drawn-over scene. The frames themselves (hf-tools/shots.ts, 1440x900):
+  - the stub (stand-in figures): the hero's blow is an action a person would name: the hero lunged into the dummy,
+    a hit star, -6, motion lines (hero attack@979, e1 hit@1049).
+  - wick with the walk's opaque square finals (idle only): the hero is not on the stage (attack@-2379, -2998 lively);
+    the dummy takes a hit star and -6 from nobody.
+  - wick with cut-out finals (transparent ground, idle only; tools/cutout.ts): the hero's blow is drawn as two giant
+    legs from the stage's top to the floor. Cause: no final for the "attack" pose, so actors.ts `loadPose` falls back
+    to the template's stand-in, measured at STAND_IN_BOX and drawn at the idle final's scale. The template declares
+    poses idle, play, attack; the walks and my fixture name idle finals only.
+  - Asked directly (tools/ask.ts, the staging question with wick's cast): opus, codex and sonnet each named the hero
+    acting on the dummy, by nobody, on all three pictures, the one with no hero drawn included. The readers answer
+    from the HUD, as HF found. Staging takes the figures on a person's word.
+- Fixed and pushed dda51af1 (wordsUnder counts only layers that paint; the clear-layer live plant) and 3efc29eb (the
+  job runner signs each chunk file with its command; chunks that do not verify or ran another command are named and
+  run again). machine/job.test.ts's new test fails on the old runner. Real path: typed J1 chunks read "done 11 of 11"
+  by the old runner's --bill and nothing done by the new; a spec of one chunk with a typed chunk file: "not counted, run
+  again: 1 chunk file ... (s1)", then run and signed. Note for the trunk: a job killed before this change and started
+  after it runs its old chunks again once.
+- Suites at 3efc29eb (worktree): harness unit 212, screen and readers 141, briefs 68, shell 226, machine 42.
+- First game: scratch lane `fd/` (a shared clone at afd8c750, sparse yard + docs/yard + scripts/roguelike), music beds
+  and the audio cache copied from yard-story (read only), frames record cut to round 1 in the lane only
+  (`ROUNDS = 1`, HF_CHECK_ROUND1 lets it write with needed items missing), as HF did. Content hash 4212ffca37cc7226;
+  no frames file on the machine is of it (yard-story, yard-x4c, the trunk and its graphics lane hold older ones).
