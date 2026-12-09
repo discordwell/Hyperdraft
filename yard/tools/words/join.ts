@@ -5,7 +5,8 @@
 //   node tools/words/join.ts           writes words.json and WORDS.md
 //   node tools/words/join.ts --check   writes nothing; fails when a census row that is not rules text is in no section
 //                                      or in two, the census shows neither an entry's old text nor its new, a new string holds a word
-//                                      VOICE.md bans, a line of first-run.new.md is in no entry, or words.json or
+//                                      VOICE.md bans or more words than its kind's screen holds (voice.ts), a line of
+//                                      first-run.new.md is in no entry, or words.json or
 //                                      WORDS.md differs from what it would write
 //
 // The totals count the census's own walk of the owner's run (route.ts) the way census.md counts it, before and after:
@@ -23,6 +24,7 @@ import type { Class, Screen, Shown } from "./route.ts";
 import { firstRun } from "./route.ts";
 import type { Kind, Row } from "./rows.ts";
 import { Rows, wordCount } from "./rows.ts";
+import { faults } from "./voice.ts";
 
 type Section = "seams" | "act1" | "act2" | "act3" | "chrome";
 /** The sections in the order a run first meets them; chrome's names and buttons stand on every screen. */
@@ -134,23 +136,11 @@ function actOf(e: Joined): 1 | 2 | 3 | null {
   return null;
 }
 
-/** VOICE.md's terms and rule 7, and WORDS.md rule 7: words no new string may hold (in Act 1 or 2 where `acts` says). */
-const BANNED: readonly { readonly word: RegExp; readonly why: string; readonly acts?: readonly number[] }[] = [
-  { word: /\bcarbons?\b/i, why: "Ida's paper is never a carbon (VOICE.md, the story's terms)" },
-  { word: /\b(?:rule|RULE)s?\s+\d|\bBRIEF\b/, why: "a rule number (WORDS.md rule 7)" },
-  { word: /\bdraft\b|\bnot measured\b|\bplaceholder\b|\bTODO\b|\bWIP\b|\bstub\b/i, why: "a workshop word (WORDS.md rule 7)" },
-  { word: /(?<![\w.])[a-z]+(?:_[a-z0-9]+)+(?![\w])/, why: "an id (WORDS.md rule 7)" },
-  { word: /\bFenn\b|\bSilas\b/, why: "the Ragman's name is not used (VOICE.md, the story's terms)" },
-  { word: /\bLandlord\b|\bTenants?\b/, why: "the plan's names for Ashworth and his things are not used (VOICE.md, Augie's row)" },
-  { word: /\bAlderman\b/, why: "never \"the Alderman\" before Act 3 (VOICE.md, the story's terms)", acts: [1, 2] },
-  { word: /\bHale\b/, why: "Hale's name is kept for Act 2 (VOICE.md, the story's terms)", acts: [1] },
-];
+// The banned words and each kind's budget are voice.ts's, where voice.test.ts plants a fault in each (checker,
+// 2026-12-09: a "Rule 7", a "ruling 18", a "W12" and a 60-word lead card had passed).
 for (const e of table) {
   if (e.new === null) continue;
-  const text = e.new.replace(/\{[^{}]*\}/g, "{}"); // a template's code is not words a player reads
-  const act = actOf(e);
-  for (const b of BANNED)
-    if ((b.acts === undefined || (act !== null && b.acts.includes(act))) && b.word.test(text)) problems.push(`${e.key} (${e.section}): «${e.new}» holds ${b.why}`);
+  for (const f of faults({ key: e.key, text: e.new, act: actOf(e), kind: byKey.get(e.key)?.kind ?? null })) problems.push(`${e.key} (${e.section}): ${f}`);
 }
 
 // ---------------------------------------------------------------------------------- first-run.new.md, one source

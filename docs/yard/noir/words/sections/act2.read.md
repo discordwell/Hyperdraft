@@ -564,7 +564,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 > The Steward's Report
 >
-> Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.
+> My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.
 
 ## 63. The Steward's Report: the fight
 

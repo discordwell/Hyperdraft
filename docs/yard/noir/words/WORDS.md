@@ -29,11 +29,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 8 | 17 | 124 | 10 | 1934 | 244 |
-| act1 | 219 | 141 | 179 | 9 | 5617 | 2333 |
-| act2 | 149 | 117 | 127 | 27 | 3927 | 1400 |
+| act1 | 219 | 141 | 179 | 9 | 5617 | 2327 |
+| act2 | 149 | 117 | 127 | 27 | 3927 | 1401 |
 | act3 | 123 | 116 | 165 | 20 | 3724 | 1350 |
 | chrome | 820 | 298 | 86 | 2 | 5556 | 5284 |
-| **All** | **1319** | **689** | **681** | **68** | **20758** | **10611** |
+| **All** | **1319** | **689** | **681** | **68** | **20758** | **10606** |
 
 ## The story, in play order
 
@@ -499,7 +499,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the lawyer's man | *kept* |
 | step name | June's story | *kept* |
 | step name | Out before the lawyer | *kept* |
-| case close | June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct. | It wasn't the Ragman's boys she ran from. It was a gentleman in gray gloves, and she ran for the Viaduct. |
+| case close | June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct. | A gentleman in gray gloves came looking for her, and she ran for the Viaduct. |
 | case close | The lawyer's men went out the side door and June went out the front. On the steps she told it fast: a gentleman in gray gloves, and Dot running for the Viaduct. | A gentleman in gray gloves, that's who she ran from, and she went toward the Viaduct. Now I'm going, before they come back. |
 | case close | June knew one more thing. | *cut* |
 
@@ -1630,7 +1630,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Steward in the Footing | The Steward's Report |
-| lead card | A shop steward filed a safety report and vanished that week. | Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift. |
+| lead card | A shop steward filed a safety report and vanished that week. | My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift. |
 | lead card | Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missing the same week. His widow says the report called the tunnel "going the wrong way." The site office keeps its own hours. The men he worked with won't say his name above a whisper. | *cut* |
 | case card | The Steward in the Footing | The Steward's Report |
 | case opening | Walt Pacek's widow said the site office kept its own hours. So did I. | *cut* |

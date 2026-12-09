@@ -6,7 +6,7 @@
   "cut": 681,
   "added": 68,
   "before": 20758,
-  "after": 10611
+  "after": 10606
  },
  "entries": [
   {
@@ -5577,8 +5577,8 @@
   {
    "key": "noirStory.cases[night_court].cracked[0]",
    "old": "June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct.",
-   "new": "It wasn't the Ragman's boys she ran from. It was a gentleman in gray gloves, and she ran for the Viaduct.",
-   "why": "June, in her portrait, says what she saw (rule 1). Revision 2: \"mister\" went (cold read 2 (cold2/act1.r1.md, machine tells: a dozen strangers ended on it)",
+   "new": "A gentleman in gray gloves came looking for her, and she ran for the Viaduct.",
+   "why": "June, in her portrait, says what she saw (rule 1). Revision 2: \"mister\" went (cold read 2 (cold2/act1.r1.md, machine tells: a dozen strangers ended on it). Checker (notes/check.md): a run that opens on Night Court and draws the fire heard the same fact in the same shape twice, June's \"It wasn't the Ragman's boys she ran from. It was a gentleman...\" and Lottie's \"It wasn't the Ragman she was scared of, mister. It was some gentleman.\" (VOICE rule 6, once). Lottie's line stands (first-run.new.md 35); June keeps her own facts, the gloves and the Viaduct.",
    "section": "act1"
   },
   {
@@ -9350,8 +9350,8 @@
   {
    "key": "leadHooks[a2_2_the_steward_in_the_footing]",
    "old": "A shop steward filed a safety report and vanished that week.",
-   "new": "Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): Nell, as she counts things; 'Mr. Sloane' goes, since the reader heard it on every card.",
+   "new": "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.",
+   "why": "Checker (notes/check.md): a pool lead, so this card can come on day 2 or 3, before Nell's midpoint card shows who Walt is; \"My Walt\" says it in her mouth, as her midpoint card does (VOICE rule 5). Round 2: Nell, as she counts things; 'Mr. Sloane' goes, since the reader heard it on every card.",
    "section": "act2"
   },
   {

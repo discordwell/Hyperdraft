@@ -34,7 +34,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *the night court, dimmed; June Lacey's portrait beside her words, and under a thin rule a pin with a newsstand's picture and the name of the lead she hands on.*
 
-> It wasn't the Ragman's boys she ran from. It was a gentleman in gray gloves, and she ran for the Viaduct.
+> A gentleman in gray gloves came looking for her, and she ran for the Viaduct.
 >
 > Ninth Street Shakedown
 
