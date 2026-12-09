@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -353,6 +353,11 @@ export type EncounterView = {
   readonly unseenCount: number;
   readonly discard: readonly CardView[];
   readonly exhausted: readonly CardView[];
+  /**
+   * Of the exhausted pile, the cards a module says stand on its board, not spent (mechanic.ts `standing`); absent for a
+   * game whose modules state none.
+   */
+  readonly standing?: readonly CardUid[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
@@ -1006,6 +1011,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
+    ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
