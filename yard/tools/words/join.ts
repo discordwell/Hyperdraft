@@ -4,7 +4,8 @@
 //
 //   node tools/words/join.ts           writes words.json and WORDS.md
 //   node tools/words/join.ts --check   writes nothing; fails when a census row that is not rules text is in no section
-//                                      or in two, the census shows neither an entry's old text nor its new, a new string holds a word
+//                                      or in two, the census shows neither an entry's old text nor its new, the
+//                                      re-key step lists an entry for a person (rekey-plan.ts), a new string holds a word
 //                                      VOICE.md bans or more words than its kind's screen holds (voice.ts), a line of
 //                                      first-run.new.md is in no entry, or words.json or
 //                                      WORDS.md differs from what it would write
@@ -20,6 +21,7 @@ import { walkClient } from "./client.ts";
 import { walkContent, walkNames, walkWiki } from "./content.ts";
 import { pictures } from "./pictures.ts";
 import { walkPlan } from "./plan.ts";
+import { planRekey } from "./rekey-plan.ts";
 import type { Class, Screen, Shown } from "./route.ts";
 import { firstRun } from "./route.ts";
 import type { Kind, Row } from "./rows.ts";
@@ -72,6 +74,11 @@ for (const [s, entries] of sections)
     else if (e.old !== row.text && e.new !== row.text) problems.push(`${e.key} (${s}): the census shows neither its old text nor its new`);
   }
 for (const r of census) if (!UNWRITTEN.has(r.kind) && !seen.has(r.key)) problems.push(`${r.key}: in no section`);
+// What the re-key step lists for a person is a problem here too, the entries the lines above pass among them (check A2:
+// on the merge with yard-story, seven cuts of set-words.ts's painted words whose keys were gone, their strings standing
+// at keys no entry held, passed as done; and a settled entry a copy may hold, or a plan line built in other words).
+for (const l of planRekey(census, [...sections].flatMap(([section, es]) => es.map((e) => ({ ...e, section })))).listed)
+  if (!problems.some((p) => p.startsWith(`${l.key} (`))) problems.push(`${l.key} (${l.section}): ${l.why} (rekey.ts lists it)`);
 
 /** The `## ` blocks of a read-through, each with the strings it shows (quoted lines and words painted outside a cut list). */
 function blocks(section: Section): { readonly heading: string; readonly shown: ReadonlySet<string> }[] {

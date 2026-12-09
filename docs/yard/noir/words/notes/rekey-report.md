@@ -44,7 +44,7 @@ Each takes both sides; the measurement used this, and the typecheck is clean wit
 | 3 | `node tools/words/rekey.ts --dry-run` | the plan below; nothing written |
 | 4 | `node tools/words/rekey.ts --report <file>` | 306 renamed, 5 retired; a second run writes nothing |
 | 5 | A person settles what step 4 lists (answers through `rekey.ts --with <answers.json>`) and gives each string no entry holds an entry in its section (under `VOICE.md`), then `node tools/words/join.ts` | not done here: the counts below are the tool's alone |
-| 6 | `node tools/words/join.ts --check` | 73 problems, every one a listed entry or an unheld string |
+| 6 | `node tools/words/join.ts --check` | 73 problems, every one a listed entry or an unheld string (82 since check A2, `../check-a2.md`: it names every entry the re-key step lists, 26, and the 56 unheld) |
 | 7 | `node tools/words/apply.ts --check --report <file>` | 600 to rewrite, 116 to remove, 2 not placed, 4 moved |
 | 8 | `node tools/words/apply.ts --report <file>` | 128 files written |
 | 9 | By hand, in the same commit: `BUILD-WORDS.md` W1, "By hand beside the tool" | not done here |

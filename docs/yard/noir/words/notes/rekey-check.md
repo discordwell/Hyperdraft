@@ -88,3 +88,9 @@ run goes; the report is `../check-a2.md`.
   and follow the new words). It passes at the head; on the applied merge it fails ("raise it, and record them here as
   3: ..."); with INTRO_VERSION 3 and no hash it says to record it; with both, the file passes. `tsc -p packages/client`
   clean.
+- Found: join.ts --check passed 9 of the 26 listed entries, the cuts whose keys are gone (set-words.ts:59 to :60:3,
+  the painted words on intro panel 2; Office.tsx:123; Over.tsx:50): a cut with no census row reads as done, though
+  its string stands at a key no entry holds. A person working from join --check's list alone would give those strings
+  fresh entries and never see that the table cuts them. Fixed: join.ts --check names every entry planRekey lists
+  (rules tested in rekey.test.ts). On the merge it reports 82 (26 listed + 56 unheld; was 73); at the head it passes.
+  rekey-report.md's step 6 row says so.
