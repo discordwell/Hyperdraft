@@ -11,7 +11,8 @@
 // What a run costs, printed before the first call: the lines in the sample and those with no answer, the calls (the
 // calibration's lines a reader not yet calibrated, then each line lacking an answer once a seated reader), and what a
 // call cost at the last calibration. A call is the question and what precedes the line, with the page's picture where
-// there is one: on the first game's opening, 1.5k to 4k tokens in a call to a claude reader (harness-HG-c.md).
+// there is one. On the first game's opening with no picture (yard/notes/harness-HG-c.md): a claude reader about 2.1k
+// tokens in and 4 to 6 s a call, the codex reader about 13k tokens in (its own standing words) and 15 s.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
