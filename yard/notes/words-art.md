@@ -76,3 +76,27 @@ on the machine (pgrep before each). No client code changes; words are never pain
   manifest (7 people entries). The four seam repaints of w5 are painted to raw/B/staging/ (the batch skips a job whose
   out exists), their earlier raws copied to rejected/B as the repaint's reference, so the finals never lose a panel
   while a repaint is out; on a pass the staged raw replaces the old one.
+- Commit d0970799e (Act 1's pictures) pushed, 102 LFS objects. Art check before it: only the four old falls; the check
+  first failed 33 close.* and lead.* files as names it cannot place: tools/art/check/batch.ts now files `close` and
+  `lead` as panels (regression test in check.test.ts; the class test "places every file the first game's art tables
+  name" now covers them).
+- w5 (17:18:26Z-17:32:00Z): 45 ok, no failure.
+  - Seams, painted to staging/ and put in place on a pass (earlier raws in rejected/B, log.md lines): PASS
+    panel.a1.book (the loft gone to dark plum and Prussian blue behind them), panel.a1.hill (a tall window over the
+    city's lights in the candle's place, glove and burning book kept), panel.a2.office (forms with grey bars and a big
+    X at each foot), panel.a2.pithead (a blank cream band across the poster's foot, a blank signboard on the
+    headframe), panel.a2.dawn (four more wives waiting at the fence). a2.dawn_walt, the same moment, is painted again in
+    w6 from the new dawn.
+  - PASS bust.benny_jaw, office.prop.glove (on Ida's lilac paper), handbill (three blank bands), pawn_ticket, the
+    pieces tallow, trolley_bell, tuesday_chalk. REJECT piece.taper: a soft glow round the flame, 27% of the canvas
+    half-clear haze; the words now ask a hard-edged flame with no glow.
+  - Act 2's closes, all PASS: section_four, last_call (the sheet's top third blank), down_number_nine (his face in the
+    glass looking off the wrong way; blank stencil panels), walt_home, bennys_envelope (weakest: the spilled drink is
+    red and could read as blood), sergeants_game, pour_night, coyles_furnace (a blank band across the scorched page),
+    last_rally (the stamp's violet box blank; three Hales with plaques), sluice_gate, hill_account (one wide clean
+    row), molly_b, stewards_report, numbers_man (weakest: two men crouch gathering the slips, not asked), pit_mouth,
+    bag_man, truck.a2, wake, raid_wagon (the street paints its rain), picket, rye_trolley.
+  - Room 9: PASS coffee, tag, statement (a grey cuff holds the pen out, no face), last_page (Strand). REJECT face_down:
+    a stranger in a navy suit at the table; the words now say the room is empty.
+  - Day offs: PASS study.a2, rest.a2 (no blood), shop.a2, study.a3, rest.a3, shop.a3 (the men in grey seen from behind).
+- Finals after w5: 43 files added or changed (the five seams changed), manifest unchanged.

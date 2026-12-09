@@ -1097,8 +1097,14 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   },
   "a2.dawn_walt": {
     act: 2,
+    // Words-art (2026-12-09): the same moment as a2.dawn, which now has women still waiting along the fence.
+    repaint: {
+      from: "panel.a2.dawn_walt.a1.png",
+      change:
+        "behind the woman in the cornflower-blue headscarf, along the gate's fence at the left, four more miners' wives now stand waiting in shawls and headscarves of faded colours, as in the reference of the same moment; the woman, the gaunt miner whose hand she holds, the cage, the blanketed miners and the light stay exactly as painted",
+    },
     scene:
-      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards. At the gate in the foreground at the left, a lean woman of thirty-eight in a man's black pit coat, a cornflower-blue headscarf knotted over her hair, holds the hand of a gaunt miner of forty beside her, who stands with an empty, faraway face, his hands black to the wrist as if dipped in ink; the two of them are the focal point. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
+      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards. At the gate in the foreground at the left, a lean woman of thirty-eight in a man's black pit coat, a cornflower-blue headscarf knotted over her hair, holds the hand of a gaunt miner of forty beside her, who stands with an empty, faraway face, his hands black to the wrist as if dipped in ink; the two of them are the focal point. Behind them along the fence, other miners' wives in shawls and headscarves still wait. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
   },
   // A4: Act 3's opening, the mirror and the ending; the opening's four and the mirror in Act 3's core, the court in Act 1's.
   "a3.office": {

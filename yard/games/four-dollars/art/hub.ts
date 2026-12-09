@@ -312,10 +312,13 @@ const PIECES: Readonly<Record<string, string>> = {
   chant: "A folded sheet of old hymn paper tied with a pale thread, half open, its printed lines and notes suggested as soft grey bars with no letters or signs.",
   chalk: "A stub of yellow chalk lying on a scrap of grey paper on which a door is chalked in simple yellow lines: a plain rectangle with a small stick figure inside it.",
   // Words-art (2026-12-09; BUILD-WORDS §4 Act 3): the finds a receipt and the kit show that have no piece yet.
-  taper: "A long thin lamplighter's taper of pale wax in a short brass holder on a wooden pole's tip, lit, its small flame a flat shape of white and pale lemon yellow, never orange or amber.",
+  // Words-art try 1 (2026-12-09): the flame came with a soft glow round it, a quarter of the canvas half-clear haze.
+  taper: "A long thin lamplighter's taper of pale wax in a short brass holder on a wooden pole's tip, lit, its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow, no halo and no light round it, never orange or amber.",
   tallow: "A short, thick, lumpy candle of pale yellowish tallow, unlit, its wick black, standing in a chipped white enamel saucer.",
   trolley_bell: "A round brass trolley car bell, a shallow dome with a small striker arm on its side, mounted on a short iron bracket.",
   tuesday_chalk: "A stub of yellow chalk tied in a twist of old newspaper with string, the newspaper's print soft grey bars with no letters.",
+  // The book's find in the Reading Room (act3.read.md): page one, five small drawings in a row and no words.
+  page_one: "One old ledger page of yellowed paper lying flat, its only marks five small ink drawings in a row across it: an open book, a hand bell, a candle, a singing mouth and a plain door; no letters, words, numbers or other marks.",
 };
 
 // ---------------------------------------------------------------------------

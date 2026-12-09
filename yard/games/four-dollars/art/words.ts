@@ -357,6 +357,44 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
     scene: `Scene: the front of a city trolley car at night in 1931. A stout, ruddy motorman with a clipped brown moustache, in a grey uniform and peaked cap, winks at us over his brass controller; he is the focal point. Behind him in the car, two Prohibition agents in dark suits and fedoras search the empty benches and find nothing. The car's ceiling lamps at the upper left are the one light, a clear cream, never orange or amber. The ground is the car's painted wooden walls, a strong bottle green; the night outside the windows a deep Prussian blue.`,
     asks: "Rye on the Trolley's close: the motorman winking as dry agents board and find nothing",
   },
+  "close/glass_plates": {
+    act: 2,
+    cast: [face("ostrow", "the thin bald inspector in wire spectacles")],
+    scene: `Scene: a photographer's darkroom with its door broken in, at night in 1931, lit red. A thin, bald man in wire spectacles and sleeve garters, in his undershirt, holds a bundle of glass photographic plates wrapped in his own white shirt against his chest; one plate shows at the bundle's top, a grey negative of a mine heading under a lake, with ${BLANK("a small paper label along its edge")}; he is the focal point. A red darkroom lamp at the upper left is the one light source, its light a deep clear red on the walls, never orange or amber. The ground is the walls, a strong deep Prussian blue going to a rich violet where the red light falls.`,
+    asks: "Glass Plates' close: Ostrow with the plates wrapped up; his plate «Number Nine · 1889» set in code (new:fight:glass_plates:painted)",
+  },
+  // Act 2's lead cards with no line: the picture says it.
+  "lead/fish_trucks": {
+    act: 2,
+    scene: `Scene: a dirt road along a coal mine's fence at night in 1931. Three boxy delivery trucks drive in a line toward the pithead with their headlamps on, each truck's side panel painted a plain flat cream with no letters on it; the first truck is the focal point. Their headlamps are the light, a clear cream, never orange or amber. The ground is the night sky, a strong pale green going to a deep indigo over the hills.`,
+    asks: "Act 2's card: the Fish Trucks (its lettering COYLE BROS. FRESH FISH set in code if wanted)",
+  },
+  "lead/numbers_man": {
+    act: 2,
+    scene: `Scene: a street corner of speakeasies by a barbershop at night in 1931. A thin man in a striped suit and a straw boater leans by the barbershop's striped pole, a row of small white paper slips tucked into his hatband, blank; he is the focal point. The barbershop's lit window at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the shadows a deep wine red.`,
+    asks: "Act 2's card: the Numbers Man",
+  },
+  "lead/pit_mouth": {
+    act: 2,
+    scene: `Scene: a coal mine's pithead at night in 1931, under lamps on wires. The lift's cage has just come up the shaft loaded with wooden crates, plain on their sides; the crates are the focal point. Lamps strung on wires at the upper left are the one light, a clear cream-white, never orange or amber. The ground is the night sky, a strong pale green; the headframe a deep indigo.`,
+    asks: "Act 2's card: the Pit Mouth",
+  },
+  "lead/raid_wagon": {
+    act: 2,
+    cast: [face("rosa", "the woman with the auburn waves in the emerald beaded dress")],
+    scene: `Scene: a street of speakeasies at night in 1931, the cobbles wet and shining. A woman in her thirties with dark auburn Marcel waves and an emerald-green beaded dress is held against the side of a black police wagon with no markings by a big policeman's hand on her arm, her chin up; she is the focal point. A street lamp at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the wagon a deep wine red.`,
+    asks: "Act 2's card: the Raid Wagon (Rosa against the wagon)",
+  },
+  "lead/picket": {
+    act: 2,
+    scene: `Scene: a picket line at a coal mine's gate at dawn in 1931. Striking miners in cloth caps and work coats stand in a line along the wire fence holding plain hand-painted placards turned away from us, round a burn barrel whose small flames are flat shapes of white and pale lemon, no glow; the burn barrel is the focal point. The dawn at the upper left is the one light, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the shadows a deep indigo.`,
+    asks: "Act 2's card: the picket line",
+  },
+  "lead/rye_trolley": {
+    act: 2,
+    scene: `Scene: a city trolley car at a stop at night in 1931. Two men in dark overcoats and fedoras climb aboard at the rear step, each carrying a heavy suitcase that pulls his arm straight; the suitcases are the focal point. The car's lit windows at the upper left are the one light, a clear cream, never orange or amber. The ground is the car's painted side, a strong bottle green; the night street a deep Prussian blue.`,
+    asks: "Act 2's card: Rye on the Trolley",
+  },
   // ---- Room 9 (§4 Act 3, the ending and Room 9; act3.pictures.md): one thing on the table a scene, in the same room.
   "panel/room9.coffee": {
     act: 1,
@@ -379,7 +417,8 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   "panel/room9.face_down": {
     act: 1,
     cast: [ROOM9],
-    scene: ROOM9_SCENE("a typed statement of three white pages lying face down, its back blank, a black fountain pen capped beside it"),
+    // Words-art try 1 (2026-12-09): a stranger in a navy suit sat at the table; nobody is in this picture.
+    scene: ROOM9_SCENE("a typed statement of three white pages lying face down, its back blank, a black fountain pen capped beside it, and the wooden chair behind the table empty", "it is the focal point, and nobody is in the room"),
     asks: "Room 9: the statement face down (the first death in Act 3)",
   },
   "panel/room9.last_page": {
@@ -387,6 +426,139 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
     cast: [ROOM9, face("strand", "the lean grey police lieutenant")],
     scene: `Scene: Room 9 of a city precinct in 1931, an interrogation room with green walls and no clock, at night, seen close under a single bare bulb hanging on its cord, the one light source, a clear warm white. A lean grey police lieutenant in his fifties sits at the bare wooden table reading the last page of a typed statement held up in both hands, its typed lines soft grey bars with no letters, the other pages squared on the table; he is the focal point. The ground is the walls' strong institutional green, going to a rich bottle green in the shade.`,
     asks: "Room 9: Strand reading the statement's last page (every scene played)",
+  },
+};
+
+/** Act 3's light in a scene's words (packet B, Act 3's ruling): low at the left, pale and cold. */
+const LOW = "The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward";
+const ASHWORTH: PanelCast = { file: "char.ashworth.idle.png", who: "the lean gentleman in the grey homburg, grey overcoat and grey gloves" };
+
+export const WORDS_PANELS_3: Readonly<Record<string, WordsPanel>> = {
+  // ---- Act 3's pictures (§4 Act 3, the ending and Room 9; sections/act3.read.md).
+  "panel/ball.papers": {
+    act: 3,
+    cast: [AUGIE_HAND, ASHWORTH],
+    scene: `Scene: close on two hands at a ball in 1931: from the left, a man's big taped hand holds out a few folded legal papers tied with a red ribbon, plain on their outside with no letters; from the right, a gentleman's hand in a fine dove-grey kid glove takes them; the papers and the glove are the focal point. ${LOW} across them. The ground is the ballroom's lilac silk wall behind, a strong pallid lilac going to bruised plum in the shade.`,
+    asks: "The Ball: Ashworth's gray-gloved hand taking the papers, close",
+  },
+  "close/ball": {
+    act: 3,
+    cast: [ASHWORTH, place("the_civic_improvement_ball", "a gilded ballroom")],
+    scene: `Scene: a gilded ballroom in 1931 with its lights out, emptied. A lean gentleman in a grey homburg and a grey overcoat steps into a tall gilt mirror, half of him already through the glass and gone, the folded papers under his arm, his grey-gloved hand on the carved frame, his face turned into the glass and not seen; he is the focal point. Behind, the tall French doors stand open on the night where the guests have gone, and a small dance band of four in evening dress still plays on its stand. ${LOW} across the gilt. The ground is the ballroom's walls, a strong pallid lilac going to bruised plum; the gilt a sickly bile chartreuse.`,
+    asks: "The Ball's close: Ashworth half through the mirror, the guests gone, the band still playing",
+  },
+  "close/stop_press": {
+    act: 3,
+    cast: [AUGIE_HAND, place("stop_press", "a newspaper's composing room")],
+    scene: `Scene: close on a man's big taped hand holding a short column of metal type lifted out of a printer's form: eleven grey lead slugs side by side, their faces rows of tiny raised marks too small to read, with no letters, and under them a twelfth, wider slug set apart; the slugs are the focal point. Behind, out of focus, the steel forms and a tall press. ${LOW} across the lead. The ground is the composing room's walls, a strong absinthe seafoam; the shadows bruised plum.`,
+    asks: "Stop the Presses' close: the eleven slugs and the hymn verse",
+  },
+  "close/stop_press.fire_unanswered": {
+    act: 3,
+    cast: [place("stop_press", "a newspaper's composing room")],
+    scene: `Scene: close on a wet printer's proof lying on a steel composing stone in a newspaper's composing room in 1931: a long strip of cheap grey-white paper, its columns soft grey bars with no letters, and across its middle ${BLANK("one line")}, wide enough for two words in big type; the proof is the focal point. ${LOW} across it. The ground is the composing room's walls, a strong absinthe seafoam; the shadows bruised plum.`,
+    asks: "Stop the Presses' close, with fire_unanswered: the proof set in code «LOTTIE BRANDT» (new:stop-press-close:proof)",
+  },
+  "close/ashworths_mirrors": {
+    act: 3,
+    cast: [face("graves", "the old butler in his tailcoat and white gloves")],
+    scene: `Scene: the grand staircase of a mansion on Crown Hill at night in 1931, after a fight. An old butler in a black tailcoat and white gloves sits on the stairs among pieces of broken mirror glass, beaten and dignified; he is the focal point. In front, on the bottom step, a small brass service bell stands upright. ${LOW} across the glass. The ground is the hall's walls, a strong pallid lilac going to bruised plum; the banister a sickly bile chartreuse.`,
+    asks: "Graves's close on the stairs with the service bell",
+  },
+  "close/reading_room": {
+    act: 3,
+    cast: [DOT, place("the_reading_room", "a great library's reading room")],
+    scene: `Scene: close on a huge old ledger lying open on a library table at night in 1931, seen from above. One row across the right page is left clean, a broad plain band with nothing in it, and a small young woman's finger with a bitten nail rests at its right end, her grey tweed cuff at the edge of the picture; the rows above and below it each carry a small round rubber stamp, the stamps' rings empty inside, and soft grey pen strokes that are not letters; the clean row and her finger are the focal point. ${LOW} across the page. The ground is the shelves' wood behind, a strong mauve going to bruised plum.`,
+    asks: "The Reading Room's close: the row set in code (new:reading-room-close:roll-row) under Dot's finger",
+  },
+  "close/man_in_the_rain": {
+    act: 3,
+    cast: [face("tuesday", "the old hobo with the eyepatch, in his olive-drab greatcoat"), place("the_jungle_under_the_viaduct", "the hobo camp under the viaduct")],
+    scene: `Scene: a hobo camp under a railroad viaduct at night in 1931. At the right, an old hobo with wild white hair and a black eyepatch rubs one chalk mark off a tally of yellow chalk marks on a stone pillar with his thumb; he is the focal point. Far off at the left, a thin working man walks away into the falling rain toward a small fire whose flames are flat shapes of white and pale lemon. ${LOW} across the pillar. The ground is the viaduct's stone, a strong sickly bile chartreuse going to bruised plum.`,
+    asks: "The Man in the Rain's close: Joe walking to the fire, Tuesday rubbing a mark off his tally",
+  },
+  "close/man_in_the_rain.gone": {
+    act: 3,
+    cast: [place("the_jungle_under_the_viaduct", "the hobo camp under the viaduct")],
+    scene: `Scene: close on the cinders under a railroad viaduct at night in 1931, a dark wet patch in the shape of where a man stood, the last drops sinking into it, nobody there; beside it at the right a stone pillar with one yellow chalk mark left on it; the wet patch is the focal point. ${LOW} across the cinders. The ground is the viaduct's stone, a strong sickly bile chartreuse going to bruised plum.`,
+    asks: "The Man in the Rain's other close: the rain gone into the cinders, the mark left on Tuesday's pillar",
+  },
+  "lead/athenaeum_choir": {
+    act: 3,
+    scene: `Scene: close on an old framed photograph of a society choir in 1931, tinted in pastel: rows of singers in pale lilac robes on curved risers in a marble rotunda, forty-one robes, their faces small and plain, and one robe at the back row's end with a small lit window where its face should be; the photograph is the focal point. ${LOW} across its glass. The ground is the wall behind the frame, a strong corpse pink going to bruised plum.`,
+    asks: "The Athenaeum Choir's card: the photograph, forty-one robes",
+  },
+  "close/athenaeum_choir": {
+    act: 3,
+    cast: [face("vail", "the gaunt choir mistress in the pale lilac gown")],
+    scene: `Scene: a marble rotunda at night in 1931, after a rehearsal broke up. A gaunt choir mistress in a pale lilac gown sits alone on the curved risers, her baton across her knees; at the back on the floor lies an empty choir robe, nobody in it; in front, a hymn sheet lies on the marble, its printed lines and notes soft grey bars with no letters; she is the focal point. ${LOW} across the robes. The ground is the rotunda's marble, a strong corpse pink going to bruised plum.`,
+    asks: "The Athenaeum Choir's close: Vail on the risers and the empty robe",
+  },
+  "close/every_death": {
+    act: 3,
+    cast: [place("every_death_in_harrow", "a county recorder's office")],
+    scene: `Scene: close on two huge old ledgers lying open side by side on a recorder's counter at night in 1931; on each, the October pages are struck through with long diagonal ink lines, their rows soft grey marks with no letters, and at the foot of each right page ${BLANK("a signature line")}, room for two words; in front, a short black candle in a pewter holder, snuffed, a thin thread of grey smoke rising; the ledgers are the focal point. ${LOW} across them. The ground is the office's plaster walls, a pale bone going to bruised plum.`,
+    asks: "Every Death in Harrow: the two ledgers with «C. Ashworth» set in code on both (new:every-death:signature); its close, the black candle snuffed",
+  },
+  "close/last_car": {
+    act: 3,
+    cast: [face("motorman", "the stout motorman in the grey uniform")],
+    scene: `Scene: a trolley stop at the foot of Crown Hill at night in 1931. A stout motorman in a grey uniform stands on his car's step unscrewing its round brass bell from its bracket; he is the focal point. On the bench of the stop a thin man in a shabby coat sits slumped, a smudge of yellow chalk on his hat band, safe, riding back down. ${LOW} across the car. The ground is the night sky, a strong absinthe seafoam going to bruised plum; the trolley a pallid lilac.`,
+    asks: "The Last Car's close: the marked man on the bench, the motorman unscrewing his bell",
+  },
+  "close/new_lamp": {
+    act: 3,
+    cast: [face("yard_man", "the rangy yard man in the striped railroad cap")],
+    scene: `Scene: the rail yards at night in 1931. A tall iron lamp post stands dark and unlit in the middle, and under it a group of railroad yard men in striped caps and work jackets stand together looking up the hill; far behind, small up the dark slope of Crown Hill, a line of lamplighters in long pale livery coats walks away carrying their tapers, their little flames white; the dark lamp post is the focal point. ${LOW} across the men. The ground is the night sky, a strong pallid lilac going to bruised plum.`,
+    asks: "The New Lamp's close: the dark lamp post with the yard men under it, the lamplighters walking back up the Hill",
+  },
+  "close/ashworth_house": {
+    act: 3,
+    cast: [place("under_crown_hill", "a vault under the house")],
+    scene: `Scene: a vault under a mansion at night in 1931, empty. On a low stone dais stands a plain tall mirror in a plain frame, only a mirror, showing the empty vault; on the floor before it, in a small heap of grey dust, lie a pair of fine dove-grey kid gloves and a grey homburg; the gloves and the homburg are the focal point. ${LOW} across the dust. The ground is the vault's old brick, a strong sickly bile chartreuse going to bruised plum.`,
+    asks: "The Ashworth House's close: his gloves and homburg in the dust before a plain mirror",
+  },
+  // The street's Act 3 closes.
+  "close/split_pea": {
+    act: 3,
+    cast: [AUGIE_HAND],
+    scene: `Scene: close on a man's big taped fingers holding a dried split pea broken open on the steps of a church at night in 1931; inside the pea is a pinch of white chalk dust, and his fingertips are white with it; the pea and the white fingertips are the focal point. ${LOW} across his hand. The ground is the church steps' stone, a strong pallid lilac going to bruised plum.`,
+    asks: "Act 3's street close: the split pea and white fingertips",
+  },
+  "close/coal_cellar.a3": {
+    act: 3,
+    cast: [face("super", "the balding tenement super in the undershirt and braces")],
+    scene: `Scene: a tenement's coal cellar at night in 1931. At the top of the cellar stairs a stocky, balding super in a white undershirt and braces holds up a tin lantern, watching; below him the big furnace's iron door stands open and burning, its flames flat shapes of white and pale lemon, with no glow; the super is the focal point. ${LOW} across the stairs. The ground is the cellar's brick vault, a strong absinthe seafoam going to bruised plum; the furnace a pallid lilac.`,
+    asks: "Act 3's coal cellar close: the furnace and the super",
+  },
+  "close/truck.a3": {
+    act: 3,
+    cast: [{ file: "person.laundry_driver.png", who: "the thin laundry driver in the lilac-grey jacket, as his full figure" }],
+    scene: `Scene: the end of a lake pier at night in 1931. A thin, pale man of thirty in a soaked laundry driver's jacket of lilac-grey drill stands dripping, holding both hands open toward us, each palm marked with a pale yellow chalked door with a small stick figure in it; his palms are the focal point. ${LOW} across him. The ground is the night sky over the water, a strong absinthe seafoam going to bruised plum.`,
+    asks: "Act 3's truck close: the driver's chalked palms",
+  },
+  "close/ushers": {
+    act: 3,
+    scene: `Scene: a slum street at night in 1931. Two men in pale ushers' livery lie limp on a coal dray being driven away down the street; along the pavement a crowd of working people in caps and shawls raise their glasses and mugs after it; the dray is the focal point. ${LOW} across the crowd. The ground is the tenement fronts, a strong corpse pink going to bruised plum.`,
+    asks: "Act 3's street close: the ushers on a dray, the crowd raising its glasses",
+  },
+  "close/paddy_wagon.a3": {
+    act: 3,
+    cast: [face("drifter", "the thin drifter in the green cap and grey greatcoat")],
+    scene: `Scene: a slum street at night in 1931. A thin drifter in a green wool cap and a too-big grey greatcoat scrubs his palm hard in a wooden rain barrel by a tenement door, his face set; he is the focal point. Far up the street, a black wagon with no markings drives away up the hill, empty. ${LOW} across him. The ground is the tenement fronts, a strong bile chartreuse going to bruised plum.`,
+    asks: "Act 3's paddy wagon close: the drifter at the rain barrel, the wagon going back up the Hill empty",
+  },
+  "close/dead_cart.a3": {
+    act: 3,
+    cast: [face("doc", "the old morgue attendant in the black rubber apron, whose hand this is")],
+    scene: `Scene: close on an old man's plump hand holding up a manila toe tag on a loop of white string, on a lake pier at night in 1931; ${BLANK("the tag's face")}, room for a man's name; the tag is the focal point. Behind, out of focus, a rag dealer's empty cart. ${LOW} across the tag. The ground is the night sky over the pier, a strong absinthe seafoam going to bruised plum.`,
+    asks: "Act 3's dead cart close: Doc's toe tag with a name (its name set in code)",
+  },
+  "close/coffee.a3": {
+    act: 3,
+    cast: [face("tuesday", "the old hobo with the eyepatch, in his olive-drab greatcoat"), AUGIE_HAND],
+    scene: `Scene: a hobo camp by the rail yards at night in 1931. An old hobo with wild white hair and a black eyepatch, in a long olive-drab greatcoat, draws a small door in yellow chalk on the open palm of a man's big taped hand held out to him; the chalk and the palm are the focal point. Beside the fire behind them stands a pair of worn work boots with nobody's feet in them. The fire's flames are small flat shapes of white and pale lemon. ${LOW} across them. The ground is the night sky, a strong absinthe seafoam going to bruised plum.`,
+    asks: "Act 3's coffee close: Tuesday chalking a door on Augie's palm, the empty boots by the fire",
   },
 };
 
@@ -459,4 +631,4 @@ export const WORDS_DAYOFF: Readonly<Record<string, WordsPanel>> = {
 };
 
 /** Every picture of the words, by key: what the rows list and the tables paint. */
-export const WORDS: Readonly<Record<string, WordsPanel>> = { ...WORDS_PANELS, ...WORDS_PANELS_2, ...WORDS_DAYOFF };
+export const WORDS: Readonly<Record<string, WordsPanel>> = { ...WORDS_PANELS, ...WORDS_PANELS_2, ...WORDS_PANELS_3, ...WORDS_DAYOFF };

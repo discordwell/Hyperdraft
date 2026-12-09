@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/piece.tallow.png",
+ "prompt": "One small object on its own for a game screen, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins.\nObject: A short, thick, lumpy candle of pale yellowish tallow, unlit, its wick black, standing in a chipped white enamel saucer.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "dbfcc2e012d9e9ac5cd9dd4eeda5393d128ae8ad79e189b0c0dad3bfe733a4b9",
+ "generation_id": "676c8f46-192f-4618-86c4-e12e7a9d538d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-21-13-01a25bd2-d70d-78e0-b3ec-37dc44d9a45d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bd2-d70d-78e0-b3ec-37dc44d9a45d/exec-c3f307f2-3012-4735-b326-c35a28577fbb.png",
+ "wall_seconds": 50.8,
+ "tool_seconds": 35.6
+}

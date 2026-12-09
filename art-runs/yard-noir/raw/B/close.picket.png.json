@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.picket.png",
+ "prompt": "The reference images show the people in this picture: the first shows the old miner with the white walrus moustache. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a picket line at a coal mine's gate at dawn in 1931. An old miner of sixty-five with a white walrus moustache, in a black cloth cap and a heavy grey jacket, pours the first cup of coffee from a big tin urn on the tailboard of a wagon into a chipped enamel cup; he is the focal point. Behind him, striking miners in caps stand round a burn barrel whose small flames are flat shapes of white and pale lemon, no glow. The dawn at the upper left is the one light source, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the shadows a deep indigo.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.miner.png",
+   "sha256": "56485cb80b15459e0577c0fdf7e49af840bbaffdf49f00c4ed59b40d1bca6d0d"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "ffc00f0da3b455c001b644bb9769f9dc2e9be20c662b3f456544954963e7d641",
+ "generation_id": "075f0f9d-15f7-4f0c-8302-286d321dd571",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-27-39-01a25bd8-b754-7ac2-9276-0d5ff55e95e9.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bd8-b754-7ac2-9276-0d5ff55e95e9/exec-595d8ee3-1646-4a6d-bcfa-156db3994866.png",
+ "wall_seconds": 57.2,
+ "tool_seconds": 27.5
+}

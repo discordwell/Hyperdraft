@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a1.book.png",
+ "prompt": "The reference images show the people in this picture: the first shows the tall stooped man in the tan overcoat, as a model sheet, the second shows the young woman with the red hair, in the grey tweed coat of her portrait. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the Ragman's loft in the Flats at night in 1931, the moment after a fight, seen close from a little below. A skylight high at the upper left is the one light source, a clear cream night light falling on a tall, badly stooped man of forty-one in a dusty golden-tan overcoat, his tie a dried-blood red, who stands under it with a small black pocket book open in his big taped hands, a short steel chain hanging from its spine; he is the focal point. Behind him at the right, by the open door of a wire cage, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat holds a flat green cigarette tin to her chest and watches him. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, with no heads, hands or faces in them, and an enormous empty coat of many coats lies heaped on the boards at the lower right. The ground is the loft's plank walls and rafters, a strong muted plum, going to a deep Prussian blue in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "4704ae7c7b5336d66a9323a9b52c6817a4bfe60c3712a06b1fcf7b8cc45c9ed6",
+ "generation_id": "58bf6e8d-c8e3-459e-957e-1ee2ac42afd9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-14-07-01a25337-1069-7ef3-bc36-c904724b4d94.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25337-1069-7ef3-bc36-c904724b4d94/exec-6e92ea81-4730-4bb3-a5d9-14746d2c2dde.png",
+ "wall_seconds": 59.0,
+ "tool_seconds": 34.8
+}

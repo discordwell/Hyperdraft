@@ -1330,7 +1330,7 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
     // And Ida's carbon on the blotter (story v3), which the office painting leaves bare for Act 3; and story v2's five ritual pieces (top-up 4).
     // Words-art (2026-12-09): Sal's card in the door, Act 1 day 9's chalked cage and the road kid at the glass.
     // And Act 2's glove and handbill, Act 3's pawn ticket, and four finds' pieces (taper, tallow, trolley bell, Tuesday's chalk).
-    const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk"];
+    const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk", "piece/page_one"];
     expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant", ...words].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);

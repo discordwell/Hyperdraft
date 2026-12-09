@@ -136,3 +136,10 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - bg.case.closing_time_at_the_anchor.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: Haller's grey felt hat on the bar (BUILD-WORDS §4 Act 1)
 - bg.case.sorkin_writes_everything_down.a2.png (attempt 2): Words-art (2026-12-09): set aside to be painted again from it: pawned silver on a high shelf, a blank ticket tied to each (BUILD-WORDS §4 Act 1)
 - bg.case.the_school_on_cable_street.a3.png (attempt 3): Words-art (2026-12-09): set aside to be painted again from it: the pupils' small coats empty on pegs (BUILD-WORDS §4 Act 1)
+- panel.a1.book.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the room dark behind them
+- panel.a1.hill.a3.png (attempt 3): Words-art (2026-12-09): set aside to be painted again from it: the window over the city's lights
+- panel.a2.office.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the sheaf the miners' papers, an X at each foot
+- panel.a2.pithead.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: blanks on the poster and the headframe for the client's words
+- panel.a2.dawn.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: women still waiting as the cage empties
+- piece.taper.a1.png (attempt 1): Words-art (2026-12-09): a soft glow round the flame, 27% of the canvas half-clear haze (no glow, packet B)
+- panel.room9.face_down.a1.png (attempt 1): Words-art (2026-12-09): a stranger in a navy suit painted at the table; the scene has nobody in it
