@@ -94,3 +94,5 @@ run goes; the report is `../check-a2.md`.
   fresh entries and never see that the table cuts them. Fixed: join.ts --check names every entry planRekey lists
   (rules tested in rekey.test.ts). On the merge it reports 82 (26 listed + 56 unheld; was 73); at the head it passes.
   rekey-report.md's step 6 row says so.
+- Report written: `../check-a2.md`. The scratch worktrees (the merge and the plants) removed; the scripts stay in the
+  session's scratchpad (a2/tools: resolve.py, linemap.py, settled.py, plant.sh; a2/plants).
