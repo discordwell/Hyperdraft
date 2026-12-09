@@ -23,6 +23,15 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Game } from "../../packages/core/src/index.ts";
+import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
+
+/** A game's pack, loaded from its manifest. */
+export async function packOf(id: string): Promise<Game> {
+  const m = readManifest(id);
+  const game = ((await import(packUrl(m))) as Record<string, unknown>)[m.pack.export] as Game | undefined;
+  if (typeof game !== "object" || game === null) throw new Error(`${m.pack.module} has no game export '${m.pack.export}'`);
+  return game;
+}
 
 export type PlantKind = "flattened" | "inflated";
 export type BuildKind = "base" | PlantKind;

@@ -89,10 +89,8 @@ import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
-import { plant } from "../run/blind.ts";
+import { packOf, plant } from "../run/blind.ts";
 import { castOf, seatsOf } from "../brief/cast.ts";
-import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
-import type { Game } from "../../packages/core/src/index.ts";
 import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
@@ -909,11 +907,7 @@ export async function plantBlindPair(o: AdvanceOptions, dir: string, id: StageId
     .map((x) => x.name);
   if (seats.length === 0) return [];
   try {
-    const m = readManifest(o.game);
-    const pack = (await import(packUrl(m))) as Record<string, unknown>;
-    const game = pack[m.pack.export] as Game | undefined;
-    if (game === undefined) throw new Error(`${m.pack.module} has no export ${m.pack.export}`);
-    return plant({ game: o.game, gameDef: game, stage: id, round, run: dir, seats, now: o.now, ...(o.blindDir ? { dir: o.blindDir } : {}) });
+    return plant({ game: o.game, gameDef: await packOf(o.game), stage: id, round, run: dir, seats, now: o.now, ...(o.blindDir ? { dir: o.blindDir } : {}) });
   } catch (e) {
     return [`${id} round ${round}: the blind paired test was not planted: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`];
   }

@@ -10,11 +10,9 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import type { Game } from "../../packages/core/src/index.ts";
-import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { castOf, seatsOf } from "../brief/cast.ts";
 import { STAGES } from "../graph.ts";
-import { lastPlanted, plant, unblind } from "../run/blind.ts";
+import { lastPlanted, packOf, plant, unblind } from "../run/blind.ts";
 
 export const about = "unblind | plant --game <id> --stage <S>: the blind paired test's builds, under blind names";
 
@@ -54,9 +52,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       for (const p of key.pairs) console.log(`  ${p.seat}: ${p.builds.map((b, i) => `${i + 1}. ${b.name} was ${b.kind === "base" ? "the base" : `the ${b.kind} build (${key.planted[b.kind] ?? ""})`}`).join("; ")}`);
       return 0;
     }
-    const m = readManifest(game);
-    const pack = (await import(packUrl(m))) as Record<string, unknown>;
-    const gameDef = pack[m.pack.export] as Game;
+    const gameDef = await packOf(game);
     const seats = seatsOf("play", castOf(stage, "play", "first")).filter((x) => /breaker/.test(x.name)).map((x) => x.name);
     for (const l of plant({ game, gameDef, stage, round, run, seats, now: new Date(values.now ?? Date.now()).toISOString() })) console.log(l);
     return 0;
