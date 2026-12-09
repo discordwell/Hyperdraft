@@ -25,3 +25,19 @@
 4. Checks: `words.cold-read` (gate, F6) and `words.cold-read-list` (advisory: T7, A4, G4, J1, F1, F5), ledger rows.
 5. Calibrate on origin/yard-words words.json: old opening fails, new passes; 60 pairs' rates.
 6. DESIGN.md stage graph; merge origin/yard-hf and origin/yard-trunk; tsc, briefs, readers suites, dry run.
+
+## Done so far (597fe131e)
+
+- Prototype (scratch proto.ts) on the first game's opening, screens 1 to 11, old and new, story lines, sonnet, opus,
+  haiku, codex. First prompt: Q3 ("needed") failed new touchstones ("I put my X on that paper...": all readers said
+  the picture already shows it). Sharpened Q1 with WORDS.md rule 4's words; kept Q3 apart as `cut` (listed, never
+  fails). Old opening story lines fail 9-11 of 15 per reader; new pass 7-8 of 9 for opus/sonnet/codex; haiku strict.
+  All four readers caught all three plants.
+- Cherry-picked BRIEF 5.21/5.22 from main (98ab7e4df, 3bbc03db4: identical blobs) so the ledger rows' quotes verify.
+- Built: words.ts (route, question, grade, plants), words-stage.ts (sample, bound, calibration, stage), stage.ts
+  `--question words`, checks/words (gate F6, list T7 A4 G4 J1 F1 F5), plants/words, ledger rows. Tests 159 green.
+
+## Next
+
+- Calibration tool on origin/yard-words (opening old vs new, 60 pairs) with the real pool.
+- Stage texts + WORDS.md + DESIGN.md; test holding the texts.
