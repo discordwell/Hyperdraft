@@ -5,13 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { SCHEMA, addEnemy, arrivalOrigin, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
+import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
-import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
+import { NO_CONTEXT, T2_DEFAULTS, encounterState, evaluate, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TEND, TENDER, TIER_WORDS, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -649,7 +649,8 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
   it("the observation names the parts the game does not use, and the first game's names none", () => {
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
-    expect(v.unused).toEqual(["energy", "drunk", "spendLimit"]);
+    // X4c: no card of the fixture scries, so it has no window either.
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window"]);
     expect(unusedParts(noir)).toEqual([]);
   });
 
@@ -672,9 +673,10 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
     expect(s0.screen.screen).toBe("encounter");
     const won = act(edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1)), `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}`);
     expect(flat(won.events).find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", way: "passed" });
-    // The screen's line for a cleared room is in the game's words (the fixture's "fight"), not the first game's "case" (X4b check).
+    // The screen's line for a cleared room is in the game's words (the fixture's "fight", the chassis's "won"), not the
+    // first game's "case is passed" (X4b check, X4c).
     const v = observe(fixture, s0).screen;
-    expect(v.view === "encounter" && v.ifCleared?.text).toBe("the fight is passed");
+    expect(v.view === "encounter" && v.ifCleared?.text).toBe("the fight is won");
   });
 });
 
@@ -788,5 +790,313 @@ describe("X4b 6: the nits", () => {
   it("a migration step that leaves a save at its schema is an error, not an endless loop", () => {
     const stuck = { [SCHEMA - 1]: (save: Record<string, unknown>) => save };
     expect(() => migrateSave({ schema: SCHEMA - 1 }, stuck)).toThrow(`the step from schema ${SCHEMA - 1} left the save at schema ${SCHEMA - 1}: a step raises the schema`);
+  });
+});
+
+// X4c (ask T4-tier-word; the X4b check's open item 3): every tier above 0 read as upgraded and printed one "+", so a
+// game whose cards start above tier 0 showed its whole starter as upgraded, and a card raised twice read as one raised
+// once. A card's tier now reads in one place (core observe.ts `tierMark`, said by `cardLabel`): a module's word for the
+// tier, or a "+" for each tier above the game's starting tier.
+describe("X4c 1: a card's tier, read right", () => {
+  /** A fight whose strikes are at `tier`, with its first strike's uid. */
+  const atTier = (tier: number, game: Game = fixture) => {
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      for (const c of Object.values(es.run.deck)) if (c.card === STRIKE) es.run.deck[c.uid] = { ...c, tier };
+    });
+    return { s0, strike: hand(s0).find((u) => cardOf(s0, u) === STRIKE)! };
+  };
+
+  it("a module's word: the hand, the text game and a row's name read the card by it, with no +", () => {
+    const { s0, strike } = atTier(1);
+    const obs = observe(fixture, s0);
+    if (obs.screen.view !== "encounter") throw new Error("not a fight");
+    expect(obs.screen.hand.find((h) => h.uid === strike)!.tierMark).toEqual({ word: TIER_WORDS[1], plus: 0 });
+    expect(renderObservation(obs)).toContain(`Scaffold Strike (dressed) #${strike}:`);
+    expect(actionNames(obs).map((n) => n.name)).toContain(`stack Scaffold Strike (dressed) #${strike}`);
+    expect(renderObservation(obs)).not.toContain("Scaffold Strike+");
+  });
+
+  it("a module's word: an offered card, and the narration of a card raised between fights, read by the word of their tier", () => {
+    const run = newRun(fixture, { seed: seed(5), difficulty: "regular" });
+    const reward: GameState = { ...run, screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: GUARD as never, tier: 2 }] }], later: [], followUps: [], bossClosed: false } };
+    expect(actionNames(observe(fixture, reward)).map((n) => n.name)).toContain("take Scaffold Guard (carved)");
+    const board: GameState = { ...cloneState(run), screen: { screen: "board" } };
+    board.run.mech = { ...board.run.mech, cairn: { act: board.run.act, stones: MASON } };
+    const key = legalActions(fixture, board).find((l) => l.action.t === "mech")!.key;
+    const { state, events } = act(board, key);
+    const uid = Number(key.split(":")[2]) as CardUid;
+    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} (dressed) is upgraded.`);
+  });
+
+  it("no word: a + for each tier above the game's starting tier, the same in the hand, the text game and a row's name; Junk reads plain", () => {
+    const { tierWord: _, ...plain } = cairn;
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } }, rules: { ...fixture.rules, mechanics: { defining: plain, risk: echo } } };
+    const names = (tier: number) => {
+      const { s0, strike } = atTier(tier, slate);
+      const obs = observe(slate, s0);
+      if (obs.screen.view !== "encounter") throw new Error("not a fight");
+      const face = obs.screen.hand.find((h) => h.uid === strike)!;
+      const row = actionNames(obs).find((n) => n.legal.key === `endTurn:${strike}`)!.name;
+      return [cardLabel(face), row, renderObservation(obs).includes(`${cardLabel(face)} #${strike}:`)];
+    };
+    expect(names(1)).toEqual(["Scaffold Strike", expect.stringMatching(/^stack Scaffold Strike #\d+$/), true]);
+    expect(names(2)).toEqual(["Scaffold Strike+", expect.stringMatching(/^stack Scaffold Strike\+ #\d+$/), true]);
+    const junk = Object.values(slate.content.cards).find((d) => d.type === "junk");
+    if (junk !== undefined) expect(tierMark(slate, junk, 2)).toEqual({ word: null, plus: 0 });
+  });
+
+  it("the first game reads as it did: a starter card plain, an upgraded one with one +", () => {
+    const jab = Object.values(noir.content.cards).find((d) => d.type === "attack")!;
+    expect([tierMark(noir, jab, 0), tierMark(noir, jab, 1)]).toEqual([
+      { word: null, plus: 0 },
+      { word: null, plus: 1 },
+    ]);
+    expect(cardLabel({ name: jab.name, tierMark: tierMark(noir, jab, 1) })).toBe(`${jab.name}+`);
+  });
+});
+
+// X4c (ask T4-mend-enemy): core's `heal` healed the player only, so no foe could mend another (delve's promise 17: the
+// tenders mend Stowe, and dew stops them). `mend` is an enemy's operation beside it: the fixture's Tender mends the
+// dummy TEND a turn.
+describe("X4c 2: an enemy mends itself or another enemy of its fight", () => {
+  /** The Tend fight with the dummy `down` below its max HP, the cairn 4 tall (so the Tender's intent shows: ask 6). */
+  const tend = (down: number, game: Game = fixture): GameState =>
+    edit(fight("tend", undefined, 7, game), (es) => {
+      es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - down;
+      stateOf<CairnState>(es, cairn).height = 4;
+    });
+  const intentOf = (s: GameState, game: Game = fixture) => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    return v.enemies.find((e) => e.enemy === TENDER)!.intent!;
+  };
+
+  it("the intent forecasts what lands: the mend and whom, short of the max HP, and nothing at full HP", () => {
+    expect(intentOf(tend(8)).parts).toEqual([{ part: "mend", amount: TEND, who: DUMMY, name: "Scaffold Dummy" }]);
+    expect(intentOf(tend(8)).text).toContain(`mends Scaffold Dummy ${TEND}`);
+    expect(intentOf(tend(3)).parts).toEqual([{ part: "mend", amount: 3, who: DUMMY, name: "Scaffold Dummy" }]);
+    expect(intentOf(tend(0))).toMatchObject({ nothing: "noEffect", parts: [{ part: "mend", amount: 0 }] });
+  });
+
+  it("the enemy turn mends the dummy, never past its max HP, with its event and its narration", () => {
+    for (const down of [8, 3]) {
+      const s0 = tend(down);
+      const before = observe(fixture, s0);
+      const { state, events } = act(s0, "endTurn:");
+      const dummy = read(state).enc.enemies.find((e) => e.enemy === DUMMY)!;
+      const healed = flat(events).filter((e) => e.e === "hp" && e.unit.unit === "enemy");
+      expect(healed).toEqual([{ e: "hp", unit: { unit: "enemy", uid: dummy.uid }, delta: Math.min(TEND, down), after: dummy.hp, cause: "heal" }]);
+      expect(narrate(events, before, observe(fixture, state))).toContain(`Scaffold Dummy ${dummy.uid} mends ${Math.min(TEND, down)}, to ${dummy.hp}.`);
+    }
+    expect(read(act(tend(3), "endTurn:").state).enc.enemies[0]!.hp).toBe(read(tend(0)).enc.enemies[0]!.maxHp);
+  });
+
+  it("an enemy mends itself", () => {
+    const tender = fixture.content.enemies[TENDER]!;
+    const selfish = { ...tender, pattern: { ...tender.pattern, actions: [{ ...tender.pattern.actions[0]!, effect: [{ op: "mend" as const, amount: TEND, target: { sel: "self" as const } }] }] as typeof tender.pattern.actions } };
+    const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: selfish } } };
+    const s0 = edit(fight("tend", undefined, 7, game), (es) => {
+      es.enc.enemies[1]!.hp -= 10;
+      stateOf<CairnState>(es, cairn).height = 4;
+    });
+    expect(intentOf(s0, game).text).toBe(`Tend: mends ${TEND}`);
+    const after = read(act(s0, "endTurn:", game).state, game).enc.enemies[1]!;
+    expect(after.hp).toBe(read(s0, game).enc.enemies[1]!.hp + TEND);
+  });
+
+  it("the searching player reads it through the state: the leaf after a mend is worth less than the same leaf without one", () => {
+    const tender = fixture.content.enemies[TENDER]!;
+    const idle = { ...tender, pattern: { ...tender.pattern, actions: [{ ...tender.pattern.actions[0]!, effect: [] }] as typeof tender.pattern.actions } };
+    const still: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: idle } } };
+    const leaf = (game: Game) => leafValue(game, tend(8, game), T2_DEFAULTS.weights, { steps: 0 }, false, NO_CONTEXT, T2_DEFAULTS.beam).value;
+    expect(leaf(fixture)).toBeLessThan(leaf(still));
+  });
+});
+
+// X4c (ask T4-won-fight): the chassis ended a cleared room before any module could act, so a module could not bring in
+// what it had told (delve's fork won-fight, its second arm). `cleared` is a module's say before the room ends, under
+// the L62 guard, at most `most` times a fight.
+describe("X4c 3: a module's say as a cleared room would end", () => {
+  /** The echo with a say: what it owes comes in at once when the room would end. */
+  const answering = (most = 1, always = false): Mechanic => ({
+    ...echo,
+    cleared: {
+      most,
+      say: (es, s) => {
+        const e = s as unknown as EchoState;
+        if (e.owed === 0 && !always) return;
+        e.owed = 0;
+        e.arrived += 1;
+        addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null });
+      },
+    },
+  });
+  const withEcho = (risk: Mechanic): Game => ({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk } } });
+  /** A strike that fells the last enemy at 1 HP, with the echo owing one arrival (or `owed`). */
+  const felling = (game: Game, owed = 1) => {
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      stateOf<EchoState>(es, echo).owed = owed;
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    return { s0, key: `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}` };
+  };
+  const strikeLast = (s: GameState, game: Game) => {
+    const t = edit(s, (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    return act(t, `endTurn:${hand(t).find((u) => cardOf(t, u) === STRIKE)!}`, game);
+  };
+
+  it("the room is not cleared while what the module told stands: the told arrival comes in at once, and the screen says so", () => {
+    const game = withEcho(answering());
+    const { s0, key } = felling(game);
+    const v = observe(game, s0).screen;
+    expect(v.view === "encounter" && v.ifCleared?.comes.map((c) => [c.enemy, c.count])).toEqual([[DUMMY, 1]]);
+    const { state, events } = act(s0, key, game);
+    expect(state.screen.screen).toBe("encounter");
+    expect(flat(events).filter((e) => e.e === "arrived").map((e) => (e as { def: string }).def)).toEqual([DUMMY]);
+    expect(stateOf<EchoState>(read(state, game), echo)).toMatchObject({ owed: 0, arrived: 1 });
+    // Nothing more owed: felling the arrival ends the room, won.
+    expect(strikeLast(state, game).state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  // Regression (the X4c check): with an arrival told, the screen said both "Clear the room and 1 ... comes in." and "The
+  // last of them are in: beat the 1 standing to win the fight.", and the second was false.
+  it("while the say would bring someone, the screen does not say that beating those standing wins the fight", () => {
+    const game = withEcho(answering());
+    const told = renderObservation(observe(game, felling(game).s0));
+    expect(told).toMatch(/Clear the room and 1 Scaffold Dummy comes in\./);
+    expect(told).not.toContain("The last of them are in");
+    expect(renderObservation(observe(game, felling(game, 0).s0))).toContain("The last of them are in: beat the 1 standing to win the fight.");
+  });
+
+  it("with nothing told the room ends as the chassis ends it; a module with no say never holds it (the fixture's echo)", () => {
+    const game = withEcho(answering());
+    const { s0, key } = felling(game, 0);
+    expect(act(s0, key, game).state.run.lastEncounter?.result).toBe("victory");
+    const plain = felling(fixture);
+    expect(act(plain.s0, plain.key).state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  it("the bound: a say that always brings someone holds the room open `most` times in the fight, and then the room ends", () => {
+    const game = withEcho(answering(2, true));
+    const { s0, key } = felling(game);
+    let r = act(s0, key, game);
+    const held: number[] = [];
+    for (let n = 0; r.state.screen.screen === "encounter" && n < 6; n++) {
+      held.push(read(r.state, game).enc.held?.["echo"] ?? 0);
+      r = strikeLast(r.state, game);
+    }
+    expect(held).toEqual([1, 2]);
+    expect(r.state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  it("the say hears the Work that cleared the room, as far as it went: a stone stacked under the killing strike can bring what it tells", () => {
+    // The echo one short of a tell; it bills the stones it hears as the room would end, and marks them billed, so its
+    // turn end, which hears the same Work after, does not tell them again.
+    const billing: Mechanic = {
+      ...echo,
+      cleared: {
+        most: 1,
+        say: (es, s, heard) => {
+          const e = s as unknown as EchoState;
+          const stones = heard.filter((x) => x.by === "cairn" && x.ev === "stacked").reduce((n, x) => n + x.n, 0);
+          if (e.noise + stones < ECHO_STEP) return;
+          e.noise -= ECHO_STEP;
+          e.arrived += 1;
+          addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null });
+        },
+      },
+    };
+    const game = withEcho(billing);
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1;
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    // The guard stacks 1 (the echo's sixth), the strike fells the last dummy: the say hears the stone and brings one in.
+    const { state } = act(s0, `endTurn:${guard},${strike}`, game);
+    expect(state.screen.screen).toBe("encounter");
+    expect(stateOf<EchoState>(read(state, game), echo).arrived).toBe(1);
+    // With no stone under the strike the say hears none, and the room ends won.
+    const alone = act(s0, `endTurn:${strike}`, game).state;
+    expect(alone.run.lastEncounter?.result).toBe("victory");
+  });
+
+  // The X4c check: with the runner's guard "no enemy stands" taken out, every test above still passed.
+  it("once the defining module's say has brought someone in, the risk module's does not speak", () => {
+    const bringing: Mechanic = { ...cairn, cleared: { most: 1, say: (es) => void addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null }) } };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: bringing, risk: answering(1, true) } } };
+    // The echo owes nothing, so the only arrivals are the says'.
+    const { s0, key } = felling(game, 0);
+    const { state, events } = act(s0, key, game);
+    expect(flat(events).filter((e) => e.e === "arrived")).toHaveLength(1);
+    expect(read(state, game).enc.held).toEqual({ cairn: 1 });
+  });
+
+  it("L62: a risk module's say that writes the defining module's state stops the step", () => {
+    const sly: Mechanic = { ...echo, cleared: { most: 1, say: (es) => void (stateOf<CairnState>(es, cairn).height = 9) } };
+    const game = withEcho(sly);
+    const { s0, key } = felling(game);
+    expect(() => act(s0, key, game)).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in cleared/);
+  });
+});
+
+// X4c: the X4b check's nits (yard/notes/harness-X4b-check.md, open items 5 and the plants its tests missed).
+describe("X4c 7: the nits", () => {
+  it("the room's lines name no rule and say the game's word for winning a fight; the first game's say its own", () => {
+    // The dummy just in, beside one that stands: the room's line, the just-in line.
+    const s0 = edit(fight("first"), (es) => void addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null }));
+    const text = renderObservation(observe(fixture, s0));
+    expect(text).toContain("The last of them are in: beat the 2 standing to win the fight.");
+    expect(text).toMatch(/just in, does not act this turn; next turn: /);
+    expect(text).not.toMatch(/\(rule \d+\)/);
+    const one = renderObservation(observe(fixture, fight("first")));
+    expect(one).toContain("Clear the room and the fight is won.");
+    // The first game's words keep its rules' numbers and its "passed" (its text digest holds every line).
+    expect([noir.words?.ruleNumbers, noir.words?.pass, noir.words?.passed]).toEqual([true, "pass", "passed"]);
+  });
+
+  // Regression (the X4c check): only the room's lines followed `Words.ruleNumbers`. On the second game the text game
+  // still printed "(rule 155)" after a move that does nothing (Stowe at full health), "(rule 120)" on the board's leads,
+  // "Junk cannot be played (rule 9)" on Rubble.
+  it("no line of the text game names a rule on a game whose words name none: a move that does nothing, the board, Junk", () => {
+    const idle = edit(fight("tend", [STRIKE, "scaffold_junk", GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE, GUARD, STRIKE]), (es) => {
+      stateOf<CairnState>(es, cairn).height = 4;
+      es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp;
+      for (const h of es.enc.piles.hand) if (es.run.deck[h.uid]!.card === "scaffold_strike") es.run.deck[h.uid] = { ...es.run.deck[h.uid]!, card: "scaffold_junk" as never };
+    });
+    const screen = renderObservation(observe(fixture, idle));
+    expect(screen).toMatch(/does nothing now: /);
+    // Said once on the hand's line where every card shares it (the trunk's T5 r3), else on the card.
+    expect(screen).toMatch(/Hand \(Junk cannot be played\):|\[cannot play: Junk cannot be played\]/);
+    const run = newRun(fixture, { seed: seed(3), difficulty: "regular" });
+    const board = renderObservation(observe(fixture, { ...cloneState(run), screen: { screen: "board" } }));
+    expect(board).toMatch(/would heal \d+ HP\./);
+    for (const text of [screen, board]) expect(text).not.toMatch(/\(rules? \d|, rules? \d/);
+    // The first game's words keep its rules' numbers (its text digest holds every line).
+    expect(renderObservation(observe(noir, { ...cloneState(newRun(noir, { seed: seed(3), difficulty: "regular" })), screen: { screen: "board" } }))).toMatch(/would heal \d+ HP \(rule 110\)\./);
+  });
+
+  it("a game with no card that scries shows no window", () => {
+    expect(renderObservation(observe(fixture, fight("first")))).not.toContain("Window");
+  });
+
+  it("a module's value counts in full at an open leaf however large: two leaves 1000 HP of it apart are 1000 apart (the won leaf's target holds it)", () => {
+    const leafAt = (stacked: number) => evaluate(read(edit(fight("first"), (es) => void (stateOf<CairnState>(es, cairn).stacked = stacked))));
+    // The cairn prices a stacked stone at STONE_WORTH: 5000 stones more are 1000 HP more.
+    expect(leafAt(15_000) - leafAt(10_000)).toBeCloseTo(1000, 6);
+  });
+
+  it("a module's acts between fights come after the day's own actions, after letting the day pass too", () => {
+    const s: GameState = { ...cloneState(newRun(fixture, { seed: seed(3), difficulty: "regular" })), screen: { screen: "board" } };
+    s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones: MASON } };
+    s.run.leads = [];
+    s.run.offDutyLeft = 0;
+    const kinds = legalActions(fixture, s).map((l) => l.action.t);
+    expect(kinds[0]).toBe("walkBeat");
+    expect(kinds.slice(1).every((t) => t === "mech")).toBe(true);
+    expect(kinds.length).toBeGreaterThan(1);
   });
 });

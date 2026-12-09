@@ -34,17 +34,21 @@ const act = (s: GameState, typed: string): GameState | string => {
 };
 
 describe("looker-first-timer F1: after a forge, a row typed as the actions name a card is read", () => {
-  // Regression: the action list names a card at bluesilver "Drive Home++ #N" (core cardOnScreen, a "+" a tier); a row
-  // that named it so was refused as "not a card in your hand", since the typed name matched only "name" and "name+".
-  it("a row naming a forged card as the actions name it (Drive Home++ #N) is read as that card", () => {
+  // Regression: the action list names a card at bluesilver by its tier's word, "Drive Home (bluesilver) #N" (core
+  // cardOnScreen; X4c, ask T4-tier-word; it read "Drive Home++ #N" before); a row that named it so was refused as "not a
+  // card in your hand", since the typed name matched only "name" and "name+".
+  it("a row naming a forged card as the actions name it (Drive Home (bluesilver) #N) is read as that card", () => {
     const s = fold([["drive", 2], ["pick", 1], ["pick", 1], ["wall", 1]], "regular");
     const drive = held(s, "drive");
     const obs = observe(game, s);
-    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home++ #${drive}`))).toBe(true);
+    expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (bluesilver) #${drive}`))).toBe(true);
     // Two cards, so the list (one-card rows) does not hold the row as a name of its own: the looker's row.
     const pick = held(s, "pick");
-    const r = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
+    const r = parseCommand(`Work: Pick (slate) #${pick} on 1, Drive Home (bluesilver) #${drive} on 2`, actionNames(obs), obs, game);
     expect(r.ok ? r.legal.key : r.error).toBe(`endTurn:${pick}@0,${drive}@1`);
+    // The "+" forms the list used before still read the same row.
+    const old = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
+    expect(old.ok ? old.legal.key : old.error).toBe(`endTurn:${pick}@0,${drive}@1`);
   });
 });
 

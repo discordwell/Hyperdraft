@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardTextAt, enemiesOfCase, enemyMaxHp, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, upgradeText, withVoice } from "@yard/core";
+import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
@@ -25,12 +25,18 @@ export type CardFacts = {
   readonly def: CardDef;
   readonly slug: string;
   readonly typeName: string;
+  /** In energy; null for Junk, and for every card of a game with no energy pool (X4c). */
   readonly cost: number | null;
   readonly upgradedCost: number | null;
   readonly symbols: readonly string[];
+  /** Its words at the game's starting tier, and its name there as every screen says it (core `cardLabel`). */
   readonly text: string;
-  /** Null for Junk, which has no upgrade (rule 9). */
+  readonly name: string;
+  /** Its words one tier up, and its name there. Null for Junk, which has no upgrade (rule 9), and at the top tier. */
   readonly upgraded: string | null;
+  readonly upgradedName: string | null;
+  /** A card a module words (X4b `cardText`): its words at every tier from 0 to the game's top tier, each named as screens name it (X4c). Null for a card the chassis words from its face. */
+  readonly tiers: readonly { readonly tier: number; readonly name: string; readonly text: string }[] | null;
   readonly terms: readonly Term[];
   readonly art: string;
 };
@@ -114,19 +120,29 @@ export function textCtx(game: Game): TextCtx {
 /** Ids are unique per table but may share a slug across tables, which never share a folder. */
 export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def: CardDef): CardFacts {
   const tc = textCtx(game);
-  // A card a module fires has the module's words at each tier (core Mechanic.cardText, X4b).
-  const text = cardTextAt(tc, def, 0);
-  const upgraded = def.type === "junk" ? null : (mechCardText(game, def, 1) ?? upgradeText(tc, def));
+  const start = starterTier(game);
+  const named = (tier: number) => cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
+  // A card a module fires has the module's words at each tier (core Mechanic.cardText, X4b), every one to the top (X4c).
+  const worded = mechCardText(game, def, start) !== null;
+  const tiers = worded ? Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: named(tier), text: mechCardText(game, def, tier) ?? "" })) : null;
+  const text = cardTextAt(tc, def, start);
+  const up = def.type === "junk" || (worded && start >= topTier(game)) ? null : start + 1;
+  const upgraded = up === null ? null : (mechCardText(game, def, up) ?? upgradeText(tc, def));
+  // A game with no energy pool prints no cost (X4c; core chassis.ts `unusedParts`).
+  const pool = hasEnergyPool(game) && def.type !== "junk";
   return {
     def,
     slug: slugOf(def.id),
     typeName: TYPE_NAMES[def.type],
-    cost: def.type === "junk" ? null : def.base.cost,
-    upgradedCost: def.type === "junk" ? null : def.upgraded.cost,
+    cost: pool ? def.base.cost : null,
+    upgradedCost: pool ? def.upgraded.cost : null,
     symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
     text,
+    name: named(start),
     upgraded,
-    terms: termsIn(terms, text, upgraded ?? ""),
+    upgradedName: up === null ? null : named(up),
+    tiers,
+    terms: termsIn(terms, text, upgraded ?? "", ...(tiers ?? []).map((t) => t.text)),
     art: art.card(def.id),
   };
 }

@@ -154,7 +154,8 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     const s = start();
     const before = stateHash(s);
     const open = forecastText(game, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
-    expect(open[0]).toMatch(/^Forecast: Work: Pick\+ #1 on 1, Pick\+ #2 on 2, Drive Home\+ #8 on 3, Drystone Wall\+ #9 on 4\./);
+    // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
+    expect(open[0]).toMatch(/^Forecast: Work: Pick \(slate\) #1 on 1, Pick \(slate\) #2 on 2, Drive Home \(slate\) #8 on 3, Drystone Wall \(slate\) #9 on 4\./);
     expect(open).toContain("  > Block 3: Drive Home fires at slate.");
     expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(2);
     expect(open.at(-1)).toMatch(/After it: HP 58\/70/);
