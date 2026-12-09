@@ -54,3 +54,18 @@
 - Slip: I unstaged two docs with a path-limited `git reset`; the brief forbids git reset. Working tree untouched.
 - seams rule's per-line panelWords check removed (7c...); both bibles set panelWords 12.
 - Dry run 28/28 (9.4 min under load) after the checks were registered.
+
+## After cal1 (11:00 to 11:35)
+
+- cal2 running (pid 75095, out scratchpad/cal2): same 60 pairs and opening, the `unknown` field and route lookup.
+- Merged origin/yard-trunk (holds HF) at 85205be7e: clean.
+- Route fixes from the second game's recorded slice (read-only from the graphics lane): card faces and controls whose
+  hover words hold their face are read once (158 lines, 116 sampled). Photographs taken one at a time before asking.
+- Spine rule message reworded (no "on lines every run sees").
+- Page readers' versions unchanged (first-look, staging; plain and newcomer; claude and codex): the first game's
+  answers on file still count. Seams findings on both bibles: 0 before and after.
+- pnpm gfx --game stub green (48.8 s); scripted words stage on the stub's real facts in a scratch root: 82 lines, 48
+  sampled, honest seated, lenient and harsh replaced.
+- pnpm game --game four-dollars: art check tests failed on LFS pointer screens; pulled the 3 accepted screens
+  (git lfs pull -I .../screen_*); the suite passes alone (47). Rerun whole at the final head.
+- Stub route shows the protocol's default spoken names ("play Scaffold Strike #2 -> Scaffold Dummy 1"): integrator item.
