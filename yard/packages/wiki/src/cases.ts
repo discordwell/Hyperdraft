@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, withVoice } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -162,7 +162,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
     const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
-    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : " It is the last wave, and it comes in again each time the room is cleared (rule 182).";
+    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;

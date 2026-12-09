@@ -86,7 +86,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 44. A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.
 45. A Rewrite aimed at a step that is already filled does nothing.
 181. **Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.
-182. An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.
+182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.
 
 ### 2.5 Enemies, the Scene and rivals
 
@@ -887,6 +887,12 @@ The owner (BRIEF 5.8): "the giving one, Expose, that ends after the turn ends, i
 - **Merged**: Elementary into Theory, Cold Feet into Beat Him to It, Second Opinion into Off the Books; Ahead of the Story, Double Dealing and Leap of Logic (each taken on 0 of about 50 offers) left for the new powers. The pool stays 100.
 - **Enemies grow with the cards**: Big Sal 50 (was 36), the Professor 62 (was 44), the Ragman 180 (was 150); Big Sal's Count the Money and the Professor's Hold Forth gain 2 Grit (was 1), so a slow deck pays at an elite. The Peacoat stays 48 and the Ragman stops at 180 by lint 1 (a deck of one symbol closes every case). Acts 2 and 3's growth on Spire's shape is in `yard/notes/acts-growth-targets.md`.
 - **Optional steps always pay something small** beside their flag (BRIEF 5.14), and **rule 101 heals all your missing HP after a boss** (Hard 90%, rule 133).
+
+### 11.27 Her Mark, stage 4, wave a (2026-12-09)
+
+The notes are `yard/notes/her-mark-4a.pays.notes.md`.
+
+- **Rule 182** has a bound: an elite's or boss's last wave comes in again up to 40 times, and a room cleared after that passes the case. Without it a fight had no end for a player who fought and never filled the last steps: in Ashworth's Mirrors and the Spur two Guests from Below came back at full HP each time the last fell, and the expert and greedy players killed them for thousands of turns. Every elite and boss fight that ended on its own in a census of 1,946 (469 runs) met 39 returns at most (most met 0 to 3), so a player who closes the case plays it as before; no enemy's numbers moved.
 
 ## 12. Referee
 

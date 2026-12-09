@@ -7,9 +7,9 @@
 // A wave comes in on its turn (rule 177, at the end of the enemy turn
 // before), when a step's on-fill effect calls it (rule 138), or when the room
 // is cleared (rule 180), whichever comes first, and then only once, except an
-// elite's or boss's last wave, which a cleared room brings in again (rule
-// 182). A cleared room brings only the first wave still to come, so a kill
-// never drags a later wave's own turn forward.
+// elite's or boss's last wave, which a cleared room brings in again, up to
+// LAST_WAVE_AGAIN times (rule 182). A cleared room brings only the first wave
+// still to come, so a kill never drags a later wave's own turn forward.
 
 import type { EnemyOrigin } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
@@ -23,6 +23,7 @@ import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
+import { LAST_WAVE_AGAIN } from "../mechanic.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -117,8 +118,9 @@ export function callWave(es: EncSim): void {
  * a room with no enemy on the board brings in the first wave still to come,
  * at once; with none left an ordinary case is passed (rule 181) and an
  * elite's or boss's last wave comes in again (rule 182) when the defining
- * module has a second way (mechanic.ts), and is passed when it has none. A wave that brings
- * no one (rule 55's cap, an enemy its flag leaves out) leaves the room
+ * module has a second way (mechanic.ts), up to LAST_WAVE_AGAIN times, and is
+ * passed after that, or at once when the module has no second way. A wave that
+ * brings no one (rule 55's cap, an enemy its flag leaves out) leaves the room
  * cleared, so the next is brought, except a last wave coming again.
  */
 export function checkCleared(es: EncSim): void {
@@ -136,8 +138,11 @@ export function checkCleared(es: EncSim): void {
     // The owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting." The
     // case closes as cracked does (run/rewards.ts closeCase), so passing pays the same, never more. Rule 182 holds an
     // elite or boss to the defining module's second way; a module with none (mechanic.ts secondWay) is passed by fighting.
+    // Its last wave's returns are bounded, so fighting alone ends the fight in the end: `came` counts its first coming.
+    const last = enc.waves[enc.waves.length - 1];
     if (enc.tier === "normal" || !es.game.rules.mechanics.defining.secondWay) enc.outcome = "victory";
-    else if (enc.waves.length > 0) bringIn(es, enc.waves.length - 1, "again");
+    else if (last !== undefined && last.came > LAST_WAVE_AGAIN) enc.outcome = "victory";
+    else if (last !== undefined) bringIn(es, enc.waves.length - 1, "again");
     return;
   }
 }

@@ -67,7 +67,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
   181: "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
-  182: "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+  182: "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.",
 
   // Enemies, the Scene and rivals
   46: "Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.",

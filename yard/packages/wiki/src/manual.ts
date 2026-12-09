@@ -26,7 +26,8 @@
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
 // (2026-12-04): a glossary term whose rule runs past 40 words points to the
 // section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
-// rules through as worked examples.
+// rules through as worked examples. For rule 182's bound (Her Mark 4a, 2026-12-09): the Act 1 enemies' opening says
+// less.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -222,7 +223,9 @@ export function buildManual(model: Model): Manual {
     blocks: [
       {
         kind: "p",
-        text: "What each enemy does, exactly where it is fixed and in rough odds where it is random. An intent's number is printed before statuses; in a fight the screen shows the hit as it will land (rule 47). Hard HP is given where it differs (rule 137).",
+        // Cut to "with rough odds where it is random" and "Numbers are before statuses" (Her Mark 4a, 2026-12-09, to stay under
+        // 12,000 words with rule 182's bound): rule 47, quoted above, says the screen shows the hit as it will land.
+        text: "What each enemy does, with rough odds where it is random. Numbers are before statuses (rule 47); Hard HP is given where it differs (rule 137).",
       },
       { kind: "table", head: ["Enemy", "Role", "HP", "What it does"], rows: act1.map(enemyRow) },
     ],

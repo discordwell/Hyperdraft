@@ -1885,7 +1885,7 @@
     {
       "n": 182,
       "section": "2.4",
-      "text": "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+      "text": "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.",
       "order": false,
       "terms": [],
       "cites": []

@@ -302,7 +302,7 @@ export type WaveState = {
    * brings it.
    */
   due: number | readonly [number, number] | null;
-  /** How many times it has come in: an elite's or boss's last wave comes in again each time its room is cleared (rule 182). */
+  /** How many times it has come in: an elite's or boss's last wave comes in again each time its room is cleared, up to mechanic.ts LAST_WAVE_AGAIN times (rule 182). */
   came: number;
   /**
    * Rule 179 (ruling 24, 2026-12-04: "Who a wave brings is fixed when its tell first shows; what a later fill changes
