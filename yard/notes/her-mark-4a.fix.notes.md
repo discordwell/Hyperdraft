@@ -40,3 +40,19 @@ loops, push, then the play build.
     channel. Adding one is new words. For the maintainer.
   - nit: Act 2's day 7 passage opens with the phone channel's own joint ("The telephone. A voice that gave no name:"),
     as v3's R8 row writes it; the earlier arrival on that channel prints the same joint. As written; for the maintainer.
+- Trace check at 86b93247 (the first merge and the fixes): 101 items, 0 differ, identical (838 s, 2 workers).
+- pnpm gfx at 86b93247 (port 4871, big-fluffy's final/B): unit tests 2 red, both mine and fixed in 86b93247 (the Rest
+  replay test's 4 s window; a colour literal in the chalk cage), then 645 of 645; frames 760 pictures, the integrator's
+  same 24 standing (12 ids); facts 361 frames x 5 sizes, 0 mismatches, 22 of 22 plants; drawn 20 of 20.
+- pnpm gfx:input: the resize sweep's standing scry jump (4); the input specs straight: 226 passed, 3 skipped, 1 red,
+  mine (the glyph check failed the heal, which has no cuts): fixed 9baeccf0. Plants in a browser: the band's --cut
+  out and the paper chip out: both specs red (the coin's cut; the lead card's tip at 1.29:1); the old RunBar: the heal
+  spec red (the act's name 35 px tall). Restored and rebuilt: band, run-screens and hub specs 25 of 25.
+- The trunk moved (harness unit HG): merged at 29a7575a, one conflict (wiki cases.ts imports: LAST_WAVE_AGAIN and
+  caseHint both kept). Content hash still aad4d23c. pnpm game there: only the two guarded reds; the text digest holds.
+- story checks at 29a7575a (verdicts to the scratchpad): no-text-says-no-effect pass (gate, 4,184 strings); seams 8
+  (the guarded reader's 6, C3's and C8's 2), as the integrator's.
+- At 29a7575a (the HG merge): trace check 101 items, 0 differ, identical (629 s); pnpm gfx red on the standing 24
+  frame pictures only (unit tests 645 green, facts 0 mismatches and 22 of 22 plants, drawn 20 of 20); gfx:input: the
+  resize sweep's standing scry jump, then the input specs straight: 226 passed, 3 skipped, 1 red (resize.spec "a drag
+  on a 5K window", frames 0..1 drawn at 1x, at load 40), passed alone 15 of 15.
