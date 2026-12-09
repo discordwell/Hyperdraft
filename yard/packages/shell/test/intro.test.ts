@@ -30,3 +30,17 @@ describe("the run's introduction", () => {
     expect(store.getSnapshot().shell.intro).toBe(false);
   });
 });
+
+// The graphics loop on each variant (F4's job: "the graphics loops on each variant", refused while a page opened under
+// `?variant=` drew the base's states): the page hands its variant to the game's scripted frames.
+describe("the page's variant", () => {
+  it("is the one its scripted frames are asked for", () => {
+    const asked: (string | null | undefined)[] = [];
+    const spy = { ...tiny, frames: { ...tiny.frames, scripted: (v?: string | null) => (asked.push(v), tiny.frames.scripted(v)) } };
+    const { store } = testStore({ game: spy, variant: "sharp" });
+    expect(store.pageVariantName()).toBe("sharp");
+    spy.frames.scripted(store.pageVariantName());
+    expect(asked).toEqual(["sharp"]);
+    expect(testStore({ game: spy, variant: "nonesuch" }).store.pageVariantName()).toBeNull();
+  });
+});

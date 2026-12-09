@@ -539,6 +539,11 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /** The variant the page plays (`?variant=`), or null for the default: the variant its scripted frames are of. */
+  pageVariantName(): string | null {
+    return this.pageVariant;
+  }
+
   openNewRun(): void {
     this.screen = "newRun";
     this.variantChoice = this.firstChoice();

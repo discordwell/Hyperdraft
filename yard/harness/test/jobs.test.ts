@@ -222,6 +222,11 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     const f4 = parseSpec(variantsJob(game(true, ["base", "bold-1"])), "F4");
     expect(ids(f4).filter((i) => i.startsWith("soak-"))).toEqual(["soak-base", "soak-bold-1"]);
     expect(ids(f4).filter((i) => i.startsWith("runs-"))).toHaveLength(8);
+    // The graphics loop's facts pass on each variant of a shell game; a client with a build of its own draws none.
+    expect(ids(f4).filter((i) => i.startsWith("gfx-"))).toEqual(["gfx-base", "gfx-bold-1"]);
+    expect(f4.chunks.find((c) => c.id === "gfx-bold-1")!.cmd!.join(" ")).toContain("pnpm gfx:facts --game toy --variant bold-1");
+    expect(ids(parseSpec(variantsJob(game("app", ["base"])), "F4")).filter((i) => i.startsWith("gfx-"))).toEqual([]);
+    expect(f4.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/input specs and resize record on each variant/), expect.stringMatching(/breakers/)]);
     expect(() => variantsJob(game(true))).toThrow(/lists no variant in its `tunings`/);
   });
 

@@ -195,10 +195,13 @@ export function mismatches(frame: string, size: string, facts: PageRead, live: L
   return out;
 }
 
+/** What the pass adds to every page's address: the variant it draws (`&variant=<name>`), or nothing. */
+let PAGE_QUERY = "";
+
 async function openPage(browser: Browser, url: string): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  await page.goto(`${url}${FROZEN_PAGE}`);
+  await page.goto(`${url}${FROZEN_PAGE}${PAGE_QUERY}`);
   await page.evaluate("window.__yard.ready()");
   return page;
 }
@@ -431,10 +434,10 @@ function plantFramesV2(read: ReadonlyMap<string, v2.PageRead>, frames: readonly 
 
 // ---------------------------------------------------------------------------
 
-type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean };
+type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined };
 
 function args(argv: readonly string[]): Args {
-  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false };
+  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined };
   const dir = (v: string) => (v.endsWith("/") ? v : `${v}/`);
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i + 1];
@@ -452,6 +455,7 @@ function args(argv: readonly string[]): Args {
     else if (k === "--no-live") a.live = false;
     else if (k === "--no-plants") a.plants = false;
     else if (k === "--plants-only") a.plantsOnly = true;
+    else if (k === "--variant" && v !== undefined) ((a.variant = v), i++);
     else throw new Error(`facts: unknown argument ${k}`);
   }
   if (!Number.isInteger(a.workers) || a.workers < 1) throw new Error("facts: --workers needs a whole number of 1 or more");
@@ -468,6 +472,8 @@ export type IndexFile = {
   readonly sizes: readonly string[];
   /** Whether this pass read every frame, or those a --tag or --id named. */
   readonly filtered: boolean;
+  /** The variant whose pages these are (`--variant`), absent for the default's. */
+  readonly variant?: string;
   readonly frames: readonly { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> }[];
 };
 
@@ -478,11 +484,31 @@ function passOf(argv: readonly string[], a: Args): Pass {
   if (a.contract) return { id: "contract", version: 2, dist: a.dist ?? `${CONTRACT}`, dir: a.out!, frames: null };
   const m = readManifest(gameArg(argv));
   const g: Graphics = graphicsOf(m, needClient(m, "the facts step"));
+  // Under a variant (F4's job: the graphics loop on each variant), the pages are the variant's: its facts go beside the
+  // default's, `facts@<variant>/`, which no screen check reads, and the default's frames record is left as it is.
+  if (a.variant !== undefined) return { id: g.id, version: 2, dist: a.dist ?? g.dist, dir: a.out ?? `${g.facts.replace(/\/$/, "")}@${a.variant}/`, frames: null };
   return { id: g.id, version: g.client.kind === "app" ? 1 : 2, dist: a.dist ?? g.dist, dir: a.out ?? g.facts, frames: g.frames };
+}
+
+/** Why a pass may not draw the variant `name` of the game, or null: a client with a build of its own, a name the pack lacks. */
+async function variantRefusal(argv: readonly string[], name: string): Promise<string | null> {
+  const m = readManifest(gameArg(argv));
+  if (needClient(m, "the facts step").kind !== "shell") return `${m.id}'s client has a build of its own; --variant draws a shell game's pages`;
+  const { variantsOf } = await import("../packages/core/src/variant.ts");
+  const { packUrl } = await import("../packages/core/node/manifest.ts");
+  const pack = ((await import(packUrl(m))) as Record<string, unknown>)[m.pack.export] as Parameters<typeof variantsOf>[0];
+  const names = variantsOf(pack).map((v) => v.name);
+  // The page ignores a name the game lacks and draws the default: refused here, so a pass never says otherwise.
+  return names.includes(name) ? null : `${m.id} has no variant ${name}${names.length === 0 ? " (its pack lists none)" : `; its variants are ${names.join(", ")}`}`;
 }
 
 export async function run(argv: readonly string[]): Promise<boolean> {
   const a = args(withoutGame(argv));
+  if (a.variant !== undefined) {
+    const why = await variantRefusal(argv, a.variant);
+    if (why !== null) throw new Error(`facts: ${why}`);
+    PAGE_QUERY = `&variant=${encodeURIComponent(a.variant)}`;
+  }
   const t = passOf(argv, a);
   const t0 = performance.now();
   if (!existsSync(`${t.dist}index.html`)) throw new Error(`facts: no ${t.dist}index.html: build the client first (pnpm gfx --game ${t.id} builds it)`);
@@ -642,6 +668,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   // The index: which file holds which frame at which size.
   const index: IndexFile = {
     game: t.id,
+    ...(a.variant === undefined ? {} : { variant: a.variant }),
     version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION,
     build,
     walker,

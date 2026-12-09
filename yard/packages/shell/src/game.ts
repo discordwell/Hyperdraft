@@ -698,8 +698,12 @@ export type GameWords = {
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;
 
 export type FrameSource<G extends GameShape> = {
-  /** States built from the game's examples, which need no player: what the graphics loop draws before anyone plays. */
-  scripted(): readonly FrameRecord[];
+  /**
+   * States built from the game's examples, which need no player: what the graphics loop draws before anyone plays.
+   * `variant`: the variant the page plays (`?variant=`, the graphics loop's `--variant`), whose states these are; null
+   * or absent, the default's.
+   */
+  scripted(variant?: string | null): readonly FrameRecord[];
   /** The tags a recorded frame may carry (the mechanic contract's frameTags); empty until a player plays the game. */
   readonly vocabulary: readonly string[];
   /** Moves the page to a frame's moment past its save (a drawer open, a cursor), as its tags say. */

@@ -60,7 +60,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     version: 2,
     gameId: game.id,
     ready: () => ready.then(untilIdle),
-    frames: () => game.frames.scripted(),
+    frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
       if (save === null) store.toTitle();
