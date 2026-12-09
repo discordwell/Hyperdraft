@@ -227,7 +227,9 @@ were not run again for that reason; they would show the same 100 lines HG showed
 - The harness tests, on a test of mine that named a live game. Fixed.
 - The art check tests, on the three accepted screens, which were LFS pointer files in this worktree. Pulled.
 
-The second run is in the notes file.
+The second run passed all 38 steps in 282 s. It included the fast tests (4015, with 22 skipped), the harness tests
+(251), the screen check tests (173), the briefs (74), the wiki check's 360 pages, the ledger and the art check tests
+(47).
 
 ## Open
 

@@ -56,3 +56,7 @@ ask forms, 3 the four guards in the stage texts, 4 the cold read and period talk
   sweep 79.0 s, every screen gate reads 245 pages, 2 min 28 s in all.
 - suites so far: unit 246+1, stage 49, lanes-run 15, machine 42, briefs 74, screen and readers 173, shell 237,
   contract 96, dry run 28; typecheck 27 projects clean; pnpm full --game stub green (4 runs, 3 plants, 104 s).
+- first game: no file under yard/packages, yard/games or yard/tools changed. `pnpm game --game four-dollars
+  --workers 2` failed 2 of 38 at first: a test of mine named a live game (fixed), and the art check read LFS pointers
+  (pulled the accepted screens). It ran again ok, 38 of 38, in 282 s.
+- report written: notes/harness-HH-a.md.
