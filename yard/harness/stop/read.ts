@@ -31,11 +31,13 @@ import { type LedgerRow, parseRows } from "../ledger/schema.ts";
 import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
-import { readVerdictFiles } from "../run/verdict.ts";
+import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
 import type { Target } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
-import { readManifest } from "../../packages/core/node/manifest.ts";
+import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
+import type { Game } from "../../packages/core/src/index.ts";
+import { variantsOf } from "../../packages/core/src/variant.ts";
 import type { Manifest } from "../../packages/core/src/manifest.ts";
 import { type StoryHead, storyHeadOf } from "./story.ts";
 
@@ -72,6 +74,8 @@ export type StopData = {
   readonly easing: { readonly eases: number; readonly hardens: number; readonly total: number };
   readonly readAs: readonly ReadAs[];
   readonly decided: readonly Decision[];
+  /** The advisory lists the stages hold open, each line as its check wrote it (the cold read's list among them). */
+  readonly listed: readonly { readonly stage: string; readonly check: string; readonly lines: readonly string[] }[];
   readonly daggers: readonly Dagger[];
   readonly look: readonly Picture[];
   readonly notMeasured: readonly string[];
@@ -140,7 +144,19 @@ const MIME: Readonly<Record<string, string>> = { ".png": "image/png", ".jpg": "i
 
 // ---- the parts ------------------------------------------------------------------------------------------------------
 
-function playOf(dir: string, n: StopNo, run: RunConfig, unread: string[]): { items: PlayItem[]; recorded: boolean } {
+/** The game's variants by its pack (core `variantsOf`), the default first; null, said in `unread`, when it does not load. */
+async function variantsOfGame(manifest: Manifest | null, unread: string[]): Promise<readonly { readonly name: string; readonly title: string; readonly about: string; readonly isDefault: boolean }[] | null> {
+  if (manifest === null) return null;
+  try {
+    const pack = (await import(packUrl(manifest))) as Readonly<Record<string, Game>>;
+    return variantsOf(pack[manifest.pack.export]!);
+  } catch (e) {
+    unread.push(`the game's variants did not load from its pack (${(e as Error).message.split("\n")[0]})`);
+    return null;
+  }
+}
+
+async function playOf(dir: string, n: StopNo, run: RunConfig, manifest: Manifest | null, unread: string[]): Promise<{ items: PlayItem[]; recorded: boolean }> {
   const raw = readJson(join(dir, "stops", `${n}`, "play.json"), unread);
   if (Array.isArray(raw)) {
     const items = raw.map(obj).map((x) => ({ label: str(x["label"]) || "Play", href: str(x["href"]) || null, command: str(x["command"]) || null, note: str(x["note"]) }));
@@ -148,17 +164,20 @@ function playOf(dir: string, n: StopNo, run: RunConfig, unread: string[]): { ite
   }
   const game = run.game;
   const serve = (variant: string) => `pnpm yard play --game ${game} --variant ${variant}`;
+  // The game's own build as it stands, its default way to play, and each of its other variants by the name the game
+  // gives it (the second game's slice, 2026-12-09: the stops named variants `base` and `bold-1` the game did not have,
+  // through a command that did not exist yet).
   const wanted: PlayItem[] =
     n === 1
       ? [
-          { label: "The slice", href: null, command: serve("base"), note: "One encounter in the picked style." },
+          { label: "The slice", href: null, command: `pnpm yard play --game ${game}`, note: "One encounter in the picked style." },
           { label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." },
         ]
       : [
-          { label: "base", href: null, command: serve("base"), note: n === 2 ? "The whole run on Hard. Acts 2 and 3 are rough." : "The whole run on Hard." },
-          { label: "bold-1", href: null, command: serve("bold-1"), note: "One step bolder." },
+          { label: "The game", href: null, command: `pnpm yard play --game ${game}`, note: n === 2 ? "The whole run on Hard, as tuned. Acts 2 and 3 are rough." : "The whole run on Hard, as tuned." },
+          ...((await variantsOfGame(manifest, unread)) ?? []).filter((v) => !v.isDefault).map((v) => ({ label: v.title, href: null, command: serve(v.name), note: v.about })),
         ];
-  for (const d of readDirections(dir)) for (const v of d.variants) wanted.push({ label: v, href: null, command: serve(v), note: `"${d.words}": ${d.axis}.` });
+  for (const d of readDirections(dir)) for (const v of d.variants) if (!wanted.some((w) => w.command === serve(v))) wanted.push({ label: v, href: null, command: serve(v), note: `"${d.words}": ${d.axis}.` });
   return { items: wanted, recorded: false };
 }
 
@@ -368,7 +387,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
 
   const grade = n === 1 ? null : gradeOf(s);
   const open = STAGES.flatMap((g) => s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`));
-  const { items: play, recorded: playRecorded } = playOf(i.dir, n, run, unread);
+  const { items: play, recorded: playRecorded } = await playOf(i.dir, n, run, manifest, unread);
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);
@@ -408,6 +427,12 @@ export async function readStop(i: StopInput): Promise<StopData> {
     easing,
     readAs,
     decided,
+    listed: STAGES.flatMap((g) => {
+      const held = s.stages[g.id]!.listed.advisories.map((a) => a.split(" ")[0]!);
+      if (held.length === 0) return [];
+      const lists = advisoryListsOf(i.dir, g.id);
+      return held.flatMap((check) => ((lists.get(check)?.length ?? 0) > 0 ? [{ stage: g.id, check, lines: lists.get(check)! }] : []));
+    }),
     daggers: daggersOf(targets, registry, values),
     look: lookOf(i.dir, n, budget - story.used, unread),
     notMeasured,

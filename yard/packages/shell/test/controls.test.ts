@@ -51,3 +51,15 @@ describe("controls", () => {
     void observe;
   });
 });
+
+// Ask T7-settings-tip (the second game's slice, 2026-12-09): the settings' button on the run bar was the one control
+// with no tooltip, on every page but the title and the new-run page.
+describe("the run bar's settings button", () => {
+  it("has its tooltip", () => {
+    const { store } = testStore();
+    store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));
+    const tags = [...render(store).matchAll(/<button[^>]*data-control="settings"[^>]*>/g)].map((m) => m[0]);
+    expect(tags.length).toBeGreaterThan(0);
+    for (const t of tags) expect(t).toContain('data-tip="Settings"');
+  });
+});

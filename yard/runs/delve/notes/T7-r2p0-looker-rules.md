@@ -1,0 +1,27 @@
+# T7 r2 p0 looker-rules: notes
+
+- Started 2026-12-09. Read worker.md, the brief, late-notes LN1..LN36 (300 lines). T7 rows: LN25, LN31, LN33, LN34.
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics
+- Read r1 p1 looker-rules (10 findings) and r1 p1 fixer (all fixed + 7 asks to harness).
+- verdicts/T7.json is stale (facts module changed): every screen check examined 0.
+- Build: scratch vite build of lane head 8bdc8dd32 (dist in scratchpad lr2/dist; the lane's own dist predates the trunk merge). Served by play server port 4991, driver port 4992 at 1440x900, no hooks (recorded run).
+- Played 1440 Hard: Wolves at the Fold (won 3 turns, 56->68), forge Drive Home, took Pail, The Stones Get Up (won 4 turns).
+- Candidate findings so far:
+  - F-a: forecast leaves out a foe's lost move: Lampstone shy (fight 1 t1) and Pail's stone (fight 2 t1, intent Crush 17 still shown, after-tag "the foes act after that"); rule 2.3 / LN31(3). worst 2.
+  - F-b: standing wall's mend not forecast (16 shown, becomes 24). carry-over of r1 finding 9 part. worst 1.
+  - F-c: Rubble dragged: block tip says "Drag a card here to lay it."; after drop the block tip covers "Rubble is never laid" (07-rubble-after.png). worst 1-2.
+  - F-d: Rise tooltip "Rise: each point adds ..." repeats title, no period. worst 1.
+  - F-e: Skip button on reward: no tooltip. told-arrival silhouette: no tooltip. worst 1.
+  - F-f: lone noise arrival drawn ~1.7x the size of fight-1 wolves (screen lens; mention).
+  - Already filed: play chooser (T7-play-chooser), settings tip, glyph break (Mattock '4' on 2nd line), keyline double, difficulty words (T7-title-pages), narration words.
+- Late notes reread at this append: unchanged (LN1..LN36).
+- 1024x768 (driver 4993): worked example 9.1 on seed 1000290, Regular: bad order forecasts Wren 58 (two snaps), good order wins turn 2 at 70/70. Matches.
+- NEW worst 3: W pressed under the new run's intro works the hidden row (70->54 before the fight is seen); repro with and without hooks; run log r-3ef5a646 records act 1 "work" with no look. Cause: shell App.tsx onKey checks screen/drawer, not intro (harness path) -> ask.
+- NEW worst 3: every winning Work shows live buttons TAKECARD/SKIPCARD/MECH over the course for ~1.5 s (fight.tsx 329-383 `others` = m.legal inner, labelled key.split(':')[0]). Seen 1440 (17-work3-0) and 1024 (76-leftover-2). Client path.
+- Wall on the face: face tip still says a Pick laid here digs; after the Work the seam chip just vanishes; nothing says the wall covers the face (rule 2.9, promise 19). worst 2.
+- Set a Prop offered in the Fell's reward (synth 13.6 says the Fell's pool holds no prop) - gameplay content; note.
+- Bear stand-in reads box-built (LN9). worst 1.
+- Frames used via hooks: tor (batter chip ok), salt-row (ravenous note repeats title), hall-8-row (fits at 1024), endings.
+- Runs replay: 2 runs, 58 decisions, 0 refused.
+- Browsers and server closed. Late notes reread: unchanged (36 rows).
+- Report written. Late notes reread before finishing: 36 rows, unchanged.

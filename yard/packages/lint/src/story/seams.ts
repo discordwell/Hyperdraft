@@ -54,11 +54,12 @@ export const seams: StoryRule = {
           if (s?.fight === true) found.push({ code: "story.fight-after-boss", path: s.key, message: `${s.title} is a forced fight between act ${from}'s boss and the next safe place` });
         }
         printed.push(`${at}: ${seam.steps.map((x) => (x.kind === "heal" ? `heal ${Math.round(x.regular * 100)}%/${Math.round(x.hard * 100)}% of missing HP` : x.kind)).join(" > ")}`);
-        // The story's own word limits for a cutscene, its act card counted.
+        // The story's own word budget for a cutscene, its act card counted. A cutscene is screens, and a screen has a budget;
+        // a line has none (docs/yard/harness/WORDS.md rule 6, HG-C 2026-12-09: a check that held each line to a panel's
+        // count of about twelve words is how the first game's lines became telegrams). `panelWords` is read by no rule.
         const card = seam.steps.find((x) => x.kind === "act-card");
         for (const s of [closeScene, openScene]) {
           if (s === undefined || story.limits === null) continue;
-          for (const l of linesOf(s)) if (words(l.text) > story.limits.panelWords) found.push({ code: "story.panel-long", path: s.key, message: `"${l.text}" is ${words(l.text)} words, over the story's ${story.limits.panelWords} a panel` });
           const total = linesOf(s).reduce((n, l) => n + words(l.text), 0) + (s === openScene && card?.kind === "act-card" ? words(card.words) : 0);
           if (total > story.limits.cutsceneWords) found.push({ code: "story.cutscene-long", path: s.key, message: `${s.title} is ${total} words, over the story's ${story.limits.cutsceneWords} a cutscene` });
         }

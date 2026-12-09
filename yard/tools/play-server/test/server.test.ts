@@ -73,7 +73,16 @@ describe("the play server", () => {
     expect(page).not.toMatch(/measured/i);
     expect(straightIn({ name: "One", variants: [] })).toBe("index.html");
     expect(straightIn({ name: "One", variants: [{ name: "only one", title: "Only", about: null }] })).toBe("index.html?variant=only%20one");
-    expect(straightIn({ name: "Two", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] })).toBeNull();
+    expect(straightIn({ name: "Two", inTuning: true, variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] })).toBeNull();
+  });
+
+  // Regression (the second game's slice, 2026-12-09): a game not in tuning, with two variants, stood a page of two
+  // workshop names before the game. It opens its default variant; the others stay reachable by address.
+  it("opens a game not in tuning straight into its default variant, whatever variants it holds", () => {
+    const two = [{ name: "as-decided", title: "As decided", about: null, isDefault: true }, { name: "ring-and-a-half", title: "Ring and a half", about: null, isDefault: false }];
+    expect(straightIn({ name: "Two", variants: two })).toBe("index.html?variant=as-decided");
+    expect(straightIn({ name: "Two", variants: [...two].reverse() })).toBe("index.html?variant=as-decided");
+    expect(straightIn({ name: "Two", inTuning: true, variants: two })).toBeNull();
   });
 
   it("lists every variant of a game that has two or more, the default first, and marks none", () => {

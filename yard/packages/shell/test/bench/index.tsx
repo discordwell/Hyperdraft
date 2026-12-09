@@ -2,8 +2,8 @@
 // The bench (games/bench): a fixture game the shell draws, its second standing proof beside the stub, in the second
 // game's shape. The fight is a row of three slots and no pool to spend: a card is placed on the bench (one of cost 2
 // takes two slots) and lifted again, and FIRE plays the bench left to right and ends the turn. Everything else is the
-// client template's (harness/scaffold/client), on the scaffold's pack. Place and lift undo each other, so a policy
-// that must reach an ending cannot simply take any action that does not move the game on (gfx/input/policy.ts).
+// client template's (harness/scaffold/client), on the scaffold's pack. Place and lift undo each other, so a player
+// that must reach an ending cannot simply take any action that does not move the game on.
 
 import { defineGame, namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { art, stage } from "../../../../harness/scaffold/client/art.tsx";

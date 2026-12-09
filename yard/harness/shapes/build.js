@@ -95,7 +95,7 @@ const A = args || {}
 if (!A.stage || !A.briefs || !A.worker || !A.agents) throw new Error('a YARD shape needs the launch line\'s args: stage, briefs, worker and agents (pnpm yard advance prints them)')
 const STR = { type: 'string' }
 const STRS = { type: 'array', items: STR }
-const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: { what: STR, worst: { type: 'number' } } } }
+const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: { what: STR, worst: { type: 'number' }, ask: STR } } }
 const RESULT = {
   type: 'object',
   required: ['report', 'late_notes', 'found', 'open', 'left'],

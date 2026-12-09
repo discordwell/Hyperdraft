@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -366,7 +366,7 @@ export type EncounterView = {
    * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
    * only once the last wave is in). It shows state, never time.
    */
-  readonly fightThrough: { readonly standing: number } | null;
+  readonly fightThrough: { readonly standing: number; readonly coming?: number } | null;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /**
@@ -798,7 +798,9 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]!.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag));
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
-  return { standing: enc.enemies.length };
+  // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
+  const coming = mechComing(es);
+  return coming > 0 ? { standing: enc.enemies.length, coming } : { standing: enc.enemies.length };
 }
 
 // ---------------------------------------------------------------------------

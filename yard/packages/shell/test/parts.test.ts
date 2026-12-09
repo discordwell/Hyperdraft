@@ -8,9 +8,9 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace, Skin } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
-import { textParts } from "../src/ui/card/keywords.ts";
+import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
-import { IntentRow } from "../src/ui/plate/IntentChips.tsx";
+import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
@@ -57,6 +57,25 @@ describe("a card", () => {
       { t: "keyword", text: "block", keyword: { name: "Block", meaning: "Off a hit." } },
     ]);
   });
+
+  // Ask T7-glyph-break (the second game's slice, 2026-12-09): on a 96 px card a dig glyph ended one line and its "4"
+  // began the next. A glyph and the text touching it with no breaking space (a no-break space does not break) are one
+  // run; a line breaks only at a space.
+  it("gathers a glyph and the text touching it into one run a line does not break inside", () => {
+    const g = (text: string) => glyphGroups(textParts(text, { Rise: "More." }));
+    expect(g("Dig {glyph:dig}4, then {glyph:hit}\u00a05 and +1{glyph:tier}. Rise")).toEqual([
+      { t: "text", text: "Dig " },
+      { t: "group", parts: [{ t: "glyph", name: "dig" }, { t: "text", text: "4," }] },
+      { t: "text", text: " then " },
+      { t: "group", parts: [{ t: "glyph", name: "hit" }, { t: "text", text: "\u00a05" }] },
+      { t: "text", text: " and " },
+      { t: "group", parts: [{ t: "text", text: "+1" }, { t: "glyph", name: "tier" }, { t: "text", text: "." }] },
+      { t: "text", text: " " },
+      { t: "keyword", text: "Rise", keyword: { name: "Rise", meaning: "More." } },
+    ]);
+    const m = render(testStore().store, createElement(Card, { face: face({ text: "Dig {glyph:hit}4 twice." }), w: 96, h: 140 }));
+    expect(m).toMatch(/<span data-glyph-group="" style="white-space:nowrap">.*?<svg[^]*?<\/svg>4<\/span>/);
+  });
 });
 
 describe("a plate", () => {
@@ -73,6 +92,24 @@ describe("a plate", () => {
     expect(store.game.facts.truth(o)).toMatchObject({ "hero.hp": o.hp, "hero.block": 4 });
   });
 
+  // HG (ask T7-plate-guard): the shield's words were the shell's fixed "Block", so a game with its own word drew its own
+  // shield beside the plate's; and its label said the number twice ("Block 4 4").
+  it("words its shield by the game's word for Block, and Block where the game gives none", () => {
+    const plain = render(testStore().store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(plain, { "data-tip": "Block 4", "aria-label": "Block 4" })).toHaveLength(1);
+    const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, block: { word: "Guard", line: "Taken off a hit before your walls and health." } } } });
+    const m = render(store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(m, { "data-tip": "Guard 4", "aria-label": "Guard 4" })).toHaveLength(1);
+    // The shield says Guard; a status chip says its own glyph's title, which this fixture's table calls Block.
+    expect(tagsWith(m, { "data-tip": "Block 4" })).toHaveLength(0);
+  });
+
+  // The HG cold read on the stub, 2026-12-09: a status chip's words named its id, "2 grit. Adds to each hit it makes.".
+  it("words a status chip by its glyph's title, not its id", () => {
+    const m = render(testStore().store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(m, { "data-status": "guard", "aria-label": "Block 4. Block until your next turn." })).toHaveLength(1);
+  });
+
   it("is a button carrying the key when it takes an action", () => {
     const { store } = testStore();
     store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));
@@ -82,6 +119,14 @@ describe("a plate", () => {
 });
 
 describe("an intent", () => {
+  // The HG cold read on the stub, 2026-12-09: "Hit 6. Swing: 6 damage." said the number twice.
+  it("says a chip's number once: a tip that holds it is the chip's whole label", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 6, times: 1, tip: "Swing: 6 damage." }, { glyph: "hit", n: 4, times: 2, tip: "It hits you." }], unread: false }, u: 1 }));
+    expect(tagsWith(m, { "data-chip-n": "6", "aria-label": "Swing: 6 damage." })).toHaveLength(1);
+    expect(tagsWith(m, { "data-chip-n": "4" })[0]).toMatch(/aria-label="[^"]* 2 times 4\. It hits you\."/);
+  });
+
   it("is glyph and number, times shown before it", () => {
     const { store } = testStore();
     const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 4, times: 2, tip: "It hits you." }], unread: false }, u: 1 }));
@@ -90,12 +135,23 @@ describe("an intent", () => {
     expect(m).toContain("2×");
   });
 
-  it("is one dashed stamp when it cannot be read, and nothing with no intent", () => {
+  // HG (ask T7-unread-chip): the stamp carried no chip glyph, so the facts read a hidden intent as an intent with no chip
+  // and screen.glyphs failed every page with one; a game drew its own chip to pass.
+  it("is one dashed stamp when it cannot be read, a chip with the unread glyph and no number, and nothing with no intent", () => {
     const { store } = testStore();
     const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [], unread: true }, u: 1 }));
-    expect(tagsWith(m, { "data-intent-unread": "true" })).toHaveLength(1);
-    expect(m).not.toContain("data-chip-glyph");
+    expect(tagsWith(m, { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH })).toHaveLength(1);
+    expect(m).not.toContain("data-chip-n");
+    expect(m).toContain(">?<");
     expect(render(store, createElement(IntentRow, { figure: "foe", intent: null, u: 1 }))).toBe("");
+  });
+
+  it("draws the game's own unread glyph in the stamp where its glyph set has one", () => {
+    const own = { svg: '<circle cx="12" cy="12" r="5" data-own-unread="1"/>', title: "Unread" };
+    const { store } = testStore({ game: { ...tiny, glyphs: { ...tiny.glyphs, [UNREAD_GLYPH]: own } } });
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [], unread: true }, u: 1 }));
+    expect(m).toContain("data-own-unread");
+    expect(m).not.toContain(">?<");
   });
 
   it("prints each glyph's name under it in label mode", () => {

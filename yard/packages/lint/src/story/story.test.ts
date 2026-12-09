@@ -90,3 +90,31 @@ describe("rule 12's facts on a story that keeps no chronology", () => {
     expect(d.read && d.found.map((f) => `${f.code} ${f.path}`)).toEqual(["story.no-chronology a/line 2"]); // line 1 is the opening
   });
 });
+
+// HG-C (2026-12-09; docs/yard/harness/WORDS.md rule 6): the seams rule held each line of a cutscene to the story's panel
+// count, the twelve-word budget that made the first game's lines telegrams. A cutscene's screens have a budget; its
+// sentences have none.
+describe("the seams rule and the words", () => {
+  const seamed = (closing: string): Bible => ({
+    ...toy([
+      scene("boss", { slot: "boss", day: 12, fight: true }),
+      { key: "close", title: "close", act: 1, slot: "cutscene", day: 13, fight: false, lines: [{ by: "narrator", text: closing }] },
+      { key: "open", title: "open", act: 2, slot: "cutscene", day: 0, fight: false, lines: [{ by: "narrator", text: "Morning." }] },
+      scene("safe", { act: 2, slot: "office", day: 0.5, fight: false }),
+    ]),
+    seams: [{ from: 1, to: 2, steps: [{ kind: "boss-close", scene: "boss" }, { kind: "closing", scene: "close" }, { kind: "heal", regular: 1, hard: 1 }, { kind: "opening", scene: "open" }, { kind: "safe", place: "the house" }] }],
+    limits: { panelWords: 12, cutsceneWords: 48 },
+  });
+
+  it("holds no line to a count of words, and still holds a cutscene's screens to their budget", () => {
+    const long = "She stood at the top of the well with the lamp held out over the dark, and she did not call down to him again.";
+    const found = (b: Bible) => {
+      const r = ruleById("seams").read(fromBible(b));
+      return r.read ? r.found.map((f) => f.code) : [];
+    };
+    expect(found(seamed(long))).not.toContain("story.panel-long");
+    expect(found(seamed(long))).not.toContain("story.cutscene-long");
+    expect(found(seamed(`${long} ${long}`))).toContain("story.cutscene-long");
+  });
+});
+

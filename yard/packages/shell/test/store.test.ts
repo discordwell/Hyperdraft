@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { INERT_MS } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
-import { testStore } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
 
@@ -114,6 +114,37 @@ describe("the store", () => {
     store.send({ kind: "title" });
     expect(store.getSnapshot().shell.save.kind).toBe("stale");
     expect(store.send({ kind: "continue" })).toBe("no save to continue");
+  });
+
+  // Ask T7-title-pages (the second game's slice, 2026-12-09): after a lost run, the title offered CONTINUE, which opened
+  // the loss page again, whose only control went back to the title. A run that has ended is not offered; its profile is.
+  it("offers no CONTINUE for a run that has ended, and keeps its profile for the next", () => {
+    const storage = memoryStore();
+    const { store, clock } = testStore({ storage });
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    for (let i = 0; i < 100 && store.getSnapshot().obs?.page !== "over"; i++) {
+      expect(store.press("end")).toBeNull();
+      clock.advance(INERT_MS + 1);
+    }
+    expect(store.getSnapshot().obs?.result).toBe("lost");
+    store.send({ kind: "title" });
+    expect(store.getSnapshot().shell.save).toEqual({ kind: "none" });
+    expect(store.send({ kind: "continue" })).toBe("no save to continue");
+    // The lost run counts in the next run's profile, as a fresh one's would not ({ runs: 1 }).
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
+  });
+
+  it("says on the new-run page that a new run gives up the saved one, and words each difficulty in a tooltip", () => {
+    const { store } = testStore({ storage: memoryStore() });
+    store.send({ kind: "newRunPage" });
+    expect(render(store)).not.toContain('data-region="replaces-save"');
+    expect(tagsWith(render(store), { "data-setting": "difficulty-regular", "data-tip": "Regular" })).toHaveLength(1);
+    expect(tagsWith(render(store), { "data-setting": "difficulty-hard", "data-tip": "Hard" })).toHaveLength(1);
+    store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.send({ kind: "title" });
+    store.send({ kind: "newRunPage" });
+    expect(render(store)).toContain('data-region="replaces-save"');
   });
 
   it("starts a run under the new-run page's variant, and moves the page's address when it names another", () => {

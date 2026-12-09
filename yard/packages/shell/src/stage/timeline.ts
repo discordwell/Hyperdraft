@@ -37,6 +37,8 @@ export type LayoutDeps<G extends GameShape> = {
   readonly engine: Pick<Engine<G>, "fold">;
   readonly cues: Pick<CueTable<G>, "beats">;
   readonly obs: ObsOf<G> | null;
+  /** The step's first observation (Replay.before), or null. */
+  readonly before?: ObsOf<G> | null;
   readonly timing: TimingCtx;
 };
 
@@ -44,7 +46,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
   const struck: { readonly who: string; readonly last: boolean }[] = [];
-  const beats = d.cues.beats(cue, { view: s.view, obs: d.obs }).map((b): Beat => {
+  const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null }).map((b): Beat => {
     if (b.beat === "attack") s.strikes.attack(b);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
@@ -193,7 +195,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       id++;
       current = replay;
       const level = levelOf(motion());
-      const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)) } }, speed);
+      const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)) } }, speed);
       cues = laid.cues;
       total = laid.total;
       factor = speedFactor[speed];

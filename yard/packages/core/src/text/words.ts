@@ -73,6 +73,24 @@ export type Words = {
    * first game's words; delve names its Rubble and what it does (T5 r3, LN32 (3)).
    */
   readonly junkRefused?: string;
+  /**
+   * How a foe's acts lead their lines in the narration (HG; ask T5-chassis-text 2): "kind", the first game's, by its kind
+   * ("Goon: you take 5.", and a line that names the foe keeps the lead, "Goon: Goon 2 has 2 Grit."); "name", the
+   * chassis's, by the name the screen gives it ("Starving Wolf 3: you take 8."), and a line that names it is not led
+   * again ("Salt-Eel 2 has 2 Rise.").
+   */
+  readonly actorLead?: "kind" | "name";
+  /**
+   * How the narration gives a number's new total after a change (HG; ask T5-chassis-text 2): "brackets", the first
+   * game's ("gains 8 Block (8)."); "to", the chassis's ("gains 8 Guard, to 8.", as a mend says it).
+   */
+  readonly totals?: "brackets" | "to";
+  /**
+   * What a foe that loses its next move does, as the screen and the narration say it (HG; ask T5-chassis-text 3): absent,
+   * "intends Hesitate" and "will Hesitate", the first game's (rule 57's action); delve says "loses its next move", as its
+   * course does.
+   */
+  readonly hesitates?: string;
 };
 
 /** The player's Block by the game's word for it. */
@@ -103,6 +121,8 @@ export const CHASSIS_WORDS: Words = {
   power: "Power",
   powers: "Powers",
   eliteLead: "red pencil",
+  actorLead: "name",
+  totals: "to",
 };
 
 const resolved = new WeakMap<Partial<Words>, Words>();

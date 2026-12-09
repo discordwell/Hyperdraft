@@ -11,6 +11,9 @@
 //      then: <what the spend placed>; <what landed on you>
 //   END: <how the case closed>
 //
+// Energy (E), Drunk (D) and what the spend placed are the chassis's parts: a game that does not use one (core
+// chassis.ts unusedParts) has it left out, and a "then" with nothing in it is not written.
+//
 // Between fights, each day's choice and what it gave, one line each.
 
 import type { EncounterView, Game, GameState } from "@yard/core";
@@ -24,11 +27,17 @@ const short = (s: Readonly<Record<string, number>>): string =>
     .map(([k, v]) => `${k[0]!.toUpperCase()}${k.slice(1, 3)}${v}`)
     .join(" ");
 
+/** Whether the game uses a part of the chassis's (core chassis.ts unusedParts): one it does not is left out of the record. */
+const uses = (v: EncounterView, part: NonNullable<EncounterView["unused"]>[number]): boolean => !(v.unused ?? []).includes(part);
+
 function statusLine(v: EncounterView, hp: number): string {
   const open = v.beats.filter((b) => b.state === "open").flatMap((b) => b.steps).filter((x) => !x.filled).map((x) => `${x.name} ${x.placed}/${x.size ?? "Defeat"}`);
   const held = v.held.symbols.length + v.held.wilds > 0 ? ` | held ${[...v.held.symbols, ...Array<string>(v.held.wilds).fill("wild")].join(",")}` : "";
   const st = short(v.statuses);
-  return `T${v.turn} HP ${hp} B${v.block} E${v.energy}/${v.energyPerTurn} D${v.drunk}${st === "" ? "" : ` ${st}`} | case: ${open.join("; ") || "-"}${held}`;
+  // HG (ask T5-chassis-text 3): energy and Drunk only for a game that has them; "B0 E0/0 D0" on a game with neither.
+  const energy = uses(v, "energy") ? ` E${v.energy}/${v.energyPerTurn}` : "";
+  const drunk = uses(v, "drunk") ? ` D${v.drunk}` : "";
+  return `T${v.turn} HP ${hp} B${v.block}${energy}${drunk}${st === "" ? "" : ` ${st}`} | case: ${open.join("; ") || "-"}${held}`;
 }
 
 function foesLine(v: EncounterView): string {
@@ -79,7 +88,10 @@ export function turnRecord(base: Game, meta: SessionMeta, lines: readonly LogLin
       if (show) {
         const placed = line.happened.filter((h) => /^\d+ on |Hunch|Floor|is filled|held/.test(h)).join("; ");
         const took = line.happened.filter((h) => /you take \d+|off your HP/.test(h)).join(" ");
-        out.push(`   did: ${did.join(" · ")}`, `   then: ${placed || "nothing placed"}${took === "" ? "" : `; ${took}`}`);
+        // A game that spends nothing places nothing (spendLimit unused): its line says only what landed, if anything did.
+        const spends = uses(vb, "spendLimit");
+        const then = spends ? `${placed || "nothing placed"}${took === "" ? "" : `; ${took}`}` : took;
+        out.push(`   did: ${did.join(" · ")}`, ...(then === "" ? [] : [`   then: ${then}`]));
         if (va !== null) out.push(statusLine(va, after.run.hp), `   foes: ${foesLine(va)}`, `   hand: ${handLine(va)}`);
       }
       did = [];

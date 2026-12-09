@@ -9,6 +9,7 @@ import type { Check, Ctx, Plan, Plant } from "../checks/types.ts";
 import type { ActionCardDef, Game } from "../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
+import type { EchoState } from "../../packages/sim/test/contract/fixture.ts";
 import { DUMMY, MASON, TENDER, cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
@@ -253,5 +254,105 @@ describe("the mechanic contract's check, X4c's members", async () => {
       const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: odd } } };
       expect(await codes(game), JSON.stringify(target)).toEqual([["mechanic.mend", null]]);
     }
+  });
+});
+
+// HG: the members the gameplay lane added at the second game's T5, the forecast, and the probe's reach (yard/notes/
+// harness-HG-b.notes.md). Each test fails with its hold taken out of the check.
+describe("the mechanic contract's check, HG's holds", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  type P = NonNullable<M["endTurn"]>;
+  const withModules = (defining: M, risk: M, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { defining, risk } } });
+  const codes = async (game: Game) => (await check.run(game, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+  const turns = (p: Partial<P>): M => ({ ...cairn, endTurn: { ...cairn.endTurn!, ...p } });
+
+  it("passes the fixture, whose cairn reads its own turns back and forecasts them", async () => {
+    expect([typeof cairn.endTurn?.read, typeof cairn.endTurn?.forecast]).toEqual(["function", "function"]);
+    expect(await codes(fixture)).toEqual([]);
+  });
+
+  it("fails a module's words for a hit word that are empty, and the words, a run line, a reading or a forecast given and not a function", async () => {
+    expect(await codes(withModules({ ...cairn, hitWords: (_g, f) => (f === "topple" ? " " : null) }, echo))).toEqual([["mechanic.hit-words", null]]);
+    expect(await codes(withModules({ ...cairn, hitWords: "over" as never }, echo))).toEqual([["mechanic.type", null]]);
+    expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: "stones" as never } }, echo))).toEqual([["mechanic.type", null]]);
+    expect(await codes(withModules(turns({ read: "stack" as never }), echo))).toEqual([["mechanic.type", null]]);
+    expect(await codes(withModules(turns({ forecast: [] as never }), echo))).toEqual([["mechanic.type", null]]);
+  });
+
+  it("fails a run line that is no words, or that changes the run it reads", async () => {
+    expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: () => 5 as never } }, echo))).toEqual([["mechanic.carried", null]]);
+    const writes: M = {
+      ...cairn,
+      run: {
+        ...cairn.run!,
+        carried: (_g, r) => {
+          (r as { stones: number }).stones += 1;
+          return null;
+        },
+      },
+    };
+    expect(await codes(withModules(writes, echo))).toEqual([["mechanic.carried", null]]);
+  });
+
+  it("fails an offer between fights with no name or price, or one that gives an empty sentence", async () => {
+    const offers = (change: (o: ReturnType<NonNullable<M["hub"]>["menu"]>[number]) => object): M => ({ ...cairn, hub: { ...cairn.hub!, menu: (g, run, r) => cairn.hub!.menu(g, run, r).map((o) => ({ ...o, ...change(o) })) } });
+    for (const change of [() => ({ gives: "" }), () => ({ name: "" }), () => ({ price: " " })]) {
+      const game = withModules(offers(change), echo);
+      const rich = { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics } } };
+      expect(await codes(rich), String(change)).toEqual([["mechanic.hub-offer", null]]);
+    }
+  });
+
+  it("fails a game whose word for an elite's lead is empty", async () => {
+    expect(await codes({ ...fixture, words: { ...fixture.words, eliteLead: "" } })).toEqual([["mechanic.words", null]]);
+  });
+
+  it("fails a module that does not read back a turn it takes and does not list, typed as it names it", async () => {
+    expect(await codes(withModules(turns({ read: (typed, card) => (/,/.test(typed) ? null : cairn.endTurn!.read!(typed, card)) }), echo))).toEqual([["mechanic.read", null]]);
+    // Read back as other cards: the stack's last stone dropped.
+    const short: P["read"] = (typed, card) => {
+      const r = cairn.endTurn!.read!(typed, card);
+      return typeof r === "string" && r.includes(",") ? r.slice(0, r.lastIndexOf(",")) : r;
+    };
+    expect(await codes(withModules(turns({ read: short }), echo))).toEqual([["mechanic.read", null]]);
+  });
+
+  it("fails a forecast that is none for a turn the module takes, one with a fire off the game, and one that differs when read twice", async () => {
+    const real = cairn.endTurn!.forecast!;
+    expect(await codes(withModules(turns({ forecast: () => null }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, tier: 99 })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, card: 99999 as never })) }), echo))).toEqual([["mechanic.forecast", null]]);
+    let n = 0;
+    expect(await codes(withModules(turns({ forecast: (es, p) => (real(es, p) ?? []).map((f) => ({ ...f, times: 1 + (n++ % 2) })) }), echo))).toEqual([["mechanic.forecast", null]]);
+  });
+
+  // The X4c check's open 1: on the second game no probed fight ever had anything told or owed when the room was felled,
+  // so a risk module's say that writes the defining module's state only when it has something to bring passed.
+  it("fails a risk module's say that writes the defining module's state only while something it told waits (L62)", async () => {
+    const waits: M = {
+      ...echo,
+      cleared: {
+        most: 1,
+        say: (es, s) => {
+          if ((s as unknown as EchoState).owed > 0) (es.enc.mech!["cairn"] as { height: number }).height += 1;
+        },
+      },
+    };
+    expect(await codes(withModules(cairn, waits))).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+});
+
+describe("the mechanic contract's check, HG's count of what is told", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  const codes = async (risk: M) => (await check.run({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk } } }, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+
+  it("fails a count of what a module told that is no whole number, that writes its state, or that is no function", async () => {
+    expect(await codes({ ...echo, coming: (_es, s) => (s as unknown as EchoState).owed - 0.5 })).toEqual([["mechanic.coming", null]]);
+    expect(await codes({ ...echo, coming: (_es, s) => ((s as unknown as EchoState).noise += 1) && 0 })).toEqual([["mechanic.coming", null]]);
+    expect(await codes({ ...echo, coming: 1 as never })).toEqual([["mechanic.type", null]]);
   });
 });

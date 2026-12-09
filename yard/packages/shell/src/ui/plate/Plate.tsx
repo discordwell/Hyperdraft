@@ -8,6 +8,7 @@
 
 import type { CSSProperties } from "react";
 import type { PlateModel, Rect } from "../../game.ts";
+import { useStore } from "../../app/context.tsx";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
 import { arrivedStyle, useArrived } from "../presence.ts";
@@ -15,8 +16,11 @@ import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { BlockShield, HpBar, HpNumbers, StatusRow } from "./PlateParts.tsx";
 
-/** Block's words, the shield's tooltip. */
-export const BLOCK_TIP = (n: number): TipWords => ({ title: `Block ${n}`, line: "Taken off a hit before health." });
+/** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
+export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
+
+/** The shield's tooltip: the game's word and its line (ask T7-plate-guard: delve's is Guard on every screen). */
+export const BLOCK_TIP = (n: number, words: { readonly word: string; readonly line: string } = BLOCK_WORDS): TipWords => ({ title: `${words.word} ${n}`, line: words.line });
 
 export function Plate(props: {
   readonly plate: PlateModel;
@@ -34,11 +38,12 @@ export function Plate(props: {
   // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
   const arrived = useArrived(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
+  const block = useStore().game.words.block;
   const tip = useTip({ title: props.name, line: `Health ${health}.` }, { focusable: props.actionKey == null });
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
-        {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block)} />}
+        {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
         <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
         <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
       </span>

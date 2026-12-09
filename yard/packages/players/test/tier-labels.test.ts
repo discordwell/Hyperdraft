@@ -28,3 +28,26 @@ describe("the model players' screens read a card's tier as core's label says it"
     expect(hand).toMatch(/^ {3}hand: Scaffold \w+ \(rough\)\(/);
   });
 });
+
+// HG (ask T5-chassis-text 3): a game with no energy, no Drunk, no spend and no flags read "B0 E0/0 D0", "then: nothing
+// placed" and "Flags set: none" in the model players' records. The contract's fixture is such a game; the first game
+// keeps every one (session.test.ts holds its record).
+describe("the model players' records leave out the chassis's parts a game does not use", () => {
+  const { meta, state } = newSession(fixture, "fixture", 7, "regular");
+
+  it("show --all prints no flags for a game that has none", () => {
+    expect(extras(fixture, state)).not.toContain("Flags set");
+  });
+
+  it("the turn record names no energy or Drunk, and nothing placed, for a game with none", () => {
+    const end = legalActions(fixture, state).find((l) => l.action.t === "endTurn")!;
+    const r = step(fixture, state, end.action);
+    if (!r.ok) throw new Error("rejected");
+    const line = { line: 1, command: "end turn", action: "end turn", key: end.key, before: stateHash(state), after: stateHash(r.state), at: {}, happened: [] } as unknown as LogLine;
+    const rec = turnRecord(fixture, meta, [line]);
+    const turns = rec.filter((l) => /^T\d+ HP /.test(l));
+    expect(turns.length).toBeGreaterThan(0);
+    for (const t of turns) expect(t).not.toMatch(/ E\d+\/\d+| D\d+/);
+    expect(rec.join("\n")).not.toContain("nothing placed");
+  });
+});

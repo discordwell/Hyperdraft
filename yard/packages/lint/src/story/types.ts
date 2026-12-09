@@ -192,8 +192,12 @@ export type Story = {
   readonly objects: readonly StoryObject[];
   readonly collectible: Collectible | null;
   readonly chronology: { readonly now: number; readonly events: Readonly<Record<string, number>> } | null;
-  /** The story's own word limits, which the seams check prints against (a cutscene's panel and its whole). */
-  readonly limits: { readonly panelWords: number; readonly cutsceneWords: number } | null;
+  /** The story's own word budget for a cutscene, its screens together, which the seams check prints against. */
+  readonly limits: {
+    /** Read by no rule: a sentence has no budget (docs/yard/harness/WORDS.md rule 6). Kept for the bibles that set it. */
+    readonly panelWords?: number;
+    readonly cutsceneWords: number;
+  } | null;
   readonly method: Readonly<Record<MethodDefault, Taken>>;
   /** Player-facing strings beyond the scenes' lines (button words, tooltips, the client's and the wiki's text), by where they are. */
   readonly strings: readonly { readonly path: string; readonly text: string; readonly story: boolean }[];
