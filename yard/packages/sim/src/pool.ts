@@ -24,6 +24,14 @@ export function defaultWorkers(): number {
   return machineSlots();
 }
 
+/** How long a pool above its share lets a waiting job wait for one of its jobs to end before it ends a thread mid-job (YARD_POOL_YIELD_MS sets another). */
+export const YIELD_AFTER_MS = 20_000;
+const yieldAfterMs = (): number => {
+  const raw = process.env["YARD_POOL_YIELD_MS"];
+  const n = Number(raw);
+  return raw !== undefined && raw !== "" && Number.isFinite(n) && n >= 0 ? n : YIELD_AFTER_MS;
+};
+
 /**
  * Runs every job of one kind on up to `workers` threads. `onResult` sees each
  * result as it lands (in completion order) and may return true to stop: no
@@ -34,7 +42,13 @@ export function defaultWorkers(): number {
  * Each thread holds a slot of the machine's worker lock (packages/lock): the
  * pool starts a thread for each slot it is granted, up to `workers`, and
  * ends a thread when no job is left for it or another job waits for its
- * share, giving the slot back.
+ * share, giving the slot back. A thread whose job ends gives its slot back
+ * there. When no job ends within YIELD_AFTER_MS of another job starting to
+ * wait, the thread whose job started last is ended in the middle of it and
+ * the job goes back to the front of the queue (a job is a function of its
+ * input, so running it again gives the same result): on 2026-12-08 a stage's
+ * loop of a minute's tests waited 35 minutes for slots three pools of
+ * ten-minute runs held above their share.
  */
 export async function runJobs<K extends JobKind>(
   kind: K,
@@ -56,16 +70,45 @@ export async function runJobs<K extends JobKind>(
       let alive = 0;
       // Threads told to end that have not yet: each still holds its slot.
       let ending = 0;
+      // What each thread is running and since when; a thread ended in the middle of its job is in `gone`, and
+      // whatever it still posts is dropped (its job runs again on another thread).
+      const busy = new Map<Worker, { readonly env: Envelope; readonly at: number }>();
+      const gone = new Set<Worker>();
+      let overSince: number | null = null;
+      let overSeen = 0;
       const feed = (w: Worker) => {
         const env = queue.shift();
-        if (env !== undefined) w.postMessage(env);
+        if (env === undefined) return;
+        busy.set(w, { env, at: Date.now() });
+        w.postMessage(env);
+      };
+      /** Called while the lease holds more than its share and another job waits (each poll of the lock). */
+      const yieldSlot = (excess: number) => {
+        const now = Date.now();
+        if (overSince === null || now - overSeen > 2000) overSince = now;
+        overSeen = now;
+        if (stopped || excess <= ending || now - overSince < yieldAfterMs()) return;
+        let last: Worker | null = null;
+        for (const [w, b] of busy) if (last === null || b.at > busy.get(last)!.at) last = w;
+        if (last === null) return;
+        queue.unshift(busy.get(last)!.env);
+        busy.delete(last);
+        gone.add(last);
+        alive--;
+        ending++;
+        overSince = null;
+        void last.terminate().then(() => {
+          ending--;
+          slots!.give(1);
+        });
       };
       const start = () => {
         const w = new Worker(url);
         threads.push(w);
         alive++;
         w.on("message", (reply: Reply) => {
-          if (stopped) return;
+          if (stopped || gone.has(w)) return;
+          busy.delete(w);
           if (!reply.ok) {
             reject(new Error(`${kind} job ${reply.index}: ${reply.error}`));
             return;
@@ -95,6 +138,7 @@ export async function runJobs<K extends JobKind>(
       };
       slots = lease(n, {
         what: `sim ${kind}`,
+        onExcess: yieldSlot,
         onGrant: (added) => {
           if (stopped) return;
           for (let i = 0; i < added && queue.length > 0; i++) start();
