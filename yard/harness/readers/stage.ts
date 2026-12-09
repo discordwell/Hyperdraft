@@ -6,7 +6,7 @@
 // and a reader calibrated on this build is not calibrated again.
 //
 //   node harness/readers/stage.ts --game <id> [--question first-look] [--panel 3] [--sample N] [--recalibrate]
-//                                 [--root DIR] [--scripted]
+//                                 [--one-a-call] [--root DIR] [--scripted]
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
 // the last calibration), and again with this calibration's measure before the pages are asked. At most `AT_ONCE` calls
@@ -74,6 +74,8 @@ export type StageOpts = {
   readonly sample?: number;
   /** Calibrate every reader again though this build's calibration is on file. */
   readonly recalibrate?: boolean;
+  /** Ask one page a call whatever the trial of several says. */
+  readonly oneACall?: boolean;
   /** Opens the camera on the facts (pictures.ts `openCamera`); a test hands one that draws nothing. */
   readonly camera?: (set: FactsSet) => Promise<Camera>;
   readonly log?: (line: string) => void;
@@ -201,7 +203,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     const together = new Set<ModelReader>();
     for (const r of seated) {
       const i = trusted.findIndex((c) => c.reader === r.id && c.version === r.version);
-      if (r.readMany === undefined || lacks(r).length < 2 * BATCH) continue;
+      if (opts.oneACall === true || r.readMany === undefined || lacks(r).length < 2 * BATCH) continue;
       let t = trusted[i]!.together;
       if (t === undefined) {
         const fr = await calFrames();
@@ -223,8 +225,11 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     // ---- the pages
     const todo = pages.flatMap((p) => seated.filter((r) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined).map((r) => ({ p, r })));
     const singles = todo.filter((x) => !together.has(x.r));
+    // A call's pages are taken size by size, so a call holds as many different frames as it can, not one frame at
+    // several sizes, whose answers would lean on each other (the first game's first run put each frame's five sizes
+    // in one call).
     const groups = [...together].flatMap((r) => {
-      const ps = lacks(r);
+      const ps = [...lacks(r)].sort((a, b) => (a.size < b.size ? -1 : a.size > b.size ? 1 : 0));
       return Array.from({ length: Math.ceil(ps.length / BATCH) }, (_, k) => ({ r, ps: ps.slice(k * BATCH, (k + 1) * BATCH) }));
     });
     const now = trusted.flatMap((c) => (c.spend === undefined || c.spend.calls === 0 ? [] : [c.spend]));
@@ -328,6 +333,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       root: { type: "string" },
       sample: { type: "string" },
       recalibrate: { type: "boolean", default: false },
+      "one-a-call": { type: "boolean", default: false },
       scripted: { type: "boolean", default: false },
     },
   });
@@ -357,6 +363,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     panel: Number(values.panel),
     ...(sample === undefined ? {} : { sample }),
     recalibrate: values.recalibrate,
+    oneACall: values["one-a-call"],
     camera: (set) => openCamera({ root, gameId: values.game, set }),
     log: (l) => console.log(l),
   });
