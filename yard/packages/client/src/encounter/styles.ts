@@ -4,6 +4,11 @@
 // event comes from the effects layer on the replay's clock.
 
 export const ENCOUNTER_CSS = `
+/* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
+   across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
+.case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
+.case-name h1 { margin: 0; padding: 10px 48px 12px; font-size: calc(var(--fs-title) * 1.05); line-height: 1; color: var(--paper); text-align: center;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }

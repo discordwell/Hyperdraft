@@ -9,8 +9,8 @@ import type { ActNo, FlagId, GameState, Line } from "@yard/core";
 import { buildRunExampleState, observe, step } from "@yard/core";
 import { content, leadBringers, leadHooks, noir, toldFromState, toldOf } from "../src/index.ts";
 import type { StateFacts } from "../src/index.ts";
-import { noirStory, openingFor, tell } from "../src/story/index.ts";
-import type { CaseStory, DayPassage, FlagCondition, LeadStory, Passage, When } from "../src/story/index.ts";
+import { arrivalShow, noirStory, tell } from "../src/story/index.ts";
+import type { CaseStory, FlagCondition, OfficeDay, Passage, When } from "../src/story/index.ts";
 import { everyJoin, prose } from "../src/story/joins.ts";
 import { A1_10, A1_11, A1_1B, A1_4, A1_6, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
 import { A2_1, A2_1B, A2_2, A2_4, A2_5, A2_6 } from "../src/act2/leads.ts";
@@ -37,10 +37,12 @@ const all = (ws: readonly string[]): number => words(ws.join(" "));
 const caseAct = (id: string): ActNo => content.cases[id as keyof typeof content.cases]!.act;
 const leadAct = (id: string): ActNo => content.leads[id as keyof typeof content.leads]!.act;
 const acts = { cases: Object.fromEntries(cases.map((c) => [c.id, c.act])), leads: Object.fromEntries(leads.map((l) => [l.id, l.act])) };
-/** The day the joining tests tell on: no act has a passage of its own on day 6 (R8). */
+/** The day the joining tests tell on: no act's office shows anything of its own on day 6. */
 const DAY = 6;
-/** Every day's own passage (R8), with its act and day. */
-const dayPassages = story.acts.flatMap((a) => Object.entries(a.days ?? {}).flatMap(([d, p]) => (p === undefined ? [] : [{ act: a.act, day: Number(d), p }])));
+/** Every office day (BUILD-WORDS W4), with its act and day. */
+const officeDays = story.acts.flatMap((a) => Object.entries(a.days ?? {}).flatMap(([d, p]) => (p === undefined ? [] : [{ act: a.act, day: Number(d), p }])));
+/** The office days that speak a line (only Act 1 day 9's road kid). */
+const spokenDays = officeDays.filter((d) => d.p.words !== undefined);
 
 /** Every piece of story text, with the act and the case or lead it belongs to. */
 type Item = { readonly act: ActNo; readonly key: string; readonly field: string; readonly text: string };
@@ -52,20 +54,11 @@ function items(): Item[] {
   };
   for (const c of story.cases) {
     const act = caseAct(c.case);
-    put(act, c.case, "opening", c.opening);
-    for (const ws of Object.values(c.openingBy ?? {})) put(act, c.case, "opening", ws);
     put(act, c.case, "cracked", c.cracked);
     put(act, c.case, "passed", c.passed);
     for (const s of c.swap ?? []) { put(act, c.case, "cracked", s.then.cracked); put(act, c.case, "passed", s.then.passed); }
     for (const a of c.add ?? []) put(act, c.case, "add", a.then);
     put(act, c.case, "hands", c.hands);
-  }
-  for (const l of story.leads) {
-    const act = leadAct(l.lead);
-    put(act, l.lead, "what", l.what);
-    put(act, l.lead, "arrives", l.arrives);
-    put(act, l.lead, "soured", l.soured);
-    for (const a of l.add ?? []) put(act, l.lead, "add", a.then);
   }
   for (const d of story.daysOff) {
     put(d.act, `${d.kind}${d.act}`, "line", d.line);
@@ -73,8 +66,6 @@ function items(): Item[] {
     put(d.act, `${d.kind}${d.act}`, "hands", d.hands);
   }
   for (const a of story.acts) {
-    put(a.act, `act${a.act}`, "caption", a.caption);
-    put(a.act, `act${a.act}`, "call", a.call?.words);
     put(a.act, `act${a.act}`, "beat", a.beat);
     for (const t of Object.values(a.hazed)) put(a.act, `act${a.act}`, "teaser", t);
     for (const [d, p] of Object.entries(a.days ?? {})) put(a.act, `act${a.act} day ${d}`, "day", p?.words);
@@ -98,21 +89,36 @@ describe("the story's coverage", () => {
     for (const lead of leads) {
       const l = told.get(lead.id);
       if (lead.kind !== "followUp") expect(l, lead.id).toBeDefined();
-      if (lead.kind === "pool" || lead.kind === "street") {
-        expect(l!.what?.length, `${lead.id}: a what`).toBeGreaterThan(0);
-        expect(l!.circles?.length, `${lead.id}: circles`).toBeGreaterThan(0);
-      } else if (lead.kind === "followUp") {
-        expect(l, `${lead.id}: a follow-up is told by its case's how`).toBeUndefined();
-      } else {
-        expect(l!.arrives?.length, `${lead.id}: arrives`).toBeGreaterThan(0);
-        expect(l!.what, `${lead.id}: no what`).toBeUndefined();
-      }
-      if (lead.kind === "elite") expect(l!.soured?.length, `${lead.id}: soured`).toBeGreaterThan(0);
+      // A pool or street lead may be handed on at a close, by a speaker who knows one of its circles; the midpoint and
+      // the elites only arrive.
+      if (lead.kind === "pool" || lead.kind === "street") expect(l!.circles?.length, `${lead.id}: circles`).toBeGreaterThan(0);
+      else if (lead.kind === "followUp") expect(l, `${lead.id}: a follow-up is told by its case's how`).toBeUndefined();
+      else expect(l!.circles, `${lead.id}: no circles`).toBeUndefined();
     }
     for (const id of told.keys()) expect(id in content.leads, id).toBe(true);
   });
 
-  it("gives every day off of every act its line, and every act its caption and beat", () => {
+  // BUILD-WORDS W4 (2026-12-09): a lead's arrival is part of the office, a picture with no words: before it, each came
+  // as a page of words that waited for a click (the owner: "a whole bunch of claudeslop text").
+  it("draws every lead's arrival in the office with a picture and tells it in no words", () => {
+    for (const l of story.leads) {
+      const show = arrivalShow(story, l.lead);
+      expect(show === null ? [] : [show.prop, show.glass, show.ring].filter((x) => x !== undefined), l.lead).not.toEqual([]);
+      const office = tell(story, { kind: "beat" }, [{ lead: l.lead, why: "drawn", soured: false }], [], leadAct(l.lead), DAY).office;
+      expect(office, l.lead).toEqual([{ where: "office", speaker: l.channel, lines: [], leads: [l.lead] }]);
+    }
+    for (const c of story.channels) expect([c.shows.prop, c.shows.glass, c.shows.ring].filter((x) => x !== undefined), c.id).not.toEqual([]);
+    // The ones whose channel would show the wrong thing (first-run.new.md 16, 37, 52, 72): Sal's card in the door, Old
+    // Tuesday at the glass for his own lead, the cobbler holding up the paper, the woman in the church hat.
+    expect([A1_9, A1_MIDPOINT, A1_10, A1_11].map((l) => arrivalShow(story, l))).toEqual([
+      { prop: "sal_card" },
+      { prop: "chalk", glass: "office/glass/tuesday" },
+      { glass: "office/glass/cobbler" },
+      { glass: "office/glass/kowalczyk" },
+    ]);
+  });
+
+  it("gives every day off of every act its line, and every act its beat", () => {
     for (const act of [1, 2, 3] as const) {
       for (const kind of ["rest", "study", "fence"] as const) expect(story.daysOff.filter((d) => d.act === act && d.kind === kind), `${act} ${kind}`).toHaveLength(1);
       expect(story.acts.filter((a) => a.act === act)).toHaveLength(1);
@@ -125,7 +131,7 @@ describe("the story's coverage", () => {
   // W4: the desk at two, the cot with his shoes on).
   it("rests and studies at home in every act, with no words, handing on nothing", () => {
     for (const act of [1, 2, 3] as const) {
-      const drawn = story.leads.filter((l) => l.what !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
+      const drawn = story.leads.filter((l) => l.circles !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
       for (const off of ["rest", "study"] as const) {
         const told = tell(story, { kind: "dayOff", off }, drawn, [], act, DAY);
         expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
@@ -136,18 +142,6 @@ describe("the story's coverage", () => {
     }
   });
 
-  it("opens each case two ways only where two leads reach it", () => {
-    for (const c of story.cases) {
-      for (const lead of Object.keys(c.openingBy ?? {})) {
-        const def = content.leads[lead as keyof typeof content.leads];
-        expect(def, `${c.case}: ${lead}`).toBeDefined();
-        const reaches = def!.target.kind === "case" ? [def!.target.case] : def!.target.routes.map((r) => r.case);
-        expect(reaches, `${c.case}: ${lead} reaches it`).toContain(c.case);
-      }
-    }
-    expect(openingFor(story, WINE_CELLAR, A1_1B)[0]).toMatch(/^Mrs\. Daly/);
-    expect(openingFor(story, WINE_CELLAR, null)[0]).toMatch(/^Cook let me in/);
-  });
 });
 
 describe("the story's word limits (section 12.1)", () => {
@@ -185,11 +179,10 @@ describe("the joining rules (section 11.2)", () => {
       const ch = story.channels.find((c) => c.id === l.channel);
       expect(ch, `${l.lead}: ${l.channel}`).toBeDefined();
     }
-    for (const a of story.acts) if (a.call !== undefined) expect(story.channels.some((c) => c.id === a.call!.channel)).toBe(true);
   });
 
-  it("gives every what a speaker in its act who could hand it on", () => {
-    const lonely = story.leads.filter((l) => l.what !== undefined).filter((l) => {
+  it("gives every pool and street lead a speaker in its act who could hand it on", () => {
+    const lonely = story.leads.filter((l) => l.circles !== undefined).filter((l) => {
       const act = leadAct(l.lead);
       const speakers = [
         ...story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined),
@@ -227,8 +220,8 @@ describe("tell", () => {
     const told = tell(story, { kind: "case", case: WATER_TOWER, way: "cracked" }, [{ lead: A1_4, why: "followUp", soured: false }, { lead: A1_6, why: "drawn", soured: false }], [], 1, DAY);
     expect(told.scene?.leads).toEqual([A1_4]);
     expect(told.scene?.under).toBeUndefined();
-    expect(told.office).toHaveLength(1);
-    expect(told.office[0]!.lines).toEqual(["A note under the door, in pencil:", "Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday."]);
+    // A note under the door, drawn in the office, with no words (W4).
+    expect(told.office).toEqual([{ where: "office", speaker: "door", lines: [], leads: [A1_6] }]);
   });
 
   it("lets the case's speaker tell a what she would know (the maid, the dame)", () => {
@@ -252,14 +245,13 @@ describe("tell", () => {
     expect(told.office.map((p) => p.leads[0])).toEqual([A1_7, A1_9]);
   });
 
-  it("tells the midpoint and the elites by their own passage, soured or not, with their flags' adds", () => {
+  it("sends the midpoint and the elites to the office by their channel, soured or not, with no words", () => {
     const mid = tell(story, { kind: "case", case: NIGHT_COURT, way: "cracked" }, [{ lead: A1_MIDPOINT, why: "midpoint", soured: false }], [], 1, DAY).office[0]!;
-    expect(mid.speaker).toBe("chalk");
-    expect(mid.lines[0]).toMatch(/^Old Tuesday climbed my stairs/);
-    const sour = tell(story, { kind: "beat" }, [{ lead: A3_4, why: "elite", soured: true }], [LETTER_FOUND], 3, DAY).office[0]!;
-    expect(sour.lines).toEqual(["Ashworth drew his curtains tighter, and his guests came early."]);
-    const found = tell(story, { kind: "beat" }, [{ lead: A3_4, why: "elite", soured: false }], [LETTER_FOUND], 3, DAY).office[0]!;
-    expect(found.lines.at(-1)).toBe("His letter about the silver was still in my coat.");
+    expect(mid).toEqual({ where: "office", speaker: "chalk", lines: [], leads: [A1_MIDPOINT] });
+    for (const soured of [true, false]) {
+      const elite = tell(story, { kind: "beat" }, [{ lead: A3_4, why: "elite", soured }], [LETTER_FOUND], 3, DAY).office[0]!;
+      expect(elite, `soured ${soured}`).toEqual({ where: "office", speaker: "door", lines: [], leads: [A3_4] });
+    }
   });
 
   it("reads a how's variants by the flags the case's close set", () => {
@@ -274,24 +266,13 @@ describe("tell", () => {
     expect(hall([CAVE_IN_UNANSWERED])).toBe("");
   });
 
-  it("opens an act by its call, and tells nothing more on a day nothing arrives", () => {
-    expect(tell(story, { kind: "actStart" }, [], [], 2, 1).office[0]!.lines[0]).toMatch(/Rosa Quill/);
-    // Story v3 7.1: Act 1's call is Ida's, opening on her channel's joint (the cold open's case card shows it).
-    expect(tell(story, { kind: "actStart" }, [], [], 1, 1).office).toEqual([
-      { where: "office", speaker: "ida", lines: ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'"], leads: [] },
-    ]);
+  // BUILD-WORDS W3 (2026-12-09): an act's day 1 has no office and no case card, so no act has a call: Act 1's was the
+  // line the owner read first, "Read me this carbon. Bring my Dot home." (BRIEF 5.21).
+  it("tells nothing in the office as an act starts, and nothing more on a day nothing arrives", () => {
+    for (const act of [1, 2, 3] as const) expect(tell(story, { kind: "actStart" }, [], [], act, 1).office, `act ${act}`).toEqual([]);
     const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1, DAY);
     expect(boss.scene!.lines).toEqual(["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."]);
     expect(boss.office).toEqual([]);
-  });
-
-  // C11 (story v3 7.3, word for word): Act 3 opens on the lamp outside the window, in 25 words or fewer.
-  it("opens Act 3 on the window's channel: the lamp that lit itself", () => {
-    const call = story.acts.find((a) => a.act === 3)!.call!;
-    expect(call).toEqual({ channel: "window", words: ["The lamp outside my window lit itself at dusk. Nobody climbed the pole."] });
-    expect(all(call.words)).toBeLessThanOrEqual(25);
-    expect(story.channels.find((c) => c.id === "window")!.joint[3]).toMatch(/:$/);
-    expect(tell(story, { kind: "actStart" }, [], [], 3, 1).office).toEqual([{ where: "office", speaker: "window", lines: [...call.words], leads: [] }]);
   });
 
   it("is pure: the same inputs give the same words", () => {
@@ -300,40 +281,38 @@ describe("tell", () => {
   });
 });
 
-/** A day's passage as the office prints it (R8): its channel's place, its words alone, no lead. */
-const officeOf = (p: DayPassage): Passage => ({ where: "office", speaker: p.channel, lines: [...p.words], leads: [] });
-const saysIt = (office: readonly Passage[], p: DayPassage): number => office.filter((x) => x.leads.length === 0 && x.lines.join(" ") === p.words.join(" ")).length;
+/** An office day's line as the office says it: beside its speaker's face, its words alone, no lead. */
+const officeOf = (p: OfficeDay): Passage => ({ where: "office", speaker: p.speaker!, lines: [...p.words!], leads: [] });
+const saysIt = (office: readonly Passage[], p: OfficeDay): number => office.filter((x) => x.leads.length === 0 && x.lines.join(" ") === p.words!.join(" ")).length;
 
-describe("a day's passage (R8)", () => {
-  it("writes this wave's three: Act 1's chalk on day 9, Act 2's telephone on day 7, Act 3's cobbler on day 9", () => {
-    expect(dayPassages.map(({ act, day, p }) => `${act}.${day} ${p.channel}`)).toEqual(["1.9 chalk", "2.7 phone", "3.9 cobbler"]);
-    expect(dayPassages.map(({ p }) => p.words.join(" "))).toEqual([
-      "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
-      "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
-      "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
+describe("the office's days (BUILD-WORDS W4)", () => {
+  it("draws this wave's days: Act 1's road kid and cage on day 9, Act 2's glove on day 7, Act 3's lamps on days 5 and 9", () => {
+    expect(officeDays.map(({ act, day, p }) => `${act}.${day} ${[p.glass, p.prop, p.window].filter((x) => x !== undefined).join(" ")}${p.stays === true ? " (stays)" : ""}`)).toEqual([
+      "1.9 office/glass/road_kid chalk_cage (stays)",
+      "2.7 glove (stays)",
+      "3.5 office/window.3.lamps",
+      "3.9 landing_lamp (stays)",
+    ]);
+    // Act 1 day 9's road kid says the only line the office speaks in Act 1 (act1.pictures.md), beside his own face.
+    expect(spokenDays.map(({ act, day, p }) => `${act}.${day} ${p.speaker}: ${p.words!.join(" ")}`)).toEqual([
+      "1.9 bust/road_kid: Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
     ]);
   });
 
-  // The words build (2026-12-09) retired the 45-word limit and the joint ending in a colon (WORDS rule 6; BUILD-WORDS W4
-  // makes each passage a picture in the office).
-  it("falls after day 1 and within the act, on a channel the office has", () => {
-    for (const { act, day, p } of dayPassages) {
-      // Day 1's one leadless office passage is the act's call (the client reads it so).
+  it("falls after day 1 and within the act", () => {
+    for (const { act, day } of officeDays) {
+      // Day 1 has no office: the act's cold open comes straight after its seam (W3).
       expect(day, `${act}.${day}`).toBeGreaterThan(1);
       expect(day, `${act}.${day}`).toBeLessThanOrEqual(content.economy.daysPerAct);
-      expect(story.channels.some((c) => c.id === p.channel), `${act}.${day}: ${p.channel}`).toBe(true);
     }
   });
 
-  it("is told on its day only, once, ahead of the day's arrivals, with no joint printed before it", () => {
-    for (const { act, day, p } of dayPassages) {
-      const joint = story.channels.find((c) => c.id === p.channel)!.joint[act]!;
-      const drawn = story.leads.filter((l) => l.what !== undefined && leadAct(l.lead) === act).slice(0, 2).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
+  it("says its line on its day only, once, ahead of the day's arrivals", () => {
+    for (const { act, day, p } of spokenDays) {
+      const drawn = story.leads.filter((l) => l.circles !== undefined && leadAct(l.lead) === act).slice(0, 2).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
       for (const did of [null, { kind: "dayOff", off: "rest" } as const, { kind: "beat" } as const]) {
         const office = tell(story, did, drawn, [], act, day).office;
         expect(office[0], `${act}.${day} after ${did?.kind ?? "nothing"}`).toEqual(officeOf(p));
-        // Its lead-in is its own (two say their channel's joint word for word): no joint is printed before it.
-        expect(prose(office[0]!), `${act}.${day} after ${joint}`).toBe(p.words.join(" "));
         expect(saysIt(office, p), `${act}.${day}`).toBe(1);
         expect(office.slice(1).map((x) => x.leads.length > 0), `${act}.${day}: the arrivals follow`).toEqual(office.slice(1).map(() => true));
         for (const other of [day - 1, day + 1]) expect(saysIt(tell(story, did, drawn, [], act, other).office, p), `${act}.${day} on day ${other}`).toBe(0);
@@ -361,7 +340,7 @@ describe("a day's passage (R8)", () => {
     expect(saysIt(ten.told!.told.office, chalk)).toBe(0);
     expect(saysIt(toldFromState(story, content, facts(ten.state)).told.office, chalk)).toBe(0);
     // Every act's, from a save of its day: after a day off, and after a day nothing told (no scene before it).
-    for (const { act, day, p } of dayPassages) {
+    for (const { act, day, p } of spokenDays) {
       for (const lastOffDuty of [day - 1, 0]) {
         const s: StateFacts = { act, day, flags: [], offered: [], board: [], last: null, closed: [], lastOffDuty };
         expect(saysIt(toldFromState(story, content, s).told.office, p), `${act}.${day}, last day off ${lastOffDuty}`).toBe(1);
@@ -372,7 +351,7 @@ describe("a day's passage (R8)", () => {
 
   it("is printed by the joins as its words alone", () => {
     const joins = everyJoin(story, acts).filter((j) => j.label.startsWith("day "));
-    expect(joins.map((j) => `${j.act} ${j.label}: ${prose(j.passage)}`)).toEqual(dayPassages.map(({ act, day, p }) => `${act} day ${day} ${p.channel}: ${p.words.join(" ")}`));
+    expect(joins.map((j) => `${j.act} ${j.label}: ${prose(j.passage)}`)).toEqual(spokenDays.map(({ act, day, p }) => `${act} day ${day} ${p.speaker}: ${p.words!.join(" ")}`));
   });
 });
 
@@ -473,10 +452,10 @@ describe("flags (rules 5 and 6 of section 11.2)", () => {
   it("reads only flags the content has, set in the same act or an earlier one", () => {
     const all = [
       ...story.cases.flatMap((c: CaseStory) => [...reads(caseAct(c.case), c.case, c.swap), ...reads(caseAct(c.case), c.case, c.add)]),
-      ...story.leads.flatMap((l: LeadStory) => reads(leadAct(l.lead), l.lead, l.add)),
       ...story.daysOff.flatMap((d) => reads(d.act, `${d.kind}${d.act}`, d.lineWhen)),
     ];
-    expect(all.length).toBeGreaterThan(15);
+    // Fourteen since the words build: a lead's adds went with its office passage (BUILD-WORDS W4).
+    expect(all.length).toBeGreaterThan(10);
     const bad = all.filter(({ act, c }) => !(c.flag in content.flags) || (setIn.get(c.flag) ?? 9) > act).map(({ key, c }) => `${key}: ${c.flag}`);
     expect(bad).toEqual([]);
   });

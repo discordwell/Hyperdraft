@@ -138,7 +138,7 @@ function offScreen(): string[] {
  */
 export function moveOn(): string[] {
   // A card or a cutscene over the screen takes a press anywhere (rule 186's beats among them: a cutscene, the heal).
-  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null) return [];
+  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null) return [];
   const out: string[] = [];
   const shown = all("[data-move-on]").filter((el) => !(el as HTMLButtonElement).disabled && el.closest("[inert]") === null && (el as HTMLElement).checkVisibility({ visibilityProperty: true }));
   for (const el of shown) {
@@ -881,14 +881,14 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   const results: CheckResult[] = [];
   const run = (check: string, problems: readonly string[]) => results.push({ check, problems });
   const obs = store.getSnapshot().obs;
-  // The opening and the card before a case stand over the fight (office-and-city.md §1.2, §7): each is its own screen,
-  // its words counted inside it.
+  // The opening stands over the fight (office-and-city.md §1.2): its own screen, its words counted inside it. A case's
+  // name over its fight's first frame (BUILD-WORDS W3) is the fight's own.
   // A seam's beat (rule 186: a cutscene, the heal, an act's card) stands over the screen as the opening does; a cutscene's
   // panel is counted under the opening's target, 14 (K1's ruling: words.ts is guarded and has no kind for it), and the
   // words set on its picture apart from the screen's (SetWords' and the Ledger's `data-words="rules"`).
   const seamEl = document.querySelector(CUTSCENE_REGIONS.map((r) => `[data-region="${r}"]`).join(", "));
-  const over = store.getSnapshot().prologue !== null ? "prologue" : seamEl !== null ? "cutscene" : store.getSnapshot().intro !== null ? "card" : null;
-  const overEl = over === null ? null : over === "cutscene" ? seamEl : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
+  const over = store.getSnapshot().prologue !== null ? "prologue" : seamEl !== null ? "cutscene" : null;
+  const overEl = over === null ? null : over === "cutscene" ? seamEl : document.querySelector('[data-region="prologue"]');
   const words: WordCount = overEl === null ? countWords() : countWords(document, overEl);
   if (over !== null) {
     const target = runTarget(over === "cutscene" ? "prologue" : over);

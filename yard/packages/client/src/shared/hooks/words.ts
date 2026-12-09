@@ -36,10 +36,10 @@ export const MAX_AT_REST = 30;
  * The places between cases (office-and-city.md §12.1), the story's words counted with the screen's: the office on
  * day 2 (run bar, caption and up to three passages), the map at rest (its district names, building signs and day
  * line), a district (name, tag and up to six hooks), the close scene (speaker, how, hands and what), the walk home,
- * the case file (the board's lead cards, 90 for four leads), the opening's beats (one line each), and the card before
- * a case (kicker 4, name 6, opening 30, and an act's call 25 and its boss's name 2 where it has them).
+ * the case file (the board's lead cards, 90 for four leads) and the opening's beats (one line each). The card before a
+ * case is gone (BUILD-WORDS W3): a case no lead card named shows its name over the fight, the fight's own words.
  */
-const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14, card: 72 } as const;
+const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14 } as const;
 
 /**
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic

@@ -4,7 +4,7 @@
 
 import type { ActDef, ActNo, CaseDef, CastRef, Condition, Content, EndingSays, EndingSlot, Game, LeadDef, Line, TextCtx } from "../../packages/core/src/index.ts";
 import { actionText, cardTextAt, relicText, upgradeText } from "../../packages/core/src/index.ts";
-import type { CaseStory, ChannelId, LeadStory, Speaker, Story, Words } from "../../packages/content-noir/src/index.ts";
+import type { CaseStory, ChannelId, Speaker, Story, Words } from "../../packages/content-noir/src/index.ts";
 import { leadHooks, noirCity, noirStatuses, noirWords, wiki } from "../../packages/content-noir/src/index.ts";
 import type { Pictures } from "./pictures.ts";
 import type { Kind, Rows, Status } from "./rows.ts";
@@ -129,35 +129,20 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   const idx = content.acts.indexOf(act);
   const actStory = story.acts.find((a) => a.act === n);
 
-  // The run's opening plays before Act 1's first case: the black line, the intro panels and the act card. A later act's
-  // card stands in the seam before it, between the closing and the opening cutscenes.
+  // The run's opening plays before Act 1's first case: black (no words since W3), the intro panels and the act card. A
+  // later act's card stands in the seam before it, between the closing and the opening cutscenes.
   const body = n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : PHASE.act3;
   ctx.rows.phase = n === 1 ? PHASE.opening : n === 2 ? PHASE.seam12 : PHASE.seam23;
   if (n === 1) {
-    row({ key: "noirStory.black", text: story.black, kind: "black line", screen: "black, before the run's first case", who: "Augie", when: "every run", picture: null, act: 1 });
-    story.intro.forEach((p, i) =>
-      row({ key: `noirStory.intro[${i}].line`, text: p.line, kind: "intro panel", screen: "the intro, a painted panel with one line under it", who: "Augie (narration)", when: "once a profile (until a run shows the last panel)", picture: ctx.pics.of(p.panel), act: 1 }),
-    );
+    story.intro.forEach((p, i) => {
+      if (p.line !== undefined) row({ key: `noirStory.intro[${i}].line`, text: p.line, kind: "intro panel", screen: "the intro, a painted panel with one line under it", who: "Augie (narration)", when: "once a profile (until a run shows the last panel)", picture: ctx.pics.of(p.panel), act: 1 });
+    });
   }
   row({ key: `content.acts[${idx}].name`, text: act.name, kind: "act card", screen: `the act card, ACT ${["", "ONE", "TWO", "THREE"][n]}`, who: null, when: n === 1 ? "once a profile, after the intro panels" : `every run that reaches ${A}`, picture: ctx.pics.of(`bg/act/${n}`), act: n });
   if (act.card !== undefined) row({ key: `content.acts[${idx}].card.line`, text: act.card.line, kind: "act card", screen: "the act card, the quoted line", who: null, when: `every run that reaches ${A}`, picture: ctx.pics.of(`bg/act/${n}`), act: n });
 
-  // The act's call and the office's caption: Act 1's call on the cold open's card, Acts 2 and 3's in the office.
+  // No act has a call or a caption since W3 and W4: no case card, and no office on an act's day 1.
   ctx.rows.phase = n === 1 ? PHASE.firstCase : body;
-  if (actStory?.call !== undefined) {
-    actStory.call.words.forEach((w, i) =>
-      row({
-        key: `noirStory.acts[${n}].call.words[${i}]`,
-        text: w,
-        kind: "act call",
-        screen: n === 1 ? "the case card before the run's first case" : `the office on ${A}'s day 1`,
-        who: speakerName(ctx, actStory.call!.channel),
-        when: `every run that reaches ${A}`,
-        picture: n === 1 ? "the cold open's place, framed on the case card" : ctx.pics.of("office/base"),
-        act: n,
-      }),
-    );
-  }
 
   // Day 1: the cold opens.
   act.coldOpens.forEach((c, i) => {
@@ -165,9 +150,6 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
     walkCase(ctx, c, when, seenCases, row);
     ctx.rows.phase = body;
   });
-  if (actStory !== undefined) {
-    row({ key: `noirStory.acts[${n}].caption`, text: actStory.caption, kind: "office caption", screen: `the office on ${A}'s day 2, when no passage is being read`, who: "Augie (narration)", when: `every run that reaches ${A}`, picture: ctx.pics.of("office/base"), act: n });
-  }
 
   // The pool's leads, each with its case and the follow-ups its case brings, then the midpoint, the elites, the street.
   const leadUnit = (id: string, when: string) => walkLead(ctx, id, when, rel, seenCases, seenLeads, row);
@@ -176,17 +158,17 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   act.elites.forEach((e, i) => leadUnit(e, i < 2 ? `an elite: every run (${i === 0 ? "early" : "late"})` : "an elite: Hard only"));
   for (const s of act.street) leadUnit(s, "a street case: when walking the beat, or when the pool runs dry");
 
-  // The office's channels and the days off.
+  // The office's channels (a lead card's lead-in by channel, W5's) and the days off.
   for (const ch of story.channels) {
     const j = ch.joint[n];
     if (j === undefined) continue;
-    row({ key: `noirStory.channels[${ch.id}].joint[${n}]`, text: j, kind: "channel passage", screen: "the office, a passage's first line", who: ch.speaker !== undefined ? speakerName(ctx, ch.speaker) : "Augie (narration)", when: `${A}: when a lead arrives by this channel`, picture: ctx.pics.of(ch.glass ?? "office/base"), act: n });
+    row({ key: `noirStory.channels[${ch.id}].joint[${n}]`, text: j, kind: "channel passage", screen: "a lead card by this channel, before its line", who: ch.speaker !== undefined ? speakerName(ctx, ch.speaker) : "Augie (narration)", when: `${A}: when a lead arrives by this channel`, picture: ctx.pics.of(ch.shows.glass ?? "office/base"), act: n });
   }
-  // A day's own office passage (R8): said once, on its day, in its channel's place.
+  // An office day's one line (W4): said once, on its day, beside its speaker's face at the door's glass.
   for (const [day, p] of Object.entries(actStory?.days ?? {})) {
-    if (p === undefined) continue;
-    const ch = story.channels.find((c) => c.id === p.channel);
-    p.words.forEach((w, i) => row({ key: `noirStory.acts[${n}].days[${day}].words[${i}]`, text: w, kind: "office passage", screen: `the office on ${A}'s day ${day}, a page of its own`, who: ch?.speaker !== undefined ? speakerName(ctx, ch.speaker) : "Augie (narration)", when: `${A}: day ${day} of every run that reaches it`, picture: ctx.pics.of(ch?.glass ?? "office/base"), act: n }));
+    if (p?.words === undefined) continue;
+    const who = p.speaker !== undefined ? speakerName(ctx, p.speaker) : "Augie (narration)";
+    p.words.forEach((w, i) => row({ key: `noirStory.acts[${n}].days[${day}].words[${i}]`, text: w, kind: "office passage", screen: `the office on ${A}'s day ${day}, beside the face at the door's glass`, who, when: `${A}: day ${day} of every run that reaches it`, picture: ctx.pics.of(p.glass ?? "office/base"), act: n }));
   }
   for (const d of story.daysOff.filter((o) => o.act === n)) {
     const place = game.content.acts.length > 0 ? noirCity.buildings[dayOffBuildingOf(n, d.kind)]?.scene : undefined;
@@ -218,13 +200,11 @@ function walkLead(ctx: Ctx, id: string, when: string, rel: Rel, seenCases: Set<s
   const l = content.leads[id as keyof typeof content.leads];
   if (l === undefined) return;
   const n = l.act;
-  const ls = ctx.story.leads.find((s) => s.lead === id);
   const cases = l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case);
   const pic = ctx.pics.of(content.cases[cases[0]!]?.place.plate);
   const kindWord = l.kind === "followUp" ? "a follow-up" : l.kind;
 
-  // The lead reaches the office first (its what, or its own passage), then the board's card.
-  if (ls !== undefined) walkLeadStory(ctx, l, ls, when, row);
+  // The lead reaches the office as a picture with no words (W4), then the board's card.
   row({ key: `content.leads[${id}].title`, text: l.title, kind: "lead card", screen: "a lead's card on the board and the case file, its title", who: null, when, picture: pic, act: n });
   const hook = (leadHooks as Readonly<Record<string, string>>)[id];
   if (hook !== undefined) row({ key: `leadHooks[${id}]`, text: hook, kind: "lead card", screen: "a lead's card, the line under its title", who: "Augie (narration)", when, picture: pic, act: n });
@@ -240,18 +220,6 @@ function walkLead(ctx: Ctx, id: string, when: string, rel: Rel, seenCases: Set<s
   }
 }
 
-function walkLeadStory(ctx: Ctx, l: LeadDef, ls: LeadStory, when: string, row: RowFn): void {
-  const n = l.act;
-  const who = speakerName(ctx, ls.channel);
-  const pic = ctx.pics.of(ctx.story.channels.find((c) => c.id === ls.channel)?.glass ?? "office/base");
-  const words = (field: string, ws: Words | undefined, kind: Kind, screen: string, w: string) =>
-    (ws ?? []).forEach((t, i) => row({ key: `noirStory.leads[${l.id}].${field}[${i}]`, text: t, kind, screen, who, when: w, picture: pic, act: n }));
-  words("what", ls.what, "channel passage", `the office, a passage by ${ls.channel}; or under a close scene's rule when the last speaker hands it on`, `${when}: the day it arrives`);
-  words("arrives", ls.arrives, "office passage", `the office, the passage by ${ls.channel}`, `${when}: the day it arrives`);
-  words("soured", ls.soured, "office passage", `the office, the passage by ${ls.channel}`, `${when}: when it arrives soured`);
-  (ls.add ?? []).forEach((a, i) => row({ key: `noirStory.leads[${l.id}].add[${i}].then`, text: a.then, kind: ls.arrives !== undefined ? "office passage" : "channel passage", screen: "the office, added to the passage", who, when: `${when}: the day it arrives, ${condsText(a.when)}`, picture: pic, act: n }));
-}
-
 function castNames(c: CastRef | null): readonly { readonly path: string; readonly name: string }[] {
   if (c === null) return [];
   if (c.cast === "fixed") return [{ path: "cast.name", name: c.name }];
@@ -265,18 +233,13 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
   if (def === undefined) return;
   const n = def.act;
   const place = ctx.pics.of(def.place.plate);
-  // A second lead into a case already listed brings only its own opening.
-  if (seenCases.has(id)) {
-    if (byLead !== undefined) (cs?.openingBy?.[byLead as keyof NonNullable<CaseStory["openingBy"]>] ?? []).forEach((t, i) => row({ key: `noirStory.cases[${id}].openingBy[${byLead}][${i}]`, text: t, kind: "case opening", screen: "the case card, its opening", who: "Augie (narration)", when, picture: place, act: n }));
-    return;
-  }
+  // A second lead into a case already listed brings nothing of its own: no case has an opening since W3.
+  if (seenCases.has(id)) return;
   seenCases.add(id);
   const caseWhen = `${def.name}: ${when}`;
 
-  // The case card: the name, the opening (by the lead followed, where two leads reach it).
-  row({ key: `content.cases[${id}].name`, text: def.name, kind: "case card", screen: "the case card's title (under the lead's title when they differ), and the log", who: null, when: caseWhen, picture: place, act: n });
-  (cs?.opening ?? []).forEach((t, i) => row({ key: `noirStory.cases[${id}].opening[${i}]`, text: t, kind: "case opening", screen: "the case card, its opening", who: "Augie (narration)", when: caseWhen, picture: place, act: n }));
-  for (const [lead, ws] of Object.entries(cs?.openingBy ?? {})) (ws ?? []).forEach((t, i) => row({ key: `noirStory.cases[${id}].openingBy[${lead}][${i}]`, text: t, kind: "case opening", screen: "the case card, its opening", who: "Augie (narration)", when: `${caseWhen}, by ${content.leads[lead as keyof typeof content.leads]?.title ?? lead}`, picture: place, act: n }));
+  // The case's name, over the fight's first frame when no lead card named it (W3), and in the log.
+  row({ key: `content.cases[${id}].name`, text: def.name, kind: "case card", screen: "over the fight's first frame when no lead card brought it, and the log", who: null, when: caseWhen, picture: place, act: n });
 
   // The fight: the line over the first picture, the room, the people and enemies, the steps, each beat's line.
   if (def.opening !== null) row({ key: `content.cases[${id}].opening.says`, text: def.opening.says, kind: "case line", screen: "the fight, a speech bubble as it opens (and the freeze before a run's first case)", who: lineWho(content, def.opening), when: caseWhen, picture: place, act: n });

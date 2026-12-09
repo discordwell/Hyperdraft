@@ -81,7 +81,7 @@ export function Margin() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   // The note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
-  const off = snap.mode !== "run" || snap.prologue !== null || snap.intro !== null || snap.drawer !== null || !notesWanted();
+  const off = snap.mode !== "run" || snap.prologue !== null || snap.caseName !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
     if (off) {

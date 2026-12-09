@@ -309,10 +309,9 @@ describe('"carbon", in no string a player reads', () => {
   /** The built strings that still say it, each with the unit that rewrites or cuts it (BUILD-WORDS.md). A unit that
    *  lands takes its strings off this list: the last test below fails while the list names a string the game no longer
    *  shows, so a line put back after its unit landed is caught. */
-  // W1 landed (the words build, 2026-12-09): its three strings are the table's now and none says the word.
+  // W1 landed (the words build, 2026-12-09): its three strings are the table's now and none says the word. W3 and W4
+  // landed (2026-12-09): Act 1's call went with the case card, and the office's caption with the caption.
   const WAITING: ReadonlyMap<string, string> = new Map([
-    ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'", "W3"],
-    ["Cable Street. Ida's carbon on the blotter, my name on it.", "W4"],
     ["The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.", "W10"],
   ]);
   const content = (): { readonly path: string; readonly text: string }[] => {
@@ -333,9 +332,10 @@ describe('"carbon", in no string a player reads', () => {
   it("finds the word in a line and passes a key or a token that holds it", () => {
     expect(["Read me this carbon.", "the carbon on the blotter", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
     expect(["panel.a3.carbon", 'fill="${P.carbon}"', "bg/carbon/desk", "carbonated"].filter((t) => CARBON.test(t))).toEqual([]);
-    // A built line WAITING does not name is caught; the owner's own line waits on W3, which cuts it.
+    // A built line WAITING does not name is caught: the owner's own line (BRIEF 5.21) since W3 cut it with the case card.
     expect(unanswered([{ path: "plant", text: "Read me this carbon, Mr. Sloane." }])).toEqual(["plant: Read me this carbon, Mr. Sloane."]);
-    expect(WAITING.get("Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'")).toBe("W3");
+    const owners = "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'";
+    expect(unanswered([{ path: "call", text: owners }])).toEqual([`call: ${owners}`]);
   });
 
   it("waits only on strings the table rewrites without it or cuts", () => {

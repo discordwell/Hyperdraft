@@ -1,7 +1,7 @@
 // Every passage the story can tell, built through `tell` itself: each case's how (both ways, each flag variant), each
-// how or day off with hands joined to every what it can hand on, every what through its channel, every arrives, and
-// each day's own passage (R8). The tests read the joins mechanically, and a writer reads them by eye
-// (test/story-joins.print.ts).
+// how or day off with hands joined to every lead it can hand on, and each office day's one line. An arrival in the
+// office is a picture with no words (BUILD-WORDS W4), so it tells no passage. The tests read the joins mechanically,
+// and a writer reads them by eye (test/story-joins.print.ts).
 
 import type { ActNo, FlagId, LeadId } from "@yard/core";
 import { tell } from "./tell.ts";
@@ -26,7 +26,8 @@ export function everyJoin(story: Story, acts: Acts): Join[] {
     const push = (label: string, passage: Passage | null | undefined): void => {
       if (passage !== null && passage !== undefined) out.push({ act, label, passage });
     };
-    const whats = story.leads.filter((l) => l.what !== undefined && acts.leads[l.lead] === act);
+    // A pool or street lead a close can hand on (the leads with circles).
+    const whats = story.leads.filter((l) => l.circles !== undefined && acts.leads[l.lead] === act);
     const handOn = (did: Did, label: string): void => {
       for (const l of whats) {
         const scene = tell(story, did, [drawn(l.lead)], [], act, DAY).scene;
@@ -50,24 +51,9 @@ export function everyJoin(story: Story, acts: Acts): Join[] {
       handOn(did, d.kind);
     }
 
-    // R8: each day's own passage, told on its day with nothing else, as the office prints it.
-    for (const [day, p] of Object.entries(story.acts.find((a) => a.act === act)?.days ?? {})) {
-      if (p !== undefined) push(`day ${day} ${p.channel}`, tell(story, null, [], [], act, Number(day)).office[0]);
-    }
-
-    for (const l of story.leads.filter((x) => acts.leads[x.lead] === act)) {
-      const office = (a: Arrival, flags: readonly FlagId[]): Passage | undefined =>
-        tell(story, { kind: "beat" }, [a], flags, act, DAY).office.find((p) => p.leads.includes(l.lead));
-      if (l.what !== undefined) {
-        push(`${l.channel} + ${l.lead}`, office(drawn(l.lead), []));
-        for (const a of l.add ?? []) push(`${l.channel} + ${l.lead} [${flagsOf(a).join(",")}]`, office(drawn(l.lead), flagsOf(a)));
-      }
-      if (l.arrives !== undefined) {
-        const why = l.soured !== undefined ? "elite" : "midpoint";
-        push(`${l.lead} arrives`, office({ lead: l.lead, why, soured: false }, []));
-        for (const a of l.add ?? []) push(`${l.lead} arrives [${flagsOf(a).join(",")}]`, office({ lead: l.lead, why, soured: false }, flagsOf(a)));
-        if (l.soured !== undefined) push(`${l.lead} soured`, office({ lead: l.lead, why, soured: true }, []));
-      }
+    // Each office day's one spoken line, told on its day with nothing else, as the office shows it.
+    for (const [day, d] of Object.entries(story.acts.find((a) => a.act === act)?.days ?? {})) {
+      if (d?.words !== undefined) push(`day ${day} ${d.speaker ?? ""}`, tell(story, null, [], [], act, Number(day)).office[0]);
     }
   }
   return out;

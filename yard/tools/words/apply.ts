@@ -741,6 +741,8 @@ function report(): string {
     const ws = waiting.filter((w) => w.o.on === u);
     const whats = [...new Set(ws.map((w) => w.o.what))];
     out.push(`- **${u}** (${ws.length}): ${whats.map((w) => `${w} (${ws.filter((x) => x.o.what === w).length})`).join("; ")}.`);
+    // Each key under its unit, so a builder sees what is left on the screens it owns.
+    for (const w of ws) out.push(`  - \`${w.key}\`: «${md(short(w.e.old ?? ""))}»`);
   }
   out.push("", "## Shared by every game", "", of("shared").map((x) => `\`${x.key}\``).join(", ") || "None.");
   out.push("", "## Bible lines not matched", "", "| Line | Text |", "|---:|---|", ...[...bibleOf("unmatched"), ...bibleOf("ambiguous"), ...bibleOf("part")].sort((a, b) => a.line - b.line).map((b) => `| ${b.line} | ${md(short(b.text, 110))}${b.did === "ambiguous" ? ` (two ways: ${b.by})` : b.did === "part" ? ` (part of ${md(b.by!)})` : ""} |`));

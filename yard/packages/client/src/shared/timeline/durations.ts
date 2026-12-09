@@ -149,14 +149,15 @@ export const ACT_CARD_MS = 3200;
 export const PANEL_MS = 2500;
 
 /**
- * How long the card before a case stands as an encounter opens (office-and-city.md §1.4, §7: "Holds; hover holds it,
- * 3.5 s"; it was ui-v2 section 9's 1.5 s title card, before the card carried the case's opening and steps).
+ * How long a case's name stands over its fight's first frame, for a case no lead card named (BUILD-WORDS W3: "for a
+ * moment, as the hand is dealt"): in 200 ms, out over the last 400. The card that stood 3.5 s before every case is
+ * gone; nothing waits for the name, and the fight is live under it.
  */
-export const TITLE_MS = 3500;
+export const CASE_NAME_MS = 2000;
 
 /**
- * How long a reader takes over a word a card adds to read, the intro's own pace: a panel holds 3 s for its 12 words at
- * most (hub/Prologue.tsx). The run's first card holds this long a word of Act 1's call on top of TITLE_MS.
+ * How long a reader takes over a word, the intro's own pace: a panel holds 3 s for its 12 words at most
+ * (hub/Prologue.tsx); a cutscene's panel holds this long a word where its lines run longer (Seam.tsx).
  */
 export const READ_MS_PER_WORD = 250;
 
@@ -172,9 +173,9 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   sceneAct: block(200, 0, 400, null),
   deaths: block(0, 0, 0, null),
   caseStep: block(0, 0, 500, null),
-  // The intro card, the case's title card, holds 1.5 s before the case band deals in (ui-v2 section 9: "Case name fades
-  // in 200, holds 1100, out 200"; SPEC §7.2 had 900). Any press skips it.
-  encounterStart: block(TITLE_MS, 0, TITLE_MS + 300, null),
+  // BUILD-WORDS W3: no card before a case, so the fight deals in at once (a followed lead's card named the case; a case
+  // no card named shows its name over the first frame as the hand is dealt, CASE_NAME_MS, holding nothing).
+  encounterStart: block(0, 0, 0, null),
   encounterEnd: block(0, 0, 0, null),
   day: block(0, 0, 600, null),
   reward: block(0, 0, 300, 600),
@@ -194,7 +195,6 @@ export const markTimings: { readonly [K in MarkKind]: Timing } = {
 };
 
 export const beatTimings: { readonly [B in BeatKind]: number } = {
-  intro: TITLE_MS,
   actCard: 1200,
   rest: 1200,
   // office-and-city.md §1.1: a case's how before the boss's day, long enough to read; a press skips it. Between two acts

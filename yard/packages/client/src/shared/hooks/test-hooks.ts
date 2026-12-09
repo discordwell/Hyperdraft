@@ -195,7 +195,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       }
       if (screen === "map" || screen === "close" || screen === "file" || screen === "walk") store.goHub({ at: screen });
       else if (screen === "district") store.goHub({ at: "district", district: (v("district") ?? "flats") as CityDistrict });
-      else if (screen === "card") store.showCaseCard();
+      else if (screen === "card") store.showCaseName();
       else if (screen === "cutscene") store.showCutscene((v("cutscene") ?? "1-closing") as CutsceneId, Number(v("panel") ?? 0));
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";

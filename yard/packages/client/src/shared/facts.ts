@@ -179,7 +179,7 @@ export type PageFacts = {
    * The opening, a seam's beat (rule 186: a cutscene, the heal, an act's card; `cutscene`, counted under the opening's
    * target) or a case's card drawn over the screen (`card`), or null.
    */
-  readonly over: "prologue" | "cutscene" | "card" | null;
+  readonly over: "prologue" | "cutscene" | null;
   /** A press-anywhere card covers the screen (an act's card, a beat's panel, a case's card, the opening). */
   readonly pressAnywhere: boolean;
   readonly window: { readonly w: number; readonly h: number };
@@ -282,8 +282,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     screen: body.getAttribute("data-screen") ?? "",
     hub: body.getAttribute("data-hub"),
     // A seam's beats (a cutscene, the heal, an act's card), written out: this runs in the page by its source alone.
-    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector('[data-region="cutscene"], [data-region="heal"], [data-region="act-card"]') !== null ? "cutscene" : document.querySelector('[data-region="intro"]') !== null ? "card" : null) as PageFacts["over"],
-    pressAnywhere: document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null,
+    over: (document.querySelector('[data-region="prologue"]') !== null ? "prologue" : document.querySelector('[data-region="cutscene"], [data-region="heal"], [data-region="act-card"]') !== null ? "cutscene" : null) as PageFacts["over"],
+    pressAnywhere: document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null,
     window: { w: vw, h: vh },
     app: ((): { x: number; y: number; w: number; h: number; k: number } | null => {
       const el = document.querySelector<HTMLElement>("[data-region=app]");
@@ -707,7 +707,7 @@ const round = Math.round;
 export function wordsProblems(f: PageRead): string[] {
   const { page, engine } = f;
   const over = page.over;
-  const runs = over === null ? f.text : f.text.filter((r) => (over === "cutscene" ? CUTSCENE_REGIONS.some((x) => r.regions.includes(x)) : r.regions.includes(over === "prologue" ? "prologue" : "intro")));
+  const runs = over === null ? f.text : f.text.filter((r) => (over === "cutscene" ? CUTSCENE_REGIONS.some((x) => r.regions.includes(x)) : r.regions.includes("prologue")));
   const of = (k: string) => runs.filter((r) => r.kind === k).flatMap((r) => r.tokens);
   const screen = of("screen");
   const cards = of("cards");

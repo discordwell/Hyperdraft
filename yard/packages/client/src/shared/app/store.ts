@@ -7,7 +7,6 @@
 import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
 import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
-import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
@@ -17,7 +16,7 @@ import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
-import { READ_MS_PER_WORD, TITLE_MS, beatTimings } from "../timeline/durations.ts";
+import { READ_MS_PER_WORD, beatTimings } from "../timeline/durations.ts";
 import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
@@ -31,9 +30,9 @@ import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { firstPhase, nextPhase, officePlan, seamPlanOf } from "./seam.ts";
+import { firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
 
-export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
+export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
@@ -59,11 +58,18 @@ export type InspectTarget =
   | { readonly kind: "scene" }
   | { readonly kind: "step"; readonly key: string };
 
-/** The intro card over the stage plate (SPEC §7.2). */
-export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
+/**
+ * A case's name over its fight's first frame for a moment, as the hand is dealt (BUILD-WORDS W3), for a case no lead
+ * card named: each act's cold open, a boss, a street case walked to. A followed lead goes straight to its fight; there
+ * is no case card. `at` tells one showing from the next.
+ */
+export type CaseName = { readonly name: string; readonly at: number };
 
-/** An act's card (rule 186): its number and name, between the heal and the opening cutscene (Act 1's after the intro). */
-export type ActCard = { readonly act: number; readonly name: string };
+/**
+ * An act's card (rule 186): its number alone, between the heal and the opening cutscene (Act 1's after the intro). No
+ * act's name reads plainly cold (the words table cuts all three), so the card shows none (VOICE.md, the act card).
+ */
+export type ActCard = { readonly act: number };
 
 /**
  * Where the player stands between cases (office-and-city.md §1.1): the close scene of what was just done, the walk home
@@ -118,7 +124,7 @@ export type Snapshot = {
   readonly replayKind: "own" | "other" | null;
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
   readonly inert: boolean;
-  readonly intro: Intro | null;
+  readonly caseName: CaseName | null;
   readonly actCard: ActCard | null;
   readonly beatPanel: BeatPanel | null;
   /** How many of a won run's ending pictures (OverView.ending) have been shown; the account shows once all have. */
@@ -226,16 +232,8 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
 
-/** Act 1's call, which the run's first card carries above the case's opening (story v3 7.1); null on any other card. */
-export function firstCardCall(act: number, day: number): readonly string[] | null {
-  return act === 1 && day === 1 ? (noirStory.acts.find((a) => a.act === 1)?.call?.words ?? null) : null;
-}
-
 /** The words in some lines, as a reader counts them. */
 export const wordsIn = (lines: readonly string[]): number => lines.join(" ").split(/\s+/).filter((w) => w !== "").length;
-
-/** How long a case's first card holds at Normal: its beat, and the time Act 1's call takes to read where it carries it. */
-export const firstCardHold = (act: number, day: number): number => TITLE_MS + wordsIn(firstCardCall(act, day) ?? []) * READ_MS_PER_WORD;
 
 /** The act's Rest line (story v3 10.1), which Rest's beat shows under the heal. */
 export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
@@ -302,7 +300,8 @@ export class Store {
   private scenery: PresentedStage | null = null;
   /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
   private replayAction: Action | null = null;
-  private intro: Intro | null = null;
+  private caseName: CaseName | null = null;
+  private caseNames = 0;
   private actCard: ActCard | null = null;
   private beatPanel: BeatPanel | null = null;
   private endingShown = 0;
@@ -424,7 +423,7 @@ export class Store {
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
       inert: this.isInert(),
-      intro: this.intro,
+      caseName: this.caseName,
       actCard: this.actCard,
       beatPanel: this.beatPanel,
       endingShown: this.endingShown,
@@ -577,41 +576,40 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.closing = false;
-    // Rule 186: a run saved on a later act's day 1 before its first action there opens on that act's office again, the
-    // cold open behind it (the cutscenes played when the act began; the notebook plays them again).
-    if (session.mode === "run" && session.onActsFirstDay()) {
-      const act = session.obs().run.act;
-      this.seam = { plan: officePlan(act, session.game.content.acts.find((a) => a.act === act)?.name ?? ""), phase: "office" };
-    } else if (beats && session.obs().screen.view === "encounter") {
+    // Rule 186 and BUILD-WORDS W3: a run saved on a later act's day 1 before its first action there opens on its cold
+    // open's fight (the cutscenes played when the act began; the notebook plays them again), its name over it.
+    if (session.mode === "run" && session.onActsFirstDay()) this.nameTheCase();
+    else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
-      // the case card; a fixture or the guided cellar goes straight to the card.
+      // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
-      else this.playCaseCard();
+      else this.nameTheCase();
     }
     this.emit();
   }
 
   /**
-   * §3.3: newRun returns the cold open with no events; its case card plays from the observation. On the run's first card
-   * Act 1's call stands above the case's opening, so the card holds its beat and the call's reading time on top (Her
-   * Mark stage 1's look, defect 2: the 24 words every run hears were on screen 3.5 s). A press still skips it.
+   * BUILD-WORDS W3: the case on screen's name over its fight's first frame, for a moment as the hand is dealt (the
+   * name's own hold ends it; hub/CaseName.tsx). The fight is live under it: nothing waits for it.
    */
-  private playCaseCard(): void {
+  private nameTheCase(): void {
     const s = this.session;
     if (s === null || s.obs().screen.view !== "encounter") return;
-    const enc = s.obs().screen as EncounterView;
-    const day = s.obs().run.day;
-    this.intro = { caseName: enc.case.name, day, firstOfRun: true };
-    this.presentedScreen = "intro";
-    this.lastKind = "other";
-    this.timeline.play({ events: [], expected: s.view(), kind: "other", beats: ["intro"], holds: { intro: firstCardHold(s.obs().run.act, day) } });
+    this.caseName = { name: (s.obs().screen as EncounterView).case.name, at: ++this.caseNames };
+  }
+
+  /** The case's name has held its moment (`at` the showing it was). */
+  endCaseName(at: number): void {
+    if (this.caseName?.at !== at) return;
+    this.caseName = null;
+    this.emit();
   }
 
   /**
-   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: the hook's black line opens every run):
-   * the freeze always to the black line, Esc too; black to the panels while the profile has not seen this intro
-   * (`INTRO_VERSION`), else to the case card; Esc (`toCard`) on black or a panel to the card. Showing the last panel
-   * marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks nothing.
+   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run, with no words
+   * since the words build): the freeze always to black, Esc too; black to the panels while the profile has not seen
+   * this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. Showing the last
+   * panel marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -628,16 +626,13 @@ export class Store {
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) this.playCaseCard();
+    if (next === null && !replay) this.nameTheCase();
     this.emit();
   }
 
-  /** Shows the current case's card as a followed lead's would (the graphics loop photographs it). */
-  showCaseCard(): void {
-    const s = this.session;
-    if (s === null || s.obs().screen.view !== "encounter") return;
-    const enc = s.obs().screen as EncounterView;
-    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: s.obs().run.day === 1 };
+  /** Shows the current case's name over its fight's first frame (the graphics loop photographs it). */
+  showCaseName(): void {
+    this.nameTheCase();
     this.emit();
   }
 
@@ -671,16 +666,27 @@ export class Store {
     this.seam = { plan: seam.plan, phase };
     this.cutscene = phase === "closing" ? seam.plan.closing : phase === "opening" ? seam.plan.opening : null;
     this.hub = phase === "close" ? { at: "close" } : { at: "office" };
-    this.actCard = phase === "act" ? { act: seam.plan.act, name: seam.plan.name } : null;
-    if (phase === "office") this.page = 0;
+    this.actCard = phase === "act" ? { act: seam.plan.act } : null;
   }
 
-  /** The seam's next beat (the close typed, the heal, the act card): in rule 186's order, the office last. */
+  /**
+   * The seam's next beat (the close typed, the heal, the act card, the opening) in rule 186's order; after its last,
+   * the act's cold open, its name over the fight's first frame (BUILD-WORDS W3: no office on an act's day 1).
+   */
   advanceSeam(): void {
     const seam = this.seam;
-    if (seam === null || seam.phase === "office") return;
-    this.enterPhase(nextPhase(seam.plan, seam.phase));
+    if (seam === null) return;
+    this.toPhase(nextPhase(seam.plan, seam.phase));
     this.emit();
+  }
+
+  /** Puts the seam at `phase`, or after its last beat ends it on the fight. */
+  private toPhase(phase: SeamPhase | null): void {
+    if (phase !== null) this.enterPhase(phase);
+    else {
+      this.leaveSeam();
+      this.nameTheCase();
+    }
   }
 
   /**
@@ -691,20 +697,12 @@ export class Store {
     const c = this.cutscene;
     if (c === null) return;
     if (!toEnd && c.at + 1 < c.panels.length) this.cutscene = { ...c, at: c.at + 1 };
-    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.enterPhase(nextPhase(this.seam.plan, this.seam.phase));
+    else if (this.seam !== null && (this.seam.phase === "closing" || this.seam.phase === "opening")) this.toPhase(nextPhase(this.seam.plan, this.seam.phase));
     else this.cutscene = null;
     this.emit();
   }
 
-  /** The office's one pin on a later act's day 1 is followed (rule 186): the cold open's card, then its fight. */
-  followColdOpen(): void {
-    if (this.seam === null) return;
-    this.leaveSeam();
-    this.playCaseCard();
-    this.emit();
-  }
-
-  /** The seam ends, its fight on screen: the hooks' actions and the pin alike. */
+  /** The seam ends, its fight on screen: after its last beat, or an action sent while it stands (the page's hooks). */
   private leaveSeam(): void {
     this.seam = null;
     this.cutscene = null;
@@ -735,11 +733,10 @@ export class Store {
     }
     const run = s.obs().run;
     const act = run.act;
-    const name = s.game.content.acts.find((a) => a.act === act)?.name ?? "";
     const closing = s.scene(`${act - 1}-closing`);
     const opening = s.scene(`${act}-opening`);
     const heal = at.heal === undefined ? null : { ...at.heal, max: run.maxHp };
-    this.seam = { plan: { close: s.told()?.scene != null, closing, heal, act, name, opening, before: null }, phase: at.phase };
+    this.seam = { plan: { close: s.told()?.scene != null, closing, heal, act, opening, before: null }, phase: at.phase };
     this.enterPhase(at.phase);
     if (this.cutscene !== null && at.panel !== undefined) this.cutscene = { ...this.cutscene, at: Math.min(at.panel, this.cutscene.panels.length - 1) };
     this.emit();
@@ -754,7 +751,7 @@ export class Store {
 
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
   goHub(h: Hub): void {
-    // Rule 186: on a later act's day 1 the map and the districts are shut (rule 109); the close goes on to the closing.
+    // Rule 186: between two acts the places are behind the seam; the close goes on to the closing.
     if (this.seam !== null && (h.at === "map" || h.at === "district")) return;
     if (this.seam !== null && this.seam.phase === "close" && h.at !== "close") {
       this.advanceSeam();
@@ -1007,20 +1004,20 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
     if (c.t === "beat") {
-      if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
       if (c.beat === "close") this.closing = c.edge === "start";
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.actCard = null;
-      this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
-      this.presentedScreen = "intro";
-      // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
-      // followed lead played over the previous encounter's end (its turn, energy and last hand) under the new band.
+      // BUILD-WORDS W3: a followed lead goes straight to its fight (its card named the case); a case no lead card named
+      // (a boss, a street case walked to) shows its name over the first frame.
+      if (this.session?.followed() == null) this.nameTheCase();
+      // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the card before a followed
+      // lead's fight played over the previous encounter's end (its turn, energy and last hand) under the new band.
       this.still = null;
     } else if (c.t === "event") {
       const e = c.event;
       if (e.e === "actStarted") {
-        this.actCard = { act: e.act, name: e.name };
+        this.actCard = { act: e.act };
         this.still = null;
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
         this.beatPanel = { panel: e.panel };
@@ -1030,18 +1027,15 @@ export class Store {
         this.endingShown = 0;
       }
       if (e.e === "encounterStarted") {
-        this.intro = null;
         this.presentedScreen = "encounter";
         this.still = null;
         this.shownObs = obs;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
         this.shownObs = obs;
-        // §1.1: the day's close scene first when what was done tells one, then the walk home to the office.
-        // A day off whose own screen said its line closes with the card only when it handed a lead on.
-        const scene = this.session?.told()?.scene ?? null;
-        const said = this.session !== null && sceneSaid(this.session.journal);
-        this.hub = scene !== null && !(said && scene.under === undefined) ? { at: "close" } : { at: "office" };
+        // §1.1: the day's close scene first when what was done tells one (a day off's is its picture with no words, W4),
+        // then the walk home to the office after a case.
+        this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
         this.page = 0;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
@@ -1066,7 +1060,6 @@ export class Store {
     this.intents = intentsOf(obs);
     this.scenery = stageOf(obs) ?? this.scenery;
     this.replayAction = null;
-    this.intro = null;
     this.actCard = null;
     this.beatPanel = null;
     this.resting = false;
@@ -1334,7 +1327,7 @@ export class Store {
     this.inspectTarget = null;
     this.status = null;
     this.announce = [];
-    this.intro = null;
+    this.caseName = null;
     this.resting = false;
     this.still = null;
     this.lastEvents = [];

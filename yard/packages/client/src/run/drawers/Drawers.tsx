@@ -180,7 +180,8 @@ function Log() {
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
-  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office];
+  // A passage with no words (an arrival in the office, a day off's close: pictures since BUILD-WORDS W4) has nothing to read again.
+  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0 || (p.under?.length ?? 0) > 0);
   const days = snap.journal.flatMap((j, i) => (j.told === undefined ? [] : [{ k: i, act: j.act, day: j.day, passages: passagesOf(j.told) }]));
   // A run resumed from a save before the journal kept its tellings: today's, rebuilt from the state, still reads.
   const last = snap.journal.findLast((j) => j.told !== undefined)?.told;

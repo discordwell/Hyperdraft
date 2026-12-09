@@ -80,8 +80,11 @@ export const artIdOf = (id: string): string => ART_OF[id] ?? id;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
-/** Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on Ninth). */
-export const HUB_BUSTS = ["vendor"] as const;
+/**
+ * Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on
+ * Ninth), and the office's one speaker: the road kid from Tuesday's fire at the door's glass on Act 1's day 9 (W4).
+ */
+export const HUB_BUSTS = ["vendor", "road_kid"] as const;
 /**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
