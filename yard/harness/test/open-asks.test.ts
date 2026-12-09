@@ -76,8 +76,8 @@ describe("an open item that waits on an ask", () => {
 
 // The HG check's finding 5 (2026-12-09): the rule read an ask only as "ask <id>" or in backticks, so the slice's fixers'
 // items, which name asks in parentheses and in lists, still opened rounds; and an item of the stage's own work that
-// named a filed ask in passing was read as waiting. The items below are the fixers' own, word for word
-// (runs/delve/results/T7/r1/p1.json, r2/p0.json), with the asks open as they were at each gate.
+// named a filed ask in passing was read as waiting. The items below are the fixers' own, word for word but for the
+// game's name (the second game's T7, r1/p1.json and r2/p0.json), with the asks open as they were at each gate.
 describe("the forms fixers write, and an ask named in passing", () => {
   const T7 = ["T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-title-pages", "T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first", "T7-drag-resize", "T7-settings-tip", "T7-play-flash-seed", "T7-tip-nested", "T7-off-pace", "T7-shell-words"];
   const open = T7.map((id) => ({ id, status: "open" }));
@@ -94,7 +94,7 @@ describe("the forms fixers write, and an ask named in passing", () => {
   });
 
   it("does not read an item of the stage's own work as waiting because it names a filed ask in passing", () => {
-    expect(on("delve's holds in beats.tsx are long; the shell's share is `T7-off-pace`")).toEqual([]);
+    expect(on("the game's holds in beats.tsx are long; the shell's share is `T7-off-pace`")).toEqual([]);
     expect(on("Small things: a told wolf that shies shows 'Loses its move' two turns running with no why; the Great Tor's fight opens with 'Something stirs out in the dark' before any card; OFF's pace (T7-off-pace); rarity words and 'ELSEWHERE' (T7-shell-words).")).toEqual([]);
     // An item that names no ask, or only another lane's work with none filed, is the stage's.
     expect(on("Nothing on screen marks the act seam when Act 1 ends (first-timer F4): not built here, as the seams' panels are the story's.")).toEqual([]);
@@ -119,7 +119,7 @@ describe("the forms fixers write, and an ask named in passing", () => {
       { what: "pnpm gfx red only on 10 plants needing a pending choice (T7-plants-no-choice); gfx:input red on play.spec at OFF (T7-play-off-still) and, on some seeds, at the motion step's flash (T7-play-flash-seed). Harness asks.", worst: 2 },
       { what: "A card's tooltip is lost after its rarity corner is hovered (screen 3): the shell's Tip.tsx, ask T7-tip-nested.", worst: 2 },
       { what: "Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-settings-tip, T7-title-pages.", worst: 2 },
-      { what: "delve's holds in beats.tsx are long; the shell's share is `T7-off-pace`", worst: 1 },
+      { what: "the game's holds in beats.tsx are long; the shell's share is `T7-off-pace`", worst: 1 },
     ];
     const { s } = await gate(r2, open);
     const st = s.stages[ID]!;

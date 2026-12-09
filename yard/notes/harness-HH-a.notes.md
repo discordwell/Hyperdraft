@@ -42,3 +42,17 @@ ask forms, 3 the four guards in the stage texts, 4 the cold read and period talk
   rule-failed lines asked of no reader, the yard-bull line a known-good line (words-known.md, with the reference's
   period and trade); verdict.ts: the rule first. Plant words.cold-read-period-button. WORDS.md "A game's voice",
   DESIGN 6.8, T2.synthesis writes the voice page. Screen and readers suite green.
+- item 4 calibration ($S/cal/summary.json; census, words and first-run files from origin/yard-words b0e154d41;
+  the first game's voice page with a `## Period and trade` section written in scratch, VOICE.period.md; seed 7,
+  30 pairs, as the HG check): opus, codex (gpt-6.2-sol), sonnet seated, each passing the yard-bull known-good line and
+  failing the three plants. Opening before 12 of 33 fail, after 1 of 23 ("Drag a card here to spend it instead of
+  playing it.", on "spend"); pairs before 11 of 30, after 4 of 30 (old fails new reads 10, both read 16, both fail 1,
+  old reads new fails 3). The check's three cases: the yard-bull line in Augie's mouth reads (3 of 3; no reader named
+  "yard bull" unknown), "Yard Bull" as a button fails by rule and every reader says "nobody says it" too, "Yard Bull"
+  as an enemy's name reads (2 readers named it unknown, excused as a period word in a name). Of 357 answers outside
+  calibration, none named a period word unknown in a story line.
+- item 5: harness-HG.md's table gains the six asks (5a3b56afa); HH-B answers the five shell ones on yard-hh-b.
+- the gate's records now serve on a free port (0321cf895); real path again without YARD_GFX_PORT: facts 65.5 s,
+  sweep 79.0 s, every screen gate reads 245 pages, 2 min 28 s in all.
+- suites so far: unit 246+1, stage 49, lanes-run 15, machine 42, briefs 74, screen and readers 173, shell 237,
+  contract 96, dry run 28; typecheck 27 projects clean; pnpm full --game stub green (4 runs, 3 plants, 104 s).
