@@ -333,6 +333,25 @@ describe("the game's own way of talking", () => {
     expect([...names].sort()).toEqual(["Not a bull", "The Jungle Under the Viaduct", "Yard Bull"]);
   });
 
+  // The HH check (2026-12-09): a button's label that is one of the game's names was read as that name, so "YARD BULL" on
+  // a button, in a game with an enemy named Yard Bull, passed the rule.
+  it("on a recorded page, reads a button labelled with a game's name as the game's own words, and fails it by rule", async () => {
+    const frame = baseFrameV2("fight");
+    for (const page of Object.values(frame.pages)) {
+      const f = page as unknown as { controls: Record<string, unknown>[]; text: Record<string, unknown>[] };
+      f.controls.push({ ...f.controls[0], kind: "button", text: "YARD BULL", aria: null, shown: true, box: { x: 8, y: 8, w: 120, h: 30 } });
+      f.text.push({ ...f.text[0], kind: "screen", text: "Yard Bull", box: { x: 600, y: 120, w: 90, h: 18 } });
+    }
+    const got = await openFacts(plantRoot(t.ctx, "route-name-button", [frame]));
+    if (!("set" in got)) throw new Error(got.why);
+    const r: Route = { ...pagesRoute("g", got.set, ["Yard Bull"]), voice };
+    const at = (kind: Said["kind"]) => r.lines.findIndex((l) => l.kind === kind && /^yard bull$/i.test(l.text));
+    expect(r.lines[at("own")]).toMatchObject({ text: "YARD BULL", as: "a button" });
+    expect(ruleFault(r, at("own"))).toMatch(/"yard bull"/);
+    expect(r.lines[at("name")]).toMatchObject({ text: "Yard Bull", as: AS_NAME });
+    expect(ruleFault(r, at("name"))).toBeNull();
+  });
+
   it("on a planted route: fails the period word on a button by rule, and passes the enemy's name and the man's line", async () => {
     const v = await onPlant(coldRead, periodButton, t.ctx);
     expect(v.state).toBe("fail");

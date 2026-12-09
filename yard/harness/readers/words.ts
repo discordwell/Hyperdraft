@@ -116,8 +116,10 @@ export function pageLines(p: Page, names: ReadonlySet<string> = new Set()): read
   const within = (face: string, aria: string | null) => aria !== null && wordsOf(face).every((w) => wordsOf(aria).includes(w));
   for (const c of f.controls) {
     if (!c.shown) continue;
-    const name = names.has(normal(c.text));
-    if (hasWords(c.text) && !isCard(c.box) && !within(c.text, c.aria)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.text, kind: name ? "name" : "own", by: null, as: name ? AS_NAME : c.kind === "link" ? "a link" : "a button", shown, screen } });
+    // A button or a link is the game's own words to the player even when its label is one of the game's names: it says
+    // what the player does, and a period word on it fails by rule (the HH check, 2026-12-09: "YARD BULL" on a button
+    // was read as the enemy Yard Bull's name and passed the rule).
+    if (hasWords(c.text) && !isCard(c.box) && !within(c.text, c.aria)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.text, kind: "own", by: null, as: c.kind === "link" ? "a link" : "a button", shown, screen } });
     // What a control says when pointed at or read aloud, where it says more than its face.
     if (c.aria !== null && hasWords(c.aria) && normal(c.aria) !== normal(c.text)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.aria, kind: "own", by: null, as: "what a control says when the player points at it", shown, screen } });
   }
