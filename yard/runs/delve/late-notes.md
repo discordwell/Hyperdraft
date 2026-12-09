@@ -273,3 +273,12 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The trunk now gates a shell game's intro (harness unit HE, on the trunk since b867ab76): the client declares it in client/intro.ts (the lines, and who the player is and what they are doing as a newcomer should say them), the shell draws it over a new run, and screen.intro-read fails a game that kept the template's intro; write this game's from the story's first scene when the slice is built, and read harness/stages/G4.wire.md for what the declaration holds. Two more checks read every page from now on: the smallest drawn text at each size (screen.text-size) and what lies over the cards in reach (screen.hand-veiled).
 - mark: instruction, kept
 - placed: T7
+
+## LN34
+
+- at: 2026-12-09T11:59:24.863Z
+- by: owner
+- rule: Every string a player of this game reads is held to docs/yard/harness/WORDS.md (the owner on the first game's opening line, 2026-12-09, BRIEF 5.21): a person would say it aloud in that moment; a newcomer who has seen only what the game has shown understands it; no line exists to carry a fact for the plan or to pass a check; whole plain sentences, never a run of clipped fragments each ending on a turn; far fewer words, the picture and the board first; the screen is budgeted, never the sentence; nothing from the workshop (a build's state, a stage's name, a rule number, an id) reaches the player; and no page or step with one choice stands before the game. The story stage's lines in the bible (the hook as shown, each person's voice lines, the seams' panels, the hints) were written before this rule and are rewritten to it by the stage that first puts each on a screen, judged by a reader who has not seen the game's documents and is shown the line with only what a player has seen before it.
+- quote: my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well. Excess "unmeasured" a whole selection screen at the beginning
+- mark: instruction, kept
+- placed: T7, A1, A4, F1, W1
