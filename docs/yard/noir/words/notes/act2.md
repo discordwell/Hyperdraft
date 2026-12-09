@@ -21,7 +21,7 @@ Output files: `sections/act2.words.json`, `act2.read.md`, `act2.pictures.md`, `a
   now has no line); the seams' handbill says GORSKI FOR MAYOR (the Rally's banner words dropped); Feld in his apron;
   chrome's names (Hired Gun, Miner, the union man, Mayor Hale) used in the italics. Final counts: per row 3927 -> 1663;
   each string once 3805 -> 1471 (769 in sentences, 129 painted, 573 labels); 193 kept, 89 changed, 111 cut, 27 new.
-- [ ] Commit the four files and these notes; push.
+- [x] Committed and pushed: 54e9a234d on yard-words.
 
 ## Decisions (2026-12-09)
 
