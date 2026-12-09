@@ -9,12 +9,20 @@
 // more enemies hides its intent behind it. Each fight's stones are carried in the run, and the cairn pays its height in
 // gold as the fight closes.
 //
+// Between fights (X4b's hub) the mason takes MASON of the act's stones carried out and raises one card a tier, attacks
+// first; it lists nothing while the stones are short.
+//
 // `echo`, the risk module. It hears the cairn's public events as the turn ends: each 6 the cairn stacks (its `stacked`
 // event, by weight) tells of something coming, which arrives at the next turn's start. A strike is not heard. It keeps what it heard in the
 // run, by act. It writes its own state and arrivals, never the cairn's.
+//
+// Each states what its state is worth at a search's leaf (X4b `value`), sized from these rules and the content's
+// numbers, not fitted: a stone stacked is carried out (ten start a later cairn 2 tall, which takes 2 of a later fight's
+// hits: STONE_WORTH), and the cairn's height is paid in gold (a dollar at a tenth of an HP, as the first game's leaf
+// reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
-import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, RunState } from "@yard/core";
-import { actionId, addEnemy, arrivalOrigin, caseId, dealHit, defOf, emitMech, enemyId, gainGold, indexById, stepKey } from "@yard/core";
+import type { CardDef, CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, IncomingHit, Json, Mechanic, RunState } from "@yard/core";
+import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, topTier } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 /** Stones a stack holds at most. */
@@ -24,6 +32,7 @@ const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
 export const DUMMY = enemyId(id("dummy"));
 export const TOPPLER = enemyId(id("toppler"));
 export const LOBBER = enemyId(id("lobber"));
+export const CHILLER = enemyId(id("chiller"));
 
 // ---------------------------------------------------------------------------
 // cairn
@@ -41,10 +50,25 @@ export function stackOf(payload: string): CardUid[] | null {
 
 const stackable = (es: EncSim): CardUid[] => es.enc.piles.hand.map((h) => h.uid).filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 
-/** A stone's weight: its place in the stack (from 1) times one more than its card's tier. */
-export const weightOf = (es: EncSim, uid: CardUid, place: number): number => place * (1 + (es.run.deck[uid]?.tier ?? 0));
+/** A card's weight on the cairn by its own data (X4b: CardDef.mech), 1 when it states none. */
+const heft = (def: CardDef): unknown => (def.type === "junk" ? undefined : (def.mech?.["cairn"] as { heft?: unknown } | undefined)?.heft);
+
+/** A stone's weight: its place in the stack (from 1) times one more than its card's tier, times its card's heft. */
+export const weightOf = (es: EncSim, uid: CardUid, place: number): number => place * (1 + (es.run.deck[uid]?.tier ?? 0)) * ((heft(defOf(es.game, es.run, uid)) as number | undefined) ?? 1);
+
+/** An enemy that climbs the cairn by its nature (X4b: EnemyDef.mech): its hits pass over it, as an `over` hit does. */
+const climbs = (es: EncSim, source: IncomingHit["source"]): boolean =>
+  source.src === "enemy" && (es.game.content.enemies[es.enc.enemies.find((e) => e.uid === source.enemy)?.enemy ?? ("" as never)]?.mech?.["cairn"] as { climbs?: boolean } | undefined)?.climbs === true;
 
 const cairnState = (s: Json): CairnState => s as unknown as CairnState;
+
+/** A stone carried out, in HP: ten start a later fight's cairn 2 tall, which takes 2 HP of that fight's hits. */
+export const STONE_WORTH = 2 / 10;
+/** A dollar, in HP: the first game's leaf reads an optional step's gold so (sim eval.ts optionalGold). */
+export const GOLD_WORTH = 0.1;
+
+/** Stones the mason takes to raise one card a tier, between fights. */
+export const MASON = 6;
 
 export const cairn: Mechanic = {
   id: "cairn",
@@ -57,7 +81,14 @@ export const cairn: Mechanic = {
     { id: "cairn.work", text: "An attack card strikes the front enemy for 3 times its weight; any other card raises the cairn by its weight." },
     { id: "cairn.stands", text: "The cairn takes hits on you before Block. Topple strikes it twice as hard; over passes it." },
   ],
-  check: (game) => (game.content.tuning.topTier === undefined ? [{ code: "cairn.tier", path: "tuning.topTier", message: "the cairn weighs tiers: set a top tier" }] : []),
+  check: (game) => [
+    ...(game.content.tuning.topTier === undefined ? [{ code: "cairn.tier", path: "tuning.topTier", message: "the cairn weighs tiers: set a top tier" }] : []),
+    // A card's heft, where it states one, is a whole number of 1 or more.
+    ...Object.values(game.content.cards).flatMap((d) => {
+      const h = heft(d);
+      return h === undefined || (Number.isInteger(h) && (h as number) >= 1) ? [] : [{ code: "cairn.heft", path: `cards.${d.id}.mech.cairn.heft`, message: `${d.name}'s heft is not a whole number of 1 or more` }];
+    }),
+  ],
   init: (_es, run) => ({ height: run !== null && (run as unknown as CairnRun).stones >= 10 ? 2 : 0, stacked: 0 }),
   run: {
     init: (_game, run) => ({ act: run.act, stones: 0 }),
@@ -67,6 +98,23 @@ export const cairn: Mechanic = {
       // The cairn's reward as the fight closes: its height in gold, paid at once as the case's own gold is (rule 43).
       gainGold(es, c.height);
       return { act: es.run.act, stones: (prev.act === es.run.act ? prev.stones : 0) + c.stacked };
+    },
+  },
+  hub: {
+    menu: (game, run, r) => {
+      const stones = r === null ? 0 : (r as unknown as CairnRun).stones;
+      if (stones < MASON) return [];
+      const cards = deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
+      const attack = (c: (typeof cards)[number]) => (cardDef(game.content, c.card).type === "attack" ? 0 : 1);
+      return [...cards]
+        .sort((a, b) => attack(a) - attack(b) || a.tier - b.tier || a.uid - b.uid)
+        .map((c) => ({ payload: String(c.uid), name: `raise ${cardDef(game.content, c.card).name} #${c.uid} to tier ${c.tier + 1}`, price: `${MASON} stones` }));
+    },
+    apply: (sim, r, payload) => {
+      raiseTier(sim, Number(payload) as CardUid);
+      const prev = r as unknown as CairnRun;
+      emitMech(sim, "cairn", "raised", 1);
+      return { act: prev.act, stones: prev.stones - MASON };
     },
   },
   hooks: {
@@ -90,6 +138,12 @@ export const cairn: Mechanic = {
     },
   },
   canPlay: () => "a card is stacked on the cairn as the turn ends, not played",
+  // The cairn fires every card that is not Junk, so it words them (X4b): a face's own operations are not what it does here.
+  cardText: (game, card, tier) => {
+    if (card.type === "junk") return null;
+    const per = 1 + tier;
+    return card.type === "attack" ? `Stacked, it strikes the front enemy for ${3 * per} times its place.` : `Stacked, it raises the cairn ${per} times its place.`;
+  },
   endTurn: {
     none: () => "",
     // It lists the empty stack and each one-stone stack; any stack `problem` passes is taken (ask T3-contract 2).
@@ -120,7 +174,7 @@ export const cairn: Mechanic = {
     const c = cairnState(s);
     // A hit out of the dark meets no Block, cairn or none.
     const block = !hit.flags.includes("dark");
-    if (c.height <= 0 || hit.flags.includes("over")) return { pass: hit.amount, block };
+    if (c.height <= 0 || hit.flags.includes("over") || climbs(es, hit.source)) return { pass: hit.amount, block };
     const twice = hit.flags.includes("topple");
     const strike = twice ? 2 * hit.amount : hit.amount;
     const took = Math.min(c.height, strike);
@@ -129,6 +183,21 @@ export const cairn: Mechanic = {
     return { pass: hit.amount - (twice ? Math.ceil(took / 2) : took), block };
   },
   draw: (_es, s, chassis) => (cairnState(s).height >= 5 ? chassis + 1 : chassis),
+  // A foe's chill (X4b: an enemy's `mech` operation) takes the cairn down by its number, with no hit.
+  enemyOp: {
+    apply: (es, s, ev, n) => {
+      if (ev !== "chill") return;
+      const c = cairnState(s);
+      const took = Math.min(c.height, n);
+      c.height -= took;
+      emitMech(es, "cairn", "chilled", took);
+    },
+    text: (ev, n) => (ev === "chill" ? `chills the cairn ${n}` : ev),
+  },
+  // Its words for its events in the narration (X4b).
+  tell: (ev) => (ev.ev === "stacked" ? `The cairn rises ${ev.n}.` : ev.ev === "chilled" ? `The chill takes ${ev.n} off the cairn.` : null),
+  // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.
+  value: (_es, s) => STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height,
   intentHidden: (es, s, enemy) => {
     const last = es.enc.enemies.at(-1);
     return es.enc.enemies.length > 1 && last !== undefined && last.uid === enemy && cairnState(s).height < 4;
@@ -148,6 +217,21 @@ const echoState = (s: Json): EchoState => s as unknown as EchoState;
 /** Noise to one arrival. */
 export const ECHO_STEP = 6;
 
+/** Noise to one arrival in this fight: the case's own (X4b: CaseDef.mech), else ECHO_STEP. */
+const stepOf = (es: EncSim): number => (es.game.content.cases[es.enc.caseId]?.mech?.["echo"] as { step?: number } | undefined)?.step ?? ECHO_STEP;
+
+/**
+ * What a told arrival costs, in HP: the dummy's mean hit for each turn it stands, at a full stack of strikes (weights 1,
+ * 2 and 3, three times each: 18) a turn. Read from the content, so a dearer dummy is a dearer tell.
+ */
+export function arrivalCost(es: EncSim): number {
+  const def = es.game.content.enemies[DUMMY]!;
+  const num = (a: number | { readonly base: number }): number => (typeof a === "number" ? a : a.base);
+  const hits = def.pattern.actions.map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? num(op.amount) * num(op.times) : 0), 0));
+  const mean = hits.reduce((a, b) => a + b, 0) / Math.max(1, hits.length);
+  return mean * Math.ceil(def.hp / 18);
+}
+
 export const echo: Mechanic = {
   id: "echo",
   role: "risk",
@@ -161,7 +245,7 @@ export const echo: Mechanic = {
   check: () => [],
   init: (es, run) => {
     const r = run as unknown as EchoRun | null;
-    return { noise: r !== null && r.act === es.run.act ? r.heard % ECHO_STEP : 0, owed: 0, arrived: 0 };
+    return { noise: r !== null && r.act === es.run.act ? r.heard % stepOf(es) : 0, owed: 0, arrived: 0 };
   },
   run: {
     init: (_game, run) => ({ act: run.act, heard: 0 }),
@@ -184,13 +268,16 @@ export const echo: Mechanic = {
     turnEnd: (es, s, end) => {
       const e = echoState(s);
       for (const ev of end.heard) if (ev.by === "cairn" && ev.ev === "stacked") e.noise += ev.n;
-      if (e.noise >= ECHO_STEP && e.owed === 0) {
-        e.noise -= ECHO_STEP;
+      if (e.noise >= stepOf(es) && e.owed === 0) {
+        e.noise -= stepOf(es);
         e.owed = 1;
         emitMech(es, "echo", "told", 1);
       }
     },
   },
+  // An arrival told and not yet come is a cost the leaf's enemy turn has not met: it comes at the next turn's start.
+  // A room cleared first is won, and what was told never comes: it costs nothing then (echo.room).
+  value: (es, s) => (es.enc.outcome === "victory" ? 0 : -echoState(s).owed * arrivalCost(es)),
   observe: (_es, s) => ({ owed: echoState(s).owed }),
   narrate: (view) => ((view as { owed: number }).owed > 0 ? ["Something answers the echo."] : []),
 };
@@ -216,22 +303,32 @@ const enemy = (key: typeof TOPPLER, name: string, hp: number, action: EnemyDef["
 });
 
 const base = scaffold.content;
-/** Its one step never fills (no card carries a symbol), so a fight is won by clearing the room, at every tier (secondWay false). */
-const cleared = (c: CaseDef): CaseDef => ({
-  ...c,
-  beats: [{ steps: [{ ...c.beats[0].steps[0], key: stepKey("clear"), name: "Clear the room", goals: [{ goal: "symbols", accepts: ["boot"], count: 99 }] }] }],
-});
+/** A case with no step (X4b): a fight is won by clearing the room, at every tier (secondWay false). */
+const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
 const FLAGS_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("flags")), name: "Fixture Flags", enemies: [{ enemy: TOPPLER, cast: null, ownStep: null }, { enemy: LOBBER, cast: null, ownStep: null }] });
+/** A foe whose one move speaks to the cairn with no hit (X4b: an enemy's `mech` operation). */
+const CHILL_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("chill")), name: "Fixture Chill", enemies: [{ enemy: CHILLER, cast: null, ownStep: null }] });
 
-/** The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two modules. */
+/**
+ * The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two
+ * modules. No pool to spend and no spend (X4b): no energy and a spend limit of 0, so no screen shows either.
+ */
 export const fixture: Game = {
   ...scaffold,
   content: {
     ...base,
     name: "x4-fixture",
-    tuning: { ...base.tuning, topTier: 2 },
-    enemies: { ...base.enemies, ...indexById([enemy(TOPPLER, "Toppler", 20, swing("Shove", 4, ["topple"])), enemy(LOBBER, "Lobber", 20, swing("Lob", 3, ["over"]))]) },
-    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE]) },
+    economy: { ...base.economy, energy: 0 },
+    tuning: { ...base.tuning, topTier: 2, spendLimit: 0 },
+    enemies: {
+      ...base.enemies,
+      ...indexById([
+        enemy(TOPPLER, "Toppler", 20, swing("Shove", 4, ["topple"])),
+        enemy(LOBBER, "Lobber", 20, swing("Lob", 3, ["over"])),
+        enemy(CHILLER, "Chiller", 20, { id: actionId("chill"), name: "Chill", effect: [{ op: "mech", id: "cairn", ev: "chill", n: 2 }], how: "fist" }),
+      ]),
+    },
+    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE, CHILL_CASE]) },
   },
   rules: { ...scaffold.rules, mechanics: { defining: cairn, risk: echo } },
 };

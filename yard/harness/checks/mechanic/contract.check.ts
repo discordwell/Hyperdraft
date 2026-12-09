@@ -10,10 +10,17 @@
 // runs' first turns with the engine's guard on, each turn ending on a payload the module lists or grows, chosen at
 // random, so the risk module hears real turn ends and bills: the guard stops a risk hook that writes the defining
 // module's state (L62), the modules' state must stay plain JSON, and the defining module's progress, where it states
-// one, never falls inside a fight. A game with no plan has not reached T4: the check is blind and says so.
+// one, never falls inside a fight. X4b: every card has words at every tier (its face's, or a module's cardText); an
+// enemy's word to a module names one that takes it; at each step the modules' leaf value is a finite number that
+// changes nothing; and each run's board takes the modules' acts between fights, the first listed each time, under the
+// same guard, until none is listed, so a risk module that writes the defining module's state between fights fails
+// (L62) and so does one that would never let the day end. A game with no plan has not reached T4: the check is blind
+// and says so. The X4b check: the value is read at the leaf each probed end of the turn makes (a won fight's too), the
+// acts between fights on every board a run reaches, and a fourth run is the sim's greedy player's, which earns what a
+// module sells between fights where random turns earn nothing.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { Action, GameState } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -25,9 +32,11 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "observe", "narrate"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close"] as const) fn(m.run[k], `run.${k}`);
+  if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
+  if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
   if (m.endTurn !== undefined) {
     for (const k of ["none", "menu", "problem", "name", "cards"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");
@@ -66,9 +75,42 @@ export function contractFaults(game: Game, plan: Plan, lent: readonly Mod[] = []
     if (defining !== undefined && (risk.writes ?? []).some((w) => w === defining.id || w.startsWith(`${defining.id}.`)))
       out.push(fault("mechanic.risk-writes", "rules.mechanics.risk.writes", `the risk module ${risk.id} declares a write of the defining module ${defining.id}'s state`, "L62"));
   }
+  // An enemy's word to a module (X4b) names one of the game's modules that takes it: else the engine throws mid-fight.
+  const takes = new Set([defining, risk].filter((m) => m?.enemyOp !== undefined).map((m) => m!.id));
+  for (const e of Object.values(game.content.enemies))
+    for (const a of e.pattern.actions)
+      for (const op of opsOf(a.effect))
+        if (op.op === "mech" && !takes.has(op.id ?? "")) out.push(fault("mechanic.enemy-op", `enemies.${e.id}.${a.id}`, `${e.name}'s ${a.name} speaks to the module ${op.id}, which takes no enemy's operation (enemyOp)`));
   // Distinct names: a system written twice, or a blank name, is not another system.
   const growth = new Set((plan.growth ?? []).map((g) => g.trim().toLowerCase()).filter((g) => g !== ""));
   if (growth.size < 3) out.push(fault("mechanic.growth", `${plan.source}.growth`, `the plan names ${growth.size} distinct growth systems; three or more multiply (L9)`, "L9"));
+  return out;
+}
+
+/** The operations of an effect, those inside an `if` included. */
+function opsOf(effect: readonly { readonly op: string }[]): { readonly op: string; readonly id?: string }[] {
+  return effect.flatMap((op) => {
+    const branches = op as { readonly op: string; readonly then?: readonly { readonly op: string }[]; readonly else?: readonly { readonly op: string }[] };
+    return op.op === "if" ? [...opsOf(branches.then ?? []), ...opsOf(branches.else ?? [])] : [op];
+  });
+}
+
+/**
+ * The cards with no words at some tier (X4b): neither a module (Mechanic.cardText) nor the card's own face says what it
+ * does, so the hand, the deck, rewards, the wiki and the client would show it blank. Junk always has words.
+ */
+async function wordlessCards(game: Game): Promise<Fault[]> {
+  const core = await import("../../../packages/core/src/index.ts");
+  const tc = { game, combat: null };
+  const out: Fault[] = [];
+  for (const def of Object.values(game.content.cards)) {
+    if (def.type === "junk") continue;
+    for (let tier = 0; tier <= core.topTier(game); tier++) {
+      if (core.cardTextAt(tc, def, tier).trim() !== "") continue;
+      out.push(fault("mechanic.card-words", `cards.${def.id}`, `${def.name} has no words at tier ${tier}: its face does nothing and no module words it (Mechanic.cardText)`));
+      break;
+    }
+  }
   return out;
 }
 
@@ -109,29 +151,109 @@ async function probe(game: Game): Promise<Fault[]> {
     if (progress === undefined || s.screen.screen !== "encounter" || s.screen.enc.outcome !== null) return null;
     return progress(core.encSim({ game, state: s, log: core.createLog(false) }), core.mechState(core.encSim({ game, state: s, log: core.createLog(false) }), defining));
   };
+  /**
+   * The modules' worth at a leaf of the fight on screen (X4b `value`): a finite number, read without changing the state.
+   * A lost leaf is not read (the sim's evaluate never asks it); a won one is.
+   */
+  const valueFault = (s: GameState): Fault | null => {
+    if (s.screen.screen !== "encounter" || s.screen.enc.outcome === "loss" || s.run.hp <= 0) return null;
+    const before = JSON.stringify(s);
+    const v = core.mechValue(core.encSim({ game, state: s, log: core.createLog(false) }));
+    if (JSON.stringify(s) !== before) return fault("mechanic.value", "rules.mechanics", `a module's value changed the state it read${s.screen.enc.outcome === "victory" ? " at a won leaf" : ""}: the search's leaf would play a state no step made`);
+    return Number.isFinite(v) ? null : fault("mechanic.value", "rules.mechanics", `the modules' value is ${v}${s.screen.enc.outcome === "victory" ? " at a won leaf" : ""}, not a finite number of HP`);
+  };
+  /**
+   * The leaf a search values after this end of the turn (sim turn-search leafValue): the turn ended and the enemy turn
+   * played on a copy, a fight won by it included, where no step's state ever shows the module's state (the screen has
+   * moved on). X4b check: a value that wrote its state, or was no number, only at a won leaf passed.
+   */
+  const leafFault = (s: GameState, payload: string): Fault | null => {
+    if (s.screen.screen !== "encounter") return null;
+    const leaf = core.cloneState(s);
+    core.endTurnThroughEnemyTurn(core.encSim({ game, state: leaf, log: core.createLog(false) }), payload);
+    return valueFault(leaf);
+  };
+  /**
+   * The modules' acts between fights on a board of this run (X4b `hub`), under the engine's L62 guard: from the board,
+   * each listed act in turn (X4b check: taking only the first, the defining module's, spent what the risk module's act
+   * waited on, so the risk module's was never taken), then the first listed each time, as the sim's run policy takes
+   * them: a module that still lists one after 64 takes would never let the day end.
+   */
+  const hubFault = (from: GameState): Fault | null => {
+    const board: GameState = { ...core.cloneState(from), screen: { screen: "board" } };
+    const listed = core.legalActions(game, board).filter((l) => l.action.t === "mech");
+    for (const first of listed) {
+      let s = board;
+      let take = first;
+      for (let k = 0; k < 64; k++) {
+        const r = core.step(game, s, take.action);
+        if (!r.ok) return fault("mechanic.hub", "rules.mechanics", `the engine refused ${take.key}, which the board listed`);
+        s = r.state;
+        const next = core.legalActions(game, s).find((l) => l.action.t === "mech");
+        if (next === undefined) break;
+        if (k === 63) return fault("mechanic.hub", "rules.mechanics", "a module still lists an act between fights after 64 taken in a row: the day could never end");
+        take = next;
+      }
+    }
+    return null;
+  };
+  /** A random action of the probe: a listed act between fights or card half the time, else a listed payload grown at random. */
+  const randomly = (next: () => number) => (s: GameState): Action | undefined => {
+    const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+    const legal = core.legalActions(game, s);
+    const ends = legal.filter((l) => l.action.t === "endTurn");
+    const plays = legal.filter((l) => l.action.t === "play");
+    const hub = legal.filter((l) => l.action.t === "mech");
+    if (hub.length > 0 && next() < 0.5) return pickOf(hub).action;
+    if (plays.length > 0 && next() < 0.5) return pickOf(plays).action;
+    if (ends.length > 0) {
+      const es = core.encSim({ game, state: s, log: core.createLog(false) });
+      let payload = (pickOf(ends).action as { readonly payload: string }).payload;
+      for (let g = 0; g < 8 && payloads.search.grow !== undefined && next() < 0.7; g++) {
+        const more = payloads.search.grow(es, payload).filter((p) => payloads.problem(es, p) === null);
+        if (more.length === 0) break;
+        payload = pickOf(more);
+      }
+      return { t: "endTurn", payload };
+    }
+    return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+  };
+  /**
+   * The sim's greedy player, whose leaf reads the modules' `value`: it earns what a module sells between fights (delve's
+   * ore for the forge), which random turns never do, so the boards after its fights list the acts a random run never
+   * reaches. X4b check: an act listed only once something was earned passed the probe unread, L62 and the endless list
+   * alike.
+   */
+  const sim = await import("../../../packages/sim/src/index.ts");
+  const greedily = (): ((s: GameState) => Action | undefined) => {
+    const bot = sim.makeBot(game, { bot: "greedy" });
+    bot.reset();
+    return (s) => core.legalAction(game, s, bot.decide(core.observe(game, s), sim.publicModel(game, s)).key)?.action;
+  };
+  const walks = [
+    ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
+    { runSeed: 1, steps: 300, choose: greedily() },
+  ];
   try {
-    for (const runSeed of [1, 2, 3]) {
-      const next = seeded(runSeed);
-      const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+    for (const { runSeed, steps, choose } of walks) {
       let s = core.newRun(game, { seed: core.seed(runSeed), difficulty: "regular" });
-      for (let i = 0; i < 80 && s.screen.screen !== "over"; i++) {
-        const legal = core.legalActions(game, s);
-        const ends = legal.filter((l) => l.action.t === "endTurn");
-        const plays = legal.filter((l) => l.action.t === "play");
-        let action = (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
-        const before = progressOf(s);
-        if (plays.length > 0 && next() < 0.5) action = pickOf(plays).action;
-        else if (ends.length > 0) {
-          const es = core.encSim({ game, state: s, log: core.createLog(false) });
-          let payload = (pickOf(ends).action as { readonly payload: string }).payload;
-          for (let g = 0; g < 8 && payloads.search.grow !== undefined && next() < 0.7; g++) {
-            const more = payloads.search.grow(es, payload).filter((p) => payloads.problem(es, p) === null);
-            if (more.length === 0) break;
-            payload = pickOf(more);
-          }
-          action = { t: "endTurn", payload };
+      const hubbed = hubFault(s);
+      if (hubbed !== null) return [hubbed];
+      for (let i = 0; i < steps && s.screen.screen !== "over"; i++) {
+        // Every board of the run, not only its first: a module's acts may open once something is earned.
+        if (s.screen.screen === "board") {
+          const h = hubFault(s);
+          if (h !== null) return [h];
         }
+        const before = progressOf(s);
+        const valued = valueFault(s);
+        if (valued !== null) return [valued];
+        const action = choose(s);
         if (action === undefined) break;
+        if (action.t === "endTurn") {
+          const leaf = leafFault(s, action.payload);
+          if (leaf !== null) return [leaf];
+        }
         const r = core.step(game, s, action);
         if (!r.ok) return [fault("mechanic.probe", "rules.mechanics", `the engine refused ${core.actionKey(action)} in the probe`)];
         s = r.state;
@@ -168,6 +290,7 @@ const check: Check = {
     const { DEFAULT_GAME } = await import("../../../packages/core/src/index.ts");
     const { caseModule, drinkModule } = await import("../../../packages/mechanics/src/index.ts");
     const faults = contractFaults(game, ctx.plan, ctx.gameId === DEFAULT_GAME ? [] : [caseModule, drinkModule]);
+    if (faults.length === 0) faults.push(...(await wordlessCards(game)));
     if (faults.length === 0) faults.push(...(await probe(game)));
     const { defining, risk } = game.rules.mechanics;
     const examined = 2 + (ctx.plan.growth?.length ?? 0);

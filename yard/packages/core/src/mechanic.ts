@@ -7,11 +7,13 @@
 // given only their own state, its `writes` may not name the defining module, and every risk hook runs under
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
-import type { CardFace } from "./content.ts";
+import type { Action } from "./actions.ts";
+import type { CardDef, CardFace } from "./content.ts";
 import type { CardUid, EnemyUid } from "./ids.ts";
-import type { EncSim, Game } from "./rules.ts";
-import type { EffectSource, RunState } from "./state.ts";
+import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
+import type { EffectSource, EncounterState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
+import { wordsOf } from "./text/words.ts";
 
 /** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -58,6 +60,22 @@ export type EndTurnPayloads = {
   };
 };
 
+/** One thing a module offers between fights (X4b): its payload, and its name and price as the board says them. */
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string };
+
+/**
+ * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
+ * taken without ending the day, as the action `{ t: "mech", id, payload }` (key `mech:<id>:<payload>`), recorded and
+ * replayed as any action. `menu` lists only what the player can take now, best first (the sim's run policy takes the
+ * first listed), and lists nothing once it has nothing left to sell; `apply` takes one payload the menu listed, writes
+ * the run through `sim` (a card's tier with `raiseTier`, gold) and returns the module's run state. A risk module's
+ * both run under the L62 comparison, as its fight members do.
+ */
+export type HubActs<R extends Json = Json> = {
+  readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
+  readonly apply: (sim: Sim, r: R | null, payload: string) => R;
+};
+
 /** One rule a module states, with its text (A.3). */
 export type MechRule = { readonly id: string; readonly text: string };
 
@@ -78,12 +96,19 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly init?: (es: EncSim, run: R | null) => S;
   /** Its state in the run (ask 4): made as the run starts, and changed as each fight closes, before the case's rewards. */
   readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R };
+  /** Its act between fights, on the board (X4b): delve's forge. */
+  readonly hub?: HubActs<R>;
   readonly hooks: {
     readonly turnStart?: (es: EncSim, s: S) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
+  /**
+   * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
+   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   */
+  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -97,10 +122,26 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
    */
   readonly progress?: (es: EncSim, s: S) => number;
+  /**
+   * What its state in this fight is worth to the player where a search stops to value a position (X4b; sim eval.ts
+   * `evaluate`, at every leaf, a won fight's included), in the leaf's unit: one point of the player's health. Delve's ore
+   * dug is worth what the forge turns it into; a told arrival costs what it will hit for. Sized from the game's own
+   * rules, never fitted to a win rate (docs/yard/harness/X4-contract.md). It reads and writes nothing else:
+   * `mechanic.contract`'s probe fails one that changes the state it reads.
+   */
+  readonly value?: (es: EncSim, s: S) => number;
+  /**
+   * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
+   * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
+   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
+   */
+  readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
   readonly narrate?: (view: Json, words: Words) => readonly string[];
+  /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
+  readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };
 
 /** A game's modules: one defining, at most one risk. */
@@ -141,7 +182,11 @@ export function initEncMech(es: EncSim): Record<string, Json> | undefined {
   for (const m of modulesOf(es.game)) {
     const init = m.init;
     if (init === undefined) continue;
+    // The opening (delve round 2's first hand): an init may order the draw pile, never change what is in it (X4b): the
+    // same cards, each the card and tier it was (the X4b check: one that rewrote a card in the deck kept its uid).
+    const pile = pileCards(es);
     const s = guarded(es, m, "init", () => init(es, mechRunState(es.run, m)));
+    if (pileCards(es) !== pile) throw new Error(`the ${m.role} module ${m.id}'s init changed the cards in the draw pile: an opening may only order them`);
     es.enc.mech ??= {};
     es.enc.mech[m.id] = s;
     any = true;
@@ -149,20 +194,33 @@ export function initEncMech(es: EncSim): Record<string, Json> | undefined {
   return any ? es.enc.mech : undefined;
 }
 
-/** The defining module's state as JSON text: what a risk hook may not change (L62). */
-function definingJson(es: EncSim): string {
-  const id = es.game.rules.mechanics.defining.id;
-  return JSON.stringify([es.enc.mech?.[id] ?? null, es.run.mech?.[id] ?? null]);
+/** The draw pile's cards in uid order, each with the card and tier its uid holds: what an opening may not change. */
+function pileCards(es: EncSim): string {
+  return [...es.enc.piles.unseen]
+    .sort((a, b) => a - b)
+    .map((u) => `${u}:${es.run.deck[u]?.card ?? "-"}:${es.run.deck[u]?.tier ?? "-"}`)
+    .join(",");
 }
 
-/** Runs a hook of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
-function guarded<T>(es: EncSim, m: Mechanic, hook: string, body: () => T): T {
+/** The defining module's state as JSON text, in the fight (null between fights) and in the run: what a risk hook may not change (L62). */
+function definingJson(game: Game, run: RunState, enc: EncounterState | null): string {
+  const id = game.rules.mechanics.defining.id;
+  return JSON.stringify([enc?.mech?.[id] ?? null, run.mech?.[id] ?? null]);
+}
+
+/** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
+function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
   if (m.role !== "risk") return body();
-  const before = definingJson(es);
+  const before = definingJson(game, run, enc);
   const out = body();
-  const after = definingJson(es);
-  if (after !== before) throw new Error(riskWrote(m.id, es.game.rules.mechanics.defining.id, hook, before, after));
+  const after = definingJson(game, run, enc);
+  if (after !== before) throw new Error(riskWrote(m.id, game.rules.mechanics.defining.id, hook, before, after));
   return out;
+}
+
+/** `guardedAt` in a fight. */
+function guarded<T>(es: EncSim, m: Mechanic, hook: string, body: () => T): T {
+  return guardedAt(es.game, es.run, es.enc, m, hook, body);
 }
 
 /** The L62 fault: the message the engine throws when a risk module's hook changed the defining module's state. */
@@ -205,10 +263,17 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
 
-/** A module's public event: logged, and heard by the risk module when the defining module emits it in a turn end. */
-export function emitMech(es: EncSim, by: MechanicId, ev: string, n: number): void {
+/**
+ * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
+ * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only.
+ */
+export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number): void {
   const event: MechEvent = { by, ev, n };
-  es.log.emit({ e: "mech", ...event });
+  if (es.log.enabled) {
+    const tell = modulesOf(es.game).find((m) => m.id === by)?.tell;
+    const told = tell === undefined ? null : tell(event, wordsOf(es.game));
+    es.log.emit(told === null ? { e: "mech", ...event } : { e: "mech", ...event, told });
+  }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
 }
 
@@ -255,6 +320,39 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
   return false;
 }
 
+/** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
+function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.enemyOp === undefined) throw new Error(`no module ${id} takes an enemy's operation`);
+  return { m, op: m.enemyOp };
+}
+
+/** An enemy's `mech` operation, done by the module it names (X4b); a risk module's under the L62 comparison. */
+export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }, by: EnemyUid | null): void {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, op.n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause. */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }): string {
+  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+}
+
+/** A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face. */
+export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+}
+
+/** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */
+export function mechValue(es: EncSim): number {
+  const { defining, risk } = es.game.rules.mechanics;
+  let v = 0;
+  if (defining.value !== undefined) v += defining.value(es, mechState(es, defining));
+  if (risk?.value !== undefined) v += risk.value(es, mechState(es, risk));
+  return v;
+}
+
 /** Ask 4: each module's run state as the fight closes, before the case's rewards. */
 export function runFightClose(es: EncSim): void {
   for (const m of modulesOf(es.game)) {
@@ -287,4 +385,29 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
     out[m.id] = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Between fights (X4b)
+
+/** What each module offers on the board now, as actions with the offer each names, defining first; empty for a game with no hub. */
+export function hubOffers(game: Game, run: RunState): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
+  const out: { action: Extract<Action, { t: "mech" }>; offer: HubOffer }[] = [];
+  for (const m of modulesOf(game)) {
+    const hub = m.hub;
+    if (hub === undefined) continue;
+    const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m)));
+    for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
+  }
+  return out;
+}
+
+/** Takes a module's act between fights: its `apply`, its run state stored back; a risk module's under the L62 comparison. */
+export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
+  const m = modulesOf(sim.game).find((x) => x.id === id);
+  const hub = m?.hub;
+  if (m === undefined || hub === undefined) throw new Error(`no module ${id} acts between fights`);
+  const run = sim.state.run;
+  const next = guardedAt(sim.game, run, null, m, "hub.apply", () => hub.apply(sim, mechRunState(run, m), payload));
+  run.mech = { ...(run.mech ?? {}), [m.id]: next };
 }

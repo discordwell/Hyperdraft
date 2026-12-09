@@ -71,7 +71,7 @@ describe("Hard (rules 131-137)", () => {
 
   it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
-    expect(def.beats[0].steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
+    expect(def.beats[0]!.steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
   });
 
   it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {

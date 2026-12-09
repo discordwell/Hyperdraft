@@ -183,7 +183,7 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
 
   it("a beat's line by a speaker under a cast name is not said once that one is down (rule 175)", () => {
     const base = noir.content.cases["closing_time_at_the_anchor" as never] as CaseDef;
-    const withLine: CaseDef = { ...base, id: "t_anchor_line" as never, beats: [base.beats[0], { ...base.beats[1]!, line: { who: { by: "enemy", enemy: "mugger" as never, cast: "Fritz Haller" }, says: "Ask the man who's paying." } }] };
+    const withLine: CaseDef = { ...base, id: "t_anchor_line" as never, beats: [base.beats[0]!, { ...base.beats[1]!, line: { who: { by: "enemy", enemy: "mugger" as never, cast: "Fritz Haller" }, says: "Ask the man who's paying." } }] };
     const g = gameWith({ cases: [withLine] });
     const down = start(g, { case: "t_anchor_line", deck: [...jabs(2), ...ducks(10)] });
     const r = act(g, lowered(down), { t: "play", card: 1 as never, target: 1 as never });

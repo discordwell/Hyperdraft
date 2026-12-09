@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -707,8 +707,11 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   const enc = es.enc;
   const hp = es.run.hp;
   if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
-  if (enc.outcome === "victory") return w.win + w.hp * hp;
-  let v = w.hp * hp + caseValue(es, w);
+  // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
+  // in the winning Work is carried out. 0 for the first game, whose modules state none.
+  const mech = mechValue(es);
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech;
+  let v = w.hp * hp + caseValue(es, w) + mech;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
@@ -739,7 +742,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.junk * junk;
   v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
-  return underTheWin(v, w.win + w.hp * hp);
+  return underTheWin(v, w.win + w.hp * hp + mech);
 }
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */

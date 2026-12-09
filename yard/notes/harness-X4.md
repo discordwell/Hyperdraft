@@ -30,6 +30,11 @@ The client compiles against the new action and events with mechanical edits only
 
 ## A game's T4, step by step
 
+As the contract stands after X4b (`docs/yard/harness/X4-contract.md`; X4b's record is `yard/notes/harness-X4b.notes.md`).
+What a game's mechanic stage writes, and nothing else: `yard/games/<id>/bible/plan.ts`, the two modules under
+`yard/games/<id>/mechanics/`, the pack's rules and content under `yard/games/<id>/content/`, and its tests under
+`yard/games/<id>/test/`.
+
 1. Write the plan first: `yard/games/<id>/bible/plan.ts`, `export const plan: Plan` (`yard/harness/checks/types.ts`),
    from the mechanic document's plan section: `source`, `counts`, `mechanics: { defining: "<id>", risk: "<id>" }`
    and `growth` (three or more names). The game's `tsconfig.json` includes `bible/**/*.ts` and `mechanics/**/*.ts`
@@ -38,22 +43,36 @@ The client compiles against the new action and events with mechanical edits only
    `packages/core/src/mechanic.ts`, importing core by path as the pack does. Each exports its module; the defining
    one must have `endTurn` (`none`, `menu`, `problem`, `name`, `cards`, `search.seeds`, and `search.grow` when a
    payload is built up), the risk one must not. Give each `writes` (its own id and the chassis parts it writes; the
-   risk module's names nothing of the defining one's), `check`, `rules` and `tuning`.
+   risk module's names nothing of the defining one's; "drunk" only for a module that writes Drunk), `check`, `rules`
+   and `tuning`.
 3. Keep fight state in `init` and run state in `run`, plain JSON. Hooks mutate the `s` they are given. Emit what the
-   risk module hears with `emitMech(es, "<id>", "<event>", n)` in the defining module's `turnEnd`.
-4. Put them in the pack: `rules: { ...scaffoldRules, mechanics: { defining, risk } }` in
+   risk module hears with `emitMech(es, "<id>", "<event>", n)` in the defining module's `turnEnd`, and word each event
+   for the narration in `tell`. An `init` may order the draw pile (an opening), never change its cards.
+4. Give each module a `value` where its state is worth something past the leaf (ore dug, a told arrival), in HP, sized
+   from the game's own rules as the contract says, never fitted to a win rate. Test it as the fixture does: a player
+   with it does what a player without it never does.
+5. Word every card a module fires in `cardText(game, card, tier)`: its face's operations are not what it does. Every
+   screen, the text game and the wiki read it; the gate fails a card with no words at any tier.
+6. Put the act between fights (a forge, a workshop) in `hub`: `menu` best first, only what the player can pay for,
+   empty once nothing is left; `apply` writes the run with core's verbs (`raiseTier`, `gainGold`) and returns the run
+   state. It never ends the day.
+7. Put the module's data on content as `mech: { <id>: ... }` on cards, cases and enemies (a card's kind, a case's seam,
+   an enemy's nature), and hold it in the module's `check`. Starting tiers: `Tuning.starterTier`, and `tier` on a
+   setup's deck or an `addCard`.
+8. Put them in the pack: `rules: { ...scaffoldRules, mechanics: { defining, risk } }` in
    `yard/games/<id>/content/index.ts`, beside `goals: caseGoals` and the operations. Nothing else registers a
    module: `pnpm play --game <id>`, the sim's players (`makeBot(game, { bot: "greedy" | "t2" })`), `observe` and the
-   forecast read `game.rules.mechanics`.
-5. Write each foe's hit words as `flags` on its `attack` operations; a module's `beforeBlock` reads them.
-6. A case the game wins by clearing the room needs a step that the room's clearing decides: a module with
-   `secondWay: false` is passed by fighting at every tier. Until a case may have no step, give it one that never
-   fills, as the fixture's `cleared` does.
-7. Copy the tests from `packages/sim/test/contract/contract.test.ts` into `yard/games/<id>/test/`: one a promise of
+   forecast read `game.rules.mechanics`. A game with no pool sets `economy.energy` to 0; one with no spend sets
+   `tuning.spendLimit` to 0; neither then shows on any screen.
+9. Write each foe's hit words as `flags` on its `attack` operations, which a module's `beforeBlock` reads; a move that
+   speaks to a module with no hit is the operation `{ op: "mech", id, ev, n }`, done and worded by its `enemyOp`. The
+   chassis's verbs a module calls: `hesitate`, `addEnemy` with `hp`, `dealHit`, `addBlock`, `gainGold`.
+10. A case the game wins by clearing the room has no step: `beats: []`.
+11. Copy the tests from `packages/sim/test/contract/contract.test.ts` into `yard/games/<id>/test/`: one a promise of
    the plan, the L62 pair (the defining module's JSON before and after a bill; a planted write stopping the step), the
-   text game playing whole fights, and both players finishing fights. The fixture's `fight`, `edit`, `act` and
-   `mechEvents` helpers are the shape to copy.
-8. Run `pnpm game --game <id>` and `pnpm yard check --stage T4 --game <id>`: `mechanic.contract` must pass.
+   value pair (with and without), the text game playing whole fights, and both players finishing fights. The
+   fixture's `fight`, `edit`, `act` and `mechEvents` helpers are the shape to copy.
+12. Run `pnpm game --game <id>` and `pnpm yard check --stage T4 --game <id>`: `mechanic.contract` must pass.
 
 ## What each check proved
 
@@ -89,9 +108,10 @@ The client compiles against the new action and events with mechanical edits only
 2. **The browser.** The client compiles and reads old saves; no screen draws a module's view, its payload or a hidden
    enemy's intent. That is the rehearsal's T7 (the shell's gestures and a mechanic panel).
 3. **What X4 left in the chassis named for the first game:** the case's goals with symbol goals and held symbols, the
-   spend limit, Drunk's marks, Paired, energy, and the text game's spend sugar. A case must have a step.
-4. **Not built, with their first reader to come:** module actions between fights (A.2's `legal`/`apply`; delve's forge
-   spending ore, round 2), a count of a card's tier for core's operations, A.2's `won`, `features`,
-   `frameTags` and three hooks, and `run.close` on a loss.
+   spend limit, Drunk's marks, Paired, energy, and the text game's spend sugar. Since X4b a game that uses none of
+   energy, Drunk and the spend limit shows none, and a case may have no step.
+4. **Not built, with their first reader to come:** a count of a card's tier for core's operations, A.2's `won`,
+   `features`, `frameTags` and three hooks, and `run.close` on a loss. Module acts between fights, a module's value at
+   the leaf, its cards' words and the rest of the X4 check's findings were built by X4b (`harness-X4b.notes.md`).
 5. **Asks.** `T3-contract` and `T3-plan-path` are answered here; `yard/runs/delve/asks.jsonl` is the delve run's, so
    the coordinating session closes them.

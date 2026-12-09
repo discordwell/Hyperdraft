@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardText, enemiesOfCase, enemyMaxHp, initialRun, inSymbolOrder, opsIn, relicText, seed, upgradeText, withVoice } from "@yard/core";
+import { actionText, caseSlots, cardTextAt, enemiesOfCase, enemyMaxHp, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, upgradeText, withVoice } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
@@ -112,10 +112,11 @@ export function textCtx(game: Game): TextCtx {
 }
 
 /** Ids are unique per table but may share a slug across tables, which never share a folder. */
-function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def: CardDef): CardFacts {
+export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def: CardDef): CardFacts {
   const tc = textCtx(game);
-  const text = cardText(tc, def, false);
-  const upgraded = def.type === "junk" ? null : upgradeText(tc, def);
+  // A card a module fires has the module's words at each tier (core Mechanic.cardText, X4b).
+  const text = cardTextAt(tc, def, 0);
+  const upgraded = def.type === "junk" ? null : (mechCardText(game, def, 1) ?? upgradeText(tc, def));
   return {
     def,
     slug: slugOf(def.id),

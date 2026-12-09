@@ -233,7 +233,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       meter: null,
       held: { symbols: [], wilds: 0 },
     },
-    stage: { augie: content.cases[CASE]!.beats[0].steps[0].key, line: null },
+    stage: { augie: content.cases[CASE]!.beats[0]!.steps[0].key, line: null },
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,

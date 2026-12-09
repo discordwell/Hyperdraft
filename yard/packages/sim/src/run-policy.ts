@@ -89,6 +89,9 @@ export const NO_VARIANT: RunVariant = { archetype: null, omit: new Set(), prefer
 /** Score added on the study screen to an upgrade `upgradeFirst` names, above every other upgrade (each 1000 plus a difference of a few points). */
 const UPGRADE_FIRST = 500;
 
+/** Score of the first act a module lists between fights: above any day's action, a preferred one's 1000 included. */
+const HUB_FIRST = 2000;
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -120,7 +123,11 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
       return { legal, score: 1000 + diff + (first ? UPGRADE_FIRST : 0) };
     });
   }
+  // A module's act between fights (core mechanic.ts HubActs, X4b) costs no day, and its module lists only what can be
+  // taken, best first: the first listed is taken before anything else, until the module lists none.
+  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech");
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
+    if (legal.action.t === "mech") return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
     let score = dot(w, x);
     const item = itemOf(obs, legal.action);
     if (item !== null && !item.removing) {
