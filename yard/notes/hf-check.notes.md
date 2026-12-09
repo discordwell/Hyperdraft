@@ -101,3 +101,35 @@ Started 2026-12-09. Worktree yard-hf, branch yard-hf, checking the HF unit (buil
 - First game's client built in `fd/` with its finals from the main checkout's art run (YARD_ART_OUT, read only): 498 of
   558 keys real, build in 5 s. Frames recorded afresh, round 1 only (1364 s on 2 workers); the rare needed items
   missing, as HF's. Facts step started on them at 10:25.
+- First game facts at afd8c750 (my fixes in), build 4f0bc8ee0ed9, 338 frames x 5 sizes, 1690 pages, 0 mismatches,
+  22 of 22 live plants (the clear-layer plant among them), 543 s:
+  - text-size passes: 8.51/8/8.51/10.21/13.62 px, the same as HF's two builds.
+  - hand-veiled passes: 160 cards under a choice, least 0.399 (the scry veil); 7325 on a play turn, least 1.
+  - **text-contrast fails 3 pages at 1024x768**, the grit number on the player's plate: run/expert/regular/1056059/272
+    ("9", 2.37:1), run/mid/regular/1056059/123 ("8", 2.43), run/expert/regular/1056003/147 ("8", 2.43). HF's notes
+    measured 2.37 there before wordsUnder; wordsUnder then held it apart, and the floor of 2.5 was set from the next
+    least, 2.65 (the Fence's prices). What lay over the "9" (tools: fd/stack.ts, elementsFromPoint with pointers on): a
+    1024x768 div of region "encounter", background transparent, no picture: it paints nothing. The digit, light
+    grey-blue on its slate chip, is legible in the picture, small. 7 runs stay held apart: "IN PLAY" under the speech
+    bubble, which paints.
+- Contrast reads the declared colour, not the drawn one (packages/shell/gfx/facts.ts contrastOf: `s.color` against the
+  photograph's paint). wick's run bar at `opacity: 0.15` measured 11.6:1, at `filter: brightness(0.25)` 16.74:1; both
+  pass. In the picture the dimmed "99" and "10" are dark grey on near black. Not fixed: measuring the drawn colour off
+  the photograph changes every small run's reading (anti-aliasing) and so the floor; the first game's walker is frozen.
+- Real steps and the job's tree (hf-check-tools/steptree.sh, wick, the scratch at the fixed tree.ts): `pnpm game`,
+  `pnpm gfx`, `pnpm gfx:input`, `pnpm client:build`, `pnpm full --stage J1`, `yard check --all`, the tree read before
+  and after each: the same every time. No step writes into what the job reads. (Several steps were red there for my
+  scratch's own reasons: my variant file's type, the test reading `wick` as a live game in a fixture file. Not defects.)
+- **`pnpm gfx:input` red for every shell game since 3a098fd7**: the resize spec's `screensOf` (packages/shell/gfx/
+  resize.ts) loads every frame on a page whose clock runs; the template's moment frames throw "moment:play:2:e1: the
+  page's clock is not held". Reproduced on the stub at a31eba24 (the merged head): 1 failed, 10 passed. J1's and F6's
+  jobs run gfx:input as a step. HF ran gfx and full on the stub, not gfx:input. Fixed 348ae9a6: frames held at a moment
+  are left out of the resize spec's and the sweep's screens (`onRunningClock`); the stub's input loop green, 11 passed,
+  sweep 8 screens ok.
+- Trunk merged at a31eba24: X4c (core, protocol, wiki, the first game's client: store, timeline, save format). The
+  first game's content hash is unchanged (4212ffca37cc7226), so the recorded frames stand; its client changed, so its
+  facts are read again at the final head.
+- First game at the final head 348ae9a6 (client build 7f6e1ef4dd0b, the trunk's client changes in): 1690 pages, 0
+  mismatches, 22 of 22 plants, 643 s; text-contrast fails the same 3 pages (2.37, 2.43, 2.43 at 1024x768); hand-veiled
+  passes (0.399 under a choice, 1 on 7325 play-turn cards); text-size passes (8.51/8/8.51/10.21/13.62).
+- `pnpm game --game four-dollars --workers 2` started in fd/ at 348ae9a6 (the lane's frames.ts holds the round-1 edit).
