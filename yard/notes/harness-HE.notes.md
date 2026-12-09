@@ -64,7 +64,7 @@ the codex reader pinned by flags, the intro and staging questions, the small one
   page, a client that kept the template's intro, and an intro two trusted readers misread. First try drew dark words on
   the dark panel (my panel used an `--ink` token, which is dark): opus, codex and haiku still read it. Fixed to the
   page's own tokens; then 3/3/3 seated on the fixture (opus, codex, sonnet).
-- Item 4, staging (`<this commit>`): FactsTable.staging, tag `staging`, the question, `screen.staging` advisory, plant
+- Item 4, staging (`dd55cfcf`): FactsTable.staging, tag `staging`, the question, `screen.staging` advisory, plant
   `screen.staging-misread`. On the fixture no panel can be seated: at rest codex answers "nobody is acted on" (fair:
   nothing has happened yet), and the "scene drawn over" plant leaves the HUD, plates and cards, from which every Claude
   reader still names the hero acting on the dummy. Needs frames of a moment of action and a plant that moves a figure.
