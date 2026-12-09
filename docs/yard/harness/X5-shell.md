@@ -99,6 +99,24 @@ did not start skips instead.
   statuses wait for it, so nothing pops in at a fight's start, where each fighter walks in. The backdrop is drawn in the
   page from the first frame, and at motion off every figure too.
 
+**Grown at the second game's T7 (HG, 2026-12-09):**
+
+- **The cue table sees the step's first observation.** `CueTable.beats(cue, at)` reads `at.before`, the step's
+  `Committed.before`, beside the newest observation, which the replay carries (`Replay.before`); null for a replay no
+  step made. A foe the step felled is in it, so its weight is its own.
+- **The template's cue table winds up.** An attack is set on the start of the block it is made in (the play, the
+  enemy's act), before its hits, so the replay holds the cue until the first hit lands; a hit pops what reached health
+  and is `blocked` when Block and a module took all of it; a felled foe's weight is read from `at.before`. The bench
+  fixture's `test/bench/template-beats.test.ts` holds each.
+- **A hidden intent is a chip.** The unread stamp carries `data-chip-glyph="unread"` and no number, and draws the game's
+  `unread` glyph where its glyph set has one, so the facts read it as a chip on any game.
+- **The shield takes the game's word.** `GameWords.block` (`{ word, line }`) words the plate's shield and its tooltip;
+  absent, Block.
+- **A card title holds its ink.** The title's box (`ui/card/name.ts`) has a line box of 1.15 em and 0.15 em of room
+  above and below its lines inside the box that clips it: the browser rounds a slab face's ascent down and floors the
+  half-leading, so its capitals stood above the line box and lost their tops. The facts walker reads each run's ink past
+  a clipping box (`TextRun.inkCut`, from the font's outlines) and `screen.clipping` fails it.
+
 ## 3. What T7 of a game does
 
 The recipe a game's graphics stage follows once X5 has landed:
