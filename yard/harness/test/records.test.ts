@@ -54,11 +54,13 @@ const whole = (b: string): void => json(at("loops", ".cache", GAME, "full", "rec
  * The loops' steps stood in for: the build writes `next` as the page; each record's step writes its record of the
  * current build, unless `fails` holds its kind (it fails that many times, writing nothing).
  */
-function loops(next: string, fails: Partial<Record<"build" | RecordKind, number>> = {}): { readonly ran: string[]; readonly run: PlanRunner } {
+function loops(next: string, fails: Partial<Record<"build" | RecordKind, number>> = {}): { readonly ran: string[]; readonly ports: string[]; readonly run: PlanRunner } {
   const ran: string[] = [];
+  const ports: string[] = [];
   const left = { ...fails };
-  const run: PlanRunner = async (what) => {
+  const run: PlanRunner = async (what, plan) => {
     ran.push(what);
+    for (const s of plan.first) if (s.env?.["YARD_GFX_PORT"] !== undefined) ports.push(s.env["YARD_GFX_PORT"]);
     const k = what as "build" | RecordKind;
     if ((left[k] ?? 0) > 0) {
       left[k]! -= 1;
@@ -70,7 +72,7 @@ function loops(next: string, fails: Partial<Record<"build" | RecordKind, number>
     else whole(build());
     return true;
   };
-  return { ran, run };
+  return { ran, ports, run };
 }
 
 const ALL: readonly RecordKind[] = ["facts", "resize", "whole"];
@@ -99,6 +101,11 @@ describe("a gate's records, made for the tree it gates", () => {
     expect(l.ran).toEqual(["build", "facts", "resize", "whole"]);
     expect(r.unread.size).toBe(0);
     expect(r.lines[0]).toBe(`records: built stub's client from the tree it gates: build ${build()}`);
+    // The browser serves on a port the gate found free, not the loops' fixed one, which another lane's loop may hold.
+    if (process.env["YARD_GFX_PORT"] === undefined) {
+      expect(new Set(l.ports).size).toBe(1);
+      expect(Number(l.ports[0])).not.toBe(4831);
+    }
     expect(r.lines.join("\n")).toContain(`the resize sweep: not this tree's (the sweep resized client build ${before}, the client under the root is ${build()}`);
   });
 

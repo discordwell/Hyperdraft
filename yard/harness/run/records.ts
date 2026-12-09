@@ -10,7 +10,9 @@
 // not this tree's, saying so in its log. A step that fails is run once more, as a test timed out under load is. A
 // record it still cannot make leaves the checks that read it with nothing examined, which is the harness's to mend and
 // never the stage's defect (state.ts `afterGate`). A client that does not build is the stage's: its code, with the
-// trunk merged, does not build.
+// trunk merged, does not build. Its browser serves on a port of its own, free when the gate starts, unless the gate is
+// given one (YARD_GFX_PORT): the loops' fixed port is often another lane's (the first try of this unit's own proof
+// failed both makes on a port another worker's graphics loop held).
 
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { type LoopPlan, graphicsOf, recordPlans, runPlan } from "../../loops/client.ts";
@@ -19,6 +21,7 @@ import { openWhole } from "../checks/screen/recording-replays.check.ts";
 import { openSweep } from "../checks/screen/resize-sweep.check.ts";
 import type { RecordKind } from "../checks/types.ts";
 import { existsSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 
 /** The records in the order a gate makes them. */
@@ -63,6 +66,18 @@ export type PlanRunner = (what: string, plan: LoopPlan) => Promise<boolean>;
 
 const runAtGate: PlanRunner = (what, plan) => runPlan(`the gate's ${what}`, plan);
 
+/** A port no process listens on now. */
+async function freePort(): Promise<number> {
+  const srv = createServer();
+  await new Promise<void>((done) => srv.listen(0, "127.0.0.1", done));
+  const port = (srv.address() as AddressInfo).port;
+  await new Promise<void>((done) => srv.close(() => done()));
+  return port;
+}
+
+/** A plan whose steps serve on `port`. */
+const onPort = (p: LoopPlan, port: string): LoopPlan => ({ ...p, first: p.first.map((s) => ({ ...s, env: { ...s.env, YARD_GFX_PORT: port } })), lanes: p.lanes.map((l) => l.map((s) => ({ ...s, env: { ...s.env, YARD_GFX_PORT: port } }))) });
+
 /**
  * At a gate, before its checks read them: builds the client, and makes again each record in `kinds` that is not this
  * tree's. `root` is the yard/ folder the checks read; `stage` holds the whole-game record to the stage's acts.
@@ -72,7 +87,9 @@ export async function recordAtGate(o: { readonly root: string; readonly gameId: 
   const c = clientOfGame(o.gameId);
   if (kinds.length === 0 || !("client" in c)) return { lines: [], unbuilt: null, unread: new Map() };
   const run = o.run ?? runAtGate;
-  const plans = recordPlans(graphicsOf(readManifest(o.gameId), c.client), existsSync, o.stage);
+  const port = process.env["YARD_GFX_PORT"] ?? String(await freePort());
+  const made = recordPlans(graphicsOf(readManifest(o.gameId), c.client), existsSync, o.stage);
+  const plans = { build: made.build, facts: onPort(made.facts, port), resize: onPort(made.resize, port), whole: onPort(made.whole, port) };
   const lines: string[] = [];
   const say = (l: string): void => {
     lines.push(`records: ${l}`);
