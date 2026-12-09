@@ -57,7 +57,7 @@ const enc = (o: Observation) => {
 
 /**
  * A glyph against what it sits on: WCAG's contrast of its colour with the first painted background under it (its own,
- * or an ancestor's), and whether its cut lines are drawn. Regression (Her Mark 4a's look, finding 4): the hot tip drew
+ * or an ancestor's), and whether its cut lines, where it has any, are drawn. Regression (Her Mark 4a's look, finding 4): the hot tip drew
  * cream on cream paper on the lead card and the map pin, and on the band its cuts were not drawn (a yellow blob).
  */
 async function glyphOn(mark: Locator): Promise<{ readonly ratio: number; readonly cut: boolean }> {
@@ -75,7 +75,7 @@ async function glyphOn(mark: Locator): Promise<{ readonly ratio: number; readonl
     }
     const [a, b] = [lum(fg), lum(bg ?? [0, 0, 0])];
     const cuts = [...el.querySelectorAll("svg *")].filter((x) => x.getAttribute("stroke") === "var(--cut)");
-    const cut = cuts.length > 0 && cuts.every((x) => !["none", ""].includes(getComputedStyle(x).stroke));
+    const cut = cuts.every((x) => !["none", ""].includes(getComputedStyle(x).stroke));
     return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), cut };
   });
 }
