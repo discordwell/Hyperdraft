@@ -348,10 +348,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The long bar counter runs low across the back of the band, dark wood in shadow, its top below the characters' waists.",
       "A ship's wheel hangs high on the left wall, above the band.",
       "Chairs stand upside down on two round tables at the far right, low and dark.",
+      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Haller's hat on the bar, the one his close finds the letter in.
+      "On the bar counter, a little right of the middle, a man's grey felt hat with a dark band lies crown down, low and in the band's shadow.",
     ],
     ground: chromeYellow("the bar's upper walls are a flat, clear chrome yellow"),
     band: bottle,
     floor: boards(bottle),
+    repaint: {
+      from: "bg.case.closing_time_at_the_anchor.a1.png",
+      change: "on the bar counter, a little right of the middle, a man's grey felt hat with a dark band now lies crown down, small, low and in the band's shadow; everything else stays exactly where and as it is",
+    },
   },
   "bg/case/ashworth_study": {
     place: "an alderman's study in a mansion on Crown Hill in 1931, at night",
@@ -416,10 +422,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "A tall ledger desk stands low and dark in the middle of the band.",
       // Pulp looker (2026-12-03): the coat "high on the right" hung from 2% to 50% of the height, behind the third enemy's head.
       "An old fur coat lies folded on the high shelf at the left beside the trumpet and the clock, above the band; the right wall above and inside the band is plain.",
+      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the silver the step Who buys the silver names, a blank ticket tied to each.
+      "On a long high shelf across the right of the back wall, above the band, stand pawned silver plate: a teapot, two tall candlesticks, a stack of platters and a cream jug, cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank.",
     ],
     ground: "The ground colour is a strong crimson: the old flock wallpaper of the upper walls is a clear, saturated crimson red.",
     band: bottle,
     floor: boards(bottle),
+    repaint: {
+      from: "bg.case.sorkin_writes_everything_down.a2.png",
+      change: "a long high shelf now runs across the right of the back wall above the band, holding pawned silver plate (a teapot, two tall candlesticks, a stack of platters, a cream jug), cool grey with white highlights, each with a small plain white paper ticket tied on by a string, the tickets blank; everything else stays exactly where and as it is",
+    },
   },
   "bg/case/big_sals_back_office": {
     place: "a loan shark's back office on Tar Street in the Flats at night",
@@ -444,10 +456,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "A slate chalkboard, wiped blank, hangs high on the back wall at the right, wholly above the band, its bottom edge above 36% of the height.",
       "One low wooden school bench stands against the back wall directly below the hanging coat, between 35% and 52% of the width, between where the characters stand, its seat below the characters' knees, low and dark; no other bench, desk or seat stands anywhere in the picture.",
       "A small barred window high in the left wall, at street level, is dark.",
+      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the school's pupils shown only by their coats; nobody in them.
+      "High on the left wall, above the band, a row of six wooden pegs holds six small, worn coats and caps hanging empty, nobody in them.",
     ],
     ground: "The ground colour is a strong chalk blue: the brick vault and the upper walls are a clear, light chalk blue.",
     band: teal,
     floor: "The floor is plain stone in the band's teal, one flat dark plane.",
+    repaint: {
+      from: "bg.case.the_school_on_cable_street.a3.png",
+      change: "high on the left wall, above the band, a row of six wooden pegs now holds six small, worn coats and caps hanging empty, nobody in them; everything else stays exactly where and as it is",
+    },
   },
   "bg/case/shell_game_act1": {
     place: "a street corner in the Flats at night, where two streets of shops meet",
@@ -979,8 +997,15 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   // A2: Act 1's closing panels, in Act 1's core.
   "a1.book": {
     act: 1,
+    // Words-art (2026-12-09; BUILD-WORDS §4 The seams): the room dark behind them, so the panel holds after every boss
+    // form (the roofs, the vault, the loft).
+    repaint: {
+      from: "panel.a1.book.a1.png",
+      change:
+        "everything behind the two of them is now plain darkness: the skylight, the hanging coats, the wire cage, the heaped coat and the plank walls are gone, and the whole background is one flat, deep plum going to Prussian blue, with no place in it; the light still falls from the upper left on the tall man with the small black book and its short steel chain in his taped hands, and on the young woman with the red hair behind him at the right, her green cigarette tin at her chest; the two of them stay exactly where and as they are",
+    },
     scene:
-      "Scene: the Ragman's loft in the Flats at night in 1931, the moment after a fight, seen close from a little below. A skylight high at the upper left is the one light source, a clear cream night light falling on a tall, badly stooped man of forty-one in a dusty golden-tan overcoat, his tie a dried-blood red, who stands under it with a small black pocket book open in his big taped hands, a short steel chain hanging from its spine; he is the focal point. Behind him at the right, by the open door of a wire cage, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat holds a flat green cigarette tin to her chest and watches him. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, with no heads, hands or faces in them, and an enormous empty coat of many coats lies heaped on the boards at the lower right. The ground is the loft's plank walls and rafters, a strong muted plum, going to a deep Prussian blue in the shade.",
+      "Scene: the moment after a fight, at night in 1931, seen close from a little below, the place behind them lost in darkness. One clear cream light from the upper left falls on a tall, badly stooped man of forty-one in a dusty golden-tan overcoat, his tie a dried-blood red, who stands with a small black pocket book open in his big taped hands, a short steel chain hanging from its spine; he is the focal point. Behind him at the right, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat holds a flat green cigarette tin to her chest and watches him. Nothing else is in the picture. The ground is the darkness behind them, a deep muted plum going to a deep Prussian blue.",
   },
   // Story v3 (Her Mark, story-v3/art-list.md job 3, 2026-12-08): each row of names was painted as two stroke groups, so
   // there was no blank where a witness's name could be set; painted again from its picture (a1), the second group gone and
@@ -1006,13 +1031,15 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   // again from its picture (a2), his gloved right hand on the mirror's frame.
   "a1.hill": {
     act: 1,
+    // Words-art (2026-12-09; BUILD-WORDS §4 The seams; STORY.md 7.2): the window high over the city's lights, so "the
+    // Hill" is a place the player sees. Story v3's change (the gloved hand on the frame) is kept in the picture.
     repaint: {
-      from: "panel.a1.hill.a2.png",
+      from: "panel.a1.hill.a3.png",
       change:
-        "the gentleman's right arm now reaches out to his right, and his right hand, in a fine dove-grey kid glove, rests on the right side of the mirror's carved gilt frame at shoulder height, fingers spread, plainly gloved; the tall room, the candle on its iron stand, the gilt mirror, the book burning far off in the glass, and the gentleman seen from behind in his grey homburg and dove-grey overcoat stay exactly as painted; nothing else changes",
+        "the candle on its iron stand at the left is gone, and in its place a tall window in the left wall looks down from high on a hill over a whole city at night, its streets and windows a scatter of small cream lights far below under a deep Prussian-blue sky; the gentleman seen from behind in his grey homburg and dove-grey overcoat, his dove-grey kid-gloved hand on the gilt frame, the gilt mirror and the book burning small and far in the glass stay exactly as painted",
     },
     scene:
-      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands close in front of the middle of a tall gilt mirror in a carved frame, his back to us, his shoulders and homburg across the lower half of the glass, his right hand in a fine dove-grey kid glove resting on the frame's right side at shoulder height, fingers spread; he is the focal point. The glass where his reflection should be shows no man at all: only a long dark corridor going far away and, small at its end, a little book burning with a pale flame. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
+      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands close in front of the middle of a tall gilt mirror in a carved frame, his back to us, his shoulders and homburg across the lower half of the glass, his right hand in a fine dove-grey kid glove resting on the frame's right side at shoulder height, fingers spread; he is the focal point. The glass where his reflection should be shows no man at all: only a long dark corridor going far away and, small at its end, a little book burning with a pale flame. In the left wall a tall window looks down from high on the hill over the whole city at night, its streets a scatter of small cream lights far below, the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
   },
   // A3: Act 2's seams.
   // Top-up 4's independent look (2026-12-07, failure 4): she stood at the right of the door glaring off to screen-right, a
@@ -1032,13 +1059,25 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   },
   "a2.office": {
     act: 2,
+    // Words-art (2026-12-09; BUILD-WORDS §4 The seams): the sheaf is the miners' papers, an X at each foot.
+    repaint: {
+      from: "panel.a2.office.a1.png",
+      change:
+        "the papers she holds are now a thick sheaf of folded printed forms of several sizes fanned out at her chest, large enough to see, their print soft grey bars with no letters, and at the foot of each form a big black pencilled X; she, the room, the desk, the lamp and the rain stay exactly as painted",
+    },
     scene:
-      "Scene: the one-room office of a down-at-heel private detective above a shoe repair, at night in 1931, rain running down the tall window. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat wet at the shoulders, stands in the open doorway at the left holding a sheaf of printed notices to her chest, their print soft grey bars with no letters; she is the focal point. Across the bottom, the near side of a scarred oak desk, and on it a banker's lamp with a green glass shade, lit, the one light source, its light a clear white and pale cream across the desk and reaching her; on the green felt blotter lies a small knotted white handkerchief. The ground is the walls' worn wallpaper, a strong muted sage green; the rain on the window glass is a deep peacock blue.",
+      "Scene: the one-room office of a down-at-heel private detective above a shoe repair, at night in 1931, rain running down the tall window. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat wet at the shoulders, stands in the open doorway at the left holding a thick sheaf of the miners' papers fanned out at her chest, folded printed forms of several sizes, their print soft grey bars with no letters, and at the foot of each form a big black pencilled X where a man signed who could not write; she is the focal point. Across the bottom, the near side of a scarred oak desk, and on it a banker's lamp with a green glass shade, lit, the one light source, its light a clear white and pale cream across the desk and reaching her; on the green felt blotter lies a small knotted white handkerchief. The ground is the walls' worn wallpaper, a strong muted sage green; the rain on the window glass is a deep peacock blue.",
   },
   "a2.pithead": {
     act: 2,
+    // Words-art (2026-12-09; BUILD-WORDS §4 The seams): blanks where the client sets «HALE COLLIERY · NO. 9» and the poster's line.
+    repaint: {
+      from: "panel.a2.pithead.a1.png",
+      change:
+        "across the poster's bottom, under the smiling face, there is now a broad, flat, plain band of clean cream paper, completely empty; and across the headframe's lower girders hangs a long plain signboard painted cream, its face completely empty; no letters, words or numbers anywhere; everything else stays exactly where and as it is",
+    },
     scene:
-      "Scene: the pithead of a coal mine on the shore of a great lake at dawn in 1931. A tall steel headframe with its great winding wheel stands against the sky over grey water; it is the focal point. On the brick lamp house at its foot, a large election poster shows the painted face of a smiling silver-haired man in evening dress with a red sash, the poster's lettering left blank. At the shaft gate, a crowd of women in shawls and work coats waits at a wire fence, seen from behind. The one light is the low dawn light from the upper left, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the headframe and the buildings are a deep indigo in the shade.",
+      "Scene: the pithead of a coal mine on the shore of a great lake at dawn in 1931. A tall steel headframe with its great winding wheel stands against the sky over grey water; it is the focal point. On the brick lamp house at its foot, a large election poster shows the painted face of a smiling silver-haired man in evening dress with a red sash, and across the poster's bottom a broad, flat, plain band of clean cream paper left completely empty, wide enough for four words. Across the headframe's lower girders hangs a long plain signboard painted cream, its face completely empty, wide enough for five words. No letters, words or numbers anywhere. At the shaft gate, a crowd of women in shawls and work coats waits at a wire fence, seen from behind. The one light is the low dawn light from the upper left, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the headframe and the buildings are a deep indigo in the shade.",
   },
   "a2.under": {
     act: 2,
@@ -1047,8 +1086,14 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   },
   "a2.dawn": {
     act: 2,
+    // Words-art (2026-12-09; BUILD-WORDS §4 The seams): women still waiting as the cage empties.
+    repaint: {
+      from: "panel.a2.dawn.a1.png",
+      change:
+        "behind the woman in the cornflower-blue headscarf, along the gate's fence at the left, four more miners' wives now stand waiting in shawls and headscarves of faded colours, looking past the men for faces that have not come up; the woman, the cage, the blanketed miners and the light stay exactly as painted",
+    },
     scene:
-      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards; they are the focal point. At the gate in the foreground at the left stands a lean woman of thirty-eight in a man's black pit coat with her arms folded tight, a cornflower-blue headscarf knotted over her hair, watching their faces. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
+      "Scene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards; they are the focal point. At the gate in the foreground at the left stands a lean woman of thirty-eight in a man's black pit coat with her arms folded tight, a cornflower-blue headscarf knotted over her hair, watching their faces; behind her along the fence, other miners' wives in shawls and headscarves still wait, looking past the men for faces that have not come up. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.",
   },
   "a2.dawn_walt": {
     act: 2,

@@ -36,7 +36,7 @@ import { EXTRA_CARDS, RETIRED, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { OwnSkin } from "./skins.ts";
 import { EXTRA_POSES, OWN_SKINS } from "./skins.ts";
-import { WORDS_DAYOFF, WORDS_PANELS } from "./words.ts";
+import { WORDS } from "./words.ts";
 import type { Story } from "./story.ts";
 import { readStory } from "./story.ts";
 
@@ -412,7 +412,7 @@ export function noirTables(o: {
       continue;
     }
     // Words-art (2026-12-09; words.ts): a close, a lead card's picture or a day off's close, painted as a story panel.
-    const words = WORDS_PANELS[row.key] ?? WORDS_DAYOFF[row.key];
+    const words = WORDS[row.key];
     if (words !== undefined) {
       if (recipe.cleared === null) skip("the words' pictures are painted in style B only (words.ts)", "none", "panel");
       else pictures.push({ ...panelPicture({ key: row.key, file: row.file, act: words.act, scene: words.scene, ...(words.cast === undefined ? {} : { cast: words.cast }) }, recipe), standin: row.standin });

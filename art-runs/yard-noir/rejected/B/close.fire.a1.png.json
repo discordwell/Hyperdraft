@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.fire.png",
+ "prompt": "The reference images show the people in this picture: the first shows the young woman with the violet kerchief, in her rose cardigan, the second shows the tall stooped man in the tan overcoat, as a model sheet. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: night in a slum street in 1931, just after a tenement fire. A young woman in her twenties sits on the sill of an open ground-floor window, her violet kerchief, white nightdress and rose-pink cardigan streaked with grey soot, and round her shoulders a man's dusty golden-tan overcoat much too big for her; she coughs into her fist, eyes shut; she is the focal point. Thin grey smoke drifts out of the dark window above her. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber, and no fire or flame is in the picture. The ground is the night sky over the roofs, a strong Prussian blue; the tenement's brick a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.lottie.png",
+   "sha256": "bc145c2518de86bd3a11614b4023d57fc4d81a362489449b3fbdb6349f79c77d"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "193bedd9bcadba5bd08afb0180f015d037dc9bff69a313503d8781b547e51b60",
+ "generation_id": "8f8da1d1-a325-4e70-bc07-a92b0b8adb4d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-55-12-01a25bbb-02bf-7911-9c83-da107ef66909.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bbb-02bf-7911-9c83-da107ef66909/exec-fc28d206-6eb0-4d1f-a760-e7f35543c1fc.png",
+ "wall_seconds": 55.8,
+ "tool_seconds": 27.5
+}

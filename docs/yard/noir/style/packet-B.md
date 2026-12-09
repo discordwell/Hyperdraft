@@ -305,6 +305,7 @@ A garment's colour in light and shade together, as the character's line under Ch
 | Chorister | seafoam-green cassock to the floor | `#93D1B8` | the cassock's hem over his feet | `#93D1B8` | white |
 | Bridget | navy-blue dress to mid-calf over dark stockings | `#24305A` | plain black shoes | `#1A1818` | blue |
 | The landlady | thick grey stockings under a sage-green housedress | `#8A8A86` | black lace-up shoes | `#1C1A1A` | green |
+| Mrs. Daly | black stockings under a deep teal dress | `#1E1C1B` | black lace-up shoes | `#1A1818` | teal |
 | Lottie Brandt | white cotton nightdress to mid-calf | `#E8E4DA` | grey felt slippers | `#8E8C88` | white |
 | June Lacey | the dark walnut bench she sits on | `#4A3226` | navy-blue shoes | `#1E2440` | blue |
 | Old Tuesday | the grey steel oil drum before him | `#7A7C80` | worn brown boots | `#4A3424` | olive |

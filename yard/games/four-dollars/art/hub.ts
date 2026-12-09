@@ -236,6 +236,8 @@ const GLASS: Readonly<Record<string, { readonly who: string; readonly ref?: stri
   tuesday: { who: "An old hobo of seventy with wild white hair, a black eyepatch over one eye, the high collar of a long olive-drab army greatcoat turned up round his neck.", ref: "bust.tuesday.png" },
   cobbler: { who: "Feld the cobbler, a short, broad, bald old man with a heavy grey moustache, his shirt sleeves rolled up, a stiff brown leather apron over his chest on a strap round his neck." },
   kowalczyk: { who: "Mrs. Kowalczyk, a stout, upright woman in her fifties in her church hat, a small round black felt hat with a short brim and a little bunch of cloth flowers at its side, a dark plum coat buttoned to the neck, her handbag held high at her chest." },
+  // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Act 1's day 9, the road kid at the glass, his own face (bust.road_kid).
+  road_kid: { who: "A lanky youth of eighteen, in his late teens and plainly not a child, with a long, thin, freckled face and straight black hair under a battered grey newsboy cap, a too-big brown corduroy jacket over a faded bottle-green shirt.", ref: "bust.road_kid.png" },
 };
 const GLASS_REF = "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the hair, hat, clothes and colours, now as described below. This is a new image, not an edit of the reference.";
 
@@ -250,6 +252,20 @@ const PROPS: Readonly<Record<string, string>> = {
   chalk: "A hobo sign drawn in thick, rough strokes of lemon-yellow chalk: a circle with a cross through it, the chalk dusty and broken where it skipped, on nothing at all.",
   blotter:
     "A small white cotton handkerchief lying open with its knotted corners half undone, and in it a thin lilac-grey carbon copy of a printed form folded in thirds, one fold lifted a little; no letters, words, numbers or marks anywhere.",
+  // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Sal's card in the door (its print and its pencilled words set in code:
+  // new:office-arrival-sal:card-printed, :card-pencilled), and Act 1 day 9's cage chalked on the door frame.
+  sal_card:
+    "A stiff white business calling card, a little bent, seen flat and straight on: across its middle a broad, flat, plain band of clean card left completely empty, wide enough for a printed line of five words, and below it a second, narrower plain empty band where a few pencilled words go; a thin wine-red rule along its top edge; no letters, words, numbers or marks anywhere.",
+  chalk_cage:
+    "A cage drawn in thick, rough strokes of lemon-yellow chalk: a tall upright rectangle with a domed top, six straight vertical bars inside it and a small ring at the top of the dome, the chalk dusty and broken where it skipped, on nothing at all.",
+  // Act 2 (BUILD-WORDS §4 The seams): day 7's gray kid glove left across Ida's paper, and day 10's handbill (its words set in code).
+  glove:
+    "A gentleman's fine dove-grey kid glove lying across a thin lilac-grey carbon copy of a printed form folded in thirds, the glove's fingers curled a little; no letters, words, numbers or marks anywhere.",
+  handbill:
+    "A cheap printed handbill of thin cream paper, folded once and a little creased, seen flat: its whole face three broad, flat, plain empty bands one above another, a big one at the top and two narrower below, where its printed lines go, between thin printed rules; no letters, words, numbers or marks anywhere.",
+  // Act 3 (BUILD-WORDS §4 The seams): a pawn ticket under the door.
+  pawn_ticket:
+    "A small stiff pawn ticket of pale buff card with a punched hole and a short loop of string, one corner torn off, its face a plain empty band where a number and a name go; no letters, words, numbers or marks anywhere.",
 };
 
 /** The two shops (§5.2), each with its counter painted empty for the wares the client lays on it. */
@@ -295,6 +311,11 @@ const PIECES: Readonly<Record<string, string>> = {
   candle: "A short candle of black wax in a plain pewter holder with a ring handle, lit, its flame a small flat shape of white and pale lemon yellow, never orange or amber.",
   chant: "A folded sheet of old hymn paper tied with a pale thread, half open, its printed lines and notes suggested as soft grey bars with no letters or signs.",
   chalk: "A stub of yellow chalk lying on a scrap of grey paper on which a door is chalked in simple yellow lines: a plain rectangle with a small stick figure inside it.",
+  // Words-art (2026-12-09; BUILD-WORDS §4 Act 3): the finds a receipt and the kit show that have no piece yet.
+  taper: "A long thin lamplighter's taper of pale wax in a short brass holder on a wooden pole's tip, lit, its small flame a flat shape of white and pale lemon yellow, never orange or amber.",
+  tallow: "A short, thick, lumpy candle of pale yellowish tallow, unlit, its wick black, standing in a chipped white enamel saucer.",
+  trolley_bell: "A round brass trolley car bell, a shallow dome with a small striker arm on its side, mounted on a short iron bracket.",
+  tuesday_chalk: "A stub of yellow chalk tied in a twist of old newspaper with string, the newspaper's print soft grey bars with no letters.",
 };
 
 // ---------------------------------------------------------------------------

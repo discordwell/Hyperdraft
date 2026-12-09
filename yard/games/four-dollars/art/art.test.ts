@@ -480,11 +480,13 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     const again = Object.entries(PLATE_SCENES).filter(([, s]) => s.repaint !== undefined);
     // Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the five districts painted to the bottom edge; the Flats and the Cut from their second pictures.
     // Top-up 4's independent look (2026-12-07): Down Number Nine painted again with its chalked doors large enough to see.
-    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/down_number_nine", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows"]);
+    // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the Anchor's hat on the bar, Sorkin's silver with its tickets, the school's empty coats.
+    const words: Readonly<Record<string, number>> = { "bg/case/closing_time_at_the_anchor": 1, "bg/case/sorkin_writes_everything_down": 2, "bg/case/the_school_on_cable_street": 3 };
+    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/down_number_nine", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows", ...Object.keys(words)].sort());
     for (const [key, s] of again) {
       const j = job(key);
       expect(j.refs, key).toEqual([expect.stringMatching(new RegExp(`/rejected/${s.repaint!.from.replace(/\./g, "\\.")}$`))]);
-      expect(s.repaint!.from, key).toBe(`${j.file.replace(/\.png$/, "")}.a${key === "bg/district/flats" || key === "bg/district/cut" ? 2 : 1}.png`);
+      expect(s.repaint!.from, key).toBe(`${j.file.replace(/\.png$/, "")}.a${words[key] ?? (key === "bg/district/flats" || key === "bg/district/cut" ? 2 : 1)}.png`);
       const first = j.prompt.split("\n")[0]!;
       expect(first, key).toMatch(/^The reference image is an earlier painting of this same place\. .*change only this: .* This is a new painting, not an edit of the reference\.$/);
       expect(first, key).toContain(s.repaint!.change);
@@ -1326,7 +1328,10 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
       "shop/pawnshop", "shop/gilded_bell", "dayoff/library",
     ];
     // And Ida's carbon on the blotter (story v3), which the office painting leaves bare for Act 3; and story v2's five ritual pieces (top-up 4).
-    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant"].sort());
+    // Words-art (2026-12-09): Sal's card in the door, Act 1 day 9's chalked cage and the road kid at the glass.
+    // And Act 2's glove and handbill, Act 3's pawn ticket, and four finds' pieces (taper, tallow, trolley bell, Tuesday's chalk).
+    const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk"];
+    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant", ...words].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);
     expect(job("bust/vendor").prompt).toMatch(/Great War ribbon/);

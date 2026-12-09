@@ -1231,6 +1231,15 @@
     256,
     596
    ]
+  },
+  "office/glass/road_kid": {
+   "kind": "glass",
+   "part": "parts/office.glass.road_kid.png",
+   "out": "office.glass.road_kid.png",
+   "size": [
+    256,
+    596
+   ]
   }
  },
  "spots": {

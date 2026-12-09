@@ -40,3 +40,39 @@ on the machine (pgrep before each). No client code changes; words are never pain
   size beside the old busts (busts_small.png). The Ragman's book is his figure's dark red-brown, not black.
 - w2 (16:49:30Z-16:53:10Z, 3:40): 11 ok. Acts 2 and 3's portraits, all PASS (w2_a.png).
 - Finals: 24 busts added to final/B, nothing else changed but manifest.json (the content's 25 backgrounds).
+- Commit f24b432a3 (the 24 portraits) pushed with its LFS objects. On the way `issue-token.sh --install` run from this
+  worktree pointed the global LFS credential helper at this worktree's script, which has no .env; put back at once by
+  running the main checkout's script (/Users/discordwell/Projects/HYPERDRAFT, which has the secret), and the helper
+  mints there. Nothing printed.
+- Art check with the portraits: still FAIL on the same four falls only; hue 25.8% (24.8 before), chroma 20.8, strong
+  35.8%, busyness 6.5%, coverage 0 missing. Likeness lists bust/pour_man against person/drifter at 0.667 (median of one
+  person's two paintings 0.647): read and kept, two men (grey cap and concrete, against a green cap and greatcoat).
+- w3 (from 16:55:12Z): 37 jobs, Act 1's closes, lead pictures, day-off closes. Looked at in sheets of nine:
+  - REJECT close.fire (try 1): the detective painted beside her in his coat while she wore it too, two tan coats.
+    Words now leave him out ("nobody else is in the picture").
+  - PASS dots_room (the timetable's one pencil line runs across every column, weakest), dots_room.fought, jungle (the
+    clipping's top band blank, a sergeant's photo), jungle.tuesday_taught, sal (blank head band, one clean wider row
+    mid-page: about 750 x 45 px at full size), wine_cellar, wine_cellar.fought, study (the letter blank), study.fought
+    (a small red bruise at the butler's temple, weakest), study.letter_burned, anchor (his cap on, the grey felt hat
+    on the bar with its band torn: "the letter out of the hatband"), school, water_tower, water_tower.fought,
+    under_the_pier (blank stencil panels; the drowned man's chalked palms small), morgue, night_court.fought, fulton,
+    fulton.fought, ragman, shell_game, coal_cellar (white flat flames), truck, two_drunks, cart, coffee.
+- Next (w4): close.fire try 2; the office's three (Sal's card, the chalked cage, the road kid at the glass); Dot in the
+  three boss forms (person/dot_cage, dot_vault, dot_loft from person.dot); the fight scenes' people (person/daly from
+  her portrait, bridget_door, doc_back, vendor_count from their figures; packet B gains Mrs. Daly's legs row); three
+  plates painted again from their pictures (the Anchor's hat on the bar, Sorkin's silver with blank tickets, the
+  school's empty coats on pegs), each with no stage cuts to lose.
+- w3 ended 17:06:41Z: 37 ok, no failure. Also PASS close.trolley, lead.packard (the new brass padlock on the hasp),
+  lead.no_name, lead.cigar_box, lead.smoke (small white flames, nobody on the hose), lead.two_drunks, dayoff.desk (a
+  plain clock at two), dayoff.cot, dayoff.counter, dayoff.counter.nailed.
+- w4 (17:06:57Z-17:11:50Z): 14 ok. All PASS alone (w4_fig.png, w4_wide.png) and in place on their plates at game size
+  (inplace4.png): close.fire try 2 (alone in his coat); office.prop.sal_card (all blank, a wine rule; one band, not
+  two: W11 sets both lines on it), office.prop.chalk_cage, the road kid's glass part (hub.py compose made
+  raw/B/office.glass.road_kid.png, scale 0.439), person.dot_cage, dot_vault, dot_loft (wire, bars and loft part of
+  her figure, her red hair and tin), person.daly (pointing with the ladle), bridget_door, doc_back, vendor_count; the
+  Anchor (the hat small in the band's shadow), Sorkin's back room (the silver with blank tickets on a new shelf at the
+  right) and the school (six small empty coats on pegs), each layout kept exactly against its earlier picture.
+- Finals: 51 files added (37 closes, leads and day offs; 3 office; 7 people; the road kid's glass), 3 plates changed,
+  manifest (7 people entries). The four seam repaints of w5 are painted to raw/B/staging/ (the batch skips a job whose
+  out exists), their earlier raws copied to rejected/B as the repaint's reference, so the finals never lose a panel
+  while a repaint is out; on a pass the staged raw replaces the old one.

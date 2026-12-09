@@ -42,8 +42,9 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   },
   "close/fire": {
     act: 1,
-    cast: [face("lottie", "the young woman with the violet kerchief, in her rose cardigan"), AUGIE],
-    scene: `Scene: night in a slum street in 1931, just after a tenement fire. A young woman in her twenties sits on the sill of an open ground-floor window, her violet kerchief, white nightdress and rose-pink cardigan streaked with grey soot, and round her shoulders a man's dusty golden-tan overcoat much too big for her; she coughs into her fist, eyes shut; she is the focal point. Thin grey smoke drifts out of the dark window above her. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber, and no fire or flame is in the picture. The ground is the night sky over the roofs, a strong Prussian blue; the tenement's brick a deep plum in the shade.`,
+    // Words-art try 1 (2026-12-09): the detective was painted beside her in his coat while she wore it too: two tan coats.
+    cast: [face("lottie", "the young woman with the violet kerchief, in her rose cardigan")],
+    scene: `Scene: night in a slum street in 1931, just after a tenement fire. A young woman in her twenties sits alone on the sill of an open ground-floor window, her violet kerchief, white nightdress and rose-pink cardigan streaked with grey soot, and round her shoulders a man's dusty golden-tan overcoat much too big for her, lent to her; she coughs into her fist, eyes shut; she is the focal point, and nobody else is in the picture. Thin grey smoke drifts out of the dark window above her. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber, and no fire or flame is in the picture. The ground is the night sky over the roofs, a strong Prussian blue; the tenement's brick a deep plum in the shade.`,
     asks: "close.fire: Lottie at the sill in Augie's coat, coughing",
   },
   "close/jungle": {
@@ -229,6 +230,166 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   },
 };
 
+/** Act 2's and Room 9's pictures (§4 Act 2, Act 3, the ending and Room 9). */
+const ROOM9: PanelCast = { file: "panel.room9.png", who: "this room, Room 9: its green walls, its table, its bulb and its light", place: true };
+const ROOM9_SCENE = (thing: string, focal = "it is the focal point"): string =>
+  `Scene: Room 9 of a city precinct in 1931, an interrogation room with green walls and no clock, at night, seen close over a bare wooden table under a single bare bulb hanging on its cord, the one light source, a clear warm white. On the table, in the bulb's light: ${thing}; ${focal}. The ground is the walls' strong institutional green, going to a rich bottle green in the shade.`;
+
+export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
+  // ---- Act 2's closes (§4 Act 2; sections/act2.read.md).
+  "close/section_four": {
+    act: 2,
+    cast: [face("hale", "the silver-haired mayor in white tie and red sash"), place("section_four", "a coal mine's heading after a fall")],
+    scene: `Scene: a coal mine's heading after a roof fall, in 1931, the rescue done. In front, four exhausted miners sit wrapped in grey blankets on the wet boards, their faces grimed; they are the focal point. Behind them, at the top of the heading under the props, a silver-haired mayor in white tie, a white waistcoat and a red sash stands smiling for a photographer whose flash is a small white burst at the right, his polished black shoes wet on the dry boards. A caged work lamp at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the clay walls of the heading, a strong pale lemon yellow, cool and a little greenish, never gold, amber or orange; the shadows a deep teal.`,
+    asks: "Section Four's close: four men in blankets and Hale in white tie, wet shoes on dry boards",
+  },
+  "close/last_call": {
+    act: 2,
+    scene: `Scene: close on a leather briefcase lying open on a wooden crate in the alley behind a speakeasy at night in 1931; it is the focal point. Inside it lies a single typed sheet with a round embossed seal at its top, the seal's ring plain; ${BLANK("the top third of the sheet")}, room for two lines; below it the sheet's rows are soft grey bars with no letters. Beside the briefcase, a bundle of banknotes tied with string. A bare bulb over the alley door at the upper left is the one light source, a clear cream, never orange or amber. The ground is the alley's brick wall, a strong jade green; the shadows a deep wine red.`,
+    asks: "Last Call's close: the briefcase, its pay list set in code (new:close:last_call:painted)",
+  },
+  "close/down_number_nine": {
+    act: 2,
+    cast: [AUGIE_HAND, face("augie", "the man whose face shows in the black glass, turned a little the wrong way")],
+    scene: `Scene: close on a man's big taped hand holding up a lump of black volcanic glass the size of a fist, deep in a coal mine in 1931; in its glossy face a man's face shows, reflected, but turned a little the wrong way, looking off to the side where it should look out; the glass and the face in it are the focal point. Behind, out of focus, the open cage of the mine's lift with wooden crates stacked on it, and on each crate's side ${BLANK("a long plain stencil panel")}, wide enough for eight words. A caged work lamp at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the rock walls of the shaft, a strong cold cobalt blue; the shadows a deep indigo.`,
+    asks: "Down Number Nine's close: the glass in Augie's hand with his face turned wrong; the crates' stencil set in code (new:close:down_number_nine:painted)",
+  },
+  "close/down_number_nine.walt_home": {
+    act: 2,
+    cast: [face("nell", "the woman in the cornflower-blue headscarf and black pit coat"), place("down_number_nine", "the bottom of a coal mine's shaft")],
+    scene: `Scene: the bottom of a coal mine's shaft in 1931, by the open cage of the lift. A gaunt miner of forty with an empty, faraway face, his hands black to the wrist as if dipped in ink, stands in the cage; a lean woman of thirty-eight in a man's black pit coat and a cornflower-blue headscarf holds his black hand in both of hers; the two of them are the focal point. A caged work lamp at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the rock walls of the shaft, a strong cold cobalt blue; the shadows a deep indigo.`,
+    asks: "Down Number Nine's close, with walt_home: Walt at the cage",
+  },
+  "close/bennys_envelope": {
+    act: 2,
+    cast: [place("last_call_at_the_gilded_bell", "a speakeasy's floor")],
+    scene: `Scene: close on a plain cream envelope lying on a round café table of dark green marble in a speakeasy at night in 1931, beside an overturned cocktail glass; ${BLANK("the envelope's face")}, room for two lines, and in its lower corner a round rubber-stamped ring left empty inside; the envelope is the focal point. A small brass table lamp with a green shade at the upper left is the one light source, a clear cream, never orange or amber. The ground is the speakeasy's walls, a strong jade green; the shadows a deep wine red.`,
+    asks: "Benny's close: the envelope set in code (new:close:bennys_envelope:painted)",
+  },
+  "close/sergeants_game": {
+    act: 2,
+    cast: [face("rosa", "the woman with the auburn waves in the emerald beaded dress")],
+    scene: `Scene: a speakeasy's back room at night in 1931, after a card game broke up. A woman in her thirties with dark auburn Marcel waves, an emerald-green beaded dress and a long white barman's apron wipes down the round card table under its hanging green shade with a white bar towel, unhurried; she is the focal point. From under the table at the right stick out a man's legs in grey trousers and one hand holding an empty shot glass, his left. Playing cards lie scattered on the floor, their faces plain. The green-shaded lamp over the table is the one light source, a clear cream, never orange or amber. The ground is the walls, a strong oxblood red, a red leaning to brown, never orange; the shadows a deep bottle green.`,
+    asks: "The Sergeant's Game's close: Rosa wiping the table, the bookkeeper under it, his glass in his left hand",
+  },
+  "close/pour_night": {
+    act: 2,
+    cast: [face("pour_man", "the frightened working man spattered with grey concrete"), AUGIE, place("pour_night", "a building site at night")],
+    scene: `Scene: a building site at night in 1931, after a fight. In the middle, a working man in a white undershirt and black braces, grey with wet concrete to the knees, his wrists still tied with rope, holds the hand of ${HIM}, with both of his, grateful; they are the focal point. In front at the right, a big contractor in a hod-carrier's overalls lies face down in a trough of his own wet grey concrete, beaten. A work lamp on a pole at the upper left is the one light source, a clear cream, never orange or amber. The ground is the night sky, a strong blue-violet; the timber forms a deep indigo in the shade.`,
+    asks: "Pour Night's close: Gus face down in his own wet concrete; the man holding Augie's hand",
+  },
+  "close/coyles_furnace": {
+    act: 2,
+    cast: [AUGIE_HAND],
+    scene: `Scene: close on a few scorched payroll pages held in a man's big taped hand in a bottling plant's furnace room at night in 1931, their edges burnt brown and curling; ${BLANK("the middle of the top page")}, room for two lines; the rest of the pages are ruled columns with soft grey marks and no letters; the pages are the focal point. Behind, out of focus, a tall iron furnace with its door shut and stacks of wooden crates. A work lamp at the upper left is the one light source, a clear cream, never orange or amber; the furnace shows no glow. The ground is the furnace room's girders and walls, a strong cobalt blue; the shadows a deep indigo.`,
+    asks: "Coyle's close: the scorched pages set in code (its plan key: «Special police, Number Nine, 40 men · Balance to Crown Hill»)",
+  },
+  "close/last_rally": {
+    act: 2,
+    cast: [AUGIE_HAND, face("hale", "the face in each of the three portraits behind")],
+    scene: `Scene: close on a miner's small folded promissory note turned over in a man's big taped hand, in an emptying union hall at night in 1931; on its back ${BLANK("a long rubber-stamped rectangle")}, room for six words, its stamped border a faded violet; the note is the focal point. Behind, out of focus high on the wall, three gilt-framed portraits of the same smiling silver-haired man, each with a small brass plaque under it, the plaques left plain. A ceiling lamp at the upper left is the one light source, a clear cream, never orange or amber. The ground is the hall's upper walls, a strong cold cerulean blue; the shadows a deep indigo.`,
+    asks: "The Last Rally's close: the note's stamp set in code (new:close:the_last_rally:painted), the three portraits behind",
+  },
+  "close/sluice_gate": {
+    act: 2,
+    scene: `Scene: close on a paymaster's ledger floating open on dark water in a flooded brick sluice vault at night in 1931, the water going down; on each open page ${BLANK("a large rubber-stamped rectangle with a violet border")}, room for two words, the rest of the page ruled with soft grey marks and no letters; the ledger is the focal point. A caged work lamp on the vault wall at the upper left is the one light source, a clear cream-white, never orange or amber. The ground is the vault's brick, a strong viridian green; the water a deep teal.`,
+    asks: "Sluice Gate Nine's close: the paymaster's book with «Ashworth Trust» set in code (new:close:sluice_gate_nine:painted)",
+  },
+  "close/hill_account": {
+    act: 2,
+    cast: [face("night_man", "the big shaved-headed watchman in the grey uniform")],
+    scene: `Scene: a savings bank's marble hall at night in 1931. In front, a bank's deposit book lies open on the marble floor, its ruled rows filled with soft grey pen strokes that are not letters, and one row across the middle of the right page left clean and wider than the others, a plain empty band; the book is the focal point. Behind it a big shaved-headed night watchman in a grey uniform jacket sits up on the marble, rubbing the back of his head, dazed. A brass lamp at the teller's cage at the upper left is the one light source, a clear cream, never orange or amber. The ground is the marble walls, a pale cream like fresh paper, cool in the shade, never peach or apricot; the shadows a deep sea green.`,
+    asks: "The Hill Account's close: the deposit book (new:close:the_hill_account:painted), the night man sitting up on the marble",
+  },
+  "close/molly_b": {
+    act: 2,
+    scene: `Scene: close on a wooden fish crate split open on a lake pier at night in 1931: under a layer of silver fish packed in ice, rows of brown glass bottles of rye whiskey lie bedded in straw; the crate's lid lies beside it, plain wood with nothing painted on it; the bottles are the focal point. A lamp on a post at the upper left is the one light source, a clear cream, never orange or amber. The ground is the night sky over the harbour, a strong peacock blue; the planks a deep Prussian blue.`,
+    asks: "The Molly B.'s cracked crate: rye under the fish, the lid plain",
+  },
+  "close/stewards_report": {
+    act: 2,
+    scene: `Scene: close on a drafting table in a mine's site office at night in 1931, seen from above. A typed report of four pages lies over a large survey map of a coal mine's workings: the lake's shore inked as a long blue curve, the survey's limit a dotted line, and a pencil line running out past both under the lake; ${BLANK("the report's top half")}, room for four lines; a small receipt is pinned to its corner, ${BLANK("its face")}; the report and the pencil line are the focal point. A green-shaded lamp at the upper left is the one light source, a clear white, never orange or amber. The ground is the drafting table's board, a strong cerulean blue; the shadows a deep indigo.`,
+    asks: "The Steward's report and survey (new:close:the_steward_s_report:painted) and Ostrow's receipt (:receipt)",
+  },
+  "close/numbers_man": {
+    act: 2,
+    cast: [face("big_sal", "the huge man in the camel overcoat and grey fedora")],
+    scene: `Scene: a barbershop's doorway on a slum street at night in 1931. In front, a man's battered hat lies upturned on the pavement and a scatter of small white paper betting slips has spilled from it, each slip a plain blank white face with nothing written on it, room for three figures; behind them, in the barbershop's lit doorway beside its striped pole, a huge man in a pale camel overcoat over a wine-red suit and a grey fedora stands with his thumbs in his waistcoat, amused; the slips are the focal point. The lit doorway at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the shadows a deep wine red.`,
+    asks: "The Numbers Man's close: the slips «417» set in code (new:close:the_numbers_man:painted), Big Sal at the barbershop door",
+  },
+  "close/pit_mouth": {
+    act: 2,
+    cast: [face("pit_miner", "the coal-blackened miner with the brass cap lamp")],
+    scene: `Scene: a coal mine's pithead under lamps on wires at night in 1931. A coal miner in his thirties off the night shift, his face black with coal dust, a dented leather cap with a small brass lamp, stands in front with a tired grin; he is the focal point. Behind him, among wooden crates by the shaft, two haulers in heavy brass diving helmets with round glass ports and canvas suits stand still, their faces unseen. Lamps strung on wires at the upper left are the one light, a clear cream-white, never orange or amber. The ground is the dawn sky, a strong pale green; the headframe a deep indigo.`,
+    asks: "The Pit Mouth's close: a miner off the night shift, two haulers in brass diving helmets among the crates",
+  },
+  "close/bag_man": {
+    act: 2,
+    scene: `Scene: close on a leather doctor's bag lying open on the wet cobbles of a street at night in 1931, bundles of banknotes in it and on top a small paper deposit slip, ${BLANK("its face")}; the slip is the focal point. Beside it a second bag lies shut. A street lamp at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the cobbles a deep wine red.`,
+    asks: "The Bag Man's close: the right bag open, cash and the slip (new:close:the_bag_man:painted)",
+  },
+  "close/truck.a2": {
+    act: 2,
+    cast: [{ file: "person.driver.png", who: "the heavy young bakery driver in his wet white uniform, as his full figure" }],
+    scene: `Scene: the end of a lake pier at night in 1931. A heavy young man in a soaked white baker's uniform sits on the wet planks wrapped in a grey blanket, shivering, a tin cup in his hands; he is the focal point. Loaves of bread float in the dark water below the pier's edge. A lamp on a post at the upper left is the one light source, a clear cream, never orange or amber. The ground is the night sky over the harbour, a strong peacock blue; the water a deep Prussian blue.`,
+    asks: "Act 2's truck close: the driver in a blanket",
+  },
+  "close/wake": {
+    act: 2,
+    scene: `Scene: the back room of a dockside bar at night in 1931, a plain pine coffin on trestles against the wall. Two dockworkers sit side by side on an upturned crate by the coffin, a big red-faced one with his arm round a thin grey-haired one, both raising small glasses of whiskey to the dead; they are the focal point. A hanging lamp at the upper left is the one light source, a clear cream, never orange or amber. The ground is the walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.`,
+    asks: "The wake's close: the brother and Feeney drinking by the coffin",
+  },
+  "close/raid_wagon": {
+    act: 2,
+    cast: [face("rosa", "the woman with the auburn waves in the emerald beaded dress")],
+    scene: `Scene: a slum street of speakeasies in the rain at night in 1931, beside a black police wagon with no markings. A woman in her thirties with dark auburn Marcel waves, in an emerald-green beaded dress and a man's coat over her shoulders, leans to the wagon's round side mirror to fix her hair, composed; she is the focal point. A street lamp at the upper left is the one light source, a clear cream, never orange or amber; the cobbles are wet and shining. The ground is the street's upper storeys, a strong rose-magenta; the wagon and the shadows a deep wine red.`,
+    asks: "The raid wagon's close: Rosa fixing her hair in the wagon's mirror",
+  },
+  "close/picket": {
+    act: 2,
+    cast: [face("miner", "the old miner with the white walrus moustache")],
+    scene: `Scene: a picket line at a coal mine's gate at dawn in 1931. An old miner of sixty-five with a white walrus moustache, in a black cloth cap and a heavy grey jacket, pours the first cup of coffee from a big tin urn on the tailboard of a wagon into a chipped enamel cup; he is the focal point. Behind him, striking miners in caps stand round a burn barrel whose small flames are flat shapes of white and pale lemon, no glow. The dawn at the upper left is the one light source, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the shadows a deep indigo.`,
+    asks: "The picket line's close: the old miner pouring the first cup",
+  },
+  "close/rye_trolley": {
+    act: 2,
+    cast: [face("motorman", "the stout motorman in the grey uniform")],
+    scene: `Scene: the front of a city trolley car at night in 1931. A stout, ruddy motorman with a clipped brown moustache, in a grey uniform and peaked cap, winks at us over his brass controller; he is the focal point. Behind him in the car, two Prohibition agents in dark suits and fedoras search the empty benches and find nothing. The car's ceiling lamps at the upper left are the one light, a clear cream, never orange or amber. The ground is the car's painted wooden walls, a strong bottle green; the night outside the windows a deep Prussian blue.`,
+    asks: "Rye on the Trolley's close: the motorman winking as dry agents board and find nothing",
+  },
+  // ---- Room 9 (§4 Act 3, the ending and Room 9; act3.pictures.md): one thing on the table a scene, in the same room.
+  "panel/room9.coffee": {
+    act: 1,
+    cast: [ROOM9],
+    scene: ROOM9_SCENE("a cup of black coffee in a thick white china mug, steam gone, set in front of an empty wooden chair pushed back from the table"),
+    asks: "Room 9: the coffee in front of Augie's empty chair (the first death)",
+  },
+  "panel/room9.tag": {
+    act: 1,
+    cast: [ROOM9],
+    scene: ROOM9_SCENE("a manila morgue toe tag with a loop of white string, lying flat, its name line left plain, with no letters or numbers"),
+    asks: "Room 9: a blank toe tag (a second death in Act 1)",
+  },
+  "panel/room9.statement": {
+    act: 1,
+    cast: [ROOM9, face("strand", "the lean grey police lieutenant, of whom only the hand and grey suit cuff show")],
+    scene: ROOM9_SCENE("a typed statement of three white pages slid across the table, its typed lines soft grey bars with no letters, and from the right a man's hand in a grey suit cuff holds out an uncapped black fountain pen over it", "the statement and the pen are the focal point; no face is in the picture"),
+    asks: "Room 9: the statement slid across and the pen held out (the first death in Act 2)",
+  },
+  "panel/room9.face_down": {
+    act: 1,
+    cast: [ROOM9],
+    scene: ROOM9_SCENE("a typed statement of three white pages lying face down, its back blank, a black fountain pen capped beside it"),
+    asks: "Room 9: the statement face down (the first death in Act 3)",
+  },
+  "panel/room9.last_page": {
+    act: 1,
+    cast: [ROOM9, face("strand", "the lean grey police lieutenant")],
+    scene: `Scene: Room 9 of a city precinct in 1931, an interrogation room with green walls and no clock, at night, seen close under a single bare bulb hanging on its cord, the one light source, a clear warm white. A lean grey police lieutenant in his fifties sits at the bare wooden table reading the last page of a typed statement held up in both hands, its typed lines soft grey bars with no letters, the other pages squared on the table; he is the focal point. The ground is the walls' strong institutional green, going to a rich bottle green in the shade.`,
+    asks: "Room 9: Strand reading the statement's last page (every scene played)",
+  },
+};
+
 /**
  * The words' day-off closes (§4 Act 1): a day off ends on a picture with no words (WORDS rule; W4), painted as the
  * library's day off is, a full picture between cases.
@@ -252,6 +413,43 @@ export const WORDS_DAYOFF: Readonly<Record<string, WordsPanel>> = {
     scene: `Scene: a pawnshop at evening in 1931. An old bald pawnbroker in round gold spectacles, a green celluloid eyeshade and a navy bib apron stands behind his long glass counter, writing in a green cloth-bound ledger whose pages show soft grey pen strokes and no letters; he is the focal point. Behind him a dark curtain hangs over the doorway to a back room. A gaslight in a frosted globe at the upper left is the one light source, its light a clear warm white, never orange or amber. The ground is the shop's walls, a strong crimson; the shadows a deep bottle green.`,
     asks: "the day off's close at the fence: Sorkin's counter",
   },
+  // Acts 2 and 3's day offs (§4 The seams): Act 2's study, rest and shop; Act 3's study, rest (the blind down) and shop.
+  "dayoff/study.a2": {
+    act: 2,
+    cast: [DOT, { file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }],
+    scene: `Scene: a private detective's one-room office at night in 1931, rain on the tall window. At the desk under a banker's lamp with a green glass shade, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat reads through a thick stack of mine safety reports, their pages soft grey bars with no letters, one pencil behind her ear; she is the focal point. The lamp is the one light source, a clear white and pale cream, never orange or amber. The ground is the walls' worn wallpaper, a strong muted sage green; the rain on the window a deep peacock blue.`,
+    asks: "Act 2's study: Dot with the safety reports",
+  },
+  "dayoff/rest.a2": {
+    act: 2,
+    cast: [face("doc", "the old morgue attendant in the black rubber apron"), AUGIE],
+    scene: `Scene: a city morgue's back room at six in the morning in 1931. An old, round attendant with thin white hair, in a long black rubber apron, sits on a stool sewing up a cut on the bare forearm of ${HIM}, who sits on a steel table with his overcoat over his knees and his shirtsleeve rolled, looking away; the needle and the arm are the focal point, with no blood. A caged bulb at the upper left is the one light source, a clear white, never orange or amber. The ground is the tiled walls, a pale mint green; the shadows a deep sea green.`,
+    asks: "Act 2's rest: Doc at six sewing Augie's arm",
+  },
+  "dayoff/shop.a2": {
+    act: 2,
+    cast: [face("rosa", "the woman with the auburn waves in the emerald beaded dress")],
+    scene: `Scene: a speakeasy's bar at closing in 1931, nobody else there. A woman in her thirties with dark auburn Marcel waves, an emerald-green beaded dress and a long white barman's apron pours a short whiskey into a glass on the bar from an unlabelled bottle, her eyes up at us, knowing; she is the focal point. A brass lamp with a white glass shade at the upper left is the one light source, a clear cream, never orange or amber. The ground is the walls, a strong oxblood red, a red leaning to brown, never orange; the shadows a deep bottle green.`,
+    asks: "Act 2's shop: Rosa pouring",
+  },
+  "dayoff/study.a3": {
+    act: 3,
+    cast: [DOT],
+    scene: `Scene: a private detective's one-room office at night in 1931, an old gas lamp burning on the wall at the upper left, the one light source, its light pale and cold, never orange or amber. At the desk a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat bends over three tall old ledgers bound in faded mauve cloth, open, their pages ruled with soft grey marks and no letters, her finger on a row; she is the focal point. The ground is the walls, a strong pallid lilac going to bruised plum in the shade; the ledgers' cloth a sickly mauve.`,
+    asks: "Act 3's study: Dot with the Trust's ledgers",
+  },
+  "dayoff/rest.a3": {
+    act: 3,
+    cast: [{ file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }],
+    scene: `Scene: a private detective's one-room office in 1931, nobody in it: the tall window's blind is pulled all the way down, a pale cold light showing round its edges, the one light; a narrow army cot stands against the wall below it with its blanket thrown back; the drawn blind is the focal point. The ground is the walls, a strong pallid lilac going to bruised plum in the shade; the blind a sickly bile chartreuse.`,
+    asks: "Act 3's rest: the blind down",
+  },
+  "dayoff/shop.a3": {
+    act: 3,
+    cast: [face("rosa", "the woman with the auburn waves in the emerald beaded dress")],
+    scene: `Scene: a speakeasy's bar at night in 1931. Behind the bar a woman in her thirties with dark auburn Marcel waves and an emerald-green beaded dress stands still, wary, a bar towel in her hands; along the bar in front, three men in identical grey overcoats sit with their backs to us, their heads bare and their hair grey, untouched glasses before them; she is the focal point, and no face of the men is seen. A brass lamp with a pale glass shade, low at the left out of frame, is the one light, pale and cold, never orange or amber. The ground is the walls, a strong corpse pink going to bruised plum in the shade.`,
+    asks: "Act 3's shop: men in gray at Rosa's bar",
+  },
   "dayoff/counter.nailed": {
     act: 1,
     cast: [face("sorkin", "the old pawnbroker in the green eyeshade"), { file: "shop.pawnshop.png", who: "this place, the pawnshop: its counter, shelves and colours", place: true }],
@@ -259,3 +457,6 @@ export const WORDS_DAYOFF: Readonly<Record<string, WordsPanel>> = {
     asks: "the day off's close at the fence, with sorkin_tickets: the back room's curtain nailed shut",
   },
 };
+
+/** Every picture of the words, by key: what the rows list and the tables paint. */
+export const WORDS: Readonly<Record<string, WordsPanel>> = { ...WORDS_PANELS, ...WORDS_PANELS_2, ...WORDS_DAYOFF };

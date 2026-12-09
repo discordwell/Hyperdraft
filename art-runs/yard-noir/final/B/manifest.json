@@ -859,6 +859,16 @@
    "anchor": 129,
    "facing": "right"
   },
+  "bridget_door": {
+   "height": 0.399,
+   "canvas": [
+    378,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 122,
+   "facing": "right"
+  },
   "chairman": {
    "height": 0.399,
    "canvas": [
@@ -868,6 +878,16 @@
    "baseline": 755,
    "anchor": 164,
    "facing": "left"
+  },
+  "daly": {
+   "height": 0.378,
+   "canvas": [
+    450,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 180,
+   "facing": "right"
   },
   "desk_sergeant": {
    "height": 0.399,
@@ -889,6 +909,16 @@
    "anchor": 134,
    "facing": "left"
   },
+  "doc_back": {
+   "height": 0.378,
+   "canvas": [
+    296,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 128,
+   "facing": "left"
+  },
   "dot": {
    "height": 0.357,
    "canvas": [
@@ -899,6 +929,16 @@
    "anchor": 117,
    "facing": "right"
   },
+  "dot_cage": {
+   "height": 0.357,
+   "canvas": [
+    245,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 123,
+   "facing": "left"
+  },
   "dot_league": {
    "height": 0.357,
    "canvas": [
@@ -907,6 +947,26 @@
    ],
    "baseline": 676,
    "anchor": 119,
+   "facing": "left"
+  },
+  "dot_loft": {
+   "height": 0.357,
+   "canvas": [
+    365,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 181,
+   "facing": "left"
+  },
+  "dot_vault": {
+   "height": 0.357,
+   "canvas": [
+    266,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 134,
    "facing": "left"
   },
   "drifter": {
@@ -1147,6 +1207,16 @@
    ],
    "baseline": 771,
    "anchor": 149,
+   "facing": "left"
+  },
+  "vendor_count": {
+   "height": 0.4074,
+   "canvas": [
+    293,
+    775
+   ],
+   "baseline": 771,
+   "anchor": 137,
    "facing": "left"
   }
  },
@@ -4289,14 +4359,20 @@
     "ida": "office/glass/ida",
     "tuesday": "office/glass/tuesday",
     "cobbler": "office/glass/cobbler",
-    "kowalczyk": "office/glass/kowalczyk"
+    "kowalczyk": "office/glass/kowalczyk",
+    "road_kid": "office/glass/road_kid"
    },
    "arrivals": {
     "note": "office/prop/note",
     "tag": "office/prop/tag",
     "paper": "office/prop/paper",
     "chalk": "office/prop/chalk",
-    "blotter": "office/prop/blotter"
+    "blotter": "office/prop/blotter",
+    "sal_card": "office/prop/sal_card",
+    "chalk_cage": "office/prop/chalk_cage",
+    "glove": "office/prop/glove",
+    "handbill": "office/prop/handbill",
+    "pawn_ticket": "office/prop/pawn_ticket"
    }
   },
   "shop/pawnshop": {

@@ -132,3 +132,7 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - panel.a2.home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
 - panel.end.court.a1.png (attempt 1): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
 - panel.doorstep_home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the knot becomes the carbon on the open handkerchief
+- close.fire.a1.png (attempt 1): Words-art (2026-12-09): the detective painted beside her in his tan coat while she wore it too: two tan coats
+- bg.case.closing_time_at_the_anchor.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: Haller's grey felt hat on the bar (BUILD-WORDS §4 Act 1)
+- bg.case.sorkin_writes_everything_down.a2.png (attempt 2): Words-art (2026-12-09): set aside to be painted again from it: pawned silver on a high shelf, a blank ticket tied to each (BUILD-WORDS §4 Act 1)
+- bg.case.the_school_on_cable_street.a3.png (attempt 3): Words-art (2026-12-09): set aside to be painted again from it: the pupils' small coats empty on pegs (BUILD-WORDS §4 Act 1)
