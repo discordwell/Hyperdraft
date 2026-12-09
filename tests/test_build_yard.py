@@ -32,7 +32,7 @@ if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} $
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
   difficulties: ["regular", "hard"], artStyle: "B", screen: { width: 615, height: 461 },
-  contentHash: `h-${m.id}`, saveKey: m.toySaveKey, runlogFormat: 1,
+  contentHash: `h-${m.id}`, saveKey: m.toySaveKey, runlogFormat: 1, ...(m.toyStorage ? { storage: m.toyStorage } : {}),
 }));
 """
 
@@ -229,3 +229,30 @@ def test_renaming_a_game_is_one_data_change_and_its_old_path_redirects(repo, tmp
         moved = client.get(old, follow_redirects=False)
         assert (moved.status_code, moved.headers["location"]) == (308, new)
     assert "Alpha-Two" in client.get("/roguelike/alpha/").text
+
+
+# localStorage is the whole site's: a game keeps its save, settings, player id, runs and queue under one prefix
+# (entry.storage; yard-site2's trunk side, 2026-12-08). Two games that differ only in their save key would still
+# overwrite each other's settings and queue, so the build refuses one prefix twice. A build made before entries named
+# their prefix is read by its save key less the last name.
+def test_refuses_two_games_with_one_storage_prefix(repo, tmp_path):
+    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", toyStorage="yard.alpha.")
+    git(repo, "commit", "-qam", "beta keeps its keys where alpha does")
+    head = git(repo, "rev-parse", "HEAD")
+    pin(repo, "alpha", head)
+    pin(repo, "beta", head)
+    r = build(repo, tmp_path / "out")
+    assert r.returncode != 0
+    assert "alpha and beta share one storage prefix (yard.alpha.)" in r.stderr
+
+
+def test_lists_each_games_storage_prefix(repo, tmp_path):
+    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", toyStorage="yard.beta.")
+    git(repo, "commit", "-qam", "beta names its prefix")
+    head = git(repo, "rev-parse", "HEAD")
+    pin(repo, "alpha", head)
+    pin(repo, "beta", head)
+    out = tmp_path / "out"
+    r = build(repo, out)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert [(g["id"], g["storage"]) for g in json.loads((out / "games.json").read_text())["games"]] == [("alpha", "yard.alpha."), ("beta", "yard.beta.")]
