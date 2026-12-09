@@ -1,0 +1,27 @@
+# Harness HG-C notes: the words standard as part of the harness
+
+2026-12-09. Branch `yard-hg-c`, cut from `origin/yard-hf`. Report: `harness-HG-c.md`.
+
+## Progress
+
+- Read worker.md, HF report, WORDS.md, BRIEF 5.21 and 5.22, delve's open asks to the harness (none is about the
+  words check itself; T5-chassis-text is protocol's words, not mine), LN34 in the live run's late notes (the owner's
+  words rule for delve, placed T7, A1, A4, F1, W1), origin/yard-words VOICE.md, voice-decision.md, check.md, the tools.
+- The first game's own repair: `sections.ts` BREAKS took period words out of names (Yard Bull, Torpedo, Flatfoot on
+  the Take, Sandhog, "Not a bull"); `voice.ts` added a per-kind word budget per line (lead card 30, close 40...). Both
+  are the faults this unit keeps out of the harness.
+
+## Plan
+
+1. Stage texts: cite WORDS.md where words are written or judged (T2 draft/judge/synthesis/revise/referee, T7, A4,
+   F1, W1, F5, F6, G4, G4.wire, J1, F7?); strip "hook first" ranking of lines, per-line counts, "name the", "must
+   mention". A test (brief/test, new file) holds: every such text cites WORDS.md, no text carries the old phrases.
+2. WORDS.md: add period/trade talk kept in speech and names (5.22), the game's own words plain, the owner's line kept,
+   and how the harness reads (the cold read, its plants, cost, gates).
+3. Readers: a text question with free-text fields and an optional picture (models.ts); `readers/words.ts`: the route
+   (pages' words from the facts, in a run's order; the telling's lines on a dealt run), the question, plants (the
+   owner's line, a workshop word on a button, a 60-word speech), known-good lines (period talk, a plain button, a
+   new opening line), the cache keyed by line + what precedes it, a bounded sample, new or changed lines first.
+4. Checks: `words.cold-read` (gate, F6) and `words.cold-read-list` (advisory: T7, A4, G4, J1, F1, F5), ledger rows.
+5. Calibrate on origin/yard-words words.json: old opening fails, new passes; 60 pairs' rates.
+6. DESIGN.md stage graph; merge origin/yard-hf and origin/yard-trunk; tsc, briefs, readers suites, dry run.

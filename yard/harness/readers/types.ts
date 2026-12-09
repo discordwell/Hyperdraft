@@ -30,8 +30,18 @@ export type Answer = Readonly<Record<string, string>>;
 
 export type Grade = { readonly reads: boolean; readonly why: string };
 
-/** What a model reader is told: the question's words and options, never how an answer is graded. */
-export type Words = { readonly id: string; readonly ask: string; readonly fields: Readonly<Record<string, Readonly<Record<string, string>>>> };
+/**
+ * What a model reader is told: the question's words and options, never how an answer is graded. `free`: fields the
+ * reader answers in its own words, each with what to write (the cold read's "what would they say?"); an answer holds
+ * them as written, and no grade reads them. `system`: the reader's standing words, when they are not a picture's.
+ */
+export type Words = {
+  readonly id: string;
+  readonly ask: string;
+  readonly fields: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly free?: Readonly<Record<string, string>>;
+  readonly system?: string;
+};
 
 export type Question = Words & {
   readonly rows: readonly RowId[];
@@ -64,8 +74,11 @@ export type ModelReader = {
   /** The command line tool it calls, named when the stage cannot reach it. */
   readonly tool: string;
   readonly model: string;
-  /** One answer; throws a `ToolFault` (the tool did not answer) or a `BadAnswer` (the reply is not an answer). */
-  read(q: Words, picture: Picture): Promise<{ readonly answer: Answer; readonly spend: Spend }>;
+  /**
+   * One answer; throws a `ToolFault` (the tool did not answer) or a `BadAnswer` (the reply is not an answer). With no
+   * picture the reader is handed the question's words alone, in an empty folder of its own.
+   */
+  read(q: Words, picture: Picture | null): Promise<{ readonly answer: Answer; readonly spend: Spend }>;
 };
 
 export type ScriptedReader = {

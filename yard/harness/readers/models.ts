@@ -34,6 +34,9 @@ export type Style = "plain" | "newcomer";
 
 const SYSTEM = "You look at one screenshot of a video game and answer a question about it from the picture alone.";
 
+/** The standing words a reader of this question is given. */
+export const systemOf = (q: Words): string => q.system ?? SYSTEM;
+
 const STYLE: Readonly<Record<Style, string>> = {
   plain: "",
   newcomer: "Look at the screenshot as a player new to this game would in their first two seconds, before reading anything closely. Then answer.\n\n",
@@ -42,13 +45,15 @@ const STYLE: Readonly<Record<Style, string>> = {
 /** The text a model is given with the picture: the question, each field's options by key and words, and the reply's form. */
 export function promptOf(q: Words, style: Style): string {
   const fields = Object.entries(q.fields).map(([f, opts]) => `- ${f}:\n${Object.entries(opts).map(([k, w]) => `  - ${k}: ${w}`).join("\n")}`);
-  return `${STYLE[style]}${q.ask}\n\nFor each field, pick the key of one option:\n${fields.join("\n")}\n\nReply with a JSON object only: each field's name, and the key you picked.`;
+  const free = Object.entries(q.free ?? {}).map(([f, w]) => `- ${f}: ${w}`);
+  const own = free.length === 0 ? "" : `\n\nAnd in your own words, a short plain sentence each:\n${free.join("\n")}`;
+  return `${STYLE[style]}${q.ask}\n\nFor each field, pick the key of one option:\n${fields.join("\n")}${own}\n\nReply with a JSON object only: each field's name, and the key you picked${free.length === 0 ? "" : ", or your words"}.`;
 }
 
-/** The reply's shape as JSON Schema: each field one of its options' keys. */
+/** The reply's shape as JSON Schema: each field one of its options' keys, each free field a string. */
 export function schemaOf(q: Words): object {
-  const properties = Object.fromEntries(Object.entries(q.fields).map(([f, opts]) => [f, { type: "string", enum: Object.keys(opts) }]));
-  return { type: "object", properties, required: Object.keys(q.fields), additionalProperties: false };
+  const properties = Object.fromEntries([...Object.entries(q.fields).map(([f, opts]) => [f, { type: "string", enum: Object.keys(opts) }]), ...Object.keys(q.free ?? {}).map((f) => [f, { type: "string" }])]);
+  return { type: "object", properties, required: [...Object.keys(q.fields), ...Object.keys(q.free ?? {})], additionalProperties: false };
 }
 
 /** A reply held to the options: one key for every field, or a `BadAnswer`. */
@@ -71,7 +76,18 @@ export function parseAnswer(q: Words, reply: unknown): Answer {
     if (typeof a !== "string" || !Object.hasOwn(opts, a)) throw new BadAnswer(`${f} is ${JSON.stringify(a) ?? "missing"}, not one of ${Object.keys(opts).join(", ")}`);
     out[f] = a;
   }
+  for (const f of Object.keys(q.free ?? {})) {
+    const a = got[f];
+    if (typeof a !== "string") throw new BadAnswer(`${f} is ${JSON.stringify(a) ?? "missing"}, not words`);
+    out[f] = a.trim();
+  }
   return out;
+}
+
+/** A folder of its own with nothing in it, for a call handed no picture; removed after the call. */
+function emptyFolder(): { readonly dir: string; readonly done: () => void } {
+  const dir = mkdtempSync(join(tmpdir(), "yard-reader-words-"));
+  return { dir, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
 const versionOf = (...parts: readonly string[]): string => createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 10);
@@ -143,9 +159,9 @@ type Reply = { readonly reply: unknown; readonly spend: Spend };
 export function claudeReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "claude";
   const image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(p.file).toString("base64") } });
-  const run = async (content: readonly object[], cwd: string, schema: string): Promise<Reply> => {
+  const run = async (content: readonly object[], cwd: string, schema: string, system: string): Promise<Reply> => {
     const msg = { type: "user", message: { role: "user", content } };
-    const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", SYSTEM, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
+    const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", system, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
     const limitMs = opts.limitMs ?? callLimitMs();
     const r = await runTool(bin, args, { cwd, stdin: `${JSON.stringify(msg)}\n`, limitMs });
     const result = r.out
@@ -173,13 +189,23 @@ export function claudeReader(id: string, model: string, style: Style, q: Words, 
     id,
     tool: "the claude CLI",
     model,
-    version: versionOf("claude", model, SYSTEM, promptOf(q, style), JSON.stringify(schemaOf(q))),
+    version: versionOf("claude", model, systemOf(q), promptOf(q, style), JSON.stringify(schemaOf(q))),
     // The question asked is the one handed in: the calibration asks a reference's page its own question (the HE check,
     // 2026-12-09: a reader that put the judged game's intro question to the reference's intro was replaced for answering
     // it right, and the stage seated the readers that guessed).
     async read(asked, picture) {
-      const r = await run([image(picture), { type: "text", text: promptOf(asked, style) }], dirOf(picture), JSON.stringify(schemaOf(asked)));
-      return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      const text = { type: "text", text: promptOf(asked, style) };
+      if (picture !== null) {
+        const r = await run([image(picture), text], dirOf(picture), JSON.stringify(schemaOf(asked)), systemOf(asked));
+        return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      }
+      const empty = emptyFolder();
+      try {
+        const r = await run([text], empty.dir, JSON.stringify(schemaOf(asked)), systemOf(asked));
+        return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      } finally {
+        empty.done();
+      }
     },
   };
 }
@@ -218,8 +244,8 @@ export const CODEX_PINNED: readonly string[] = [
 /** A reader on the codex CLI: `codex exec`, read only, ephemeral, in the picture's folder, the picture attached. */
 export function codexReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "codex";
-  const textOf = (asked: Words): string => `${SYSTEM} Do not run any command or open any file.\n\n${promptOf(asked, style)}`;
-  const run = async (picture: Picture, dir: string, schema: string, text: string): Promise<Reply> => {
+  const textOf = (asked: Words): string => `${systemOf(asked)} Do not run any command or open any file.\n\n${promptOf(asked, style)}`;
+  const run = async (picture: Picture | null, dir: string, schema: string, text: string): Promise<Reply> => {
     const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
     try {
       writeFileSync(join(side, "schema.json"), schema);
@@ -227,7 +253,7 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
       // No image viewer among the tools switched off (CODEX_PINNED): codex's `view_image` opens any picture on the disk
       // and leaves no item in the turn, so the check below cannot see it (the HD check, 2026-12-09: it named the colour
       // of a second picture beside page.png).
-      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", ...CODEX_PINNED, "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
+      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", ...CODEX_PINNED, "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, ...(picture === null ? [] : [`--image=${picture.file}`]), text];
       const limitMs = opts.limitMs ?? callLimitMs();
       const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
       const events = r.out.split("\n").flatMap((l) => {
@@ -260,8 +286,17 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     version: versionOf("codex", model, ...CODEX_PINNED, textOf(q), JSON.stringify(schemaOf(q))),
     // The question handed in, as for the claude reader.
     async read(asked, picture) {
-      const r = await run(picture, dirOf(picture), JSON.stringify(schemaOf(asked)), textOf(asked));
-      return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      if (picture !== null) {
+        const r = await run(picture, dirOf(picture), JSON.stringify(schemaOf(asked)), textOf(asked));
+        return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      }
+      const empty = emptyFolder();
+      try {
+        const r = await run(null, empty.dir, JSON.stringify(schemaOf(asked)), textOf(asked));
+        return { answer: parseAnswer(asked, r.reply), spend: r.spend };
+      } finally {
+        empty.done();
+      }
     },
   };
 }
@@ -341,4 +376,4 @@ async function retried<T>(reader: ModelReader, run: () => Promise<T>, wait: (s: 
 const sleep = (s: number): Promise<void> => new Promise((r) => setTimeout(r, s * 1000));
 
 /** One call of a reader on a picture. */
-export const call = (reader: ModelReader, q: Words, picture: Picture, wait = sleep): Promise<Called> => retried(reader, () => reader.read(q, picture), wait);
+export const call = (reader: ModelReader, q: Words, picture: Picture | null, wait = sleep): Promise<Called> => retried(reader, () => reader.read(q, picture), wait);

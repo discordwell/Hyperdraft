@@ -3015,6 +3015,34 @@
     "proposed": []
   },
   {
+    "id": "B5.21-words",
+    "date": "2026-12-09",
+    "quote": "\"read me this carbon. bring dot home\" my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+    "rule": "Every string a player reads is one a person would say aloud in that moment and someone who has seen only the game understands, judged cold by readers who have not seen the game's documents.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "words.cold-read"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.22-period-talk",
+    "date": "2026-12-09",
+    "quote": "Period talk is fine, BTW.",
+    "rule": "A game's own way of talking, its period or its trade, is kept in what its people say and in the names of its people, enemies, cards and places.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "words.cold-read"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN1",
     "date": "2026-12-08",
     "quote": "I want to go ahead and make another roguelike three-act structure using the harness tools that you have.",

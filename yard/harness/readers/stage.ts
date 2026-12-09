@@ -6,8 +6,11 @@
 // page already answered by a reader's version is not asked again while its words, boxes and look stay the same, and a
 // reader calibrated on this build is not calibrated again.
 //
-//   node harness/readers/stage.ts --game <id> [--question first-look | intro | staging] [--panel 3] [--sample N] [--recalibrate]
-//                                 [--root DIR] [--scripted]
+//   node harness/readers/stage.ts --game <id> [--question first-look | intro | staging | words] [--panel 3] [--sample N]
+//                                 [--recalibrate] [--root DIR] [--scripted]
+//
+// `--question words` is the cold read of a game's lines (words-stage.ts), not of its pages: its own head says what it
+// reads and costs, and `--sample N` there is the most lines a run asks.
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
 // the last calibration), and again with this calibration's measure before the pages are asked. At most `AT_ONCE` calls
@@ -302,6 +305,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const tree0 = resolve(fileURLToPath(new URL("../../", import.meta.url)));
+  if (values.question === "words") return wordsMain(values, tree0);
   let question: Question | undefined = QUESTIONS[values.question];
   if (values.question === "intro") {
     // The intro question is the game's own: its options are its words, its right answers what its intro page declares.
@@ -327,7 +331,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     question = stagingQuestion(casts);
   }
   if (question === undefined) {
-    console.error(`reader stage: no question ${values.question}; the questions are ${[...Object.keys(QUESTIONS), "intro", "staging"].join(", ")}`);
+    console.error(`reader stage: no question ${values.question}; the questions are ${[...Object.keys(QUESTIONS), "intro", "staging", "words"].join(", ")}`);
     return 2;
   }
   const sample = values.sample === undefined ? undefined : Number(values.sample);
@@ -363,6 +367,44 @@ export async function main(argv: readonly string[]): Promise<number> {
   for (const x of r.failed.slice(0, 10)) console.log(`  no answer ${x}`);
   console.log(`  ${r.frames} pages the question applies to${r.pages < r.frames ? `, ${r.pages} sampled (the check fails the rest: no verdict)` : ""}; ${r.asked} answers asked for, ${r.cached} on file`);
   console.log(r.code === 0 ? "ok" : r.code === 3 ? "FAIL: a tool did not answer" : "FAIL");
+  return r.code;
+}
+
+/**
+ * The cold read (`--question words`, words-stage.ts): the game's lines, each with what precedes it, read by model readers
+ * calibrated on the plants laid among them. `--sample N` is the most lines this run asks; `--scripted` as above.
+ */
+async function wordsMain(values: { readonly game: string; readonly panel: string; readonly root?: string; readonly sample?: string; readonly recalibrate: boolean; readonly scripted: boolean }, tree: string): Promise<number> {
+  const { SCRIPTED_WORDS_POOL, WORDS_PER_RUN, wordsStage } = await import("./words-stage.ts");
+  const { WORDS_QUESTION } = await import("./words.ts");
+  const root = resolve(values.root ?? tree);
+  if (values.scripted && root === tree) {
+    console.error("reader stage: the scripted readers prove the machinery and judge nothing, so they are not written to this tree's games. Pass --root <a scratch folder>.");
+    return 2;
+  }
+  const limit = values.sample === undefined ? WORDS_PER_RUN : Number(values.sample);
+  if (!(Number.isInteger(limit) && limit > 0)) {
+    console.error("reader stage: --sample takes a whole number of lines");
+    return 2;
+  }
+  const { openCamera } = await import("./pictures.ts");
+  const r = await wordsStage({
+    root,
+    gameId: values.game,
+    pool: values.scripted ? SCRIPTED_WORDS_POOL : poolFor(WORDS_QUESTION),
+    panel: Number(values.panel),
+    limit,
+    recalibrate: values.recalibrate,
+    camera: (set) => openCamera({ root, gameId: values.game, set }),
+    log: (l) => console.log(l),
+  });
+  console.log(`reader stage: words on ${values.game}, calibration ${r.run}${values.scripted ? "; the scripted readers (they judge nothing)" : ""}`);
+  for (const c of r.trusted) console.log(`  trusted ${c.reader}@${c.version}${c.spend === undefined ? "" : `: ${c.spend.calls} calls, ${secs(c.spend.ms)} and ${Math.round(c.spend.input)} tokens in a call`}`);
+  for (const x of r.replaced) console.log(`  replaced ${x.reader}: ${x.why}`);
+  for (const x of r.unreachable) console.log(`  not answered ${x.reader}: ${x.why}`);
+  for (const x of r.failed.slice(0, 10)) console.log(`  no answer ${x}`);
+  console.log(`  ${r.lines} lines on the route, ${r.sample} in the sample; ${r.asked} answers asked for, ${r.onFile} on file${r.left > 0 ? `, ${r.left} lines left for the next run` : ""}`);
+  console.log(r.code === 0 ? "ok" : r.code === 3 ? "FAIL: a tool did not answer" : r.left > 0 && r.failed.length === 0 ? "FAIL: lines left: run it again" : "FAIL");
   return r.code;
 }
 

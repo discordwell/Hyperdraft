@@ -1,0 +1,243 @@
+// The cold read (HG-C, 2026-12-09; docs/yard/harness/WORDS.md): a game's route of lines, the question a reader is asked
+// about one line, the stage that seats readers on the plants and the known-good lines, and the checks that read what
+// it filed. Proved with the scripted readers; no model is called and no browser opened.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import coldRead from "../../checks/words/cold-read.check.ts";
+import coldReadList from "../../checks/words/cold-read-list.check.ts";
+import { openFacts } from "../../checks/screen/facts.ts";
+import type { TestRoot } from "../../checks/screen/test/ctx.ts";
+import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
+import type { WordsCtx } from "../../checks/words/verdict.ts";
+import { baseFrameV2, plantRoot } from "../../plants/screen/base.ts";
+import { plantedRoute, readBy, told } from "../../plants/words/base.ts";
+import ownerLine from "../../plants/words/cold-read-owner-line.plant.ts";
+import unread from "../../plants/words/cold-read-unread.plant.ts";
+import type { Answer } from "../types.ts";
+import { KNOWN_GOOD, SCRIPTED_WORDS, SCRIPTED_WORDS_POOL, calLinesOf, knownGood, referenceRoute, sampleOf, wordsStage } from "../words-stage.ts";
+import type { Route, Said } from "../words.ts";
+import { LONG_SPEECH, OWNER_LINE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeWords, lineKey, pagesRoute, plantsOn, screensRoute } from "../words.ts";
+
+let t: TestRoot;
+beforeEach(() => void (t = testRoot()));
+afterEach(() => t.remove());
+
+const SCREENS = `# a run
+
+## 1. The title
+
+*A port city at night; the title and the menu at the left.*
+
+> Her Mark
+>
+> NEW RUN
+
+## 2. A painted panel
+
+*A laundress's hands on a desk; her portrait beside her line.*
+
+> I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
+
+## 3. The fight
+
+*A searched room; the landlady in the doorway; cards along the bottom.*
+
+> Two fellas went up an hour ago. Said they were her cousins.
+>
+> Jab · ATTACK
+>
+> Deal 6 damage.
+>
+> END TURN
+`;
+
+const words = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+
+describe("a route", () => {
+  it("reads a route written as screens: each line in order, a card's name and its rules text left out, the screen's picture told", () => {
+    const r = screensRoute("g", SCREENS);
+    expect(r.lines.map((l) => [l.kind, l.text])).toEqual([
+      ["own", "Her Mark"],
+      ["own", "NEW RUN"],
+      ["story", "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?"],
+      ["story", "Two fellas went up an hour ago. Said they were her cousins."],
+      ["own", "END TURN"],
+    ]);
+    expect(r.lines[2]!.shown).toEqual({ told: "A painted panel: A laundress's hands on a desk; her portrait beside her line." });
+  });
+
+  it("reads a recorded page's words in reading order, each once, with no card text and no bare number", async () => {
+    const planted = plantRoot(t.ctx, "route", [baseFrameV2("fight"), baseFrameV2("between")]);
+    const got = await openFacts(planted);
+    if (!("set" in got)) throw new Error(got.why);
+    const r = pagesRoute("g", got.set);
+    expect(r.lines.length).toBeGreaterThan(0);
+    for (const l of r.lines) {
+      expect(l.text, l.text).toMatch(/\p{L}{2}/u);
+      expect("page" in l.shown && l.shown.page.endsWith("@1440x900")).toBe(true);
+    }
+    // Each string once on the route, its numbers aside.
+    const keys = r.lines.map((l) => `${l.kind}:${l.text.toLowerCase().replace(/\d+/g, "#")}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("keys a line by what precedes it: a story line before it changes the key, a later line does not, and a button's screen is its own", () => {
+    const r = screensRoute("g", SCREENS);
+    const edited = (i: number, text: string): Route => ({ ...r, lines: r.lines.map((l, j) => (j === i ? { ...l, text } : l)) });
+    const fellas = 3;
+    expect(lineKey(edited(2, "I'm Ida Pruitt. Would you read this to me?"), fellas)).not.toBe(lineKey(r, fellas));
+    expect(lineKey(edited(4, "END THE TURN"), fellas)).toBe(lineKey(r, fellas));
+    expect(lineKey(edited(fellas, "Two fellas went up."), fellas)).not.toBe(lineKey(r, fellas));
+    // A button is read with its own screen's words: a story line on another screen does not change what precedes it.
+    const end = 4;
+    expect(beforeOf(r, end).lines.map((l) => l.text)).toEqual([r.lines[2]!.text, r.lines[3]!.text]);
+    expect(lineKey(edited(1, "START"), end)).toBe(lineKey(r, end));
+  });
+
+  it("samples every story line and every sentence of the game's own words, and one short label in three by its words", () => {
+    const r = screensRoute("g", SCREENS);
+    const sample = sampleOf(r);
+    for (const i of [2, 3]) expect(sample).toContain(i);
+    expect(sampleOf(r)).toEqual(sample);
+    const labels = Array.from({ length: 60 }, (_, i): Said => ({ ...r.lines[0]!, key: `l${i}`, text: `LABEL ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}` }));
+    const share = sampleOf({ ...r, lines: labels }).length / labels.length;
+    expect(share).toBeGreaterThan(0.15);
+    expect(share).toBeLessThan(0.55);
+  });
+});
+
+describe("the question", () => {
+  it("hands a reader the screen, what a player read before, and the line, with the standard's three questions and nothing of the game's documents", () => {
+    const r = screensRoute("g", SCREENS);
+    const q = askOf(r, 3);
+    expect(q.ask).toContain("What the screen shows (told in words, with no picture): The fight: A searched room");
+    expect(q.ask).toContain(`- "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?"`);
+    expect(q.ask).toContain(`"Two fellas went up an hour ago. Said they were her cousins."`);
+    expect(q.ask).not.toContain("Her Mark");
+    for (const n of ["1. Would a person say this, as written?", "2. In your own words, what does it mean, and who is speaking to whom?", "3. Would the screen lose anything a player needs if the line were gone?"]) expect(q.ask).toContain(n);
+    expect(q.ask).toMatch(/talk of the game's time or trade[^.]*is fine/);
+    expect(Object.keys(q.fields)).toEqual(Object.keys(WORDS_QUESTION.fields));
+    expect(Object.keys(q.free ?? {})).toEqual(["instead", "means", "lost"]);
+  });
+
+  it("grades a line on the first two questions, and keeps the third apart as a cut", () => {
+    const a = (say: string, meaning: string, needed: string): Answer => ({ say, meaning, needed, instead: "Would you read this to me?", means: "", lost: "" });
+    expect(gradeWords(a("yes", "clear", "yes"))).toEqual({ reads: true, why: "reads", cut: false });
+    expect(gradeWords(a("yes", "clear", "no"))).toEqual({ reads: true, why: "reads", cut: true });
+    expect(gradeWords(a("wording", "clear", "yes")).reads).toBe(false);
+    expect(gradeWords(a("much", "clear", "yes")).why).toMatch(/^far more than anyone would say here at once; a person would say: Would you read this to me\?$/);
+    expect(gradeWords(a("yes", "partly", "yes")).reads).toBe(false);
+  });
+
+  it("lays the owner's line where the first story line stands, the workshop's words on the first button, and a speech of the route's own lines", () => {
+    const r = screensRoute("g", SCREENS);
+    const [owner, workshop, long] = plantsOn(r, referenceRoute());
+    expect(owner!.route.lines[owner!.at]!.text).toBe(OWNER_LINE);
+    expect(owner!.route.lines[owner!.at]!.shown).toEqual(r.lines[2]!.shown);
+    expect(workshop!.route.lines[workshop!.at]!.text).toContain(WORKSHOP_WORDS);
+    // The route's own story is shorter than the speech, so it is laid on the reference's route, of its lines.
+    const speech = long!.route.lines[long!.at]!.text;
+    expect(words(speech)).toBeGreaterThanOrEqual(LONG_SPEECH);
+    expect(long!.name).toMatch(/of the reference's lines$/);
+    expect(long!.route.game).toBe("reference");
+    const longer: Route = { ...r, lines: [...r.lines, ...Array.from({ length: 8 }, (_, i): Said => ({ ...r.lines[3]!, key: `more${i}`, text: `She came back on the ${i + 2}th night and asked for her room again.` }))] };
+    const own = plantsOn(longer, referenceRoute())[2]!;
+    expect(words(own.route.lines[own.at]!.text)).toBeGreaterThanOrEqual(LONG_SPEECH);
+    expect(own.route.lines.some((l) => l.key === "more0")).toBe(true);
+  });
+
+  it("reads the reference's known-good lines from its route, the period talk among them", () => {
+    const known = knownGood();
+    expect(known.map((k) => k.route.lines[k.at]!.text)).toEqual([...KNOWN_GOOD]);
+    expect(KNOWN_GOOD.some((l) => /\bfellas\b/.test(l))).toBe(true);
+    expect(readFileSync(join(import.meta.dirname, "..", "words-known.md"), "utf8")).toContain("Period talk is fine");
+  });
+});
+
+describe("the stage", () => {
+  it("seats the honest readers, replaces the one that passes a plant and the one that fails a known-good line, and files signed answers", async () => {
+    const { ctx, g } = await plantedRoute(t.ctx, "stage", [told("a", "Two fellas went up an hour ago. Said they were her cousins.")]);
+    const r = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS_POOL, route: g });
+    expect(r.trusted.map((c) => c.reader)).toEqual(SCRIPTED_WORDS.honest.map((x) => x.id));
+    expect(r.replaced.map((x) => x.reader)).toEqual(["scripted-words-lenient@scripted-words-1", "scripted-words-harsh@scripted-words-1"]);
+    expect(r.replaced[0]!.why).toMatch(/passed the plant the owner's line/);
+    expect(r.replaced[1]!.why).toMatch(/failed the reference's line/);
+    expect(r.code).toBe(0);
+    expect(r.asked).toBe(sampleOf(g.route).length * 3);
+    expect(calLinesOf(g.route)).toHaveLength(3 + KNOWN_GOOD.length);
+  });
+
+  it("asks a line once, and again only when it or what precedes it changes", async () => {
+    const { ctx, g } = await plantedRoute(t.ctx, "again", [told("a", "Two fellas went up an hour ago. Said they were her cousins."), told("b", "Came back down without her, the both of them.")]);
+    const pool = SCRIPTED_WORDS.honest;
+    await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool, route: g });
+    const again = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool, route: g });
+    expect(again.asked).toBe(0);
+    // The first planted line changed: it and the line after it are asked again, by each seated reader.
+    const lines = g.route.lines;
+    const n = lines.length;
+    const changed = { ...g, route: { ...g.route, lines: lines.map((l, i) => (i === n - 2 ? { ...l, text: "Two men went up an hour ago." } : l)) } };
+    const third = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool, route: changed });
+    expect(third.asked).toBe(2 * 3);
+  });
+
+  it("asks at most its bound of lines a run, in route order, and says how many are left", async () => {
+    const lines = Array.from({ length: 5 }, (_, i) => told(`l${i}`, `She came back on night ${"one two three four five".split(" ")[i]} and asked for her room again.`));
+    const { ctx, g } = await plantedRoute(t.ctx, "bound", lines);
+    const total = sampleOf(g.route).length;
+    const first = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS.honest, route: g, limit: 2 });
+    expect([first.asked, first.left, first.code]).toEqual([2 * 3, total - 2, 1]);
+    const rest = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS.honest, route: g, limit: total });
+    expect([rest.asked, rest.left, rest.code]).toEqual([(total - 2) * 3, 0, 0]);
+  });
+});
+
+describe("the checks", () => {
+  it("fail the owner's line among a game's lines, and pass the period talk beside it", async () => {
+    const v = await onPlant(coldRead, ownerLine, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toEqual(["words.cold-read"]);
+    expect(v.faults![0]!.message).toMatch(/^"Read me this carbon\. Bring my Dot home\." \(a line of the story, spoken, a woman at the door\) does not read cold \(3 of 3 trusted readers\): nobody says it this way/);
+    expect(v.evidence).toMatch(/0 the owner's kept/);
+  });
+
+  it("fail a line with no answer on file, and the line after it, calling no reader", async () => {
+    const v = await onPlant(coldRead, unread, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => `${f.code} ${f.message.slice(0, 30)}`)).toEqual(['words.no-verdict "I told them she was out. They', 'words.no-verdict "Came back down without her, t']);
+  });
+
+  it("list, as the advisory, and block nothing", async () => {
+    const made = await ownerLine.make(NO_GAME, t.ctx);
+    const v = await coldReadList.run(NO_GAME, made.ctx);
+    expect(v.faults).toEqual([]);
+    expect(v.entries!.map((e) => e.path)).toEqual([expect.stringMatching(/^scene:planted: "Read me this carbon\. Bring my Dot home\."/)]);
+    expect(v.evidence).toMatch(/advisory: a list, it blocks nothing/);
+  });
+
+  it("count no scripted reader outside a plant: the game's lines are untrusted until two model readers pass calibration", async () => {
+    const made = await ownerLine.make(NO_GAME, t.ctx);
+    const v = await coldRead.run(NO_GAME, { ...made.ctx, plant: null });
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/0 model readers passed the cold read's calibration on these lines \(and 3 scripted, which judge no game\)/);
+  });
+
+  it("keep the owner's wording: a line he worded that the readers fail is listed, never failed", async () => {
+    const made = await ownerLine.make(NO_GAME, t.ctx);
+    const w = made.ctx as WordsCtx;
+    const g = w.words!;
+    const owned = { ...g, route: { ...g.route, lines: g.route.lines.map((l) => (l.text === OWNER_LINE ? { ...l, owner: "2026-12-09" } : l)) } };
+    const v = await coldRead.run(NO_GAME, { ...w, words: owned } as WordsCtx);
+    expect(v.state).toBe("pass");
+    expect(v.entries!.map((e) => e.path)).toEqual([expect.stringMatching(/the owner's wording \(2026-12-09\), kept/)]);
+  });
+
+  it("fail at a stage that holds the graphics lane when the recorded pages were not read", async () => {
+    const { ctx, g } = await plantedRoute(t.ctx, "nopages", [told("a", "Two fellas went up an hour ago. Said they were her cousins.")]);
+    const read = await readBy(ctx, g);
+    const v = await coldRead.run(NO_GAME, { ...read, stage: "F6", words: { ...g, set: null } } as WordsCtx);
+    expect(v.faults!.map((f) => f.code)).toContain("words.no-pages");
+  });
+});
