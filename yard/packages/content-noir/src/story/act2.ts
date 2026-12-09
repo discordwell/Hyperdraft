@@ -209,13 +209,10 @@ export const act2Leads: readonly LeadStory[] = [
   { lead: street("street_rye_on_the_trolley_act2"), channel: "cobbler", circles: ["street"], about: ["bust/motorman"], what: ["Two men rode the Cable Street trolley with suitcases that clinked. The dry agents boarded at the car barn, end of the line."] },
 ];
 
+// Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.
 export const act2DaysOff: readonly DayOffStory[] = [
-  {
-    act: 2, kind: "rest", speaker: "bust/doc", knows: ["morgue", "river", "docks"],
-    line: ["Doc lent me a slab in the cold room. Nobody looks for a man there."],
-    hands: "Doc had a toe tag with news on it.",
-  },
-  { act: 2, kind: "study", speaker: "augie", knows: [], line: ["The Public Library keeps the dig's contracts in the basement, by a kettle."] },
+  { act: 2, kind: "rest", speaker: "augie", knows: [], line: ["Rain on the glass all night. Doc came up at six and sewed what he could."] },
+  { act: 2, kind: "study", speaker: "augie", knows: [], line: ["Dot brought the colliery's safety reports. We read them under the lamp till two."] },
   {
     act: 2, kind: "fence", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     line: ["I sell drinks and I sell what I hear. Only one of them's watered."],

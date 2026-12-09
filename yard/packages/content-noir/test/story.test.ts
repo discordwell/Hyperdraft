@@ -25,7 +25,7 @@ import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_
 import { THE_READING_ROOM, THE_SPUR } from "../src/act3/spine.ts";
 import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
 import { CAVE_IN_UNANSWERED } from "../src/act2/flags.ts";
-import { JOE_PUT_DOWN, RENT_ROLL_READ } from "../src/act3/flags.ts";
+import { JOE_PUT_DOWN } from "../src/act3/flags.ts";
 
 const story = noirStory;
 const cases = Object.values(content.cases);
@@ -113,6 +113,27 @@ describe("the story's coverage", () => {
     expect(story.intro).toHaveLength(4);
   });
 
+  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act, told by Augie alone, so they
+  // hand on nothing; the Fence's host still can.
+  it("rests and studies at home in every act, in Augie's words, handing on nothing", () => {
+    const LINES: Readonly<Record<string, string>> = {
+      rest2: "Rain on the glass all night. Doc came up at six and sewed what he could.",
+      study2: "Dot brought the colliery's safety reports. We read them under the lamp till two.",
+      rest3: "The lamp outside burned till dawn. I slept with the blind down.",
+      study3: "Dot and the Trust's ledgers, and the lamp until two.",
+    };
+    for (const act of [1, 2, 3] as const) {
+      const drawn = story.leads.filter((l) => l.what !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
+      for (const off of ["rest", "study"] as const) {
+        const told = tell(story, { kind: "dayOff", off }, drawn, [], act);
+        expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
+        expect(told.scene?.under, `Act ${act} ${off}`).toBeUndefined();
+        if (act > 1) expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([LINES[`${off}${act}`]]);
+      }
+      expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act).scene?.under, `Act ${act}'s Fence`).toBeDefined();
+    }
+  });
+
   it("opens each case two ways only where two leads reach it", () => {
     for (const c of story.cases) {
       for (const lead of Object.keys(c.openingBy ?? {})) {
@@ -128,7 +149,9 @@ describe("the story's coverage", () => {
 });
 
 describe("the story's word limits (section 12.1)", () => {
-  const LIMIT: Record<string, number> = { opening: 30, cracked: 45, passed: 45, add: 15, hands: 10, what: 25, arrives: 45, soured: 20, joint: 10, line: 15, panel: 12, caption: 12, teaser: 12, call: 25, beat: 15 };
+  // A day off's line is 16: story v3 10.1's Act 2 Rest ("Rain on the glass all night. Doc came up at six and sewed what
+  // he could.") is 16 words, and the Rest screen's 20 (run bar 4 and the line) still holds.
+  const LIMIT: Record<string, number> = { opening: 30, cracked: 45, passed: 45, add: 15, hands: 10, what: 25, arrives: 45, soured: 20, joint: 10, line: 16, panel: 12, caption: 12, teaser: 12, call: 25, beat: 15 };
   it("keeps every field within its limit", () => {
     const over = items().filter((i) => words(i.text) > LIMIT[i.field]!).map((i) => `${i.key} ${i.field} ${words(i.text)}/${LIMIT[i.field]}: ${i.text}`);
     expect(over).toEqual([]);
@@ -263,8 +286,6 @@ describe("tell", () => {
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THURSDAY_NIGHT, way: "cracked" }, [], flags, 2).scene!);
     expect(hall([])).toMatch(/went home/);
     expect(hall([CAVE_IN_UNANSWERED])).not.toMatch(/went home/);
-    const study = (flags: FlagId[]) => tell(story, { kind: "dayOff", off: "study" }, [], flags, 3).scene!.lines[0];
-    expect(study([RENT_ROLL_READ])).toMatch(/^A new night porter/);
   });
 
   it("opens an act by its call, and tells nothing more on a day nothing arrives", () => {
@@ -315,6 +336,8 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Molly: only(A2_1, A2_1B, MOLLY_B),
     Honoria: only(ATHENAEUM_CHOIR), Vail: only(ATHENAEUM_CHOIR),
     Recorder: only(A3_6, EVERY_DEATH),
+    // The Ashworth Trust: named on screen first by Act 2's closing ("The Trust still had its paper.").
+    Trust: inAct(3),
     // Coyle and Dunne: Act 2's men, whom Act 1 meets only in the Ragman's last words (the Dunne people).
     Coyle: inAct(2, 3), Dunne: or(inAct(2, 3), only(THE_ROOFS, SORKINS_VAULT, THE_LEDGER_CAGE)),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),

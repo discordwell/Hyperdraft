@@ -120,7 +120,7 @@ Each has a build, an age and one prop that reads in silhouette, so the image mod
 3. **Old Tuesday**, about 70. Eyepatch, army greatcoat over newspaper. *Prop: yellow chalk behind his ear.* "A cat means a kind lady. A cross means they feed you if you pray. That one? Nobody draws that one."
 4. **Lieutenant Abel Strand**, 50s. The Room 9 interrogator, and in the run the cop who warns Augie off. Narrow, gray suit, rimless spectacles. *Prop: a fountain pen he caps and uncaps.* "From the top, Mr. Sloane. Slower this time."
 5. **Rosa Quill**, 30s. Bartender at the Gilded Bell, and the Fence's drink counter. Marcel waves, green beaded dress, barman's apron. *Prop: a bar towel on one shoulder.* "I sell drinks and I sell what I hear. Only one of them's watered."
-6. **Doc Lyle Hennessy**, 60. Morgue attendant, and the Rest screen. Round, rubber apron. *Prop: a flask he calls formaldehyde.* "Third floater this month with no name and clean fingernails. You'd think the river did manicures."
+6. **Doc Lyle Hennessy**, 60. Morgue attendant; in Act 2 he comes up the office stairs on a Rest day to sew what he can. Round, rubber apron. *Prop: a flask he calls formaldehyde.* "Third floater this month with no name and clean fingernails. You'd think the river did manicures."
 7. **Sergeant Benny Lusk**, 44. Augie's old partner, on the take. Thick neck, tight uniform, gold tooth. *Prop: an envelope half out of his pocket.* "I got three kids, Augie. You got a flask. Don't tell me about honest."
 8. **Mayor Ambrose Hale**, apparently 71. Posters and newsreels until Act 3. Silver hair, perfect teeth. *Prop: the sash and a white carnation.* On the radio: "Harrow endures. Harrow improves. Harrow remembers its own."
 

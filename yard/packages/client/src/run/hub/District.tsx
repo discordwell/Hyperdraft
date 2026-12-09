@@ -74,7 +74,7 @@ function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly
   );
 }
 
-/** Who keeps a day-off building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
+/** Who keeps a building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
 const KEEPER: Readonly<Partial<Record<BuildingId, string>>> = { morgue: "bust/doc", pawnshop: "bust/sorkin", gilded_bell: "bust/rosa" };
 
 function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: number; readonly w: number; readonly tagW: number; readonly act: number; readonly day: number; readonly arrived: boolean; readonly onOpen: (x: number, y: number) => void }) {

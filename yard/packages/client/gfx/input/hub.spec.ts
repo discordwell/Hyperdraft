@@ -4,7 +4,8 @@
 // before the case. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
-import type { Observation } from "@yard/core";
+import type { ActNo, GameState, Observation } from "@yard/core";
+import { contentHash } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
 import { frameObs, loadFrame } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -155,6 +156,58 @@ test("by touch the office marks every control at rest, and the cot asks before i
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+/**
+ * An act's office with a day off open: the act's first office frame, on a day no lead must be followed (day 10 at the
+ * latest; Act 3's only office frame is day 11, the midpoint's), a lead followed and a day off left. A state made for
+ * the test, so it carries this build's content hash: the client's office is what it checks, not the frame's play.
+ */
+function officeWithDaysOff(act: ActNo): GameState {
+  const s = frameObs(["screen:office", `act:${act}`], () => true).save;
+  const run = { ...s.run, day: Math.min(s.run.day, 10), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
+  return { ...s, contentHash: contentHash(noir.content), run };
+}
+
+// R3 (story v3 10.1): Rest is the cot and Study the desk lamp in the office in every act; the map shows the act's Fence
+// and no day-off sign at the morgue, the library or the Athenaeum.
+for (const act of [1, 2, 3] as const) {
+  test(`in Act ${act} the cot opens Rest and the desk lamp opens Study, at home, and the map signs only the Fence (R3)`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    const save = officeWithDaysOff(act);
+    await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), save as unknown);
+    expect((await hooks(page, (y) => y.observation())).run.act).toBe(act);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-region=office]")).toBeVisible();
+    // The cot: Rest's look on the office zoomed to the cot, and no one else in it.
+    await page.locator("[data-thing=cot]").click();
+    const rest = page.locator("[data-region=dayoff-look][data-look=rest]");
+    await expect(rest).toBeVisible();
+    await expect(rest.locator(`[data-region=rest-look] [data-asset="${noirCity.office.picture}"]`)).toHaveCount(1);
+    await expect(rest.locator("[data-asset^='bust/']")).toHaveCount(0);
+    await shot(page, `hub-rest-act${act}`);
+    await rest.locator("[data-control=look-back]").click();
+    await expect(rest).toHaveCount(0);
+    // The desk lamp: Study's look over the desk lamp at home.
+    await page.locator("[data-thing=lamp_books]").click();
+    const study = page.locator("[data-region=dayoff-look][data-look=study]");
+    await expect(study).toBeVisible();
+    await expect(study.locator("[data-room='duty/study'] [data-asset='duty/study']")).toHaveCount(1);
+    await shot(page, `hub-study-act${act}`);
+    await study.locator("[data-control=look-back]").click();
+    await expect(study).toHaveCount(0);
+    // The map: the act's Fence is the one building with a day off's sign.
+    await page.keyboard.press("m");
+    await expect(page.locator("[data-region=map]")).toBeVisible();
+    await expect(page.locator(`[data-building="${noirCity.acts[act].fence}"] [data-dayoff=fence]`)).toHaveCount(1);
+    for (const gone of ["morgue", "library", "athenaeum"]) await expect(page.locator(`[data-building="${gone}"]`), gone).toHaveCount(0);
+    await expect(page.locator("[data-region=map] [data-dayoff=rest], [data-region=map] [data-dayoff=study]")).toHaveCount(0);
+    await shot(page, `hub-map-act${act}`);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("the enlarged calendar is a sheet Esc puts away (look defect 6)", async ({ page }) => {
   const errors = watchErrors(page);

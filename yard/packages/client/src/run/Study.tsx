@@ -5,8 +5,7 @@
 // The header is STUDY, the upgrades left as pips, and DONE. The old screen
 // showed each card twice, its new text a third time and a button naming it
 // again: 152 to 229 words (screen look 3).
-// Study as a place (office-and-city.md §5.1): the act's room behind the panel, Act 1 the desk lamp at home, Act 2 the
-// Public Library's basement, Act 3 the Athenaeum's reading room.
+// Study as a place (office-and-city.md §5.1): the desk lamp at home behind the panel, in every act (story v3 10.1).
 
 import { useLayoutEffect, useRef } from "react";
 import type { CardView, Observation } from "@yard/core";
@@ -26,8 +25,8 @@ import { DayMark, LookBack } from "./hub/dayoff.tsx";
 /** Where Study's grid was scrolled, by visit (act and day), so the look's scroll carries into the visit it starts. */
 let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0 };
 
-/** The room Study is taken in, by act (§5). */
-export const STUDY_ROOM: Readonly<Record<number, string>> = { 1: "duty/study", 2: "dayoff/library", 3: "bg/case/the_reading_room" };
+/** The room Study is taken in (§5): the desk lamp at home, every act. */
+export const STUDY_ROOM = "duty/study";
 
 /** The uids upgraded since the visit began: upgrade entries after the journal's last Study. */
 export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readonly CardView[]): readonly CardView[] {
@@ -96,8 +95,8 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const slots = obs.run.deck.filter((c) => upgrades.has(c.uid) || ticked.has(c.uid)).map((c) => ({ uid: c.uid as number, up: upgrades.get(c.uid) ?? null }));
   return (
     <RunScreen region="study">
-      <div className="room-pic" data-room={STUDY_ROOM[act]}>
-        <Art assetKey={STUDY_ROOM[act] ?? "duty/study"} act={act} fit="cover" />
+      <div className="room-pic" data-room={STUDY_ROOM}>
+        <Art assetKey={STUDY_ROOM} act={act} fit="cover" />
       </div>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
