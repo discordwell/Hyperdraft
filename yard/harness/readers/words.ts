@@ -93,9 +93,15 @@ export function pageLines(p: Page): readonly Said[] {
     if (kind === null || !hasWords(t.text)) continue;
     runs.push({ y: t.box.y, x: t.box.x, said: { text: t.text, kind, by: null, as: kind === "story" ? "a line of the story" : OWN_KINDS[t.kind]!, shown, screen } });
   }
+  // A control that is a card (a card's middle inside its box) shows the card's face: a name and numbers, not read.
+  const inside = (b: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+  const isCard = (b: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }) => f.cards.some((k) => inside(b, k.box.x + k.box.w / 2, k.box.y + k.box.h / 2));
+  // A control whose hover words hold every word of its face ("Pick23" beside "Forge Pick to bluesilver") is read once, by them.
+  const wordsOf = (t: string): string[] => t.toLowerCase().match(/\p{L}{2,}/gu) ?? [];
+  const within = (face: string, aria: string | null) => aria !== null && wordsOf(face).every((w) => wordsOf(aria).includes(w));
   for (const c of f.controls) {
     if (!c.shown) continue;
-    if (hasWords(c.text)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.text, kind: "own", by: null, as: c.kind === "link" ? "a link" : "a button", shown, screen } });
+    if (hasWords(c.text) && !isCard(c.box) && !within(c.text, c.aria)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.text, kind: "own", by: null, as: c.kind === "link" ? "a link" : "a button", shown, screen } });
     // What a control says when pointed at or read aloud, where it says more than its face.
     if (c.aria !== null && hasWords(c.aria) && normal(c.aria) !== normal(c.text)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.aria, kind: "own", by: null, as: "what a control says when the player points at it", shown, screen } });
   }
