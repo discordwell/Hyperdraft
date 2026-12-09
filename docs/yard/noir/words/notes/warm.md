@@ -10,7 +10,7 @@ Task: voice.md, cut.md, first-run.md under docs/yard/noir/words/voices/warm/. Co
 - [x] cut.md
 - [x] first-run.md
 - [x] read aloud pass, least-sure list
-- [ ] commit + push
+- [x] commit + push (c2bb4b363, then the tally fix)
 
 ## Read so far (2026-12-09)
 - cold a/b/c, STORY.md 1-7, 10-11, story/act1.ts, channels.ts, Margin.tsx notes, Office.tsx plaques.
@@ -29,7 +29,7 @@ Task: voice.md, cut.md, first-run.md under docs/yard/noir/words/voices/warm/. Co
 - Counter: yard/tools/words/compare-runs.ts (per screen kind, as shown, once, story words).
 
 ## Counts (final)
-- count.ts / tally.ts (other writers' tools, census word rule): each once 2178 -> 1714, as shown 2770 -> 2032.
+- tally.ts (census word rule): each once 2199 -> 1742, as shown 2770 -> 2039.
 - Story (tally sentences less notices): 1156 -> 752. First pass was 1026: the warm rewrite of closes and passages
   had grown; cut again by moving facts to pictures (timetable, tin+ticket, ledger page, chalk door), dropping the
   school and brakeman openings, and making street jobs pull-only (their line on the lead card).

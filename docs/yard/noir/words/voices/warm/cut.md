@@ -4,12 +4,12 @@ Each fact is told once, where the player first needs it, by the person who would
 
 ## Totals, Act 1 (the owner's first run, `first-run.md` beside this file)
 
-Counted with the census's word rule (`yard/tools/words/rows.ts`): `node tools/words/count.ts` and `node tools/words/tally.ts` from `yard/`, each given `../docs/yard/noir/words/first-run.md` and this folder's `first-run.md`. "Story" is narration and speech: `tally.ts`'s sentences less the game's own notices and pencil notes (110 words built, 112 warm). The census's own story total for Act 1 is the same 1156.
+Counted with the census's word rule: `node tools/words/tally.ts ../docs/yard/noir/words/first-run.md ../docs/yard/noir/words/voices/warm/first-run.md` from `yard/`. The office and before-the-fight rows are the same rule applied to those screens. "Story" is narration and speech: `tally.ts`'s sentences less the game's own notices and pencil notes (110 words built, 112 warm). The census's own story total for Act 1 is the same 1156.
 
 | | Built | Warm | Change |
 |---|---:|---:|---:|
-| Words, each string once | 2178 | 1714 | −21% |
-| Words as shown, repeats included | 2770 | 2032 | −27% |
+| Words, each string once | 2199 | 1742 | −21% |
+| Words as shown, repeats included | 2770 | 2039 | −26% |
 | Story words, each string once | 1156 | 752 | −35% |
 | Sentence words as shown (story, notices, notes) | 1294 | 864 | −33% |
 | Card and relic text, each string once (not this voice's) | 473 | 473 | 0 |
@@ -106,6 +106,6 @@ Card names and text, relic names and text, enemy names (two renamed so they say 
 
 ## What else this needs, outside the words
 
-- **Pictures:** a card in the door reading «SEE SAL»; the train timetable, the tin and the ticket marked «WEST», Ida's ledger page («1921», «A. Sloane»), and the chalk door, each set beside its close; smoke in the office window on day 3; Mrs. Kowalczyk on the door glass; panel 4's sleeve reading as a policeman's. These seven painted words are not in `count.ts`'s totals above; `tally.ts` counts them, and puts the warm run at 1742 words each string once.
+- **Pictures:** a card in the door reading «SEE SAL»; the train timetable, the tin and the ticket marked «WEST», Ida's ledger page («1921», «A. Sloane»), and the chalk door, each set beside its close; smoke in the office window on day 3; Mrs. Kowalczyk on the door glass; panel 4's sleeve reading as a policeman's. These seven painted words are counted in the totals above.
 - **The client:** plaques and district names on the first visit, then on hover; a mark for Hard; a closed sign in place of CLOSED; panels that wait for a press; street jobs as pins with no passage; the recording notice once a profile.
 - **Left for others, found on the way:** the story bible's hook check asks for the word "carbon" on every run's call. Rule 2 of WORDS.md overrules it, and the picture carries the carbon. Room 9's refrain, "Again, from what you signed.", echoed the black line, which is now silent. Two card texts read as repeats to both readers (Telegraphed's and Rotgut's second "twice" and "gain 2 energy" want "again"), and about ten keywords are used before any tooltip has shown them. Those are rules text, so they are not changed here. And a case card that now holds only a title is close to WORDS.md rule 8, a screen with nothing to choose: it could fold into the fight's first frame.
