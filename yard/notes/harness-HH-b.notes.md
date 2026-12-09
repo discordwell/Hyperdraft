@@ -67,3 +67,10 @@ yard/packages/core, yard/packages/protocol.
   free 31-37% -> 24-34% split. Smallest other text 14 (fight), 12 (delve reward note): the turn's numbers are no longer
   the smallest. Picture pw/fill-delve-1280.png. gfx/input/fill.spec.ts fails on the old stub build ("drawn at 12 px
   where the next size up fits too"), passes after.
+- 8 shell words: rarity "Offered less often than most cards." / "Offered least often of all cards."; settings last
+  heading "STOP FOR NOW" over "BACK TO THE TITLE"; Names on writes each card-face glyph's name under it (TextGlyph,
+  data-label-of; fit key carries the setting). test/words.test.ts (3 fail on the old code). Delve scratch: corner tip,
+  headings and Width/Tier/Wall/Stands/Hit/Seam under the face glyphs (pw/words-names-on.png).
+- On the delve slice + this branch (scratch): cover, drag, fill, layers, tip specs all pass; on the pre-fix delve
+  build drag (ghost size at 1024), fill (Drystone Wall 12 px), layers (Ctrl+Z under the intro), tip ("Block 4" lost
+  after its inner "4 bluesilver ore") fail.
