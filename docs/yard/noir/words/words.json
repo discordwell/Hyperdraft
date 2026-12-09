@@ -143,6 +143,13 @@
    "section": "chrome"
   },
   {
+   "key": "new:office:padlock-yesterday",
+   "old": null,
+   "new": "You can't take a day off two days running.",
+   "why": "the padlock's reason under the pointer after a day off (first-run.new.md 43); the code holds it as core/src/observe.ts:1052 \"No day off two days running\", which the census does not list",
+   "section": "chrome"
+  },
+  {
    "key": "yard/packages/client/src/run/Title.tsx:132",
    "old": "Your saved run is {title}.",
    "new": "You have a run saved in {game}.",
@@ -5519,6 +5526,13 @@
    "section": "act1"
   },
   {
+   "key": "new:office-arrival-paper:masthead",
+   "old": null,
+   "new": "THE HARROW LEDGER",
+   "why": "Editor (notes/editor.md): F9: one paper, one masthead: the ending's front page and Act 2's closing panel set THE HARROW LEDGER (Over.tsx:43); people still call it the Ledger",
+   "section": "act1"
+  },
+  {
    "key": "noirStory.cases[night_court].opening[0]",
    "old": "June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just.",
    "new": null,
@@ -5785,6 +5799,20 @@
    "section": "act1"
   },
   {
+   "key": "new:office-arrival-sal:card-printed",
+   "old": null,
+   "new": "BIG SAL · LOANS · TAR STREET",
+   "why": "first-run.new.md screen 16: printed on the card in Augie's door frame, the day Sal's lead arrives; it says who Sal is",
+   "section": "act1"
+  },
+  {
+   "key": "new:office-arrival-sal:card-pencilled",
+   "old": null,
+   "new": "SEE SAL",
+   "why": "first-run.new.md screen 16: pencilled across the same card",
+   "section": "act1"
+  },
+  {
    "key": "leadHooks[a1_2_employers_letter]",
    "old": "Haller drinks at the Anchor. The Alderman's papers burn tonight.",
    "new": "I'm to bring it to Fritz at the Anchor at closing time, if the butler don't burn it first.",
@@ -5929,6 +5957,13 @@
    "old": "the Alderman's driver",
    "new": "the Ashworths' driver",
    "why": "never \"the Alderman\" before Act 3 (VOICE.md, terms)",
+   "section": "act1"
+  },
+  {
+   "key": "new:letter-close:letter",
+   "old": null,
+   "new": "Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.",
+   "why": "painted on the letter in front of the Anchor's and the study's closes (STORY.md 6.1: silver up the Hill every Friday, the Ragman staked). Revision 2: cold read 2 (cold2/act1.r1.md 13): \"stake\" and \"brought up\" from where were not understood; whole sentences, orders to his house on the Hill, the man who stakes the Ragman. \"C. A.\" is how he signs, unnamed until Act 3",
    "section": "act1"
   },
   {
@@ -8963,6 +8998,20 @@
    "section": "seams"
   },
   {
+   "key": "new:act2-open-panel-3:headframe",
+   "old": null,
+   "new": "HALE COLLIERY · NO. 9",
+   "why": "painted on the headframe, so \"Number Nine\" in Dot's line is a shaft of the Hale Colliery without a line saying so (VOICE terms table: Hale's name kept for Act 2)",
+   "section": "seams"
+  },
+  {
+   "key": "new:act2-open-panel-3:poster",
+   "old": null,
+   "new": "RE-ELECT MAYOR HALE",
+   "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)",
+   "section": "seams"
+  },
+  {
    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 3]",
    "old": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
    "new": null,
@@ -9338,6 +9387,13 @@
    "old": "The Cut",
    "new": "The Cut",
    "why": "Passes: the district on the map, where the colliery's pithead stands (STORY.md 5.2).",
+   "section": "act2"
+  },
+  {
+   "key": "new:close:the_steward_s_report:painted",
+   "old": null,
+   "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
+   "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it.",
    "section": "act2"
   },
   {
@@ -11539,6 +11595,13 @@
    "section": "act2"
   },
   {
+   "key": "new:close:sluice_gate_nine:painted",
+   "old": null,
+   "new": "Ashworth Trust",
+   "why": "Stamped on every page of the paymaster's book floating open in front of the close (STORY.md 5.2).",
+   "section": "act2"
+  },
+  {
    "key": "content.cases[sluice_gate_nine].beats[2].steps[who_paid].name",
    "old": "Who paid",
    "new": "Get the men out",
@@ -11672,6 +11735,13 @@
    "section": "act2"
   },
   {
+   "key": "new:close:down_number_nine:painted",
+   "old": null,
+   "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
+   "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it.",
+   "section": "act2"
+  },
+  {
    "key": "plan:STORY.md §5.2 [Steps (first pass)] #3",
    "old": "The men who still know their names",
    "new": "Talk the miner out",
@@ -11711,6 +11781,20 @@
    "old": "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.",
    "new": "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR",
    "why": "painted on the handbill under the door, as Sal's card is in Act 1; its big line, GORSKI FOR MAYOR, reads in the office without pointing. \"Local 12\" is cut: the game never shows what it is, and \"the miners' union hall\" names the room the Last Rally plays in (act2)",
+   "section": "seams"
+  },
+  {
+   "key": "new:act2-close-panel-3:headline",
+   "old": null,
+   "new": "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED",
+   "why": "the plan's headline (STORY.md 7.3), set on panel.ledger under the masthead act3 sets; a paper's own register, read at a glance",
+   "section": "seams"
+  },
+  {
+   "key": "new:act2-close-panel-3:below",
+   "old": null,
+   "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
+   "why": "the smaller headline under it, carrying \"the Trust still had its paper\" (fact hale-gone), which the next act's suit answers",
    "section": "seams"
   },
   {
@@ -11956,6 +12040,20 @@
    "old": null,
    "new": "Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.",
    "why": "the paper unfolded at last (STORY.md 7.3, BUILD.md K10), in the same hand as intro panel 4; the whole note is read only here",
+   "section": "seams"
+  },
+  {
+   "key": "new:act3-open-panel-3:form",
+   "old": null,
+   "new": "PLAINTIFF",
+   "why": "printed on the court's form under the clerk's pen; after it, in the clerk's hand, «Dorothy Pruitt» (new:act3-open-panel-3:name)",
+   "section": "seams"
+  },
+  {
+   "key": "new:act3-open-panel-3:name",
+   "old": null,
+   "new": "Dorothy Pruitt",
+   "why": "written by the clerk after «PLAINTIFF» on Act 3's opening panel 3, in place of Dot's spoken \"Dorothy Pruitt. Spell it right.\" (cut on cold read r2); \"Dot\" is known from the intro's photograph, and the paper on the marble is Ida Pruitt's",
    "section": "seams"
   },
   {
@@ -12232,6 +12330,13 @@
    "section": "act3"
   },
   {
+   "key": "new:reward:find:the-man-in-the-rain",
+   "old": null,
+   "new": "Yellow chalk",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp); the receipt shows the case it came from",
+   "section": "act3"
+  },
+  {
    "key": "noirStory.cases[the_man_in_the_rain].hands",
    "old": "Tuesday spat in the fire and had one more.",
    "new": null,
@@ -12407,6 +12512,20 @@
    "section": "act3"
   },
   {
+   "key": "new:stop-press-close:proof",
+   "old": null,
+   "new": "LOTTIE BRANDT",
+   "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close",
+   "section": "act3"
+  },
+  {
+   "key": "new:reward:find:the-lamplighters-round",
+   "old": null,
+   "new": "A lamplighter's taper",
+   "why": "the candle piece (STORY.md 6.3)",
+   "section": "act3"
+  },
+  {
    "key": "leadHooks[a3_2b_the_kessler_lamp]",
    "old": "A new gas lamp at the Kessler yards, and nobody paid.",
    "new": "Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk.",
@@ -12495,6 +12614,20 @@
    "old": "The foreman",
    "new": "Ask the foreman",
    "why": "a step says what to do: 'The foreman' read as an ally with a bar (cold2/act3.r2.md); the step is talk, on him",
+   "section": "act3"
+  },
+  {
+   "key": "new:run-bar:kit:note",
+   "old": null,
+   "new": "You'll need these in the last case, and you can carry four.",
+   "why": "a pencil note beside the run bar's kit, once a profile, the first time a piece lands there: the cold read (cold2/act3.r2.md) did not know what the book, bell, candle and hymn were for until the boss, or why a new one pushed an old one out; the game's own words to 'you' (VOICE 7), one plain sentence; chrome holds the other pencil notes and may take this one",
+   "section": "act3"
+  },
+  {
+   "key": "new:reward:find:stop-press",
+   "old": null,
+   "new": "A hymn verse",
+   "why": "named for what it is, as a person pointing at it would: the possessive stamp on every find read as slots filled (cold2/act3.r2.md), and 'Ledger' was also Sal's book and the Trust's",
    "section": "act3"
   },
   {
@@ -12890,6 +13023,13 @@
    "section": "act3"
   },
   {
+   "key": "new:reward:find:the-athenaeum-choir",
+   "old": null,
+   "new": "The choir's hymn",
+   "why": "the chant piece from the late elite (STORY.md 6.3)",
+   "section": "act3"
+  },
+  {
    "key": "content.cases[the_athenaeum_choir].waves[1].enemies[0].cast.name",
    "old": "the second rank",
    "new": "the back row",
@@ -13034,6 +13174,13 @@
    "old": null,
    "new": "C. Ashworth",
    "why": "painted at the foot of every October page in the Recorder's ledger as the second beat opens; the Recorder says whose it is",
+   "section": "act3"
+  },
+  {
+   "key": "new:reward:find:every-death-in-harrow",
+   "old": null,
+   "new": "A black candle",
+   "why": "named for what it is: he writes by it in the fight (cold2/act3.r2.md: the possessive stamp)",
    "section": "act3"
   },
   {
@@ -13209,6 +13356,13 @@
    "old": "Rats come up the chute like something's behind 'em.",
    "new": "I saw something long and white down there this morning. I ain't going back down.",
    "why": "the super at the top of the stairs: what he saw, said once; the rats are on the card",
+   "section": "act3"
+  },
+  {
+   "key": "new:reward:find:rats-in-the-coal-cellar",
+   "old": null,
+   "new": "A tallow candle",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)",
    "section": "act3"
   },
   {
@@ -13783,6 +13937,13 @@
    "old": null,
    "new": "Tuesday's chalk",
    "why": "the chalk piece (STORY.md 6.3)",
+   "section": "act3"
+  },
+  {
+   "key": "new:reward:find:the-last-car-up-the-hill",
+   "old": null,
+   "new": "A trolley bell",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)",
    "section": "act3"
   },
   {
@@ -16740,6 +16901,13 @@
    "section": "act3"
   },
   {
+   "key": "new:reward:find:the-reading-room",
+   "old": null,
+   "new": "The Trust's books",
+   "why": "the book piece, every run (the plan's 'The Trust's rent roll'): the word Dot uses in the fight; 'rent roll' leans on a term never taught",
+   "section": "act3"
+  },
+  {
    "key": "content.enemies[usher].pattern.actions[show_you_out].name",
    "old": "Show You Out",
    "new": "Show You Out",
@@ -16779,6 +16947,13 @@
    "old": "Hollow Man",
    "new": "Dead Man",
    "why": "what he is, said plainly: Tuesday buried him; 'Hollow Man' was a word nobody in the scene says (cold2/act3.r2.md); on his plate the case's own name, the man in the rain, stands over it",
+   "section": "act3"
+  },
+  {
+   "key": "new:run-bar:kit:tuesday-taught",
+   "old": null,
+   "new": "Tuesday's mark",
+   "why": "Act 1's Learn the marks carries the chalk into Act 3 under this name (STORY.md 8.2)",
    "section": "act3"
   },
   {
@@ -19141,88 +19316,11 @@
    "section": "seams"
   },
   {
-   "key": "new:act2-open-panel-3:headframe",
-   "old": null,
-   "new": "HALE COLLIERY · NO. 9",
-   "why": "painted on the headframe, so \"Number Nine\" in Dot's line is a shaft of the Hale Colliery without a line saying so (VOICE terms table: Hale's name kept for Act 2)",
-   "section": "seams"
-  },
-  {
-   "key": "new:act2-open-panel-3:poster",
-   "old": null,
-   "new": "RE-ELECT MAYOR HALE",
-   "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)",
-   "section": "seams"
-  },
-  {
-   "key": "new:act2-close-panel-3:headline",
-   "old": null,
-   "new": "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED",
-   "why": "the plan's headline (STORY.md 7.3), set on panel.ledger under the masthead act3 sets; a paper's own register, read at a glance",
-   "section": "seams"
-  },
-  {
-   "key": "new:act2-close-panel-3:below",
-   "old": null,
-   "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
-   "why": "the smaller headline under it, carrying \"the Trust still had its paper\" (fact hale-gone), which the next act's suit answers",
-   "section": "seams"
-  },
-  {
-   "key": "new:act3-open-panel-3:form",
-   "old": null,
-   "new": "PLAINTIFF",
-   "why": "printed on the court's form under the clerk's pen; after it, in the clerk's hand, «Dorothy Pruitt» (new:act3-open-panel-3:name)",
-   "section": "seams"
-  },
-  {
-   "key": "new:act3-open-panel-3:name",
-   "old": null,
-   "new": "Dorothy Pruitt",
-   "why": "written by the clerk after «PLAINTIFF» on Act 3's opening panel 3, in place of Dot's spoken \"Dorothy Pruitt. Spell it right.\" (cut on cold read r2); \"Dot\" is known from the intro's photograph, and the paper on the marble is Ida Pruitt's",
-   "section": "seams"
-  },
-  {
    "key": "new:loft-close:second",
    "old": null,
    "new": null,
    "why": "revision 2: cut with the line it followed (row 118): it said the book went to Dunne's people, and in the plan Augie takes the book off the Ragman's wrist and burns it (seams)",
    "section": "act1"
-  },
-  {
-   "key": "new:office-arrival-sal:card-printed",
-   "old": null,
-   "new": "BIG SAL · LOANS · TAR STREET",
-   "why": "first-run.new.md screen 16: printed on the card in Augie's door frame, the day Sal's lead arrives; it says who Sal is",
-   "section": "act1"
-  },
-  {
-   "key": "new:office-arrival-sal:card-pencilled",
-   "old": null,
-   "new": "SEE SAL",
-   "why": "first-run.new.md screen 16: pencilled across the same card",
-   "section": "act1"
-  },
-  {
-   "key": "new:office-arrival-paper:masthead",
-   "old": null,
-   "new": "THE HARROW LEDGER",
-   "why": "Editor (notes/editor.md): F9: one paper, one masthead: the ending's front page and Act 2's closing panel set THE HARROW LEDGER (Over.tsx:43); people still call it the Ledger",
-   "section": "act1"
-  },
-  {
-   "key": "new:letter-close:letter",
-   "old": null,
-   "new": "Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.",
-   "why": "painted on the letter in front of the Anchor's and the study's closes (STORY.md 6.1: silver up the Hill every Friday, the Ragman staked). Revision 2: cold read 2 (cold2/act1.r1.md 13): \"stake\" and \"brought up\" from where were not understood; whole sentences, orders to his house on the Hill, the man who stakes the Ragman. \"C. A.\" is how he signs, unnamed until Act 3",
-   "section": "act1"
-  },
-  {
-   "key": "new:close:down_number_nine:painted",
-   "old": null,
-   "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
-   "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it.",
-   "section": "act2"
   },
   {
    "key": "new:close:crates_off_the_molly_b:painted",
@@ -19232,109 +19330,11 @@
    "section": "act2"
   },
   {
-   "key": "new:close:the_steward_s_report:painted",
-   "old": null,
-   "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
-   "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it.",
-   "section": "act2"
-  },
-  {
-   "key": "new:close:sluice_gate_nine:painted",
-   "old": null,
-   "new": "Ashworth Trust",
-   "why": "Stamped on every page of the paymaster's book floating open in front of the close (STORY.md 5.2).",
-   "section": "act2"
-  },
-  {
    "key": "new:the-ball:lead-card:speech",
    "old": null,
    "new": null,
    "why": "Editor (notes/editor.md): F1: the Ball is Act 3's cold open and day 1's only case, so no office, map or lead card comes on day 1 (WORDS rule 8), as Acts 1 and 2 have it. The opening panels carry it: Dot's \"We can sue the Ashworth Trust over Ma's paper\", the clerk's form, the papers in Augie's breast pocket on the Crown Hill road, then Ashworth at the lectern and the step Serve the papers",
    "section": "act3"
-  },
-  {
-   "key": "new:stop-press-close:proof",
-   "old": null,
-   "new": "LOTTIE BRANDT",
-   "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close",
-   "section": "act3"
-  },
-  {
-   "key": "new:run-bar:kit:tuesday-taught",
-   "old": null,
-   "new": "Tuesday's mark",
-   "why": "Act 1's Learn the marks carries the chalk into Act 3 under this name (STORY.md 8.2)",
-   "section": "act3"
-  },
-  {
-   "key": "new:run-bar:kit:note",
-   "old": null,
-   "new": "You'll need these in the last case, and you can carry four.",
-   "why": "a pencil note beside the run bar's kit, once a profile, the first time a piece lands there: the cold read (cold2/act3.r2.md) did not know what the book, bell, candle and hymn were for until the boss, or why a new one pushed an old one out; the game's own words to 'you' (VOICE 7), one plain sentence; chrome holds the other pencil notes and may take this one",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:the-reading-room",
-   "old": null,
-   "new": "The Trust's books",
-   "why": "the book piece, every run (the plan's 'The Trust's rent roll'): the word Dot uses in the fight; 'rent roll' leans on a term never taught",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:the-athenaeum-choir",
-   "old": null,
-   "new": "The choir's hymn",
-   "why": "the chant piece from the late elite (STORY.md 6.3)",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:every-death-in-harrow",
-   "old": null,
-   "new": "A black candle",
-   "why": "named for what it is: he writes by it in the fight (cold2/act3.r2.md: the possessive stamp)",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:the-man-in-the-rain",
-   "old": null,
-   "new": "Yellow chalk",
-   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp); the receipt shows the case it came from",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:the-lamplighters-round",
-   "old": null,
-   "new": "A lamplighter's taper",
-   "why": "the candle piece (STORY.md 6.3)",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:stop-press",
-   "old": null,
-   "new": "A hymn verse",
-   "why": "named for what it is, as a person pointing at it would: the possessive stamp on every find read as slots filled (cold2/act3.r2.md), and 'Ledger' was also Sal's book and the Trust's",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:rats-in-the-coal-cellar",
-   "old": null,
-   "new": "A tallow candle",
-   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)",
-   "section": "act3"
-  },
-  {
-   "key": "new:reward:find:the-last-car-up-the-hill",
-   "old": null,
-   "new": "A trolley bell",
-   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)",
-   "section": "act3"
-  },
-  {
-   "key": "new:office:padlock-yesterday",
-   "old": null,
-   "new": "You can't take a day off two days running.",
-   "why": "the padlock's reason under the pointer after a day off (first-run.new.md 43); the code holds it as core/src/observe.ts:1052 \"No day off two days running\", which the census does not list",
-   "section": "chrome"
   }
  ]
 }

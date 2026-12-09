@@ -17,8 +17,22 @@ yard/tools/words/, write WORDS.md, BUILD-WORDS.md and facts.md. The editor wrote
       first-run.new.md lines held by words.json, files current). Proven to fail on: Ida's original "Read me this carbon"
       line, a key in two sections, a key in none, first-run.new.md's old "the Ragman's yard man". tsc passes.
 - [x] WORDS.md (generated)
-- [ ] BUILD-WORDS.md, facts.md (by hand)
-- [ ] commit + push (only my paths; merge, never rebase)
+- [x] facts.md (by hand): the bible's 73 facts and spine, the sections' facts files, rulings on every loss
+- [x] BUILD-WORDS.md (by hand): W1 to W13, what it replaces in story-v3/BUILD.md unit by unit, the pictures, the order
+- [x] commits ac9f7d352 (join, fixes, words.json, WORDS.md), 3066e9e6d (facts.md), then BUILD-WORDS.md and the WORDS.md
+      grouping by case; pushed to origin/yard-words
+
+## Decisions beyond the fix list
+
+- The Ball as Act 3's cold open with no office (F1) leaves the bible's `safe` office step and story.seams' advice
+  unanswered by an office; BUILD-WORDS W3 and W12 take the step out and say why (rule 8; Section Four has no enemies;
+  the heal and the panels stand between boss and Ball).
+- join.ts --check accepts a census made after the table is applied (an entry's new text, or a cut row gone); a plan or
+  new string, once built, must take its census key in its section file.
+- WORDS.md's totals count the census's own walk before and after (same classes as census.md, plus painted words);
+  its Acts 2 and 3 are the built cases with the new words, said so on the page.
+- Rulings: tom-killed lost (act2 assumed the seams carried it; the seams cut it); every other section loss accepted;
+  three listed for the owner (Ashworth's age on Regular, "This time I read every one", Tom Pruitt).
 
 ## Base state found
 

@@ -82,15 +82,19 @@ function blocks(section: Section): { readonly heading: string; readonly shown: R
   });
 }
 
-/** Where a new string stands: beside the first census row of its section that its read-through shows on the same screen. */
+/** Where a new string stands: beside the first census row of its section that its read-through shows on the same
+ *  screen, or on the nearest screen before it that shows one (a painted panel shows no row of its own). */
 function anchors(section: Section): ReadonlyMap<string, string> {
   const entries = sections.get(section)!;
+  const rows = entries.filter((r) => !r.key.startsWith("new:") && r.new !== null);
   const bs = blocks(section);
+  const shownRow = bs.map((b) => rows.find((r) => b.shown.has(r.new!)));
   const out = new Map<string, string>();
   for (const e of entries) {
     if (!e.key.startsWith("new:") || e.new === null) continue;
-    const b = bs.find((x) => x.shown.has(e.new!));
-    const near = b === undefined ? undefined : entries.find((r) => !r.key.startsWith("new:") && r.new !== null && b.shown.has(r.new));
+    const i = bs.findIndex((x) => x.shown.has(e.new!));
+    if (i < 0) continue;
+    const near = shownRow.slice(0, i + 1).reverse().find((r) => r !== undefined) ?? shownRow.slice(i).find((r) => r !== undefined);
     if (near !== undefined) out.set(e.key, near.key);
   }
   return out;
@@ -354,6 +358,17 @@ function counts(es: readonly Joined[]): { kept: number; rewritten: number; cut: 
 
 const cell = (s: string | null): string => (s === null ? "" : s.replace(/\|/g, "\\|").replace(/\n/g, " "));
 
+/** The case or lead a row belongs to, by its name as the game now shows it; else the census's "when". */
+function groupOf(row: Row): string {
+  const name = (key: string) => {
+    const e = table.find((x) => x.key === key);
+    return e === undefined ? undefined : (e.new ?? e.old ?? undefined);
+  };
+  const c = /^(?:content|noirStory)\.cases\[([^\]]+)\]/.exec(row.key);
+  const l = /^(?:content\.leads|noirStory\.leads|leadHooks)\[([^\]]+)\]/.exec(row.key);
+  return (c !== null ? name(`content.cases[${c[1]}].name`) : l !== null ? name(`content.leads[${l[1]}].title`) : undefined) ?? row.when.split(":")[0]!.trim();
+}
+
 function storyText(): string {
   const placed = STORY_SECTIONS.flatMap((s) => keysOf(s).map((k, i) => ({ ...k, section: s, i })));
   const ix = new Map(census.map((r, i) => [r.key, i]));
@@ -381,7 +396,7 @@ function storyText(): string {
       group = "";
       out.push(`\n## ${stretch}`);
     }
-    const g = row.when.split(":")[0]!.trim();
+    const g = groupOf(row);
     if (g !== group) {
       group = g;
       out.push(`\n### ${g}\n\n| | Before | After |\n|---|---|---|`);
@@ -389,7 +404,8 @@ function storyText(): string {
     out.push(line(e));
     for (const n of news.get(p.key) ?? []) out.push(line(n));
   }
-  const loose = table.filter((e) => e.key.startsWith("new:") && STORY_SECTIONS.includes(e.section) && !anchorOf.has(e.key));
+  // A new string a section added and then cut shows nowhere, so it is not listed.
+  const loose = table.filter((e) => e.key.startsWith("new:") && e.new !== null && STORY_SECTIONS.includes(e.section) && !anchorOf.has(e.key));
   if (loose.length > 0) out.push(`\n## New strings with no row beside them\n\n| | Before | After |\n|---|---|---|`, ...loose.map((e) => `| ${e.section} | | ${e.new === null ? "*cut*" : cell(e.new)} |`));
   return out.join("\n");
 }
