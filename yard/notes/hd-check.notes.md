@@ -114,3 +114,6 @@ Independent check of harness unit HD (readers + the HC-check list). Progress app
   four-dollars --workers 2 running (the game waits on the worker lock: 8 of 8 held by other runs' sims).
 - Neither tool on the path (scratch lane, --recalibrate): every reader "not on this machine's path", exit 3,
   games/stub/readers unchanged. HD's claim holds.
+- Dry run 28 of 28, 10 min 11 s. pnpm game four-dollars --workers 2: ok in 860 s (fast tests 3873 after the lock,
+  harness 188, wiki 360 pages). Trunk not moved again. Scratch removed (lanes, clones, pictures); logs and scripts
+  kept in the scratchpad's hdc folder. Report: harness-HD-check.md. Done.

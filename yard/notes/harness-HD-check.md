@@ -243,9 +243,11 @@ including core's `view.ts`, the examples, the sim's `bot.ts` and protocol tests.
 
   All green.
 - `pnpm full --game stub`: green in 81 s, four runs won, three plants caught.
-- The dry run and `pnpm game --game four-dollars --workers 2`: below.
+- The harness's dry run: 28 of 28 green, on sparse lanes, in 10 min 11 s.
+- `pnpm game --game four-dollars --workers 2`: ok in 860 s, every step green. The fast tests (3873) passed after waiting
+  for the worker lock, whose 8 slots other runs' sims held. The harness tests (188) passed inside it too.
 
-The branch is pushed. The trunk is not.
+The trunk had not moved again at the end. The branch is pushed. The trunk is not.
 
 ## Open
 
