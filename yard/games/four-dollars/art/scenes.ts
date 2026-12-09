@@ -571,10 +571,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "At the back on the right, beyond the fence, a small wooden yard office with a pitched roof stands with its roof and one small window above the band, the window dark; its walls below stay in shadow.",
       "A tall chain-link fence on iron posts runs across the right third with a wide gate in it, unlit, its mesh suggested by a few broad strokes; only its top, with one strand of barbed wire, stands just above the band against the sky, dark.",
       "The dark roofs of the far freight sheds run low along the back of the band at the left, unlit.",
+      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): a pair of boots standing empty under the tower, in the first frame.
+      "Between the tower's legs on the cinders, a pair of worn work boots stands empty side by side, low and in the band's shadow, their toes lit a little.",
     ],
     ground: "The ground colour is a strong lavender violet: the night sky over the yards is a clear, saturated lavender violet.",
     band: peacock,
     floor: "The yard's cinder ground runs straight across the floor in the band's peacock blue, one plain dark plane. Inside the band the ground, the fence and the tower's legs are all one clear peacock blue, a blue leaning to green like a peacock's neck feathers, never navy, indigo or slate.",
+    repaint: {
+      from: "bg.case.chalk_on_the_water_tower.a1.png",
+      change: "between the tower's legs on the cinders, a pair of worn work boots now stands empty side by side, small, low and in the band's shadow, their toes lit a little; everything else stays exactly where and as it is",
+    },
   },
   // Old Tuesday's oil-drum fire is part of his figure (person.tuesday, at the left edge), so the plate lights no fire.
   "bg/case/the_jungle_under_the_viaduct": {

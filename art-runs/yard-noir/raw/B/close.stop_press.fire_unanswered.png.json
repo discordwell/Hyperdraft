@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.stop_press.fire_unanswered.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this place, a newspaper's composing room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a wet printer's proof lying on a steel composing stone in a newspaper's composing room in 1931: a long strip of cheap grey-white paper, its columns soft grey bars with no letters, and across its middle one line is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, wide enough for two words in big type; the proof is the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across it. The ground is the composing room's walls, a strong absinthe seafoam; the shadows bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.stop_press.png",
+   "sha256": "b909f656025aac4fba04421e2a5e2537963efa115f97788dec1bdeca58676783"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "3623ce13aeb04da289ef3b74d9e574904e239d7aeba62fdf3378984d91e26d2d",
+ "generation_id": "d58051e8-dc37-4b61-87ff-8b8899d29f2a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-35-54-01a25be0-4528-7fd3-9fbc-6ebf46011aa4.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be0-4528-7fd3-9fbc-6ebf46011aa4/exec-5c775ad0-aca0-4417-819d-fbe23fbc61c4.png",
+ "wall_seconds": 48.0,
+ "tool_seconds": 21.7
+}

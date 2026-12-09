@@ -143,3 +143,6 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - panel.a2.dawn.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: women still waiting as the cage empties
 - piece.taper.a1.png (attempt 1): Words-art (2026-12-09): a soft glow round the flame, 27% of the canvas half-clear haze (no glow, packet B)
 - panel.room9.face_down.a1.png (attempt 1): Words-art (2026-12-09): a stranger in a navy suit painted at the table; the scene has nobody in it
+- lead.pit_mouth.a1.png (attempt 1): Words-art (2026-12-09): a man in a fedora and coat in front, a second detective who is not Augie; the card shows the crates and nobody
+- panel.a2.dawn_walt.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the same moment as the new dawn, women still waiting
+- bg.case.chalk_on_the_water_tower.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: a pair of boots standing empty under the tower (BUILD-WORDS §4 Act 1)

@@ -1240,6 +1240,24 @@
     256,
     596
    ]
+  },
+  "office/glass/super": {
+   "kind": "glass",
+   "part": "parts/office.glass.super.png",
+   "out": "office.glass.super.png",
+   "size": [
+    256,
+    596
+   ]
+  },
+  "office/glass/motorman": {
+   "kind": "glass",
+   "part": "parts/office.glass.motorman.png",
+   "out": "office.glass.motorman.png",
+   "size": [
+    256,
+    596
+   ]
   }
  },
  "spots": {

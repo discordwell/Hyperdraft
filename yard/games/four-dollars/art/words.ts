@@ -376,7 +376,8 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   },
   "lead/pit_mouth": {
     act: 2,
-    scene: `Scene: a coal mine's pithead at night in 1931, under lamps on wires. The lift's cage has just come up the shaft loaded with wooden crates, plain on their sides; the crates are the focal point. Lamps strung on wires at the upper left are the one light, a clear cream-white, never orange or amber. The ground is the night sky, a strong pale green; the headframe a deep indigo.`,
+    // Words-art try 1 (2026-12-09): a man in a fedora stood in front, a second detective who is not Augie; nobody now.
+    scene: `Scene: a coal mine's pithead at night in 1931, under lamps on wires, nobody in sight. The lift's cage has just come up the shaft loaded with wooden crates, plain on their sides; the crates are the focal point, and no person is in the picture. Lamps strung on wires at the upper left are the one light, a clear cream-white, never orange or amber. The ground is the night sky, a strong pale green; the headframe a deep indigo.`,
     asks: "Act 2's card: the Pit Mouth",
   },
   "lead/raid_wagon": {

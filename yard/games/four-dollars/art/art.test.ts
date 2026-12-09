@@ -435,7 +435,8 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     // Since the screen's foundation (2026-12-04, notes/screen-c0.notes.md) the client lists these five as each case's own picture, no longer on the Flats plate.
     const own = ["bg/case/chalk_on_the_water_tower", "bg/case/coffee_in_the_jungle_act1", "bg/case/the_jungle_under_the_viaduct", "bg/case/ninth_street_shakedown", "bg/case/twelve_dollars_and_a_watch"];
     for (const key of own) expect([rows.find((r) => r.key === key)?.parent, PLATE_SCENES[key] !== undefined], key).toEqual([null, true]);
-    for (const key of [...own, "bg/act/1", "bg/act/2", "bg/act/3"]) expect(job(key).prompt.split("\n")[1], key).toMatch(/^Scene: /);
+    // A plate painted again opens with its earlier picture's reference sentence (plateLines skips it; words-art: the water tower's boots).
+    for (const key of [...own, "bg/act/1", "bg/act/2", "bg/act/3"]) expect(plateLines(job(key))[1], key).toMatch(/^Scene: /);
     expect(job("bg/act/3").prompt).toContain(core(3));
     expect(job("bg/act/2").prompt).toContain(core(1));
     const c = catalogOf("C", briefs);
@@ -481,7 +482,7 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     // Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the five districts painted to the bottom edge; the Flats and the Cut from their second pictures.
     // Top-up 4's independent look (2026-12-07): Down Number Nine painted again with its chalked doors large enough to see.
     // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the Anchor's hat on the bar, Sorkin's silver with its tickets, the school's empty coats.
-    const words: Readonly<Record<string, number>> = { "bg/case/closing_time_at_the_anchor": 1, "bg/case/sorkin_writes_everything_down": 2, "bg/case/the_school_on_cable_street": 3 };
+    const words: Readonly<Record<string, number>> = { "bg/case/closing_time_at_the_anchor": 1, "bg/case/sorkin_writes_everything_down": 2, "bg/case/the_school_on_cable_street": 3, "bg/case/chalk_on_the_water_tower": 1 };
     expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/down_number_nine", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows", ...Object.keys(words)].sort());
     for (const [key, s] of again) {
       const j = job(key);
@@ -775,7 +776,8 @@ describe("story v3 (Her Mark, 2026-12-08): the four dollars leave every picture,
     expect(subject("panel/a3.clerk")).toMatch(/grey herringbone tweed sleeve/);
     expect(subject("panel/a1.hill")).toMatch(/dove-grey kid glove resting on the frame/);
     expect([job("office/prop/blotter").transparent, job("relic/float").transparent]).toEqual([true, true]);
-    expect(job("relic/float").prompt).toMatch(/Object: A thick roll of worn paper banknotes .* red rubber band, with no handkerchief and nothing else\.\n/);
+    // Words-art (2026-12-09; chrome.pictures.md): the relic is now Head Start, a case file already half filled in.
+    expect(job("relic/float").prompt).toMatch(/Object: A buff manila case file folder lying open, its first sheet half filled in/);
   });
 
   it("names the same carbon in every picture that shows it, with no bills and no coin-sized knot, and paints only blanks for the client's words", () => {
@@ -1330,7 +1332,7 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
     // And Ida's carbon on the blotter (story v3), which the office painting leaves bare for Act 3; and story v2's five ritual pieces (top-up 4).
     // Words-art (2026-12-09): Sal's card in the door, Act 1 day 9's chalked cage and the road kid at the glass.
     // And Act 2's glove and handbill, Act 3's pawn ticket, and four finds' pieces (taper, tallow, trolley bell, Tuesday's chalk).
-    const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk", "piece/page_one"];
+    const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk", "piece/page_one", "office/glass/super", "office/glass/motorman", "office/prop/landing_lamp", "office/window.3.lamps"];
     expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant", ...words].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);

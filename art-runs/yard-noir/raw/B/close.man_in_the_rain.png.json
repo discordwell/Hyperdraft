@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.man_in_the_rain.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the old hobo with the eyepatch, in his olive-drab greatcoat, the second shows this place, the hobo camp under the viaduct: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a hobo camp under a railroad viaduct at night in 1931. At the right, an old hobo with wild white hair and a black eyepatch rubs one chalk mark off a tally of yellow chalk marks on a stone pillar with his thumb; he is the focal point. Far off at the left, a thin working man walks away into the falling rain toward a small fire whose flames are flat shapes of white and pale lemon. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the pillar. The ground is the viaduct's stone, a strong sickly bile chartreuse going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.the_jungle_under_the_viaduct.png",
+   "sha256": "9641fba23c6dfe454a0de2229ded121e38763ea0279b53937c4ccbda064fc1df"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.tuesday.png",
+   "sha256": "463581d84c5de58ab541a664bccfebf7f174ee874e180e8f8e5641e7a68e9950"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "fc9b8ae787d6a29db633bdb418dcba6a461d01dc07f073c4f74c83cf8e20c5ec",
+ "generation_id": "69d16dde-e592-4173-8dca-703ed09dae10",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-36-50-01a25be1-214d-7f82-8ccc-abfb1edc3f52.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be1-214d-7f82-8ccc-abfb1edc3f52/exec-08a86061-1231-4e65-86f2-e7a73b4a51d4.png",
+ "wall_seconds": 62.2,
+ "tool_seconds": 25.9
+}

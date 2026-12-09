@@ -238,6 +238,9 @@ const GLASS: Readonly<Record<string, { readonly who: string; readonly ref?: stri
   kowalczyk: { who: "Mrs. Kowalczyk, a stout, upright woman in her fifties in her church hat, a small round black felt hat with a short brim and a little bunch of cloth flowers at its side, a dark plum coat buttoned to the neck, her handbag held high at her chest." },
   // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Act 1's day 9, the road kid at the glass, his own face (bust.road_kid).
   road_kid: { who: "A lanky youth of eighteen, in his late teens and plainly not a child, with a long, thin, freckled face and straight black hair under a battered grey newsboy cap, a too-big brown corduroy jacket over a faded bottle-green shirt.", ref: "bust.road_kid.png" },
+  // Act 3's arrivals at the glass (BUILD-WORDS §4 The seams): the super and the motorman, from their portraits.
+  super: { who: "A stocky, balding man in his fifties with a fleshy, unshaven face, a white sleeveless undershirt and black braces.", ref: "bust.super.png" },
+  motorman: { who: "A stout, ruddy man in his forties with a clipped brown moustache, a peaked grey motorman's cap with a small nickel badge and a buttoned grey jacket.", ref: "bust.motorman.png" },
 };
 const GLASS_REF = "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the hair, hat, clothes and colours, now as described below. This is a new image, not an edit of the reference.";
 
@@ -264,6 +267,9 @@ const PROPS: Readonly<Record<string, string>> = {
   handbill:
     "A cheap printed handbill of thin cream paper, folded once and a little creased, seen flat: its whole face three broad, flat, plain empty bands one above another, a big one at the top and two narrower below, where its printed lines go, between thin printed rules; no letters, words, numbers or marks anywhere.",
   // Act 3 (BUILD-WORDS §4 The seams): a pawn ticket under the door.
+  // Act 3 day 9 (BUILD-WORDS §4 The seams): the League's brass lamp left lit on the landing outside the door.
+  landing_lamp:
+    "A tall brass oil lamp standing on its own round foot, lit, its glass chimney clear and its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow and no halo, a small brass plate on its foot left plain; the brass a sickly ochre gone wrong in its shadows.",
   pawn_ticket:
     "A small stiff pawn ticket of pale buff card with a punched hole and a short loop of string, one corner torn off, its face a plain empty band where a number and a name go; no letters, words, numbers or marks anywhere.",
 };
@@ -403,6 +409,18 @@ export const HUB: Readonly<Record<string, HubPicture>> = {
     last: "noText",
     final: { kind: "fit", size: [662, 900] },
     asks: "office/window.3: Act 3 night, dry, a lit gas lamp on an iron post right outside where none stood before",
+  },
+  // Words-art (2026-12-09; BUILD-WORDS §4 The seams, W4): Act 3 day 5, the League's lamps lit the length of Cable Street.
+  "office/window.3.lamps": {
+    kind: "office",
+    act: 3,
+    canvas: "portrait",
+    transparent: false,
+    lines: WINDOW("a tenement street at night in 1931, dry: right outside the window a gas lamp on a tall black iron post, its glass lantern lit a pale cream, and beyond it a long row of the same new gas lamps lit one after another all the way down the street into the distance, every one burning, on a poor street that never had lamps; the dark brick tenements across the street and a deep, clear night sky. The light is the lamps' pale cream, never orange or amber. The ground is the night sky, a deep bruised plum, never black."),
+    closing: { own: ROOM_CLOSING },
+    last: "noText",
+    final: { kind: "fit", size: [662, 900] },
+    asks: "office/window.3.lamps: Act 3 day 5, Cable Street's lamps lit the length of the street",
   },
   ...Object.fromEntries(
     Object.entries(PROPS).map(([id, subject]) => [

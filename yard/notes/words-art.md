@@ -100,3 +100,24 @@ on the machine (pgrep before each). No client code changes; words are never pain
     a stranger in a navy suit at the table; the words now say the room is empty.
   - Day offs: PASS study.a2, rest.a2 (no blood), shop.a2, study.a3, rest.a3, shop.a3 (the men in grey seen from behind).
 - Finals after w5: 43 files added or changed (the five seams changed), manifest unchanged.
+- Commit 42bb84a57 (the seams and Act 2) pushed, 89 LFS objects. Checks before it: art check only the four old falls
+  (hue 25.5%, chroma 20.7, strong 35.3%, busyness 6.5%, coverage 0 missing); tests game 76, tools 57, check 47.
+- w6 (17:32Z-17:44:52Z): 31 ok, no failure.
+  - PASS panel.a2.dawn_walt (staged; the wives waiting as in the new dawn), piece.taper try 2 (hard-edged flame,
+    partial alpha 0.7% where try 1 had 27%), piece.page_one (book, bell, candle, singing mouth, door), close.glass_plates,
+    lead.fish_trucks (plain cream sides), lead.numbers_man (weakest: the slips in his hatband are small), lead.raid_wagon,
+    lead.picket (placards blank), lead.rye_trolley, panel.ball.papers, close.ball, close.stop_press (slug faces
+    marks, no letters), stop_press.fire_unanswered (a blank band across the proof), and every Act 3 close:
+    ashworths_mirrors, reading_room (weakest: which row her finger is on is not plain; the clean band is there),
+    man_in_the_rain, man_in_the_rain.gone, lead.athenaeum_choir, athenaeum_choir, every_death (weakest: the signature
+    lines are small), last_car, new_lamp, ashworth_house, split_pea, coal_cellar.a3, truck.a3, ushers, paddy_wagon.a3,
+    dead_cart.a3, coffee.a3.
+  - REJECT lead.pit_mouth: a man in a fedora and coat in front, a second detective who is not Augie.
+- Act 2's and 3's office (hub.ts): the super and the motorman at the glass (from their portraits), the League's lamp
+  on the landing (a prop), and the window of Act 3 day 5 with Cable Street's lamps lit (`office/window.3.lamps`).
+- The water tower's boots (scenes.ts repaint, staged), and its stage cut re-pinned in tools/art/cuts.ts to the new raw
+  e4bf85a3cff8 after a 4x crop of the yard office's window in both showed it where it stood; the manifest keeps the
+  `yard_office` way.
+- w7 (17:45Z-17:48:43Z): 7 ok. PASS the water tower (boots small in the band's shadow, layout kept), panel.room9.face_down
+  try 2 (the room empty), lead.pit_mouth try 2 (crates, nobody), office.glass.super and motorman (composed by hub.py),
+  office.prop.landing_lamp (no glow), office.window.3.lamps.

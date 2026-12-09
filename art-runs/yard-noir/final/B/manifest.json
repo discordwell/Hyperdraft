@@ -4353,14 +4353,17 @@
    "windows": {
     "1": "office/window.1",
     "2": "office/window.2",
-    "3": "office/window.3"
+    "3": "office/window.3",
+    "3.lamps": "office/window.3.lamps"
    },
    "glass": {
     "ida": "office/glass/ida",
     "tuesday": "office/glass/tuesday",
     "cobbler": "office/glass/cobbler",
     "kowalczyk": "office/glass/kowalczyk",
-    "road_kid": "office/glass/road_kid"
+    "road_kid": "office/glass/road_kid",
+    "super": "office/glass/super",
+    "motorman": "office/glass/motorman"
    },
    "arrivals": {
     "note": "office/prop/note",
@@ -4372,6 +4375,7 @@
     "chalk_cage": "office/prop/chalk_cage",
     "glove": "office/prop/glove",
     "handbill": "office/prop/handbill",
+    "landing_lamp": "office/prop/landing_lamp",
     "pawn_ticket": "office/prop/pawn_ticket"
    }
   },
