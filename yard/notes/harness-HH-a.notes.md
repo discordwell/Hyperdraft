@@ -28,3 +28,9 @@ ask forms, 3 the four guards in the stage texts, 4 the cold read and period talk
   ";"-part names one, and every named ask is open); ITEMS.ask is a list (common.js, pasted into 9 shapes); FIX duty
   and the brief's `open` line: one defect an item, every id in `ask`, nothing of the fixer's own. Tests: the fixers'
   real r1/r2 items word for word and the check's passing-mention case (open-asks.test.ts, 10).
+- item 3 built: F6 (Nothing new is built; a band fix is not made; frozen seeds never drawn again; results fire one
+  way only), J1 (It builds nothing new), T7 (never from another game's; checked before use), and from reading every
+  text HG changed against 7be0fcdf0: W1 (the all-cards page with picture and text), F5 (the all-cards page), A4
+  (draft numbers marked draft). Each text within 500 words; a test holds each guard (stage-texts.test.ts). F5 and F6
+  also now say a line fails on "would a person say it" or "understood cold", never on a period or trade word alone,
+  and a failed line is said again keeping those words, or cut (item 4's text half).
