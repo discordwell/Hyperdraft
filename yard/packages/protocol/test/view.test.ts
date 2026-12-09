@@ -2,8 +2,8 @@
 // an action's events over the old view gives the view of the state after it.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent, GameState } from "@yard/core";
-import { enemyId, foldEvents, foldEventsUntilLast, noStatuses, projectView, stepKey } from "@yard/core";
+import type { EventBlock, GameEvent, GameState, StatusTable } from "@yard/core";
+import { caseId, enemyId, foldEvents, foldEventsUntilLast, noStatuses, projectView, stepKey } from "@yard/core";
 import { copy, encounterState, euid, symbolStep, uid } from "./fixtures.ts";
 
 const block = (kind: EventBlock["block"], children: EventBlock["children"]): EventBlock => ({ block: kind, label: kind, children });
@@ -128,6 +128,24 @@ describe("foldEvents", () => {
       ]),
     ];
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));
+  });
+
+  // Regression (delve T4): the fold gave an arrival, and the player at a fight's start, the classic four statuses
+  // whatever the game's table held, so a game with statuses of its own failed Tier 0's deep check.
+  it("a game's own statuses: a fight's start and an arrival hold every status of the table it is given", () => {
+    const table: StatusTable = [
+      { id: "rise", behaviour: "hitBonus", ticks: "never", name: "Rise" },
+      { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Grit" },
+    ];
+    const zero = { rise: 0, grit: 0 };
+    const events: EventBlock[] = [
+      block("encounterStart", [{ e: "encounterStarted", case: caseId("c"), beats: [], meter: null, augie: stepKey("clear"), opening: null }]),
+      block("sceneAct", [{ e: "arrived", enemy: euid(3), def: enemyId("sewer_rat"), hp: 5, cast: null, from: null }]),
+    ];
+    const v = foldEvents({ ...projectView(encounterState()), encounter: null }, events, table).encounter!;
+    expect([v.statuses, v.enemies[0]!.statuses]).toEqual([zero, zero]);
+    const late = foldEventsUntilLast(projectView(encounterState()), [events[1]!], "turnStart", table).encounter!;
+    expect(late.enemies.at(-1)!.statuses).toEqual(zero);
   });
 
   it("case progress: placed, filled, a Rewrite's new size, and the optional step stays out of the track", () => {
