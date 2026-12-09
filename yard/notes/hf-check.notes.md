@@ -133,3 +133,10 @@ Started 2026-12-09. Worktree yard-hf, branch yard-hf, checking the HF unit (buil
   mismatches, 22 of 22 plants, 643 s; text-contrast fails the same 3 pages (2.37, 2.43, 2.43 at 1024x768); hand-veiled
   passes (0.399 under a choice, 1 on 7325 play-turn cards); text-size passes (8.51/8/8.51/10.21/13.62).
 - `pnpm game --game four-dollars --workers 2` started in fd/ at 348ae9a6 (the lane's frames.ts holds the round-1 edit).
+- `pnpm game --game four-dollars --workers 2` at 348ae9a6 in fd/: ok in 297 s, every step green (fast tests 3984,
+  harness 219, screen 141, intake 67, briefs 68, wiki 360 pages, every tsc).
+- Faint card words and faint rules text again with the fix: every faint run measured (1822 and 1028, none held apart),
+  on every frame that shows a card.
+- `pnpm gfx --game stub` at 348ae9a6: green in 68 s, 24 of 24 plants. In the worktree at 6803401a: machine 42, stage
+  49, lanes-run 14, dry run 28 of 28 (6 min 25 s). A last fetch of the trunk: nothing new.
+- Report: harness-HF-check.md. Scratch removed at the end.
