@@ -28,3 +28,13 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   `players.ladder-inverted`, `players.ladder-refused`, `players.pilot-stalled`.
 - My dry-run plant (primaryOf undone) stood in the shared tree when the readers builder committed lanes.ts in
   e2d877ef and pushed it. Restored in d0ff97c7. Plants go in scratch copies from now on.
+- Item 6 done: manifest `inTuning` (core manifest.ts); the shell's new-run page offers the tunings only when the build
+  says the game is in tuning (vite define VITE_YARD_IN_TUNING, Store `inTuning`); `?variant=` still loads one.
+  `screen.one-tuning` (G2, G4, J1, F1, F6) reads the new-run page's facts (version 2) and fails a `variant-*`
+  control on a game not in tuning; plant `screen.tuning-selector`; ledger row B5.19-one-tuning. F4.md and the F4
+  job say the variants are the harness's tests.
+- Item 5b left: a variant on `pnpm gfx` is not a few lines: the frames are states the client scripts from the base
+  pack (`FrameSource.scripted` takes no variant), so `?variant=` on the frames pass would still draw the base. The F4
+  job's lack now says that.
+- Fixed in passing: the shell's no-game lint matched the first game's new title inside "other mark" (base failure);
+  titles now match as words, with a regression line.

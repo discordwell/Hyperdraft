@@ -62,7 +62,8 @@ function gameNames(): Name[] {
     const m = JSON.parse(readFileSync(join(YARD, "games", g, "game.json"), "utf8")) as { readonly id: string; readonly title: string };
     return [
       { what: `the id ${m.id}`, re: new RegExp(`["']${esc(m.id)}["']|games/${esc(m.id)}\\b`) },
-      { what: `the title ${m.title}`, re: new RegExp(esc(m.title), "i") },
+      // As words: a title inside another word is not the title ("Her Mark" in "other mark").
+      { what: `the title ${m.title}`, re: new RegExp(`\\b${esc(m.title)}\\b`, "i") },
     ];
   });
   // The first game's storage namespace, its hero and its city, which its manifest does not spell.
@@ -108,5 +109,7 @@ describe("the shell names no game", () => {
     const planted = 'const id = "four-dollars";\n// the Buried Sun\nconst ok = "stub";';
     expect(namesIn("x.ts", planted, names).map((s) => s.split(": ")[1])).toEqual(["the id four-dollars", "the title The Buried Sun"]);
     expect(namesIn("x.ts", "yard.noir.save", names)).toHaveLength(1);
+    // A title is matched as words: "other mark" holds no game's title (the first game's is Her Mark since 2026-12-08).
+    expect(namesIn("x.ts", "for any other mark.", names)).toEqual([]);
   });
 });

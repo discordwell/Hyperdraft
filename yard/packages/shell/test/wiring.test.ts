@@ -1,25 +1,9 @@
-// The two conventions the wiring check (harness `screen.wired`) reads a shell game by: a frame of an encounter is tagged
-// `case:<id>` (page.ts `encounterTag`), and a final of the art run is drawn by the call its name gives (art/names.ts).
-// The client template follows the first: it scripts a frame for every encounter of its pack.
+// A convention the wiring check (harness `screen.wired`) reads a shell game by: a final of the art run is drawn by the
+// call its name gives (art/names.ts). The other, a frame of an encounter tagged `case:<id>`, is held where the client
+// template's frames are read with its pack (harness/checks/screen/test/wired.test.ts).
 
 import { describe, expect, it } from "vitest";
-import { game } from "../../../harness/scaffold/content/index.ts";
-import { frames } from "../../../harness/scaffold/client/facts.tsx";
 import { callOf, callText, fileOfUrl, loadsFinal } from "../src/art/names.ts";
-import { encounterTag } from "../src/page.ts";
-
-describe("a frame of an encounter", () => {
-  it("is tagged with its encounter, and the template scripts one for every encounter of its pack, at that encounter", () => {
-    const all = frames.scripted();
-    for (const c of Object.values(game.content.cases)) {
-      const tagged = all.filter((f) => f.tags.includes(encounterTag(c.id)));
-      expect(tagged.length, c.id).toBeGreaterThan(0);
-      for (const f of tagged) expect((f.save as { screen: { enc: { caseId: string } } }).screen.enc.caseId, f.id).toBe(c.id);
-    }
-    // A frame off a fight names no encounter.
-    expect(all.find((f) => f.id === "title")!.tags.some((t) => t.startsWith("case:"))).toBe(false);
-  });
-});
 
 describe("a final's name and the call that draws it", () => {
   it("draws a figure by the hero's key or the enemy's, and anything else by its name with slashes", () => {

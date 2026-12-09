@@ -126,11 +126,18 @@ describe("the shell's own pages", () => {
     expect(tagsWith(m, { "data-control": "continue" })).toHaveLength(0);
   });
 
-  it("draw the new-run page with Regular or Hard and the game's tunings", () => {
-    const { store } = testStore();
-    store.send({ kind: "newRunPage" });
-    const m = render(store);
-    for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(1);
+  // One tuning on screen (the maintainer's ruling, 2026-12-08): Regular and Hard are the only choice, unless the game is
+  // still in tuning.
+  it("draw the new-run page with Regular or Hard alone, and the game's tunings only while it is in tuning", () => {
+    const one = testStore().store;
+    one.send({ kind: "newRunPage" });
+    const m = render(one);
+    for (const s of ["difficulty-regular", "difficulty-hard"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(1);
+    for (const s of ["variant-base", "variant-sharp"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(0);
     expect(tagsWith(m, { "data-control": "start" })).toHaveLength(1);
+    const tuning = testStore({ inTuning: true }).store;
+    tuning.send({ kind: "newRunPage" });
+    const t = render(tuning);
+    for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(t, { "data-setting": s }), s).toHaveLength(1);
   });
 });

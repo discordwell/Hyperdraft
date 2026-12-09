@@ -3001,6 +3001,20 @@
     "proposed": []
   },
   {
+    "id": "B5.19-one-tuning",
+    "date": "2026-12-08",
+    "quote": "All right we shouldn't have two selectors for \"sort of more powerful\" and \"even more powerful.\" / I like the regular and hard selections",
+    "rule": "A game shows one tuning, with Regular and Hard the only choice; its variants are for the harness's own tests.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.one-tuning"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN1",
     "date": "2026-12-08",
     "quote": "I want to go ahead and make another roguelike three-act structure using the harness tools that you have.",
