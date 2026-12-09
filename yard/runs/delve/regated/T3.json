@@ -22,5 +22,11 @@
     "why": "The cause is found and fixed: the gameplay lane took the trunk's merge (which added the client shell as a workspace package) with its installed packages as they were, so its loop's typechecks could not resolve the new package. The lane's packages are installed (b0f169ce installs them after any merge that moves a package file), and the fault of the last read named the failed steps.",
     "at": "2026-12-09T02:07:16.926Z",
     "trunk": "f163c010eb33d4d83bd05ce329d6780c6b070bd8"
+  },
+  {
+    "round": 2,
+    "why": "The fourth read ran past its budget for the machine's sharing alone: the lock's patience started the loop's tests on two workers where they asked for six, after 725 s of waiting. A loop's budget is now stretched by the workers a step asked for and was not given (52e4feca).",
+    "at": "2026-12-09T02:25:11.939Z",
+    "trunk": "52e4feca47b56c62fb8833cbcf283a07fa4fe895"
   }
 ]
