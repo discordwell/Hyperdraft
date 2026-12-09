@@ -1,0 +1,42 @@
+# Harness unit HC, the loops: running notes
+
+Appended as I go. Continue from here if this file exists.
+
+## 2026-12-08, start
+
+- Read worker.md, poteto-mode SKILL.md, stage-texts-referee.md (asks 6, 7 are mine), stage-texts.notes.md.
+- My four items: (1) the whole-game browser test for a shell game, (2) the wiki in pnpm game, (3) the first game's
+  frames record before the timed loop, (4) the client build's audio step rewriting two tracked files.
+
+## Findings before building (2026-12-08)
+
+- The expert (`--skill expert`, T2) wins the stub on seeds 1 to 6, Regular and Hard, in 58 to 87 actions, 0.15 s a
+  run headless; it only ever ends a turn with `endTurn:` (the template's one end), and every key it picks is in the
+  stub client's legal list. So the stub needs no bridge from the pack's keys to its client's.
+- The bench's engine is the chassis under a bench (place, lift, fire): its fight keys are not the pack's. A sim player
+  plays the pack, so the bench needs a bridge: the pack's state inside its state (`inner`) and a route from a turn of
+  the pack's actions to its keys (place each played card, then fire). Declared as an optional `pack` on the shell's
+  `Engine`; absent, the engine's state and keys are the pack's.
+- Under `?hooks=1` the shell records nothing (main.tsx: runlog null). The whole-game test needs the shell's recorder:
+  `?record=1` keeps it under hooks. `?seed=N` (hooks only) makes a run reproducible.
+- ShellHooks hands out no observation (`here()` is its hash). The lockstep needs the page's observation to report the
+  first difference with both values: hooks `observation()` and `revision()` (the store's count of accepted steps).
+- B5.13-record is pending on `check:gate:screen.recording-replays`. That check, reading pnpm full's record, makes the
+  J1 and F6 gate words "pnpm full" code. The registry finds checks by file name: no registry edit (the runner builder
+  has registry.ts open).
+- Item 3: the stage end forgives a loop's time noted in its waits file (`YARD_LOOP_WAITS`, packages/lock/src/waits.ts),
+  capped at 60 minutes. The graphics loops' steps note no waits (only `pnpm game`'s steps do). The frames record keeps
+  nothing until it finishes (one cache file at the end).
+- Item 4: the audio tool is `packages/client/tools/audio/music.ts`, inside the frozen client folder. Its `--ensure`
+  (every build) rewrites `src/audio/manifest.gen.ts` and `public/audio/CREDITS.md` whenever it rebuilt a bed
+  (`if (changed)`), and a bed rebuilt from a fresh download carries today's date as `checked`.
+
+## Plan
+
+1. Shell: hooks `observation`, `revision`; `?record=1`, `?seed=N` under hooks; `Engine.pack` (PackBridge); the bench's
+   bridge; the gesture driver shared by play.spec and the whole test (`packages/shell/gfx/drive.ts`).
+2. `harness/checks/screen/whole.ts`: pnpm full's record type and its pure verdicts. `loops/whole.ts`: the driver.
+   `loops/full.ts`: a shell game runs it. Check `screen.recording-replays` (J1, F6) and its plants.
+3. Wiki: `wiki:check --game` reads the game's wiki module; `pnpm game` runs it for a game that names a wiki.
+4. Frames: the record's time is noted as not the loop's; each round kept and resumed; its own budget.
+5. Audio: the one-line change in the frozen folder, said and left.
