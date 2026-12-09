@@ -16,6 +16,9 @@ For the art list and the builders, one line each, beside `voice-decision.md`'s l
 - A soured elite's card draws its harder state: its pay with no card, and on Sal's card in the door, two boys' shadows behind the glass.
 - Day 9 in the plan's Act 1: one spoken line in the office, the road kid's (row 476), beside his face at the door's glass, the morning the calendar reaches 9. It is the only line the office speaks in Act 1.
 - A close may have two speakers' lines: the school (Augie's, then Stanley's).
+- A lead card whose title says it has no line, only the bringer's face: Big Sal's Back Office, A Truck Off Pier Nine, and now The Packard on Pier Nine and Two Drunks Swinging.
+- A move's name shows over the one who makes it, his face beside it, never in the case's band of steps: the butler's Feed the Fire and Turn Down the Lamps read as his, not as Augie's steps.
+- A room's chip never says one word twice: its name is the thing, its moves say what it does (The Fire: Smoke, then Flames; The Lake: Cold water, then Rising water; The Coal Chute: Rats, then Boarded up; The Crowd: A drink for you, Laying bets).
 
 ## The pictures
 
@@ -34,11 +37,15 @@ For the art list and the builders, one line each, beside `voice-decision.md`'s l
 - The Packard on Pier Nine's close: a harbor policeman's portrait (new); in front, the crates open on silver plate and hand mirrors, each stencilled «CIVIC IMPROVEMENT LEAGUE · CROWN HILL»; below, the harbor police lifting a drowned man out of the lake, no shoes, chalk ground into both palms; by fighting, the Packard's driver swimming off behind.
 - No Name on the Tag: on the lead's card, a bare foot on a slab with a blank toe tag. The morgue: Doc at the left with his back turned, the coal door open. Doc's close: a dented harmonica from the coat lining in his fingers and the toe tag on the slab.
 - The Jungle with *tuesday_taught*: Tuesday at his pillar behind the bedroll, chalk in hand, showing Augie the marks.
-- Ninth Street: the newsstand man's portrait, counting his week's money twice. Sal's boy's face, a Goon's, for the tip he sells.
-- Smoke Over Tar Street: Ida's face on the card when she brought it; Lottie's plate upstairs in the fire.
+- Ninth Street: the newsstand man's portrait, counting his week's money twice, a crutch against his stand (he lost a leg in the war; no line says it now). Sal's boy's face, a Goon's, for the tip he sells. The Cigar Box's card: the newsstand, the crutch, the cigar box on the counter.
+- Smoke Over Tar Street: Ida's face on the card when she brought it, and in the card's picture the engine at the curb, its men arguing with the landlord in his vest and nobody on the hose; Lottie's plate upstairs in the fire.
 - The street closes, each with no words: a man from the shell game's crowd with his money back in his fist, the shell man's table empty; the super at the lit furnace, counting out a dollar; the truck's driver on the pier, blue, in Augie's coat, loaves floating below; the big dockworker with an arm round the little one; the widow with the good coat over her arm; Tuesday pouring Augie coffee, the new man at the fire with the others; the motorman at the car barn, the two pickpockets put off.
 - Pickpockets on the Trolley: the lead and the case carry this name now.
 - The Ragman's Cart and every form of the boss: Debtors with strangers' faces, plated Debtor.
+- The Packard on Pier Nine's card: the Packard's long nose behind a warehouse door. Under the Pier's first frame: up the ladder, that door with a bright new padlock on it (the step The new padlock).
+- The Shell Game's fight: the shell man's friend behind him with a length of pipe.
+- Two Drunks Swinging's card: the two of them swinging under the Anchor's sign, the crowd laying money.
+- Every boss form's first frame: the Ragman's black book on its chain at his wrist (the book the Fulton kid names; on day 9 it is back with him). On a run that pocketed the cufflink, the little brass lamp on Augie's cuff, and the Ragman's first move reads Hesitate.
 - The boss forms: The Roofs' chip names the roofs; the cage form is called The Ragman's Loft, over its first frame. The close in every form: the Ragman on the boards in his coat of coats, dying and laughing, and his black book on its chain, off his wrist, in Augie's hand.
 - The Fence's close with *sorkin_tickets*: the curtain to Sorkin's back room nailed shut with a board.
 

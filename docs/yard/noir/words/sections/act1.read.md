@@ -14,7 +14,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > The desk sergeant
 >
-> Better be quick, Sloane. The Lacey girl says she saw the Pruitt girl run, and the Ragman's lawyer is on his way.
+> Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.
 >
 > June Lacey
 >
@@ -46,7 +46,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > Down in the Wine Cellar
 >
-> This is the Ashworths' housekeeper. Our maid went down to the wine cellar an hour ago and hasn't come up. We'd rather not call the police.
+> Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.
 
 ## 6. The fight: The Wine Cellar
 
@@ -98,7 +98,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 11. The fight: The Study
 
-*a rich man's study in a mansion on Crown Hill in 1931, at night; Bridget at the kitchen door at the left, holding it for Augie, her name on her plate [no line: it is her trouble, so she let him in]; the butler at his grate and the footman at the right; the rival's track drawn in red with the butler's face on it, the letter burning at its end; on the desk under the lamp a cufflink made like a little brass lamp, and the optional step's dotted frame with its pay drawn on it.*
+*a rich man's study in a mansion on Crown Hill in 1931, at night; Bridget at the kitchen door at the left, holding it for Augie, her name on her plate [no line: it is her trouble, so she let him in]; the butler at his grate and the footman at the right; the rival's track drawn in red with the butler's face on it, the letter burning at its end; on the desk under the lamp a cufflink made like a little brass lamp, and the optional step's dotted frame with its pay drawn on it. The words below in order: the room's name; the butler's plate and, over his head, his two moves (each under the pointer on its symbol, his face beside it, never in the case's band of steps); the footman's plate; then the steps.*
 
 > The Study
 >
@@ -180,7 +180,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Jungle Under the Viaduct
 >
-> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
+> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow.
 
 ## 21. The fight: The Jungle
 
@@ -216,7 +216,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > A Wedding Band
 >
-> Mrs. Pruitt pawned her wedding band at Sorkin's to pay the Ragman's interest, and old Sorkin keeps a copy of every pawn ticket.
+> Ida Pruitt pawned her wedding ring at Sorkin's to pay the Ragman.
 
 ## 26. The fight: The Back Room
 
@@ -344,15 +344,13 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 39. A lead's card: The Packard on Pier Nine
 
-*The follow-up's card, drawn as the close ends: Pier Nine at night. [The brakeman, in its corner.]*
+*The follow-up's card, drawn as the close ends: Pier Nine at night, the Packard's long nose showing behind a warehouse door. [The brakeman, in its corner, and no line: the title says it, straight after his close.] [Cut: «He keeps that Packard behind a warehouse on Pier Nine, with a new padlock on the door.».]*
 
 > The Packard on Pier Nine
->
-> He keeps that Packard behind a warehouse on Pier Nine, with a new padlock on the door.
 
 ## 40. The fight: Under the Pier
 
-*Pier Nine in the Narrows at night, under the pier among the pilings; the room's chip where the rats come out.*
+*Pier Nine in the Narrows at night, under the pier among the pilings; the room's chip where the rats come out. [Up the ladder at the left, the warehouse door with a bright new padlock on it, the first step's thing.]*
 
 > Under the Pier
 >
@@ -404,7 +402,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 46. The fight: The Roofs
 
-*the tenement roofs of the Flats at night in the rain, among the pigeon lofts; the Ragman at the right in his coat of coats; the room's chip counting down his interest. The case's name lies over the first frame, since the boss has no lead card.*
+*the tenement roofs of the Flats at night in the rain, among the pigeon lofts; the Ragman at the right in his coat of coats, his black book on its chain at his wrist; the room's chip counting down his interest. The case's name lies over the first frame, since the boss has no lead card. [On a run that pocketed the cufflink, the little brass lamp shows on Augie's cuff, and the Ragman's first move reads Hesitate.]*
 
 > The Roofs
 >
@@ -420,7 +418,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 47. The fight, later turns
 
-*The same fight as the Ragman comes on.*
+*The same fight as the Ragman comes on. The words below in order: two steps; his plate and his moves (each under the pointer on its symbol over his head: a Debtor called, his pole, a hit for each Debtor standing); the room's move; the last two steps.*
 
 > Read out their debts
 >
@@ -428,15 +426,15 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > The Ragman
 >
-> Open the Book
+> Call a Debtor
 >
 > Hooked Pole
 >
-> Foreclose
+> Collect
 >
 > Interest
 >
-> The book's last page
+> The book on his wrist
 >
 > Down the fire escape
 
@@ -444,7 +442,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *the roofs, dimmed; the Ragman's portrait beside his words. [The Ragman on the wet boards in his coat of coats, dying, and laughing; his black book on its chain, off his wrist, in Augie's hand.]*
 
-> It was never my money, Mr. Sloane. It was the Hill's, and Ida Pruitt's paper went up there ten years ago.
+> You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 
 # Part two: every other case
 
@@ -526,7 +524,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *Fulton Street, dimmed; the kid with her scarf, in a portrait of his own. By its steps, he is cornered against the shutters; by fighting, the crew has run and left him in the gutter. The same words either way.*
 
-> She give me the scarf, honest. She picked the Ragman's own book off the chain on his wrist, and now every crook in town is after it.
+> She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it.
 
 ## 57. A lead's card: The Cook Won't Go Down
 
@@ -534,7 +532,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Cook Won't Go Down
 >
-> This is Mrs. Daly, the Ashworths' cook. Bridget's down the cellar. I can hear her, and the rats, and I'm not going down after either.
+> This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?
 
 ## 58. Down in the Wine Cellar: the close, by fighting
 
@@ -574,7 +572,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Brakeman's Tab
 >
-> The night brakeman down at the yards saw something under the water tower, and he's been drinking ever since.
+> The brakeman at the yards saw something under the water tower. He's been drunk ever since.
 
 ## 63. Chalk on the Water Tower: the close, by fighting
 
@@ -586,7 +584,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 65. Ninth Street Shakedown: its two leads
 
-*Two cards for one case. The first as Sal's boy brought it (`first-run.new.md` 61): Sal's boy in its corner. The second, The Cigar Box: the cobbler with his paper in its corner.*
+*Two cards for one case. The first as Sal's boy brought it (`first-run.new.md` 61): Sal's boy in its corner. The second, The Cigar Box: the cobbler with his paper in its corner; its picture, the newsstand with a crutch leaning on it and a cigar box on the counter.*
 
 > Ninth Street Shakedown
 >
@@ -596,7 +594,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > The Cigar Box
 >
-> The newsstand man on Ninth lost a leg in the war, and every Friday two hoods take his week's money out of his cigar box.
+> Every Friday two hoods clean out the cigar box at the newsstand on Ninth.
 
 ## 66. Ninth Street Shakedown: the fight
 
@@ -618,7 +616,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 68. Smoke Over Tar Street: its two leads
 
-*Two cards for one case. The Fire Bell, as the neighbor who shouted up brought it (`first-run.new.md` 30). Smoke Over Tar Street, as Ida brought it: Ida in its corner. Its cold mark's tooltip last.*
+*Two cards for one case. The Fire Bell, as the neighbor who shouted up brought it (`first-run.new.md` 30). Smoke Over Tar Street, as Ida brought it: Ida in its corner, and in its picture the engine at the curb with its men arguing with the landlord in his vest, nobody on the hose. Its cold mark's tooltip last.*
 
 > The Fire Bell
 >
@@ -626,17 +624,19 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Smoke Over Tar Street
 >
-> Number 112 on Tar Street is burning, and Dot's friend Lottie boards there. The fire company's out front, arguing about who pays.
+> There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?
 >
-> One more Goon at the Jungle Under the Viaduct.
+> The Jungle Under the Viaduct gets one more enemy.
 
 ## 69. Smoke Over Tar Street: the fight and its close
 
-*inside the burning tenement, on an upper landing; the room's chip where the fire comes through. Lottie's plate names her where she waits upstairs. Then the landing dimmed, Lottie at the sill in Augie's coat, coughing, her portrait beside her words.*
+*inside the burning tenement, on an upper landing; the room's chip where the fire comes through, named for the fire, its move the smoke, and the flames once the door is open. Lottie's plate names her where she waits upstairs. Then the landing dimmed, Lottie at the sill in Augie's coat, coughing, her portrait beside her words.*
 
 > The Fire
 >
-> Fire
+> Smoke
+>
+> Flames
 >
 > Lottie Brandt
 >
@@ -678,17 +678,17 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Class Is in Session
 >
-> He didn't say a word until his mother's stop.
+> He didn't say a word till we got to his mother's stop.
 >
 > You won't tell my ma about the wallets, will you?
 
 ## 71. The Shell Game
 
-*The card, then the fight at a street corner where Cable meets Ninth, then the close with no words: a man from the crowd with his money back in his fist, the shell man's table empty.*
+*The card, then the fight at a street corner where Cable meets Ninth, the shell man's friend behind him with a length of pipe, then the close with no words: a man from the crowd with his money back in his fist, the shell man's table empty.*
 
 > The Shell Game
 >
-> There's a shell game on Cable and Ninth that nobody ever wins. The shell man's friend carries a length of pipe.
+> Nobody ever wins at that shell game on Cable and Ninth.
 >
 > Find the pea, mister. Two bits a look.
 >
@@ -706,11 +706,11 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 72. Rats in the Coal Cellar
 
-*The card (a neighbor shouting up at the window, when it came to the office), then the coal cellar at 40 Tar Street, the super at the top of the stairs with a lantern, the room's chip at the chute; then the close with no words: the super at the lit furnace, counting out a dollar.*
+*The card (a neighbor shouting up at the window, when it came to the office), then the coal cellar at 40 Tar Street, the super at the top of the stairs with a lantern, the room's chip at the chute (its move Rats until the chute is blocked, then Boarded up, and nothing comes); then the close with no words: the super at the lit furnace, counting out a dollar.*
 
 > Rats in the Coal Cellar
 >
-> The super at 40 Tar Street can't light the furnace for the rats, and the tenants are burning their chairs.
+> The furnace has been out all week at 40 Tar Street.
 >
 > Dollar's yours if you light it. I ain't going down.
 >
@@ -718,7 +718,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Rats
 >
-> Scratching
+> Boarded up
 >
 > Block the chute
 >
@@ -726,13 +726,15 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 73. A Truck Off Pier Nine
 
-*The card has no line: its title says it (`first-run.new.md` 83). The fight at the far end of Pier Nine over cold lake water, the cab going down nose first with the driver in it; the optional step's frame with gold drawn on it. Then the close with no words: the driver on the pier, blue, in Augie's coat, loaves floating below.*
+*The card has no line: its title says it (`first-run.new.md` 83). The fight at the far end of Pier Nine over cold lake water, the cab going down nose first with the driver in it; the room's chip on the water, named for the lake, its move the cold water, and the rising water once the cab door is open; the optional step's frame with gold drawn on it. Then the close with no words: the driver on the pier, blue, in Augie's coat, loaves floating below.*
 
 > A Truck Off Pier Nine
 >
-> The Cold Water
+> The Lake
 >
 > Cold water
+>
+> Rising water
 >
 > The cab door
 >
@@ -744,19 +746,17 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 74. Two Drunks Swinging
 
-*The card, then the street outside the Anchor, the crowd in a ring laying money on it; the room's chips for the crowd's rounds and bets. Then the close with no words: the big one with an arm round the little one.*
+*The card, with no line: the title says it, and its picture is the two of them swinging under the Anchor's sign. Then the street outside the Anchor, the crowd in a ring laying money on it; the room's chip is the crowd, its moves the drink it hands Augie and the bets it lays. Then the close with no words: the big one with an arm round the little one. [Cut: «Two dockworkers are swinging at each other outside the Anchor, and the crowd's betting on it.».]*
 
 > Two Drunks Swinging
->
-> Two dockworkers are swinging at each other outside the Anchor, and the crowd's betting on it.
 >
 > Nobody talks about Rosie like that. Nobody!
 >
 > The Crowd
 >
-> A Round
+> A drink for you
 >
-> Bets
+> Laying bets
 >
 > the big one
 >
@@ -774,7 +774,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Paddy Wagon
 >
-> A railroad cop's got a drifter up against a boxcar at the yards, and somebody's called the wagon. The drifter says he knew you on the force.
+> A railroad cop's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.
 >
 > Sloane! Tell him you know me! Tell him I'm all right!
 >
@@ -796,7 +796,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The Ragman's Cart
 >
-> One of the Ragman's pickers took a dead man's good coat off him on Pier Nine. His widow meant to bury him in it.
+> A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine.
 >
 > Finders keepers. Dead man don't need a coat.
 >
@@ -816,7 +816,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > Coffee in the Jungle
 >
-> There's a new man at the jungle who won't share his fire or give his name, and the coffee's gone short since he came.
+> Somebody's been taking the coffee since the new man came.
 >
 > That's him, Sloane. He won't listen to me, but he might listen to you.
 >
@@ -836,7 +836,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > Pickpockets on the Trolley
 >
-> Two pickpockets work the Cable Street trolley at the shift change, and the motorman gets a quarter not to look.
+> The motorman on the Cable Street trolley takes a quarter to look the other way.
 >
 > Next stop, the car barn. End of the line.
 >
@@ -852,7 +852,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 79. The Ragman's Vault
 
-*`first-run.new.md` 108 to 113: the form a run gets with Sorkin's tickets. The case's name over the first frame; a rag dealer's loft by an old bank vault door; Debtors with strangers' faces.*
+*`first-run.new.md` 108 to 113: the form a run gets with Sorkin's tickets. The case's name over the first frame; a rag dealer's loft by an old bank vault door; Debtors with strangers' faces; the Ragman's book on its chain at his wrist. His other moves, after the debts are read: Call Another Debtor, and Two Hooks with his pole; on a run with the cufflink, his first move is Hesitate (the word Bluff and Everybody Freeze print).*
 
 > The Ragman's Vault
 >
@@ -866,21 +866,21 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > The loft stairs
 >
-> Call in a Debt
+> Call Another Debtor
 >
-> Count It Twice
+> Two Hooks
 >
 > Hesitate
 
 ## 80. The Ragman's Loft
 
-*The form a run gets when the Ragman was not warned and holds no tickets: his loft, by the wire cage where his ledgers are kept. The case's name over the first frame. Its close is the same as the other two forms'.*
+*The form a run gets when the Ragman was not warned and holds no tickets: his loft, by the wire cage where his ledgers are kept, his book on its chain at his wrist. The case's name over the first frame. Its close is the same as the other two forms'.*
 
 > Come about a debt, Mr. Sloane?
 >
 > The wire cage
 >
-> Dot's page
+> The book on his wrist
 >
 > Out the rag chute
 >
@@ -908,7 +908,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Razor
 >
-> Patience
+> Hang Back
 >
 > Swig
 >
@@ -958,7 +958,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *Augie's office; a road kid at the door's glass, the boy from Tuesday's fire who brings chalk leads, and on the door frame a cage drawn in yellow chalk. [The kid speaks from the doorway, his face beside his words, the morning the calendar reaches 9.]*
 
-> Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning, and his book with her.
+> Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning.
 
 ## 85. A lead's card, from day 9
 
@@ -970,11 +970,11 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 *the jungle, dimmed; Old Tuesday's portrait. [In front: Dot's tin of lockpicks, open, and under the picks a folded newspaper clipping with Augie's photograph and its headline «SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN».] The same words either way.*
 
-> The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up the Hill and don't come back. And she drew a mark on my pillar that ain't one of ours.
+> The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours.
 
 ## 87. The Ragman's Loft, any form: as it opens
 
-*The loft, the vault or the roofs, with Dot at the back of the frame behind wire, behind the vault's bars, or in the last pigeon loft. She steps out and stands behind Augie when the cage's step fills. In the Vault, the Ragman says it from the ladder, before his wave comes in.*
+*The loft, the vault or the roofs, with Dot at the back of the frame behind wire, behind the vault's bars, or in the last pigeon loft, and the book she took back on its chain at the Ragman's wrist. She steps out and stands behind Augie when the cage's step fills. In the Vault, the Ragman says it from the ladder, before his wave comes in.*
 
 > Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
 
