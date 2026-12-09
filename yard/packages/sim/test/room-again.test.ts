@@ -6,9 +6,11 @@
 // the fresh wave, so that is what the leaf compares the fill with now (eval.ts roomAgain). The positions the trace's run
 // met, and the fight played out from them, are in room-again.soak.test.ts.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, Game, GameState } from "@yard/core";
 import { legalAction, observe, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
 import { BOT_DEFAULTS, EVAL_WEIGHTS, LEAF_AT_THE_TAG, SearchBot, T2_DEFAULTS, publicModel, withNumbers } from "../src/index.ts";
@@ -95,5 +97,27 @@ describe("a fight that cannot be won without filling a step is filled", () => {
     expect(turns).not.toBeNull();
     expect(turns!).toBeLessThanOrEqual(5);
     expect(closesOn(game, s, TAG, 40) ?? Infinity).toBeGreaterThan(turns!);
+  });
+});
+
+// Open (wave 4b, found by the fire census, `pnpm sim:coverage`): Sluice Gate Nine, Act 2's boss, as T2 met it on
+// Regular dev seed 1000059 at turn 30. Dunne is down; a Sandhog with 3 HP and 10 Block is left; "Who paid" (3 lips or
+// book) closes the case and sends the Sandhog off. The player holds 9 Grit. The leaf prices the player's statuses over
+// the case's turns left (eval.ts playerStatusWorth, caseTurnsLeft), so every symbol placed on the last step shortens the
+// horizon and costs Grit's worth, about what the step's progress pays. The expert played its cards and spent none for 757
+// turns (4,175 actions) before the run went on; at the trunk without Q4a the run won in 59 s. The tag's leaf, and the
+// shipped leaf without the player's status term, close it in two turns. The likely fix reads the horizon (and the HP
+// cap) once at the search's root, so no plan of the turn changes it; it changes play everywhere the term binds, so it
+// waits for a unit that records the trace again and measures the players. When it lands, this `it.fails` turns red.
+describe("a step that closes the case is filled while the player holds a status worth more over a longer fight", () => {
+  const game = noir;
+  const s = JSON.parse(readFileSync(new URL("./fixtures/stall-sluice-gate-turn30.json", import.meta.url), "utf8")) as GameState;
+
+  it("the tag's leaf closes Sluice Gate Nine from the stalled position within two turns", () => {
+    expect(closesOn(game, s, TAG, 32)).not.toBeNull();
+  });
+
+  it.fails("the shipped leaf closes it within four turns (open: it plays its cards and spends none)", () => {
+    expect(closesOn(game, s, EVAL_WEIGHTS, 34)).not.toBeNull();
   });
 });
