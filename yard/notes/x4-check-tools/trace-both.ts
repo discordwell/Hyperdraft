@@ -1,9 +1,9 @@
 // X4 check: the trace gate's items played once at the head, each hashed two ways: in schema 12's shapes (`tier` read
 // back as `upgraded`, the schema number 12; the builder's trace-proof.ts mapping), to compare with the recorded file,
 // and exactly as packages/sim/src/trace.ts hashes, the new record. Prints "<i>\told\t<line>" and "<i>\tnow\t<line>".
-//   node trace-both.ts <yard dir> <shard> <shards>
+//   node trace-both.ts <yard dir> <shard> <shards> [<tuning>]   (a named tuning compares with digest.<tuning>.txt)
 import { createHash } from "node:crypto";
-const [yard, shardArg, shardsArg] = process.argv.slice(2);
+const [yard, shardArg, shardsArg, tuning] = process.argv.slice(2);
 const shard = Number(shardArg), shards = Number(shardsArg);
 const sim = await import(`${yard}/packages/sim/src/index.ts`);
 const core = await import(`${yard}/packages/core/src/index.ts`);
@@ -71,7 +71,8 @@ function traceBench(game: any, seed: number): [string, string] {
   const lead = `fights ${results.length} lost ${results.reduce((a: number, r: any) => a + r.hpLost, 0)}`;
   return [`${lead} ${o}`, `${lead} ${n}`];
 }
-const game = await sim.loadGame(sim.gameRefOf(sim.manifestOf("four-dollars")));
+const ref = sim.gameRefOf(sim.manifestOf("four-dollars"));
+const game = await sim.loadGame(tuning === undefined ? ref : { ...ref, tuning });
 const items = sim.traceItems();
 for (let i = shard; i < items.length; i += shards) {
   const it = items[i];

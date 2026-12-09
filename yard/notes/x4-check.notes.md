@@ -14,3 +14,17 @@ Progress log, appended as work goes. Continue from the last entry.
 - 54e35f2e: `progress` (A.2) added; the probe holds it to never fall inside a fight (delve promise 16, break 2). Test fails without the check.
 - Real schema-12 saves made at the base (x4c/tools/saves.ts make: reward, fence, upgraded board, mid-fight) load at head via migrateSave and play 55-71 greedy steps identical to the base build.
 - Synthesis re-read at 17:15 (round 2 written; results/T3/r2/p0/revise.md). Section 6 unchanged from what I used; 19.1 says "the contract is not built ... does not fit yet".
+- Base text digest at clean 8e0fca85 (x4c/text-base.txt, 1411 s on 3): identical to the builder's text-before.txt. Head digest against it running (x4c/text-head.*), started at 47c9f53b.
+- Tier 0 deep (tier0Step, events fold, JSON round trip, forecast held) over the delve cut: 15 fights x random and greedy, 2 greedy runs: no invariant broken.
+- ffc9bdd9: the scaffold's tsconfig includes bible/ and mechanics/ (plan.ts was never typechecked: only the harness imports it); a179aeba: Plan may name archetypes, hub, promises (DESIGN 6.1). Recipe step 1 says to add the includes to delve's tsconfig.
+- Reverted (kept as a nit): refusing "endTurn:7,6" for the first game; the builder's test asserts problem("2,1") is null on purpose.
+- Plants 17-19 (migration of reward offers, Fence, a step that leaves schema 12): first two caught by save-migrate; the third HANGS migrateSave (endless loop) - nit in report.
+- yard ledger check: ok. L18 and L62 still `pending` on X4 (then: default ...): flip when X4 lands (report).
+- Report draft written: yard/notes/harness-X4-check.md (RESULT-* placeholders for digest, trace, loops).
+- Trace: x4c/tools/trace-both.ts plays the gate's items once and hashes both the old shapes (proof vs record) and the plain shapes (the new record). Run after the digest, 3 shards.
+- Head text digest (47c9f53b code) against my clean base: "the same text" (101 items, 18 min on 3). The first game's text and behaviour lines are unchanged.
+- adbd325f: L18, L62 flipped from pending X4 to default holders; ledger check ok, ledger/marks tests pass.
+- Trace: x4c/tools/trace-both.ts running in 3 shards (x4c/trace-*.txt).
+- Trace: all 101 items in old shapes == record; new shapes recorded (b190a953), 7 items checked against sim's traceLine. extra-loose record not redone yet.
+- pnpm game run 1 (4 workers, bench 1.31): RED, 99 tests of packages/core/test/run threw (world.ts stand-in game has rules {}; initRunMech). Also red at the builder's head d686497a (checked in the cut). Fixed f07ad941. Run 2 waiting on the machine's worker lock (8/8 held by other runs: yard-w5 coverage, an orphan trace --write, frames, one-tuning sim-runs).
+- Harness soak steps (stage, dryrun, lanes-run, machine) running: x4c/soak-harness.log.
