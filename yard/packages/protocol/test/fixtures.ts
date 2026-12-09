@@ -1,7 +1,7 @@
 // Small hand-built states and observations for protocol tests. They use no
 // engine function, so these tests run whatever the engine's state.
 
-import { freshTurnState } from "@yard/core";
+import { freshTurnState, spendAction } from "@yard/core";
 import type {
   ActionKey,
   CardUid,
@@ -93,10 +93,10 @@ export function encounterState(): GameState {
   const deck: GameState["run"]["deck"] = {};
   const cards = ["jab", "snoop", "shot_of_rye", "duck", "case_file", "gumshoe"];
   cards.forEach((c, i) => {
-    deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
+    deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), tier: 0, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 12,
+    schema: 13,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -131,7 +131,7 @@ export function copy<T>(x: T): T {
 }
 
 function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
-  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, text, upgrade: null };
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, tier: 0, text, upgrade: null };
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
@@ -147,8 +147,8 @@ export const LEGAL: readonly LegalAction[] = [
   { key: key("play:1:e1"), action: { t: "play", card: uid(1), target: euid(1) } },
   { key: key("play:1:e2"), action: { t: "play", card: uid(1), target: euid(2) } },
   { key: key("play:2"), action: { t: "play", card: uid(2), target: null } },
-  { key: key("endTurn::"), action: { t: "endTurn", spend: [], optionalFirst: false } },
-  { key: key("endTurn:2,3:"), action: { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false } },
+  { key: key("endTurn::"), action: spendAction([]) },
+  { key: key("endTurn:2,3:"), action: spendAction([uid(2), uid(3)]) },
 ];
 
 /** The first game's words and statuses, which `observe` puts on its observations; one written by hand carries them too. */
@@ -239,5 +239,6 @@ export function encounterObservation(): Observation {
       incoming: { total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: [] },
     },
     legal: LEGAL,
+    endTurnNames: { "endTurn::": "end turn", "endTurn:2,3:": "spend Snoop #2 + Shot of Rye #3" },
   };
 }

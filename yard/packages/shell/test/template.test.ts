@@ -76,7 +76,7 @@ describe("the client template", () => {
         if (layer.passed.length > 0) layers.push(layer.passed.length);
       }
       const legal = snap.legal;
-      const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0) ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
+      const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.payload === "") ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
       expect(store.press(key), key).toBeNull();
       clock.advance(INERT_MS + 1);
     }

@@ -23,6 +23,7 @@ import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { CheckOpts, CheckReport } from "./checks.ts";
 import type { WordCount } from "./words.ts";
 import { countWords } from "./words.ts";
+import { parseSpendPayload } from "@yard/core";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -132,8 +133,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       const played = s.plays?.played ?? 0;
       if (plays.length > 0 && s.hand.length > 2 && played < 10) return plays[0]!.key;
       const ends = legalOf(o, "endTurn");
-      const most = Math.max(...ends.map((l) => l.action.spend.length));
-      return ends.find((l) => l.action.spend.length === most && !l.action.optionalFirst)?.key ?? ends[0]?.key ?? null;
+      const most = Math.max(...ends.map((l) => parseSpendPayload(l.action.payload)!.spend.length));
+      return ends.find((l) => parseSpendPayload(l.action.payload)!.spend.length === most && !parseSpendPayload(l.action.payload)!.optionalFirst)?.key ?? ends[0]?.key ?? null;
     }
     if (s.view === "board") {
       const off = legalOf(o, "offDuty").find((l) => l.action.what === target);

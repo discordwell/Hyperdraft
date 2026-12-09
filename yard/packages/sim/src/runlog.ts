@@ -70,7 +70,7 @@ export function harnessRecorder(
           coldOpen: seen.before.run.coldOpen,
           ...(seen.before.run.tuning === undefined ? {} : { tuning: seen.before.run.tuning }),
           ...((o.relics ?? []).length > 0 ? { relics: o.relics } : {}),
-          ...((o.cards ?? []).length > 0 ? { deck: Object.values(seen.before.run.deck).sort((a, b) => a.uid - b.uid).map((c) => ({ card: c.card, upgraded: c.upgraded })) } : {}),
+          ...((o.cards ?? []).length > 0 ? { deck: Object.values(seen.before.run.deck).sort((a, b) => a.uid - b.uid).map((c) => ({ card: c.card, upgraded: c.tier > 0 })) } : {}),
         };
         rec = RunRecorder.start(
           game,

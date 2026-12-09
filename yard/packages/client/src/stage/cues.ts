@@ -25,6 +25,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
   cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
   shuffled: null,
+  mech: null,
   paired: null,
   marked: null,
   handFull: null,

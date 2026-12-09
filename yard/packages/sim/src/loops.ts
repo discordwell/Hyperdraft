@@ -107,7 +107,7 @@ function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[],
     const pool = r.chance(0.8) ? plays.filter((l) => cost(l) === cheapest) : plays;
     return pool[r.below(pool.length)]!;
   }
-  const end = legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+  const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
   if (end === undefined) throw new Error("no way to end the turn");
   return end;
 }

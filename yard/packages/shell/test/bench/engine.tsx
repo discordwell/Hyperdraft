@@ -101,7 +101,7 @@ function fire(s: BenchState): { readonly state: BenchState; readonly log: EventB
   }
   const o = observe(played(inner), inner);
   if (inFight(o)) {
-    const end = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+    const end = o.legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
     if (end !== undefined) {
       const r = step(played(inner), inner, end.action);
       if (r.ok) {

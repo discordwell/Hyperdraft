@@ -84,7 +84,7 @@ export type RunRecord = {
 /** The build a run's state holds: every card that stays for the run, and its relics. */
 export function buildOf(state: GameState): Build {
   return {
-    deck: Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.upgraded] as const),
+    deck: Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.tier > 0] as const),
     relics: [...state.run.relics],
   };
 }

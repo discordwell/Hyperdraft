@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState, Observation } from "@yard/core";
-import { gameForRun, observe, step as stepGame } from "@yard/core";
+import { gameForRun, observe, parseSpendPayload, step as stepGame } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { watchErrors } from "../../e2e/helpers.ts";
 import { weightOf } from "../../src/shared/theme/weight.ts";
@@ -44,7 +44,7 @@ type Win = {
 type Ev = { readonly e?: string; readonly block?: string; readonly label?: string; readonly children?: readonly Ev[]; readonly [k: string]: unknown };
 const flat = (xs: readonly Ev[], act: string | null = null): { readonly ev: Ev; readonly act: string | null }[] => xs.flatMap((x) => (x.block !== undefined ? flat(x.children ?? [], x.block === "enemyAct" ? (x.label ?? null) : act) : [{ ev: x, act }]));
 const gameOf = (s: GameState) => gameForRun(noir, s.run);
-const endOf = (o: Observation) => o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+const endOf = (o: Observation) => o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0 && !parseSpendPayload(l.action.payload)!.optionalFirst);
 const meleeKind = (id: string) => (noir.content.enemies[id as keyof typeof noir.content.enemies]?.pattern.actions ?? []).some((a) => a.how !== undefined && MELEE.has(a.how));
 
 /**

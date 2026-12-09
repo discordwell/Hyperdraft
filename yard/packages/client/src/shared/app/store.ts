@@ -5,7 +5,7 @@
 // to the timeline's cues. No state library (SPEC §12).
 
 import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant } from "@yard/core";
+import { defaultTuning, knownVariant, parseSpendPayload } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -970,7 +970,7 @@ export class Store {
   /** Every card some legal end of turn can spend. */
   spendable(): ReadonlySet<number> {
     const out = new Set<number>();
-    for (const l of this.session?.obs().legal ?? []) if (l.action.t === "endTurn") for (const u of l.action.spend) out.add(u);
+    for (const l of this.session?.obs().legal ?? []) if (l.action.t === "endTurn") for (const u of parseSpendPayload(l.action.payload)!.spend) out.add(u);
     return out;
   }
 

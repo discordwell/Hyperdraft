@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op, Sym } from "@yard/core";
-import { cardUid, enemyId, flagId, legalActions, progressSteps, stepKey } from "@yard/core";
+import { cardUid, enemyId, flagId, legalActions, parseSpendPayload, progressSteps, spendAction, stepKey } from "@yard/core";
 import { act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, skill, start, sym, symbolsGoal } from "./helpers.ts";
 import { endOfTurn } from "./oracle.ts";
 import type { OStep, OSym } from "./oracle.ts";
@@ -68,7 +68,7 @@ const FILL = Array<string>(10).fill("v_none");
 const deck = (...first: string[]) => [...first, ...FILL.slice(first.length)];
 
 function endEvents(s: GameState, spend: number[], optionalFirst = false) {
-  const r = act(g, s, { t: "endTurn", spend: spend.map(cardUid), optionalFirst });
+  const r = act(g, s, spendAction(spend.map(cardUid), optionalFirst));
   return { state: r.state, ev: flatEvents(r.events) };
 }
 
@@ -121,7 +121,7 @@ describe("rule 27: placement finishes the most steps, then leaves the most progr
       const tc = hand.map((c, i) => sym(`r${t}_${i}`, ...c));
       const c = caseOf(`rc${t}`, { enemies: [POST], steps: steps.map((st, j) => ({ key: `s${j}`, goals: S(st.count, ...st.accepts) })) });
       const gt = gameWith({ cases: [c], cards: tc });
-      const r = act(gt, start(gt, { case: `rc${t}`, deck: tc.map((d) => d.id) }), { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false }).state;
+      const r = act(gt, start(gt, { case: `rc${t}`, deck: tc.map((d) => d.id) }), spendAction(spend.map(cardUid))).state;
       const e = r.screen.screen === "encounter" ? r.screen.enc : null;
       const got = e === null ? { filled: k, progress: 0 } : { filled: progressSteps(e.progress).filter((q) => q.filled).length, progress: progressSteps(e.progress).find((q) => !q.filled)?.placed ?? 0 };
       const want = endOfTurn(steps, spend.map((i) => hand[i - 1]!));
@@ -305,7 +305,7 @@ describe("rules 41-43: the optional step", () => {
     expect(s.run.lastEncounter?.result).toBe("victory");
   });
   it("the optional-first choice is offered only while the optional step is open", () => {
-    const keys = (s: GameState) => legalActions(g, s).filter((a) => a.action.t === "endTurn" && a.action.optionalFirst).length;
+    const keys = (s: GameState) => legalActions(g, s).filter((a) => a.action.t === "endTurn" && parseSpendPayload(a.action.payload)!.optionalFirst).length;
     expect(keys(start(g, { case: "c_opt", deck: deck("v_key") }))).toBeGreaterThan(0);
     const filled = endEvents(start(g, { case: "c_opt", deck: deck("v_key", "v_none", "v_none", "v_none", "v_none", "v_key") }), [1], true).state;
     expect(enc(filled).progress.optional?.filled).toBe(true);

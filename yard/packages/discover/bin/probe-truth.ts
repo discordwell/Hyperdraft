@@ -127,7 +127,7 @@ if (PART !== "lab") {
       state = r.state;
     }
     const lost = state.screen.screen === "over" && state.screen.result === "lost";
-    const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card as string, c.upgraded] as const);
+    const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card as string, c.tier > 0] as const);
     return { survived: !lost, hpEnd: lost ? 0 : state.run.hp, ...n, upgrades: deck.filter(([, u]) => u).length, deck };
   };
   const seeds = Array.from({ length: RUNS }, (_, i) => 77_000 + i);

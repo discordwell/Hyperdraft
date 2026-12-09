@@ -109,7 +109,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rar
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
-    out.push({ card: card.id, upgraded: chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance });
+    out.push({ card: card.id, tier: chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance ? 1 : 0 });
   }
   return out;
 }
@@ -327,8 +327,8 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
-    const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run", gainPlace(sim.state, screen.later.length));
-    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run" });
+    const uid = createCard(sim.state.run, offer.card, offer.tier, "run", gainPlace(sim.state, screen.later.length));
+    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, tier: offer.tier, lifetime: "run" });
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);

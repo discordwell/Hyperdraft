@@ -12,6 +12,7 @@ import type { Rect } from "../../shared/layout/screens.ts";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
 import { guideText, nextInWords } from "./guided.ts";
+import { parseSpendPayload } from "@yard/core";
 
 export { TEACH_CSS } from "./style.ts";
 
@@ -67,7 +68,8 @@ function GuidePanel(props: { readonly m: EncounterModel }) {
   const names = enemyNames(store);
   const marks = guideMarks(snap);
   const a = snap.suggested === null ? undefined : snap.obs?.legal.find((l) => l.key === snap.suggested)?.action;
-  const staged = a?.t === "endTurn" && a.spend.length > 0 && a.spend.every((u) => snap.staging.spend.includes(u));
+  const spent = a?.t === "endTurn" ? parseSpendPayload(a.payload)!.spend : [];
+  const staged = spent.length > 0 && spent.every((u) => snap.staging.spend.includes(u));
   const text = typeof at === "number" ? guideText(at, staged) : null;
   const next = a === undefined || snap.obs === null ? null : nextInWords(snap.obs, a, snap.staging.spend, names);
   // The arrow: from the card to play to its target, or from the next card to spend to the clip.

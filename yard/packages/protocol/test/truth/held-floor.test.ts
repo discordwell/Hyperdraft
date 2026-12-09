@@ -4,7 +4,7 @@
 // this turn's progress, and a spend that puts nothing on the case that turn still earns the Floor's wild.
 
 import { describe, expect, it } from "vitest";
-import { cardUid } from "@yard/core";
+import { cardUid, spendAction } from "@yard/core";
 import { act, edit, enc, flat, noir, start } from "./helpers.ts";
 
 describe("rule 29: held symbols placed as a kill opens a beat are not this turn's progress", () => {
@@ -25,7 +25,7 @@ describe("rule 29: held symbols placed as a kill opens a beat are not this turn'
     const stairs = () => enc(killed.state).progress.beats[3]!.steps[0]!;
     expect(stairs().placed).toBe(1);
     // Snoop (lens) and a Duck (key): the stairs take boot or lips, so nothing goes on and nothing is held.
-    const ended = act(noir, killed.state, { t: "endTurn", spend: [cardUid(2), cardUid(3)], optionalFirst: false });
+    const ended = act(noir, killed.state, spendAction([cardUid(2), cardUid(3)]));
     expect(flat(ended.events).filter((e) => e.e === "floor")).toEqual([{ e: "floor", wilds: 1 }]);
   });
 });

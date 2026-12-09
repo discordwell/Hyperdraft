@@ -323,8 +323,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A model player read "you take 5 (all into Block)" as 5 HP lost (playtest smoke-2026-12-03, line 3), so a hit says what reached HP.
         const you = e.target.unit === "player";
         const kind = e.attack ? "" : " (not an attack)";
-        const hp = e.amount - e.absorbed;
-        if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
+        const hp = e.amount - (e.taken ?? 0) - e.absorbed;
+        // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
+        if (e.taken !== undefined) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.taken} taken before Block, ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);
+        else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
         else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} Block stops all ${e.amount}${kind}; no HP lost.`);
         else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);
         break;
@@ -491,6 +493,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "cardUpgraded":
         lines.push(`${n.card(e.card)} is upgraded.`);
+        break;
+      case "mech":
+        // A module's public event (core mechanic.ts emitMech), as the module names it.
+        lines.push(`${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       default:
         break;

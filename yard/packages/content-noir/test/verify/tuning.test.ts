@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalActions, observe, withTuning } from "@yard/core";
+import { cardUid, legalActions, observe, parseSpendPayload, spendAction, withTuning } from "@yard/core";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -19,9 +19,9 @@ const game = gameWith({
 
 const deck = (...first: string[]) => [...first, ...Array.from({ length: 10 }, () => "t_book")];
 const begin = (g: typeof game, c: string, first: string[]) => start(g, { case: c, deck: deck(...first) });
-const endEvents = (g: typeof game, s: GameState, spend: number[]) => flatEvents(act(g, s, { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false }).events);
+const endEvents = (g: typeof game, s: GameState, spend: number[]) => flatEvents(act(g, s, spendAction(spend.map(cardUid))).events);
 const wildsOf = (events: ReturnType<typeof endEvents>, e: string) => (events.find((x) => x.e === e)?.["wilds"] as number | undefined) ?? 0;
-const widestSpend = (g: typeof game, s: GameState) => Math.max(...legalActions(g, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (g: typeof game, s: GameState) => Math.max(...legalActions(g, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 
 describe("tuning (section 9's forks)", () => {
   it("the defaults are section 3.1's numbers", () => {

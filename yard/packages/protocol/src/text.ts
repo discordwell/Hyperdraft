@@ -217,7 +217,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const st = statusText(e.statuses, names.statuses, e.exposedFresh);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
-    const shown = intent(e.intent, v.intentsHidden, names);
+    // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
+    const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
     const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
@@ -227,7 +228,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
-  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
+  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
+  for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
@@ -387,18 +390,21 @@ function choose(n: number, k: number): number {
 function compactActions(named: readonly NamedAction[]): string[] {
   type Group = { cards: string[]; most: number; count: number; first: number; plain: boolean };
   const groups = new Map<boolean, Group>();
+  // A spend, by its name: "spend Jab #2 + Duck #3[, optional step first]" (the first game's module names it so).
+  const spendOf = (n: NamedAction): { readonly cards: readonly string[]; readonly optionalFirst: boolean } | null => {
+    const m = n.legal.action.t === "endTurn" ? /^spend (.+?)(, optional step first)?(?: \[.*\])?$/.exec(n.name) : null;
+    return m === null ? null : { cards: m[1]!.split(" + "), optionalFirst: m[2] !== undefined };
+  };
   named.forEach((n, i) => {
-    const a = n.legal.action;
-    if (a.t !== "endTurn" || a.spend.length === 0) return;
-    const g = groups.get(a.optionalFirst) ?? { cards: [], most: 0, count: 0, first: i, plain: true };
+    const sp = spendOf(n);
+    if (sp === null) return;
+    const g = groups.get(sp.optionalFirst) ?? { cards: [], most: 0, count: 0, first: i, plain: true };
     // A name made unique with its key cannot be typed from a compact line.
     if (n.name.includes(" [")) g.plain = false;
-    // The name lists the cards in the spend's order: "spend Jab #2 + Duck #3[, optional step first]".
-    const names = n.name.replace(/^spend /, "").replace(/, optional step first$/, "").split(" + ");
-    for (const c of names) if (!g.cards.includes(c)) g.cards.push(c);
-    g.most = Math.max(g.most, a.spend.length);
+    for (const c of sp.cards) if (!g.cards.includes(c)) g.cards.push(c);
+    g.most = Math.max(g.most, sp.cards.length);
     g.count += 1;
-    groups.set(a.optionalFirst, g);
+    groups.set(sp.optionalFirst, g);
   });
   const whole = (g: Group) => {
     if (!g.plain) return false;
@@ -408,15 +414,15 @@ function compactActions(named: readonly NamedAction[]): string[] {
   };
   const lines: string[] = [];
   named.forEach((n, i) => {
-    const a = n.legal.action;
-    const g = a.t === "endTurn" && a.spend.length > 0 ? groups.get(a.optionalFirst) : undefined;
+    const sp = spendOf(n);
+    const g = sp === null ? undefined : groups.get(sp.optionalFirst);
     if (g === undefined || !whole(g)) {
       lines.push(`  ${i + 1}. ${n.name}`);
       return;
     }
     if (g.first !== i) return;
     const how = g.most === 1 ? "1" : `1 to ${g.most}`;
-    const first = a.t === "endTurn" && a.optionalFirst ? ", optional step first" : "";
+    const first = sp?.optionalFirst === true ? ", optional step first" : "";
     const typed = g.most === 1 ? "spend A" : "spend A + B";
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });

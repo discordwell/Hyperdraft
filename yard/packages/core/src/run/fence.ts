@@ -45,7 +45,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     const ofRarity = left.filter((c) => c.rarity === rarity);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
-    cards.push({ offer: { card: card.id, upgraded: false }, price: eco.cardPrice[card.rarity], sold: false });
+    cards.push({ offer: { card: card.id, tier: 0 }, price: eco.cardPrice[card.rarity], sold: false });
   }
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
@@ -123,8 +123,8 @@ export function fenceAction(sim: Sim, action: Action): void {
       if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;
-      const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run", gainPlace(state, at));
-      sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, upgraded: slot.offer.upgraded, lifetime: "run" });
+      const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
+      sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
       return;
     }
     case "buyRelic": {

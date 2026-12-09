@@ -1,7 +1,7 @@
 // The rules data is the bible's section 2, complete and current.
 
 import { describe, expect, it } from "vitest";
-import { caseId, cardId, observe, step } from "@yard/core";
+import { cardId, caseId, observe, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
@@ -61,9 +61,9 @@ describe("rule 155 against the screen", () => {
   const deck = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
   const opening = encounterState(noir, { caseId: caseId("big_sals_back_office"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
   const hand = opening.screen.screen === "encounter" ? opening.screen.enc.piles.hand.map((h) => h.uid) : [];
-  const turn2 = step(noir, opening, { t: "endTurn", spend: hand.slice(0, 2), optionalFirst: false }, { events: false });
+  const turn2 = step(noir, opening, spendAction(hand.slice(0, 2)), { events: false });
   if (!turn2.ok) throw new Error("ending turn 1 was refused");
-  const turn3 = step(noir, turn2.state, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
+  const turn3 = step(noir, turn2.state, spendAction([]), { events: false });
   if (!turn3.ok) throw new Error("ending turn 2 was refused");
   const lines = renderObservation(observe(noir, turn3.state)).split("\n");
 

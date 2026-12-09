@@ -37,7 +37,7 @@ import { type Fault, declaredPaths, guard, matchesAny } from "./guard.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
-import { WAITS_ENV, waitedMs } from "../../packages/lock/src/waits.ts";
+import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
 import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
 
@@ -375,14 +375,18 @@ const WAIT_CAP_MS = 60 * 60_000;
  * Runs a loop under its budget, its process recorded in `file`. The time its steps stand waiting for the machine's
  * worker lock (packages/lock/src/waits.ts) is not counted, up to WAIT_CAP_MS: `waited` is that time.
  */
-async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number }> {
+async function runRecorded(file: string, cmd: readonly string[], cwd: string, limitMs: number): Promise<Awaited<ReturnType<typeof runTimed>> & { readonly waited: number; readonly thin: number }> {
   mkdirSync(dirname(file), { recursive: true });
   const waits = `${file}.waits`;
   rmSync(waits, { force: true });
-  const waited = (): number => Math.min(WAIT_CAP_MS, existsSync(waits) ? waitedMs(readFileSync(waits, "utf8"), Date.now()) : 0);
+  const text = (): string => (existsSync(waits) ? readFileSync(waits, "utf8") : "");
+  const waited = (): number => Math.min(WAIT_CAP_MS, waitedMs(text(), Date.now()));
+  // `thin`: how many times fewer workers than it asked for a step of the loop ran on (1: all of them). The budget is
+  // stretched by it: the machine's sharing, not the loop's tests.
+  const thin = (): number => grantFactor(text());
   try {
-    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits }, waited);
-    return { ...r, waited: waited() };
+    const r = await runTimed("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', file, ...cmd], cwd, limitMs, { ...process.env, [WAITS_ENV]: waits }, () => waited() + limitMs * (thin() - 1));
+    return { ...r, waited: waited(), thin: thin() };
   } finally {
     rmSync(file, { force: true });
     rmSync(waits, { force: true });
@@ -646,7 +650,9 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     const began = Date.now();
     const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
     await afterLoop(c, lanes, wt, began, loop.what, lines);
-    const waited = r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "";
+    const waited =
+      (r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "") +
+      (r.thin > 1 ? `, the budget stretched ${Math.round(r.thin * 100) / 100} times for a step that ran on that many times fewer workers than it asked for` : "");
     if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
@@ -683,6 +689,36 @@ type Step =
  * that holds nothing the lane lacks but run folders is not merged (`trunkIntoHeld`); a stage's end merges it all.
  */
 async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
+  const before = L.sha(wt, "HEAD");
+  const fault = await mergeTrunkInto(a, c, wt, limit, lines, skipRunFolders);
+  if (fault !== null) return fault;
+  return installAfterMerge(c, wt, before, lines);
+}
+
+/** The files whose change means a lane's installed packages no longer fit its tree. */
+const PACKAGE_FILES = ["yard/pnpm-lock.yaml", "yard/pnpm-workspace.yaml", ":(glob)yard/**/package.json"];
+
+/** Whether a package file differs between two commits of a lane. */
+export function packagesMoved(wt: string, from: string, to: string): boolean {
+  return L.gitTry(wt, ["diff", "--name-only", from, to, "--", ...PACKAGE_FILES]).out.trim() !== "";
+}
+
+/**
+ * Installs the lane's packages when the merge moved a package file. A lane's `node_modules` is its own and no merge
+ * touches it: on 2026-12-09 the second game's mechanic stage was refused at its end twice because the trunk had gained
+ * a workspace package (the client shell) and the lane's loop could not resolve its imports.
+ */
+async function installAfterMerge(c: L.LaneConfig, wt: string, before: string | null, lines: string[]): Promise<Fault | null> {
+  const after = L.sha(wt, "HEAD");
+  const cmd = c.install === undefined ? ["pnpm", "install", "--frozen-lockfile"] : c.install;
+  if (cmd === null || before === null || after === null || before === after || !packagesMoved(wt, before, after)) return null;
+  const r = await runTimed(cmd[0]!, cmd.slice(1), join(wt, "yard"), 15 * 60_000);
+  if (r.hung || r.code !== 0) return { code: "lane.install", path: cmd.join(" "), message: `the merge moved the lane's package files and ${cmd.join(" ")} ${r.hung ? "ran past 15 min" : `failed (exit ${r.code})`}: ${tail(r.err || r.out)}` };
+  lines.push(`the merge moved the lane's package files: ${cmd.join(" ")} ran in ${Math.round(r.ms / 100) / 10} s`);
+  return null;
+}
+
+async function mergeTrunkInto(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders: boolean): Promise<Fault | null> {
   if (c.remote !== null) {
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);

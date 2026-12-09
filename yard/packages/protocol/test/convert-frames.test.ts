@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, LegalAction } from "@yard/core";
-import { SCHEMA, legalActions, newRun, seed, step } from "@yard/core";
+import { legalActions, newRun, parseSpendPayload, SCHEMA, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Frame, FramePath, FrameRecord, SampledStart } from "../src/runlog/convert-frames.ts";
 import { convertFrame, frameLoads, momentOf, parseRecords, pathOfLog, pathOfSave, recordFrame, recordsText, replayPath, startState } from "../src/runlog/convert-frames.ts";
@@ -19,7 +19,7 @@ function lean(r: Rand, legal: readonly LegalAction[]): LegalAction {
   const plays = legal.filter((l) => l.action.t === "play");
   if (plays.length > 0 && r.chance(0.85)) return plays[r.below(plays.length)]!;
   const ends = legal.filter((l) => l.action.t === "endTurn");
-  if (ends.length > 0 && r.chance(0.9)) return ends.reduce((a, b) => (b.action.t === "endTurn" && a.action.t === "endTurn" && b.action.spend.length > a.action.spend.length ? b : a));
+  if (ends.length > 0 && r.chance(0.9)) return ends.reduce((a, b) => (b.action.t === "endTurn" && a.action.t === "endTurn" && parseSpendPayload(b.action.payload)!.spend.length > parseSpendPayload(a.action.payload)!.spend.length ? b : a));
   return randomAction(r, legal);
 }
 

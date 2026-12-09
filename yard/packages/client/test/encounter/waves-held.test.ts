@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardSymbol, GameState } from "@yard/core";
-import { cardUid, legalActions } from "@yard/core";
+import { legalActions, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -44,7 +44,7 @@ describe("an enemy that comes in as the case closes", () => {
       enc(c).progress.held = { symbols: ["lens", "lens", "key", "key", "key"], wilds: 0 };
     });
     const t = storeOn(s);
-    expect(t.store.press(keyOf(s, (a) => a.t === "endTurn" && a.spend.length === 2 && a.spend.includes(cardUid(1)) && a.spend.includes(cardUid(2))))).toBeNull();
+    expect(t.store.press(keyOf(s, (a) => a.t === "endTurn" && a.payload === "1,2"))).toBeNull();
     let named: string | null = null;
     for (let i = 0; i < 400 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);
@@ -113,7 +113,7 @@ describe("held symbols a kill's open beat takes", () => {
     const t = storeOn(cage);
     const tray = { x: 40, y: 600, w: 60, h: 24 };
     const fx = new EncounterFx(t.store, (sel): Rect => (sel === "[data-held]" || sel === "[data-region=clip-rows]" ? tray : { x: 300, y: 40, w: 120, h: 60 }));
-    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && a.spend.length === 2))).toBeNull();
+    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length === 2))).toBeNull();
     const ended = new Map<string, { sym: CardSymbol; to: Rect }>();
     for (let i = 0; i < 600 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);

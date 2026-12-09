@@ -28,8 +28,7 @@ import { hash32, shuffled } from "../rng.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
-import { hasStatic } from "./triggers.ts";
-import { HESITATE, effectiveAction, nextAction } from "./intents.ts";
+import { HESITATE, effectiveAction, intentHidden, nextAction } from "./intents.ts";
 import { forecastTurn } from "./forecast.ts";
 
 /**
@@ -58,10 +57,9 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
   const es = encSim({ game, state: s, log: createLog(false) });
   // What the screen shows, read before any pick changes; the forecast reads nothing hidden.
   const shown = forecastTurn(es);
-  const hidden = hasStatic(es, "hideIntents");
   for (const e of enc.enemies) {
     if (e.intent === null) continue;
-    const plain = !hidden && !e.intent.hesitate;
+    const plain = !intentHidden(es, e.uid) && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
     // A plain intent that is not shown never does anything: its redraw must show nothing too.
     redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, plain);

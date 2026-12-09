@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, progressSteps, step } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, progressSteps, spendAction, step } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -38,16 +38,16 @@ describe("actions at the wrong time are rejected and change nothing", () => {
     expect(rejected(s, { t: "play", card: cardUid(5), target: enemyUid(1) })).toBe(true);
   });
   it("spending over the limit, the same card twice, or a card not in the hand", () => {
-    expect(rejected(s, { t: "endTurn", spend: [cardUid(1), cardUid(2), cardUid(5)], optionalFirst: false })).toBe(true);
-    expect(rejected(s, { t: "endTurn", spend: [cardUid(1), cardUid(1)], optionalFirst: false })).toBe(true);
-    expect(rejected(s, { t: "endTurn", spend: [cardUid(6)], optionalFirst: false })).toBe(true);
-    expect(rejected(s, { t: "endTurn", spend: [], optionalFirst: true })).toBe(true);
+    expect(rejected(s, spendAction([cardUid(1), cardUid(2), cardUid(5)]))).toBe(true);
+    expect(rejected(s, spendAction([cardUid(1), cardUid(1)]))).toBe(true);
+    expect(rejected(s, spendAction([cardUid(6)]))).toBe(true);
+    expect(rejected(s, spendAction([], true))).toBe(true);
   });
   it("during a scry only its answers are legal, and only of cards it shows, each once", () => {
     const p = play(g, s, 3);
     expect(enc(p).pending).not.toBeNull();
     const shown = scryShows(p).map(cardUid);
-    expect(rejected(p, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+    expect(rejected(p, spendAction([]))).toBe(true);
     expect(rejected(p, { t: "play", card: cardUid(4), target: null })).toBe(true);
     expect(rejected(p, { t: "scryPlace", window: [cardUid(4)] })).toBe(true);
     expect(rejected(p, { t: "scryPlace", window: [shown[0]!, shown[0]!] })).toBe(true);
@@ -56,25 +56,25 @@ describe("actions at the wrong time are rejected and change nothing", () => {
   });
   it("Junk can be neither played nor spent", () => {
     const j = setHand(edit(start(g, { case: "b_post", deck: deck("v_lips") }), (c) => {
-      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, upgraded: false, lifetime: "encounter", origin: "2" as never };
+      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, tier: 0, lifetime: "encounter", origin: "2" as never };
     }), [1, 2]);
     expect(rejected(j, { t: "play", card: cardUid(2), target: null })).toBe(true);
-    expect(rejected(j, { t: "endTurn", spend: [cardUid(2)], optionalFirst: false })).toBe(true);
+    expect(rejected(j, spendAction([cardUid(2)]))).toBe(true);
   });
   it("encounter actions after the encounter ended, and anything once the run is over", () => {
     const won = play(g, start(g, { case: "b_rats", deck: deck("bar_brawl") }), 1);
     expect(won.screen.screen).toBe("reward");
-    expect(rejected(won, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+    expect(rejected(won, spendAction([]))).toBe(true);
     const lost = end(g, edit(start(g, { case: "b_post", deck: deck() , hp: 1 }), (c) => { enc(c).player.statuses.bleeding = 5; }), []);
     expect(lost.screen.screen).toBe("over");
     expect(legalActions(g, lost)).toEqual([]);
-    expect(rejected(lost, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+    expect(rejected(lost, spendAction([]))).toBe(true);
   });
   it("a rejected action leaves the input state untouched, and so does an accepted one", () => {
     const before = JSON.stringify(s);
     step(g, s, { t: "play", card: cardUid(6), target: enemyUid(1) });
     step(g, s, { t: "play", card: cardUid(1), target: enemyUid(1) });
-    step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    step(g, s, spendAction([cardUid(1)]));
     expect(JSON.stringify(s)).toBe(before);
   });
   it("with no enemy on the board, a card that targets one cannot be played, and one without a target can", () => {
@@ -120,7 +120,7 @@ describe("a full hand", () => {
     let s = start(g, { case: "b_post", deck: [...Array<string>(10).fill("ace_in_the_hole"), "v_none", "v_none"] });
     s = setHand(s, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     s = edit(s, (c) => { const p = enc(c).piles; p.discard.push(...(p.unseen.splice(0) as never[])); });
-    const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(g, s, spendAction([]));
     expect(enc(r.state).piles.hand.length).toBe(10);
     expect(flatEvents(r.events).some((e) => e.e === "shuffled")).toBe(false);
   });
