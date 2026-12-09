@@ -15,6 +15,23 @@ Part: pays (D, R7 with K6, the maintainer's two rulings; keeper of the records a
 - R7's records: the trace (101 items, 1,343 s on 2 workers once the worker lock gave its slots) and the text digest's
   sample, recorded on 3572bf1a's own tree (office's de6835c4 after it is client only); committed next.
 
+## Report (summary; each part in its section below)
+
+- **D**: rule 182 had no bound, so an elite's or boss's last wave came back for ever and a player who fought without
+  filling the last steps never ended Ashworth's Mirrors or the Spur. Bounded at 40 returns, then the case is passed; no
+  enemy's number moved; regression test `core/test/engine/waves-182.test.ts`. On the trunk's content the 100 recorded
+  trace items stay byte for byte and the 101st ends (won, 919 actions). The truck's stalemate is the player's.
+- **The records**: two, each in a clean checkout of its own commit (11d96f26 with seam's R1; 406ae456 for R7). Every
+  moved play is explained below: 10 by seam's heal between acts, 9 by the hot tip, none by D.
+- **R7 with K6**: the tip op, its lead's day and cap, Rosa's tip and The night wire, the optionalPays lint, the ban,
+  the client's and the wiki's words, rules 41 and 187, and for seam rules 101, 107, 133 and 186.
+- **The maintainer's rulings**: the sergeant's line in the dock; Marked Bill and Marked Deck kept as idioms.
+- **Checks**: the D test passes (fails at b1635c50); the trace holds 101 items; `pnpm game` 35 of 38 (the 3 are not
+  this part's: a guarded harness test that expects the old finding, LFS art not smudged here, the anchor's list for
+  the-boss); `pnpm game:soak` below; the story gate passes; the band spec 5 of 5 in a browser; the wiki builds with
+  every check ok. `pnpm gfx` was not run whole: its client tests and its resize sweep read the shared tree's recorded
+  frames, which are older than this wave's content.
+
 ## D, the Act 3 stall: what it was and the fix
 
 **Cause.** Rule 182 (`core/src/engine/waves.ts` `checkCleared`) brought an elite's or boss's last wave in again every
@@ -81,10 +98,52 @@ actions (540 s on 2 workers). Then recorded at 192a6eed + D (1,338 s on 2 worker
 only the client, loops and notes): all 101 items, the header's "100 of the 101" line gone. Against b1635c50's record,
 every digest moved (seam's R1 changed the content hash and the events) and 10 plays moved, none by D:
 
-PLAYS_R1
+| Item | b1635c50 | 11d96f26 | Why (first difference, run in a b1635c50 checkout and an 11d96f26 one) |
+|---|---|---|---|
+| run expert regular 1063003 | lost act 3 day 9, 390 | lost act 3 day 12, 449 | took The Float at Act 1's boss; it stopped the heal at Act 2's boss's close, and the heal between acts now comes whatever relics (rule 186), so Act 3 starts at full HP |
+| run mid regular 1063003 | lost act 3 day 6, 442 | lost act 3 day 11, 542 | the same: The Float at Act 1's boss |
+| run greedy regular 1063003 | lost act 3 day 1, 239 | lost act 3 day 9, 306 | the same: entered Act 3 at 11 HP, now at 70 |
+| run newcomer regular 1063017 | lost act 2 day 12, 320 | lost act 2 day 12, 310 | Act 1's boss reward is now chosen at the fight's end HP (38) before the heal, not at 70: its rare is Master Plan where it was Back Alley Rules |
+| run newcomer regular 1063024 | lost act 2 day 12, 438 | lost act 3 day 11, 630 | the same, at 11 HP: Old Partner where it skipped the card |
+| run newcomer regular 1063038 | won act 3 day 12, 750 | won act 3 day 12, 927 | the same, at 53 HP: Old Partner where it skipped |
+| run careless regular 1063017 | won act 3 day 12, 582 | lost act 3 day 10, 558 | the same at Act 1's boss, at 11 HP: Smoking Gun where it took Everybody Freeze |
+| run careless regular 1063031 | lost act 3 day 7, 601 | lost act 3 day 7, 552 | the same at Act 2's boss, at 12 HP: Back Alley Rules where it took Double Shift |
+| run careless regular 1063038 | won act 3 day 12, 823 | won act 3 day 12, 916 | the same at Act 2's boss, at 16 HP: Back Alley Rules where it took Con Artist |
+| bench expert-build 1063003 | 10 fights, 37 lost | 10 fights, 9 lost | the bench plays the build the expert's run on 1063003 leaves, and that run moved (first row) |
+| run expert regular 1063010 | not recorded | won act 3 day 12, 919 | D: the stall ends (Ashworth's Mirrors passed after 40 returns) |
+
+Every move is R1's heal between acts: The Float no longer costs a heal (seam's V32 regression), or a run policy that
+weighs HP chooses its boss rare at the HP the fight left. None is D's.
 
 The text digest's sample: the two run items' text moved through the seam (closing, card, opening); their plays and the
 encounter item's did not.
+
+**At 406ae456 (R7's records, on 3572bf1a).** Recorded on 3572bf1a's own tree (1,343 s on 2 workers, after waiting
+for the machine's worker lock). Against 11d96f26's record: every digest but the bench's moved with the content hash,
+and 9 plays moved, all in runs that met Rosa Hears Things (Act 2) or Stop Press (Act 3), the two cases that gained an
+optional step:
+
+| Item | 11d96f26 | 406ae456 | Why |
+|---|---|---|---|
+| run expert regular 1063031 | lost act 3 day 12, 644 | won act 3 day 12, 670 | filled The night wire: the Athenaeum Choir came for day 9 only and was let go, so the run met one elite fewer before the boss |
+| run mid regular 1063024 | won act 3 day 12, 861 | lost act 3 day 11, 745 | filled Rosa's tip: Pour Night came for day 7 only, let go |
+| run mid regular 1063031 | lost act 3 day 12, 705 | lost act 3 day 12, 678 | filled The night wire: the Choir for day 9, let go |
+| run newcomer regular 1063017 | lost act 2 day 12, 310 | lost act 2 day 12, 307 | played Rosa Hears Things and did not fill the tip: the step's presence changed its first play there (play:13 for play:16) |
+| run newcomer regular 1063024 | lost act 3 day 11, 630 | lost act 3 day 4, 516 | filled Rosa's tip with both Act 2 elites already come: 15 gold |
+| run careless regular 1063003 | lost act 2 day 12, 343 | lost act 2 day 12, 351 | played Rosa Hears Things on day 2 and did not fill the tip: its plays there changed from turn 1 |
+| run careless regular 1063024 | lost act 2 day 12, 415 | lost act 2 day 12, 436 | filled Rosa's tip: Pour Night for day 5, let go |
+| run greedy regular 1063024 | lost act 3 day 11, 523 | won act 3 day 12, 734 | filled Rosa's tip: 15 gold |
+| run greedy regular 1063031 | lost act 3 day 10, 504 | lost act 3 day 11, 522 | filled The night wire: the Choir for day 9, let go |
+
+The text digest's sample: the greedy regular 1063010 run's text moved by the desk sergeant's line (2 characters
+shorter, "in the dock" for "on the bench"); no play moved.
+
+**The fire gate** (story v2 section 5 question 12; `tip-fire.ts` over the trace's 40 runs, at 3572bf1a): Rosa Hears
+Things played in 9 runs and *Rosa's tip* filled in 4 (two brought Pour Night, two paid 15 gold with no Act 2 elite
+left); Stop Press played in 3 and *The night wire* filled in all 3 (each brought the Athenaeum Choir). The tipped elite
+arrived 5 times and was followed 0 times: each vanished at its day's end. So the tip fires and pays, but no shipped
+player follows a tipped elite (the run policy avoids optional elites; the one-tuning check's open item 6): listed for
+the players unit.
 
 ## R7 with K6: every optional step pays, the hot tip, the optional step's words
 
@@ -170,6 +229,18 @@ economy (`wiki/test/glossary.test.ts`).
   not smudged, so cards and scenes draw their placeholders in those shots; the words and glyphs are the check. Read by
   eye: in the band the reward marks are silhouettes (the coin's $ does not show either), so the tip reads as a card with
   a disc at its corner, apart from the coin's disc and the clue's clipboard.
+- **`pnpm sim:coverage 300 30 20 --workers 2`** on 3572bf1a's tree: 300 encounters and 30 runs each for random and
+  greedy, 20 T2 runs (15 won, 0 capped), Tier 0 deep on every step: problems 0, stalemates 0, 1,840 s. (The truck's
+  stalemate seed, 7001603, is past this sample's 300 encounters; replayed alone on the same tree it still caps at turn
+  569, the policy's, as D says.)
+- **`pnpm game --workers 2`** in the shared tree at 406ae456 (+ seam's and office's unfinished client edits): 35 of
+  38 steps ok (every tsc, the wiki check, the harness tests, 3,905 fast tests), 3 failed, none in this part's paths:
+  (1) story check tests, `harness/checks/story/test/story.test.ts` "rule 10 finds the optional step's tooltip that says
+  the case never needs it", which expects the finding R7 clears (for a harness stage, listed); (2) art check tests,
+  `tools/art/check/screens.test.ts`, whose screenshots under `art-runs/yard-noir/review/b-quiet/img/` are Git LFS
+  pointers in this worktree (not smudged; the environment's, not a code fault); (3) fast tests,
+  `content-anchor/test/anchor.test.ts` "the-boss passes": the anchor plays the wiki's examples, and the-boss shows the
+  heal between acts now (seam's ask 4 to the integrator: the anchor's NO_LONGER_APPLY gains "the-boss").
 - **`pnpm yard check --check story.no-text-says-no-effect --game four-dollars`**: pass (gate, 4,165 strings examined).
   It writes its verdict under `runs/`, which is not this wave's; the file it made was removed.
 - **`pnpm wiki:build`**: every check ok, 360 pages, the manual 11,926 words of 12,000, rule coverage 168 of 187.
@@ -191,7 +262,9 @@ economy (`wiki/test/glossary.test.ts`).
 - *Pocket the cufflink* pays 10 gold (`act1/cases.ts:238`) where story v3 10.3 says 15.
 - *Copy it into the notebook* heals 3 (`act1/cases.ts:350`) where story v3 10.3 says 5.
 - The hot tip's 15 gold (rule 187, `run/leads.ts` `TIP_GOLD`) is the story's number, built as written.
-- Story v2 section 5 question 12 (optional pays; how often the tip is followed and its elite lost): see the fire gate.
+- Story v2 section 5 question 12 (optional pays; how often the tip is followed and its elite lost): on the trace's 40
+  runs the tips filled 7 times in 12 meetings, brought an elite 5 times and 15 gold twice, and the elite was followed 0
+  times (see the fire gate).
 
 **For a harness stage** (guarded files, not touched):
 
@@ -200,12 +273,14 @@ economy (`wiki/test/glossary.test.ts`).
 - `harness/checks/story/test/story.test.ts:145` ("rule 10 finds the optional step's tooltip that says the case never
   needs it") expects `story.no-text-says-no-effect` to fail on `band.ts`; R7 with K6 clears that finding (story v3
   BUILD section 7 says it should), so the gate now passes and that test fails in `pnpm game`'s story check tests until
-  the harness expects a pass. (Its line 154, "no closing cutscene caps act 1", fails for the same reason after seam's
-  R1 added the closing.)
+  the harness expects a pass.
 
 **For the players unit** (`packages/players`, `packages/sim`'s policies; not this wave's):
 
 - The coverage stalemate (greedy, `a_truck_off_pier_nine_act3`, seed 7001603) is the policy's: see D.
+- No shipped player follows a tipped elite: 0 of 5 on the trace's runs (the fire gate). The players fill the tip
+  (the expert's eval values a filled optional that is not gold or a heal at `optionalFilled`), then their run policy
+  lets the one-day elite go.
 - The Act 3 stall itself was the bots' too: T2 and greedy will not fill a step whose fill brings two fresh Guests or
   turns a Scene up (Ashworth's Mirrors' *What the glass shows*, the Spur's *Smash the black lamp*); the bound ends those
   fights by a pass, but a player that filled would crack them sooner.
@@ -217,11 +292,13 @@ economy (`wiki/test/glossary.test.ts`).
    `loops/frames.ts` a target `screen:office` + `tip` (needed: no; real play reaches it only when a player fills
    Rosa's tip or The night wire), and its row in `loops/README.md`'s tag table: "`tip`: the board holds the hot tip's
    elite, open today only (rule 187)".
+   Done by seam, 51e965926.
 2. **To office: the tip's pin on the map, marked today only.** A lead whose `LeadView.tip === true` is the hot tip's
    elite: open today only, gone if not followed (its `lastDay` is today). If the map's pin or the district's lead
    list shows days left, mark it with the `tip` glyph (`shared/theme/symbols.ts` `SYMBOLS.tip`, a lead card with a
    clock) and the lead card's words: title "Hot tip, today only", line "Followed, it is that elite; let go, that elite
    is lost for the act." (`run/LeadCard.tsx` draws them on the card already). Nothing to do if the pin shows no days.
+   Done by office, de6835c42 (`CityMap.tsx` `TipMark`, the map pin and the district's station).
 
 ## Asks done
 
