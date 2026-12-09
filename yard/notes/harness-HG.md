@@ -8,7 +8,8 @@ here. The harness names no game. Running notes: `harness-HG.notes.md`.
 ## The asks, answered
 
 Every ask addressed to the harness and open in `yard/runs/delve/asks.jsonl` at this unit's end (26). Each line can be
-quoted as the ask's answer. The asks file is the live run's; this unit wrote nothing under it.
+quoted as the ask's answer, with the commits it names; "HG" alone is the integration's own change. The asks file is the
+live run's; this unit wrote nothing under it, so each is closed by the session that merges this branch into the trunk.
 
 | Ask | Answer | Commits |
 |---|---|---|
@@ -131,7 +132,7 @@ two workers and one browser at a time, the browser on port 4961.
   | Contract (`packages/sim/test/contract`) | 96 |
   | Loops (`loops/*.test.ts`) | 50 |
   | Play server | 29 |
-  | Dry run | DRYRUN |
+  | Dry run | 28 of 28 (308 s) |
 
 - **The fixture (`stub`):**
   - `pnpm gfx --game stub` is green in 59 s, with 24 of 24 plants on its own frames.
@@ -155,8 +156,14 @@ reads these changes there.
   100 lines are the same. That covers every screen in full and in brief, every note and every line of narration of
   each run, so HG-B's changes to core, protocol and the narration leave its text as it was. `content-noir/src/words.ts`
   states `actorLead: "kind"` and `totals: "brackets"` for this.
-- **Its play.** TRACE
-- **Its loop.** GAME
+- **Its play.** The trace gate, played by the sim's own `traceLine` in two shards
+  (`notes/x4c-check-tools/trace-shard.ts`) against its record: 100 items the same, 0 differ, in 426 s; the one item the
+  record leaves out (the expert's Regular run 1063010) is named and not played.
+- **Its loop.** `pnpm game --game four-dollars --workers 2` is ok, 38 of 38, in 233.5 s: fast tests 4015 (22 skipped;
+  the text sample, the behaviour digest, the players', protocol's and the contract's tests among them), harness tests
+  233, screen check tests 167, briefs 73, the wiki check's 360 pages, `yard ledger check` and the art check's 47. Its
+  first run here failed only the art check tests, on the three accepted screens, which were git LFS pointer files in
+  this worktree; they were pulled (`git lfs pull -I` on those three) and the whole loop run again.
 - **The model players' records.** `packages/players/test/session.test.ts` still holds its turn record's `E3/3 D0` and
   "then: nothing placed". Its content has flags, so `show --all` still prints "Flags set".
 - **Its typed names.** `actionNames` is unchanged; `spokenName` is a new function the text game does not call.

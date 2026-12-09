@@ -43,3 +43,10 @@
 - Text digest (full, 100 items, 1063010 skipped): the trunk 7be0fcdf0 and the head (f714cdbea's code) the same, every
   line (base 903 s, head 893 s, one worker each).
 - 12:38: pnpm game --game four-dollars --workers 2, then the trace in two shards, then the dry run.
+- pnpm game (12:37, at c8a74dac6, code of f714cdbea): 37 of 38 in 224 s; fast tests 4015 (+22 skipped), harness 233,
+  screen 167, briefs 73, wiki check 360 pages, ledger ok. Failed only the art check tests: the three accepted screens
+  were LFS pointers. Pulled those three (`git lfs pull -I` on each), running the loop again whole.
+- Trace (two shards): 100 the same, 0 differ, 426 s; 1063010 not recorded, not played.
+- Dry run: 28 of 28 in 308 s.
+- pnpm game again at 05990553c (same code): ok, 38 of 38, 233.5 s; art check 47 with the three screens pulled.
+- Every run done. Report written; branches re-fetched: trunk, hf, hg-b, hg-c all in.
