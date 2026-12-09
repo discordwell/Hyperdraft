@@ -35,7 +35,7 @@ Branch `yard-hg-a`, cut from `origin/yard-hf` (a31eba243). Report: `harness-HG-a
   figures): 155 pages, 285 figures and 645 controls with an action held to the state, no fault.
 - Item 5 (`ebe94075d`): steps.ts rerunTimeouts/timedOutOnly; game.ts, soak.ts; client.ts runLoopStep reruns a quiet
   vitest step's timed-out files alone once.
-- Item 6 (`1a...` see git log): harness/cmd/play.ts; stop 1's slice `pnpm yard play --game <id>`; straightIn opens the
+- Item 6 (`50ed87feb`): harness/cmd/play.ts; stop 1's slice `pnpm yard play --game <id>`; straightIn opens the
   default variant of a game not in tuning. On the slice: / -> 302 index.html?variant=as-decided; ?variant=ring-and-a-half 200.
 - Item 7 (`6dc89e704`): state.ts afterGate reads open items' asks; advance passes `filed`.
 - First game frames: recording in this worktree (loops/frames.ts, 2 workers) for the screen.truth floor on its build.
@@ -45,7 +45,7 @@ Branch `yard-hg-a`, cut from `origin/yard-hf` (a31eba243). Report: `harness-HG-a
 - First game floor: the frames record needs up to 10 rounds of ~20 min here; stopped after 2. One expert run (seed 3,
   every 6th state, 103 frames) at 1440x900: 86 fights, 245 figures, 185 action controls, 0 faults; live checks 0
   mismatches. The client build rewrote CREDITS.md and manifest.gen.ts; both put back.
-- Suites at 81150eda1: unit 228, stage 49 (first run's afterAll tripped when another team removed the yard-hf worktree
+- Suites at 81150eda1: unit 224, stage 49 (first run's afterAll tripped when another team removed the yard-hf worktree
   mid-run; rerun clean), lanes-run 14, machine 42, briefs 68, screen 146, intake/stop 67+, shell 230, dry run 28;
   pnpm typecheck 27 projects clean.
 - The contract patch for B/integrator: notes/harness-HG-a.contract.patch.

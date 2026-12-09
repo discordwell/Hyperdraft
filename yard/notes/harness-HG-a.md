@@ -95,12 +95,79 @@ These are lines in files I do not own. Each is needed for an item to work in ful
 
 ## The runs at the end
 
-RUNS_AT_END
+These ran at `81150eda1` and its report commits, on this machine under load, with at most 2 workers and one browser at
+a time. My runs used ports 4923, 4927 and 4931, because another team holds 4871 and 4872.
+
+- **Typecheck.** `pnpm typecheck` is clean on 27 projects. That is the harness, the loops, the shell, the template, the
+  bench and every game's projects found under `games/`.
+- **Harness suites, all green:**
+
+  | Suite | Tests |
+  |---|---|
+  | Unit | 224 |
+  | Stage | 49 |
+  | Lanes-run | 14 |
+  | Machine | 42 |
+  | Briefs | 68 |
+  | Screen and readers | 146 |
+  | Intake and stop | 67 |
+  | Shell | 230 |
+  | Dry run | 28 of 28 |
+  | Loops (`loops/*.test.ts`) | 50 |
+  | Play server | 29 |
+
+  The stage suite's first run failed its afterAll check, which holds the repository's worktrees as it found them.
+  Another team removed the `yard-hf` worktree during the run's 148 s. The rerun was clean.
+- **The fixture:**
+  - `pnpm gfx --game stub` is green in 61 s, with 24 of 24 plants on its own frames.
+  - `pnpm gfx:input --game stub` is green, 11 of 11. Seed 20 reached title, newRun, fight, reward, run, service and
+    ending.
+  - `pnpm full --game stub` is green: 4 runs won by gesture, and 3 plants caught.
 
 ## What is still red on the slice, and whose
 
-SLICE_RED
+I made a scratch worktree of `yard/delve/T7` as committed (`7737df31d`; the fixer's work is uncommitted in the lane and
+not in it), merged this branch into it, and linked `node_modules`. I wrote nothing under the live run.
+
+- **`pnpm gfx --game delve` is green** in 100 s. It ran the delve client typecheck and its tests' project, delve's client
+  tests (80 pass), the shell's tests, 49 frames, and the facts with 24 of 24 plants (14 on delve's frames, 10 carried).
+- **`pnpm gfx:input --game delve` is green**, 11 of 11. Seed 15 reached every page kind in one run.
+- **`yard check --stage T7 --game delve`** (verdicts to a scratch runs folder): 10 of 12 pass, `screen.truth` among
+  them. Two fail:
+  - **`screen.hand-veiled` (gate) fails on one page.** At `hall-8` @1024x768, the hand cards Pick, Drive Home, Chisel and
+    Mattock show 0 to 7% of themselves on a play turn, with no layer named. HF's reading of play turns finds this: it is
+    on `yard-hf` and not yet on the trunk the slice was built on, so the lane's own gate passed. **This is delve's
+    graphics lane's to fix:** the Hall at eight blocks with ten cards, at 1024x768. I did not look at the picture.
+  - **`art.screens` (band) reads nothing here.** Its pictures are git LFS pointer files in my scratch. In the lane it
+    fails 10 of 20 screens, as the fixer reports. That is the band round's.
+- **Asks to the harness still open, not this unit's:** `T7-card-name-ink`, `T7-unread-chip`, `T7-plate-guard`,
+  `T7-template-beats`, `T7-mech-about` (builder B), and `T5-*` other than `T5-test-timeout`. `T7-variant-titles` is
+  gameplay's. Each of this unit's asks can be closed by the integrator after the merge, naming its commit:
+
+  | Ask | Commit |
+  |---|---|
+  | T7-plants-no-choice | `5ce19b036` |
+  | T7-play-off-still, T7-play-first-fight, T7-play-loses-first | `16e1ba738`, `458d7125b` |
+  | T7-client-tests, T7-delve-typecheck | `16e1ba738` |
+  | T7-screen-truth | `458d7125b`, with the contract lines below for figures |
+  | T5-test-timeout | `ebe94075d` |
+  | T7-stop-play, T7-play-chooser | `50ed87feb` |
+  | (look-fix loop, item 7) | `6dc89e704` |
 
 ## How the first game was shown unchanged
 
-FIRST_GAME_SAME
+- **Not touched.** `packages/client` (its walker, build and specs) is untouched. `pnpm gfx --dry-run` prints the first
+  game's plan exactly as before. Its client kind takes none of the shell branch's new steps.
+- **The facts step, read again** at this head. I built its frozen client, recorded one expert run (103 frames) and ran
+  the facts step at 1440x900. All 103 pages were held to the client's own live checks, with 0 mismatches.
+  `screen.truth` found no fault there.
+- **The play server.** The first game has no variants, so `/` still serves the game itself. The 2026-12-09 test still
+  passes.
+- **Restored files.** The client build rewrote its audio credits and manifest, as HC records. I restored both from
+  `HEAD`.
+- **`pnpm game --game four-dollars --workers 2`:** 37 of 38 steps pass in 302 s.
+  - Passing: fast tests 3991, harness tests 224, screen check tests 146, play-server tests 29, and the wiki check's 360
+    pages.
+  - Failing: the art check tests. Two tests of the first game's accepted screens cannot read their pictures, which are
+    git LFS pointer files in this worktree. HF ran this loop in a clone with the art checked out. This unit does not
+    touch `tools/art`.
