@@ -196,16 +196,46 @@ export type FaintRun = { readonly i: number; readonly text: string; readonly box
 /**
  * Which of the faint runs are drawn under a layer that is not theirs (the first game's "IN PLAY" under a speech bubble
  * that takes no pointer: its contrast read 1, the bubble's against the bubble's). With every element made to take
- * pointers for a moment, `elementsFromPoint` names what is painted at the middle of each run's box, topmost first; the
- * run's own element is the first that holds its words, and anything painted above it that it does not hold is a layer
- * over the words. Such a run's contrast is the layer's, not the words', so the contrast check leaves it out and names
- * it. Runs in page, self-contained.
+ * pointers for a moment, `elementsFromPoint` names what lies at the middle of each run's box, topmost first; the
+ * run's own element is the first that holds its words, and anything above it that it does not hold and that paints
+ * there is a layer over the words. Such a run's contrast is the layer's, not the words', so the contrast check leaves it
+ * out and names it. Runs in page, self-contained.
+ *
+ * A layer paints when it has a fill, a picture, words of its own, a drawn shape, replaced content or a painted
+ * `::before` or `::after`; one above the run's element that holds it can only paint over it by those two. A layer that
+ * paints nothing is not over the words (the HF check, 2026-12-09: the shell keeps clear layers over the whole page for
+ * flying cards and for effects, so every faint run of a shell game's own pages was named under them and none was
+ * measured: dark words on the run bar at 1.55:1 passed).
  */
 export function wordsUnder(runs: readonly FaintRun[]): readonly { readonly i: number; readonly by: string }[] {
   const probe = document.createElement("style");
   probe.textContent = "* { pointer-events: auto !important; }";
   document.head.appendChild(probe);
   const out: { i: number; by: string }[] = [];
+  /** A colour's alpha, from the forms `getComputedStyle` writes: rgb(), rgba(), or a function with "/ alpha". */
+  const alphaOf = (c: string): number => {
+    if (c === "transparent") return 0;
+    const slash = /\/\s*([\d.]+)(%?)\s*\)\s*$/.exec(c);
+    if (slash !== null) return Number(slash[1]) / (slash[2] === "%" ? 100 : 1);
+    const parts = /^rgba?\(([^)]*)\)$/.exec(c)?.[1]?.split(",");
+    return parts !== undefined && parts.length === 4 ? Number(parts[3]) : 1;
+  };
+  const fills = (s: CSSStyleDeclaration): boolean => alphaOf(s.backgroundColor) > 0.02 || s.backgroundImage !== "none" || (s.backdropFilter !== "" && s.backdropFilter !== "none");
+  const REPLACED = new Set(["IMG", "CANVAS", "VIDEO", "IFRAME", "OBJECT", "EMBED"]);
+  /** Whether `el` paints where it lies: its own paint when `self`, and its painted pseudo-elements either way. */
+  const paints = (el: Element, self: boolean): boolean => {
+    for (const p of ["::before", "::after"]) {
+      const s = getComputedStyle(el, p);
+      if (s.content !== "none" && s.content !== "normal" && fills(s)) return true;
+    }
+    if (!self) return false;
+    if (REPLACED.has(el.tagName)) return true;
+    if (el instanceof SVGElement && !(el instanceof SVGSVGElement) && !(el instanceof SVGGElement)) {
+      const s = getComputedStyle(el);
+      return s.fill !== "none" || s.stroke !== "none";
+    }
+    return fills(getComputedStyle(el)) || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+  };
   try {
     for (const r of runs) {
       const x = r.box.x + r.box.w / 2;
@@ -216,7 +246,7 @@ export function wordsUnder(runs: readonly FaintRun[]): readonly { readonly i: nu
       const own = stack.findIndex((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "" && words.includes((n.textContent ?? "").trim())));
       if (own <= 0) continue;
       const mine = stack[own]!;
-      const over = stack.slice(0, own).find((el) => !mine.contains(el));
+      const over = stack.slice(0, own).find((el) => !mine.contains(el) && paints(el, !el.contains(mine)));
       if (over === undefined) continue;
       out.push({ i: r.i, by: `<${over.tagName.toLowerCase()}${over.closest("[data-region]") === null ? "" : ` in ${over.closest("[data-region]")!.getAttribute("data-region")}`}>` });
     }

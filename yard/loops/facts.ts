@@ -363,16 +363,27 @@ async function plantWall(page: Page, f: Frame, size: Size, live: boolean): Promi
   return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
 }
 
+/** Where the faint words stand: on their ground alone, under a painted layer, or under a clear layer that paints nothing. */
+type FaintPlace = "ground" | "under" | "clear";
+const FAINT_PLANTS: Readonly<Record<FaintPlace, string>> = {
+  ground: "words in the ink of their ground",
+  under: "words under a layer that takes no pointer",
+  clear: "words in the ink of their ground under a clear layer",
+};
+
 /**
  * Words in the ink of their own ground (the HE builder's first intro panel, 2026-12-09: dark words on a dark panel, which
- * no check read), and the same words under a layer that takes no pointer (the first game's "IN PLAY" under a speech
- * bubble). The first must read under the contrast floor and stand in no layer's way; the second must be named under its
- * layer. Both walkers, off the page's photograph.
+ * no check read), the same words under a layer that takes no pointer (the first game's "IN PLAY" under a speech
+ * bubble), and the same words under a clear layer over the whole window that paints nothing (the HF check, 2026-12-09:
+ * the shell keeps such layers over its pages, and every faint run of a shell game's own pages was named under them). The
+ * first and the third must read under the contrast floor and stand in no layer's way; the second must be named under
+ * its layer. Both walkers, off the page's photograph.
  */
-async function plantFaint(page: Page, f: Frame, size: Size, version: 1 | 2, under: boolean): Promise<PlantResult> {
-  const plant = under ? "words under a layer that takes no pointer" : "words in the ink of their ground";
+async function plantFaint(page: Page, f: Frame, size: Size, version: 1 | 2, place: FaintPlace): Promise<PlantResult> {
+  const plant = FAINT_PLANTS[place];
+  const under = place === "under";
   await loadFrame(page, f, size);
-  await page.evaluate((u) => {
+  await page.evaluate(([u, clear]) => {
     const panel = document.createElement("div");
     panel.setAttribute("data-region", "planted-faint");
     panel.textContent = "Planted faint words";
@@ -384,7 +395,12 @@ async function plantFaint(page: Page, f: Frame, size: Size, version: 1 | 2, unde
       Object.assign(lid.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: "2147483647", background: "rgb(240, 236, 228)", pointerEvents: "none" });
       document.body.appendChild(lid);
     }
-  }, under);
+    if (clear) {
+      const glass = document.createElement("div");
+      Object.assign(glass.style, { position: "fixed", inset: "0", zIndex: "2147483647", pointerEvents: "none" });
+      document.body.appendChild(glass);
+    }
+  }, [under, place === "clear"] as const);
   await settledFrame(page);
   const png = await photograph(page);
   const read = version === 1 ? ((await page.evaluate(collectFacts, { png })) as PageRead) : ((await page.evaluate(v2.collectFacts, { png })) as v2.PageRead);
@@ -743,7 +759,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
           plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
-          for (const under of [false, true]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 1, under)));
+          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 1, place)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
@@ -751,7 +767,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
           plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
-          for (const under of [false, true]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 2, under)));
+          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 2, place)));
         }
       }
     }
