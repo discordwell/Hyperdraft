@@ -72,3 +72,16 @@ Appended as I go. Continue from here if this file exists.
 - packages/players/bin/session.ts: `new --build NAME`; the run folder keeps `build.json` with the name alone.
 - cmd/blind.ts: `yard blind unblind|plant`. A7.md: breakers read `run/blind/A7/`; the triage unblinds first.
 - Tests: harness/test/blind.test.ts (first game and the stub shell game; session plays a build).
+
+## Item 7, the small ones
+
+- Done: `yard owner-runs` defaults to `games/<game>/players/strategy.json` (`strategyPath`, tested inside the gameplay
+  lane); `pnpm discover --game <id>` (packages/discover/src/game.ts `gameRefOf`, test game-ref.test.ts); A3.md, A5.md.
+- Not done, the archetype flag: a card's archetype is core's fixed union of the first game's names (content.ts
+  `Archetype`), and the sim's flag matches the first game's symbols; a second game's tags live only in its plan, with
+  no card-to-tag map. That needs core's content shape first, which another unit is changing now. Not a few lines.
+- Not done, `Example.teaches`: core's example type holds numbers, and the wiki maps them to the first game's rules
+  (packages/wiki/src/model.ts, site/pages.ts). A game's own rule ids change the type and the wiki's rule links: W1's
+  first unit (the wiki takes a game's rules). Not a few lines.
+- Fix found on the way: advance.ts imported packages/ directly; the brief runner's mirror of advance could not load
+  it (c6591a75). Its imports stay inside harness/.
