@@ -1,10 +1,10 @@
 # Act 3, the ending and Room 9, as a player meets them
 
-Act 3 as `docs/yard/noir/story-v3/STORY.md` rebuilds it, told as `../VOICE.md` says, on one likely route: the owner's profile on Hard, carrying Act 1's chalk from the jungle, taking every elite. Each screen gives what is on it, then the words exactly as shown. Only this section's strings are quoted. The office, the map, the act card, the summary, the hand of cards, END TURN, FOLLOW, CASE CLOSED, card and relic text and the pencil notes belong to other sections, and are named in the italics where they stand. Words painted into a picture are between « and ». Where the picture has to change to carry something the words no longer say, the change is in brackets. Part 2 gives every other case and variant once; Part 3 is Room 9, after a death; Part 4 is the names a player meets only under the pointer.
+Act 3 as `docs/yard/noir/story-v3/STORY.md` rebuilds it, told as `../VOICE.md` says, on one likely route: the owner's profile on Hard, carrying Act 1's chalk from the jungle, taking every elite. Each screen gives what is on it, then the words exactly as shown. Only this section's strings are quoted. The office, the map, the act card, the summary, the hand of cards, END TURN, FOLLOW, CASE CLOSED, card and relic text and the pencil notes (all but the kit's, screen 10) belong to other sections, and are named in the italics where they stand. Words painted into a picture are between « and ». Where the picture has to change to carry something the words no longer say, the change is in brackets. Part 2 gives every other case and variant once; Part 3 is Room 9, after a death; Part 4 is the names a player meets only under the pointer.
 
 The days follow STORY.md section 5: the Ball on day 1, the early elite arriving on day 3, the midpoint on day 4, the late elite on day 6, the Hard elite on day 7, the boss on day 12.
 
-The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop Press adds the chant; Ashworth's Mirrors the bell; the Reading Room the book; the choir's hymn replaces Stop Press's verse; the Recorder's candle replaces the chalk, the oldest piece not from an elite. At the mirror: the book, the bell, the candle and the chant.
+The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop the Presses adds the chant (A hymn verse); Ashworth's Mirrors the bell (A service bell); the Reading Room the book (The Trust's books); the choir's hymn replaces the hymn verse; the black candle replaces the chalk, the oldest piece not from an elite. At the mirror: the book, the bell, the candle and the chant.
 
 ## Part 1: the route
 
@@ -18,11 +18,11 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Civic Improvement Ball
 >
-> Ashworth gives the eulogy at Hale's memorial ball tonight. Serve him there, in front of the whole League.
+> Ashworth's giving a speech at the ball tonight. Serve him the papers in front of everybody.
 
 ## 3. The fight: The Civic Improvement Ball
 
-*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [the League's banner over the bandstand, as on the card; Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the card has just named the case. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.]*
+*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [the League's banner over the bandstand, as on the card; Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the card has just named the case. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.] [Cut: «the house usher».]*
 
 > Alderman Ashworth
 >
@@ -30,21 +30,21 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > Serve the papers
 >
-> the house usher
+> Usher
 >
 > a footman
 
 ## 4. The fight, later turns
 
-*Serve the papers fills [as Ashworth's gray-gloved hand takes the papers, close, the glove of intro panel 4's pen]; the wordless panel of masked dancers under the chandelier plays; then the same ballroom with its lights out, the mirror's glass gone dark with one lit window in it, Ashworth beside it with the papers. Things with a lit window for a face step out of the glass.*
+*Serve the papers fills [as Ashworth's gray-gloved hand takes the papers, close, the glove of intro panel 4's pen]; the wordless panel of masked dancers under the chandelier plays; then the same ballroom with its lights out, the mirror's glass gone dark with one lit window in it, Ashworth beside it with the papers. Things with a lit window for a face step out of the glass. [The lamplighters who come in wear the League's livery, the banner's device on their caps and armbands, as every Lamplighter does from here on.]*
 
 > Thank you, Mr. Sloane. I'll read every word.
 >
-> The mirror
+> Back away from the mirror
 >
 > Out of the ballroom
 >
-> Guest from Below
+> Faceless Guest
 >
 > Masked Guest
 >
@@ -58,23 +58,23 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The seams' screens: the office, the calendar at 2, the telephone ringing; the map.*
 
-## 7. A lead's card: Stop Press
+## 7. A lead's card: Stop the Presses
 
 *The lead's card over the map: its case's picture, the composing room of a city newspaper at midnight; its title, its days, its pay [with the small picture of the piece it would give, a sheet of hymn verse], and FOLLOW. [In its corner, the night foreman in his ink apron, his name under him the first time.]*
 
-> Stop Press
+> Stop the Presses
 >
 > The night foreman
 >
-> Somebody sent down eleven paupers' obituaries for tomorrow's paper, and I don't like it.
+> Somebody paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime. I don't like it.
 
-## 8. The fight: Stop Press
+## 8. The fight: Stop the Presses
 
 *the composing room at midnight, the forms locked on the stone; the foreman by his case of type at the left; two League ushers at the stone; the steps across the top. [The type in the form is drawn reversed, as type is.]*
 
-> This copy is the League's, sir. Kindly step back.
+> The League has paid for this page, sir. Kindly step back.
 >
-> The reversed type
+> Read the type backwards
 >
 > Usher
 
@@ -82,15 +82,17 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The same fight as its next steps open and the League's men come in.*
 
-> The foreman
+> Ask the foreman
 >
 > Pull the column
 
 ## 10. The reward
 
-*The receipt: gold and the heal, the cards to choose from, and a find with its picture, a sheet of hymn verse in reversed type.*
+*The receipt: gold and the heal, the cards to choose from, and a find with its picture, a sheet of hymn verse in reversed type. [The find drops into the run bar's kit, four slots beside the day, and the first time a profile sees a piece land there, a pencil note beside the slots says what they are for.]*
 
-> The Ledger's verse
+> A hymn verse
+>
+> You'll need these in the last case, and you can carry four.
 
 ## 11. The close
 
@@ -108,17 +110,15 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Ashworth's Mirrors
 >
-> Dot Pruitt has subpoenaed my tickets, so here they are. I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?
+> I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?
 
 ## 14. The fight: Ashworth's Mirrors
 
-*Ashworth's gate at the top of Crown Hill at night, every window lit; [Graves the butler at the gate in his black coat, his name on his plate]; the enemies at the right.*
+*Ashworth's gate at the top of Crown Hill at night, every window lit; [Graves the butler at the gate in his black coat, his name on his plate]; the enemies at the right. [Cut: «the Hill's lamplighter».]*
 
 > Mr. Ashworth is not at home, sir.
 >
-> The front gate
->
-> the Hill's lamplighter
+> Open the gate
 >
 > Lamplighter
 >
@@ -128,23 +128,21 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 15. The fight, later turns
 
-*Ashworth's study, every lamp lit, a tall silver mirror in the middle of the room and smaller hand mirrors on every wall; Graves before the glass.*
+*Ashworth's study, every lamp lit, a tall silver mirror in the middle of the room and smaller hand mirrors on every wall; Graves before the glass. [Cut: «Please don't touch the glass. Mr. Ashworth is particular about it.».]*
 
-> Please don't touch the glass. Mr. Ashworth is particular about it.
->
-> What the glass shows
+> Look in the mirror
 >
 > Defeat Graves
 >
 > Break it
 >
-> Guest from Below
+> Faceless Guest
 
 ## 16. The reward: a relic, then the receipt
 
 *The elite's relics, then the receipt [with Graves's portrait at its head], and a find with its picture, a brass service bell.*
 
-> Graves's bell
+> A service bell
 
 ## 17. The close
 
@@ -162,17 +160,17 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Reading Room
 >
-> The court ordered the Trust's books produced, and Ashworth's lawyers say he's abroad. Meet me in the Athenaeum reading room at midnight.
+> The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight.
 
 ## 20. The fight: The Reading Room
 
 *the Athenaeum's library at midnight; Dot at the long table with the Trust's ledgers stacked in front of her; the night porter and the League's lamplighters at the right; the reading lamps along the wall, [drawn on the rival track as lamps lighting one by one]; [the optional step's frame dotted, a second card drawn on it as its pay].*
 
-> They've come to burn the books, mister. Don't let them near the table.
+> They've come to burn the books. Don't let them near the table.
 >
-> The court's order
+> Show the porter the order
 >
-> Page nine
+> Read one more page
 >
 > The reading lamps
 >
@@ -182,19 +180,17 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 21. The fight, later turns
 
-*Dot with a ledger open on the table, her finger on a row.*
+*Dot with a ledger open on the table, her finger on a row. [Cut: «Here I am, on page eleven.».]*
 
-> Here I am, on page eleven.
+> Read the marks
 >
-> Tuesday's marks
->
-> Names for the missing
+> Find the missing men
 >
 > Usher
 
 ## 22. The reward
 
-*The receipt, and a find with its picture. [The book's picture is its page one, painted large: five small drawings in a row, an open book, a bell, a candle, a mouth singing and a chalked door, with nothing written.] With Page nine filled, a second choice of cards.*
+*The receipt, and a find with its picture. [The book's picture is its page one, painted large: five small drawings in a row, an open book, a bell, a candle, a mouth singing and a chalked door, with nothing written.] With Read one more page filled, a second choice of cards.*
 
 > The Trust's books
 
@@ -214,19 +210,19 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Man in the Rain
 >
-> Tuesday sent me. A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else.
+> A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else.
 
 ## 26. The fight: The Man in the Rain
 
-*the jungle under the viaduct at dusk, [rain falling on one man alone and dry ground all round him]; Old Tuesday at his fire at the end of the block, out of the fight; the man's palms open, chalk on them.*
+*the jungle under the viaduct at dusk, [rain falling on one man alone and dry ground all round him]; Old Tuesday at his fire at the end of the block, out of the fight; the man's palms open, chalk on them. [Cut: «the League's usher».]*
 
-> That's Whistling Joe, Sloane. I buried him myself in August.
+> That's Whistling Joe. I buried him myself in August.
 >
-> His chalked palms
+> Look at his hands
 >
 > the man in the rain
 >
-> the League's usher
+> Usher
 >
 > Lamplighter
 
@@ -242,9 +238,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 28. The close
 
-*The jungle, dimmed; Old Tuesday's portrait beside his words. [Joe walking off into the rain toward the fire; Tuesday rubbing one chalk mark off the tally on his pillar.]*
-
-> That one's square now.
+*The jungle, dimmed; no portrait. [Joe walking off into the rain toward the fire; Tuesday rubbing one chalk mark off the tally on his pillar.] [Cut: «That one's square now.».]*
 
 ## 29. The office, day 6, and the map
 
@@ -260,10 +254,8 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 31. The fight: The Athenaeum Choir
 
-*the rotunda at night; forty robes on the risers, [and one more at the back with a lit window for a face, waiting]; Honoria Vail at the front with her baton.*
+*the rotunda at night; forty robes on the risers, [and one more at the back with a lit window for a face, waiting]; Honoria Vail at the front with her baton. [Cut: «We are forty voices, sir, and this is a closed rehearsal.».]*
 
-> We are forty voices, sir, and this is a closed rehearsal.
->
 > Count the voices
 >
 > Honoria Vail
@@ -276,15 +268,15 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > the Forty-First
 >
-> Break the hymn
+> Stop the singing
 >
 > Defeat Honoria Vail
 >
-> the second rank
+> the back row
 
 ## 33. The reward: a relic, then the receipt
 
-*The elite's relics, then the receipt with Vail's portrait at its head, and a find with its picture, a hymn sheet. [The find takes the chant's place in the run bar, and the Ledger's verse leaves it.]*
+*The elite's relics, then the receipt with Vail's portrait at its head, and a find with its picture, a hymn sheet. [The find takes the chant's place in the run bar, and the hymn verse leaves it.]*
 
 > The choir's hymn
 
@@ -292,7 +284,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The rotunda, dimmed; Vail's portrait beside her words. [Vail sitting on the risers; an empty robe on the floor at the back; in front, the hymn sheet.]*
 
-> Take it, then. Mr. Ashworth has us sing it every year, and I never liked it.
+> Take it. Mr. Ashworth has us sing it every year.
 
 ## 35. The office, day 7, and the map
 
@@ -308,25 +300,23 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 37. The fight: Every Death in Harrow
 
-*the Recorder's office after hours, ledgers to the ceiling; Recorder Penhallow at his counter, writing by a black candle; the office lamps [drawn on the rival track].*
+*the Recorder's office after hours, ledgers to the ceiling; the County Recorder at his counter, writing by a black candle; the office lamps [drawn on the rival track]. [Cut: «This office closed at six, sir.».]*
 
-> This office closed at six, sir.
->
-> The October ledgers
+> Find the October books
 >
 > The office lamps
 >
-> Recorder Penhallow
+> The County Recorder
 >
 > Lamplighter
 
 ## 38. The fight, later turns
 
-*A ledger open on the counter at an October page. [The signature at the foot of every October page is painted the same, «C. Ashworth».]*
+*Two ledgers open on the counter at an October page, one brown with age, one new. [The signature at the foot of both is painted the same, «C. Ashworth».]*
 
-> Mr. Ashworth has signed every October himself since 1849.
+> Mr. Ashworth has signed the October pages himself for eighty-two years.
 >
-> The signature
+> Compare the signatures
 >
 > Defeat the Recorder
 >
@@ -336,7 +326,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The elite's relics, then the receipt, and a find with its picture, a black candle. [It takes the place of Tuesday's mark, the oldest piece not from an elite.]*
 
-> The Recorder's candle
+> A black candle
 
 ## 40. The close
 
@@ -356,14 +346,12 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Last Car Up the Hill
 >
-> Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight, Mr. Sloane.
+> Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight.
 
 ## 44. The fight: The Last Car Up the Hill
 
-*inside the last trolley climbing Crown Hill at night; the motorman at his controls; a man on the bench who does not know yet [with a chalk mark on his hat band]; on turn 2 a Guest from Below comes in.*
+*inside the last trolley climbing Crown Hill at night; the motorman at his controls; a man on the bench who does not know yet [with a chalk mark on his hat band]; on turn 2 a Faceless Guest comes in. [Cut: «Next stop, Crown Hill. End of the line.».]*
 
-> Next stop, Crown Hill. End of the line.
->
 > Spot the marked man
 >
 > the hymn-singer
@@ -372,7 +360,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > Lamplighter
 >
-> Guest from Below
+> Faceless Guest
 
 ## 45. The fight, later turns
 
@@ -382,49 +370,46 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 46. The close
 
-*The trolley stop, dimmed; the motorman's portrait beside his words. [The marked man on the bench, riding back down; the motorman unscrewing his bell from its bracket.]*
+*The trolley stop, dimmed; no portrait. [The marked man on the bench, riding back down; the motorman unscrewing his bell from its bracket.] [Cut: «He's the first one I ever brought back down.».]*
 
-> He's the first one I ever brought back down.
 
 ## 47. The office, day 10, and the map
 
 *The seams' screens: the office, the calendar at 10, a yard man shouting up from under the window; the map.*
 
-## 48. A lead's card: The Lamplighters' Round
+## 48. A lead's card: The New Lamp
 
 *The lead's card: its case's picture, the rail yards by the water tower at night; its title, its days, its pay (the kit holds a candle, so gold), and FOLLOW. [A yard man in a railroad cap, in its corner.]*
 
-> The Lamplighters' Round
+> The New Lamp
 >
 > Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk.
 
-## 49. The fight: The Lamplighters' Round
+## 49. The fight: The New Lamp
 
-*the rail yards at dusk by the water tower; a new gas lamp on an iron post at the left, the room's chip on it; a masked gentleman and the lamplighters in livery coming down from the Hill.*
+*the rail yards at dusk by the water tower; a new gas lamp on an iron post at the left, the room's chip on it; a masked gentleman and the lamplighters in livery coming down from the Hill. [Cut: «We're lighting a new lamp here tonight, sir. You'll want to stand clear.».]*
 
-> We're lighting a new lamp here tonight, sir. You'll want to stand clear.
+> The Lamp Post
 >
-> The New Lamp
->
-> Lamplight
+> Caught in the Light
 >
 > Put out the lamp
 >
 > Lamplighter
 >
-> the League's gentleman
+> a masked gentleman
 >
-> Guest from Below
+> Faceless Guest
 
 ## 50. The fight, later turns
 
-*The lamp is out; the room's chip goes dark; the gentleman's man comes in from the yard office.*
+*The lamp is out; the room's chip goes dark; an usher comes in from the yard office. [Cut: «the gentleman's man».]*
 
-> Dark
+> The Lamp Is Out
 >
-> Break up the round
+> Run off the lamplighters
 >
-> the gentleman's man
+> Usher
 
 ## 51. The close
 
@@ -438,13 +423,13 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 53. The fight: The Ashworth House
 
-*a brick vault older than the city, under Ashworth's house, its floor worn to a shallow dish; a gilt mirror over a dais; two League ushers. The case's name lies over the first frame. [One ritual step for each piece the run holds, open together, each drawn with its piece's picture and named under the pointer: The Trust's books, Graves's bell, The Recorder's candle, The choir's hymn. The mirror's chip is the room's.]*
+*a brick vault older than the city, under Ashworth's house, its floor worn to a shallow dish; a gilt mirror over a dais; two League ushers. The case's name lies over the first frame. [One ritual step for each piece the run holds, open together, each drawn with its piece's picture and named under the pointer: The Trust's books, A service bell, A black candle, The choir's hymn. The mirror's chip is the room's.]*
 
 > The Ashworth House
 >
 > The Mirror
 >
-> Leans Closer
+> Something Reaches Out
 >
 > A Guest Steps Out
 >
@@ -488,21 +473,19 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 58. The ending: the Ledger
 
-*Newspapers on a stand by a crutch; the front page set in its painted bands.*
+*Newspapers on a stand by a crutch; the front page set in its painted bands. [Cut: «LEAGUE NAMES NEW CHAIRMAN».]*
 
 > THE HARROW LEDGER
 >
 > ASHWORTH TRUST CLOSES ITS DOORS
 >
 > ALDERMAN ASHWORTH MISSING
->
-> LEAGUE NAMES NEW CHAIRMAN
 
 ## 59. The ending: the court
 
 *A courtroom, Dot standing at the plaintiffs' table, Ida beside her in her good coat, the Trust's ledgers stacked at the rail, a clerk passing Ida's paper, folded in thirds on its open handkerchief, back across it; Augie's portrait beside his line.*
 
-> I swore to what I'd witnessed, and the court threw out every note in his books.
+> I swore to what I'd witnessed, and the court threw out every debt in his books.
 
 ## 60. The ending: the doorstep
 
@@ -536,27 +519,27 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The receipt's find, a stub of yellow chalk.*
 
-> Whistling Joe's chalk
+> Yellow chalk
 
 ## 65. The ending's last image, after he was put down
 
 *Old Tuesday at his fire under the viaduct, alone.*
 
-## 66. A lead's card: The Lamplighters' Round, the other way it comes
+## 66. A lead's card: The New Lamp, the other way it comes
 
 *[The cobbler in its corner, holding up the evening paper.]*
 
-> The Lamplighters' Round
+> The New Lamp
 >
-> Says here the lamplighters are lighting a new lamp at the rail yards tonight, Mr. Sloane. It's the first new lamp down here in thirty years.
+> Says here the lamplighters are lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years.
 
-## 67. The reward: The Lamplighters' Round, with room in the kit
+## 67. The reward: The New Lamp, with room in the kit
 
 *The receipt's find, a lamplighter's brass taper.*
 
 > A lamplighter's taper
 
-## 68. The close: Stop Press, when the fire in Act 1 went unanswered
+## 68. The close: Stop the Presses, when the fire in Act 1 went unanswered
 
 *As screen 11. [In front, a proof pulled from the column; its fourth name reads «LOTTIE BRANDT».]*
 
@@ -566,23 +549,21 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Shell Game
 >
-> Some of my swells came in tonight with chalk on their palms, Sloane. They lost at a shell game on the Athenaeum steps.
+> Some of my swells came in tonight with chalk on their palms. They lost at a shell game on the Athenaeum steps.
 
 ## 70. The fight: The Shell Game
 
-*the Athenaeum steps at night; a man in a white mask behind a folding table with three shells; swells in a line.*
+*the Athenaeum steps at night; a man in a white mask behind a folding table with three shells; swells in a line. [Cut: «Find the pea, sir. Everybody plays tonight.», «the corner's lamplighter».]*
 
-> Find the pea, sir. Everybody plays tonight.
->
 > Watch the shells
 >
 > the shell man
 >
 > the muscle
 >
-> The chalked hands
+> Stop the game
 >
-> the corner's lamplighter
+> Lamplighter
 
 ## 71. The close: The Shell Game
 
@@ -594,7 +575,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Rats in the Coal Cellar
 >
-> The rats are all coming up out of my coal chute at once, Mr. Sloane. Will you come down and look?
+> The rats are all coming up out of my coal chute at once. Will you come down and look?
 
 ## 73. The fight: Rats in the Coal Cellar
 
@@ -610,17 +591,15 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > Pale Crawler
 >
-> Scratching
+> Boarded up
 >
-> The furnace
+> Light the furnace
 
 ## 74. The reward and the close: Rats in the Coal Cellar
 
-*The receipt's find, a tallow candle; then the cellar, dimmed, the super's portrait beside his words, [the furnace door open and burning].*
+*The receipt's find, a tallow candle; then the cellar, dimmed, no portrait, [the furnace door open and burning, the super at the top of the stairs with his lantern]. [Cut: «It went back down toward Number Nine. I'm keeping the furnace lit from now on.».]*
 
-> The super's candle
->
-> It went back down toward Number Nine. I'm keeping the furnace lit from now on.
+> A tallow candle
 
 ## 75. A lead's card: A Truck Off Pier Nine
 
@@ -628,23 +607,23 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > A Truck Off Pier Nine
 >
-> A laundry truck went off Pier Nine before dawn with the driver still in it, Augie. He isn't mine yet.
+> A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet.
 
 ## 76. The fight: A Truck Off Pier Nine
 
 *the end of Pier Nine at night, a laundry truck nose-down in the cold water, riding high; the driver in the cab; nobody to fight. [The optional step's frame dotted, gold drawn on it.]*
 
-> The Cold Water
+> The Lake
 >
 > Cold water
 >
-> The cab door
+> Force the cab door
 >
-> The glovebox
+> Search the glovebox
 >
-> The cab floods
+> Rising water
 >
-> The driver's belt
+> Haul the driver out
 >
 > Up the ladder
 
@@ -670,7 +649,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > The Crowd
 >
-> A Round
+> A drink for you
 >
 > Get between them
 >
@@ -678,7 +657,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > the little one
 >
-> Bets
+> Laying bets
 >
 > Break it up
 >
@@ -686,9 +665,8 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 80. The close: Two Drunks Swinging
 
-*The street, dimmed; a stevedore's portrait beside his words, glass raised. [The two ushers carried off on a dray behind him.]*
+*The street, dimmed; no portrait. [The two ushers carried off on a dray, the crowd raising its glasses after them.] [Cut: «To the fellow they buried today. Anybody know his name?».]*
 
-> To the fellow they buried today. Anybody know his name?
 
 ## 81. A lead's card: The Paddy Wagon
 
@@ -704,7 +682,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Sloane! They chalked my hand! Don't let 'em take me!
 >
-> The drifter's story
+> Hear him out
 >
 > the hearse man
 >
@@ -714,9 +692,8 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 83. The close: The Paddy Wagon
 
-*The street, dimmed; the drifter's portrait beside his words. [The drifter scrubbing his palm in a rain barrel; the black wagon going back up the Hill, empty.]*
+*The street, dimmed; no portrait. [The drifter scrubbing his palm in a rain barrel; the black wagon going back up the Hill, empty.] [Cut: «They were taking me up the Hill like the others, weren't they?».]*
 
-> They were taking me up the Hill like the others, weren't they?
 
 ## 84. A lead's card: The Dead Cart
 
@@ -732,21 +709,20 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > League pays a dollar a body. Finders keepers.
 >
-> Which body
+> Find her husband
 >
-> the cart's lamplighter
+> the cart driver
 >
-> the League's gentleman
+> a masked gentleman
 >
-> The widow's man
+> Get her husband back
 >
 > the undertaker
 
 ## 86. The close: The Dead Cart
 
-*The pier, dimmed; Doc's portrait beside his words. [In his hand, a toe tag with a man's name written on it.]*
+*The pier, dimmed; no portrait. [In Doc's hand, a toe tag with a man's name written on it.] [Cut: «He's in my cold room now, with his name on his tag.».]*
 
-> He's in my cold room now, with his name on his tag.
 
 ## 87. A lead's card: Coffee in the Jungle
 
@@ -758,10 +734,8 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 88. The fight: Coffee in the Jungle
 
-*the jungle beside the viaduct early on a clear morning; Tuesday at the left; at his fire, a figure holding a tin cup, a lit window where its face should be. [The optional step's frame dotted, a heal drawn on it.]*
+*the jungle beside the viaduct early on a clear morning; Tuesday at the left; at his fire, a figure holding a tin cup, a lit window where its face should be. [The optional step's frame dotted, a heal drawn on it.] [Cut: «That's him by my fire. He ain't got a face.».]*
 
-> That's him by my fire. He ain't got a face.
->
 > Ask Tuesday about him
 >
 > Share the coffee
@@ -780,13 +754,13 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The receipt's find, the motorman's brass bell.*
 
-> The motorman's bell
+> A trolley bell
 
 ## 91. The office, Act 3 opens with Act 1's other chalk
 
 *The run bar's kit, as Act 3 starts, when the run filled Copy it into the notebook at the water tower instead of Learn the marks.*
 
-> The water tower's mark
+> A mark in the notebook
 
 ## 92. The fight: The Ashworth House, with a thin kit topped up
 
@@ -818,11 +792,11 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > Out the side door
 
-## 96. The fight: Stop Press, its optional step
+## 96. The fight: Stop the Presses, its optional step
 
 *As screen 8, the optional step's frame dotted, its pay drawn: a hot tip, the act's next elite lead brought to the board tomorrow.*
 
-> The night wire
+> Read the telegrams
 
 ## Part 3: Room 9, after a death
 
@@ -850,7 +824,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > ROOM 9, FOURTH PRECINCT
 >
-> Sign it where it says witness, Mr. Sloane.
+> Sign it where it says witness.
 
 ## 100. Room 9, after the first death in Act 3
 
@@ -862,11 +836,11 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 101. Room 9, when every scene has played
 
-*Strand reading from the statement. The case's name is the last case of the lost run. [A lost run with no case to name gets this panel with no line.]*
+*Strand reading from the statement's last page. [The same line after any lost run: the summary screen has already marked the case that ended it.]*
 
 > ROOM 9, FOURTH PRECINCT
 >
-> Your statement stops at The Reading Room, Mr. Sloane. Take it from the top, slower this time.
+> Your statement stops here. Take it from the top, slower this time.
 
 ## Part 4: names a player meets only under the pointer
 
@@ -876,7 +850,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The League knows you served Ashworth, and sends more men to your cases.
 >
-> A League lamp was lit on your landing. Guests from Below now come into your cases.
+> A League lamp was lit on your landing. Faceless Guests now come into your cases.
 >
 > You put down the man in the rain without saying his name.
 
@@ -902,31 +876,31 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > Hymnal
 >
-> Stands
+> Just Stands There
 >
-> Reaches
+> Reaches for You
 >
 > Strikes
 >
 > Bite
 >
-> Into the Dark
+> Sinks into the Coal
 >
-> Long Arm
+> Lunge
 >
 > Stand Over You
 >
-> A Long Look
+> Look You Over
 >
 > Hesitate
 >
-> Nothing to Hide
+> Stand Firm
 >
 > Carving Knife
 >
-> Turn Away
+> Bar the Door
 >
-> The Bell Pull
+> Ring for Help
 >
 > Crescendo
 >
@@ -934,7 +908,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 >
 > Rest
 >
-> Downbeat, Alone
+> Nobody Sings
 >
 > Strike Through
 >
@@ -946,17 +920,17 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > His Reflection Stirs
 >
-> The Hymn Answers
+> The Hymn Holds It Back
 >
 > Glass Edge
 >
-> In the Dark
+> Hide in the Dark
 >
-> In the Light
+> The Candle Finds Him
 >
-> Show You Yourself
+> Make You Look
 >
-> The House Calls
+> Call a Guest
 >
 > The House Is Quiet
 
@@ -992,7 +966,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *A kind's name shows where its case gives it no other; this one stands under its cast name, the man in the rain, in the only case that has it.*
 
-> Hollow Man
+> Dead Man
 
 ## 107. The run bar's kit, as Act 3 opens on this route
 
