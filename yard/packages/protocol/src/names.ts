@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -23,7 +23,7 @@ type Lookup = {
 
 function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
-  for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`);
+  for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
   if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
   return {
@@ -67,7 +67,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return w.passDay;
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : `${offer.name}${offer.upgraded ? "+" : ""}`}`;
+      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
     }
     case "skipCard":
       return "skip the card";
@@ -77,7 +77,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "buyCard": {
       const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
-      return item === undefined ? `buy ${a.card}` : `buy ${item.card.name}${item.card.upgraded ? "+" : ""} for ${item.price}`;
+      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
     }
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
@@ -140,7 +140,7 @@ function whyNot(s: string, obs: Observation): string | null {
   const v = obs.screen;
   if (v.view !== "encounter") return null;
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.toLowerCase();
-  const handName = (c: { name: string; upgraded: boolean; uid: number }) => `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`;
+  const handName = (c: Parameters<typeof cardLabel>[0] & { readonly uid: number }) => `${cardLabel(c)} #${c.uid}`;
   const inHand = (name: string) => v.hand.find((h) => same(name, handName(h)));
   const play = /^play (.+?)(?: -> (.+))?$/i.exec(t);
   if (play !== null) {
@@ -157,7 +157,7 @@ function whyNot(s: string, obs: Observation): string | null {
     const cards = spend[1]!.split(" + ");
     const missing = cards.find((c) => inHand(c) === undefined);
     if (missing !== undefined) return `${missing} is not a card in your hand`;
-    if (cards.length > v.spendLimit) return `your spend limit is ${v.spendLimit} this turn (rules 22, 23)`;
+    if (cards.length > v.spendLimit) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
     if (spend[2] !== undefined && v.optional === null) return "there is no optional step";
     return null;
   }
@@ -215,9 +215,10 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
   const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
   const card = (named: string): CardUid | null => {
     const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
-    // As the hand names it ("Drive Home+"), as the action list names it, a "+" a tier ("Drive Home++"; core
-    // `cardOnScreen`), or bare: after a forge the list's own name was refused (T5 r4 looker-first-timer F1).
-    const is = (h: (typeof v.hand)[number], name: string) => same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, `${h.name}${"+".repeat(h.tier)}`) || same(name, h.name);
+    // As the hand and the action list name it (core `cardLabel`: "Drive Home (bluesilver)" where a module words tiers,
+    // X4c), with a "+" for being upgraded or a "+" a tier, or bare: after a forge the list's own name was refused (T5 r4
+    // looker-first-timer F1), and the merge with X4c's labels was again (the X4c check).
+    const is = (h: (typeof v.hand)[number], name: string) => same(name, cardLabel(h)) || same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, `${h.name}${"+".repeat(h.tier)}`) || same(name, h.name);
     // A name with its number must be that card's name: "Pick #9" read Drystone Wall #9 (T5 r3, the fixer's forecast).
     const hit =
       number !== null

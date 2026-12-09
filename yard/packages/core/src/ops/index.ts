@@ -13,6 +13,7 @@ import { setPaired } from "./setPaired.ts";
 import { gainGrit } from "./gainGrit.ts";
 import { attack } from "./attack.ts";
 import { gainBlock } from "./gainBlock.ts";
+import { mend } from "./mend.ts";
 import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
 import { addJunk } from "./addJunk.ts";
@@ -41,6 +42,7 @@ export const coreOps: CoreOps = {
   gainGrit,
   attack,
   gainBlock,
+  mend,
   summon,
   flee,
   addJunk,
