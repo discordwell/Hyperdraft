@@ -96,12 +96,13 @@ describe("planRekey: a built string at a new key", () => {
 
   it("lists a string whose text a settled entry shows worded otherwise: which is which is a person's", () => {
     // Two moves named Fire: the table names one Smoke, the other Flames. The Flames key still shows Fire; a free key
-    // shows Fire too, which may be either.
+    // shows Fire too, which may be either, so the Flames entry is listed beside it (check A2: its key may be the copy's).
     const entries = [entry(`${F}:5`, "Fire", "Smoke"), entry(`${F}:9`, "Fire", "Flames")];
     const plan = planRekey([row(`${F}:7`, "Fire"), row(`${F}:9`, "Fire")], entries);
     expect(plan.renames).toEqual([]);
-    expect(plan.listed.map((l) => l.key)).toEqual([`${F}:5`]);
+    expect(plan.listed.map((l) => l.key)).toEqual([`${F}:5`, `${F}:9`]);
     expect(plan.listed[0]!.why).toMatch(/words otherwise/);
+    expect(plan.listed[1]!.why).toMatch(new RegExp(`also stands at ${F}:7`));
   });
 
   it("does not follow a string to another file, and says where it stands", () => {
@@ -140,6 +141,23 @@ describe("planRekey: a built string at a new key", () => {
     expect(plan.renames.map((r) => [r.from, r.to])).toEqual([[`${F}:5`, `${F}:4`]]);
     expect(plan.retired.map((r) => r.key)).toEqual([`${F}:4`]);
     expect(planRekey([row(`${F}:4`, "The run is won.")], written(entries, plan)).renames).toEqual([]);
+  });
+
+  it("lists an entry whose key a copy of its string took, the string itself one line down (check A2)", () => {
+    // The story team adds a Fact with the same tooltip line on the line the Goes cold Fact stood at; the Goes cold Fact
+    // moves down one. The entry still finds its words at its key, but which of the two strings is its own is a guess.
+    const L = "yard/packages/client/src/run/LeadCard.tsx";
+    const entries = [entry(`${L}:230`, "Goes cold", "Goes cold"), entry(`${L}:230:2`, "After day {l.lastDay} it leaves the board.", "After day {l.lastDay} it comes off the map.")];
+    const rows = [row(`${L}:230`, "Fades"), row(`${L}:230:2`, "After day {l.lastDay} it leaves the board."), row(`${L}:231`, "Goes cold"), row(`${L}:231:2`, "After day {l.lastDay} it leaves the board.")];
+    const plan = planRekey(rows, entries);
+    expect(plan.listed.map((l) => l.key)).toEqual([`${L}:230:2`]);
+    expect(plan.listed[0]!.why).toMatch(new RegExp(`also stands at ${L}:231:2, which no entry holds`));
+    expect(plan.counts.settled).toBe(0);
+    // Once a person gives the other string its entry, nothing is listed: the table holds both.
+    const settledBoth = [...written(entries, plan), { ...entry(`${L}:231:2`, "After day {l.lastDay} it leaves the board.", "After day {l.lastDay} it comes off the map."), why: "the Goes cold Fact's" }];
+    expect(planRekey(rows, settledBoth).listed).toEqual([]);
+    // A copy in another file is another string: a settled entry is not listed for it.
+    expect(planRekey([...rows.slice(0, 2), row(`${G}:5`, "After day {l.lastDay} it leaves the board.")], [entry(`${L}:230:2`, "After day {l.lastDay} it leaves the board.", "x")]).listed).toEqual([]);
   });
 
   it("keeps an entry from landing on a key whose holder cannot move, and lists both", () => {
@@ -194,6 +212,37 @@ describe("planRekey: a plan line built, a new string set in code", () => {
     const plan = planRekey([caseName, row("content.cases[night_court].opening.says", "Better be quick, Sloane!")], [entry("plan:STORY.md §6.5 [Night Court, opening]", "Better be quick, Sloane.", "Be quick.", "act1")]);
     expect(plan.renames).toEqual([]);
     expect(plan.listed[0]!.why).toMatch(/other punctuation/);
+  });
+
+  it("lists a plan line still planned when a built string reads within a word of it (check A2: built in other words)", () => {
+    // yard-story builds Closing Act 1's panel 3 with a word added; plan.ts finds no built string with the plan's words, so
+    // the plan row stays, and the built line is a string no entry holds. The table's decision for it must not be left on
+    // a plan line nobody will build.
+    const P = "plan:STORY.md §7.2 [Closing Act 1, panel 3]";
+    const entries = [entry(P, "I'd witnessed two years of them and never read one.", "I signed the Ragman's papers for two years and never read one.", "seams")];
+    const rows = [row(P, "I'd witnessed two years of them and never read one.", { status: "planned", act: 1 }), row("content.acts[0].closing[2][0].says[0].says", "I'd witnessed two years of them and never read a one.", { act: 1 })];
+    const plan = planRekey(rows, entries);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed.map((l) => l.key)).toEqual([P]);
+    expect(plan.listed[0]!.why).toMatch(/within a word or two of it .*never read a one.* at content\.acts\[0\]\.closing\[2\]\[0\]\.says\[0\]\.says/);
+    // The plan's day-off line built over the cut's key with a word changed: both the cut and the plan line are listed.
+    const R = "plan:STORY.md §10.1 [Act 2, Rest]";
+    const day = planRekey(
+      [row(R, "Rain on the glass all night. Doc came up at six and sewed what he could.", { status: "planned", act: 2 }), row("noirStory.daysOff[2/rest].line[0]", "Rain on the glass all night. Doc came down at six and sewed what he could.", { act: 2 })],
+      [entry(R, "Rain on the glass all night. Doc came up at six and sewed what he could.", null, "seams"), entry("noirStory.daysOff[2/rest].line[0]", "Doc lent me a slab.", null, "seams")],
+    );
+    expect(day.listed.map((l) => l.key).sort()).toEqual(["noirStory.daysOff[2/rest].line[0]", R]);
+    // A short line one word off is not near (too many short strings differ by a word), nor is another line of its act.
+    const far = planRekey(
+      [
+        row("plan:STORY.md §7.3 [Opening Act 3, panel 3]", "Plaintiff's name?", { status: "planned", act: 3 }),
+        row("plan:STORY.md §7.3 [Opening Act 3, panel 1]", "You burned it? That was the evidence, mister.", { status: "planned", act: 3 }),
+        row("content.acts[2].opening[2][0].says[0].says", "Defendant's name?", { act: 3 }),
+        row("content.acts[2].opening[0][0].says[0].says", "You burned it? That was evidence.", { act: 3 }),
+      ],
+      [entry("plan:STORY.md §7.3 [Opening Act 3, panel 3]", "Plaintiff's name?", null, "seams"), entry("plan:STORY.md §7.3 [Opening Act 3, panel 1]", "You burned it? That was the evidence, mister.", null, "seams")],
+    );
+    expect(far.listed).toEqual([]);
   });
 
   it("gives a new string set in code its key, and waits for one not set yet", () => {

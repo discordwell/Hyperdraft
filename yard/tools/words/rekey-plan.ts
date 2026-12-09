@@ -9,7 +9,10 @@
 // pairing gives the same table. A plan line the story team built (`plan:` keys), or a new string a unit set in code (`new:` keys), takes the
 // one built key that shows its text exactly: within its case when the plan's slot names one, else within its section's
 // act. An entry lands on a key another entry holds only when that entry moves too, or is a cut whose string is in the
-// game no more (it is retired: another string now stands at its key). Everything else is listed with what stands there.
+// game no more (it is retired: another string now stands at its key). Everything else is listed with what stands there,
+// and so are two guesses text alone would make (check A2): a settled entry whose words a string no entry holds also
+// shows in its scope (a copy set on its line), and a plan line still planned while a built string of its scope reads
+// within a word or two of it (built in other words).
 
 import type { Row } from "./rows.ts";
 import type { SectionEntry, SectionName } from "./section-file.ts";
@@ -74,6 +77,28 @@ const norm = (s: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+/**
+ * Two lines a word or two apart, as norm() reads them: a word changed, added or dropped, one per five words of the
+ * longer, and at least one. Lines under four words are never near (too many short strings differ by one word).
+ */
+export function nearWords(a: string, b: string): boolean {
+  const x = norm(a).split(" ");
+  const y = norm(b).split(" ");
+  const n = Math.max(x.length, y.length);
+  if (Math.min(x.length, y.length) < 4) return false;
+  const most = Math.max(1, Math.floor(n / 5));
+  if (Math.abs(x.length - y.length) > most) return false;
+  // Word-level edit distance, one row at a time.
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  const d = prev[y.length]!;
+  return d > 0 && d <= most;
+}
+
 const caseOfKey = (key: string): string | null => /^(?:content|noirStory)\.cases\[([^\]]+)\]/.exec(key)?.[1] ?? null;
 /** A plan slot's case name, as plan.ts cuts a case cell: "Night Court (cold open), opening" reads "night court". */
 const caseNameOf = (slot: string): string => slot.replace(/\*/g, "").split(/[(:,]/)[0]!.trim().toLowerCase();
@@ -124,6 +149,14 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
   let gone = 0;
   let newWaiting = 0;
 
+  /** A plan line's or a new string's scope: the case its plan slot names, else its section's act. */
+  const planScope = (e: Placed): { inCase: string | undefined; inScope: (r: Row) => boolean } => {
+    const slot = /^plan:STORY\.md §[\d.]+ \[(.*)\](?: #\d+)?$/.exec(e.key)?.[1];
+    const inCase = slot === undefined ? undefined : caseByName.get(caseNameOf(slot));
+    const act = actOf(e.section);
+    return { inCase, inScope: (r: Row) => (inCase !== undefined ? caseOfKey(r.key) === inCase : act === null || r.act === act) };
+  };
+
   const elsewhere = (e: Placed): string => {
     const at = written.filter((r) => r.status === "built" && r.key !== e.key && texts(e).includes(r.text) && scopeOf(r.key) !== scopeOf(e.key));
     return at.length === 0 ? "" : `; its text stands outside its ${CLIENT.test(e.key) ? "file" : "object"} at ${keys(at)}`;
@@ -160,11 +193,7 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
       }
       continue;
     }
-    // A plan line or a new string: the one built key in its case (a plan slot that names one), else in its act.
-    const slot = /^plan:STORY\.md §[\d.]+ \[(.*)\](?: #\d+)?$/.exec(e.key)?.[1];
-    const inCase = slot === undefined ? undefined : caseByName.get(caseNameOf(slot));
-    const act = actOf(e.section);
-    const inScope = (r: Row) => (inCase !== undefined ? caseOfKey(r.key) === inCase : act === null || r.act === act);
+    const { inCase, inScope } = planScope(e);
     // A plan line still planned, or a new string, takes only a key no entry holds; a plan line the census lost may take
     // a key whose entry lost its string (a cut the built line replaced).
     const lost = how === "plan" && !rowAt.has(e.key);
@@ -241,6 +270,35 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
   // A plan row whose line was built leaves the census when it is made again (plan.ts reads the table's old texts).
   const built = new Set([...proposals].filter(([, p]) => p.how === "plan").map(([e]) => e.key));
   const unheld = written.filter((r) => !after.has(r.key) && !(r.status === "planned" && built.has(r.key)));
+
+  // A copy set on the line its string stood at (check A2's plant: the same tooltip line added on that very line, and the
+  // string moved down one) leaves the entry finding its words at its key, so it reads as settled, while its own string
+  // stands at a key no entry holds. Text alone cannot say which of the two is the entry's, so a settled entry whose
+  // words an unheld string of its scope shows is listed with that string.
+  for (const r of unheld) {
+    if (r.status !== "built") continue;
+    for (const e of settled) {
+      if (kindOf(e.key) !== "moved" || scopeOf(e.key) !== scopeOf(r.key) || !texts(e).includes(r.text)) continue;
+      settled.delete(e);
+      listed.set(e, `its text also stands at ${r.key}, which no entry holds: a copy set on its line may hold its key now, and its own string be the one at ${r.key}; which is the entry's is a person's call`);
+    }
+  }
+
+  // A plan line built in other words (check A2's plant: a word changed): plan.ts finds no built string with its words, so
+  // the census still lists it as planned and the entry reads as settled, while the built line stands where no settled
+  // entry holds it. Taking it would be a guess; leaving it planned would leave the table's decision for that line on no
+  // string. It is listed with the built strings of its scope that read within a word or two of it.
+  const targets = new Set([...proposals.values()].map((p) => p.to));
+  const loose = written.filter((r) => r.status === "built" && !settledKeys.has(r.key) && !targets.has(r.key));
+  for (const e of [...settled]) {
+    if (kindOf(e.key) !== "plan") continue;
+    const { inScope } = planScope(e);
+    const near = loose.filter((r) => inScope(r) && texts(e).some((t) => nearWords(t, r.text)));
+    if (near.length === 0) continue;
+    settled.delete(e);
+    listed.set(e, `still planned, and a built string no settled entry holds reads within a word or two of it (built in other words?): ${near.map((r) => `${quote(r.text)} at ${r.key}`).join("; ")}`);
+  }
+
   const now = (key: string): string | null => rowAt.get(key)?.text ?? null;
   return {
     renames: [...proposals].map(([e, p]) => ({ section: e.section, from: e.key, to: p.to, how: p.how, text: p.text })),
