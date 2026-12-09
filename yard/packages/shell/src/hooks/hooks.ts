@@ -113,6 +113,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const obs = store.obs();
       return obs === null ? null : stateHash(obs);
     },
+    observation: () => store.obs(),
+    revision: () => store.getSnapshot().shell.revision,
     act,
     idle,
     settle: async () => {

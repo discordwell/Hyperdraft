@@ -40,3 +40,25 @@ Appended as I go. Continue from here if this file exists.
 3. Wiki: `wiki:check --game` reads the game's wiki module; `pnpm game` runs it for a game that names a wiki.
 4. Frames: the record's time is noted as not the loop's; each round kept and resumed; its own budget.
 5. Audio: the one-line change in the frozen folder, said and left.
+
+## Item 1: the whole-game test (built 2026-12-08)
+
+- Shell: hooks `observation()`, `revision()` (page.ts, hooks.ts); `&record=1` keeps the recorder under hooks and
+  `&seed=N` seeds a run (main.tsx, hooks only); `Engine.pack` (engine.ts `PackBridge`), filled by the bench
+  (`state: inner`, `route`: place each card the pack plays where it fits, then FIRE); the template says why it has none.
+- `packages/shell/gfx/drive.ts`: `perform` and `still`, moved out of play.spec.ts, which imports them.
+- `packages/shell/node/player.ts`: `enginePlayer` (the expert at an engine: one action, or a fight's turn through the
+  bridge) and `playOut` (a run on the engine alone). Test `packages/shell/test/player.test.ts` (6).
+- `loops/whole.ts`: the driver. `loops/full.ts`: a shell game builds, then runs it.
+- `harness/checks/screen/whole.ts` (record, firstDifference, runFaults, plantCaught), check
+  `screen.recording-replays` (J1, F6; B5.13-record bound to it in rows.json), plants `screen.whole-diverged`,
+  `screen.whole-replay-off`, `screen.whole-blind` on `whole-base.json.gz` (the bench's real record). Test
+  `harness/checks/screen/test/whole.test.ts`; the registry test lists the check.
+- Runs: stub green in 65.5 s (4 runs, 76 and 87 actions); bench green in 161 s with the three plants caught
+  (view-number at the start on gold 100 against 99; refused-action at action 4, fire; dropped-action refused at
+  action 11, takeCard not legal there). Bench actions: 62 by drag and 34 by click on Regular.
+- Screen check tests 68 green, brief tests 68, harness tests 132, ledger ok.
+- For the stage-texts builder: J1.md and F6.md still say `pnpm full` refuses a shell game and the play spec stands in.
+  It now plays one: the whole game by the game's gestures, the expert choosing, in step with a headless copy, both
+  difficulties at 1440x900 and 1024x768, each record replayed, three plants; the gate check is
+  `screen.recording-replays`.
