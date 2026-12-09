@@ -129,3 +129,14 @@ wiring check, the jobs' checks), `loops/full.ts` and the dry run.
 - `pnpm game --workers 2` (four-dollars, at `5502187d` with the other builder's work in the tree), run beside the
   reader stage: 35 of 38 steps green; three failed on time limits alone (owner-runs 60 s, the story suite's hook 10 s,
   the audio report 5 s), load about 40. To run again alone.
+
+## The end
+
+- The three suites that timed out under load passed alone (owner-runs 12, story 41, audio report 11).
+- At `2231f9a5` (the trunk merged by the other builder at `f72a95bb`): `pnpm game --workers 2` ok in 334 s (fast
+  tests 3635, harness tests 186, screen and reader tests 107, briefs 68, every tsc).
+- The stub in the scratch lane at `2231f9a5`: G4's gate failed only first-look before, passed every check after;
+  the stage run again asked nothing (0.6 s); with neither tool on the path it exited 3, named both and changed no
+  file. The first game was not asked again at the final head: its single-call prompts are those of run 2.
+- `af3f334e`: the page calls inlined, and the stage's head says why one page a call.
+- Scratch removed: the lane clone, the kept pictures, my client build.
