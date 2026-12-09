@@ -114,6 +114,9 @@ const looksLikeLabel = (s: string): boolean => /^[\p{Lu}][\p{Lu}\d ,'’.·:&—
 const codeish = (s: string): boolean =>
   /^[\w-]+(\/[\w.-]+)+$/.test(s) || /^[a-z][\w-]*$/.test(s) || /^#|^\.|^\[|^<|^\d+(px|%|ms|s|em|rem)\b|var\(|calc\(|rgba?\(|^(M|m)\s?[-\d]|^https?:|\{\{/.test(s.trim()) || /\b(sans-)?serif\b|\bmonospace\b/.test(s) || /^(GET|HEAD|POST)(, |$)/.test(s.trim());
 
+/** A template's expression that prints one of the game's words (core's Words, `w`): "{w.passed}", "{blockWord(w)}". */
+const GAME_WORD = /^\{(?:w\.\w+|\w+\(w\))\}$/;
+
 /** Where a found string stands in its file: a string literal, a template, or a run of JSX children (text and simple
  *  expressions read as one string), from its first character to its last (apply.ts writes a new text there). */
 export type At = { readonly start: number; readonly end: number; readonly form: "literal" | "template" | "jsx" };
@@ -322,7 +325,9 @@ function scan(src: string, rel: string, ast: Node): Found[] {
     if ((node.type === "Literal" && typeof node["value"] === "string") || node.type === "TemplateLiteral") {
       const t = node.type === "TemplateLiteral" ? templateText(node) : { text: String(node["value"]), words: wordCount(String(node["value"])) };
       // A template's own words make a sentence too when its fixed text ends a sentence ("{n} tellings, Mr. Sloane. This is the one we'll keep.").
-      const fixed = node.type === "TemplateLiteral" ? t.text.replace(/\{[^}]*\}/g, " ") : "";
+      // The game's own word in a sentence ("{by}you gain {e.delta} {blockWord(w)} ({e.after})."; X4c put the words a game
+      // names in place of "Block" and "passed") counts as one of its fixed words.
+      const fixed = node.type === "TemplateLiteral" ? t.text.replace(/\{[^}]*\}/g, (x) => (GAME_WORD.test(x) ? " word " : " ")) : "";
       const sentenceTemplate = node.type === "TemplateLiteral" && wordCount(fixed) >= 3 && /[.?!]$/.test(t.text.trim()) && /\s/.test(fixed.trim());
       if ((looksLikeProse(t.text) || sentenceTemplate) && !codeish(t.text)) push(node, kindIn(jsx, t.text), t);
       return;
@@ -375,20 +380,22 @@ function kindFor(rel: string, f: Found, rules: boolean): Kind {
 /**
  * The story's words the client holds itself, whose place their file and element do not say: each is found by its file
  * and text and given its kind, act and speaker. Every entry must match a string, or the client has changed under it.
+ * An entry may name the file a branch moves its strings to (yard-story moves the Ledger's front page from Over.tsx to
+ * Ledger.tsx), so the census reads the game before and after that branch lands.
  * An entry the table rewrites matches its old text or its new (words.json), so the census reads the client before and
  * after apply.ts writes the table in.
  */
-const STORY_IN_CLIENT: readonly { readonly file: string; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
-  { file: "packages/client/src/shared/theme/skin-a.ts", text: /^(HYPERDRAFT YARD|Her Mark|Harrow, 1931)$/, kind: "title screen", act: null, who: null, screen: "the title screen and the new-run screen, the game's name and place" },
-  { file: "packages/client/src/run/NewRun.tsx", text: /^The Flats smell like wet coal/, kind: "new-run screen", act: null, who: "Augie (narration)", screen: "the new-run screen, its quotation" },
-  { file: "packages/client/src/run/ActCard.tsx", text: /^ACT \{ORDINAL/, kind: "act card", act: null, who: null, screen: "the act card, its number" },
-  { file: "packages/client/src/run/set-words.ts", text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.|Witness: A\. Sloane, Fourth Pct\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
-  { file: "packages/client/src/run/set-words.ts", text: /^A\. Sloane$/, kind: "seam panel", act: 1, who: null, screen: "Act 1's closing cutscene, the book's pages: the witness column set on the painting", when: "every run that wins Act 1", phase: PHASE.seam12 },
-  { file: "packages/client/src/run/Over.tsx", text: /^(THE HARROW LEDGER|MAYOR HALE DEAD AT 71|HEART FAILURE|LEAGUE NAMES NEW CHAIRMAN|ASHWORTH TRUST CLOSES ITS DOORS|ALDERMAN ASHWORTH MISSING)$/, kind: "ending", act: 3, who: null, screen: "the ending's Ledger panel, its masthead and headlines set on the painting", when: "every won run", phase: PHASE.ending },
-  { file: "packages/client/src/run/Over.tsx", text: /, Mr\. Sloane\. This is the one we'll keep\.$|^That'll do, Mr\. Sloane\. We'll keep this one\.$/, kind: "won screen", act: null, who: "Lt. Strand", screen: "the summary after a won run, Strand's line" },
-  { file: "packages/client/src/run/hub/Office.tsx", text: /^I read it to her\./, kind: "office caption", act: 1, who: "Augie", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 1, on hover" },
-  { file: "packages/client/src/run/hub/Office.tsx", text: /^“Keep it, Mr\. Sloane\./, kind: "office caption", act: 2, who: "Ida Pruitt", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 2, on hover" },
-  { file: "packages/client/src/encounter/LineBubble.tsx", text: /^Raid at midnight|^This is company business, Mr\. Sloane\./, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
+const STORY_IN_CLIENT: readonly { readonly files: readonly string[]; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
+  { files: ["packages/client/src/shared/theme/skin-a.ts"], text: /^(HYPERDRAFT YARD|Her Mark|Harrow, 1931)$/, kind: "title screen", act: null, who: null, screen: "the title screen and the new-run screen, the game's name and place" },
+  { files: ["packages/client/src/run/NewRun.tsx"], text: /^The Flats smell like wet coal/, kind: "new-run screen", act: null, who: "Augie (narration)", screen: "the new-run screen, its quotation" },
+  { files: ["packages/client/src/run/ActCard.tsx"], text: /^ACT \{ORDINAL/, kind: "act card", act: null, who: null, screen: "the act card, its number" },
+  { files: ["packages/client/src/run/set-words.ts"], text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.|Witness: A\. Sloane, Fourth Pct\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
+  { files: ["packages/client/src/run/set-words.ts"], text: /^A\. Sloane$/, kind: "seam panel", act: 1, who: null, screen: "Act 1's closing cutscene, the book's pages: the witness column set on the painting", when: "every run that wins Act 1", phase: PHASE.seam12 },
+  { files: ["packages/client/src/run/Over.tsx", "packages/client/src/run/Ledger.tsx"], text: /^(THE HARROW LEDGER|MAYOR HALE DEAD AT 71|HEART FAILURE|LEAGUE NAMES NEW CHAIRMAN|ASHWORTH TRUST CLOSES ITS DOORS|ALDERMAN ASHWORTH MISSING)$/, kind: "ending", act: 3, who: null, screen: "the ending's Ledger panel, its masthead and headlines set on the painting", when: "every won run", phase: PHASE.ending },
+  { files: ["packages/client/src/run/Over.tsx"], text: /, Mr\. Sloane\. This is the one we'll keep\.$|^That'll do, Mr\. Sloane\. We'll keep this one\.$/, kind: "won screen", act: null, who: "Lt. Strand", screen: "the summary after a won run, Strand's line" },
+  { files: ["packages/client/src/run/hub/Office.tsx"], text: /^I read it to her\./, kind: "office caption", act: 1, who: "Augie", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 1, on hover" },
+  { files: ["packages/client/src/run/hub/Office.tsx"], text: /^“Keep it, Mr\. Sloane\./, kind: "office caption", act: 2, who: "Ida Pruitt", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 2, on hover" },
+  { files: ["packages/client/src/encounter/LineBubble.tsx"], text: /^Raid at midnight|^This is company business, Mr\. Sloane\./, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
 ];
 
 /** Every string the client's sources show, with its census key: a second string on one line is keyed `file:line:2`, a
@@ -416,7 +423,7 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
   for (const { key, rel, f } of await clientStrings(yard)) {
     const place = placeOf(rel);
     const rules = rel.startsWith("packages/core/");
-    const story = STORY_IN_CLIENT.find((s) => s.file === rel && s.text.test(f.text));
+    const story = STORY_IN_CLIENT.find((s) => s.files.includes(rel) && s.text.test(f.text));
     if (story !== undefined) placed.add(story);
     rows.push({
       key,
@@ -432,5 +439,5 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
     }, story?.phase ?? place.phase);
   }
   const unplaced = STORY_IN_CLIENT.filter((s) => !placed.has(s));
-  if (unplaced.length > 0) throw new Error(`client: no string in ${unplaced.map((s) => `${s.file} matches ${s.text}`).join("; ")}; the client changed, update STORY_IN_CLIENT`);
+  if (unplaced.length > 0) throw new Error(`client: no string in ${unplaced.map((s) => `${s.files.join(" or ")} matches ${s.text}`).join("; ")}; the client changed, update STORY_IN_CLIENT`);
 }

@@ -20,9 +20,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { wordCount } from "./tally.ts";
+import { readSection } from "./section-file.ts";
 
-type Row = { key: string; old: string | null; new: string | null; why: string };
 type Answer = { readonly key: string; readonly new: string | null; readonly why: string; readonly shown?: string; readonly at?: string; readonly was?: string };
 type ShownOnly = { readonly key: string; readonly shown: string; readonly was?: string; readonly at?: string };
 type Answers = { readonly rows: readonly Answer[]; readonly shownOnly?: readonly ShownOnly[] };
@@ -151,30 +150,11 @@ function noteCut(lines: string[], i: number, text: string): void {
   lines[d] = m !== null ? line.replace(list, `[${m[1]}: ${m[2]}, «${text}».]*`) : line.replace(/\*$/, ` [Cut: «${text}».]*`);
 }
 
-type Wrapped = { readonly rows?: number; readonly words?: { readonly before: number; readonly after: number }; readonly entries: Row[] };
-
-/** A section's words file: a list of rows, or act3's `{ about, section, rows, words, entries }` around one. Its text
- *  after a rewrite keeps its own indent, so the diff holds only the rows that changed, and a wrapper's counts (rows,
- *  and words after, each string's words as `tally.ts` counts them) follow its rows. */
-function readWords(section: string): { readonly rows: Row[]; readonly text: () => string } {
-  const path = join(dir, `${section}.words.json`);
-  const text = readFileSync(path, "utf8");
-  const parsed = JSON.parse(text) as Row[] | Wrapped;
-  const indent = /^[[{]\n( +)/.exec(text)?.[1]?.length ?? 1;
-  if (Array.isArray(parsed)) return { rows: parsed, text: () => `${JSON.stringify(parsed, null, indent)}\n` };
-  const rows = parsed.entries;
-  const counts = () => ({
-    ...(parsed.rows === undefined ? {} : { rows: rows.length }),
-    ...(parsed.words === undefined ? {} : { words: { ...parsed.words, after: rows.reduce((n, r) => n + (r.new === null ? 0 : wordCount(r.new)), 0) } }),
-  });
-  return { rows, text: () => `${JSON.stringify({ ...parsed, ...counts(), entries: rows }, null, indent)}\n` };
-}
-
 function apply(section: string, answers: Answers, check: boolean): void {
   const wordsPath = join(dir, `${section}.words.json`);
   const readPath = join(dir, `${section}.read.md`);
-  const words = readWords(section);
-  const rows = words.rows;
+  const words = readSection(dir, section);
+  const rows = words.entries;
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const lines = readFileSync(readPath, "utf8").split("\n");
   const faults: string[] = [];
@@ -252,7 +232,7 @@ function apply(section: string, answers: Answers, check: boolean): void {
 /** How well `render` matches a read-through: the rows whose shown line it cannot find, as a quoted line or as words
  *  painted into a picture («...» in a description, outside its [Cut: ...] or [Not shown: ...] list). */
 function renderCheck(section: string): void {
-  const rows = readWords(section).rows;
+  const rows = readSection(dir, section).entries;
   const text = readFileSync(join(dir, `${section}.read.md`), "utf8");
   const read = new Set(text.split("\n"));
   const painted = text.replace(/\[(?:Cut|Not shown): [^\]]*\]/g, "");

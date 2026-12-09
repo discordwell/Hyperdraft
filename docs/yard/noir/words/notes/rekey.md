@@ -1,0 +1,27 @@
+# Notes: the re-key step, and check A's open list
+
+Working notes for the run that closes `check-a.md`'s open list (branch `yard-words`). Appended as the run goes; the
+report is `rekey-report.md`.
+
+## 2026-12-09
+
+- Start: `yard-words` at 577865905. `census.ts --check` fails (census.json, census.md stale); regenerated, the census
+  has 3418 rows and `join.ts --check` reports 100 problems: 54 shared keys in `core/src/observe.ts` and
+  `protocol/src/narrate.ts` (no such row, or neither old nor new), their 44 new keys in no section, and
+  `noirWords.pass`, `noirWords.passed` in no section. Same as check A measured.
+- `origin/yard-story` is at aea90d15b now (check A measured a17a1dd5b).
+- The census needed three readings fixed before anything could follow: `client.ts`'s STORY_IN_CLIENT and `route.ts`'s
+  ledger named Over.tsx only, and yard-story moves the Ledger's front page to `run/Ledger.tsx` (the census threw on the
+  merge); a template that prints a game word (`{blockWord(w)}`, `{w.passed}`) counts it as a fixed word, so X4c's
+  "{by}you gain {e.delta} {blockWord(w)} ({e.after})." is read again (narrate.ts:476; X4c's rewording had dropped the row).
+- Built `tools/words/rekey.ts` (CLI) on `rekey-plan.ts` (pure rules, tested in `rekey.test.ts`) and `section-file.ts`
+  (one reader/writer of section files, shared with rewrite-section.ts).
+- Two bugs caught in the first real runs: renaming one entry at a time broke a chain shift (narrate.ts:39 to :41, :41 to
+  :43...; the second find took the entry just renamed); and a person's answer keyed by its old key was applied again on
+  the second run to the line that had followed onto that key (:325's "(not an attack)" onto :328). Fixed: every entry
+  is found before any key changes (applyRekey), and an answer is first looked for as already applied at its new key.
+  Both are in the tests.
+- At the head: `rekey.ts --with notes/rekey-answers.json`: 47 followed by the tool, 6 by a person's answer (X4c reworded
+  them; each keeps its decision in the new template), 1 more followed once :328 moved (:325 to :328). Two new entries
+  in chrome: noirWords.pass «close», noirWords.passed «closed» (one name for one outcome). Then census.ts --check,
+  census.ts sections --check and join.ts --check pass; a second run writes nothing.

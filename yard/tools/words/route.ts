@@ -63,14 +63,16 @@ const NEW_IN_FILE: ReadonlyMap<string, string> = new Map(
   }),
 );
 
-/** A client string as the census lists it: its text (or the table's new text for it) must stand in the client's file,
- *  or the route is out of date. */
-function ui(ctx: Ctx, file: string, text: string, cls: Class = "screen"): Shown {
-  const inFile = (r: Row) => r.key.startsWith(`yard/packages/client/src/${file}:`);
-  const now = NEW_IN_FILE.get(`${file}\u0000${text}`);
-  const row = ctx.rows.find((r) => inFile(r) && r.text === text) ?? ctx.rows.find((r) => inFile(r) && now !== undefined && r.text === now);
-  if (row === undefined) throw new Error(`route: "${text}" is not in client/src/${file} any more; the first run's screens need updating`);
-  return { text: row.text, kind: row.kind, cls, who: null, key: row.key };
+/** A client string as the census lists it: its text (or the table's new text for it) must stand in the client's file
+ *  (the first of several that holds it, for a string a branch moves to a file of its own), or the route is out of date. */
+function ui(ctx: Ctx, files: string | readonly string[], text: string, cls: Class = "screen"): Shown {
+  for (const file of typeof files === "string" ? [files] : files) {
+    const inFile = (r: Row) => r.key.startsWith(`yard/packages/client/src/${file}:`);
+    const now = NEW_IN_FILE.get(`${file}\u0000${text}`);
+    const row = ctx.rows.find((r) => inFile(r) && r.text === text) ?? ctx.rows.find((r) => inFile(r) && now !== undefined && r.text === now);
+    if (row !== undefined) return { text: row.text, kind: row.kind, cls, who: null, key: row.key };
+  }
+  throw new Error(`route: "${text}" is not in client/src/${typeof files === "string" ? files : files.join(" or ")} any more; the first run's screens need updating`);
 }
 
 /**
@@ -216,7 +218,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         if (closed !== null) closeAndHome(ctx, { scene: closed, office: [] }, content.cases[enc.caseId]?.place.plate ?? null, push, s.run.act as ActNo, true);
         const ending = flat(sim.log.take()).find((e) => e.e === "ending") as { readonly panels: readonly EndingPanel[] } | undefined;
         // The Ledger's front page is painted blank, and the client sets its masthead and headlines on it.
-        const ledger = (panel: string): Shown[] => (panel !== "panel.ledger" ? [] : ["THE HARROW LEDGER", "MAYOR HALE DEAD AT 71", "HEART FAILURE", "LEAGUE NAMES NEW CHAIRMAN"].map((t) => ui(ctx, "run/Over.tsx", t)));
+        const ledger = (panel: string): Shown[] => (panel !== "panel.ledger" ? [] : ["THE HARROW LEDGER", "MAYOR HALE DEAD AT 71", "HEART FAILURE", "LEAGUE NAMES NEW CHAIRMAN"].map((t) => ui(ctx, ["run/Over.tsx", "run/Ledger.tsx"], t)));
         for (const p of ending?.panels ?? []) push({ title: "The ending: a painted panel", what: `${pics.of(p.panel)}.`, words: [...ledger(p.panel), ...p.lines.map((l) => story(l.says, "ending", l.narrated === true ? "Augie (narration)" : l.name, keyOf(ctx, l.says, ["content.acts["])))] });
       }
       state = s;

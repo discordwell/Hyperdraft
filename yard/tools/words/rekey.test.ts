@@ -1,0 +1,202 @@
+// The re-key step's rules (rekey-plan.ts) on small censuses: what follows its string, what a person settles, and that
+// a second run changes nothing.
+//   pnpm exec vitest run --config tools/words/vitest.config.ts   (from yard/)
+
+import { describe, expect, it } from "vitest";
+import type { Placed, Plan } from "./rekey-plan.ts";
+import { applyRekey, planRekey, scopeOf } from "./rekey-plan.ts";
+import type { Kind, Row } from "./rows.ts";
+import type { SectionEntry, SectionName } from "./section-file.ts";
+
+const F = "yard/packages/client/src/run/hub/Margin.tsx";
+const G = "yard/packages/client/src/run/Ledger.tsx";
+
+const row = (key: string, text: string, opts: { kind?: Kind; act?: 1 | 2 | 3 | null; status?: Row["status"] } = {}): Row => ({
+  key,
+  text,
+  words: text.split(" ").length,
+  kind: opts.kind ?? "notice",
+  screen: "",
+  who: null,
+  when: "",
+  picture: null,
+  status: opts.status ?? "built",
+  act: opts.act ?? null,
+});
+const entry = (key: string, old: string | null, now: string | null, section: SectionName = "chrome"): Placed => ({ key, old, new: now, why: "", section });
+
+/** The plan written into the entries, as rekey.ts writes it, and the entries as they then stand. */
+function written(entries: readonly Placed[], plan: Plan): Placed[] {
+  const sections = new Map<SectionName, SectionEntry[]>();
+  for (const e of entries) sections.set(e.section, [...(sections.get(e.section) ?? []), { key: e.key, old: e.old, new: e.new, why: e.why }]);
+  applyRekey(sections, plan);
+  return [...sections].flatMap(([section, es]) => es.map((e) => ({ ...e, section })));
+}
+
+describe("scopeOf", () => {
+  it("is a client key's file, a content key's object, a list's name", () => {
+    expect(scopeOf(`${F}:12:2`)).toBe(F);
+    expect(scopeOf("noirStory.cases[night_court].cracked[1]")).toBe("noirStory.cases[night_court]");
+    expect(scopeOf("content.acts[1].name")).toBe("content.acts[1]");
+    expect(scopeOf("noirStory.intro[3].line")).toBe("noirStory.intro");
+    expect(scopeOf("wiki.differ.standard[2]")).toBe("wiki.differ.standard");
+    expect(scopeOf("noirWords.dayOffName.fence")).toBe("noirWords.dayOffName");
+  });
+});
+
+describe("planRekey: a built string at a new key", () => {
+  it("follows a file whose lines shifted, a chain of keys each moving onto the next one's", () => {
+    // Two lines inserted above line 10: each key's string now stands two lines down, onto the key the next entry held.
+    const entries = [entry(`${F}:10`, "Fill the steps.", "Fill the steps to close the case."), entry(`${F}:12`, "Spend it.", "Drag a card here."), entry(`${F}:14`, "More come.", null)];
+    const rows = [row(`${F}:10`, "NEW"), row(`${F}:12`, "Fill the steps."), row(`${F}:14`, "Spend it."), row(`${F}:16`, "More come.")];
+    const plan = planRekey(rows, entries);
+    expect(plan.renames.map((r) => [r.from, r.to])).toEqual([
+      [`${F}:10`, `${F}:12`],
+      [`${F}:12`, `${F}:14`],
+      [`${F}:14`, `${F}:16`],
+    ]);
+    expect(plan.listed).toEqual([]);
+    expect(plan.unheld.map((r) => r.key)).toEqual([`${F}:10`]);
+    // Written all at once: each entry lands on its own string, and a second run changes nothing.
+    const after = written(entries, plan);
+    expect(after.map((e) => [e.key, e.old])).toEqual([
+      [`${F}:12`, "Fill the steps."],
+      [`${F}:14`, "Spend it."],
+      [`${F}:16`, "More come."],
+    ]);
+    const again = planRekey(rows, after);
+    expect(again.renames).toEqual([]);
+    expect(again.retired).toEqual([]);
+  });
+
+  it("follows a string already in its new words (applied before the lines moved)", () => {
+    const plan = planRekey([row(`${F}:9`, "Fill the steps to close the case.")], [entry(`${F}:8`, "Fill the steps.", "Fill the steps to close the case.")]);
+    expect(plan.renames.map((r) => r.to)).toEqual([`${F}:9`]);
+  });
+
+  it("lists a string whose text stands at two keys of its file", () => {
+    const plan = planRekey([row(`${F}:3`, "BACK"), row(`${F}:7`, "BACK")], [entry(`${F}:5`, "BACK", "BACK")]);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed[0]!.why).toMatch(/stands at 2 keys/);
+  });
+
+  it("lists a string whose text a settled entry shows worded otherwise: which is which is a person's", () => {
+    // Two moves named Fire: the table names one Smoke, the other Flames. The Flames key still shows Fire; a free key
+    // shows Fire too, which may be either.
+    const entries = [entry(`${F}:5`, "Fire", "Smoke"), entry(`${F}:9`, "Fire", "Flames")];
+    const plan = planRekey([row(`${F}:7`, "Fire"), row(`${F}:9`, "Fire")], entries);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed.map((l) => l.key)).toEqual([`${F}:5`]);
+    expect(plan.listed[0]!.why).toMatch(/words otherwise/);
+  });
+
+  it("does not follow a string to another file, and says where it stands", () => {
+    // The story branch moved the Ledger's front page from Over.tsx to Ledger.tsx.
+    const plan = planRekey([row(`${G}:23`, "THE HARROW LEDGER")], [entry("yard/packages/client/src/run/Over.tsx:43", "THE HARROW LEDGER", "THE HARROW LEDGER", "act3")]);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed[0]).toMatchObject({ now: null });
+    expect(plan.listed[0]!.why).toContain(`outside its file at ${G}:23`);
+  });
+
+  it("follows a content string within its object, never into another case", () => {
+    const entries = [entry("noirStory.cases[a].cracked[0]", "Here's one.", null, "act1")];
+    const rows = [row("noirStory.cases[a].cracked[1]", "Here's one."), row("noirStory.cases[b].cracked[0]", "Here's one.")];
+    const plan = planRekey(rows, entries);
+    expect(plan.renames.map((r) => r.to)).toEqual(["noirStory.cases[a].cracked[1]"]);
+  });
+
+  it("counts a cut whose key and string are both gone as done, and lists nothing", () => {
+    const plan = planRekey([row(`${F}:1`, "Other.")], [entry(`${F}:4`, "CASE CLOSED", null), entry(`${F}:1`, "Other.", "Other.")]);
+    expect(plan.counts.gone).toBe(1);
+    expect(plan.listed).toEqual([]);
+  });
+
+  it("retires a cut whose string is gone when another string follows to its key", () => {
+    // A unit took the cut line out; the line below moved up onto its key.
+    const entries = [entry(`${F}:4`, "CASE CLOSED", null), entry(`${F}:5`, "The run is won.", "You won.")];
+    const plan = planRekey([row(`${F}:4`, "The run is won.")], entries);
+    expect(plan.renames.map((r) => [r.from, r.to])).toEqual([[`${F}:5`, `${F}:4`]]);
+    expect(plan.retired.map((r) => r.key)).toEqual([`${F}:4`]);
+    expect(planRekey([row(`${F}:4`, "The run is won.")], written(entries, plan)).renames).toEqual([]);
+  });
+
+  it("keeps an entry from landing on a key whose holder cannot move, and lists both", () => {
+    // :4's string was reworded (it stands nowhere), and it is no cut: a person decides it before :5 may follow.
+    const entries = [entry(`${F}:4`, "Old words.", "New words."), entry(`${F}:5`, "The run is won.", "You won.")];
+    const plan = planRekey([row(`${F}:4`, "The run is won.")], entries);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed.map((l) => l.key).sort()).toEqual([`${F}:4`, `${F}:5`]);
+    expect(plan.listed.find((l) => l.key === `${F}:5`)!.why).toMatch(/settles .*:4 first/);
+  });
+});
+
+describe("planRekey: a plan line built, a new string set in code", () => {
+  const caseName = row("content.cases[night_court].name", "Night Court", { kind: "case card", act: 1 });
+  const other = row("content.cases[fulton].name", "Fulton Street", { kind: "case card", act: 1 });
+
+  it("gives a built plan line's entry its key, in the case the plan's slot names", () => {
+    const plan = planRekey(
+      [caseName, other, row("content.cases[night_court].opening.says", "Better be quick, Sloane."), row("content.cases[fulton].opening.says", "Better be quick, Sloane.")],
+      [entry("plan:STORY.md §6.5 [Night Court, opening]", "Better be quick, Sloane.", "Be quick.", "act1"), entry("content.cases[night_court].name", "Night Court", "Night Court", "act1"), entry("content.cases[fulton].name", "Fulton Street", "Fulton Street", "act1")],
+    );
+    expect(plan.renames).toEqual([{ section: "act1", from: "plan:STORY.md §6.5 [Night Court, opening]", to: "content.cases[night_court].opening.says", how: "plan", text: "Better be quick, Sloane." }]);
+    expect(plan.unheld.map((r) => r.key)).toEqual(["content.cases[fulton].opening.says"]);
+  });
+
+  it("takes a plan line built in the table's words while the census still lists it as planned", () => {
+    const entries = [entry("plan:STORY.md §10.3 [Act 3, optional step]", "The night wire", "Read the telegrams", "act3")];
+    const rows = [row("plan:STORY.md §10.3 [Act 3, optional step]", "The night wire", { status: "planned", act: 3 }), row("content.cases[stop_press].optional.name", "Read the telegrams", { kind: "step name", act: 3 }), row("content.cases[x].optional.name", "Read the telegrams", { kind: "step name", act: 2 })];
+    const plan = planRekey(rows, entries);
+    expect(plan.renames.map((r) => r.to)).toEqual(["content.cases[stop_press].optional.name"]);
+    // The plan's row leaves the census once it is made again; it is no string the table lacks.
+    expect(plan.unheld.map((r) => r.key)).toEqual(["content.cases[x].optional.name"]);
+  });
+
+  it("retires the cut a built plan line replaced at its key", () => {
+    // yard-story wrote the plan's day-off line over the one the table cut.
+    const entries = [entry("plan:STORY.md §10.1 [Act 2, Rest]", "Rain on the glass all night.", null, "seams"), entry("noirStory.daysOff[2/rest].line[0]", "Doc lent me a slab.", null, "seams")];
+    const plan = planRekey([row("noirStory.daysOff[2/rest].line[0]", "Rain on the glass all night.", { act: 2 })], entries);
+    expect(plan.renames.map((r) => [r.from, r.to])).toEqual([["plan:STORY.md §10.1 [Act 2, Rest]", "noirStory.daysOff[2/rest].line[0]"]]);
+    expect(plan.retired).toEqual([{ section: "seams", key: "noirStory.daysOff[2/rest].line[0]", old: "Doc lent me a slab.", by: "plan:STORY.md §10.1 [Act 2, Rest]" }]);
+  });
+
+  it("lists a built plan line over an entry the table keeps or rewrites: a person decides both", () => {
+    const entries = [entry("plan:STORY.md §5.3 [Day 9]", "A lamp was lit on my landing.", null, "act3"), entry("content.flags[tenants_out].meaning", "The Long Night is close.", "A League lamp was lit on your landing.", "act3")];
+    const plan = planRekey([row("content.flags[tenants_out].meaning", "A lamp was lit on my landing.", { act: 3 })], entries);
+    expect(plan.renames).toEqual([]);
+    expect(plan.retired).toEqual([]);
+    expect(plan.listed.map((l) => l.key).sort()).toEqual(["content.flags[tenants_out].meaning", "plan:STORY.md §5.3 [Day 9]"]);
+  });
+
+  it("lists a plan line built with other punctuation, never renaming it to a key join.ts would reject", () => {
+    const plan = planRekey([caseName, row("content.cases[night_court].opening.says", "Better be quick, Sloane!")], [entry("plan:STORY.md §6.5 [Night Court, opening]", "Better be quick, Sloane.", "Be quick.", "act1")]);
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed[0]!.why).toMatch(/other punctuation/);
+  });
+
+  it("gives a new string set in code its key, and waits for one not set yet", () => {
+    const entries = [entry("new:act2-close-panel-3:headline", null, "MAYOR LOST IN MINE FLOOD", "seams"), entry("new:office:padlock-yesterday", null, "You can't take a day off two days running.", "chrome")];
+    const plan = planRekey([row(`${G}:13`, "MAYOR LOST IN MINE FLOOD", { act: 2 })], entries);
+    expect(plan.renames.map((r) => [r.from, r.to, r.how])).toEqual([["new:act2-close-panel-3:headline", `${G}:13`, "new"]]);
+    expect(plan.counts.newWaiting).toBe(1);
+  });
+});
+
+describe("planRekey: a person's answers", () => {
+  it("moves an answered entry onto a key whose entry moves away in the same run, and an automatic move gives way", () => {
+    // :328's line was reworded (a person answers it to :336); :336's string moved on to :345; :325's to :328.
+    const N = "yard/packages/protocol/src/narrate.ts";
+    const entries = [entry(`${N}:325`, "(not an attack)", "(not an attack)"), entry(`${N}:328`, "the hit, as it was", "the hit, decided"), entry(`${N}:336`, "You heal.", "You heal.")];
+    const rows = [row(`${N}:328`, "(not an attack)"), row(`${N}:336`, "the hit, as built"), row(`${N}:345`, "You heal.")];
+    const plan = planRekey(rows, entries, new Map([[`${N}:328`, `${N}:336`]]));
+    expect(plan.renames.map((r) => [r.from, r.to, r.how])).toEqual([
+      [`${N}:325`, `${N}:328`, "moved"],
+      [`${N}:328`, `${N}:336`, "answer"],
+      [`${N}:336`, `${N}:345`, "moved"],
+    ]);
+    // An automatic move onto the answer's key gives way to the answer.
+    const clash = planRekey([row(`${N}:336`, "the hit, as it was")], [entry(`${N}:328`, "the hit, as it was", "x"), entry(`${N}:330`, "y", "y")], new Map([[`${N}:330`, `${N}:336`]]));
+    expect(clash.renames.map((r) => r.from)).toEqual([`${N}:330`]);
+    expect(clash.listed.map((l) => l.key)).toEqual([`${N}:328`]);
+  });
+});
