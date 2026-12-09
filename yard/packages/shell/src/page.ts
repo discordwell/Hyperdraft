@@ -103,6 +103,12 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
 export const encounterTag = (id: string): string => `case:${id}`;
 
 /**
+ * The tag of a frame of the run's introduction (game.ts `Intro`): the shell draws the introduction over the page, as a
+ * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
+ */
+export const INTRO_TAG = "intro";
+
+/**
  * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
  * number the screen may show, by field, as the engine says it.
@@ -111,6 +117,8 @@ export type GamePageFacts = {
   readonly budget: number | null;
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
+  /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
+  readonly intro?: { readonly who: string; readonly doing: string };
 };
 
 /** What the stage shows now, for the motion tests (the stage's own `probe`): figures, poses, where each is drawn. */

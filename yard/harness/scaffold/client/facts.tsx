@@ -8,7 +8,7 @@
 import type { Action, CaseDef, EncounterState, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { createLog, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { encounterTag } from "../../../packages/shell/src/page.ts";
+import { INTRO_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -78,6 +78,9 @@ function scripted(): readonly FrameRecord[] {
     { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
+  // The run's introduction over its first page, as a new run opens it (page.ts INTRO_TAG; the intro question).
+  const first = newRun(game, { seed: seed(1), difficulty: "regular" });
+  out.push({ id: "intro", tags: [kindTag(observe(game, first)), INTRO_TAG], save: first });
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(game, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = newRun(game, { seed: seed(1), difficulty: "regular" });
   const seen = new Set<string>();

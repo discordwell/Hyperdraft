@@ -172,6 +172,8 @@ export type ShellState = {
   readonly revision: number;
   /** Counts the sessions this page has begun: the stage starts afresh with each. */
   readonly session: number;
+  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press closes it. */
+  readonly intro: boolean;
 };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -666,7 +668,24 @@ export type ArtTable = {
 // ---------------------------------------------------------------------------
 // Words, gestures, frames, facts, audio and hooks.
 
+/**
+ * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"): one
+ * page the shell draws over the run's first page when a new run starts, pressed to go on. `who` and `doing` are what a
+ * newcomer should be able to say after reading it, in the game's own words: the intro question's right answers
+ * (harness/readers/intro.ts), never shown. A game's story stage writes it from its story's opening.
+ */
+export type Intro = {
+  /** The page's words, a short paragraph each. */
+  readonly lines: readonly string[];
+  /** Who the player is. */
+  readonly who: string;
+  /** What the player is doing, and why. */
+  readonly doing: string;
+};
+
 export type GameWords = {
+  /** The run's introduction, when the game has one. */
+  readonly intro?: Intro;
   readonly title: string;
   /** The hook in one sentence, under the title. */
   readonly hook: string | null;

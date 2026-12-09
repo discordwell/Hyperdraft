@@ -194,8 +194,9 @@ describe("screen.first-look reads the cache and calls no reader", () => {
   });
 
   it("imports no reader: only the cache, the frame hash and the question", () => {
-    const src = readFileSync(new URL("../../checks/screen/first-look.check.ts", import.meta.url), "utf8");
-    const imports = [...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
-    expect(imports.filter((p) => p!.includes("readers/"))).toEqual(["../../readers/cache.ts", "../../readers/frames.ts", "../../readers/questions.ts"]);
+    const of = (f: string) => [...readFileSync(new URL(`../../checks/screen/${f}`, import.meta.url), "utf8").matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]!).filter((p) => p.includes("readers/"));
+    expect(of("first-look.check.ts")).toEqual(["../../readers/questions.ts"]);
+    expect(of("intro-read.check.ts")).toEqual(["../../readers/intro.ts"]);
+    expect(of("readers-verdict.ts")).toEqual(["../../readers/types.ts", "../../readers/cache.ts", "../../readers/frames.ts"]);
   });
 });

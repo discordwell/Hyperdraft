@@ -41,6 +41,16 @@ export type Question = Words & {
   grade(a: Answer, f: FrameFacts): Grade;
   /** Why a frame it applies to cannot be asked (its options lack the right answer), or null. */
   unaskable?(f: FrameFacts): string | null;
+  /**
+   * How a model reader is calibrated on it (pictures.ts): the sizes the reference's known-good page is photographed
+   * at, the plants laid on the judged game's page (each read by the one field it breaks), and the question a known-good
+   * page of the reference is asked when this one's options are the judged game's own. Absent: the first look's.
+   */
+  readonly calibrate?: {
+    readonly knownGood: readonly string[];
+    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string }>>;
+    readonly onReference?: (gameId: string, f: FrameFacts) => Promise<Question>;
+  };
 };
 
 /** What one model call cost. */

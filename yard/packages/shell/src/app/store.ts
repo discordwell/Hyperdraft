@@ -76,6 +76,8 @@ export class Store<G extends GameShape> {
   private shownObs: ObsOf<G> | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
+  /** The run's introduction drawn over the page (ShellState.intro). */
+  private introOpen = false;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -170,6 +172,7 @@ export class Store<G extends GameShape> {
       mode: s?.mode ?? null,
       revision: s?.revision ?? 0,
       session: this.sessions,
+      intro: this.introOpen,
     };
   }
 
@@ -480,6 +483,22 @@ export class Store<G extends GameShape> {
       }
     }
     this.begin(session, this.game.slice.init());
+    // A new run opens with the game's introduction, when it has one (L109).
+    if (run && this.game.words.intro !== undefined) this.openIntro();
+  }
+
+  /** Draws the run's introduction over the page (a new run, or a frame tagged `intro`); nothing for a game with none. */
+  openIntro(): void {
+    if (this.game.words.intro === undefined || this.screen !== "game") return;
+    this.introOpen = true;
+    this.emit();
+  }
+
+  /** Closes the run's introduction: the press that goes on. */
+  closeIntro(): void {
+    if (!this.introOpen) return;
+    this.introOpen = false;
+    this.emit();
   }
 
   continueRun(): boolean {
@@ -528,6 +547,7 @@ export class Store<G extends GameShape> {
 
   private clearUi(): void {
     this.drawer = null;
+    this.introOpen = false;
     this.status = null;
     this.announce = [];
     this.inertUntil = 0;

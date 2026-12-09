@@ -26,6 +26,16 @@ const BREATH_MS = 4200;
 const MAX_STEPS = 400;
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
+
+/** A panel drawn over the page and pressed to go on (the run's introduction, a card between acts): pressed past. */
+async function pastPanels(page: Page): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
+    if (over === null || over.startsWith("drawer:")) return;
+    await page.locator("[data-move-on]:not([disabled])").first().click();
+    await still(page);
+  }
+}
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
 const probe = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.stage());
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
@@ -125,6 +135,10 @@ test("a run played from the title by the page's own controls: drag, undo, motion
   await page.locator('[data-setting="difficulty-regular"]').click();
   await page.locator('[data-control="start"]').click();
   await still(page);
+  // A new run opens with the game's introduction, when it has one: read, then pressed past.
+  const intro = await page.evaluate(() => document.body.getAttribute("data-page-over"));
+  if (intro === "intro") await expect(page.locator('[data-region="intro"] [data-words="story"]').first()).toBeVisible();
+  await pastPanels(page);
 
   const seen = new Set<string>();
   const gestures = new Set<Gesture["kind"]>();
@@ -237,6 +251,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   await page.goto("index.html");
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-control="start"]').click();
+  await pastPanels(page);
   // The first fight played to its end by its own controls: the first enabled action, until the page is no longer a fight.
   for (let i = 0; i < 200; i++) {
     await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
@@ -250,6 +265,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   await page.reload();
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-control="start"]').click();
+  await pastPanels(page);
   const runs = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => /^yard\.[a-z0-9-]+\.runs$/.test(x));
     return k === undefined ? [] : (JSON.parse(localStorage.getItem(k)!) as unknown[]);

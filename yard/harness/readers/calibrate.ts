@@ -26,13 +26,15 @@ export type CalFrame = {
   readonly frame: ReaderFrame;
   /** The frame photographed, for a model reader; null in the scripted set. */
   readonly picture: Picture | null;
+  /** The question this frame is asked and graded by, when it is not the judged one (another game's known-good page). */
+  readonly question?: Question;
 };
 
 const SIZE = "1440x900";
 
 /** The pictures' plants, laid by hand on a page (pictures.ts), and the one field of the answer each breaks. */
-export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny";
-export const PLANTS: Readonly<Record<PlantKind, { readonly name: string; readonly field: string; readonly value: string }>> = {
+export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny" | "no-who";
+export const PLANTS: Readonly<Record<Exclude<PlantKind, "no-who">, { readonly name: string; readonly field: string; readonly value: string }>> = {
   tray: { name: "a tray over the cards in reach", field: "hand", value: "hidden" },
   panel: { name: "a panel over the cards in reach", field: "hand", value: "hidden" },
   wall: { name: "a wall of words over the fight", field: "glance", value: "crowded" },
@@ -44,8 +46,11 @@ export const PLANTS: Readonly<Record<PlantKind, { readonly name: string; readonl
 /** The sizes the reference's known-good page is photographed at. */
 export const KNOWN_GOOD_SIZES: readonly string[] = ["1440x900", "1024x768"];
 
-/** How many pictures a model reader is calibrated on: the known-good pages and the plants. */
-export const PICTURE_FRAMES = KNOWN_GOOD_SIZES.length + Object.keys(PLANTS).length;
+/** How a question calibrates its model readers: its own, or the first look's. */
+export const calibrationOf = (q: Question): NonNullable<Question["calibrate"]> => q.calibrate ?? { knownGood: KNOWN_GOOD_SIZES, plants: PLANTS };
+
+/** How many pictures a model reader is calibrated on for a question: the known-good pages and the plants. */
+export const pictureFrames = (q: Question): number => calibrationOf(q).knownGood.length + Object.keys(calibrationOf(q).plants).length;
 
 function frameOf(name: BaseName, label: string, change?: (p: Mutable<FrameFacts>) => void): ReaderFrame {
   const f = baseFrame(name);
@@ -72,7 +77,7 @@ export function gradeFrame(q: Question, c: CalFrame, a: Answer | { readonly none
     const caught = a[c.plant.field] === c.plant.value;
     return { name: c.name, expect: c.expect, got: caught ? "does not read" : "reads", why: `${c.plant.field} is ${a[c.plant.field] ?? "no answer"}` };
   }
-  const g = q.grade(a, c.frame.facts);
+  const g = (c.question ?? q).grade(a, c.frame.facts);
   return { name: c.name, expect: c.expect, got: g.reads ? "reads" : "does not read", why: g.why };
 }
 
