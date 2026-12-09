@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T11:06:52.904Z",
+  "at": "2026-12-09T11:07:50.338Z",
   "machine": {
     "mechanicsHash": "d13d6b770bb2fdd0",
     "contentHash": "99f5eacfa2592d51",
     "commit": "a56a87e949fa",
-    "load": 15.37
+    "load": 12.24
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -73,8 +73,27 @@
       "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "d13d6b770bb2fdd0",
+        "contentHash": "99f5eacfa2592d51",
+        "commit": "a56a87e949fa",
+        "load": 12.24
+      },
+      "evidence": "judged by the session, by hand: Round 2 read in the lane at a56a87e9: nine forks keep their measure and direction, eight closed, spike-bill open as the variant; variants, forks and first-minute tests pass (51). The Fell's first minute now holds the plan's two lines on the fork's own runner (46.8% and 3.4%, from 17.9% and 22.9%); no closed pick moved past the interval. Round 2's open list goes to round 3 by LN32."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
