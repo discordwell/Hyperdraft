@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-09T01:55:42.333Z",
+  "at": "2026-12-09T02:07:19.983Z",
   "machine": {
-    "mechanicsHash": "e4f520c80852f578",
+    "mechanicsHash": "39c0000b1b1ab638",
     "contentHash": "1d26f8d31dd0692f",
-    "commit": "e8e4f97c4167",
-    "load": 18.04
+    "commit": "11d39ed0ef1d",
+    "load": 18.77
   },
   "plan": {
     "source": "counts derived from the content (games/delve/bible/plan.ts does not exist)",
@@ -38,10 +38,10 @@
         "difficulty": "-",
         "acts": "-",
         "seeds": "-",
-        "mechanicsHash": "e4f520c80852f578",
+        "mechanicsHash": "39c0000b1b1ab638",
         "contentHash": "1d26f8d31dd0692f",
-        "commit": "e8e4f97c4167",
-        "load": 18.04
+        "commit": "11d39ed0ef1d",
+        "load": 18.77
       },
       "evidence": "judged by the session, by hand: Round 2 by hand against the gate's three parts. Growth systems: five, the course's length now grows by place and is measured, the forge ladder is played inside an act (met). The risk module writes none of the defining module's state: met by structure in the simulation, and the contract as built runs every risk hook under a comparison of the defining state. The contract fits: the eight gaps are written as signatures and the harness built them on its own branch; the registered check that holds a module to it runs at T4. The referee: no owner row contradicted; five findings, none against the base. Findings 1 to 3 (the Fell's turn, light on the Fell, a spike's bill) are fork-shaped and go to T4 and T5 with measures named before measuring (LN23); findings 4 and 5 are T4's reading against the contract as built. A third revise on a throwaway simulation would settle less than the real module will."
     },
@@ -54,21 +54,21 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e4f520c80852f578",
+        "mechanicsHash": "39c0000b1b1ab638",
         "contentHash": "1d26f8d31dd0692f",
-        "commit": "e8e4f97c4167",
-        "load": 18.04
+        "commit": "11d39ed0ef1d",
+        "load": 18.77
       },
       "faults": [
         {
-          "code": "loop.failed",
+          "code": "loop.over-budget",
           "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (0.9 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.1 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,33): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc loops (1.9 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log)",
-          "row": null,
+          "message": "pnpm game ran past its budget of 118.8 s (90 s, scaled for load from outside the harness), with 725.1 s more spent waiting for the machine's worker lock, which the budget does not count at the merged head and was stopped (L86)",
+          "row": "L86",
           "fix": null
         }
       ],
-      "evidence": "stage end failed: loop.failed"
+      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],

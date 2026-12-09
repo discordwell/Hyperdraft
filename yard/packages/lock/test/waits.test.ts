@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { WAITS_ENV, noteWait, waitedMs } from "../src/waits.ts";
+import { GRANT_CAP, WAITS_ENV, grantFactor, noteGrant, noteWait, waitedMs } from "../src/waits.ts";
 
 const saved = process.env[WAITS_ENV];
 afterEach(() => {
@@ -23,6 +23,21 @@ describe("a loop's waits for the worker lock", () => {
     expect(waitedMs("+ 1000\n- 1400\n+ 2000\n", 2600)).toBe(1000);
     // a line it cannot read, or an end with no start, counts nothing
     expect(waitedMs("- 500\nnoise\n+ 1000\n- 1200\n", 9000)).toBe(200);
+  });
+
+  it("stretches a budget by the workers a step asked for over the workers it got, the worst step, capped", () => {
+    expect(grantFactor("")).toBe(1);
+    expect(grantFactor("+ 1\n- 2\ng 6 6 3\n")).toBe(1);
+    expect(grantFactor("g 6 2 3\ng 4 3 9\n")).toBe(3);
+    expect(grantFactor("g 60 1 3\n")).toBe(GRANT_CAP);
+    const dir = mkdtempSync(join(tmpdir(), "yard-waits-"));
+    try {
+      process.env[WAITS_ENV] = join(dir, "waits");
+      noteGrant(6, 2, 77);
+      expect(readFileSync(join(dir, "waits"), "utf8")).toBe("g 6 2 77\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("notes nothing unless a timer asked, and a line a mark when one did", () => {
