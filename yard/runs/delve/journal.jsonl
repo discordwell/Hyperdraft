@@ -355,3 +355,4 @@
 {"at":"2026-12-09T13:28:11.658Z","key":"gate|T5|r5","event":"gate","stage":"T5","round":5,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T5.json"}
 {"at":"2026-12-09T13:28:11.658Z","key":"merge|T5|r5","event":"merge","stage":"T5","round":5,"commit":"1158de378c1f435920f7979b440d8943d05a9ce2","outcome":"passed"}
 {"at":"2026-12-09T13:28:11.658Z","key":"ready|T7|r1|p0","event":"ready","stage":"T7","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-09T13:30:11.438Z","key":"started|T7|r1|p0|wf_baa2c5be-1e8","event":"started","stage":"T7","round":1,"part":0,"work":"build","run":"wf_baa2c5be-1e8"}
