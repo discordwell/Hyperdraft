@@ -246,6 +246,11 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
   const unreachable: { reader: string; tool: string; why: string }[] = [];
   const failed: string[] = [];
   const seated: WordsReader[] = [];
+  // Nothing to read: no reader is calibrated on a route with no line.
+  if (sample.length === 0) {
+    log("FAIL: no line on the route to read; no reader was asked");
+    return { run, lines: route.lines.length, sample: 0, asked: 0, onFile: 0, left: 0, trusted, replaced, unreachable, failed, blind: route.blind, code: 1 };
+  }
   let camera: Promise<Camera> | null = null;
   const cam = (): Promise<Camera> | null => (g.set === null || opts.camera === undefined ? null : (camera ??= opts.camera(g.set)));
   // The pages a set of lines stands on, photographed one at a time before any reader is asked (one browser draws them

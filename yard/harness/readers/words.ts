@@ -12,8 +12,8 @@
 // - the recorded pages (a client the shell draws), at one size, in a run's order read off their tags (the title and its
 //   drawers, the new run, the introduction, the run by act, the ending), each page's words in reading order: its story
 //   lines, and the game's own words (headings, buttons, notes, prompts, and what a control says on hover). Card names
-//   and card text are not read: names keep the game's own way of talking (WORDS.md), and card text is held to its
-//   effects (BRIEF 5.4);
+//   and card text are not read, nor a card's face on a control: names keep the game's own way of talking (WORDS.md),
+//   and card text is held to its effects (BRIEF 5.4). A control whose hover words hold its face is read by them alone;
 // - then the telling between encounters (the pack's export the manifest names `story`), on one dealt run, each line not
 //   already drawn on a recorded page, with the screen it is on told in words;
 // - or a route written as screens (`## N. title`, the picture in an italic line, each line a `> ` line), as the first
