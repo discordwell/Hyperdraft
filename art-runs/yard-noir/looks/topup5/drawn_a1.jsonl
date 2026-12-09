@@ -1,0 +1,14 @@
+{"pose": "char/augie/recover", "matches": 95, "ratio": 0.933, "inliers": 32, "range": [0.913, 0.958]}
+{"pose": "char/goon/recover", "matches": 116, "ratio": 1.018, "inliers": 24, "range": [0.975, 1.021]}
+{"pose": "char/mugger/recover", "matches": 190, "ratio": 0.939, "inliers": 54, "range": [0.938, 0.955]}
+{"pose": "char/pickpocket/recover", "matches": 69, "ratio": 0.961, "inliers": 16, "range": [0.956, 0.961]}
+{"pose": "char/chorister/contact", "matches": 42, "ratio": 0.916, "inliers": 20, "range": [0.916, 0.916]}
+{"pose": "char/bookkeeper/contact", "matches": 96, "ratio": 0.975, "inliers": 56, "range": [0.968, 0.98]}
+{"pose": "char/professor/contact", "matches": 61, "ratio": 0.863, "inliers": 23, "range": [0.863, 0.863]}
+{"pose": "char/penhallow/contact", "matches": 315, "ratio": 0.826, "inliers": 97, "range": [0.816, 0.83]}
+{"pose": "char/penhallow/defeat", "matches": 60, "ratio": 0.863, "inliers": 5, "range": [0.62, 1.038]}
+{"pose": "char/dunne/contact", "matches": 75, "ratio": 0.89, "inliers": 25, "range": [0.851, 0.925]}
+{"pose": "char/bouncer/defeat", "matches": 54, "ratio": 1.15, "inliers": 22, "range": [1.145, 1.156]}
+{"pose": "char/picket_captain/defeat", "matches": 39, "ratio": 1.068, "inliers": 6, "range": [1.068, 1.091]}
+{"pose": "char/gus/defeat", "matches": 87, "ratio": 1.052, "inliers": 22, "range": [1.013, 1.057]}
+{"pose": "char/sandhog/defeat", "matches": 127, "ratio": 0.969, "inliers": 28, "range": [0.969, 0.969]}

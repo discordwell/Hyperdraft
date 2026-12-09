@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.end.windows.png",
+ "prompt": "The reference images show the people in this picture: the first shows the tall stooped man in the tan overcoat, as a model sheet. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: behind a mirror, the face of a tall dark house of many windows rising out of sight, seen close from below in 1931. Every blind has been thrown up, and out of the lit windows grown men and women in ordinary 1931 clothes, a stevedore's cap, a laundress's apron, a drifter's patched jacket, a clerk's waistcoat, climb down past a tall, stooped man in a dusty tan overcoat who stands at the bottom reaching up to help them; the people climbing down are the focal point. High up, some windows stay dark. Everyone in the picture is an adult; there are no children. The one light is the windows' own pale cream light, with a cold light low at the left. The ground is the house front, a strong pallid lilac, going to bruised plum in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "7aebde9e765289c06d8c3ecbefacf752c46b3327daf2cfd70e51ccb428d749f5",
+ "generation_id": "5b4a4e25-adbc-4207-8fb6-7853c4eb9b3d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-18-12-01a2533a-cffd-7fb3-84da-01f48847c143.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2533a-cffd-7fb3-84da-01f48847c143/exec-c4c1a6e2-f211-4101-9af8-1d778e197049.png",
+ "wall_seconds": 55.4,
+ "tool_seconds": 34.1
+}

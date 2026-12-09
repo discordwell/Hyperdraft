@@ -1,8 +1,10 @@
 // The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard, and for a game with
 // named tunings (BRIEF 5.11) which one, preselected from the page's address, the saved run's, or the game's default
-// (ShellState.variant). START begins the run; BACK returns to the title.
+// (ShellState.variant). START begins the run; BACK returns to the title. A browser that never started a recorded run
+// of the game is told, once, that runs are recorded.
 
 import { useState } from "react";
+import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { useSnap, useStore } from "./context.tsx";
 
@@ -35,6 +37,12 @@ export function NewRun() {
             </button>
           ))}
         </div>
+      )}
+      {/* Once, before this browser's first recorded run of the game, where the page records (docs/yard/site/DESIGN.md 4.4). */}
+      {store.recordNotice && (
+        <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
+          {RECORD_NOTICE}
+        </p>
       )}
       <div className="row" style={{ gap: 10 }}>
         <button type="button" data-control="back" onClick={() => store.send({ kind: "title" })}>

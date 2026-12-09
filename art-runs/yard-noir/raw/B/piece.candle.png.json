@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/piece.candle.png",
+ "prompt": "One small object on its own for a game screen, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins.\nObject: A short candle of black wax in a plain pewter holder with a ring handle, lit, its flame a small flat shape of white and pale lemon yellow, never orange or amber.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "21e4814d25d04ab3fcbd4d904705c7dfe1835f667736aa6baeb90b2db590b12c",
+ "generation_id": "7e7c6151-8c6a-494d-9cc3-289c49265792",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-22-09-01a2533e-6a0f-7df3-92ed-b40b0a85a50d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2533e-6a0f-7df3-92ed-b40b0a85a50d/exec-7e7da58e-fce7-4ec2-a8ca-f8093373e64e.png",
+ "wall_seconds": 45.3,
+ "tool_seconds": 29.1
+}

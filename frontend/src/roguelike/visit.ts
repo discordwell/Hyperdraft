@@ -6,7 +6,7 @@
  * blocked or missing store by answering "nothing remembered".
  */
 import { useEffect, useState } from 'react';
-import type { Roguelike } from './shelf';
+import type { Roguelike } from './games';
 
 export type Door = 'draft' | 'roguelike';
 

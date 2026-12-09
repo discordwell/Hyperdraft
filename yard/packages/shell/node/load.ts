@@ -8,8 +8,8 @@ import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
 
-/** What a reader takes of a shell game's client module: its id and its engine. */
-export type ShellClient = { readonly id: string; readonly engine: Engine<GameShape> };
+/** What a reader takes of a shell game's client module: its id, the namespace its keys live under, and its engine. */
+export type ShellClient = { readonly id: string; readonly ns: string; readonly engine: Engine<GameShape> };
 
 const SHELL = join(import.meta.dirname, "..");
 const YARD = join(SHELL, "../..");

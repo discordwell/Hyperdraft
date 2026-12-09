@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 <worktrees>/big-fluffy-claude-going-64a80661/yard/tools/art
+
+
+ Test Files  2 passed (2)
+      Tests  99 passed (99)
+   Start at  21:41:44
+   Duration  58.48s (import 99%, tests 1%)
+
+exit 0

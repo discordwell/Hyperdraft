@@ -1,0 +1,421 @@
+{
+ "per_image": {
+  "bg/case/down_number_nine": {
+   "red+orange": 1.0,
+   "red+orange anyL": 1.0,
+   "black": 56.0
+  },
+  "bg/district/crown_hill": {
+   "red+orange": 4.4,
+   "red+orange anyL": 4.4,
+   "black": 7.9
+  },
+  "bg/district/cut": {
+   "red+orange": 33.0,
+   "red+orange anyL": 33.2,
+   "black": 59.8
+  },
+  "bg/district/flats": {
+   "red+orange": 10.5,
+   "red+orange anyL": 10.5,
+   "black": 62.3
+  },
+  "bg/district/lantern_row": {
+   "red+orange": 35.2,
+   "red+orange anyL": 79.5,
+   "black": 49.0
+  },
+  "bg/district/narrows": {
+   "red+orange": 1.8,
+   "red+orange anyL": 1.8,
+   "black": 27.2
+  },
+  "bust/nell": {
+   "red+orange": 28.9,
+   "red+orange anyL": 29.1,
+   "black": 42.3
+  },
+  "card/airtight_case": {
+   "red+orange": 16.0,
+   "red+orange anyL": 16.0,
+   "black": 10.7
+  },
+  "card/dead_to_rights": {
+   "red+orange": 15.8,
+   "red+orange anyL": 16.4,
+   "black": 52.2
+  },
+  "card/method": {
+   "red+orange": 16.8,
+   "red+orange anyL": 17.3,
+   "black": 16.5
+  },
+  "card/on_the_payroll": {
+   "red+orange": 43.7,
+   "red+orange anyL": 44.0,
+   "black": 10.5
+  },
+  "card/rub_salt_in": {
+   "red+orange": 54.3,
+   "red+orange anyL": 55.3,
+   "black": 16.0
+  },
+  "card/throw_the_book": {
+   "red+orange": 21.6,
+   "red+orange anyL": 22.0,
+   "black": 13.1
+  },
+  "char/ashworth/attack2": {
+   "red+orange": 1.4,
+   "red+orange anyL": 1.4,
+   "black": 0.4
+  },
+  "char/ashworth/defeat": {
+   "red+orange": 0.1,
+   "red+orange anyL": 0.1,
+   "black": 0.1
+  },
+  "char/augie/guard": {
+   "red+orange": 63.6,
+   "red+orange anyL": 64.9,
+   "black": 5.8
+  },
+  "char/augie/stagger": {
+   "red+orange": 65.1,
+   "red+orange anyL": 67.9,
+   "black": 9.1
+  },
+  "char/benny/contact": {
+   "red+orange": 10.4,
+   "red+orange anyL": 10.6,
+   "black": 76.9
+  },
+  "char/big_sal/defeat": {
+   "red+orange": 69.1,
+   "red+orange anyL": 86.2,
+   "black": 24.6
+  },
+  "char/bootlegger/contact": {
+   "red+orange": 69.7,
+   "red+orange anyL": 79.0,
+   "black": 23.6
+  },
+  "char/debtor/attack": {
+   "red+orange": 14.6,
+   "red+orange anyL": 14.7,
+   "black": 22.2
+  },
+  "char/debtor/hit": {
+   "red+orange": 13.9,
+   "red+orange anyL": 14.0,
+   "black": 24.1
+  },
+  "char/debtor/idle": {
+   "red+orange": 15.1,
+   "red+orange anyL": 15.6,
+   "black": 23.6
+  },
+  "char/deep_shift/attack": {
+   "red+orange": 15.6,
+   "red+orange anyL": 15.8,
+   "black": 39.5
+  },
+  "char/deep_shift/contact": {
+   "red+orange": 14.1,
+   "red+orange anyL": 14.2,
+   "black": 35.6
+  },
+  "char/deep_shift/hit": {
+   "red+orange": 13.5,
+   "red+orange anyL": 13.5,
+   "black": 34.4
+  },
+  "char/deep_shift/idle": {
+   "red+orange": 13.5,
+   "red+orange anyL": 13.7,
+   "black": 47.8
+  },
+  "char/diver/attack": {
+   "red+orange": 17.4,
+   "red+orange anyL": 17.8,
+   "black": 16.6
+  },
+  "char/diver/hit": {
+   "red+orange": 19.5,
+   "red+orange anyL": 19.6,
+   "black": 12.5
+  },
+  "char/diver/idle": {
+   "red+orange": 20.5,
+   "red+orange anyL": 20.8,
+   "black": 21.6
+  },
+  "char/flatfoot/contact": {
+   "red+orange": 11.7,
+   "red+orange anyL": 11.8,
+   "black": 29.0
+  },
+  "char/hale/contact": {
+   "red+orange": 17.9,
+   "red+orange anyL": 17.9,
+   "black": 10.3
+  },
+  "char/hales_shadow/attack1": {
+   "red+orange": 1.0,
+   "red+orange anyL": 1.0,
+   "black": 46.8
+  },
+  "char/hales_shadow/attack2": {
+   "red+orange": 0.9,
+   "red+orange anyL": 0.9,
+   "black": 29.5
+  },
+  "char/hales_shadow/defeat": {
+   "red+orange": 0.1,
+   "red+orange anyL": 0.1,
+   "black": 47.7
+  },
+  "char/hales_shadow/hit": {
+   "red+orange": 1.1,
+   "red+orange anyL": 1.1,
+   "black": 43.2
+  },
+  "char/hales_shadow/idle": {
+   "red+orange": 0.6,
+   "red+orange anyL": 0.6,
+   "black": 63.1
+  },
+  "char/peacoat/defeat": {
+   "red+orange": 40.6,
+   "red+orange anyL": 41.0,
+   "black": 16.9
+  },
+  "char/picket_captain/contact": {
+   "red+orange": 16.9,
+   "red+orange anyL": 16.9,
+   "black": 12.2
+  },
+  "char/runner/attack": {
+   "red+orange": 50.0,
+   "red+orange anyL": 55.1,
+   "black": 27.6
+  },
+  "char/runner/hit": {
+   "red+orange": 53.2,
+   "red+orange anyL": 59.5,
+   "black": 27.3
+  },
+  "char/runner/idle": {
+   "red+orange": 48.9,
+   "red+orange anyL": 60.6,
+   "black": 35.2
+  },
+  "char/sandhog/contact": {
+   "red+orange": 33.8,
+   "red+orange anyL": 35.3,
+   "black": 9.3
+  },
+  "char/yard_bull/contact": {
+   "red+orange": 9.3,
+   "red+orange anyL": 9.5,
+   "black": 69.6
+  },
+  "panel/a1.book": {
+   "red+orange": 39.1,
+   "red+orange anyL": 39.5,
+   "black": 30.7
+  },
+  "panel/a1.hill": {
+   "red+orange": 1.0,
+   "red+orange anyL": 1.0,
+   "black": 15.6
+  },
+  "panel/a1.lighter": {
+   "red+orange": 42.7,
+   "red+orange anyL": 44.2,
+   "black": 42.1
+  },
+  "panel/a1.pages": {
+   "red+orange": 23.6,
+   "red+orange anyL": 24.5,
+   "black": 29.9
+  },
+  "panel/a2.dawn": {
+   "red+orange": 6.6,
+   "red+orange anyL": 6.7,
+   "black": 31.9
+  },
+  "panel/a2.dawn_walt": {
+   "red+orange": 7.3,
+   "red+orange anyL": 7.3,
+   "black": 28.0
+  },
+  "panel/a2.home": {
+   "red+orange": 31.6,
+   "red+orange anyL": 32.1,
+   "black": 13.2
+  },
+  "panel/a2.office": {
+   "red+orange": 25.4,
+   "red+orange anyL": 27.0,
+   "black": 23.2
+  },
+  "panel/a2.pithead": {
+   "red+orange": 14.3,
+   "red+orange anyL": 14.3,
+   "black": 4.4
+  },
+  "panel/a2.under": {
+   "red+orange": 17.4,
+   "red+orange anyL": 20.5,
+   "black": 41.8
+  },
+  "panel/a3.carbon": {
+   "red+orange": 2.5,
+   "red+orange anyL": 2.5,
+   "black": 0.4
+  },
+  "panel/a3.clerk": {
+   "red+orange": 30.4,
+   "red+orange anyL": 30.4,
+   "black": 0.0
+  },
+  "panel/a3.office": {
+   "red+orange": 24.5,
+   "red+orange anyL": 24.5,
+   "black": 8.0
+  },
+  "panel/a3.road": {
+   "red+orange": 27.6,
+   "red+orange anyL": 27.6,
+   "black": 0.1
+  },
+  "panel/doorstep_home": {
+   "red+orange": 29.9,
+   "red+orange anyL": 30.1,
+   "black": 17.1
+  },
+  "panel/end.court": {
+   "red+orange": 25.4,
+   "red+orange anyL": 26.6,
+   "black": 41.5
+  },
+  "panel/end.windows": {
+   "red+orange": 30.0,
+   "red+orange anyL": 30.0,
+   "black": 0.0
+  },
+  "panel/mirror_open": {
+   "red+orange": 28.8,
+   "red+orange anyL": 28.9,
+   "black": 0.1
+  },
+  "person/ashworth": {
+   "red+orange": 0.7,
+   "red+orange anyL": 0.7,
+   "black": 0.1
+  },
+  "person/dot": {
+   "red+orange": 13.0,
+   "red+orange anyL": 13.8,
+   "black": 25.9
+  },
+  "person/dunne": {
+   "red+orange": 7.3,
+   "red+orange anyL": 7.5,
+   "black": 58.2
+  },
+  "person/laundry_driver": {
+   "red+orange": 0.5,
+   "red+orange anyL": 0.5,
+   "black": 6.1
+  },
+  "person/nell": {
+   "red+orange": 7.0,
+   "red+orange anyL": 7.1,
+   "black": 65.2
+  },
+  "person/old_miner": {
+   "red+orange": 5.3,
+   "red+orange anyL": 5.4,
+   "black": 23.9
+  },
+  "person/old_sandhog": {
+   "red+orange": 4.7,
+   "red+orange anyL": 4.8,
+   "black": 25.8
+  },
+  "person/strikers": {
+   "red+orange": 19.2,
+   "red+orange anyL": 19.4,
+   "black": 51.9
+  },
+  "person/trapped_sandhog": {
+   "red+orange": 32.3,
+   "red+orange anyL": 33.1,
+   "black": 14.2
+  },
+  "piece/bell": {
+   "red+orange": 12.0,
+   "red+orange anyL": 12.0,
+   "black": 1.3
+  },
+  "piece/book": {
+   "red+orange": 11.2,
+   "red+orange anyL": 11.2,
+   "black": 0.2
+  },
+  "piece/candle": {
+   "red+orange": 0.1,
+   "red+orange anyL": 0.1,
+   "black": 3.2
+  },
+  "piece/chalk": {
+   "red+orange": 1.3,
+   "red+orange anyL": 1.3,
+   "black": 0.0
+  },
+  "piece/chant": {
+   "red+orange": 4.1,
+   "red+orange anyL": 4.1,
+   "black": 0.0
+  }
+ },
+ "items": {
+  "1 poses": {
+   "n": 11,
+   "red+orange": 37.1,
+   "red+orange anyL": 40.1,
+   "black": 26.1
+  },
+  "2 own skins": {
+   "n": 13,
+   "red+orange": 18.2,
+   "red+orange anyL": 20.1,
+   "black": 33.1
+  },
+  "3 cards": {
+   "n": 6,
+   "red+orange": 28.0,
+   "red+orange anyL": 28.5,
+   "black": 19.8
+  },
+  "4 districts": {
+   "n": 5,
+   "red+orange": 17.0,
+   "red+orange anyL": 25.9,
+   "black": 41.2
+  },
+  "5 story v2": {
+   "n": 41,
+   "red+orange": 15.5,
+   "red+orange anyL": 15.8,
+   "black": 21.2
+  }
+ },
+ "whole_set": {
+  "n": 527,
+  "red+orange": 27.7,
+  "black": 23.8
+ }
+}

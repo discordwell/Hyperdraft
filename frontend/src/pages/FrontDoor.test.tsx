@@ -3,11 +3,25 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LAB_ENGINES } from '../components/lab/engineMeta';
-import { SHELF } from '../roguelike/shelf';
+import { SHELF_URL } from '../roguelike/games';
 import { FrontDoor } from './FrontDoor';
 import { Shelf } from './Shelf';
 
-const fourDollars = SHELF.find((g) => g.id === 'four-dollars')!;
+/** The list the site's build writes (scripts/roguelike/games-json.mjs), trimmed to what the shelf reads. */
+const HER_MARK = {
+  id: 'four-dollars',
+  title: 'Her Mark',
+  hook: "Harrow, 1931. A laundress who can't read brings an ex-cop the paper that sold her daughter. His name is on it. A noir detective deckbuilder.",
+  formerly: [],
+  cover: 'cover.webp',
+  difficulties: ['regular', 'hard'],
+  screen: { width: 615, height: 461 },
+  saveKey: 'yard.noir.save',
+  note: 'Early access, still being tuned',
+  wiki: true,
+};
+const SECOND = { ...HER_MARK, id: 'delve', title: 'The Buried Sun', hook: 'Somebody buried the sun.', cover: null, screen: null, note: null, saveKey: 'yard.delve.save', wiki: false };
+const herMark = { href: '/roguelike/four-dollars/' };
 
 /** What the served build publishes as save-format.json (yard/packages/client/scripts/save-format.ts). */
 const FORMAT = { key: 'yard.noir.save', v: 1, schema: 9, contentHash: '8b1b53b9e7b215a3' };
@@ -58,7 +72,7 @@ beforeEach(() => {
     },
   };
   Object.defineProperty(window, 'localStorage', { value: shim, configurable: true, writable: true });
-  served = { [`${fourDollars.href}save-format.json`]: FORMAT };
+  served = { [SHELF_URL]: { games: [HER_MARK] }, [`${herMark.href}save-format.json`]: FORMAT };
   fetchMock.mockClear();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -77,10 +91,24 @@ describe('FrontDoor', () => {
     expect(draft.getAttribute('href')).toBe('/draft');
     expect(roguelike.getAttribute('href')).toBe('/roguelike');
     expect(draft.textContent).toContain(`${LAB_ENGINES.length} games on the rack`);
-    expect(roguelike.textContent).toContain(`${SHELF.length} game`);
-    expect(roguelike.querySelector('img')?.getAttribute('src')).toBe(SHELF[0].cover);
     expect(screen.queryByTestId('door-draft-last')).toBeNull();
     expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
+  });
+
+  it("names the one game on the shelf by the title and cover its list gives", async () => {
+    renderAt('/');
+    const roguelike = screen.getByTestId('door-roguelike');
+    await waitFor(() => expect(roguelike.textContent).toContain('1 game on the shelf · Her Mark'));
+    expect(roguelike.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
+  });
+
+  it('counts the games the server lists, and shows the newest', async () => {
+    served[SHELF_URL] = { games: [HER_MARK, SECOND] };
+    renderAt('/');
+    const roguelike = screen.getByTestId('door-roguelike');
+    await waitFor(() => expect(roguelike.textContent).toContain('2 games on the shelf · The Buried Sun'));
+    // The newest has no cover: its title on a plain plate.
+    expect(roguelike.querySelector('img')).toBeNull();
   });
 
   it('Draft opens the rack and is marked "Last time" on the next visit', () => {
@@ -94,10 +122,10 @@ describe('FrontDoor', () => {
     expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
   });
 
-  it('Roguelike opens the shelf, and the shelf leads back to the door', () => {
+  it('Roguelike opens the shelf, and the shelf leads back to the door', async () => {
     renderAt('/');
     fireEvent.click(screen.getByTestId('door-roguelike'));
-    expect(screen.getByTestId('shelf-four-dollars')).toBeInTheDocument();
+    expect(await screen.findByTestId('shelf-four-dollars')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('shelf-back'));
     expect(screen.getByTestId('door-roguelike-last')).toBeInTheDocument();
@@ -106,12 +134,12 @@ describe('FrontDoor', () => {
   it('says a run is in progress only while the saved run is not over', async () => {
     window.localStorage.setItem(FORMAT.key, yardSave('board'));
     const { unmount } = renderAt('/');
-    expect((await screen.findByTestId('door-roguelike-note')).textContent).toMatch(/four dollars: run in progress/i);
+    expect((await screen.findByTestId('door-roguelike-note')).textContent).toMatch(/her mark: run in progress/i);
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('over'));
     renderAt('/');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
     expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
   });
 
@@ -133,29 +161,60 @@ describe('FrontDoor', () => {
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('board'));
-    served = {};
+    served = { [SHELF_URL]: { games: [HER_MARK] } };
     renderAt('/');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
   });
 });
 
 describe('Shelf', () => {
-  it('lists every registered game with its state and a link to where it is played', () => {
+  it('lists every game the server lists, in its order, each with what it is and where it is played', async () => {
+    served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/roguelike');
-    for (const game of SHELF) {
-      const row = screen.getByTestId(`shelf-${game.id}`);
-      expect(row.textContent).toContain(game.title);
-      expect(row.textContent).toContain(game.state);
-      expect(screen.getByTestId(`shelf-${game.id}-screen`).textContent).toBe(game.screen);
-      expect(screen.getByTestId(`shelf-${game.id}-play`).getAttribute('href')).toBe(game.href);
-    }
+    const first = await screen.findByTestId('shelf-four-dollars');
+    expect(first.textContent).toContain('No. 01');
+    expect(first.textContent).toContain(HER_MARK.hook);
+    expect(first.textContent).toContain(HER_MARK.note);
+    expect(first.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
+    expect(screen.getByTestId('shelf-four-dollars-difficulties').textContent).toBe('Regular · Hard');
+    expect(screen.getByTestId('shelf-four-dollars-screen').textContent).toBe('Needs a window at least 615 by 461: a laptop, a desktop or a tablet');
+    expect(screen.getByTestId('shelf-four-dollars-play').getAttribute('href')).toBe('/roguelike/four-dollars/');
+    expect(first.textContent).toContain('runs recorded without a name');
+
+    const second = screen.getByTestId('shelf-delve');
+    expect(second.textContent).toContain('No. 02');
+    expect(second.textContent).toContain('The Buried Sun');
+    expect(second.querySelector('img')).toBeNull();
+    expect(screen.queryByTestId('shelf-delve-screen')).toBeNull();
+    expect(screen.getByTestId('shelf-delve-play').getAttribute('href')).toBe('/roguelike/delve/');
+    // site2, 2026-12-08: a game with no rules wiki showed a "Rules wiki" link that answered 404.
+    expect(screen.getByTestId('shelf-four-dollars-wiki').getAttribute('href')).toBe('/roguelike/four-dollars/wiki/index.html');
+    expect(screen.queryByTestId('shelf-delve-wiki')).toBeNull();
+  });
+
+  // A game drawn by the shell (yard/packages/shell) keeps its save under its own id, in the shell's envelope (version
+  // 2), and its build publishes that format beside its page (yard/harness/cmd/shelf-build.ts).
+  it("offers to continue a run of a game on the shell, read by its own save format", async () => {
+    const format = { key: 'yard.delve.save', v: 2, schema: 9, contentHash: 'delve-hash' };
+    served[SHELF_URL] = { games: [HER_MARK, SECOND] };
+    served['/roguelike/delve/save-format.json'] = format;
+    window.localStorage.setItem(format.key, JSON.stringify({ v: 2, game: 'delve', schema: 9, contentHash: 'delve-hash', state: { run: { day: 1 }, screen: { screen: 'encounter' } } }));
+    renderAt('/roguelike');
+    await waitFor(() => expect(screen.getByTestId('shelf-delve-play').textContent).toMatch(/continue/i));
+    expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
+  });
+
+  it('says so when the list cannot be read', async () => {
+    served = {};
+    renderAt('/roguelike');
+    expect((await screen.findByTestId('shelf-failed')).textContent).toBe('The shelf could not be read. Reload the page.');
   });
 
   it('offers to continue a run in progress, and only one this build will load', async () => {
     const { unmount } = renderAt('/roguelike');
-    expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
+    expect((await screen.findByTestId('shelf-four-dollars-play')).textContent).toMatch(/^play/i);
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('encounter'));
@@ -165,7 +224,7 @@ describe('Shelf', () => {
 
     window.localStorage.setItem(FORMAT.key, yardSave('encounter', 'the-build-before'));
     renderAt('/roguelike');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
   });

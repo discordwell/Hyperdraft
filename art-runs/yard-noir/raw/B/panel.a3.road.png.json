@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.road.png",
+ "prompt": "The reference images show the people in this picture: the first shows the same tall stooped man, as a model sheet; his coat in this picture is his dark good one. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the switchback road up Crown Hill at dusk in 1931. A tall, badly stooped man of forty-one in a dark, brushed good overcoat buttoned to the neck and a dark fedora walks up the road away from us, one hand pressed to his breast where folded papers stand out of the pocket; he is the focal point. Gas lamps on iron posts climb the hill ahead of him in a line to a great white house at the top with every window lit. The one light is low at the left, the cold glow of the nearest gas lamp just out of frame, raking up across his back. The ground is the dusk sky, a strong pallid lilac; the lawns are a sickly chartreuse in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "9b9b120ba32ecc2e35b3002fbe8ec1e06f153b168fa3067925a621b9cce06ebe",
+ "generation_id": "2100d0e0-ac16-4cba-ab2d-4de35fc2c6a1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-17-38-01a2533a-49ab-7582-8e36-1a950a84a067.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2533a-49ab-7582-8e36-1a950a84a067/exec-e83b9fb9-8f82-4541-8c7b-a325b7134e0e.png",
+ "wall_seconds": 43.6,
+ "tool_seconds": 21.9
+}

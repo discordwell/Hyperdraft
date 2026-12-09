@@ -1,0 +1,25 @@
+# T4 r1 p0 unit-4-pack: notes
+
+- Started. Late notes read: LN1-LN24 (24 rows). Lane: yard-trunk-lanes/gameplay at f9e5e76e.
+- Paths: content/{index,foes,fights,acts,statuses,kit}.ts; test/{pack,game,pair,kit,promises}.test.ts, test/game.soak.test.ts.
+- Read: architect report, types.ts, x4b.ts, kinds.ts, tunings, synthesis 2-13,16, sim.ts FOES/FIGHTS/foesTurn, core content/ops/mechanic/statuses/run, contract check, X4 fixture + tests.
+- Decisions so far:
+  - Foes: sim's 17 at the place resizes (Fell hp x1.3 hit x1.25; Salt/Hall hp x1.25 hit x1.2), Math.round as sim. Guard/rise unscaled as sim.
+  - Statuses table: rise, ravenous (hitBonus, never) THEN the classic four: sim eval.ts statusValue reads grit/exposed/shaken/bleeding by key -> NaN without them.
+  - Economy: offDutyPerAct 0 (no Study; studyUpgrades 0 alone would still open Study and let left go below 0), healAfterCase 17 (a quarter of 70, the sim's between-fight heal), bossHealMissing 10000/7500.
+  - daysPerAct 6 like the scaffold: cold open, 4 board days, boss.
+  - Written wave on fight 8 (two eels; a third eel when the room is cleared, turn null).
+  - Kit: Stowe's warmth = opener blow with if-flag; song = if-flag around summon household; colour = fight 20 litWhen; dew = it.todo (no op mends an enemy).
+  - Kit flags set by Hall fights' onClose (15 song, 17 colour, 18 warmth, 19 dew) as the run layer's stand-in.
+- Wrote content/{statuses,kit,foes,fights,acts,index}.ts and test/{pack,game,pair,kit,promises}.test.ts, test/game.soak.test.ts. tsc -p games/delve green.
+- Fixed: action ids must be content ids (underscore, not dash).
+- Kit flags moved: midpoint f16 gives warmth, f17 song, f18 colour, f19 (elite) dew.
+- Data tests pass (pack holds twenty kinds, 17 foes, 20 fights; story.test LN12 passes). Engine tests wait on units 1-3 (stubs throw).
+- Late notes re-read: LN1-LN24, no new rows.
+- Units 2 and 3 landed. My tests: pack 3/3, kit 4/4 (+dew todo), pair 4/4, game 9/13. Gate check passes on the pack; both breaks caught.
+- DEFECT (core, not my path): view.ts foldEvents gives noStatuses() (classic four) at encounterStarted and arrived; the engine uses the game's table. Tier 0 deep fails at every fight start after the first and every arrival on delve. 571 steps over 20 fights x 2 policies x 3 seeds: 18 mismatches, all and only status keys. Regression tests: game.test "the event fold, on a game with statuses of its own" (2), plus Tier 0 deep and soak t2 deep. Fix for the integrator.
+- t2 whole runs: ~50 ms each, 1-6 fights, never clears the Fell (bare starter until X4b). pack.test typist types t2's row on fights.
+- promises.test waits on unit 2's course.test (6, 13, 14, 16, 20, 21, 23).
+- course.test landed; promises.test passes. Whole delve test folder: 126 passed, 4 todo, 4 failed (my fold regressions).
+- Fold fix checked under a throwaway vi.mock (deleted): Tier 0 deep passes on 20 fights x 2 policies x 3 seeds and 16 t2 runs deep.
+- Report written: results/T4/r1/p0/unit-4-pack.md. Late notes at last read: 24 rows.

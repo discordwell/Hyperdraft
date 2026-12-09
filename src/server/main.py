@@ -5,6 +5,7 @@ FastAPI application with Socket.IO for real-time game updates.
 """
 
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
@@ -300,8 +301,14 @@ app.include_router(admin_router, prefix="/api")
 if CARD_ART_DIR.exists():
     app.mount("/api/card-art", StaticFiles(directory=str(CARD_ART_DIR)), name="card-art")
 
-# The roguelike shelf's games (YARD builds), before the SPA's catch-all below.
-mount_roguelikes(app, ROGUELIKE_DIR)
+# The roguelike shelf's games (YARD builds), before the SPA's catch-all below. Their art is read from the host's
+# art-runs (mounted read-only in production), and their run logs go to the run log service (compose's `runlog`).
+mount_roguelikes(
+    app,
+    ROGUELIKE_DIR,
+    art_root=Path(os.environ.get("HYPERDRAFT_YARD_ART_ROOT", str(PROJECT_ROOT / "art-runs"))),
+    runlog_service=os.environ.get("HYPERDRAFT_YARD_RUNLOG_URL") or None,
+)
 
 
 # Health check endpoint

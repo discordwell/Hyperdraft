@@ -689,11 +689,12 @@ export function checksPage(model: Model, checks: readonly CheckResult[]): string
 }
 
 /**
- * What a run's record holds, as the game's Settings says it (packages/client run/Settings.tsx RECORD_NOTE). 2026-12-06,
- * the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told
- * what is recorded and can turn it off; the wiki says the same.
+ * What a run's record holds, as the game's Settings says it (@yard/protocol RECORD_NOTE). 2026-12-06, the owner (BRIEF
+ * 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told what is
+ * recorded and can turn it off; the wiki says the same. 2026-12-08: the maintainer's words, awaiting the owner's (as
+ * RECORD_NOTE's); off stops the record itself, so off is "nothing is recorded or sent".
  */
-export const RECORDING = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Settings' RECORD RUNS turns it off; off, nothing is sent.";
+export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing is recorded or sent.";
 
 function home(model: Model): string {
   const from = "index.html";

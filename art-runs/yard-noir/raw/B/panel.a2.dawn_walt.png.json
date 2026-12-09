@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a2.dawn_walt.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the woman at the gate, in her headscarf and pit coat, the second shows the same place and crowd a moment earlier, so the two pictures are one moment. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the pithead gate of a coal mine at dawn in 1931, seen close. The open cage of the mine's lift has just come up, full of exhausted miners wrapped in grey blankets, their faces grimed, stepping out onto the boards. At the gate in the foreground at the left, a lean woman of thirty-eight in a man's black pit coat, a cornflower-blue headscarf knotted over her hair, holds the hand of a gaunt miner of forty beside her, who stands with an empty, faraway face, his hands black to the wrist as if dipped in ink; the two of them are the focal point. The one light is the clear dawn light from the upper left, pale and cool. The ground is the steel of the headframe and the cage, a strong cold cerulean blue; the lake beyond is a pale green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.nell.png",
+   "sha256": "5feb85a18116673f950235c6061c6df35a1d6e19c7610c65c23d1b025f47a0a9"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a2.dawn.png",
+   "sha256": "dbde4b0141b250da74352f3869c8f06c444f83ab54b73500da818ec569006158"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e7f06b5732d60bc1f1252a335e99f300ea0c4d2222c2d57adbab6d0d3bafe82b",
+ "generation_id": "a8ec1824-766f-4d4e-be84-aa05acd27ab2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-27-39-01a25343-7514-7552-b8f8-1a0ab90eae4d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25343-7514-7552-b8f8-1a0ab90eae4d/exec-85816d14-4c14-4904-9bdc-2762413f1ae5.png",
+ "wall_seconds": 63.0,
+ "tool_seconds": 31.7
+}

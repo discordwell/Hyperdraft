@@ -62,6 +62,14 @@ describe("parseManifest", () => {
     expect(() => parse({ ...toy, hook: "" })).toThrow("hook must be a non-empty string");
   });
 
+  it("keeps the ids a game was served under before and its cover, for the site's shelf (docs/yard/site/DESIGN.md 3.2)", () => {
+    expect(parse({ ...toy, formerly: ["old-toy"] }).formerly).toEqual(["old-toy"]);
+    expect(() => parse({ ...toy, formerly: ["toy"] })).toThrow("formerly must be a list of other game ids");
+    expect(() => parse({ ...toy, formerly: ["Old Toy"] })).toThrow("formerly must be a list of other game ids");
+    expect(parse({ ...toy, cover: "yard/games/toy/cover.webp" }).cover).toBe("yard/games/toy/cover.webp");
+    expect(() => parse({ ...toy, cover: "yard/games/toy/gone.webp" }, (p) => !p.endsWith("gone.webp"))).toThrow("its cover yard/games/toy/gone.webp does not exist");
+  });
+
   it("refuses a key it does not know, so a misspelt part is never read as missing", () => {
     expect(() => parse({ ...toy, wikki: "yard/x.ts" })).toThrow("unknown key 'wikki'");
   });

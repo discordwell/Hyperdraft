@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.hales_shadow.attack1.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reaching for someone at screen-left with one arm stretched out far too long, half again as long as a man's arm, its dark fingers spread, its body still leaning from the ankles, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the mayor's shadow, stood up off the floor and walking on its own, a man-shape made of shadow, not a man. A man-shape of flat, deep plum-black dark, the only near-black thing in the picture, stippled at its edges with fine dots of bruised plum, with no face, eyes, teeth, wounds or features of any kind: the outline of Mayor Hale in evening dress, his swept-back hair, the long tails of his tailcoat and his trouser legs all one dark, but stretched too tall and too thin, like a shadow thrown long by a low lamp, its arms too long, its hands hanging past its knees. Across its chest the edge of his sash shows as one dull band of deep wine red, the only colour in the dark, and in its lapel his white carnation stays white.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.hales_shadow.idle.png",
+   "sha256": "f6de98bff71de28dd716a229d51025216be9c7a1f25d5472bab80a19a5df3e51"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "da027c667a0562eb073ddb4592142e1ff5e0030d24591dbf8cad526d60af1f7c",
+ "generation_id": "26478c76-f909-459d-a7da-b688902892f1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-09-03-01a25332-6cfc-7c50-bfb7-93252a89c13d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25332-6cfc-7c50-bfb7-93252a89c13d/exec-a95f9fd4-28ae-4438-a7da-9309fe120cf6.png",
+ "wall_seconds": 48.2,
+ "tool_seconds": 25.1
+}

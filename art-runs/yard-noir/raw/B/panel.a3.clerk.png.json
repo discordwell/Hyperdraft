@@ -1,0 +1,28 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.clerk.png",
+ "prompt": "The reference images show the people in this picture: the first shows the man whose taped hand this is, as a model sheet, the second shows the young woman whose small hand and coat sleeve are in this picture; only her hand and the cuff of her grey tweed coat show. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the dollar bills are gone, and in the open handkerchief lies a thin lilac-grey carbon copy of a printed form, folded in thirds, with no letters, words or numbers on it; and, second, the young woman's small hand at the lower left keeps its place and pose, but its sleeve is now the coarse grey herringbone tweed of her coat in her portrait, not plum; the barred window, the brass bars, the marble counter, the light, the man's big taped hand pushing the white handkerchief under the bars and the clerk's hand with its sleeve garter reaching for it stay exactly as painted; nothing else is added. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the barred window of a county clerk's counter in 1931, seen so close from the public side that only hands and forearms are in the picture, with no heads, faces or bodies. On the worn marble counter a small knotted white handkerchief lies open, and in it a thin lilac-grey carbon copy of a printed form, folded in thirds, with no letters, words or numbers on it; a man's big hand with taped knuckles pushes it under the brass bars, and a young woman's small hand in the cuff of a coarse grey herringbone tweed sleeve rests on the marble beside it; the handkerchief and the paper are the focal point. Behind the bars a clerk's hand, a black sleeve garter on his arm, reaches for it. The one light is low at the left, a pale cold light on the paper and the brass. The ground is the clerk's office wall, a strong pallid lilac; the brass bars are a sickly chartreuse in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/rejected/B/panel.a3.clerk.a2.png",
+   "sha256": "b960ab57a6840e15a5f20e71b8d56f1ce99ff4c4b93c2f9ce49eeac48323aaff"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "4e1a6bacf5606c270e35385ed38bb8e5204723b2ae34316fc0dd63c300d66e2b",
+ "generation_id": "6f787977-62fe-4386-aecb-81a236ca40c8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T00-48-53-01a25469-8c95-7a12-90ba-6417f85ffa42.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25469-8c95-7a12-90ba-6417f85ffa42/exec-2e9f7cc6-6966-481a-a5dd-7ae2fd79f06e.png",
+ "wall_seconds": 76.8,
+ "tool_seconds": 46.0
+}

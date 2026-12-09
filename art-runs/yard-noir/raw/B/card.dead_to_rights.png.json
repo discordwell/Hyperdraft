@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.dead_to_rights.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: Chest-up: a burglar in a black knit cap and a black-and-white striped jersey, caught at an open wall safe, turns his startled face straight into the hard white beam of a flashlight coming from the left, a fistful of banknotes frozen halfway to his pocket; his face and the banknotes sit inside the middle two-thirds of the picture's width. The ground behind him is a strong plum.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "568764b08c7b0d4afe51015cbd4e0fe193491abc425565dac4365a287aaece34",
+ "generation_id": "f64db0b0-dfae-4f1c-93cb-33b96d02c088",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T18-53-56-01a25324-9542-7001-9c91-8e4ea42c7778.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25324-9542-7001-9c91-8e4ea42c7778/exec-2dd2f385-52a5-4798-9f73-f5221c01a52e.png",
+ "wall_seconds": 36.4,
+ "tool_seconds": 17.5
+}

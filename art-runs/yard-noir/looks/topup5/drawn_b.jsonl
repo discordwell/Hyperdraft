@@ -1,0 +1,4 @@
+{"pose": "char/goon/recover", "matches": 67, "ratio": 1.012, "inliers": 34, "range": [0.996, 1.013]}
+{"pose": "char/mugger/recover", "matches": 115, "ratio": 0.914, "inliers": 35, "range": [0.91, 0.916]}
+{"pose": "char/penhallow/contact", "matches": 299, "ratio": 0.907, "inliers": 87, "range": [0.906, 0.909]}
+{"pose": "char/dunne/contact", "matches": 78, "ratio": 1.01, "inliers": 25, "range": [1.005, 1.01]}
