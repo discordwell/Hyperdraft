@@ -92,3 +92,18 @@ as refused for a client with its own build; the text floor's margin on a fresh b
 - `pnpm game --game four-dollars --workers 2` in the lane at acecdb4a (beside the facts pass): 37 of 38 green, harness
   tests 211; the fast tests' worker died with SIGILL while running packages/content-noir/test/content.test.ts (a
   crash of the worker under load, no assertion): that file alone, 92 passed. To run again whole at the end.
+- First game facts at the merged head (build A, fresh, lane at acecdb4a; 338 frames, 1690 pages, 0 mismatches with the
+  live checks, 16 of 16 plants, 764 s): smallest text 8.87/8.91/10.17/12.21/16.28 px, all over the floor
+  (8/7.5/8/9.5/13). Cover: under a choice 160 cards, least 0.399 (the scry veil); on a play turn 7325 cards, least 1.
+  Contrast: 78370 runs, 6290 not measured; least 1.0, "IN PLAY" under a speech bubble that takes no pointer (seen in
+  the picture of run/expert/regular/1056017/202), then 2.37 ("9" on the player's plate at 1024x768), 2.65 (the
+  Fence's prices); 0.1% of runs under 3.28.
+- `cf24cd5a`: the facts step reads each run under 3:1 for a layer painted over it (cover.ts `wordsUnder`); the contrast
+  check holds such runs apart and names them. Live plants on both walkers: words in their ground's own ink (1:1,
+  under no layer) and the same under a no-pointer layer (named under it); the stub shows 22 of 22 plants.
+- Two fresh builds of the first game at the merged head (A2 6bc76f13adce, B 3ab15fb1922b; 1690 pages each, 0
+  mismatches, 20 of 20 live plants): smallest text 8.51/8/8.51/10.21/13.62 px both, over the floor 8/7.5/8/9.5/13;
+  faintest contrast 2.65 both (the Fence's relic prices: red on a dark red tag, a price the player cannot pay, legible
+  in the picture); 11 runs under a layer both; the largest change of one run's contrast between them 0.02 of 72080.
+  The real checks on build B: text-size, text-contrast (floor 2.5), hand-veiled all pass.
+- The trunk moved again (delve's T5 rounds, with changes to packages/core): merging before the last runs.
