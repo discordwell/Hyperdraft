@@ -221,6 +221,9 @@ records a thrown check as failed.
   trunk recorded after the story rewrite, among them), the harness tests 126 in 62.1 s; 1222.6 s in all, most of it
   waiting for the worker lock. The delve cut, copied onto it,
   passes its 15 tests and `pnpm yard check --stage T4 --game delve`.
+- **The last trunk commits** (`4eea1f0a`: the sim's worker pool gives a slot back; a loop's forgiven wait for the
+  lock) came after that run and touch neither the contract nor the first game's play: merged (`c705096f`), with the
+  typecheck, the lock's pool tests, the contract's tests and the gate's tests green on it.
 - **The soak's harness steps, run directly** (before the second merge, which brought only harness, shell and art
   changes that `pnpm game`'s harness tests cover): the dry run 28 tests, lanes-run 8, machine 39, all green; the
   stage tests' 28 passed but the file reported an error while `pnpm game` ran beside it, and run again alone it is
