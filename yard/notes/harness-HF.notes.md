@@ -54,3 +54,19 @@ as refused for a client with its own build; the text floor's margin on a fresh b
   striking (end turn: the dummy lunges at the hero), graded against the frame's own cast.
 - The first game's frozen client built in a scratch shared clone (`hf/lane`, LFS finals checked out from the local
   store, music beds copied from yard-story: the build's `music.ts --ensure` hung on a download). 7 min 19 s.
+- Staging, three runs on the stub (the template; moment frames, its first encounter's blow at light as known good,
+  two plants: the scene drawn over, and another step held at its moment, the dummy striking the hero), 6 readers each:
+  known good read right 17 of 18 (haiku once "unclear"); the other step caught 17 of 18 (haiku once named the hero);
+  the dark scene caught 2 of 18 (codex in run 2, the opus newcomer in run 3, "unclear"); the other 16 answered "the
+  hero" acts on the dummy, read off the HUD (an empty card slot, energy spent, the dummy at 24 of 30). Seated: 0, 1, 1.
+  No panel: staging stays advisory. Without the dark-scene plant 5 of 6 would be seated each run; it is the plant that
+  catches a stage that draws no figure (the HE check's qstg), which the readers answer from the HUD.
+- Suites so far at 5aa71410: harness unit 211, shell 226 (after removing the scratch games hfq2/hfv, whose plant
+  carried a colour literal the theme test reads), screen and readers 137 (+3 contrast), briefs 68.
+- Item 2 on the real path (the lane, a scratch clone at 3a098fd7; scratch tools jobplant.ts and jobgate.sh: the J1
+  job's chunks by the real step runner on `true`, the head chunks by the real tree reader, folded and signed by the real
+  `pnpm yard job J1 --game stub`, then the stage's real gate `yard check --stage J1`): sound at its head, pass; after a
+  commit of a note only, pass ("at 3a098fd7c60e ... the tree this gate reads at 419061b01e1e"); with
+  harness/jobs/common.ts changed and not committed, `jobs.stale` naming that file; committed, the same. A fresh sound
+  result: edited after signing (a red step made green), `jobs.unsigned` "does not verify"; its signature removed,
+  `jobs.unsigned` "not signed"; round 1's sound result copied in as round 2's, `players.other-result`.
