@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { hubOffers, mechCardText, mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { hubOffers, mechCardText, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -45,7 +45,7 @@ import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { EndingPanel } from "./events.ts";
-import { restHealOf, topTier } from "./run/off-duty.ts";
+import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
 import { hasEnergyPool, unusedParts } from "./chassis.ts";
 import { stepSize } from "./view.ts";
@@ -72,6 +72,8 @@ export type CardFaceView = {
   readonly upgraded: boolean;
   /** Its tier (CardInstance.tier): 0 as made, 1 upgraded, more where a game's module reads them. */
   readonly tier: number;
+  /** How its tier reads on every screen (`tierMark`): the game's word for it, or a "+" for each tier above the start. */
+  readonly tierMark: TierMark;
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
   /**
@@ -82,6 +84,13 @@ export type CardFaceView = {
    */
   readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/**
+ * How a card's tier reads (X4c; ask T4-tier-word): the game's word for it (a module's `tierWord`: "bluesilver"), or,
+ * with none, `plus` "+" marks, one for each tier above the game's starting tier (Tuning.starterTier). `cardLabel` says
+ * it: "Pick (bluesilver)", "Jab+".
+ */
+export type TierMark = { readonly word: string | null; readonly plus: number };
 
 /** A card's cost and text as printed, with no case's numbers. */
 export type PrintedFace = { readonly cost: number | null; readonly text: string };
@@ -579,7 +588,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, text, upgrade: upgradePeek(tc.game, def, tier) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier) };
 }
 
 /**
@@ -1173,9 +1182,24 @@ function unusedView(game: Game): { readonly unused?: readonly ChassisPart[] } {
   return unused.length === 0 ? {} : { unused };
 }
 
-/** A card as the screen names it: its name, "+" per tier past the first ("+", "++"), and its uid: "Jab+ #3". */
-export function cardOnScreen(name: string, tier: number, uid: CardUid): string {
-  return `${name}${"+".repeat(Math.max(0, tier))} #${uid}`;
+/**
+ * How a card's tier reads, the one place every reader takes it from (X4c): the game's word for the tier where a module
+ * words tiers, else a "+" for each tier above the starting tier. Junk has no upgrade and reads by its name alone.
+ */
+export function tierMark(game: Game, def: CardDef, tier: number): TierMark {
+  if (def.type === "junk") return { word: null, plus: 0 };
+  const word = mechTierWord(game, tier);
+  return word !== null ? { word, plus: 0 } : { word: null, plus: Math.max(0, tier - starterTier(game)) };
+}
+
+/** A card's name with its tier as every screen says it: "Pick (bluesilver)", "Jab+", "Jab". */
+export function cardLabel(c: { readonly name: string; readonly tierMark: TierMark }): string {
+  return c.tierMark.word !== null ? `${c.name} (${c.tierMark.word})` : `${c.name}${"+".repeat(c.tierMark.plus)}`;
+}
+
+/** A card as the screen names it, with its uid: "Jab+ #3", "Pick (bluesilver) #3". */
+export function cardOnScreen(game: Game, def: CardDef, tier: number, uid: CardUid): string {
+  return `${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })} #${uid}`;
 }
 
 /** The name of each end of the turn among `legal`, by its key (Observation.endTurnNames), or undefined when there is none. */
@@ -1184,7 +1208,7 @@ export function endTurnNames(game: Game, state: GameState, legal: readonly Legal
   const payloads = payloadsOf(game);
   const card = (uid: CardUid): string => {
     const inst = state.run.deck[uid];
-    return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.tier, uid);
+    return inst === undefined ? `card #${uid}` : cardOnScreen(game, defOf(game, state.run, uid), inst.tier, uid);
   };
   const out: Record<string, string> = {};
   for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);

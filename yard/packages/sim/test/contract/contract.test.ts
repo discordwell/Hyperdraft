@@ -5,13 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { SCHEMA, addEnemy, arrivalOrigin, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
+import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TIER_WORDS, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -787,5 +787,67 @@ describe("X4b 6: the nits", () => {
   it("a migration step that leaves a save at its schema is an error, not an endless loop", () => {
     const stuck = { [SCHEMA - 1]: (save: Record<string, unknown>) => save };
     expect(() => migrateSave({ schema: SCHEMA - 1 }, stuck)).toThrow(`the step from schema ${SCHEMA - 1} left the save at schema ${SCHEMA - 1}: a step raises the schema`);
+  });
+});
+
+// X4c (ask T4-tier-word; the X4b check's open item 3): every tier above 0 read as upgraded and printed one "+", so a
+// game whose cards start above tier 0 showed its whole starter as upgraded, and a card raised twice read as one raised
+// once. A card's tier now reads in one place (core observe.ts `tierMark`, said by `cardLabel`): a module's word for the
+// tier, or a "+" for each tier above the game's starting tier.
+describe("X4c 1: a card's tier, read right", () => {
+  /** A fight whose strikes are at `tier`, with its first strike's uid. */
+  const atTier = (tier: number, game: Game = fixture) => {
+    const s0 = edit(fight("first", undefined, 7, game), (es) => {
+      for (const c of Object.values(es.run.deck)) if (c.card === STRIKE) es.run.deck[c.uid] = { ...c, tier };
+    });
+    return { s0, strike: hand(s0).find((u) => cardOf(s0, u) === STRIKE)! };
+  };
+
+  it("a module's word: the hand, the text game and a row's name read the card by it, with no +", () => {
+    const { s0, strike } = atTier(1);
+    const obs = observe(fixture, s0);
+    if (obs.screen.view !== "encounter") throw new Error("not a fight");
+    expect(obs.screen.hand.find((h) => h.uid === strike)!.tierMark).toEqual({ word: TIER_WORDS[1], plus: 0 });
+    expect(renderObservation(obs)).toContain(`Scaffold Strike (dressed) #${strike}:`);
+    expect(actionNames(obs).map((n) => n.name)).toContain(`stack Scaffold Strike (dressed) #${strike}`);
+    expect(renderObservation(obs)).not.toContain("Scaffold Strike+");
+  });
+
+  it("a module's word: an offered card, and the narration of a card raised between fights, read by the word of their tier", () => {
+    const run = newRun(fixture, { seed: seed(5), difficulty: "regular" });
+    const reward: GameState = { ...run, screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: GUARD as never, tier: 2 }] }], later: [], followUps: [], bossClosed: false } };
+    expect(actionNames(observe(fixture, reward)).map((n) => n.name)).toContain("take Scaffold Guard (carved)");
+    const board: GameState = { ...cloneState(run), screen: { screen: "board" } };
+    board.run.mech = { ...board.run.mech, cairn: { act: board.run.act, stones: MASON } };
+    const key = legalActions(fixture, board).find((l) => l.action.t === "mech")!.key;
+    const { state, events } = act(board, key);
+    const uid = Number(key.split(":")[2]) as CardUid;
+    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} (dressed) is upgraded.`);
+  });
+
+  it("no word: a + for each tier above the game's starting tier, the same in the hand, the text game and a row's name; Junk reads plain", () => {
+    const { tierWord: _, ...plain } = cairn;
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } }, rules: { ...fixture.rules, mechanics: { defining: plain, risk: echo } } };
+    const names = (tier: number) => {
+      const { s0, strike } = atTier(tier, slate);
+      const obs = observe(slate, s0);
+      if (obs.screen.view !== "encounter") throw new Error("not a fight");
+      const face = obs.screen.hand.find((h) => h.uid === strike)!;
+      const row = actionNames(obs).find((n) => n.legal.key === `endTurn:${strike}`)!.name;
+      return [cardLabel(face), row, renderObservation(obs).includes(`${cardLabel(face)} #${strike}:`)];
+    };
+    expect(names(1)).toEqual(["Scaffold Strike", expect.stringMatching(/^stack Scaffold Strike #\d+$/), true]);
+    expect(names(2)).toEqual(["Scaffold Strike+", expect.stringMatching(/^stack Scaffold Strike\+ #\d+$/), true]);
+    const junk = Object.values(slate.content.cards).find((d) => d.type === "junk");
+    if (junk !== undefined) expect(tierMark(slate, junk, 2)).toEqual({ word: null, plus: 0 });
+  });
+
+  it("the first game reads as it did: a starter card plain, an upgraded one with one +", () => {
+    const jab = Object.values(noir.content.cards).find((d) => d.type === "attack")!;
+    expect([tierMark(noir, jab, 0), tierMark(noir, jab, 1)]).toEqual([
+      { word: null, plus: 0 },
+      { word: null, plus: 1 },
+    ]);
+    expect(cardLabel({ name: jab.name, tierMark: tierMark(noir, jab, 1) })).toBe(`${jab.name}+`);
   });
 });

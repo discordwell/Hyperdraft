@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { cardLabel, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { vocabularyOf } from "./names.ts";
 
@@ -61,7 +61,7 @@ function namesOf(before: Observation, after: Observation): Names {
   // Each enemy kind's name, from every place a screen names one before it is on the board (game2-check, 2026-12-04).
   const kinds = new Map<string, string>();
   for (const obs of [before, after]) {
-    for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""}`);
+    for (const c of obs.run.deck) cards.set(c.uid, cardLabel(c));
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {

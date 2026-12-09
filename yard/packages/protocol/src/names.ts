@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -23,7 +23,7 @@ type Lookup = {
 
 function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
-  for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`);
+  for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
   if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
   return {
@@ -67,7 +67,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return w.passDay;
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : `${offer.name}${offer.upgraded ? "+" : ""}`}`;
+      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
     }
     case "skipCard":
       return "skip the card";
@@ -77,7 +77,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "buyCard": {
       const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
-      return item === undefined ? `buy ${a.card}` : `buy ${item.card.name}${item.card.upgraded ? "+" : ""} for ${item.price}`;
+      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
     }
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
@@ -135,7 +135,7 @@ function whyNot(s: string, obs: Observation): string | null {
   const v = obs.screen;
   if (v.view !== "encounter") return null;
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.toLowerCase();
-  const handName = (c: { name: string; upgraded: boolean; uid: number }) => `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`;
+  const handName = (c: Parameters<typeof cardLabel>[0] & { readonly uid: number }) => `${cardLabel(c)} #${c.uid}`;
   const inHand = (name: string) => v.hand.find((h) => same(name, handName(h)));
   const play = /^play (.+?)(?: -> (.+))?$/i.exec(t);
   if (play !== null) {

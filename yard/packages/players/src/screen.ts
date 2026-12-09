@@ -5,7 +5,7 @@
 // fundamental and has to be efficient, so a model reads no screen line twice
 // that it does not need.
 
-import { observe } from "@yard/core";
+import { cardLabel, observe } from "@yard/core";
 import type { CardView, Game, GameState } from "@yard/core";
 import { renderObservation, shownCardTexts } from "@yard/protocol";
 import type { Shown } from "./store.ts";
@@ -27,7 +27,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, brief:
   return { text: `== Screen after log line ${line} ==\n${body}`, shown: { encounter: id, texts: id === null ? [] : texts } };
 }
 
-const cardLine = (c: CardView) => `  ${c.name}${c.upgraded ? "+" : ""} #${c.uid}${c.cost === null ? "" : ` (${c.cost})`}${c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`}: ${c.text}`;
+const cardLine = (c: CardView) => `  ${cardLabel(c)} #${c.uid}${c.cost === null ? "" : ` (${c.cost})`}${c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`}: ${c.text}`;
 
 /** What `show --all` adds below the screen: relics with their text, the deck, and the discard and exhausted piles. */
 export function extras(game: Game, state: GameState): string {

@@ -131,7 +131,7 @@ export function copy<T>(x: T): T {
 }
 
 function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
-  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, tier: 0, text, upgrade: null };
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, tier: 0, tierMark: { word: null, plus: 0 }, text, upgrade: null };
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {

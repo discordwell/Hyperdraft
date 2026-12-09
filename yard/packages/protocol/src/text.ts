@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { midSentence, statusNameIn } from "@yard/core";
+import { cardLabel, midSentence, statusNameIn } from "@yard/core";
 import { actionNames, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -24,7 +24,7 @@ export type RenderOptions = {
 
 /** A card's identity for the brief form: its name and its text as now rendered. */
 export function cardTextKey(c: CardFaceView): string {
-  return `${c.name}${c.upgraded ? "+" : ""}: ${c.text}`;
+  return `${cardLabel(c)}: ${c.text}`;
 }
 
 /** A status note's identity for the brief form. */
@@ -101,7 +101,7 @@ function sentence(s: string): string {
 
 /** "Jab #1 (1) [boot]"; an offered card has no uid yet. */
 function cardHead(c: CardFaceView | CardView): string {
-  const name = `${c.name}${c.upgraded ? "+" : ""}${"uid" in c ? ` #${c.uid}` : ""}`;
+  const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
   const cost = c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
   return `${name}${cost}${symbols}`;
@@ -275,7 +275,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       // Rules 86-90 (2026-12-06, BRIEF 5.12): the whole scry at once, the window's cards and the new ones, one answer.
       lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
       // The window's texts are listed above; the new cards' are here.
-      p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${c.name}${c.upgraded ? "+" : ""} #${c.uid}`));
+      p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${cardLabel(c)} #${c.uid}`));
       // A card revealed after rule 90's shuffle reads as any other: the owner, 2026-12-06 (BRIEF 5.14): "Cards that came
       // in after the shuffle don't need to be specifically marked. You can just shuffle."
       p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));

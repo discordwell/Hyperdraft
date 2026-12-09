@@ -18,7 +18,7 @@ import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, tell } from "./words.ts";
+import { cardText, courseLines, tell, tierName } from "./words.ts";
 import { faceOf, freeBlocks, lit, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -274,6 +274,8 @@ export const course: Mechanic = {
   },
   value: (es, s) => courseValue(es, st(s)),
   cardText,
+  // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (slate)".
+  tierWord: tierName,
   hub: forge,
   enemyOp: {
     apply: (es, s, ev, n) => {

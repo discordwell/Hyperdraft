@@ -14,7 +14,7 @@
 // Between fights, each day's choice and what it gave, one line each.
 
 import type { EncounterView, Game, GameState } from "@yard/core";
-import { gameForRun, observe } from "@yard/core";
+import { cardLabel, gameForRun, observe } from "@yard/core";
 import type { LogLine, SessionMeta } from "./session.ts";
 import { replay } from "./session.ts";
 
@@ -40,7 +40,7 @@ function foesLine(v: EncounterView): string {
 }
 
 function handLine(v: EncounterView): string {
-  return v.hand.map((h) => `${h.name}${h.upgraded ? "+" : ""}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}${h.miss !== null ? "M" : ""}${h.deadSymbols.length > 0 ? "X" : ""}`).join(" ");
+  return v.hand.map((h) => `${cardLabel(h)}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}${h.miss !== null ? "M" : ""}${h.deadSymbols.length > 0 ? "X" : ""}`).join(" ");
 }
 
 /** The turn record of a session: `tiers` keeps only those fights' turn blocks (the days stay). */

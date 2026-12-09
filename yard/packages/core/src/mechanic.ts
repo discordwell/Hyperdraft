@@ -136,6 +136,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
+  /**
+   * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
+   * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
+   * screen, the text game and the wiki). Absent: a card is marked "+" for each tier above the game's starting tier. It
+   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it).
+   */
+  readonly tierWord?: (tier: number) => string;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -342,6 +349,12 @@ export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; reado
 export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+}
+
+/** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */
+export function mechTierWord(game: Game, tier: number): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return (defining.tierWord ?? risk?.tierWord)?.(tier) ?? null;
 }
 
 /** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */

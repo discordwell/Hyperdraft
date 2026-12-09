@@ -67,6 +67,9 @@ export const STONE_WORTH = 2 / 10;
 /** A dollar, in HP: the first game's leaf reads an optional step's gold so (sim eval.ts optionalGold). */
 export const GOLD_WORTH = 0.1;
 
+/** The cairn's words for a card's tier, 0 to the fixture's top tier, 2 (X4c). */
+export const TIER_WORDS = ["rough", "dressed", "carved"] as const;
+
 /** Stones the mason takes to raise one card a tier, between fights. */
 export const MASON = 6;
 
@@ -194,6 +197,8 @@ export const cairn: Mechanic = {
     },
     text: (ev, n) => (ev === "chill" ? `chills the cairn ${n}` : ev),
   },
+  // Its words for a card's tier (X4c): a stone is rough, dressed or carved; a card reads "Scaffold Strike (dressed)".
+  tierWord: (tier) => TIER_WORDS[Math.min(tier, TIER_WORDS.length - 1)]!,
   // Its words for its events in the narration (X4b).
   tell: (ev) => (ev.ev === "stacked" ? `The cairn rises ${ev.n}.` : ev.ev === "chilled" ? `The chill takes ${ev.n} off the cairn.` : null),
   // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.

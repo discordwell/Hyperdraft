@@ -79,3 +79,8 @@ export function raiseTier(sim: Sim, uid: CardUid): void {
 export function topTier(game: Game): number {
   return game.content.tuning.topTier ?? 1;
 }
+
+/** The starter deck's tier (Tuning.starterTier): 0 unless the game says otherwise. A card's "+" marks count from it. */
+export function starterTier(game: Game): number {
+  return game.content.tuning.starterTier ?? 0;
+}
