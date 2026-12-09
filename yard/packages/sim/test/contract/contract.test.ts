@@ -4,7 +4,7 @@
 // and the sim's greedy and searching players play whole fights of it.
 
 import { describe, expect, it } from "vitest";
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic, Words } from "@yard/core";
 import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
@@ -649,8 +649,8 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
   it("the observation names the parts the game does not use, and the first game's names none", () => {
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
-    // X4c: no card of the fixture scries, so it has no window either.
-    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window"]);
+    // X4c: no card of the fixture scries, so it has no window either; HG: no Scene of it acts.
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window", "scene"]);
     expect(unusedParts(noir)).toEqual([]);
   });
 
@@ -825,7 +825,8 @@ describe("X4c 1: a card's tier, read right", () => {
     const key = legalActions(fixture, board).find((l) => l.action.t === "mech")!.key;
     const { state, events } = act(board, key);
     const uid = Number(key.split(":")[2]) as CardUid;
-    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} (dressed) is upgraded.`);
+    // HG (ask T5-chassis-text 3): raised, it says the tier it reaches in the module's word, as a person would.
+    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} is raised to dressed.`);
   });
 
   it("no word: a + for each tier above the game's starting tier, the same in the hand, the text game and a row's name; Junk reads plain", () => {
@@ -1221,5 +1222,108 @@ describe("HG 3: the run layer a module relies on", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.rejected).toEqual({ reason: "illegal", key: `endTurn:${strike},${strike}`, why: "a card is stacked once" });
+  });
+});
+
+// HG (ask T5-chassis-text): the chassis's text on a game with its own words, by its words and its modules, never by its
+// id; the first game's words keep its lines (its text digest is unchanged).
+describe("HG 4: the chassis's text on a game with its own words", () => {
+  /** The fixture's first fight, its waves spent, the echo owing `owed`. */
+  const lastIn = (owed: number): GameState =>
+    edit(fight("first"), (es) => {
+      for (const w of es.enc.waves) w.came = Math.max(1, w.came);
+      stateOf<EchoState>(es, echo).owed = owed;
+    });
+  const screenOf = (s: GameState, game: Game = fixture) => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    return v;
+  };
+
+  it("with an arrival a module told still to come, the screen does not say the last of them are in", () => {
+    const told = screenOf(lastIn(1));
+    expect(told.fightThrough).toEqual({ standing: told.enemies.length, coming: 1 });
+    const text = renderObservation(observe(fixture, lastIn(1)));
+    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before the one told comes in.`);
+    expect(text).not.toContain("The last of them are in");
+    // Nothing told: the line as it was, and the observation without the count.
+    expect(screenOf(lastIn(0)).fightThrough).toEqual({ standing: told.enemies.length });
+    expect(renderObservation(observe(fixture, lastIn(0)))).toContain(`The last of them are in: beat the ${told.enemies.length} standing to win the fight.`);
+  });
+
+  /** An enemy act made by hand on the fixture's first fight: the first foe gives itself a status, guards and hits you. */
+  function actLines(words: Partial<Words> | undefined): string[] {
+    const s = fight("first");
+    const foe = read(s).enc.enemies[0]!;
+    const name = fixture.content.enemies[foe.enemy]!.name;
+    const events: EventBlock[] = [
+      {
+        block: "enemyTurn",
+        label: "",
+        children: [
+          {
+            block: "enemyAct",
+            label: name,
+            children: [
+              { e: "status", unit: { unit: "enemy", uid: foe.uid }, status: "weak" as never, delta: 2, after: 2 },
+              { e: "block", unit: { unit: "enemy", uid: foe.uid }, delta: 8, after: 8 },
+              { e: "hit", target: { unit: "player" }, amount: 5, attack: true, absorbed: 0 },
+            ],
+          },
+        ],
+      },
+    ];
+    const game: Game = words === undefined ? fixture : { ...fixture, words: { ...fixture.words, ...words } };
+    const obs = observe(game, s);
+    return narrate(events, obs, obs);
+  }
+
+  it("a foe's act is led by the name the screen gives it, which a line naming it does not repeat, and a total reads ', to N'", () => {
+    const s = fight("first");
+    const foe = read(s).enc.enemies[0]!;
+    const named = `${fixture.content.enemies[foe.enemy]!.name} ${foe.uid}`;
+    const lines = actLines(undefined);
+    expect(lines).toContain(`${named} gains 8 Block, to 8.`);
+    expect(lines).toContain(`${named}: you take 5.`);
+    expect(lines.some((l) => l.startsWith(`${named}: ${named}`))).toBe(false);
+    // The first game's words: led by its kind, totals in brackets, as its players read them.
+    const kind = actLines({ actorLead: noir.words!.actorLead!, totals: noir.words!.totals! });
+    expect(kind).toContain(`${fixture.content.enemies[foe.enemy]!.name}: you take 5.`);
+    expect(kind).toContain(`${named} gains 8 Block (8).`);
+  });
+
+  it("a foe that loses its move says so in the game's words; the first game's words keep Hesitate", () => {
+    const s = edit(fight("first"), (es) => hesitate(es, es.enc.enemies[0]!.uid));
+    const plain = renderObservation(observe(fixture, s));
+    expect(plain).toMatch(/intends Hesitate/);
+    const worded: Game = { ...fixture, words: { ...fixture.words, hesitates: "loses its next move" } };
+    const text = renderObservation(observe(worded, s));
+    expect(text).toMatch(/; loses its next move/);
+    expect(text).not.toMatch(/Hesitate/);
+  });
+
+  it("a hit a module takes whole does not say you take it", () => {
+    const s0 = edit(fight("flags"), (es) => void (stateOf<CairnState>(es, cairn).height = 20));
+    const { state, events } = act(s0, "endTurn:");
+    const lines = narrate(events, observe(fixture, s0), observe(fixture, state));
+    const shove = lines.filter((l) => / of 4: /.test(l) || / take 4: /.test(l));
+    expect(shove.length).toBe(1);
+    expect(shove[0]).toMatch(/you take nothing of 4: 4 taken before Block, 0 into Block, 0 off your HP\.$/);
+  });
+
+  it("a game none of whose Scenes act prints no Scene; the first game's Scenes act", () => {
+    expect(renderObservation(observe(fixture, fight("first")))).not.toMatch(/^Scene:/m);
+    expect(unusedParts(noir)).not.toContain("scene");
+  });
+
+  it("a mend's words say what lands: the HP its one target is short, as its part does", () => {
+    const tend = (down: number) =>
+      edit(fight("tend"), (es) => {
+        es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - down;
+        stateOf<CairnState>(es, cairn).height = 4;
+      });
+    const text = (s: GameState) => screenOf(s).enemies.find((e) => e.enemy === TENDER)!.intent!.text;
+    expect(text(tend(3))).toContain("mends Scaffold Dummy 3");
+    expect(text(tend(8))).toContain(`mends Scaffold Dummy ${TEND}`);
   });
 });

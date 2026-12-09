@@ -308,6 +308,8 @@ export const echo: Mechanic = {
   value: (es, s) => (es.enc.outcome === "victory" ? 0 : -echoState(s).owed * arrivalCost(es)),
   observe: (_es, s) => ({ owed: echoState(s).owed }),
   narrate: (view) => ((view as { owed: number }).owed > 0 ? ["Something answers the echo."] : []),
+  // HG: what it told and has not brought in.
+  coming: (_es, s) => echoState(s).owed,
 };
 
 // ---------------------------------------------------------------------------

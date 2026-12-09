@@ -38,7 +38,7 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "tierWord", "hitWords", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close", "carried"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
@@ -301,6 +301,18 @@ async function probe(game: Game): Promise<Fault[]> {
       const w: unknown = carried(game, core.mechRunState(s.run, m));
       if (JSON.stringify(s.run) !== before) return fault("mechanic.carried", `rules.mechanics.${m.role}.run.carried`, `the module ${m.id}'s run line changed the run it read`);
       if (w !== null && typeof w !== "string") return fault("mechanic.carried", `rules.mechanics.${m.role}.run.carried`, `the module ${m.id}'s run line is ${JSON.stringify(w)}: words, or null for nothing`);
+    }
+    // HG (ask T5-chassis-text 1): the arrivals a module told and has not brought in are a count, read without a write
+    // (a risk module's under the engine's L62 guard, as the observation reads it).
+    if (s.screen.screen === "encounter") {
+      const es = core.encSim({ game, state: core.cloneState(s), log: core.createLog(false) });
+      for (const m of core.modulesOf(game)) {
+        if (m.coming === undefined) continue;
+        const before = JSON.stringify(es.enc.mech ?? null);
+        const n: unknown = m.coming(es, core.mechState(es, m));
+        if (JSON.stringify(es.enc.mech ?? null) !== before) return fault("mechanic.coming", `rules.mechanics.${m.role}.coming`, `the module ${m.id}'s count of what it told changed the state it read`);
+        if (!(Number.isInteger(n) && (n as number) >= 0)) return fault("mechanic.coming", `rules.mechanics.${m.role}.coming`, `the module ${m.id} says ${JSON.stringify(n)} arrivals it told are coming: a whole number from 0`);
+      }
     }
     return null;
   };

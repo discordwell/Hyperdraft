@@ -343,3 +343,16 @@ describe("the mechanic contract's check, HG's holds", async () => {
     expect(await codes(withModules(cairn, waits))).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 });
+
+describe("the mechanic contract's check, HG's count of what is told", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  const codes = async (risk: M) => (await check.run({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk } } }, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+
+  it("fails a count of what a module told that is no whole number, that writes its state, or that is no function", async () => {
+    expect(await codes({ ...echo, coming: (_es, s) => (s as unknown as EchoState).owed - 0.5 })).toEqual([["mechanic.coming", null]]);
+    expect(await codes({ ...echo, coming: (_es, s) => ((s as unknown as EchoState).noise += 1) && 0 })).toEqual([["mechanic.coming", null]]);
+    expect(await codes({ ...echo, coming: 1 as never })).toEqual([["mechanic.type", null]]);
+  });
+});

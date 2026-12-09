@@ -25,6 +25,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   beforeBlock?: (es, s, hit: { amount, attack, flags, source }) => { pass: number; block: boolean };
   draw?: (es, s, chassis: number) => number;
   intentHidden?: (es, s, enemy) => boolean;
+  coming?: (es, s) => number;                // HG: arrivals it told that have not come in
   progress?: (es, s) => number;              // 0 to 1 in this fight; never falls (the gate's probe holds it)
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
@@ -233,6 +234,24 @@ hears: the card that did it, its place in the module's own order (delve's block,
 stamps the enemy, flies the card from its place and moves the place's numbers on the event's own cue, where before they
 changed only when the step settled. The narration names none of it (`tell` and `say` word it). An event given none is
 logged exactly as before.
+
+### What it told and has not brought in (`coming`; ask T5-chassis-text 1)
+
+`coming(es, s)` counts the arrivals the module has told that have not come in (delve's noise: its told and its owed).
+Where the last written wave is in and something told still comes, the observation's `fightThrough` carries the count
+and the screen says "Beat the 3 standing to win the fight before the one told comes in." in place of "The last of them
+are in". A risk module's runs under the L62 comparison. The gate holds it to a whole number from 0, read without a write.
+
+### The chassis's text on a game with its own words (ask T5-chassis-text)
+
+By the game's `Words` and its modules, never by its id; the first game's words state its own lines, so its text is
+unchanged. `Words.actorLead`: a foe's act is led by its kind (the first game's) or by the name the screen gives it, which
+a line naming it does not repeat (the chassis's: "Salt-Eel 2 has 2 Rise."). `Words.totals`: a new total in brackets
+(the first game's) or ", to 8" (the chassis's). `Words.hesitates`: what a foe that loses its next move does, as the
+screen and the narration say it (absent: "intends Hesitate", the first game's). A game none of whose Scenes act has
+`scene` among its unused parts, and the text game prints no Scene line, only what comes in. A card raised a tier, in a
+game that words tiers, "is raised to bluesilver". A hit a module takes whole says "you take nothing of 4". A mend's
+words say what lands on its one target, as its part does.
 
 ### A turn's forecast (`endTurn.forecast`; ask T5-forecast-member)
 

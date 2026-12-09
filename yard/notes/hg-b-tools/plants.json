@@ -198,5 +198,135 @@
   "tests": [
    "packages/sim/test/contract/contract.test.ts"
   ]
+ },
+ {
+  "name": "text-coming-ignored",
+  "file": "packages/core/src/observe.ts",
+  "old": "  return coming > 0 ? { standing: enc.enemies.length, coming } : { standing: enc.enemies.length };",
+  "new": "  return coming < 0 ? { standing: enc.enemies.length, coming } : { standing: enc.enemies.length };",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-last-in-always",
+  "file": "packages/protocol/src/text.ts",
+  "old": "  if (ft !== null && ft.coming === undefined) out.push(",
+  "new": "  if (ft !== null) out.push(",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-lead-by-kind",
+  "file": "packages/protocol/src/narrate.ts",
+  "old": "actingNames(before, after, w.actorLead === \"name\")",
+  "new": "actingNames(before, after, false)",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-status-led-twice",
+  "file": "packages/protocol/src/narrate.ts",
+  "old": "          const lead = w.actorLead === \"name\" && e.unit.unit === \"enemy\" && n.unit(e.unit) === actor ? \"\" : by;",
+  "new": "          const lead = by;",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-totals-brackets",
+  "file": "packages/protocol/src/narrate.ts",
+  "old": "(w.totals === \"to\" ? `, to ${after}` : ` (${after})`)",
+  "new": "` (${after})`",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-hesitates",
+  "file": "packages/protocol/src/text.ts",
+  "old": "  if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;\n",
+  "new": "",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-scene-always",
+  "file": "packages/protocol/src/text.ts",
+  "old": "  if (uses(\"scene\")) lines.push(`Scene:",
+  "new": "  if (true) lines.push(`Scene:",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-mend-uncapped",
+  "file": "packages/core/src/ops/mend.ts",
+  "old": "short === null ? {} : { fix: (n) => Math.min(n, short) }",
+  "new": "{}",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-raised-upgraded",
+  "file": "packages/protocol/src/narrate.ts",
+  "old": "raised?.tierMark.word == null ?",
+  "new": "raised !== null ?",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "text-take-nothing",
+  "file": "packages/protocol/src/narrate.ts",
+  "old": "          if (hp === 0) lines.push(",
+  "new": "          if (hp < 0) lines.push(",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "gate-coming",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "        if (!(Number.isInteger(n) && (n as number) >= 0)) return fault(",
+  "new": "        if (false) return fault(",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-coming-writes",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "        if (JSON.stringify(es.enc.mech ?? null) !== before) return fault(\"mechanic.coming\"",
+  "new": "        if (JSON.stringify(es.enc.mech ?? null) === null) return fault(\"mechanic.coming\"",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-coming-type",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "\"intentHidden\", \"coming\", \"progress\"",
+  "new": "\"intentHidden\", \"progress\"",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
  }
 ]

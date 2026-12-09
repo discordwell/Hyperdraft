@@ -186,6 +186,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Ask 6: whether this enemy's intent is hidden now. */
   readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
   /**
+   * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
+   * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
+   * what was told comes. Absent: none.
+   */
+  readonly coming?: (es: EncSim, s: S) => number;
+  /**
    * How far its own objective has come in this fight, 0 to 1 (A.2; delve's seam dug over the seam). Nothing a foe or
    * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
    */
@@ -403,6 +409,16 @@ export function mechDraw(es: EncSim, chassis: number): number {
   for (const m of modulesOf(es.game)) {
     const draw = m.draw;
     if (draw !== undefined) n = Math.max(0, guarded(es, m, "draw", () => draw(es, mechState(es, m), n)));
+  }
+  return n;
+}
+
+/** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
+export function mechComing(es: EncSim): number {
+  let n = 0;
+  for (const m of modulesOf(es.game)) {
+    const coming = m.coming;
+    if (coming !== undefined) n += Math.max(0, guarded(es, m, "coming", () => coming(es, mechState(es, m))));
   }
   return n;
 }
