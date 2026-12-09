@@ -5,7 +5,7 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { CUFFLINK, LETTER_BURNED, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT, JOE_NAMED } from "../flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT, JOE_NAMED } from "../flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";
@@ -22,6 +22,8 @@ export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: t
 // The words table's line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2).
 const ragmanLoft = {
   speaker: "bust/ragman",
+  head: "bust/ragman",
+  picture: { cracked: "close/ragman" },
   cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
   knows: [],
 } as const;
@@ -30,39 +32,43 @@ export const act1Cases: readonly CaseStory[] = [
   // --- The cold opens
   {
     case: SOMEBODYS_BEEN_IN_HER_ROOM, speaker: "bust/landlady", knows: ["flats", "laundry", "street"],
+    picture: { cracked: "close/dots_room", passed: "close/dots_room.fought" },
     opening: ["Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no cousins."],
     cracked: ["Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly."],
     passed: ["Out my window, the both of them, and one of them limping. Ragman's men, I'd say. And who pays for the glass?"],
-    hands: "Here's one for nothing.",
+    hands: { says: "Here's one for nothing." },
   },
   {
     case: NIGHT_COURT, speaker: "bust/june", knows: ["street", "precinct", "flats"],
+    picture: { passed: "close/night_court.fought" },
     opening: ["June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just."],
     cracked: ["A gentleman in gray gloves came looking for her, and she ran for the Viaduct."],
     passed: ["A gentleman in gray gloves, that's who she ran from, and she went toward the Viaduct. Now I'm going, before they come back."],
-    hands: "June knew one more thing.",
+    hands: {},
   },
   {
     case: FULTON_STREET_AT_DAWN, speaker: "bust/fulton_kid", knows: ["street", "pawn", "flats"],
+    picture: { cracked: "close/fulton", passed: "close/fulton.fought" },
     opening: ["Dot ran with a crew of dips off Fulton Street. They split the night's take on a stoop at dawn. One of them had something of hers."],
     cracked: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
     passed: ["She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."],
-    hands: "He had one more thing to trade.",
+    hands: {},
   },
 
   // --- The midpoint
   {
     case: THE_JUNGLE_UNDER_THE_VIADUCT, speaker: "bust/tuesday", knows: ["jungle", "rail"],
+    picture: { cracked: "close/jungle", when: [{ when: [on(TUESDAY_TAUGHT)], then: "close/jungle.tuesday_taught" }] },
     opening: ["Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes."],
     cracked: ["She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours."],
     passed: ["She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours."],
-    add: [{ when: [on(TUESDAY_TAUGHT)], then: "Then he taught me the rest of the marks." }],
-    hands: "Tuesday spat in the fire and had one more.",
+    hands: {},
   },
 
   // --- The pool leads' cases
   {
     case: WINE_CELLAR, speaker: "bust/bridget", knows: ["house"],
+    picture: { cracked: "close/wine_cellar", passed: "close/wine_cellar.fought" },
     opening: ["Cook let me in the kitchen door. The maid had been down an hour, and the cellar door sticks."],
     openingBy: { [A1_1B]: ["Mrs. Daly pointed at the cellar door with a ladle and went back to her stove."] },
     cracked: ["Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead."],
@@ -70,40 +76,43 @@ export const act1Cases: readonly CaseStory[] = [
   },
   {
     case: ANCHOR, speaker: "bust/haller", knows: ["docks", "street"],
+    picture: { cracked: "close/anchor" },
     opening: ["Haller drank at the Anchor on Pier Nine until they closed it around him. Bridget's eleven dollars was my excuse."],
     cracked: ["Take it. I can't read it anyhow."],
     passed: ["All right! It's in my hatband."],
-    hands: "Haller sold me one more thing for a beer.",
+    hands: {},
   },
   {
     case: ASHWORTH_STUDY, speaker: "bust/bridget", knows: ["house", "hill"],
+    picture: { cracked: "close/study", passed: "close/study.fought", when: [{ when: [on(LETTER_BURNED)], then: "close/study.letter_burned" }] },
     opening: ["The Alderman dined at the Athenaeum on Thursdays. His housekeeper let me in by the area door and didn't watch."],
     cracked: [],
     passed: [],
     swap: [{ when: [on(LETTER_BURNED)], then: { cracked: [] } }],
-    add: [{ when: [on(CUFFLINK)], then: "I kept a cufflink off his desk: a little brass lamp." }],
-    hands: "At the area door she said one more thing.",
+    hands: {},
   },
   {
     case: WATER_TOWER, speaker: "bust/brakeman", knows: ["rail", "docks"],
+    picture: { cracked: "close/water_tower", passed: "close/water_tower.fought" },
     opening: ["Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another."],
     openingBy: { [A1_3B]: ["I paid the brakeman's tab at the Anchor. He walked me as far as the yard fence."] },
     cracked: ["Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing."],
     passed: ["Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing."],
-    add: [{ when: [on(MARK_COPIED)], then: "The mark went into my notebook." }],
   },
   {
     case: GRAY_HOMBURG, speaker: "bust/harbor_cop", knows: ["docks", "river"],
+    picture: { cracked: "close/under_the_pier" },
     opening: ["The Packard slept behind a Pier Nine warehouse. New padlock, old door. I brought a hatpin."],
     cracked: ["That's three this month out of the lake with no shoes on."],
     passed: ["That's three this month out of the lake with no shoes on."],
   },
   {
     case: CLEAN_HANDS, speaker: "bust/doc", knows: ["morgue", "river", "docks"],
+    picture: { cracked: "close/morgue" },
     opening: ["Doc left the coal door open and his back turned. The floater had a number. I meant to get him a name."],
     cracked: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
     passed: ["That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."],
-    hands: "Doc poured two and told me one more thing.",
+    hands: {},
   },
   {
     case: NINTH_STREET, speaker: "bust/vendor", knows: ["street", "press"],
@@ -111,15 +120,16 @@ export const act1Cases: readonly CaseStory[] = [
     openingBy: { [A1_6B]: ["I bought a paper I didn't want and stood where the hoods would have to walk around me."] },
     cracked: ["I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring."],
     passed: ["I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring."],
-    hands: "He folded the paper with a page turned down.",
+    hands: {},
   },
   {
     // No passed: nobody to fight.
     case: TAR_STREET, speaker: "bust/lottie", knows: ["flats", "laundry"],
+    picture: { cracked: "close/fire" },
     opening: ["Smoke out of every window of 112. The stairs had gone first. Lottie was still up there."],
     openingBy: { [A1_7B]: ["The fire box was still ringing. No engine. Lottie was in the third-floor back."] },
     cracked: ["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."],
-    hands: "Wrapped in my coat, she told me one more thing.",
+    hands: {},
   },
   {
     case: SORKIN, speaker: "bust/sorkin", knows: ["pawn", "street"],
@@ -134,77 +144,90 @@ export const act1Cases: readonly CaseStory[] = [
         passed: ["Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that?"],
       },
     }],
-    hands: "Sorkin had heard of one thing, for a dollar.",
+    hands: {},
   },
 
   // --- The elites (never passed, rule 182)
   {
     case: BIG_SAL_OFFICE, speaker: "bust/big_sal", knows: ["street", "flats"],
+    head: "bust/big_sal",
+    picture: { cracked: "close/sal" },
     opening: ["Sal sees anybody who owes him. I told his boys at the door I owed him plenty."],
     cracked: ["There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed."],
-    hands: "Want a tip? Costs a dollar.",
+    hands: { by: "bust/sal_boy", says: "Want a tip? Costs a dollar." },
   },
   {
     case: TWELVE_DOLLARS, speaker: "bust/peacoat", knows: ["street", "jungle", "press"],
+    head: "bust/peacoat",
     opening: ["Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing."],
     cracked: ["All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle."],
-    hands: "The clerk, bandaged, gave me a tip for them.",
+    hands: {},
   },
   {
     case: CABLE_STREET_SCHOOL, speaker: "augie", knows: ["street", "docks"],
+    head: "bust/professor",
+    picture: { cracked: "close/school" },
     opening: ["I trailed the class back from the fish market to Cable Street. Stanley was keeping the door."],
     cracked: ["He didn't say a word until his mother's stop."],
-    hands: "At the door Stanley found his voice.",
+    answer: { speaker: "bust/stanley", line: ["You won't tell my ma about the wallets, will you?"] },
+    hands: {},
   },
 
   // --- The street. A street case's how is the same cracked or passed: the street does not care how.
   {
     case: SHELL_GAME, speaker: "augie", knows: ["street"],
+    picture: { cracked: "close/shell_game" },
     opening: ["Cable and Ninth. I watched three rounds of the shells before I watched the hands."],
     cracked: [],
-    hands: "A man in the crowd owed me now.",
+    hands: {},
   },
   {
     case: COAL_CELLAR, speaker: "bust/super", knows: ["flats", "street"],
+    picture: { cracked: "close/coal_cellar" },
     opening: ["The super held the lantern at the top of the stairs and not one step lower."],
     cracked: [],
-    hands: "He leaned on his shovel and talked.",
+    hands: {},
   },
   {
     case: TRUCK_OFF_THE_PIER, speaker: "augie", knows: ["docks", "river"],
+    picture: { cracked: "close/truck" },
     opening: ["The cab was going down nose first. The harbor police were still at lunch."],
     cracked: [],
-    hands: "When his teeth stopped, he talked.",
+    hands: {},
   },
   {
     case: TWO_DRUNKS, speaker: "augie", knows: ["docks"],
+    picture: { cracked: "close/two_drunks" },
     opening: ["Outside the Anchor the crowd made a ring and laid money on it."],
     cracked: [],
-    hands: "Over the beer, one of them talked.",
+    hands: {},
   },
   {
     case: PADDY_WAGON, speaker: "bust/drifter", knows: ["rail", "precinct"],
     opening: ["The drifter saw me from the boxcar and called me by my old rank."],
     cracked: ["I never knew you, Mr. Sloane. I read about you in the paper, when you went up against your captain. Thanks all the same."],
-    hands: "He had one thing worth a dime.",
+    hands: {},
   },
   {
     case: RAGMANS_CART, speaker: "augie", knows: ["docks", "morgue"],
+    picture: { cracked: "close/cart" },
     opening: ["Two streets from the widow, a cart piled with other men's coats."],
     cracked: [],
-    hands: "She pressed a nickel and a rumor on me.",
+    hands: {},
   },
   {
     case: JUNGLE_COFFEE, speaker: "bust/tuesday", knows: ["jungle", "rail"],
+    picture: { cracked: "close/coffee" },
     opening: ["Tuesday pointed with his chin at a man alone by his own fire."],
     cracked: [],
-    hands: "Tuesday spat in the fire and had one more.",
+    hands: {},
   },
   {
     case: TROLLEY_DIPS, speaker: "bust/motorman", knows: ["street", "docks"],
+    picture: { cracked: "close/trolley" },
     opening: ["I rode the Cable Street car to the end of the line, standing."],
     cracked: [],
-    hands: "At the barn, the motorman had a word.",
+    hands: {},
   },
 
   // --- The boss, the Ragman's Loft in its three forms: the act's last how, with nothing after it but the act card.
@@ -264,7 +287,7 @@ export const act1DaysOff: readonly DayOffStory[] = [
     act: 1, kind: "fence", speaker: "bust/sorkin", knows: ["pawn", "street"],
     line: [],
     lineWhen: [{ when: [on(SORKIN_TICKETS)], then: [] }],
-    hands: "Wrapping the parcel, Sorkin mentioned something.",
+    hands: {},
   },
 ];
 

@@ -1,13 +1,11 @@
-// Each Act 1 lead's hook: the one line its card shows on the board, at most 12
-// words, in the story's voice (screen R4, 2026-12-05). The owner, 2026-12-04
-// (BRIEF 5.4): "there are way too many words ... I don't want to read a bunch
-// of language if I don't have to"; BRIEF 1.3: story and theme come first, so the
-// line keeps the story and the facts of the rules are the card's symbols. Each
-// is written from the lead's full text (leads.ts, street.ts), which stays: the
-// card turns over to it, and the Casebook lists it. Kept in its own file so the
-// leads' texts and numbers can change without touching it.
+// Each Act 1 lead's hook: the one line its card shows, said by the face in its corner (screen R4, 2026-12-05;
+// BUILD-WORDS W5). The owner, 2026-12-04 (BRIEF 5.4): "there are way too many words ... I don't want to read a bunch
+// of language if I don't have to"; BRIEF 1.3: story and theme come first, so the line keeps the story and the facts of
+// the rules are the card's symbols. The card has no back and the Casebook shows this same line: a lead has no longer
+// text (the words table cuts it). Kept in its own file so the leads' numbers can change without touching it.
 
 import type { LeadId } from "@yard/core";
+import type { ArtKey } from "../city/types.ts";
 import type { Speaker } from "../story/types.ts";
 import { A1_1, A1_1B, A1_2, A1_3, A1_3B, A1_4, A1_5, A1_6, A1_6B, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_10, A1_11, A1_MIDPOINT } from "./leads.ts";
 
@@ -66,4 +64,21 @@ export const leadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_ragmans_cart_act1")]: "bust/doc",
   [street("street_jungle_coffee_act1")]: "bust/road_kid",
   [street("street_trolley_dips_act1")]: "bust/cobbler",
+};
+
+/**
+ * A lead card's own picture where one was painted for it (BUILD-WORDS W5 and section 4; yard/notes/words-art-check.md):
+ * what the card shows in place of its case's place, since the title alone, or a line, would have to say it.
+ */
+export const leadPictures: Readonly<Record<LeadId, ArtKey>> = {
+  [A1_4]: "lead/packard",
+  [A1_5]: "lead/no_name",
+  [A1_6B]: "lead/cigar_box",
+  [A1_7]: "lead/smoke",
+  [street("street_two_drunks_act1")]: "lead/two_drunks",
+};
+
+/** What a lead card holds in its corner where no person brought it, and no line beside it (W5): Big Sal's calling card. */
+export const leadCorners: Readonly<Record<LeadId, ArtKey>> = {
+  [A1_9]: "office/prop/sal_card",
 };

@@ -54,7 +54,7 @@
   "why": "first-run.new.md screen 14, as written; the landlady speaks the close; Dot's train schedule is the picture in front"
  },
  {
-  "key": "noirStory.cases[somebodys_been_in_her_room].hands",
+  "key": "noirStory.cases[somebodys_been_in_her_room].hands.says",
   "old": "She had one more thing, for free.",
   "new": "Here's one for nothing.",
   "why": "first-run.new.md screen 20, as written; the landlady's words before the lead she hands on, on its card, not under the close"
@@ -360,7 +360,7 @@
   "why": "first-run.new.md screen 61, as written; Big Sal speaks over the ledger page, whose row is painted (new:sal-close:ledger-row)"
  },
  {
-  "key": "noirStory.cases[big_sals_back_office].hands",
+  "key": "noirStory.cases[big_sals_back_office].hands.says",
   "old": "One of Sal's boys had something to sell.",
   "new": "Want a tip? Costs a dollar.",
   "why": "first-run.new.md screen 61, as written; Sal's boy at the door, before the lead Sal's close hands on, on its card; his face in its corner"
@@ -3228,7 +3228,7 @@
   "why": "kept: plain, and it reads as a condition where a case's form depends on it"
  },
  {
-  "key": "new:school-close:stanley",
+  "key": "noirStory.cases[the_school_on_cable_street].answer.line[0]",
   "old": null,
   "new": "You won't tell my ma about the wallets, will you?",
   "why": "first-run.new.md screen 92, as written: Stanley's question after Augie's line, every close of the school"

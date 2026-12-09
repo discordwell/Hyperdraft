@@ -18,9 +18,11 @@ function board(flags: FlagId[]): GameState {
 
 describe("rule 105 on the board", () => {
   it("the midpoint lead with fire_unanswered set adds the flag's sentence, not its id", () => {
+    // The first game's leads carry no text of their own (BUILD-WORDS W5): the flag's sentence is the board's whole line.
     const off = (observe(noir, board([])).screen as BoardView).leads[0]!.text;
     const on = (observe(noir, board([FIRE])).screen as BoardView).leads[0]!.text;
-    expect(on).toBe(`${off} Nobody answered the fire on Tar Street.`);
+    expect(off).toBe("");
+    expect(on).toBe("Nobody answered the fire on Tar Street.");
     expect(renderObservation(observe(noir, board([FIRE])))).not.toContain("fire_unanswered");
   });
 });

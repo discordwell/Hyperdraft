@@ -3,9 +3,8 @@
 // Ball on, the plants are paid: the homburg on Ashworth, the chalked palms, the lamps, one hand since 1849.
 
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED, JOE_NAMED, LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
-import { DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS } from "../act3/flags.ts";
-import { LAPEL_LAMP } from "../act2/flags.ts";
+import { FIRE_UNANSWERED, LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
+import { JOE_PUT_DOWN, LEAGUE_KNOWS } from "../act3/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_LONG_STAIR, THE_READING_ROOM, THE_SPUR } from "../act3/spine.ts";
 import { COAL_CELLAR_3, DEAD_CART, JUNGLE_COFFEE_3, LAST_CAR, PADDY_WAGON_3, SHELL_GAME_3, TRUCK_3, TWO_DRUNKS_3 } from "../act3/street.ts";
@@ -18,32 +17,33 @@ const underCrownHill = {
   speaker: "augie",
   knows: [],
   cracked: [],
-  add: [{ when: [on(DOT_WILLING)], then: "Dot came down off the dais by herself." }],
+  picture: { cracked: "close/ashworth_house" },
 } as const;
 
 export const act3Cases: readonly CaseStory[] = [
   // --- The cold open
   {
     case: THE_CIVIC_IMPROVEMENT_BALL, speaker: "augie", knows: ["hill", "press"],
+    picture: { cracked: "close/ball" },
     opening: ["A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing."],
     cracked: [],
     passed: [],
-    add: [{ when: [on(LAPEL_LAMP)], then: "The doorman had bowed me in for the brass lamp on my lapel." }],
-    hands: "A guest running the other way had one more.",
+    hands: {},
   },
 
   // --- The midpoint
   {
     case: THE_READING_ROOM, speaker: "bust/dot", knows: [],
+    picture: { cracked: "close/reading_room" },
     opening: ["The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were lighting one by one."],
     cracked: ["That's your name next to mine, mister. You'll tell the judge about that."],
     passed: [],
-    add: [{ when: [on(JOE_NAMED)], then: "Whistling Joe Mercer was on page nine." }],
   },
 
   // --- The pool leads' cases
   {
     case: MAN_IN_THE_RAIN, speaker: "bust/tuesday", knows: ["jungle", "rail", "flats"],
+    picture: { cracked: "close/man_in_the_rain", when: [{ when: [on(JOE_PUT_DOWN)], then: "close/man_in_the_rain.gone" }] },
     opening: ["Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin."],
     openingBy: { [A3_1B]: ["Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved."] },
     cracked: [],
@@ -51,93 +51,107 @@ export const act3Cases: readonly CaseStory[] = [
       when: [on(JOE_PUT_DOWN)],
       then: { cracked: ["You never said his name, Sloane. His mark stays on my pillar."] },
     }],
-    hands: "Tuesday spat in the fire and had one more.",
+    hands: {},
   },
   {
     case: LAMPLIGHTERS_ROUND, speaker: "bust/yard_man", knows: ["rail", "flats"],
+    picture: { cracked: "close/new_lamp" },
     opening: ["Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery."],
     openingBy: { [A3_2B]: ["The new lamp stood where the water tower's shadow used to fall. The lamplighters were early."] },
     cracked: ["Last time they lit a new lamp down here, the jungle was empty by spring."],
     passed: [],
-    hands: "A yard man under the post had one more.",
+    hands: {},
   },
   {
     case: STOP_PRESS, speaker: "bust/foreman", knows: ["press", "street"],
+    picture: { cracked: "close/stop_press", when: [{ when: [on(FIRE_UNANSWERED)], then: "close/stop_press.fire_unanswered" }] },
     opening: ["The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards."],
     cracked: ["Take them with you. Nobody in that column is dead yet."],
     passed: [],
-    add: [{ when: [on(FIRE_UNANSWERED)], then: "Lottie Brandt's name was the fourth slug." }],
-    hands: "The foreman, wiping his hands, had one more.",
+    hands: {},
   },
 
   // --- The elites (never passed, rule 182)
   {
     case: ASHWORTHS_MIRRORS, speaker: "bust/graves", knows: ["hill", "house"],
+    head: "bust/graves",
+    picture: { cracked: "close/ashworths_mirrors" },
     opening: ["The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg."],
     cracked: ["He's downstairs, sir. He's expecting you."],
-    hands: "Ashworth, among the pieces, had one more.",
+    hands: {},
   },
   {
     case: ATHENAEUM_CHOIR, speaker: "bust/vail", knows: ["hill", "press"],
+    head: "bust/vail",
+    picture: { cracked: "close/athenaeum_choir" },
     opening: ["The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back."],
     cracked: ["Take it. Mr. Ashworth has us sing it every year."],
-    hands: "A chorister, shaking, had one more.",
+    hands: {},
   },
   {
     case: EVERY_DEATH, speaker: "augie", knows: ["morgue", "hill"],
+    picture: { cracked: "close/every_death" },
     opening: ["The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling."],
     cracked: [],
-    hands: "The Recorder, wiping his pen, had one more.",
+    hands: {},
   },
 
   // --- The street, the same cracked or passed.
   {
     case: SHELL_GAME_3, speaker: "augie", knows: ["hill", "street"],
+    picture: { cracked: "close/split_pea" },
     opening: ["The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose."],
     cracked: [],
-    hands: "A swell with clean hands had one more.",
+    hands: {},
   },
   {
     case: COAL_CELLAR_3, speaker: "bust/super", knows: ["flats", "street"],
+    picture: { cracked: "close/coal_cellar.a3" },
     opening: ["The super held the lantern at the top of the stairs again. This time the rats were coming up."],
     cracked: [],
-    hands: "He leaned on his shovel and talked.",
+    hands: {},
   },
   {
     case: TRUCK_3, speaker: "bust/truck_driver", knows: ["docks", "river"],
+    picture: { cracked: "close/truck.a3" },
     opening: ["Another truck off Pier Nine, nose first. A laundry truck, riding high."],
     cracked: ["A man paid me to drive up the Hill and wait at the gate, and he chalked my hands for luck."],
-    hands: "When his teeth stopped, he talked.",
+    hands: {},
   },
   {
     case: TWO_DRUNKS_3, speaker: "augie", knows: ["docks"],
+    picture: { cracked: "close/ushers" },
     opening: ["Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's rounds."],
     cracked: [],
-    hands: "Over the last round, a stevedore talked.",
+    hands: {},
   },
   {
     case: PADDY_WAGON_3, speaker: "bust/drifter", knows: ["rail", "precinct", "jungle"],
+    picture: { cracked: "close/paddy_wagon.a3" },
     opening: ["The drifter saw me and called me by my old rank. The black wagon had no markings at all."],
     cracked: [],
-    hands: "He had one thing worth a dime.",
+    hands: {},
   },
   {
     case: DEAD_CART, speaker: "augie", knows: ["docks", "morgue"],
+    picture: { cracked: "close/dead_cart.a3" },
     opening: ["Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside."],
     cracked: [],
-    hands: "She pressed a nickel and a rumor on me.",
+    hands: {},
   },
   {
     case: JUNGLE_COFFEE_3, speaker: "bust/tuesday", knows: ["jungle", "rail"],
+    picture: { cracked: "close/coffee.a3" },
     opening: ["Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how."],
     cracked: ["Hold still, Sloane. That's so you come back out."],
-    hands: "Tuesday spat in the fire and had one more.",
+    hands: {},
   },
   {
     case: LAST_CAR, speaker: "bust/motorman", knows: ["street", "hill"],
+    picture: { cracked: "close/last_car" },
     opening: ["The last car up Crown Hill, two men in black, and one passenger who didn't know yet."],
     cracked: [],
-    hands: "At the barn, the motorman had a word.",
+    hands: {},
   },
 
   // --- The boss, Under Crown Hill in its two forms.
@@ -198,7 +212,7 @@ export const act3DaysOff: readonly DayOffStory[] = [
   {
     act: 3, kind: "fence", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     line: [],
-    hands: "Rosa poured one more and sold me something.",
+    hands: {},
   },
 ];
 

@@ -170,13 +170,11 @@
 
 ## 14. The close
 
-*a small rented room in a Flats tenement at night, searched and turned over, empty, dimmed; the landlady's portrait beside a card of typed words, and under a thin rule a second paragraph with a pin beside it.*
+*a small rented room in a Flats tenement at night, searched and turned over, empty, dimmed; in front, Dot's train schedule in Augie's hand, one westbound line underlined; the landlady's portrait beside the words, and under a thin rule a pin with the next lead's name.*
 
 > Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
 >
-> Here's one for nothing.
->
-> Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.
+> Sorkin Writes Everything Down
 
 ## 15. The walk home
 
@@ -344,7 +342,7 @@
 
 ## 25. The close
 
-*the back room of an old pawnshop in the Flats at night, dimmed; Abe Sorkin's portrait beside a card of typed words.*
+*the back room of an old pawnshop in the Flats at night, dimmed; Abe Sorkin's portrait beside the words.*
 
 > The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
 
@@ -488,7 +486,7 @@
 
 ## 35. The close
 
-*inside a burning Flats tenement at night, on an upper landing, dimmed; Lottie Brandt's portrait beside a card of typed words.*
+*inside a burning Flats tenement at night, on an upper landing, dimmed; in front, Lottie at the sill in Augie's coat, coughing; Lottie Brandt's portrait beside the words.*
 
 > You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman.
 
@@ -572,7 +570,7 @@
 
 ## 40. The close
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed; a card of typed words over it.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed.*
 
 > (no words)
 
@@ -732,7 +730,7 @@
 
 ## 50. The close
 
-*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; Old Tuesday's portrait beside a card of typed words.*
+*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; in front, Dot's bedroll open, the tin of lockpicks, the unused ticket; Old Tuesday's portrait beside the words.*
 
 > She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.
 
@@ -868,11 +866,9 @@
 
 ## 60. The reward
 
-*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
+*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from. No heading over the cards: the portrait of whose take it is at the receipt's head.*
 
 > CASE CLOSED
->
-> Big Sal's take
 >
 > On the Payroll · HABIT
 >
@@ -896,13 +892,11 @@
 
 ## 61. The close
 
-*a loan shark's back office on Tar Street in the Flats at night, dimmed; Big Sal's portrait beside a card of typed words, and under a thin rule a second paragraph with a pin beside it.*
+*a loan shark's back office on Tar Street in the Flats at night, dimmed; in front, the ledger open, Augie's hand tearing the page; Big Sal's portrait beside the words, and under a thin rule a pin with the next lead's name.*
 
 > There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 >
-> Want a tip? Costs a dollar.
->
-> Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.
+> Ninth Street Shakedown
 
 ## 62. The walk home
 
@@ -1038,7 +1032,7 @@
 
 ## 70. The close
 
-*the wine cellar of a rich man's house in 1931, damp from the river, at night, dimmed; Bridget's portrait beside a card of typed words.*
+*the wine cellar of a rich man's house in 1931, damp from the river, at night, dimmed; in front, Bridget on the stairs holding Augie's sleeve; Bridget's portrait beside the words.*
 
 > Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead.
 
@@ -1176,11 +1170,9 @@
 
 ## 80. The reward
 
-*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
+*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from. No heading over the cards: the portrait of whose take it is at the receipt's head.*
 
 > CASE CLOSED
->
-> The Peacoat's take
 >
 > Bad Temper · HABIT
 >
@@ -1202,7 +1194,7 @@
 
 ## 81. The close
 
-*the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; the Peacoat's portrait beside a card of typed words.*
+*the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; the Peacoat's portrait beside the words.*
 
 > All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
@@ -1348,11 +1340,9 @@
 
 ## 92. The reward
 
-*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.*
+*The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from. No heading over the cards: the portrait of whose take it is at the receipt's head.*
 
 > CASE CLOSED
->
-> Stanley Kowalczyk's take
 >
 > Dead to Rights · HABIT
 >
@@ -1376,9 +1366,11 @@
 
 ## 93. The close
 
-*the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; a card of typed words over it.*
+*the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; in front, the night trolley, Stanley's hands in his own pockets; Augie's portrait beside his line, then stanley's beside the next.*
 
 > He didn't say a word until his mother's stop.
+>
+> You won't tell my ma about the wallets, will you?
 
 ## 94. The walk home
 
@@ -1434,7 +1426,7 @@
 
 ## 98. The close
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed; a card of typed words over it.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed.*
 
 > (no words)
 
@@ -1576,7 +1568,7 @@
 
 ## 107. The close
 
-*the Kessler rail yards in the Flats at night, by a railway water tower, dimmed; the brakeman's portrait beside a card of typed words.*
+*the Kessler rail yards in the Flats at night, by a railway water tower, dimmed; in front, the chalk door by matchlight and Augie's notebook with the door copied; the brakeman's portrait beside the words.*
 
 > Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.
 
@@ -1680,7 +1672,7 @@
 
 ## 114. The close
 
-*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; the Ragman's portrait beside a card of typed words.*
+*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; in front, the Ragman dying and laughing, the book off his wrist in Augie's hand, Dot out of the cage on her own feet, not taking his hand; the Ragman's portrait beside the words.*
 
 > You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 

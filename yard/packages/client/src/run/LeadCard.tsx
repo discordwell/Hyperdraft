@@ -1,26 +1,26 @@
-// A lead on the board (SPEC §7.1, §4.2 `LeadView`), read by eye (screen R4,
-// 2026-12-05): a crop of its case's picture, its name, and one hook line in the
-// story's voice; its facts as symbols with tooltips, no labels: the hint
-// symbol, the days it is still open as pips, what it pays (the coin and its
-// gold, a card, a relic), what going cold does (vanishes, sours, or a
-// consequence naming the later case), a link when another lead goes to the
-// same case, a runner when tomorrow's lead pushes it off; then FOLLOW, or one
-// FOLLOW under each route's picture. A click on the card, or the keyboard's
-// focus, turns it over to the lead's whole text (the Casebook lists it too).
-// The owner, 2026-12-04 (BRIEF 5.4): "there are way too many words ... I don't
-// want to read a bunch of language if I don't have to"; the old card printed the
-// text, OPEN TO, PAYS and IF COLD as sentences, 50 to 80 words a lead.
+// A lead on the board (SPEC §7.1, §4.2 `LeadView`), read by eye (screen R4, 2026-12-05; BUILD-WORDS W5, 2026-12-09):
+// its picture (a crop of its case's, or its own where one was painted), its name, and one short speech by whoever
+// brought it, their face in the picture's corner; its facts as symbols with tooltips, no labels: the hint symbol, the
+// days it is still open as pips, what it pays (the coin and its gold, a card, a relic), what going cold does (vanishes,
+// sours, or a consequence naming the later case), a link when another lead goes to the same case, a runner when
+// tomorrow's lead pushes it off; the marks of what the run has done that this lead reads (rule 105: the calendar's
+// people, a fire nobody answered), their words under the pointer; then FOLLOW, or one FOLLOW under each route's picture.
+// The card has no back, and the Casebook shows the same speech. The owner, 2026-12-04 (BRIEF 5.4): "there are way too
+// many words ... I don't want to read a bunch of language if I don't have to"; 2026-12-09: "my guy these words are
+// absolutely insane and you added a whole bunch of claudeslop text as well."
 //
 // owner 2026-12-02, BRIEF §1.4: the map shows whether an encounter is elite
 // (the red pencil ring); a lead does not show its encounter type outright, its
 // hint symbol hints at what it needs (never a lineup).
 
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CaseId, Content, LeadDef, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
-import { leadHooks } from "@yard/content-noir";
+import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
+import type { CardWords } from "@yard/content-noir";
+import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
-import { plateKeyOf } from "../shared/assets/resolve.ts";
+import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -38,8 +38,6 @@ export type LeadCardProps = {
   readonly lifting: boolean;
   readonly onFollow: () => void;
   readonly style: CSSProperties;
-  /** Starts turned over to the whole text (the gallery's measure, `__yard.gallery`). */
-  readonly opened?: boolean;
   /** The id of the line drawn beside the cards that says why FOLLOW is closed today (MustFollowLine), when one is. */
   readonly followWhy?: string;
 };
@@ -100,37 +98,6 @@ function Pencil() {
       {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" />}
     </svg>
   );
-}
-
-/**
- * The full text's sizes and leading, largest first: the whole text shows when the card is turned over (SPEC §7.1), so a
- * long text on a narrow card steps down to 11 px, then closes its leading. Regression (2026-12-03, VERIFY-client
- * defect 14): on a six-lead board at 1440 (221 px cards) seven texts overflowed even at 11 px.
- */
-const FIT_SIZES = [
-  ["var(--fs-md)", ""],
-  ["var(--fs-sm)", ""],
-  ["var(--fs-xs)", ""],
-  ["var(--fs-2xs)", ""],
-  ["var(--fs-2xs)", "1.3"],
-  ["var(--fs-2xs)", "1.18"],
-] as const;
-
-/** Sets the element's font to the largest of FIT_SIZES at which its text fits its box, whenever `key` changes. */
-function useFitText(ref: RefObject<HTMLElement | null>, key: string): void {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    for (let i = 0; i < FIT_SIZES.length; i++) {
-      el.style.fontSize = FIT_SIZES[i]![0];
-      el.style.lineHeight = FIT_SIZES[i]![1];
-      if (el.scrollHeight <= el.clientHeight + 1) {
-        el.dataset["fit"] = String(i);
-        return;
-      }
-    }
-    el.dataset["fit"] = "overflow";
-  }, [ref, key]);
 }
 
 /** The cases a lead's routes go to, in route order (rule 147). */
@@ -208,9 +175,9 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
         {l.pays.map((p, i) => (
           <span key={i} className="pay">
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
-            <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
+            <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "" }} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
-            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
+            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
                 gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
                 the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
@@ -240,7 +207,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
 
 /** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
 function NewPin() {
-  const tip = useTip({ title: "New today", line: "This lead came in this morning." }, { focusable: false });
+  const tip = useTip({ title: "New today", line: "" }, { focusable: false });
   return <span {...tip} className="lead-pin" role="img" aria-label="New today" />;
 }
 
@@ -257,64 +224,101 @@ function RouteButton(props: { readonly name: string; readonly other: string; rea
   );
 }
 
+/** The calendar's flags this act (rule 185), drawn as a red mark; any other flag a lead reads is the Casebook's. */
+function calendarFlags(content: Content, act: number): ReadonlySet<FlagId> {
+  return new Set((content.acts.find((a) => a.act === act)?.calendar ?? []).map((c) => c.flag));
+}
+
+/**
+ * The marks of what the run has done that this lead reads (rule 105), each its flag's meaning under the pointer: the
+ * calendar's people from their day (BUILD-WORDS W5: Act 1's day 9, Acts 2 and 3's days 5 and 9) in red, any other in
+ * the Casebook's mark. Regression (BUILD-WORDS W5): the card's back said them in a sentence after the lead's text.
+ */
+function Marks(props: { readonly content: Content; readonly obs: Observation; readonly lead: LeadId }) {
+  const def = props.content.leads[props.lead];
+  const set = new Set(props.obs.run.flags);
+  const shown = (def?.reads ?? []).filter((f) => set.has(f));
+  if (shown.length === 0) return null;
+  const calendar = calendarFlags(props.content, props.obs.run.act);
+  return (
+    <span className="lead-marks" data-region="lead-marks">
+      {shown.map((f) => (
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={18} tip={{ title: "", line: props.obs.run.flagMeanings[f] ?? f }} data={{ mark: f }} />
+      ))}
+    </span>
+  );
+}
+
+/** A lead card's words from the session: the newest close that told the lead, else its arrival at the office. */
+export function useCardWords(lead: LeadId, act: number): CardWords {
+  const snap = useSnap();
+  const scenes = [...snap.journal.map((j) => j.told?.scene ?? null), snap.told?.scene ?? null];
+  return cardWords(noirStory, lead, act as ActNo, sceneThatTold(scenes, lead));
+}
+
+/**
+ * Who brought the lead, in the picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it (Big Sal's
+ * calling card). W9 sets their name under it the first time a profile meets them.
+ */
+function Corner(props: { readonly art: string; readonly act: number }) {
+  const bust = props.art.startsWith("bust/");
+  return (
+    <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true">
+      <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+    </span>
+  );
+}
+
 export function LeadCard(props: LeadCardProps) {
   const l = props.lead;
   const obs = props.obs;
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
-  const hook = leadHooks[l.lead] ?? null;
-  const [clicked, setClicked] = useState(props.opened === true);
-  const [focused, setFocused] = useState(false);
-  const open = clicked || focused;
-  const text = useRef<HTMLSpanElement>(null);
-  useFitText(text, `${l.text}|${String(props.style.width)}|${String(props.style.height)}|${String(open)}`);
+  const words = useCardWords(l.lead, act);
   const split = l.routes.length > 0;
+  // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
+  const own = leadPictures[l.lead];
+  const picture = !split && own !== undefined && isReal(own) ? own : null;
+  const corner = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
   return (
     <article
       className="lead"
       data-lead-id={l.lead}
       data-arrived={props.arrived ? "true" : undefined}
       data-lifting={props.lifting ? "true" : undefined}
-      data-open={open ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
       {props.arrived && <NewPin />}
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
-        <button
-          type="button"
-          className="lead-face"
-          data-control="lead-face"
-          aria-expanded={open}
-          onClick={() => setClicked((c) => !c)}
-          onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
-          onBlur={() => setFocused(false)}
-        >
-          {open ? (
-            <span className="lead-text typed" ref={text} data-lead-text="true">
-              {l.text}
-            </span>
-          ) : (
-            <span className="lead-pics" data-split={split ? "true" : undefined}>
-              {cases.map((c) => (
+        <div className="lead-face">
+          <span className="lead-pics" data-split={split ? "true" : undefined}>
+            {picture !== null ? (
+              <span className="lead-pic" data-lead-picture={picture}>
+                <Art assetKey={picture} act={act} fit="cover" />
+              </span>
+            ) : (
+              cases.map((c) => (
                 <span key={c} className="lead-pic" data-case={c}>
                   <CasePicture content={props.content} caseId={c} act={act} />
                 </span>
-              ))}
-            </span>
-          )}
+              ))
+            )}
+            {corner !== null && <Corner art={corner} act={act} />}
+            <Marks content={props.content} obs={obs} lead={l.lead} />
+          </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
             {l.title}
           </span>
-          {!open && hook !== null && (
-            <span className="lead-hook typed" data-hook="true">
-              {hook}
+          {words.says.length > 0 && (
+            <span className="lead-hook typed" data-hook="true" data-said-by={words.corner ?? undefined}>
+              {words.says.join(" ")}
             </span>
           )}
-        </button>
+        </div>
         <Facts lead={l} day={obs.run.day} />
         <div className="lead-go" data-split={split ? "true" : undefined}>
           {!split ? (

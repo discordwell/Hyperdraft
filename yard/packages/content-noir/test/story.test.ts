@@ -57,8 +57,8 @@ function items(): Item[] {
     put(act, c.case, "cracked", c.cracked);
     put(act, c.case, "passed", c.passed);
     for (const s of c.swap ?? []) { put(act, c.case, "cracked", s.then.cracked); put(act, c.case, "passed", s.then.passed); }
-    for (const a of c.add ?? []) put(act, c.case, "add", a.then);
-    put(act, c.case, "hands", c.hands);
+    put(act, c.case, "answer", c.answer?.line);
+    put(act, c.case, "hands", c.hands?.says);
   }
   for (const l of story.leads) {
     const act = leadAct(l.lead);
@@ -70,7 +70,7 @@ function items(): Item[] {
   for (const d of story.daysOff) {
     put(d.act, `${d.kind}${d.act}`, "line", d.line);
     for (const w of d.lineWhen ?? []) put(d.act, `${d.kind}${d.act}`, "line", w.then);
-    put(d.act, `${d.kind}${d.act}`, "hands", d.hands);
+    put(d.act, `${d.kind}${d.act}`, "hands", d.hands?.says);
   }
   for (const a of story.acts) {
     put(a.act, `act${a.act}`, "caption", a.caption);
@@ -129,10 +129,10 @@ describe("the story's coverage", () => {
       for (const off of ["rest", "study"] as const) {
         const told = tell(story, { kind: "dayOff", off }, drawn, [], act, DAY);
         expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
-        expect(told.scene?.under, `Act ${act} ${off}`).toBeUndefined();
+        expect(told.scene?.handed, `Act ${act} ${off}`).toBeUndefined();
         expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([]);
       }
-      expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act, DAY).scene?.under, `Act ${act}'s Fence`).toBeDefined();
+      expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act, DAY).scene?.handed, `Act ${act}'s Fence`).toBeDefined();
     }
   });
 
@@ -226,7 +226,7 @@ describe("tell", () => {
   it("tells a follow-up in the how, and sends the day's draw to the office by its channel", () => {
     const told = tell(story, { kind: "case", case: WATER_TOWER, way: "cracked" }, [{ lead: A1_4, why: "followUp", soured: false }, { lead: A1_6, why: "drawn", soured: false }], [], 1, DAY);
     expect(told.scene?.leads).toEqual([A1_4]);
-    expect(told.scene?.under).toBeUndefined();
+    expect(told.scene?.handed).toBeUndefined();
     expect(told.office).toHaveLength(1);
     expect(told.office[0]!.lines).toEqual(["A note under the door, in pencil:", "Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday."]);
   });
@@ -242,7 +242,7 @@ describe("tell", () => {
 
   it("never lets a speaker tell a what about themselves", () => {
     const told = tell(story, { kind: "dayOff", off: "fence" }, [{ lead: A1_8, why: "drawn", soured: false }], [], 1, DAY);
-    expect(told.scene!.under).toBeUndefined();
+    expect(told.scene!.handed).toBeUndefined();
     expect(told.office[0]!.speaker).toBe("door");
   });
 
@@ -472,7 +472,7 @@ describe("flags (rules 5 and 6 of section 11.2)", () => {
 
   it("reads only flags the content has, set in the same act or an earlier one", () => {
     const all = [
-      ...story.cases.flatMap((c: CaseStory) => [...reads(caseAct(c.case), c.case, c.swap), ...reads(caseAct(c.case), c.case, c.add)]),
+      ...story.cases.flatMap((c: CaseStory) => [...reads(caseAct(c.case), c.case, c.swap), ...reads(caseAct(c.case), c.case, c.picture?.when)]),
       ...story.leads.flatMap((l: LeadStory) => reads(leadAct(l.lead), l.lead, l.add)),
       ...story.daysOff.flatMap((d) => reads(d.act, `${d.kind}${d.act}`, d.lineWhen)),
     ];
@@ -496,7 +496,7 @@ describe("the speakers", () => {
   const cut = new Set(table.flatMap((e) => (e.new === null && e.old !== null ? [e.old] : [])));
   const kept = (ws: readonly string[]): string[] => ws.filter((w) => !cut.has(w));
   const closeLines = (c: CaseStory): string[] =>
-    kept([...c.cracked, ...(c.passed ?? []), ...(c.swap ?? []).flatMap((s) => [...s.then.cracked, ...(s.then.passed ?? [])]), ...(c.add ?? []).map((a) => a.then)]);
+    kept([...c.cracked, ...(c.passed ?? []), ...(c.swap ?? []).flatMap((s) => [...s.then.cracked, ...(s.then.passed ?? [])])]);
   /** Augie's narrated close in Act 1 (W2): the school's. */
   const AUGIES_CLOSES = new Set<string>([CABLE_STREET_SCHOOL]);
 

@@ -49,13 +49,15 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
 });
 
 // Regression (2026-12-03, VERIFY-client defect 14): on a six-lead board at 1440 the cards are 221 px wide, and seven lead
-// texts overflowed even at 11 px. Every lead, plain and soured, fits at the board's narrowest card at each size: its
-// face (picture, name, hook, facts, FOLLOW) and, turned over, its whole text (screen R4).
+// texts overflowed even at 11 px. Every lead, plain and soured, fits at the board's narrowest card at each size and at
+// the map's card (CityMap's 250 x 410): its picture, name, its bringer's one speech, facts and FOLLOW (BUILD-WORDS W5: no
+// back to turn over to).
 for (const size of [
   { width: 1440, height: 900, lead: { w: 221, h: 548 } },
   { width: 1024, height: 768, lead: { w: 238, h: 496 } },
+  { width: 1024, height: 768, lead: { w: 250, h: 410 } },
 ]) {
-  test(`every lead's text fits a ${size.lead.w} px card at ${size.width}`, async ({ page }) => {
+  test(`every lead's words fit a ${size.lead.w} x ${size.lead.h} card at ${size.width}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("index.html?hooks=1");
@@ -63,7 +65,7 @@ for (const size of [
     await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
     const cut = await leadsCut(page, "[data-gallery-lead]", "data-gallery-lead");
     expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(40);
-    expect(await page.locator("[data-gallery-lead] [data-lead-text]").count()).toBeGreaterThan(20);
+    expect(await page.locator("[data-gallery-lead] [data-hook]").count()).toBeGreaterThan(40);
     expect(cut).toEqual([]);
     expect(errors).toEqual([]);
   });

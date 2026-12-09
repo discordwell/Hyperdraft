@@ -2,7 +2,8 @@
 // same inputs always give the same words, with no roll and no state.
 
 import type { ActNo, CaseId, FlagId, LeadId } from "@yard/core";
-import type { Arrival, CaseStory, Channel, ChannelId, Did, FlagCondition, LeadStory, Passage, Speaker, Story, Told, When, Words } from "./types.ts";
+import type { ArtKey } from "../city/types.ts";
+import type { Arrival, CaseStory, Channel, ChannelId, Did, FlagCondition, HandOn, LeadStory, Passage, Speaker, Story, Told, When, Words } from "./types.ts";
 
 const holds = (when: readonly FlagCondition[], flags: ReadonlySet<FlagId>): boolean => when.every((c) => flags.has(c.flag) === c.set);
 
@@ -20,19 +21,26 @@ export function openingFor(story: Story, id: CaseId, lead: LeadId | null): Words
   return (lead !== null ? c.openingBy?.[lead] : undefined) ?? c.opening;
 }
 
-/** A case's closing how, with its swap and adds read after the case's onClose. */
+/** A case's close speech, with its swap read after the case's onClose. */
 export function howOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): string[] {
   const pick = (v: { readonly cracked: Words; readonly passed?: Words }): Words => (way === "passed" ? v.passed ?? v.cracked : v.cracked);
   const swapped = c.swap?.find((s) => holds(s.when, flags));
-  return [...pick(swapped !== undefined ? swapped.then : c), ...adds(c.add, flags)];
+  return [...pick(swapped !== undefined ? swapped.then : c)];
+}
+
+/** The found thing a case's close shows in front (ClosePicture), or null. */
+export function pictureOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): ArtKey | null {
+  const p = c.picture;
+  if (p === undefined) return null;
+  return p.when?.find((w) => holds(w.when, flags))?.then ?? (way === "passed" ? p.passed : undefined) ?? p.cracked ?? null;
 }
 
 /** A lead's what with its adds. */
 export const whatOf = (l: LeadStory, flags: ReadonlySet<FlagId>): string[] => [...(l.what ?? []), ...adds(l.add, flags)];
 
-/** Can this speaker, who knows these circles, tell this lead's what? */
+/** Can this speaker, who knows these circles, hand on this lead? Only a drawn or street lead has circles. */
 export const canTell = (l: LeadStory, speaker: Speaker, knows: readonly string[]): boolean =>
-  l.what !== undefined && !(l.about ?? []).includes(speaker) && (l.circles ?? []).some((c) => knows.includes(c));
+  !(l.about ?? []).includes(speaker) && (l.circles ?? []).some((c) => knows.includes(c));
 
 function arrivalPassage(story: Story, a: Arrival, flags: ReadonlySet<FlagId>, act: ActNo): Passage | null {
   const l = leadStory(story, a.lead);
@@ -53,7 +61,7 @@ function arrivalPassage(story: Story, a: Arrival, flags: ReadonlySet<FlagId>, ac
 export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flagList: readonly FlagId[], act: ActNo, day: number): Told {
   const flags = new Set(flagList);
   let scene: Passage | null = null;
-  let hands: string | undefined;
+  let hands: HandOn | undefined;
   let speaker: Speaker = "augie";
   let knows: readonly string[] = [];
   let closed: CaseId | null = null;
@@ -63,7 +71,15 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
     const c = caseStory(story, did.case);
     if (c !== undefined) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
-      scene = { where: "scene", speaker: c.speaker, lines: howOf(c, did.way, flags), leads: followUps };
+      const picture = pictureOf(c, did.way, flags);
+      scene = {
+        where: "scene",
+        speaker: c.speaker,
+        lines: howOf(c, did.way, flags),
+        ...(c.answer !== undefined ? { answer: { speaker: c.answer.speaker, lines: [...c.answer.line] } } : {}),
+        ...(picture !== null ? { picture } : {}),
+        leads: followUps,
+      };
       // Rule 3: a how that tells a follow-up hands on nothing more.
       hands = followUps.length === 0 ? c.hands : undefined;
       speaker = c.speaker;
@@ -97,7 +113,9 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
       if (l === undefined || !canTell(l, speaker, knows)) continue;
       // A case never hands on a lead back to itself (a street case drawn again).
       if (closed !== null && (story.targets[a.lead] ?? []).includes(closed)) continue;
-      scene = { ...scene, under: [hands, ...whatOf(l, flags)], leads: [...scene.leads, a.lead] };
+      // Augie brings no lead: a close he speaks leaves the lead's own bringer on its card (BUILD-WORDS W2).
+      const by = hands.by ?? (speaker === "augie" ? undefined : speaker);
+      scene = { ...scene, handed: { lead: a.lead, ...(by !== undefined ? { by } : {}), ...(hands.says !== undefined ? { says: hands.says } : {}) }, leads: [...scene.leads, a.lead] };
       handed = a.lead;
       break;
     }

@@ -8,6 +8,7 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
+import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
 import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
@@ -236,7 +237,35 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // The pictures between cases (office-and-city.md §10.1): drawn in code (draw/hub.ts) until the art run paints them.
   for (const k of HUB_ART) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  const listed = new Set(rows.map((r) => r.key));
+  for (const k of storyArt()) {
+    if (listed.has(k)) continue;
+    const bust = k.startsWith("bust/");
+    rows.push(row({ key: k, kind: bust ? "bust" : "hub", contentId: bust ? k.slice("bust/".length) : k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  }
   return rows;
+}
+
+/**
+ * The pictures the story names beside its words (BUILD-WORDS W5, W6; W13 painted them): every face that says a close or
+ * brings a lead, a receipt's head, a close's found thing, a lead card's own picture and its corner's thing, sorted.
+ */
+export function storyArt(): string[] {
+  const keys = new Set<string>();
+  const face = (s: string | undefined) => {
+    if (s !== undefined && s !== "augie") keys.add(s);
+  };
+  for (const c of noirStory.cases) {
+    face(c.speaker);
+    face(c.answer?.speaker);
+    face(c.hands?.by);
+    face(c.head);
+    for (const k of [c.picture?.cracked, c.picture?.passed, ...(c.picture?.when ?? []).map((w) => w.then)]) face(k);
+  }
+  for (const d of noirStory.daysOff) face(d.speaker);
+  for (const ch of noirStory.channels) face(ch.bringer);
+  for (const k of [...Object.values(leadBringers), ...Object.values(leadPictures), ...Object.values(leadCorners)]) face(k);
+  return [...keys].sort();
 }
 
 /** catalog.gen.ts's text for a list of rows. */

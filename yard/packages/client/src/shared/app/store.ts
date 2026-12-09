@@ -1041,7 +1041,7 @@ export class Store {
         // A day off whose own screen said its line closes with the card only when it handed a lead on.
         const scene = this.session?.told()?.scene ?? null;
         const said = this.session !== null && sceneSaid(this.session.journal);
-        this.hub = scene !== null && !(said && scene.under === undefined) ? { at: "close" } : { at: "office" };
+        this.hub = scene !== null && !(said && scene.handed === undefined) ? { at: "close" } : { at: "office" };
         this.page = 0;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;

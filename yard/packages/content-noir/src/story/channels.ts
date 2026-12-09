@@ -9,7 +9,6 @@ const NOTE = "A note under the door, in pencil:";
 const PHONE = "The telephone. A voice that gave no name:";
 const TAG = "A toe tag through the slot, in Doc's hand:";
 const COBBLER = "Feld the cobbler, up the stairs with a message:";
-const CHALK = "Tuesday's chalk on my door frame, and a road kid:";
 /** Ida's joint, which Act 1's call also opens on (story v3 7.1). */
 export const IDA_ON_THE_LANDING = "Ida Pruitt on the landing, smelling of lye:";
 
@@ -17,7 +16,9 @@ export const channels: readonly Channel[] = [
   { id: "door", object: "letter_slot", joint: { 1: NOTE, 2: "A note under the door, damp from the stairs:", 3: NOTE } },
   { id: "phone", object: "telephone", joint: { 1: PHONE, 2: PHONE, 3: PHONE } },
   { id: "paper", object: "letter_slot", joint: { 1: "The evening *Ledger*, thrown up the stairs:", 2: "The evening *Ledger*, wet from the stoop:", 3: "The *Ledger*, a story below the fold:" } },
-  { id: "chalk", object: "door", glass: "office/glass/tuesday", speaker: "bust/tuesday", joint: { 1: "Old Tuesday sent me.", 3: CHALK } },
+  // The road kid from Tuesday's fire brings a chalk lead to the door: his "Old Tuesday sent me." opens its card in Act 1
+  // (W5). Act 3's joint is cut (the words table: the chalk and the kid behind the glass are the picture).
+  { id: "chalk", object: "door", glass: "office/glass/tuesday", speaker: "bust/tuesday", bringer: "bust/road_kid", joint: { 1: "Old Tuesday sent me." } },
   { id: "tag", object: "letter_slot", speaker: "bust/doc", joint: { 1: TAG, 2: TAG, 3: TAG } },
   { id: "ida", object: "door", glass: "office/glass/ida", speaker: "bust/ida", joint: { 1: IDA_ON_THE_LANDING } },
   { id: "window", object: "window", joint: { 1: "Through the window, from Tar Street:", 3: "Through the window, from under the new lamp:" } },

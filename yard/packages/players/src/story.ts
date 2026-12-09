@@ -4,11 +4,10 @@
 
 import type { Passage, Told } from "@yard/content-noir";
 
-/** Who a passage is said by, as a name: a bust's person, Augie, or nobody for a channel (its joint names it). */
-function speakerName(p: Passage): string | null {
-  if (p.where === "office") return null;
-  if (p.speaker === "augie") return "Augie";
-  const id = p.speaker.startsWith("bust/") ? p.speaker.slice(5) : p.speaker;
+/** Who a scene's speech is said by, as a name: a bust's person, or Augie. */
+function speakerName(speaker: Passage["speaker"]): string {
+  if (speaker === "augie") return "Augie";
+  const id = speaker.startsWith("bust/") ? speaker.slice(5) : speaker;
   return id.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
@@ -16,13 +15,13 @@ const plain = (s: string): string => s.replace(/\*/g, "");
 
 /** The day's passages as text lines, the close scene first: "The story:", then each passage indented, or none. */
 export function storyText(told: Told | null): string[] {
-  if (told === null || (told.scene === null && told.office.length === 0)) return [];
+  if (told === null) return [];
   const out = ["The story:"];
-  if (told.scene !== null) {
-    const who = speakerName(told.scene);
-    out.push(`  ${who === null ? "" : `${who}: `}${plain(told.scene.lines.join(" "))}`);
-    if (told.scene.under !== undefined) out.push(`    ${plain(told.scene.under.join(" "))}`);
+  // A close's speeches, each by its speaker (BUILD-WORDS W6: the school has two); the lead it hands on is on the board.
+  const sc = told.scene;
+  for (const sp of sc === null ? [] : [{ speaker: sc.speaker, lines: sc.lines }, ...(sc.answer === undefined ? [] : [sc.answer])]) {
+    if (sp.lines.length > 0) out.push(`  ${speakerName(sp.speaker)}: ${plain(sp.lines.join(" "))}`);
   }
   for (const p of told.office) out.push(`  At the office. ${plain(p.lines.join(" "))}`);
-  return out;
+  return out.length === 1 ? [] : out;
 }

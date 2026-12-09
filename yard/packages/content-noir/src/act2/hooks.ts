@@ -2,6 +2,7 @@
 // (act2-staged.md section 9; the owner, 2026-12-04, BRIEF 5.4: "there are way too many words").
 
 import type { LeadId } from "@yard/core";
+import type { ArtKey } from "../city/types.ts";
 import type { Speaker } from "../story/types.ts";
 import { A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_8, A2_9, A2_MIDPOINT } from "./leads.ts";
 
@@ -37,4 +38,14 @@ export const act2LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_rye_under_the_bread_act2")]: "bust/doc",
   [street("street_wake_at_the_anchor_act2")]: "bust/cobbler",
   [street("street_bag_man_act2")]: "bust/rosa",
+};
+
+/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `leadPictures`). */
+export const act2LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
+  [A2_1B]: "lead/fish_trucks",
+  [street("street_policy_writer_act2")]: "lead/numbers_man",
+  [street("street_tunnel_mouth_act2")]: "lead/pit_mouth",
+  [street("street_raid_wagon_act2")]: "lead/raid_wagon",
+  [street("street_picket_coffee_act2")]: "lead/picket",
+  [street("street_rye_on_the_trolley_act2")]: "lead/rye_trolley",
 };

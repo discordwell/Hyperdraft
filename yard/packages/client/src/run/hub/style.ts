@@ -118,18 +118,25 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
-.close-card { position: absolute; display: flex; gap: 22px; align-items: flex-start; }
+.close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
+.close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
-.close-card[data-short="true"] { justify-content: center; align-items: center; }
+.close-card[data-short="true"] .close-speech { justify-content: center; align-items: center; }
 .close-card[data-short="true"] .bust { width: 120px; height: 120px; }
+/* Under the found thing (BUILD-WORDS W6) the portraits are smaller, so the picture keeps the frame's height. */
+.close-card[data-under-found="true"] .close-speech { gap: 14px; align-items: center; }
+.close-card[data-under-found="true"] .bust { width: 96px; height: 96px; }
+.close-card[data-under-found="true"] .words { flex: 1 1 auto; padding: 12px 18px; }
+.close-found { position: absolute; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
+.close-card .handed { display: flex; gap: 12px; align-items: center; }
+.close-card .handed .lead-name { font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.05; }
+.close-card .handed-only { align-self: center; }
 .close-card .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; opacity: 0.55; }
 .close-card .drop-slot { width: 44px; height: 44px; flex: none; }
 /* The words box hugs its words: a short day-off line sits in a small card, not an empty 840-wide one (hub look, defect 10). */
 .close-card .words { flex: 0 1 auto; min-width: 0; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
 .close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
-.close-card .under { display: flex; gap: 12px; align-items: flex-start; }
-.close-card .under p { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .drop { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
 @keyframes drop-in { 0% { transform: translateY(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .walk-casing { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 10; stroke-linecap: round; }

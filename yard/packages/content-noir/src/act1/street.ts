@@ -380,26 +380,18 @@ export const trolleyDips: CaseDef = {
 export const streetCases: readonly CaseDef[] = [shellGame, coalCellar, truckOffThePier, twoDrunks, paddyWagon, ragmansCart, jungleCoffee, trolleyDips];
 
 // Rule 185 (tune-attrition, 2026-12-05): every street case with people reads the calendar's flags, and its lead shows them.
-const streetLead = (id: string, title: string, c: CaseDef["id"], text: string, reads: LeadDef["reads"] = [WORD_OUT, RAGMAN_PAYING]): LeadDef => ({
-  id: leadId(id), act: 1, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
+const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [WORD_OUT, RAGMAN_PAYING]): LeadDef => ({
+  id: leadId(id), act: 1, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
 /** Street leads (rule 149), written in story part 2 section 8's voice. */
 export const streetLeads: NonEmpty<LeadDef> = [
-  streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME,
-    "There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks."),
-  streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR,
-    "The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket."),
-  streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER,
-    "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch.", []),
-  streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS,
-    "Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident."),
-  streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON,
-    "A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times."),
-  streetLead("street_ragmans_cart_act1", "The Ragman's Cart", RAGMANS_CART,
-    "A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he died, before the morgue wagon came. It's the coat he was to be buried in. The picker's cart is two streets over, and the yard bulls don't trouble him."),
-  streetLead("street_jungle_coffee_act1", "Coffee in the Jungle", JUNGLE_COFFEE,
-    "There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says the coffee has gone short since he came, and the coffee was most of what they had. Tuesday would like a word said to him, by somebody else."),
-  streetLead("street_trolley_dips_act1", "Dips on the Trolley", TROLLEY_DIPS,
-    "Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them."),
+  streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME),
+  streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR),
+  streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER, []),
+  streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS),
+  streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON),
+  streetLead("street_ragmans_cart_act1", "The Ragman's Cart", RAGMANS_CART),
+  streetLead("street_jungle_coffee_act1", "Coffee in the Jungle", JUNGLE_COFFEE),
+  streetLead("street_trolley_dips_act1", "Dips on the Trolley", TROLLEY_DIPS),
 ];

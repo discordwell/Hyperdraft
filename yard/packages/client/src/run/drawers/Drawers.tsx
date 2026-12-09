@@ -3,7 +3,7 @@
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
 import { useEffect, useRef, useState } from "react";
-import type { CardSymbol, CardType, CardView } from "@yard/core";
+import type { CardSymbol, CardType, CardView, LeadView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
@@ -16,6 +16,7 @@ import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines } from "../hub/parts.tsx";
+import { useCardWords } from "../LeadCard.tsx";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -81,16 +82,11 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     case "casebook":
       return (
         <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
-          {/* The open leads in full (screen R4, 2026-12-05): a lead's card shows its picture, name and hook; its whole text is here and a click on the card. */}
+          {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
               {obs.screen.leads.map((l) => (
-                <div key={l.lead} data-casebook-lead={l.lead} className="col" style={{ gap: 4 }}>
-                  <h3 style={{ fontSize: "var(--fs-lg)" }}>{l.title}</h3>
-                  <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-                    {l.text}
-                  </p>
-                </div>
+                <CasebookLead key={l.lead} lead={l} act={act} />
               ))}
             </div>
           )}
@@ -177,6 +173,21 @@ function Log() {
  * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
  * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
  */
+/** An open lead in the Casebook: its title and its card's one speech. */
+function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
+  const words = useCardWords(props.lead.lead, props.act);
+  return (
+    <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
+      <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
+      {words.says.length > 0 && (
+        <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+          {words.says.join(" ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
@@ -197,17 +208,11 @@ function Notebook(props: { readonly act: number }) {
           <div className="display" style={{ fontSize: "var(--fs-md)" }}>
             ACT {d.act} · DAY {d.day}
           </div>
-          {d.passages.map((p, n) => (
+          {d.passages.flatMap((p) => [{ where: p.where, speaker: p.speaker, lines: p.lines }, ...(p.answer === undefined ? [] : [{ where: p.where, ...p.answer }])]).filter((p) => p.lines.length > 0).map((p, n) => (
             <div key={n} className="row" data-notebook-passage={p.where} style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
               <SpeakerFace speaker={p.speaker} act={props.act} className="face notebook-face" />
               <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
                 <StoryLines lines={p.lines} />
-                {p.under !== undefined && (
-                  <>
-                    <hr style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
-                    <StoryLines lines={p.under} />
-                  </>
-                )}
               </div>
             </div>
           ))}

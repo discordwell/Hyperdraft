@@ -300,7 +300,7 @@
   "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:33:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:51:2",
   "old": "CASE CLOSED",
   "new": "CASE CLOSED",
   "why": "passes: first-run.new.md screen 13"
@@ -324,13 +324,13 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 13"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:124",
+  "key": "yard/packages/client/src/run/Reward.tsx:142",
   "old": "SKIP",
   "new": "SKIP",
   "why": "passes: first-run.new.md screen 13"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:206",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:288",
   "old": "OFFICE",
   "new": null,
   "why": "first-run.new.md screen 15: the walk home shows the shoe repair's boot sign and no words; \"The office\" stays under the pointer"
@@ -522,7 +522,7 @@
   "why": "cold read r1 asked; it stands: the pin shows the relic among its pay, and the reward screen says «A relic works for the rest of the run.»"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:254",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:221",
   "old": "FOLLOW",
   "new": "FOLLOW",
   "why": "passes: first-run.new.md screen 20"
@@ -2862,67 +2862,67 @@
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:54",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:52",
   "old": "Follow the ringed lead today.",
   "new": "You must follow the ringed lead today.",
   "why": "a whole sentence that says it is required (rule 4)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:184",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:151",
   "old": "Pick one of {slots.length} when the case closes: {list}.",
   "new": "When the case closes, you pick one of {slots.length} cards: {list}.",
   "why": "cold read r2: «Pick one of «length» when the case closes: «list»» is not how a person gives the list; when first, then what you pick from"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:194",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:161",
   "old": "To day {l.lastDay}",
   "new": "Until day {l.lastDay}",
   "why": "cold read r1: «To day 5» was a fragment"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:194:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:161:2",
   "old": "It never goes cold, but on day {l.lastDay} it must be followed.",
   "new": "It never goes cold, but you have to follow it by day {l.lastDay}.",
   "why": "cold read r2: «on day «lastDay» it must be followed» was passive; to you"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:196",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:163",
   "old": "Last day",
   "new": "Last day",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:196:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:163:2",
   "old": "Today is the last day it is open.",
   "new": "Today is the last day it is open.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:197",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:164",
   "old": "To day {l.lastDay}",
   "new": "Until day {l.lastDay}",
   "why": "as LeadCard.tsx:194"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:197:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:164:2",
   "old": "Open {left} days, today included.",
   "new": "Open {left} days, counting today.",
   "why": "cold read r2: «today included» read as a label's"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:203",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:170",
   "old": "Hint: {h}",
   "new": "Hint: {h}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:203:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:170:2",
   "old": "The symbol its case asks for most.",
   "new": "The symbol its case asks for most.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:211",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:178",
   "old": "{p.gold} gold",
   "new": "{p.gold} gold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -2934,31 +2934,31 @@
   "why": "a lead's pay is plainly paid when its case closes; the title «30 gold» stays"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:212",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:179",
   "old": "A card",
   "new": "A card",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:212:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:179:2",
   "old": "Pick a card for your deck when the case closes.",
   "new": "Pick a card for your deck when the case closes.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:213",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:180",
   "old": "Elite: a relic",
   "new": "Hard case: a relic",
   "why": "\"Elite\" is a genre word the game never teaches; the map's note says \"harder\" (rule 3)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:213:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:180:2",
   "old": "A hard case, ringed in red pencil. It pays a relic as well.",
   "new": "A hard case, ringed in red pencil. It pays a relic as well.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:213:3",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:180:3",
   "old": "A relic",
   "new": "A relic",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -2970,85 +2970,85 @@
   "why": "the title «A relic», among the pay, says it"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:219",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:186",
   "old": "Its take",
   "new": "Extra pay",
   "why": "\"take\" is slang for a cut of money (rule 7) Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a label a player reads to choose a lead."
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:227",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:194",
   "old": "The same case",
   "new": "The same case",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:227:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:194:2",
   "old": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} there too. A case is played once.",
   "new": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} to the same case. You can only follow one.",
   "why": "cold read r1: «leads there too. A case is played once.» was garbled"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:228",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:195",
   "old": "Off the board tomorrow",
   "new": "Off the map tomorrow",
   "why": "the leads are pins on the map; \"the board\" is a name the game never shows (rule 5)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:228:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:195:2",
   "old": "Tomorrow's new lead pushes it off if the board is still full.",
   "new": "If the map is still full tomorrow, the new lead pushes this one off.",
   "why": "cold read r2: «unless another comes off first» was clunky; the condition the code checks (the map still full), said first"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:229",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:196",
   "old": "Soured",
   "new": "Soured",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:229:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:196:2",
   "old": "A harder case than it was, and it pays no card.",
   "new": "A harder case than it was, and it pays no card.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:232",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:199",
   "old": "Goes cold",
   "new": "Goes cold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:232:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:199:2",
   "old": "After day {l.lastDay} it leaves the board.",
   "new": "After day {l.lastDay} it comes off the map.",
   "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:233",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:200",
   "old": "Goes sour",
   "new": "Goes sour",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:233:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:200:2",
   "old": "After day {l.lastDay} it stays {c.days} more days, harder, and pays no card.",
   "new": "After day {l.lastDay} it gets harder and pays no card. It stays {c.days} more days.",
   "why": "cold read r2: «stays «days» more days, harder, and pays no card» stacked three things in one breath; two sentences"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:235",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:202",
   "old": "If it goes cold",
   "new": "If it goes cold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:235:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:202:2",
   "old": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
   "new": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:243",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:210",
   "old": "New today",
   "new": "New today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3060,31 +3060,31 @@
   "why": "the title «New today» says it"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:244",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:211",
   "old": "New today",
   "new": "New today",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:251",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:218",
   "old": "Follow it this way; the other way closes.",
   "new": "If you follow this one, {other} is gone.",
   "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:251:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:218:2",
   "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
   "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
   "why": "as LeadCard.tsx:247"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:321",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:325",
   "old": "FOLLOW",
   "new": "FOLLOW",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:321:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:325:2",
   "old": "Another lead must be followed today.",
   "new": "Another lead must be followed today.",
   "why": "passes: a plain button word that says what it does (rule 7)"
@@ -3126,25 +3126,25 @@
   "why": "the title now holds it"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:33",
+  "key": "yard/packages/client/src/run/Reward.tsx:51",
   "old": "CASE PASSED",
   "new": "CASE CLOSED",
   "why": "cold read r1: CASE PASSED and CASE CLOSED were two words for one thing (rule 181: the same rewards)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:40",
+  "key": "yard/packages/client/src/run/Reward.tsx:58",
   "old": "Healed {r.heal}",
   "new": "Healed {r.heal}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:40:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:58:2",
   "old": "As the case closed. HP {r.hpAfter} of {r.maxHp}.",
   "new": "As the case closed. HP {r.hpAfter} of {r.maxHp}.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:41",
+  "key": "yard/packages/client/src/run/Reward.tsx:59",
   "old": "{r.gold} gold",
   "new": "{r.gold} gold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3156,37 +3156,37 @@
   "why": "on the reward's receipt, the gold is plainly what the case paid"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:87",
+  "key": "yard/packages/client/src/run/Reward.tsx:105",
   "old": "Take {props.face.name}",
   "new": "Take {props.face.name}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:87:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:105:2",
   "old": "It goes into your deck.",
   "new": "It goes into your deck.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:101",
+  "key": "yard/packages/client/src/run/Reward.tsx:119",
   "old": "Take {props.name}",
   "new": "Take {props.name}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:101:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:119:2",
   "old": "A relic works for the rest of the run.",
   "new": "A relic works for the rest of the run.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:122",
+  "key": "yard/packages/client/src/run/Reward.tsx:140",
   "old": "Skip",
   "new": "Skip",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:122:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:140:2",
   "old": "Take none of these cards.",
   "new": "Take none of these cards.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3438,25 +3438,25 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:134",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:200",
   "old": "Go home",
   "new": "To the office",
   "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:188",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:270",
   "old": "Home",
   "new": "To the office",
   "why": "cold read r1: as Close.tsx:132 (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:206:2",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:288:2",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:206:3",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:288:3",
   "old": "Home, over the shoe repair.",
   "new": null,
   "why": "as CityMap.tsx:273:3: the same line under the close's «To the office»"
@@ -5634,85 +5634,85 @@
   "why": "passes: a plain settings word (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:62",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:63",
   "old": "Sort by",
   "new": "Sort by",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:63",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:64",
   "old": "SORT BY",
   "new": "SORT BY",
   "why": "passes: names the screen or drawer in plain words (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:77",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:78",
   "old": "No relics yet. A case can pay one, and the Fence sells them.",
   "new": "No relics yet. A case can pay one, and the shop sells them.",
   "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a note that teaches, one name with SHOP."
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:98",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:94",
   "old": "Nothing noted yet. What Augie learns that changes a later case is written here.",
   "new": "Nothing yet. When you learn something that changes a later case, it goes here.",
   "why": "cold read r2: «is written here» read as a rule; said to you"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:121",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:117",
   "old": "WINDOW",
   "new": "WINDOW",
   "why": "passes: names the screen or drawer in plain words (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:123",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:119",
   "old": "ORDER UNKNOWN",
   "new": "ORDER UNKNOWN",
   "why": "passes: names the screen or drawer in plain words (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:156",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:152",
   "old": "LOG",
   "new": "LOG",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:164",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:160",
   "old": "A new turn",
   "new": "A new turn",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:193",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:204",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:205",
   "old": "Nothing written yet.",
   "new": "Nothing written yet.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:197",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
   "old": "ACT {d.act} · DAY {d.day}",
   "new": "ACT {d.act} · DAY {d.day}",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:232",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:237",
   "old": "D X K C L",
   "new": "D X K C L",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:235",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:240",
   "old": "R S F",
   "new": "R S F",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:242",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:247",
   "old": "KEYS",
   "new": "KEYS",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -7284,13 +7284,13 @@
   "why": "Words build (2026-12-09), a string stage 4a added: a step's symbol named in its tooltip. BUILD-WORDS W3: the case card retires, its tooltips with it"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:231",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:198",
   "old": "Hot tip, today only",
   "new": "Hot tip, today only",
   "why": "Words build (2026-12-09), a string stage 4a added: rule 187's hot tip on a lead card; plain, exact and to you, under the pointer only (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:198:2",
   "old": "Followed, it is that elite; let go, that elite is lost for the act.",
   "new": "Follow it today, or it is gone for the rest of the act.",
   "why": "Words build (2026-12-09), a string stage 4a added: what the hot tip means for you, said plainly (rule 7); «elite» is the rules' word, the screens say ringed in red"
@@ -7320,7 +7320,7 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the second line of Act 2's closing headline (Ledger.tsx:13)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:61",
+  "key": "yard/packages/client/src/run/Reward.tsx:79",
   "old": "{props.name} · optional",
   "new": "{props.name} · optional",
   "why": "Words build (2026-12-09), a string stage 4a added: the receipt's optional pay, named as the band names the step (band.ts:248)"

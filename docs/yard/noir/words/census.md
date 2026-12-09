@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3344 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3212 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -12,7 +12,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 |---|---|---|---|
 | page | 1 / 2 |  |  |
 | new-run screen | 1 / 23 |  |  |
-| tooltip | 519 / 2723 | 6 / 66 |  |
+| tooltip | 513 / 2691 | 6 / 66 |  |
 | heading | 9 / 18 |  |  |
 | notice | 123 / 951 |  |  |
 | screen reader | 33 / 83 |  |  |
@@ -28,14 +28,13 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | room name | 65 / 157 |  |  |
 | enemy name | 165 / 398 |  |  |
 | step name | 204 / 676 | 15 / 51 |  |
-| case close | 121 / 1467 | 18 / 432 |  |
+| case close | 59 / 971 | 18 / 432 |  |
+| lead card | 113 / 1176 |  |  |
 | label | 160 / 319 | 8 / 37 |  |
 | office caption | 5 / 53 | 1 / 10 |  |
-| channel passage | 70 / 1235 |  |  |
-| lead card | 173 / 4038 |  |  |
+| channel passage | 69 / 1225 |  |  |
 | intent name | 165 / 377 | 13 / 33 |  |
 | office passage | 31 / 582 | 4 / 96 |  |
-| day off | 3 / 22 |  |  |
 | seam panel | 5 / 53 |  |  |
 | rules |  | 2 / 7 | 566 / 9137 |
 | ending | 6 / 33 | 2 / 21 |  |
@@ -50,9 +49,9 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | map | 16 / 53 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2515 / 17413** | **99 / 1172** | **730 / 10661** |
+| **All** | **2383 / 13991** | **99 / 1172** | **730 / 10661** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **406 strings, 5502 words.** Planned and not built: **99 strings, 1172 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **340 strings, 4974 words.** Planned and not built: **99 strings, 1172 words.**
 
 ### What one run reads
 
@@ -64,14 +63,14 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 447 | 1067 | 2751 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 151 | 269 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 346 | 854 |
+| story (narration and speech) | 418 | 1023 | 2569 |
+| the screen's own words (buttons, headings, labels, notices) | 91 | 142 | 241 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 349 | 860 |
 | card and relic text | 113 | 436 | 852 |
 | pencil notes (once a profile) | 81 | 104 | 104 |
-| **Words, each string once** | **849** | **2104** | **4830** |
-| Distinct strings | 136 | 304 | 648 |
-| Words as shown, repeats included | 991 | 2703 | 6850 |
+| **Words, each string once** | **820** | **2054** | **4626** |
+| Distinct strings | 134 | 299 | 630 |
+| Words as shown, repeats included | 966 | 2657 | 6659 |
 | Screens | 39 | 115 | 319 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
@@ -180,8 +179,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **14. The close** (Act 1, day 1)
 
 - `case close · 15` Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
-- `case close · 4` Here's one for nothing.
-- `channel passage · 25` Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.
+- `lead card · 4` Sorkin Writes Everything Down
 
 **15. The walk home** (Act 1, day 1)
 
@@ -575,7 +573,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **60. The reward** (Act 1, day 6)
 
 - `label · 2` CASE CLOSED
-- `heading · 3` Big Sal's take
 - `card name · 4` On the Payroll · HABIT
 - `rules · 18` At the start of your turn, draw cards equal to the number of Paired cards in your hand.
 - `card name · 3` Night Shift · HABIT
@@ -590,8 +587,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **61. The close** (Act 1, day 6)
 
 - `case close · 17` There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
-- `case close · 6` Want a tip? Costs a dollar.
-- `channel passage · 19` Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.
+- `lead card · 3` Ninth Street Shakedown
 
 **62. The walk home** (Act 1, day 6)
 
@@ -749,7 +745,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **80. The reward** (Act 1, day 8)
 
 - `label · 2` CASE CLOSED
-- `heading · 3` The Peacoat's take
 - `card name · 3` Bad Temper · HABIT
 - `rules · 9` At the start of your turn, gain 3 Grit.
 - `card name · 3` Con Artist · HABIT
@@ -847,7 +842,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **92. The reward** (Act 1, day 9)
 
 - `label · 2` CASE CLOSED
-- `heading · 3` Stanley Kowalczyk's take
 - `card name · 4` Dead to Rights · HABIT
 - `rules · 6` Whenever you scry, gain 2 Grit.
 - `card name · 2` Eureka · HABIT
@@ -862,6 +856,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **93. The close** (Act 1, day 9)
 
 - `case close · 9` He didn't say a word until his mother's stop.
+- `case close · 10` You won't tell my ma about the wallets, will you?
 
 **94. The walk home** (Act 1, day 9)
 
