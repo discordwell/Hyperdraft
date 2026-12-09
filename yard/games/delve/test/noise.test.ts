@@ -1,0 +1,521 @@
+// `noise`, delve's risk module (mechanics/noise/index.ts), on its fixture (helpers/noise-fixture.ts): the scaffold's
+// pack under a stand-in course whose payload names the events it emits. Each promise of the plan the noise keeps
+// (synthesis 16.2: 8, 9, 10, 11 at the module's level, 15) is an example written as a function of the risk module, so
+// each deliberate break of 16.3 runs the same example on a planted copy and is caught.
+
+import { describe, expect, it } from "vitest";
+import type { EventBlock, GameState, Json, LogEntry, Mechanic, MechEvent, StatusStacks } from "../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES, caseId, cloneState, createLog, endTurnPlan, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
+import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
+import type { Ctx } from "../../../harness/checks/types.ts";
+import { plan } from "../bible/plan.ts";
+import type { NoiseView } from "../mechanics/noise/index.ts";
+import { LEAF_PRICES, RISE, arrivalCost, noise, tellKey, weightOf, x4b } from "../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import type { NoiseState } from "../mechanics/types.ts";
+import { arrive, WAITS } from "../mechanics/x4b.ts";
+import type { StubCourse } from "./helpers/noise-fixture.ts";
+import { BITE, STIRRER, courseJson, edit, fight, fixture, flat, mechEvents, noiseOf, noiseRunOf, read, stubCourse, withNoiseTuning, withRisk, work } from "./helpers/noise-fixture.ts";
+
+const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
+/** The gate's check runs on the fixture under delve's own plan, which names `course` and `noise`. */
+const ctx: Ctx = { gameId: "noise-fixture", plan, root: new URL("../../..", import.meta.url).pathname, stamp, workers: 1, plant: null };
+
+/** The modules' events inside each block of `kind`, by the block's label ("Turn 2", "End of turn 1"). */
+function byBlock(entries: readonly LogEntry[], kind: string, out: Record<string, string[]> = {}): Record<string, string[]> {
+  for (const x of entries) {
+    if (!("block" in x)) continue;
+    if (x.block === kind) (out[x.label] ??= []).push(...mechEvents([x]));
+    else byBlock(x.children, kind, out);
+  }
+  return out;
+}
+
+/** Whether an enemy of this name acted in these events (its `enemyAct` block holds anything). */
+function acted(events: readonly LogEntry[], name: string): boolean {
+  return events.some((x) => "block" in x && ((x.block === "enemyAct" && x.label === name && x.children.length > 0) || acted(x.children, name)));
+}
+
+/** The stirrers that came in during these events (core's `arrived`). */
+const stirrers = (events: readonly EventBlock[]) => flat(events).filter((e) => e.e === "arrived" && e.def === STIRRER);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The examples, each a function of the risk module it holds.
+
+/**
+ * The bill's timing (2.10, `noise.bill`): a dig of three on turn 1. Nothing comes in turn 1; the tell shows at turn 2's
+ * start; the arrival is in at turn 3's start or turn 4's. Returns the turn it came in and the state at that turn.
+ */
+function billed(risk: Mechanic, runSeed: number): { readonly came: number; readonly state: GameState } {
+  const game = withRisk(risk);
+  const t1 = work(fight("first", runSeed, game), "dug:3", game);
+  expect(byBlock(t1.events, "endTurn")["End of turn 1"]).toEqual(["course.dug:3", "noise.marked:1"]);
+  expect(stirrers(t1.events)).toEqual([]);
+  expect(byBlock(t1.events, "turnStart")["Turn 2"]).toEqual(["noise.told:1"]);
+  let s = t1.state;
+  for (const turn of [3, 4]) {
+    const r = work(s, "", game);
+    s = r.state;
+    if (stirrers(r.events).length === 0) continue;
+    expect(byBlock(r.events, "turnStart")[`Turn ${turn}`]).toEqual(["noise.arrived:1"]);
+    return { came: turn, state: s };
+  }
+  throw new Error(`seed ${runSeed}: the told arrival had not come by turn 4's start`);
+}
+
+/** L117 (2.10, the chassis's rule 54): an arrival is just in, sits out the foes' turn of the turn it came in, and acts in the next. */
+function sitsOut(risk: Mechanic, state: GameState): void {
+  const game = withRisk(risk);
+  expect(read(state, game).enc.enemies.filter((e) => e.enemy === STIRRER)).toHaveLength(1);
+  const sat = work(state, "", game);
+  expect(acted(sat.events, "Stirrer")).toBe(false);
+  expect(acted(work(sat.state, "", game).events, "Stirrer")).toBe(true);
+}
+
+/** Promise 8: the bill comes at a later turn's start, and the arrival does not act the turn it comes in. Returns the turn it came in. */
+function promise8(risk: Mechanic, runSeed: number): number {
+  const { came, state } = billed(risk, runSeed);
+  sitsOut(risk, state);
+  return came;
+}
+
+/**
+ * Promise 9 (`noise.one-a-work`, `noise.level`): a dig of six passes two marks. The row's forecast names the mark it
+ * reaches before Work; one tell shows, at level 2; one arrival comes, and each of its hits is `hitPerLevel` heavier.
+ */
+function promise9(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const s0 = fight("first", 7, game);
+  expect(endTurnPlan(game, s0, "dug:6")?.mech).toEqual([
+    { by: "course", ev: "dug", n: 6 },
+    { by: "noise", ev: "marked", n: 2 },
+  ]);
+  const t1 = work(s0, "dug:6", game);
+  expect(byBlock(t1.events, "turnStart")["Turn 2"]).toEqual(["noise.told:2"]);
+  let s = t1.state;
+  const came: unknown[] = [];
+  const bites: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const r = work(s, "", game);
+    s = r.state;
+    came.push(...stirrers(r.events));
+    for (const x of r.events) bites.push(...biteHits(x));
+  }
+  expect(came).toHaveLength(1);
+  expect((read(s, game).enc.enemies.find((e) => e.enemy === STIRRER)?.statuses as StatusStacks | undefined)?.[RISE]).toBe(NOISE_TUNING.hitPerLevel);
+  expect(bites.length).toBeGreaterThan(0);
+  expect(new Set(bites)).toEqual(new Set([BITE + NOISE_TUNING.hitPerLevel]));
+}
+
+/** The amounts of the hits on Wren inside the stirrer's `enemyAct` blocks. */
+function biteHits(x: LogEntry, inBite = false): number[] {
+  if ("block" in x) return x.children.flatMap((c) => biteHits(c, inBite || (x.block === "enemyAct" && x.label === "Stirrer")));
+  return inBite && x.e === "hit" && x.target.unit === "player" ? [x.amount] : [];
+}
+
+/**
+ * Promise 10 (`noise.won`): a won fight cancels what the noise told. A tell shows at turn 2's start; turn 2's Work
+ * clears the room before the arrival is due: it never comes, the cleared room does not bring it in, and `neverCame`
+ * says so. A winning Work that passes a mark owes a tell that never shows.
+ */
+function promise10(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const t1 = work(fight("first", 7, game), "dug:3", game);
+  expect(noiseOf(t1.state, game).told).toHaveLength(1);
+  const t2 = work(t1.state, "hit:99", game);
+  expect(t2.state.run.lastEncounter?.result).toBe("victory");
+  expect(stirrers(t2.events)).toEqual([]);
+  expect(mechEvents(t2.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.neverCame:1"]);
+  const once = work(fight("first", 7, game), "dug:3,hit:99", game);
+  expect(once.state.run.lastEncounter?.result).toBe("victory");
+  expect(stirrers(once.events)).toEqual([]);
+  expect(mechEvents(once.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.marked:1", "noise.neverCame:1"]);
+}
+
+/** A fight won on its first Work with `payload` heard, then the next fight of the run opened: its noise state and the events of its start. */
+function nextFight(risk: Mechanic, payload: string, act?: 2): { readonly noise: NoiseState; readonly events: readonly string[] } {
+  const game = withRisk(risk);
+  const won = work(fight("first", 7, game), payload === "" ? "hit:99" : `${payload},hit:99`, game).state;
+  expect(won.run.lastEncounter?.result).toBe("victory");
+  const s: GameState = { ...cloneState(won), screen: { screen: "board" } };
+  if (act !== undefined) s.run.act = act;
+  const log = createLog(true);
+  startEncounter({ game, state: s, log }, { caseId: caseId("scaffold_pair"), soured: false, street: null });
+  return { noise: noiseOf(s, game), events: mechEvents(log.take()) };
+}
+
+/**
+ * Promise 15 (`noise.act-count`): everything heard goes on to the act's count. After twelve ore the next fight opens a
+ * noise level higher, with a tell on its first turn; the same after twelve rings; after eleven, or none, it does not.
+ */
+function promise15(risk: Mechanic): void {
+  const twelve = (ev: string) => Array.from({ length: 12 }, () => `${ev}:1`).join(",");
+  for (const heard of ["dug:12", twelve("rang"), twelve("dug")]) {
+    const next = nextFight(risk, heard);
+    expect([next.noise.level0, next.noise.told.map((x) => x.level)]).toEqual([1, [1]]);
+    expect(next.events).toContain("noise.told:1");
+  }
+  for (const heard of ["", "dug:11", "dug:6,rang:1,rang:1,rang:1,rang:1,rang:1"]) {
+    const next = nextFight(risk, heard);
+    expect([next.noise.level0, next.noise.told]).toEqual([0, []]);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Planted copies of the noise, one a deliberate break (16.3).
+
+/** An arrival brought in by the Work that made its noise. */
+const hasty: Mechanic = {
+  ...noise,
+  hooks: {
+    ...noise.hooks,
+    turnEnd: (es, s, end) => {
+      noise.hooks.turnEnd!(es, s, end);
+      const n = s as unknown as NoiseState;
+      if (n.owed !== null && es.enc.outcome === null) {
+        arrive(es, STIRRER, null);
+        n.owed = null;
+      }
+    },
+  },
+};
+
+/** An arrival that acts in the turn it comes in. */
+const eager: Mechanic = {
+  ...noise,
+  hooks: {
+    ...noise.hooks,
+    turnStart: (es, s) => {
+      const before = es.enc.enemies.length;
+      noise.hooks.turnStart!(es, s);
+      for (const e of es.enc.enemies.slice(before)) e.justIn = false;
+    },
+  },
+};
+
+/** A crowd: one arrival for each mark a Work passed, not one a Work. */
+const crowd: Mechanic = {
+  ...noise,
+  hooks: {
+    ...noise.hooks,
+    turnStart: (es, s) => {
+      const n = s as unknown as NoiseState;
+      const extra = n.owed === null ? 0 : n.marks - 1;
+      noise.hooks.turnStart!(es, s);
+      for (let i = 0; i < extra; i++) n.told.push({ ...n.told.at(-1)! });
+    },
+  },
+};
+
+/** Round 1's act's count: a spike's ring heard in its own fight only, never carried. */
+const ringNotCarried: Mechanic = {
+  ...noise,
+  init: (es, run) => ({ ...(noise.init!(es, run) as { readonly [k: string]: Json }), rung: 0 }),
+  hooks: {
+    ...noise.hooks,
+    turnEnd: (es, s, end) => {
+      noise.hooks.turnEnd!(es, s, end);
+      (s as unknown as { rung: number }).rung += end.heard.filter((e) => e.ev === "rang").reduce((a, e) => a + e.n * NOISE_TUNING.ring, 0);
+    },
+  },
+  run: {
+    init: noise.run!.init,
+    close: (es, s, r) => {
+      const n = s as unknown as NoiseState & { rung: number };
+      return noise.run!.close(es, { ...n, heard: n.heard - n.rung } as unknown as Json, r);
+    },
+  },
+};
+
+/** The noise freezing a block as it bills: it writes the course's rime (L62). */
+function freezer(writes: readonly string[] = noise.writes): Mechanic {
+  return {
+    ...noise,
+    writes,
+    hooks: {
+      ...noise.hooks,
+      turnStart: (es, s) => {
+        const told = (s as unknown as NoiseState).told.length;
+        noise.hooks.turnStart!(es, s);
+        if ((s as unknown as NoiseState).told.length < told) (es.enc.mech!["course"] as unknown as StubCourse).rime = { n: 1, until: es.enc.turn };
+      },
+    },
+  };
+}
+
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+describe("noise.heard and noise.mark: what the noise hears, and its marks", () => {
+  const after = (payload: string, game = fixture) => {
+    const { state, events } = work(fight("first", 7, game), payload, game);
+    return { noise: noiseOf(state, game), events: mechEvents(events).filter((e) => e.startsWith("noise.")) };
+  };
+
+  it("hears the course's dug by the ore and rang by the ring; a muffled dig, a built thing and a hit are not heard", () => {
+    expect(after("dug:2").noise.heard).toBe(2 * NOISE_TUNING.ore);
+    expect(after("rang:1").noise.heard).toBe(NOISE_TUNING.ring);
+    expect(after("quiet:5,built:1,hit:3").noise.heard).toBe(0);
+  });
+
+  it("a mark at every third noise: two ore make none, three make one, a dig and two rings make one", () => {
+    expect(after("dug:2").events).toEqual([]);
+    expect(after("dug:3").events).toEqual(["noise.marked:1", "noise.told:1"]);
+    expect(after("dug:1,rang:1,rang:1").noise.marks).toBe(1);
+  });
+
+  it("noise is counted in units, so a ring can be part of one: at one and a half a ring, two rings make a mark", () => {
+    const loud = withNoiseTuning(fixture, { ring: 15 });
+    expect(after("rang:1", loud).noise.marks).toBe(0);
+    expect(after("rang:1,rang:1", loud).noise.marks).toBe(1);
+    expect(after("rang:1,rang:1", fixture).noise.marks).toBe(0);
+  });
+});
+
+describe("promise 8: noise bills at a later turn's start", () => {
+  it("promise 8: a dig of three on turn 1: nothing in turn 1, the tell at turn 2's start, the arrival at turn 3's or 4's, both seen over the seeds", () => {
+    const turns = new Set(SEEDS.map((n) => promise8(noise, n)));
+    expect(turns).toEqual(new Set([3, 4]));
+  });
+
+  it("the arrival's turn is core's keyed roll on the run's seed, named by the fight and the tell's turn, which an example can state", () => {
+    const comes = (index: number) => {
+      const s = edit(fight("first", 7), (es) => Object.assign(es.run, { forced: { [tellKey(es.enc.key, 2)]: { forced: "index", index } } }));
+      let t = work(s, "dug:3").state;
+      for (let turn = 3; turn <= 4; turn++) {
+        t = work(t, "").state;
+        if (read(t).enc.enemies.some((e) => e.enemy === STIRRER)) return turn;
+      }
+      return 0;
+    };
+    expect([comes(0), comes(1)]).toEqual([3, 4]);
+  });
+
+  it("the state holds no hidden turn: a told arrival keeps its first turn, and the screen shows it as the rule says", () => {
+    const s = work(fight("first", 3), "dug:3").state;
+    expect(noiseOf(s).told).toEqual([{ kind: STIRRER, level: 1, due: 3 }]);
+    const v = observe(fixture, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(JSON.stringify(v.mech?.["noise"])).not.toMatch(/due|turn/);
+    expect(v.mechLines).toContain("Something stirs past the light: Stirrer at noise level 1 (20 health), in a turn or two after its tell.");
+  });
+
+  it("break: an arrival brought in by the Work that made its noise, caught by promise 8", () => {
+    expect(() => promise8(hasty, 1)).toThrow();
+  });
+});
+
+describe("L117: an arrival sits out the foes' turn of the turn it came in", () => {
+  it("L117: in at its turn's start, it does not act in that foes' turn, and acts in the next", () => {
+    for (const n of [1, 2, 3]) sitsOut(noise, billed(noise, n).state);
+  });
+
+  it("break: an arrival that acts the turn it comes in, caught by the L117 example (its timing is right)", () => {
+    const { state } = billed(eager, 1);
+    expect(() => sitsOut(eager, state)).toThrow();
+  });
+});
+
+describe("promise 9: one Work wakes one arrival, at the fight's noise level", () => {
+  it("promise 9: a dig of six: the forecast names level 2 before Work, one tell, one arrival, each hit heavier by its Rise", () => {
+    promise9(noise);
+  });
+
+  it("the rim shows the price before any Work: what the next mark would wake, and how heavy", () => {
+    const v = observe(fixture, fight("first")).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    const view = v.mech?.["noise"] as unknown as NoiseView;
+    expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0 }]);
+    const two = observe(fixture, work(fight("first"), "dug:5").state).screen;
+    if (two.view !== "encounter") throw new Error("not a fight");
+    expect(two.mechLines?.[0]).toBe("Noise: oo. on the face; the next mark wakes Stirrer at noise level 2 (26 health, 2 more a hit).");
+  });
+
+  it("an arrival's weight: three tenths of its health and two on each hit for each level above the first", () => {
+    const run = fight("first").run;
+    expect([1, 2, 3].map((level) => weightOf(fixture, run, STIRRER, level))).toEqual([
+      { hp: 20, rise: 0 },
+      { hp: 26, rise: 2 },
+      { hp: 32, rise: 4 },
+    ]);
+  });
+
+  it.todo(`promise 9: the arrival at level 2 comes in with 26 health, not 20 (${WAITS.arrivalHp})`);
+
+  it("break: a crowd, one arrival for each mark a Work passed, caught by promise 9", () => {
+    expect(() => promise9(crowd)).toThrow();
+  });
+});
+
+describe("promise 10: a won fight cancels what the noise told", () => {
+  it("promise 10: the told arrival never comes when the room is cleared, nor does the owed one", () => {
+    promise10(noise);
+  });
+});
+
+describe("promise 11: noise writes none of the course's state, and charges once", () => {
+  /** Turn 2 with a tell owed and an arrival due now (its roll stated). */
+  const billing = (): GameState =>
+    edit(work(fight("first", 7), "dug:3").state, (es) => {
+      const n = es.enc.mech!["noise"] as unknown as NoiseState;
+      n.owed = 2;
+      Object.assign(es.run, { forced: { [tellKey(es.enc.key, 2)]: { forced: "index", index: 0 } } });
+      es.enc.turn = 3;
+    });
+
+  it("promise 11: the course's JSON, and the rows it takes, are the same before and after the noise bills", () => {
+    const s = billing();
+    const es = read(cloneState(s));
+    const payloads = ["", "dug:3", "rang:1", "hit:8", "dug:x"];
+    const rows = () => [stubCourse.endTurn!.menu(es), payloads.map((p) => stubCourse.endTurn!.problem(es, p))];
+    const before = [courseJson(s), JSON.stringify(rows())];
+    noise.hooks.turnStart!(es, es.enc.mech!["noise"]!);
+    expect(es.enc.enemies.filter((e) => e.enemy === STIRRER)).toHaveLength(1);
+    expect((es.enc.mech!["noise"] as unknown as NoiseState).told).toEqual([{ kind: STIRRER, level: 2, due: 4 }]);
+    expect([JSON.stringify([es.enc.mech!["course"], es.run.mech?.["course"] ?? null]), JSON.stringify(rows())]).toEqual(before);
+  });
+
+  it("break: the noise freezing a block as it bills stops the step with L62", () => {
+    const game = withRisk(freezer());
+    const s = work(fight("first", 1, game), "dug:3", game).state;
+    expect(() => {
+      let t = s;
+      for (let i = 0; i < 3; i++) t = work(t, "", game).state;
+    }).toThrow(/^L62: the risk module noise wrote the defining module course's state in turnStart/);
+  });
+
+  it("break: caught by the gate's check too: a declared write by contractFaults, an undeclared one by its probe", async () => {
+    const declared = contractFaults(withRisk(freezer([...noise.writes, "course"])), plan);
+    expect(declared.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-writes", "L62"]]);
+    const probed = await check.run(withRisk(freezer()), ctx);
+    expect([probed.state, probed.faults?.map((f) => [f.code, f.row])]).toEqual(["fail", [["mechanic.risk-wrote", "L62"]]]);
+  });
+
+  it("the gate's check passes the noise on the fixture, probe and all", async () => {
+    expect(contractFaults(fixture, plan)).toEqual([]);
+    const v = await check.run(fixture, ctx);
+    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
+  });
+
+  it("charges once: a turn played twice from one state is the same turn, and an arrival that came is not brought again", () => {
+    const s = work(fight("first", 2), "dug:3").state;
+    const a = step(fixture, s, { t: "endTurn", payload: "" });
+    const b = step(fixture, s, { t: "endTurn", payload: "" });
+    expect(a.ok && b.ok && JSON.stringify(a.state) === JSON.stringify(b.state)).toBe(true);
+    let t = s;
+    let came = 0;
+    for (let i = 0; i < 5; i++) {
+      const r = work(t, "");
+      came += stirrers(r.events).length;
+      t = r.state;
+    }
+    expect([came, noiseOf(t).told, noiseOf(t).arrived]).toEqual([1, [], 1]);
+  });
+});
+
+describe("promise 15: everything heard goes on to the act's count", () => {
+  it("promise 15: two fights in a row: the second opens a level higher after twelve ore, and the same after twelve rings", () => {
+    promise15(noise);
+  });
+
+  it("the count is the act's: carried as each fight closes, and started again at a new act", () => {
+    const game = fixture;
+    const won = work(fight("first", 7, game), "dug:12,hit:99", game).state;
+    expect(noiseRunOf(won)).toEqual({ act: 1, count: 12 * NOISE_TUNING.ore });
+    expect(nextFight(noise, "dug:12", 2).noise.level0).toBe(0);
+    const es = read(fight("first"));
+    Object.assign(es.run, { act: 2 });
+    const s = es.enc.mech!["noise"] as unknown as NoiseState;
+    expect(noise.run!.close(es, { ...s, heard: 30 } as unknown as Json, { act: 1, count: 120 })).toEqual({ act: 2, count: 30 });
+  });
+
+  it("break: a ring not carried to the act's count (round 1), caught by promise 15", () => {
+    expect(() => promise15(ringNotCarried)).toThrow();
+  });
+});
+
+describe("noise.check", () => {
+  const kind = fixture.content.enemies[STIRRER]!;
+  const withBite = (effect: readonly unknown[]) => ({
+    ...fixture,
+    content: { ...fixture.content, enemies: { ...fixture.content.enemies, [STIRRER]: { ...kind, pattern: { ...kind.pattern, actions: kind.pattern.actions.map((a) => ({ ...a, effect: effect as never })) } } } },
+  });
+  const codes = (game: typeof fixture) => noise.check(game).map((f) => f.code);
+
+  it("finds nothing in the fixture", () => {
+    expect(noise.check(fixture)).toEqual([]);
+  });
+
+  it("break: a noise kind with a rime intent, caught by noise.check: as a flag, a flag with a count, and X4b's mech operation", () => {
+    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["rime"] }]))).toEqual(["rime"]);
+    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["batter", "rime:2"] }]))).toEqual(["rime"]);
+    expect(codes(withBite([{ op: "attack", amount: 5, times: 1 }, { op: "mech", id: "course", ev: "rime", n: 1 }]))).toEqual(["rime"]);
+    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["batter", "reach"] }]))).toEqual([]);
+  });
+
+  it("a case's data must parse and its kind exist; the pack must state Rise; a tell must show before its arrival", () => {
+    const cases = fixture.content.cases;
+    const first = Object.values(cases)[0]!;
+    const withCase = (mech: Json | undefined) => ({ ...fixture, content: { ...fixture.content, cases: { ...cases, [first.id]: { ...first, mech: mech === undefined ? undefined : { noise: mech } } } } });
+    expect(codes(withCase(undefined))).toEqual(["case"]);
+    expect(codes(withCase({ sends: STIRRER, blocks: 2 }))).toEqual(["case"]);
+    expect(codes(withCase({ sends: "scaffold_nobody" }))).toEqual(["kind"]);
+    expect(codes({ ...fixture, statuses: CLASSIC_STATUSES })).toEqual(["rise"]);
+    expect(codes(withNoiseTuning(fixture, { delay: [0, 1] }))).toEqual(["tuning"]);
+    expect(codes(withNoiseTuning(fixture, { delay: [2, 1] }))).toEqual(["tuning"]);
+  });
+});
+
+describe("the noise's worth at the search's leaf (X4b value)", () => {
+  it("prices an arrival told or owed at what the leaf charges for the same enemy standing: the leaf's own prices", () => {
+    expect(LEAF_PRICES).toEqual({ enemyHp: EVAL_WEIGHTS.enemyHp, enemyAlive: EVAL_WEIGHTS.enemyAlive, hitBonus: -EVAL_WEIGHTS.enemyStatus.grit });
+    const run = fight("first").run;
+    expect([arrivalCost(fixture, run, STIRRER, 1), arrivalCost(fixture, run, STIRRER, 2)]).toEqual([0.6 * 20 + 4, 0.6 * 26 + 4 + 1.5 * 2]);
+  });
+
+  it("is minus each arrival told and owed, nothing once the fight is won, and changes nothing it reads", () => {
+    const s = edit(work(fight("first", 7), "dug:3").state, (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 2));
+    const es = read(s);
+    const before = JSON.stringify(s);
+    const cost = arrivalCost(fixture, s.run, STIRRER, 1) + arrivalCost(fixture, s.run, STIRRER, 2);
+    expect(x4b.value(es, es.enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
+    expect(JSON.stringify(s)).toBe(before);
+    const won = edit(s, (x) => void (x.enc.outcome = "victory"));
+    expect(x4b.value(read(won), read(won).enc.mech!["noise"]!)).toBe(0);
+    expect(x4b.value(read(fight("first")), read(fight("first")).enc.mech!["noise"]!)).toBe(0);
+  });
+
+  it.todo(`the searching player sometimes digs and sometimes holds a dig back for the noise (${WAITS.value})`);
+});
+
+describe("the noise's words", () => {
+  const tell = (ev: string, n: number, by = "noise") => x4b.tell({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
+
+  it("tells its events in the story's words, and leaves the course's to the course", () => {
+    expect(tell("told", 2)).toBe("Something stirs past the light.");
+    expect([tell("marked", 1), tell("arrived", 1), tell("arrived", 3), tell("neverCame", 1)]).toEqual([
+      "The dark has heard: noise level 1.",
+      "Something comes in out of the dark.",
+      "Something comes in out of the dark, heavier for the noise (level 3).",
+      "What stirred past the light never came.",
+    ]);
+    expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
+  });
+
+  it.todo(`the text game's narration prints the noise's own words for its events (${WAITS.tell})`);
+
+  it("the text game shows the rings, the tell owed, and what is told", () => {
+    const owed = renderObservation(observe(fixture, edit(fight("first"), (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 1))));
+    expect(owed).toContain("Noise: ... on the face; the next mark wakes Stirrer at noise level 1 (20 health).");
+    expect(owed).toContain("The dark has heard: a tell shows as the next turn starts, Stirrer at noise level 1 (20 health).");
+  });
+
+  it("states one rule a part, each with its text", () => {
+    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.mark", "noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.act-count"]);
+    expect(noise.rules.every((r) => r.text.length > 0)).toBe(true);
+  });
+});
+
