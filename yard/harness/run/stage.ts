@@ -683,6 +683,36 @@ type Step =
  * that holds nothing the lane lacks but run folders is not merged (`trunkIntoHeld`); a stage's end merges it all.
  */
 async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
+  const before = L.sha(wt, "HEAD");
+  const fault = await mergeTrunkInto(a, c, wt, limit, lines, skipRunFolders);
+  if (fault !== null) return fault;
+  return installAfterMerge(c, wt, before, lines);
+}
+
+/** The files whose change means a lane's installed packages no longer fit its tree. */
+const PACKAGE_FILES = ["yard/pnpm-lock.yaml", "yard/pnpm-workspace.yaml", ":(glob)yard/**/package.json"];
+
+/** Whether a package file differs between two commits of a lane. */
+export function packagesMoved(wt: string, from: string, to: string): boolean {
+  return L.gitTry(wt, ["diff", "--name-only", from, to, "--", ...PACKAGE_FILES]).out.trim() !== "";
+}
+
+/**
+ * Installs the lane's packages when the merge moved a package file. A lane's `node_modules` is its own and no merge
+ * touches it: on 2026-12-09 the second game's mechanic stage was refused at its end twice because the trunk had gained
+ * a workspace package (the client shell) and the lane's loop could not resolve its imports.
+ */
+async function installAfterMerge(c: L.LaneConfig, wt: string, before: string | null, lines: string[]): Promise<Fault | null> {
+  const after = L.sha(wt, "HEAD");
+  const cmd = c.install === undefined ? ["pnpm", "install", "--frozen-lockfile"] : c.install;
+  if (cmd === null || before === null || after === null || before === after || !packagesMoved(wt, before, after)) return null;
+  const r = await runTimed(cmd[0]!, cmd.slice(1), join(wt, "yard"), 15 * 60_000);
+  if (r.hung || r.code !== 0) return { code: "lane.install", path: cmd.join(" "), message: `the merge moved the lane's package files and ${cmd.join(" ")} ${r.hung ? "ran past 15 min" : `failed (exit ${r.code})`}: ${tail(r.err || r.out)}` };
+  lines.push(`the merge moved the lane's package files: ${cmd.join(" ")} ran in ${Math.round(r.ms / 100) / 10} s`);
+  return null;
+}
+
+async function mergeTrunkInto(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders: boolean): Promise<Fault | null> {
   if (c.remote !== null) {
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);

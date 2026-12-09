@@ -70,7 +70,8 @@ const kill = async (pid: number | undefined) => {
 
 // The repository these tests run from: they must leave its worktrees, its `yard/` branches and its remotes as they were.
 const here = () => ({
-  worktrees: run(HERE, ["worktree", "list", "--porcelain"]),
+  // each worktree's path and branch, not its head: other sessions commit in their own worktrees while these tests run
+  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => !l.startsWith("HEAD ")).join("\n"),
   branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]),
   remotes: run(HERE, ["remote", "-v"]),
 });
@@ -525,6 +526,35 @@ describe("the trunk into a held lane", () => {
     expect(run(wt, ["log", "-1", "--format=%s"]).trim()).toBe("merge(demo A3): the trunk into the lane");
     expect(run(wt, ["rev-parse", "--abbrev-ref", "HEAD"]).trim()).toBe("yard/demo/A3");
     expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+  });
+
+  // 2026-12-09: the trunk gained a workspace package (the client shell); a held lane took the merge, its installed
+  // packages stayed as they were, and its stage's end failed its loop's typechecks twice.
+  it("installs the lane's packages when the merge moved a package file, and only then", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", "const fs=require('fs');fs.mkdirSync('runs',{recursive:true});fs.appendFileSync('runs/installed.txt','x')"] });
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    const installed = join(wt, "yard/runs/installed.txt");
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+    expect(existsSync(installed)).toBe(false);
+    trunkCommit(s, "yard/packages/shell/package.json", '{ "name": "@yard/shell" }\n');
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+    expect(readFileSync(installed, "utf8")).toBe("x");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+    expect(readFileSync(installed, "utf8")).toBe("x");
+  });
+
+  it("a lane whose packages cannot be installed after the merge says so", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", "console.error('no such package');process.exit(3)"] });
+    startStage(at(s, "A3"));
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: 9\n");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m.kind).toBe("conflict");
+    expect(m.kind === "conflict" && m.fault.code).toBe("lane.install");
+    expect(m.kind === "conflict" && m.fault.message).toMatch(/failed \(exit 3\): no such package/);
   });
 
   it("does not touch a lane holding the uncommitted work of a round in flight, and names each file", async () => {
