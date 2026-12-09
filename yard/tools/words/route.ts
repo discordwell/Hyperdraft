@@ -244,7 +244,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         push({
           title: "Study",
           what: "The desk under the lamp; the cards that can be upgraded, each with what upgrading changes struck through and highlighted.",
-          words: [ui(ctx, "run/Study.tsx", "STUDY"), ui(ctx, "run/hub/dayoff.tsx", "LOOKING"), ...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
+          words: [ui(ctx, "run/Study.tsx", "STUDY"), ...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
         });
       // The owner's clock passed ten minutes on this Study's upgrades (r-a7cea61f: 9.8 minutes at its last).
       if (state.run.act === 1 && state.run.day === TEN_MINUTES_DAY && tenMinutes === -1) tenMinutes = screens.length - 1;
@@ -441,19 +441,23 @@ function closeAndHome(ctx: Ctx, told: Told, place: string | null, push: Push, ac
       words: [...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", "Augie (narration)", keyOf(ctx, l, TOLD, act))), ...(sc.under ?? []).map((l, i) => story(l, i === 0 ? "case close" : "channel passage", "Augie (narration)", keyOf(ctx, l, TOLD, act)))],
     });
   }
-  if (!actEnds) push({ title: "The walk home", what: "The city map, a dotted line from the case to the office.", words: [ui(ctx, "run/hub/Close.tsx", "OFFICE")] });
+  // A day off's close has no walk home after it (W4); the walk's boot sign has no word on it.
+  if (!actEnds) push({ title: "The walk home", what: "The city map, a dotted line from the case to the office's sign.", words: [] });
 }
 
 /** Where the story's told lines are kept (closes, days off, passages, calls), for finding a told line's census key. */
 const TOLD = ["noirStory.cases[", "noirStory.daysOff[", "noirStory.leads[", "noirStory.channels[", "noirStory.acts["] as const;
 
-/** The office: each passage a page, then the room at rest. */
+/**
+ * The office: each arrival (a picture in the room, with no words since W4) and the day's one line at the door's glass,
+ * each a screen of its own so the screens keep first-run.new.md's numbers; then the room at rest.
+ */
 function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: string) => Shown[]): void {
   const act = obs.run.act as ActNo;
   for (const p of told.office) {
     const who = speaker(ctx, p.speaker);
     const beside = CHANNEL_THING[p.speaker] ?? `${inSentence(who)}'s face`;
-    push({ title: "The office: a passage", what: `Augie's office; a page rises from the notebook, ${beside} beside it.`, words: p.lines.map((l, i) => story(l, p.leads.length === 0 ? "act call" : i === 0 && p.lines.length > 1 ? "channel passage" : "channel passage", who, keyOf(ctx, l, TOLD, act))) });
+    push({ title: "The office: a passage", what: p.lines.length === 0 ? `Augie's office; the arrival is part of the room (${beside}), and a new pin on the wall map.` : `Augie's office; ${inSentence(who)} at the door's glass, the line beside the face.`, words: p.lines.map((l) => story(l, "office passage", who, keyOf(ctx, l, TOLD, act))) });
   }
   if (obs.screen.view !== "board") return;
   const onlyWalk = obs.legal.length === 1 && obs.legal[0]!.action.t === "walkBeat";
@@ -462,19 +466,12 @@ function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: s
   const city = noirCity.acts[act];
   push({
     title: `The office, day ${obs.run.day}`,
-    what: `${ctx.pics.of("office/base")}; in the window, ${ctx.pics.of(city.office.window)}; each thing that can be pressed has its name on a small plaque.`,
+    what: `${ctx.pics.of("office/base")}; in the window, ${ctx.pics.of(city.office.window)}; each thing names itself only under the pointer, and a day off shut today shows a padlock${restOpen || studyOpen ? "" : " on the cot and the desk lamp"}.`,
     words: [
       { text: `ACT ${act} ${ctx.game.content.acts.find((a) => a.act === act)!.name.toUpperCase()}`, kind: "label", cls: "screen", who: null },
       ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
-      ui(ctx, "run/hub/Office.tsx", "THE MAP"),
-      onlyWalk ? ui(ctx, "run/hub/Office.tsx", "WALK THE BEAT") : ui(ctx, "run/hub/Office.tsx", "GO OUT"),
-      ui(ctx, "run/hub/Office.tsx", "CALENDAR"),
-      { text: `${obs.run.day} OF 12`, kind: "label", cls: "screen", who: null },
-      ...(city.rest === "cot" ? [restOpen ? ui(ctx, "run/hub/Office.tsx", "REST") : ui(ctx, "run/hub/Office.tsx", "CLOSED")] : []),
-      ...(city.study === "desk" ? [studyOpen ? ui(ctx, "run/hub/Office.tsx", "STUDY") : ui(ctx, "run/hub/Office.tsx", "CLOSED")] : []),
-      ui(ctx, "run/hub/Office.tsx", "DECK"),
-      ui(ctx, "run/hub/Office.tsx", "NOTEBOOK"),
-      ui(ctx, "run/hub/Office.tsx", "CASE FILE"),
+      ...(onlyWalk ? [ui(ctx, "run/hub/Office.tsx", "GO OUT")] : []),
+      { text: `${obs.run.day}`, kind: "label", cls: "screen", who: null },
       ui(ctx, "run/hub/Office.tsx", "A. SLOANE"),
       ui(ctx, "run/hub/Office.tsx", "INQUIRIES"),
       ...once("office"),

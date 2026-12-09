@@ -48,15 +48,15 @@
 
 ## 4. Black
 
-*A black screen with one line in the middle.*
+*A breath of black, with no words.*
 
-> Start with what I signed.
+> (no words)
 
 ## 5. A painted panel (1 of 4)
 
-*Harrow from the lake at dusk, Hale on the billboard, men riding the boxcars; one line under it.*
+*Harrow from the lake at dusk, Hale on the billboard, men riding the boxcars.*
 
-> Harrow, 1931. Hale's face on every wall. Men in every boxcar.
+> (no words)
 
 ## 6. A painted panel (2 of 4)
 
@@ -91,10 +91,6 @@
 > HARROW, 1931 · DAY 1
 >
 > Somebody's Been in Her Room
->
-> Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'
->
-> Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no cousins.
 
 ## 11. The fight: Dot's Room
 
@@ -175,56 +171,34 @@
 > Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
 >
 > Here's one for nothing.
->
-> Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.
 
 ## 15. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 16. The office: a passage
 
-*Augie's office; a page rises from the notebook, a note under the door beside it.*
+*Augie's office; the arrival is part of the room (a note under the door), and a new pin on the wall map.*
 
-> A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys.
+> (no words)
 
 ## 17. The office: a passage
 
-*Augie's office; a page rises from the notebook, the telephone ringing beside it.*
+*Augie's office; the arrival is part of the room (the telephone ringing), and a new pin on the wall map.*
 
-> The telephone. A voice that gave no name:
->
-> The Ashworths' maid went down for the Alderman's wine an hour ago and hadn't come up. Cook said the rats were bad.
+> (no words)
 
 ## 18. The office, day 2
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock on the cot and the desk lamp.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> Cable Street. Ida's carbon on the blotter, my name on it.
->
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 2 OF 12
->
-> CLOSED
->
-> CLOSED
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 2
 >
 > A. SLOANE
 >
@@ -273,8 +247,6 @@
 > DAY 2 · THE FLATS
 >
 > Sorkin Writes Everything Down
->
-> Sorkin's back room was behind a curtain. He saw me coming in the glass of his counter.
 
 ## 22. The fight: The Back Room
 
@@ -350,43 +322,25 @@
 
 ## 26. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 27. The office: a passage
 
-*Augie's office; a page rises from the notebook, the window beside it.*
+*Augie's office; the arrival is part of the room (the window), and a new pin on the wall map.*
 
-> Through the window, from Tar Street:
->
-> The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back.
+> (no words)
 
 ## 28. The office, day 3
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 3 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 3
 >
 > A. SLOANE
 >
@@ -433,8 +387,6 @@
 > The Fire Bell
 >
 > Smoke Over Tar Street
->
-> The fire box was still ringing. No engine. Lottie was in the third-floor back.
 
 ## 32. The fight: The Fire
 
@@ -494,41 +446,25 @@
 
 ## 36. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 37. The office: a passage
 
-*Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
+*Augie's office; the arrival is part of the room (chalk on the door frame), and a new pin on the wall map.*
 
-> Old Tuesday climbed my stairs, which he never does. A red-haired girl had slept four nights in the jungle under the Viaduct. The jungle wouldn't want me. He'd come anyway.
+> (no words)
 
 ## 38. The office, day 4
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 4 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 4
 >
 > A. SLOANE
 >
@@ -539,8 +475,6 @@
 *The desk under the lamp; the cards that can be upgraded, each with what upgrading changes struck through and highlighted.*
 
 > STUDY
->
-> LOOKING
 >
 > Jab · ATTACK
 >
@@ -578,43 +512,25 @@
 
 ## 41. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 42. The office: a passage
 
-*Augie's office; a page rises from the notebook, the telephone ringing beside it.*
+*Augie's office; the arrival is part of the room (the telephone ringing), and a new pin on the wall map.*
 
-> The telephone. A voice that gave no name:
->
-> Mrs. Daly, who cooks for the Ashworths, could hear the maid down in the cellar, and the rats. She wasn't going down after either.
+> (no words)
 
 ## 43. The office, day 5
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock on the cot and the desk lamp.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 5 OF 12
->
-> CLOSED
->
-> CLOSED
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 5
 >
 > A. SLOANE
 >
@@ -655,8 +571,6 @@
 > DAY 5 · THE FLATS
 >
 > The Jungle Under the Viaduct
->
-> Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes.
 
 ## 47. The fight: The Jungle
 
@@ -738,41 +652,25 @@
 
 ## 51. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 52. The office: a passage
 
-*Augie's office; a page rises from the notebook, the evening paper on the floor beside it.*
+*Augie's office; the arrival is part of the room (the evening paper on the floor), and a new pin on the wall map.*
 
-> The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a peacoat laughed the whole time.
+> (no words)
 
 ## 53. The office, day 6
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 6 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 6
 >
 > A. SLOANE
 >
@@ -811,8 +709,6 @@
 > DAY 6 · THE FLATS
 >
 > Big Sal's Back Office
->
-> Sal sees anybody who owes him. I told his boys at the door I owed him plenty.
 
 ## 57. The fight: Sal's Office
 
@@ -901,40 +797,22 @@
 > There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 >
 > Want a tip? Costs a dollar.
->
-> Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.
 
 ## 62. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 63. The office, day 7
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 7 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 7
 >
 > A. SLOANE
 >
@@ -977,8 +855,6 @@
 > The Cook Won't Go Down
 >
 > Down in the Wine Cellar
->
-> Mrs. Daly pointed at the cellar door with a ladle and went back to her stove.
 
 ## 67. The fight: The Wine Cellar
 
@@ -1044,41 +920,25 @@
 
 ## 71. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 72. The office: a passage
 
-*Augie's office; a page rises from the notebook, a note under the door beside it.*
+*Augie's office; the arrival is part of the room (a note under the door), and a new pin on the wall map.*
 
-> Mrs. Kowalczyk on my landing in her church hat. Her Stanley, nineteen, a bantamweight, hadn't been home in nine days. She'd seen him at the fish market holding a man's wallet.
+> (no words)
 
 ## 73. The office, day 8
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 8 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 8
 >
 > A. SLOANE
 >
@@ -1121,8 +981,6 @@
 > DAY 8 · THE FLATS
 >
 > Twelve Dollars and a Watch
->
-> Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing.
 
 ## 77. The fight: Under the Viaduct
 
@@ -1208,49 +1066,31 @@
 
 ## 82. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 83. The office: a passage
 
-*Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
+*Augie's office; the boy from Tuesday's fire at the door's glass, the line beside the face.*
 
 > Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
 
 ## 84. The office: a passage
 
-*Augie's office; a page rises from the notebook, the telephone ringing beside it.*
+*Augie's office; the arrival is part of the room (the telephone ringing), and a new pin on the wall map.*
 
-> The telephone. A voice that gave no name:
->
-> A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch.
+> (no words)
 
 ## 85. The office, day 9
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 9 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 9
 >
 > A. SLOANE
 >
@@ -1291,8 +1131,6 @@
 > DAY 9 · THE FLATS
 >
 > The School on Cable Street
->
-> I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.
 
 ## 89. The fight: The Cellar School
 
@@ -1382,43 +1220,25 @@
 
 ## 94. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 95. The office: a passage
 
-*Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
+*Augie's office; the arrival is part of the room (chalk on the door frame), and a new pin on the wall map.*
 
-> Old Tuesday sent me.
->
-> Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.
+> (no words)
 
 ## 96. The office, day 10
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 10 OF 12
->
-> REST
->
-> STUDY
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 10
 >
 > A. SLOANE
 >
@@ -1440,35 +1260,19 @@
 
 ## 99. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 100. The office, day 11
 
-*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing that can be pressed has its name on a small plaque.*
+*Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone); in the window, Act 1 dusk over the Flats' roofs and chimneys with the shoe repair's iron boot sign hanging outside, dry; each thing names itself only under the pointer, and a day off shut today shows a padlock on the cot and the desk lamp.*
 
 > ACT 1 ON ACCOUNT
 >
 > HARD
 >
-> THE MAP
->
-> GO OUT
->
-> CALENDAR
->
-> 11 OF 12
->
-> CLOSED
->
-> CLOSED
->
-> DECK
->
-> NOTEBOOK
->
-> TODAY'S LEADS
+> 11
 >
 > A. SLOANE
 >
@@ -1509,8 +1313,6 @@
 > DAY 11 · THE FLATS
 >
 > Chalk on the Water Tower
->
-> Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.
 
 ## 104. The fight: The Water Tower
 
@@ -1582,9 +1384,9 @@
 
 ## 108. The walk home
 
-*The city map, a dotted line from the case to the office.*
+*The city map, a dotted line from the case to the office's sign.*
 
-> OFFICE
+> (no words)
 
 ## 109. The case card: The Ragman's Vault
 
@@ -1593,8 +1395,6 @@
 > DAY 12 · THE FLATS
 >
 > The Ragman's Vault
->
-> Sorkin's tickets put the Ragman's vault under his loft. I went in under it.
 
 ## 110. The fight: The Ragman's Loft
 

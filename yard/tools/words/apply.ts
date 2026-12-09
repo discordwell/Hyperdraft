@@ -562,6 +562,10 @@ const bible: BibleLine[] = [];
         if (es.length === 0 && part.length > 0) bible.push({ line, text, did: "part", by: part.map((e) => `${e.key} (${e.new === null ? "cut" : `now «${e.new}»`})`).join("; ") });
         else if (es.length === 0) bible.push({ line, text, did: news.has(text) ? "kept" : "unmatched" });
         else if (wants.size > 1) bible.push({ line, text, did: "ambiguous", by: es.map((e) => e.key).join(", ") });
+        // A cut's old words that another entry has as its new (a plan line cut where the same words are kept on another
+        // screen: Ida's "Keep it, Mr. Sloane." on Act 2's opening panel, cut from the blotter's tooltip) may be either
+        // line: a person places it, never the tool (words build screens-1, 2026-12-09).
+        else if ([...wants][0] === null && news.has(text)) bible.push({ line, text, did: "ambiguous", by: `${es.map((e) => e.key).join(", ")} cuts these words and another entry keeps them` });
         else if ([...wants][0] === null) {
           const parent = path[path.length - 1]!;
           const list = parent.type === "ArrayExpression" ? { list: parent, items: parent["elements"] as Node[], item: n } : propName(parent) !== null ? { list: path[path.length - 2]!, items: path[path.length - 2]!["properties"] as Node[], item: parent } : null;

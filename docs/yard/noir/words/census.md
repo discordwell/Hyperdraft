@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3344 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3133 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -12,32 +12,31 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 |---|---|---|---|
 | page | 1 / 2 |  |  |
 | new-run screen | 1 / 23 |  |  |
-| tooltip | 519 / 2723 | 6 / 66 |  |
+| tooltip | 500 / 2649 | 8 / 86 |  |
 | heading | 9 / 18 |  |  |
-| notice | 123 / 951 |  |  |
-| screen reader | 33 / 83 |  |  |
-| button | 62 / 138 |  |  |
+| notice | 123 / 961 |  |  |
+| screen reader | 33 / 84 |  |  |
+| button | 58 / 134 |  |  |
 | title screen | 3 / 6 |  |  |
 | act card | 4 / 9 | 2 / 9 |  |
-| intro panel | 18 / 90 |  |  |
-| black line | 1 / 5 |  |  |
-| act call | 3 / 56 | 1 / 20 |  |
+| intro panel | 17 / 79 |  |  |
 | case card | 65 / 238 |  |  |
-| case opening | 74 / 1323 | 10 / 217 |  |
 | case line | 51 / 462 | 17 / 173 |  |
 | room name | 65 / 157 |  |  |
 | enemy name | 165 / 398 |  |  |
 | step name | 204 / 676 | 15 / 51 |  |
 | case close | 121 / 1467 | 18 / 432 |  |
-| label | 160 / 319 | 8 / 37 |  |
-| office caption | 5 / 53 | 1 / 10 |  |
-| channel passage | 70 / 1235 |  |  |
+| label | 153 / 310 | 8 / 37 |  |
 | lead card | 173 / 4038 |  |  |
 | intent name | 165 / 377 | 13 / 33 |  |
-| office passage | 31 / 582 | 4 / 96 |  |
+| channel passage | 1 / 4 |  |  |
+| office passage | 1 / 18 | 4 / 96 |  |
 | day off | 3 / 22 |  |  |
+| case opening |  | 10 / 217 |  |
 | seam panel | 5 / 53 |  |  |
+| act call |  | 1 / 20 |  |
 | rules |  | 2 / 7 | 566 / 9137 |
+| office caption |  | 1 / 10 |  |
 | ending | 6 / 33 | 2 / 21 |  |
 | won screen | 2 / 10 |  |  |
 | loss screen | 11 / 37 |  |  |
@@ -50,9 +49,9 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | map | 16 / 53 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2515 / 17413** | **99 / 1172** | **730 / 10661** |
+| **All** | **2302 / 14094** | **101 / 1192** | **730 / 10661** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **406 strings, 5502 words.** Planned and not built: **99 strings, 1172 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **223 strings, 2259 words.** Planned and not built: **101 strings, 1192 words.**
 
 ### What one run reads
 
@@ -64,15 +63,15 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 447 | 1067 | 2751 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 151 | 269 |
+| story (narration and speech) | 204 | 560 | 1130 |
+| the screen's own words (buttons, headings, labels, notices) | 73 | 120 | 238 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 346 | 854 |
 | card and relic text | 113 | 436 | 852 |
 | pencil notes (once a profile) | 81 | 104 | 104 |
-| **Words, each string once** | **849** | **2104** | **4830** |
-| Distinct strings | 136 | 304 | 648 |
-| Words as shown, repeats included | 991 | 2703 | 6850 |
-| Screens | 39 | 115 | 319 |
+| **Words, each string once** | **588** | **1566** | **3178** |
+| Distinct strings | 113 | 268 | 556 |
+| Words as shown, repeats included | 705 | 2038 | 4750 |
+| Screens | 39 | 115 | 317 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
 
@@ -108,11 +107,11 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **4. Black** (Act 1, day 1)
 
-- `black line · 5` Start with what I signed.
+- (no words)
 
 **5. A painted panel (1 of 4)** (Act 1, day 1)
 
-- `intro panel · 11` Harrow, 1931. Hale's face on every wall. Men in every boxcar.
+- (no words)
 
 **6. A painted panel (2 of 4)** (Act 1, day 1)
 
@@ -135,8 +134,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` HARROW, 1931 · DAY 1
 - `case card · 5` Somebody's Been in Her Room
-- `act call · 24` Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'
-- `case opening · 24` Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no cousins.
 
 **11. The fight: Dot's Room** (Act 1, day 1)
 
@@ -181,35 +178,24 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `case close · 15` Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
 - `case close · 4` Here's one for nothing.
-- `channel passage · 25` Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.
 
 **15. The walk home** (Act 1, day 1)
 
-- `label · 1` OFFICE
+- (no words)
 
 **16. The office: a passage** (Act 1, day 2)
 
-- `channel passage · 25` A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys.
+- (no words)
 
 **17. The office: a passage** (Act 1, day 2)
 
-- `channel passage · 8` The telephone. A voice that gave no name:
-- `channel passage · 22` The Ashworths' maid went down for the Alderman's wine an hour ago and hadn't come up. Cook said the rats were bad.
+- (no words)
 
 **18. The office, day 2** (Act 1, day 2)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `office caption · 11` Cable Street. Ida's carbon on the blotter, my name on it.
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 2 OF 12
-- `button · 1` CLOSED
-- `button · 1` CLOSED
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 2
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 - `notice · 6` Press the map to go out.
@@ -237,7 +223,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 2 · THE FLATS
 - `case card · 4` Sorkin Writes Everything Down
-- `case opening · 17` Sorkin's back room was behind a curtain. He saw me coming in the glass of his counter.
 
 **22. The fight: The Back Room** (Act 1, day 2)
 
@@ -281,26 +266,17 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **26. The walk home** (Act 1, day 2)
 
-- `label · 1` OFFICE
+- (no words)
 
 **27. The office: a passage** (Act 1, day 3)
 
-- `channel passage · 6` Through the window, from Tar Street:
-- `channel passage · 21` The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back.
+- (no words)
 
 **28. The office, day 3** (Act 1, day 3)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 3 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 3
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 - `notice · 11` Instead of a case today, you can rest, study or shop.
@@ -327,7 +303,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `heading · 4` DAY 3 · THE FLATS
 - `case card · 3` The Fire Bell
 - `case card · 4` Smoke Over Tar Street
-- `case opening · 14` The fire box was still ringing. No engine. Lottie was in the third-floor back.
 
 **32. The fight: The Fire** (Act 1, day 3)
 
@@ -363,32 +338,23 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **36. The walk home** (Act 1, day 3)
 
-- `label · 1` OFFICE
+- (no words)
 
 **37. The office: a passage** (Act 1, day 4)
 
-- `channel passage · 30` Old Tuesday climbed my stairs, which he never does. A red-haired girl had slept four nights in the jungle under the Viaduct. The jungle wouldn't want me. He'd come anyway.
+- (no words)
 
 **38. The office, day 4** (Act 1, day 4)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 4 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 4
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
 **39. Study** (Act 1, day 4)
 
 - `heading · 1` STUDY
-- `label · 1` LOOKING
 - `card name · 2` Jab · ATTACK
 - `card name · 2` Jab · ATTACK
 - `card name · 2` Duck · SKILL
@@ -410,26 +376,17 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **41. The walk home** (Act 1, day 4)
 
-- `label · 1` OFFICE
+- (no words)
 
 **42. The office: a passage** (Act 1, day 5)
 
-- `channel passage · 8` The telephone. A voice that gave no name:
-- `channel passage · 24` Mrs. Daly, who cooks for the Ashworths, could hear the maid down in the cellar, and the rats. She wasn't going down after either.
+- (no words)
 
 **43. The office, day 5** (Act 1, day 5)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 5 OF 12
-- `button · 1` CLOSED
-- `button · 1` CLOSED
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 5
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -453,7 +410,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 5 · THE FLATS
 - `case card · 5` The Jungle Under the Viaduct
-- `case opening · 16` Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes.
 
 **47. The fight: The Jungle** (Act 1, day 5)
 
@@ -500,25 +456,17 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **51. The walk home** (Act 1, day 5)
 
-- `label · 1` OFFICE
+- (no words)
 
 **52. The office: a passage** (Act 1, day 6)
 
-- `channel passage · 26` The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a peacoat laughed the whole time.
+- (no words)
 
 **53. The office, day 6** (Act 1, day 6)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 6 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 6
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -541,7 +489,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 6 · THE FLATS
 - `case card · 4` Big Sal's Back Office
-- `case opening · 17` Sal sees anybody who owes him. I told his boys at the door I owed him plenty.
 
 **57. The fight: Sal's Office** (Act 1, day 6)
 
@@ -591,25 +538,16 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `case close · 17` There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 - `case close · 6` Want a tip? Costs a dollar.
-- `channel passage · 19` Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.
 
 **62. The walk home** (Act 1, day 6)
 
-- `label · 1` OFFICE
+- (no words)
 
 **63. The office, day 7** (Act 1, day 7)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 7 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 7
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -634,7 +572,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `heading · 4` DAY 7 · CROWN HILL
 - `case card · 5` The Cook Won't Go Down
 - `case card · 5` Down in the Wine Cellar
-- `case opening · 16` Mrs. Daly pointed at the cellar door with a ladle and went back to her stove.
 
 **67. The fight: The Wine Cellar** (Act 1, day 7)
 
@@ -673,25 +610,17 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **71. The walk home** (Act 1, day 7)
 
-- `label · 1` OFFICE
+- (no words)
 
 **72. The office: a passage** (Act 1, day 8)
 
-- `channel passage · 31` Mrs. Kowalczyk on my landing in her church hat. Her Stanley, nineteen, a bantamweight, hadn't been home in nine days. She'd seen him at the fish market holding a man's wallet.
+- (no words)
 
 **73. The office, day 8** (Act 1, day 8)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 8 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 8
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -716,7 +645,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 8 · THE FLATS
 - `case card · 5` Twelve Dollars and a Watch
-- `case opening · 16` Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing.
 
 **77. The fight: Under the Viaduct** (Act 1, day 8)
 
@@ -766,30 +694,21 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **82. The walk home** (Act 1, day 8)
 
-- `label · 1` OFFICE
+- (no words)
 
 **83. The office: a passage** (Act 1, day 9)
 
-- `act call · 18` Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
+- `office passage · 18` Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
 
 **84. The office: a passage** (Act 1, day 9)
 
-- `channel passage · 8` The telephone. A voice that gave no name:
-- `channel passage · 22` A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch.
+- (no words)
 
 **85. The office, day 9** (Act 1, day 9)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 9 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 9
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -813,7 +732,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 9 · THE FLATS
 - `case card · 5` The School on Cable Street
-- `case opening · 17` I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.
 
 **89. The fight: The Cellar School** (Act 1, day 9)
 
@@ -865,26 +783,17 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **94. The walk home** (Act 1, day 9)
 
-- `label · 1` OFFICE
+- (no words)
 
 **95. The office: a passage** (Act 1, day 10)
 
-- `channel passage · 4` Old Tuesday sent me.
-- `channel passage · 24` Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.
+- (no words)
 
 **96. The office, day 10** (Act 1, day 10)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 10 OF 12
-- `label · 1` REST
-- `label · 1` STUDY
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 10
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -899,21 +808,13 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **99. The walk home** (Act 1, day 10)
 
-- `label · 1` OFFICE
+- (no words)
 
 **100. The office, day 11** (Act 1, day 11)
 
 - `label · 4` ACT 1 ON ACCOUNT
 - `label · 1` HARD
-- `label · 2` THE MAP
-- `label · 2` GO OUT
-- `label · 1` CALENDAR
-- `label · 3` 11 OF 12
-- `button · 1` CLOSED
-- `button · 1` CLOSED
-- `label · 1` DECK
-- `label · 1` NOTEBOOK
-- `label · 2` TODAY'S LEADS
+- `label · 1` 11
 - `label · 2` A. SLOANE
 - `label · 1` INQUIRIES
 
@@ -937,7 +838,6 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 - `heading · 4` DAY 11 · THE FLATS
 - `case card · 5` Chalk on the Water Tower
-- `case opening · 18` Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.
 
 **104. The fight: The Water Tower** (Act 1, day 11)
 
@@ -979,13 +879,12 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 
 **108. The walk home** (Act 1, day 11)
 
-- `label · 1` OFFICE
+- (no words)
 
 **109. The case card: The Ragman's Vault** (Act 1, day 12)
 
 - `heading · 4` DAY 12 · THE FLATS
 - `case card · 3` The Ragman's Vault
-- `case opening · 14` Sorkin's tickets put the Ragman's vault under his loft. I went in under it.
 
 **110. The fight: The Ragman's Loft** (Act 1, day 12)
 

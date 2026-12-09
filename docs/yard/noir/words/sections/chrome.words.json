@@ -402,19 +402,19 @@
   "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:401",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:345",
   "old": "THE MAP",
   "new": "THE MAP",
   "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:356",
   "old": "GO OUT",
   "new": "GO OUT",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:417",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:358",
   "old": "CALENDAR",
   "new": "CALENDAR",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
@@ -426,31 +426,31 @@
   "why": "first-run.new.md screen 18: a padlock on the desk lamp, its reason under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:422",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:363",
   "old": "DECK",
   "new": "DECK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:424",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:365",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:425",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:366",
   "old": "CASE FILE",
   "new": "TODAY'S LEADS",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:463",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:408",
   "old": "A. SLOANE",
   "new": "A. SLOANE",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:464",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:409",
   "old": "INQUIRIES",
   "new": "INQUIRIES",
   "why": "passes: the door's glass, first-run.new.md screen 18"
@@ -564,13 +564,13 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 24"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:420",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:361",
   "old": "REST",
   "new": "REST",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:421",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:362",
   "old": "STUDY",
   "new": "STUDY",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
@@ -630,7 +630,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 39"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:165",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:179",
   "old": "BACK",
   "new": "BACK",
   "why": "passes: first-run.new.md screen 39"
@@ -822,7 +822,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 91"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:179",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:193",
   "old": "REST",
   "new": "REST",
   "why": "passes: first-run.new.md screen 96"
@@ -3438,19 +3438,19 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:134",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:137",
   "old": "Go home",
   "new": "To the office",
   "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:188",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:192",
   "old": "Home",
   "new": "To the office",
   "why": "cold read r1: as Close.tsx:132 (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:206:2",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:210",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3552,13 +3552,13 @@
   "why": "cold read r1: «what card, where?»; the banner over the choice says it in full (PUT A CARD ON TOP OF YOUR DRAW PILE; the scry tray's «Drag to order: 1 is drawn next.»)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:135",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:138",
   "old": "{d.title}: closed today",
   "new": "{d.title}: closed today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:146",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:149",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
   "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
   "why": "cold read r1: «Look in.» meant nothing; it says what the press does (a screen reader's name)"
@@ -3578,167 +3578,167 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:204",
   "old": "Next page",
-  "new": "Next page",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "new": null,
+  "why": "Words build W4 (2026-12-09): the office's page of words is gone (arrivals are pictures, nothing waits for a click), and with it the page's name for a screen reader."
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:299",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:232",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:301",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:234",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:301:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:234:2",
   "old": "Today's leads. Follow one, or go out to the map.",
   "new": "Follow one, or go out to the map.",
   "why": "the title now says what they are"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:321",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:253",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
   "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:401:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:345:2",
   "old": "The map",
   "new": "The map",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:410",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:351",
   "old": "WALK THE BEAT",
   "new": "GO OUT",
   "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:415:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:356:2",
   "old": "Go out",
   "new": "Go out",
   "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:422:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:363:2",
   "old": "Deck",
   "new": "Deck",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:424:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
   "old": "Notebook",
   "new": "Notebook",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:425:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:366:2",
   "old": "Case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:437",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:376",
   "old": "Put the calendar back",
   "new": "Put the calendar back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:438",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:377",
   "old": "The calendar",
   "new": "The calendar",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:484",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:474",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:485",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:475",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:29",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:40",
   "old": "No days off are left in this act.",
   "new": "No days off are left in this act.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:30",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:41",
   "old": "A lead must be followed today.",
   "new": "A lead must be followed today.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:31",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:42",
   "old": "Not today.",
   "new": "Not today.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:51",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:62",
   "old": "Rest",
   "new": "Rest",
   "why": "passes: the title of the cot's tooltip, the game's own word (noirWords.dayOffName.rest, kept); check A: the census did not read this table"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:2",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:62:2",
   "old": "Study",
   "new": "Study",
   "why": "passes: the title of the desk's tooltip, as dayoff.tsx:48"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:3",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:62:3",
   "old": "The Fence",
   "new": "Shop",
   "why": "one name for one thing (rule 4): the shop sign's tooltip title, as noirWords.dayOffName.fence and SHOP on the button; check A found «The Fence» left here, in no census row"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:76",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:87",
   "old": "{place}. You are at full HP.",
   "new": "{place}. You are at full HP.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:88",
   "old": "{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
   "new": "{place}. You heal {heal} HP.",
   "why": "cold read r2: «up to «…» of» was a template's tail; a whole clause Ruling (notes/rulings.md, 2026-12-09): the check: clumsier than the line it replaced, and the rest screen's heart and number already say where it leaves you. One plain sentence, as the full-HP line beside it is."
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:80",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:91",
   "old": "{place}. Buy cards and relics, or get rid of a card. You have {obs.run.gold} gold.",
   "new": "{place}. Buy cards and relics, or get rid of a card. You have {obs.run.gold} gold.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:88",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:99",
   "old": "{line} {off === \"rest\" ? \"Uses\" : off === \"study\" ? \"Free to look; your first upgrade uses\" : \"Free to look; your first buy uses\"} the day and one day off.",
   "new": "{line} {off === \"rest\" ? \"It takes\" : off === \"study\" ? \"Looking is free, but your first upgrade takes\" : \"Looking is free, but your first buy takes\"} today and one of your days off.",
   "why": "cold read r2: «Uses today» is a label, not a sentence; each branch now has a subject"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:89",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:100",
   "old": "Not today.",
   "new": "Not today.",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:98",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:109",
   "old": "{d.title}: closed today",
   "new": "{d.title}: closed today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:112",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:123",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
   "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
   "why": "cold read r1: as Office.tsx:122"
@@ -3762,61 +3762,61 @@
   "why": "a padlock in place of the word, as in the office (first-run.new.md 18); \"Closed today\" stays under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:143:2",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:158",
   "old": "Closed today",
   "new": "Closed today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:153",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:167",
   "old": "Day off taken",
   "new": "Day off taken",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:2",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:2",
   "old": "It used today and one day off.",
   "new": "It took today and one of your days off.",
   "why": "cold read r2: «It used today and one day off» read wrong aloud"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:3",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:3",
   "old": "Just looking",
   "new": "Just looking",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:4",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:4",
   "old": "Nothing is spent until {first}. BACK leaves.",
   "new": "Looking is free until you {props.off === \"study\" ? \"upgrade a card\" : props.off === \"fence\" ? \"buy or remove something\" : \"rest\"}.",
   "why": "cold read r2: «until your first upgrade» was clipped; the reader's own wording, kept for each place"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:155",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:169",
   "old": "DAY TAKEN",
   "new": "DAY TAKEN",
   "why": "passes: marks the moment the day is spent, which the player needs to see"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:163",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:177",
   "old": "Back",
   "new": "Back",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:163:2",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:177:2",
   "old": "Leave without taking the day off.",
   "new": "Leave without taking the day off.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:234",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:248",
   "old": "{left} {left === 1 ? \"day\" : \"days\"} off left",
   "new": "{left} {left === 1 ? \"day\" : \"days\"} off left",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/dayoff.tsx:234:2",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:248:2",
   "old": "{usable < left ? `The days left allow ${usable}. ` : \"\"}Rest, Study or the Fence.",
   "new": "{usable < left ? `Only ${usable} of them fit in the days left.` : \"\"}",
   "why": "cold read r2: «can still be taken in the days left» was stiff"
@@ -5682,37 +5682,37 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:193",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:195",
   "old": "Nothing written yet.",
   "new": "Nothing written yet.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:197",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:198",
   "old": "ACT {d.act} · DAY {d.day}",
   "new": "ACT {d.act} · DAY {d.day}",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:232",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:233",
   "old": "D X K C L",
   "new": "D X K C L",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:235",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:236",
   "old": "R S F",
   "new": "R S F",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:242",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:243",
   "old": "KEYS",
   "new": "KEYS",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -5844,49 +5844,49 @@
   "why": "cold read r2: «Arrange the cards on top of your draw pile» read as a rule; what to do, and what for"
  },
  {
-  "key": "yard/packages/client/src/shared/app/App.tsx:184",
+  "key": "yard/packages/client/src/shared/app/App.tsx:182",
   "old": "Turn the device to landscape, or widen the window.",
   "new": "Turn the device to landscape, or widen the window.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:213",
+  "key": "yard/packages/client/src/shared/app/store.ts:219",
   "old": "{nameIn(enc, uid)} is no longer staged: {where}.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out. Check A's open list: the reasons are the code's own `where` (store.ts:202), word for word the table's, so apply.ts writes it; a player reads the same words"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:221",
+  "key": "yard/packages/client/src/shared/app/store.ts:227",
   "old": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:223",
+  "key": "yard/packages/client/src/shared/app/store.ts:229",
   "old": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:967",
+  "key": "yard/packages/client/src/shared/app/store.ts:964",
   "old": "You are off the notes now. The rats keep coming.",
   "new": "You're on your own now. The rats will keep coming.",
   "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1143",
+  "key": "yard/packages/client/src/shared/app/store.ts:1138",
   "old": "That card cannot be spent.",
   "new": "That card cannot be spent.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1145",
+  "key": "yard/packages/client/src/shared/app/store.ts:1140",
   "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
   "new": "Your spend slots are full.",
   "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1231",
+  "key": "yard/packages/client/src/shared/app/store.ts:1226",
   "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
   "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
   "why": "cold read r1: «returned: spend limit «n»» was a receipt"
@@ -7254,13 +7254,13 @@
   "why": "cold read r2: «what it reads from it» was clumsy"
  },
  {
-  "key": "new:office:padlock-no-lead",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:30",
   "old": null,
   "new": "You can take a day off once you've followed a lead this act.",
   "why": "the padlock's reason under the pointer on the cot and the lamp (first-run.new.md 18, day 2); the code holds it as core/src/observe.ts:1050 \"No day off until you have followed a lead this act\", which the census does not list, so no row holds it"
  },
  {
-  "key": "new:office:padlock-yesterday",
+  "key": "yard/packages/client/src/run/hub/dayoff.tsx:31",
   "old": null,
   "new": "You can't take a day off two days running.",
   "why": "the padlock's reason under the pointer after a day off (first-run.new.md 43); the code holds it as core/src/observe.ts:1052 \"No day off two days running\", which the census does not list"
@@ -7362,30 +7362,6 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:397",
-  "old": "THE MAP",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
- },
- {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:397:2",
-  "old": "The map",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
- },
- {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:406",
-  "old": "GO OUT",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
- },
- {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:406:2",
-  "old": "Go out",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
- },
- {
   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
   "old": "Hint: {hint}",
   "new": null,
@@ -7410,22 +7386,28 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:253",
-  "old": "FOLLOW",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
- },
- {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:275",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:209",
   "old": "Scenes",
   "new": "Scenes",
   "why": "Words build (2026-12-09), a string stage 4a added: the case file's list of seen cutscenes; plain, under the pointer only (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:275:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:209:2",
   "old": "The scenes between the acts, to watch again.",
   "new": "Watch the scenes between the acts again.",
   "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)"
+ },
+ {
+  "key": "yard/packages/client/src/run/hub/Office.tsx:481",
+  "old": "A gray glove",
+  "new": "A gray glove",
+  "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)"
+ },
+ {
+  "key": "yard/packages/client/src/run/hub/Office.tsx:483",
+  "old": "A gray glove",
+  "new": "A gray glove",
+  "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:413",
