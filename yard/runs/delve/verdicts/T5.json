@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T13:08:41.899Z",
+  "at": "2026-12-09T13:28:04.450Z",
   "machine": {
     "mechanicsHash": "dc99d68c3c476091",
     "contentHash": "9a73e259821dc200",
-    "commit": "3af81f24983e",
-    "load": 53.85
+    "commit": "dc11b000189c",
+    "load": 11.62
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",

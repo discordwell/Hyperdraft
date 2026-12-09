@@ -232,16 +232,16 @@
     },
     "T5": {
       "status": "gating",
-      "round": 4,
+      "round": 5,
       "part": 0,
-      "role": "look-fix",
-      "why": "3 defects still open: S9: 'The last of them are in' shows while the noise has told an arrival. It is the chassis's stage line (protocol stageLines, core fightThrough), which reads written waves only. A fix needs a contract member that tells the chassis a risk module's told arrivals.; F11 small lines: the chassis's status line names an enemy twice ('Starving Wolf: Starving Wolf 1 has 2 Rise.'), and the first game's text is pinned to that line. A battered wall's 'takes 26' stands beside '13 taken by your walls'. The noise meter has no count. Temper's 'edge' is never defined.; S6, S14: the first game's furniture on delve's text screen: 'Scene: ... does nothing', 'Window: empty', rule numbers, boss numbers, one-line end screens. This chassis text is shared with the first game's pinned text, and T7's client draws its own screen.",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc games/delve (2.1 s): Type 'string' is not assignable to type '{ readonly __brand: \"ActionKey\"; }'.; FAIL fast tests (437.3 s): Test Files 1 failed | 220 passed (221); Tests 1 failed | 3950 passed | 22 skipped | 1 todo (3974) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T5.pnpm-game.log))",
       "work": [
-        "look-fix"
+        "play"
       ],
-      "run": "wf_bcd10b60-aa0",
-      "started": "2026-12-09T12:21:33.832Z",
-      "progress": "2026-12-09T13:08:38.270Z",
+      "run": "wf_f4d39227-57c",
+      "started": "2026-12-09T13:16:59.983Z",
+      "progress": "2026-12-09T13:28:02.600Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -249,7 +249,7 @@
       "after": null,
       "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 3,
         "redo": 0,

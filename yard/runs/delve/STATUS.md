@@ -3,7 +3,7 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 21.4 of 250 agent-hours planned; 103 model runs (not planned); most: T5 5.1 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9
+Bill: 21.6 of 250 agent-hours planned; 103 model runs (not planned); most: T5 5.3 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 35 rows; 32 taken, 3 placed, 0 open, 0 red.
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness free.
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
 | T4 | done, passed | 2 | fix |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
-| T5 | gating | 4 | look-fix | 0.8 h | the session's judgment of its gate (no check is registered) | - Final late-notes read: LN1..LN35, nothing new. Lane still clean at e79ffa93f. |
+| T5 | gating | 5 | fix | 0.2 h | the session's judgment of its gate (no check is registered) | - Report written: results/T5/r5/p0/fix.md. |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 8 to the harness, 2 a stage must close, 4 with no stage named
+## Open asks: 9 to the harness, 2 a stage must close, 4 with no stage named
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T4-fold-scaffold (to harness): core's foldEvents now takes the game's status table as a third argument (yard/packages/core/src/view.ts; the classic four when none is given). harness/scaffold/client/en
@@ -55,6 +55,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-forecast-member (to harness, about yard/packages/core/src/mechanic.ts): Rule 2.3 and promise 3 ('each block shows what will fire there and at which tier before Work; what is shown is what happens')
 - T5-chassis-text (to harness, about yard/packages/protocol/src/text.ts): The chassis's text on delve's text screen, shared with the first game's pinned text (LN35 (2); T5 r3's open items 1 to 3 and T5 
 - T5-found-tier (to harness, about docs/yard/harness/X4-contract.md): docs/yard/harness/X4-contract.md ('A starting tier') names Tuning.starterTier for the starter deck. Since T5 r4 (looker-rules R2: de
+- T5-test-timeout (to harness, about yard/harness/run/stage.ts): The stage end scales a loop's whole budget by the bench and calls a loaded overrun the machine's (harness/run/stage.ts runLoops: machine.
 
 A stage must close (each blocks that stage's end):
 - T3-course-screen (to graphics, for T7): The fight's turn is decided (docs/yard/delve/mechanic/synthesis.md, sections 2 and 5). The row the style left free (packet section 7) becomes the course: three 
