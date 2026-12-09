@@ -172,7 +172,7 @@ export type Settings = {
   /**
    * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
    * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
-   * off, nothing is sent.
+   * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
 };

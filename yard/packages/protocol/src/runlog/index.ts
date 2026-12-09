@@ -8,3 +8,4 @@ export * from "./tally.ts";
 export * from "./recorder.ts";
 export * from "./build.ts";
 export * from "./convert-frames.ts";
+export * from "./words.ts";

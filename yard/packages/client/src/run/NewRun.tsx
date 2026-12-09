@@ -13,12 +13,12 @@
 
 import type { TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
+import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
-import { RECORD_NOTICE } from "./Settings.tsx";
 import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */

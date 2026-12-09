@@ -3,6 +3,7 @@
 // the way back to the title sit here too, so both are reachable mid-run.
 
 import type { ReactNode } from "react";
+import { RECORD_NOTE } from "@yard/protocol";
 import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { SkinId } from "../shared/theme/skin.ts";
@@ -44,14 +45,6 @@ function switchSkin(save: () => void): void {
   url.searchParams.delete("skin");
   globalThis.location.replace(url.toString());
 }
-
-/**
- * What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"); and the line the
- * new-run screen shows once, before a browser's first run (NewRun.tsx). Proposed for the owner's approval in
- * docs/design/brand.md ("Recording runs"), 2026-12-08 (docs/yard/site/DESIGN.md 4.4).
- */
-export const RECORD_NOTE = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Off: nothing is sent.";
-export const RECORD_NOTICE = "Runs are recorded without a name, to tune the game: the cards, the choices, the times. Turn it off in Settings.";
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
