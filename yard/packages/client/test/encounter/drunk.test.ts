@@ -131,7 +131,7 @@ describe("drinking on the encounter screen", () => {
     expect(text(markup)).not.toMatch(/THIS MISSES|DRUNK THIS/);
   });
 
-  it("marks Iron Liver's paid miss apart from a miss, and Rosa's Tab's dead card with the wild it spends as", async () => {
+  it("marks Iron Liver's paid miss apart from a miss, and Open Tab's dead card with the wild it spends as", async () => {
     await assets();
     const liver = at("client-drunk-iron-liver", "end");
     const beer = enc(liver).hand.find((h) => h.name === "Needle Beer")!;

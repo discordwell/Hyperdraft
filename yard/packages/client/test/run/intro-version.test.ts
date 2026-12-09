@@ -42,8 +42,9 @@ const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
 const ALL = ["freeze", "black", ...PANELS, "act"];
 
 describe("the intro by version", () => {
-  it("is this story's intro, version 2, its four panels in the store's count", () => {
-    expect(INTRO_VERSION).toBe(2);
+  it("is this story's intro, version 3, its four panels in the store's count", () => {
+    // The words build (BUILD-WORDS W1, 2026-12-09): the panels in the table's words, so version 3.
+    expect(INTRO_VERSION).toBe(3);
     expect(noirStory.intro).toHaveLength(PROLOGUE_PANELS);
   });
 
@@ -52,7 +53,7 @@ describe("the intro by version", () => {
   // step by hand that nothing checked. The words are pinned by version as a hash, since apply.ts rewrites a test's
   // quote of a line the table rewords (a quoted line here would follow the new words and never fail).
   it("changes its panels' words only with a new version, so a profile that saw the last one sees the new panels once", () => {
-    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5" };
+    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9" };
     const words = createHash("sha256").update(noirStory.intro.map((p) => p.line).join("\n")).digest("hex").slice(0, 16);
     const fix = SHIPPED[INTRO_VERSION] === undefined ? `record its words here as ${INTRO_VERSION}: "${words}"` : `the words changed while it is ${INTRO_VERSION}: raise it (channels.ts), and record them here as ${INTRO_VERSION + 1}: "${words}"`;
     expect(SHIPPED[INTRO_VERSION], `INTRO_VERSION ${INTRO_VERSION}: ${fix}`).toBe(words);

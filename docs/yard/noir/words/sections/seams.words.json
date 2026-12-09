@@ -927,42 +927,42 @@
     "key": "yard/packages/client/src/run/set-words.ts:97",
     "old": "IDA PRUITT,",
     "new": "Ida Pruitt,",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:97:2",
     "old": "HER",
-    "new": "her",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "new": "HER",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:97:3",
     "old": "X",
     "new": "X",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:97:4",
     "old": "MARK",
-    "new": "mark",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "new": "MARK",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:100",
     "old": "WITNESS",
-    "new": "Witness:",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "new": "WITNESS",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:100:2",
     "old": "A. SLOANE,",
     "new": "A. Sloane,",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   },
   {
     "key": "yard/packages/client/src/run/set-words.ts:100:3",
     "old": "FOURTH PCT.",
-    "new": "Fourth Pct.",
-    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+    "new": "FOURTH PCT.",
+    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
   }
 ]

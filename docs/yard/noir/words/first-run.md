@@ -12,7 +12,7 @@
 >
 > NEW RUN
 >
-> THE WINE CELLAR, GUIDED
+> TUTORIAL
 >
 > WIKI
 >
@@ -36,7 +36,7 @@
 >
 > HARD
 >
-> Runs are recorded without a name, to tune the game: the cards, the choices, the times. Turn it off in Settings.
+> We record your runs without your name, to balance the game. You can turn this off in Settings.
 >
 > BACK
 
@@ -44,7 +44,7 @@
 
 *a small rented room in a Flats tenement at night, searched and turned over, empty, held still and grey; a speech bubble over the person who speaks.*
 
-> Two of them went up an hour ago. Said they were cousins.
+> Two fellas went up an hour ago. Said they were her cousins.
 
 ## 4. Black
 
@@ -62,19 +62,19 @@
 
 *Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; one line under it.*
 
-> Ida Pruitt can't read. She brought me her carbon from '21.
+> I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
 
 ## 7. A painted panel (3 of 4)
 
 *Dot's photograph, red hair and gray tweed, in Augie's taped hand; one line under it.*
 
-> It put Dot on the Ragman's account at nine. She ran.
+> That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?
 
 ## 8. A painted panel (4 of 4)
 
 *October 1921, the top of the Ragman's stove; one line under it.*
 
-> An X isn't a signature without a witness. I was the witness.
+> I put my X on that paper, and a policeman signed it for me.
 
 ## 9. The act card
 
@@ -104,9 +104,9 @@
 >
 > HARD
 >
-> Two of them went up an hour ago. Said they were cousins.
+> Two fellas went up an hour ago. Said they were her cousins.
 >
-> Who sent you
+> Ask who sent them
 >
 > The loose floorboard
 >
@@ -134,11 +134,11 @@
 >
 > END TURN
 >
-> Fill the lit step with these symbols.
+> Fill the steps to close the case.
 >
-> Spend a card for its symbols instead.
+> Drag a card here to spend it instead of playing it.
 >
-> More are coming. Here, next turn.
+> Another one comes in next turn.
 
 ## 12. The fight, later turns
 
@@ -146,7 +146,7 @@
 
 > Down the stairs
 >
-> the Ragman's yard man
+> the Ragman's man
 
 ## 13. The reward
 
@@ -172,9 +172,9 @@
 
 *a small rented room in a Flats tenement at night, searched and turned over, empty, dimmed; the landlady's portrait beside a card of typed words, and under a thin rule a second paragraph with a pin beside it.*
 
-> The cousins were the Ragman's, and they left by the window with nothing. Under the floorboard Dot had kept a train schedule, one line underlined. The landlady watched me read it. 'She paid on time,' she said. 'Mostly.'
+> Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
 >
-> She had one more thing, for free.
+> Here's one for nothing.
 >
 > Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.
 
@@ -224,13 +224,13 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
 > INQUIRIES
 >
-> The map is the way out.
+> Press the map to go out.
 >
 > Closed today. Point at it for why.
 
@@ -248,13 +248,13 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 >
-> Each pin is a lead. One a day.
+> Each pin is a lead. You can follow one a day.
 >
-> Red pencil: a hard case. Pays a relic.
+> Leads ringed in red are harder and pay a relic.
 
 ## 20. A lead's card: Sorkin Writes Everything Down
 
@@ -262,7 +262,7 @@
 
 > Sorkin Writes Everything Down
 >
-> Sorkin keeps every pawn ticket. Somebody wants into his back room.
+> The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room.
 >
 > FOLLOW
 
@@ -284,9 +284,9 @@
 >
 > HARD
 >
-> Never heard of her. Never heard of him.
+> The girl? Never heard of her. The Ragman? Never heard of him.
 >
-> Twenty-eight years of tickets
+> Sorkin's tickets
 >
 > Ragpicker
 >
@@ -308,13 +308,13 @@
 >
 > The runner reaches the Ragman
 >
-> If this fills first, it costs you.
+> Close the case before this fills.
 
 ## 23. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
-> The silver buyer
+> Who buys the silver
 >
 > Pickpocket
 >
@@ -346,7 +346,7 @@
 
 *the back room of an old pawnshop in the Flats at night, dimmed; Abe Sorkin's portrait beside a card of typed words.*
 
-> Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft.
+> The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
 
 ## 26. The walk home
 
@@ -386,13 +386,13 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
 > INQUIRIES
 >
-> A day off: rest, study or shop.
+> Instead of a case today, you can rest, study or shop.
 
 ## 29. The map
 
@@ -408,11 +408,11 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 >
-> Last day. Tomorrow it goes cold.
+> This one goes cold after today.
 
 ## 30. A lead's card: The Fire Bell
 
@@ -420,7 +420,7 @@
 
 > The Fire Bell
 >
-> The fire box rings on Tar Street. No engine comes.
+> Mr. Sloane! Fire on Tar Street, and no engine's come! Dot's friend Lottie is still up there!
 >
 > FOLLOW
 
@@ -490,7 +490,7 @@
 
 *inside a burning Flats tenement at night, on an upper landing, dimmed; Lottie Brandt's portrait beside a card of typed words.*
 
-> Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman.
+> You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman.
 
 ## 36. The walk home
 
@@ -528,7 +528,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -574,7 +574,7 @@
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed; a card of typed words over it.*
 
-> A pot of coffee, the notebook, and the lamp until two.
+> (no words)
 
 ## 41. The walk home
 
@@ -614,7 +614,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -634,7 +634,7 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 
@@ -644,7 +644,7 @@
 
 > The Jungle Under the Viaduct
 >
-> A red-haired girl slept four nights in the hobo jungle.
+> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
 >
 > FOLLOW
 
@@ -666,7 +666,7 @@
 >
 > HARD
 >
-> They don't like your smell, Sloane. Precinct.
+> They can tell a cop by his shoes, Sloane.
 >
 > Not a bull
 >
@@ -690,15 +690,15 @@
 >
 > END TURN
 >
-> Learn the marks
+> Learn the chalk marks
 >
-> Optional. Fill it for a bonus.
+> This one is optional. It pays if you fill it.
 
 ## 48. The fight, later turns
 
 *The same fight as its next steps open and more people come in.*
 
-> Hers is the third roll from the fire.
+> Hers is the third bedroll from the fire.
 >
 > Dot's bedroll
 >
@@ -734,7 +734,7 @@
 
 *the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; Old Tuesday's portrait beside a card of typed words.*
 
-> Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.'
+> She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.
 
 ## 51. The walk home
 
@@ -772,7 +772,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -792,7 +792,7 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 
@@ -801,8 +801,6 @@
 *The lead's card over the map: its case's picture, its title ringed in red pencil, a line, its days as dots, its pay as symbols, and FOLLOW.*
 
 > Big Sal's Back Office
->
-> Big Sal keeps the Ragman's books behind one of his boys.
 >
 > FOLLOW
 
@@ -816,7 +814,7 @@
 >
 > Sal sees anybody who owes him. I told his boys at the door I owed him plenty.
 
-## 57. The fight: The Back Office
+## 57. The fight: Sal's Office
 
 *a loan shark's back office on Tar Street in the Flats at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -846,7 +844,7 @@
 
 *The same fight as its next steps open and more people come in.*
 
-> That's enough talk.
+> Boys.
 >
 > The ledger
 >
@@ -900,9 +898,9 @@
 
 *a loan shark's back office on Tar Street in the Flats at night, dimmed; a card of typed words over it, and under a thin rule a second paragraph with a pin beside it.*
 
-> Sal's ledger had every name on Tar Street. Ida Pruitt's page said one girl, on account, 1921, and the witness was me. I tore it out, and Sal watched me do it.
+> There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 >
-> One of Sal's boys had something to sell.
+> Want a tip? Costs a dollar.
 >
 > Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.
 
@@ -936,7 +934,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -956,7 +954,7 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 
@@ -966,7 +964,7 @@
 
 > The Cook Won't Go Down
 >
-> The cellar kept the maid. Cook won't go after her.
+> This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?
 >
 > FOLLOW
 
@@ -982,7 +980,7 @@
 >
 > Mrs. Daly pointed at the cellar door with a ladle and went back to her stove.
 
-## 67. The fight: The Drain
+## 67. The fight: The Wine Cellar
 
 *the wine cellar of a rich man's house in 1931, damp from the river, at night; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -990,7 +988,7 @@
 >
 > HARD
 >
-> It locks behind you, mister.
+> I dropped the bottle in the dark when the rats came, and now the door won't open!
 >
 > Calm her
 >
@@ -1042,7 +1040,7 @@
 
 *the wine cellar of a rich man's house in 1931, damp from the river, at night, dimmed; Bridget's portrait beside a card of typed words.*
 
-> Bridget held my sleeve all the way up. She owed Fritz Haller eleven dollars, and Haller didn't want money now. He wanted a letter out of the Alderman's study. The butler had orders to burn it tonight.
+> Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead.
 
 ## 71. The walk home
 
@@ -1080,7 +1078,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -1100,11 +1098,11 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 >
-> One case, two ways in. Follow one.
+> Both pins lead to the same case, so you can only follow one.
 
 ## 75. A lead's card: Twelve Dollars and a Watch
 
@@ -1112,7 +1110,7 @@
 
 > Twelve Dollars and a Watch
 >
-> A man in a peacoat laughed while he split a clerk's head.
+> Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time.
 >
 > FOLLOW
 
@@ -1156,7 +1154,7 @@
 
 *The same fight as its next steps open and more people come in.*
 
-> Who paid him
+> Ask who paid him
 >
 > Defeat the Peacoat
 >
@@ -1206,7 +1204,7 @@
 
 *the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; a card of typed words over it.*
 
-> The Peacoat stopped laughing long enough. A gentleman in a gray homburg had paid him for the clerk's notes, a story about men who go missing from the jungle. I took the notes back to the *Ledger*.
+> All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
 ## 82. The walk home
 
@@ -1218,7 +1216,7 @@
 
 *Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
 
-> Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.
+> Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
 
 ## 84. The office: a passage
 
@@ -1252,7 +1250,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -1272,7 +1270,7 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 
@@ -1282,7 +1280,7 @@
 
 > The School on Cable Street
 >
-> The Professor teaches pickpockets in a Cable Street cellar.
+> My Stanley hasn't been home in nine days, Mr. Sloane. He's a good boy. Then I saw him at the fish market, holding another man's wallet.
 >
 > FOLLOW
 
@@ -1304,7 +1302,7 @@
 >
 > HARD
 >
-> Bantamweight, glass jaw. That's Stanley, keeping the Professor's door.
+> Ma sent you, didn't she?
 >
 > Past the lookouts
 >
@@ -1380,7 +1378,7 @@
 
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; stanley's portrait beside a card of typed words.*
 
-> Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop.
+> He didn't say a word until his mother's stop.
 
 ## 94. The walk home
 
@@ -1392,7 +1390,7 @@
 
 *Augie's office; a page rises from the notebook, chalk on the door frame beside it.*
 
-> Tuesday's chalk on my door frame, and a road kid:
+> Old Tuesday sent me.
 >
 > Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.
 
@@ -1420,7 +1418,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -1438,7 +1436,7 @@
 
 *Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone), dimmed; a card of typed words over it.*
 
-> I slept on the cot under the map, with my shoes on.
+> (no words)
 
 ## 99. The walk home
 
@@ -1470,7 +1468,7 @@
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -1490,7 +1488,7 @@
 >
 > Crown Hill
 >
-> Sorkin's
+> The Pawnshop
 >
 > OFFICE
 
@@ -1500,7 +1498,7 @@
 
 > Chalk on the Water Tower
 >
-> Strange chalk on the water tower, and two men gone.
+> Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.
 >
 > FOLLOW
 
@@ -1514,7 +1512,7 @@
 >
 > Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.
 
-## 104. The fight: The Yard Office
+## 104. The fight: The Water Tower
 
 *the Kessler rail yards in the Flats at night, by a railway water tower; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
@@ -1522,9 +1520,9 @@
 >
 > HARD
 >
-> Didn't see nothing. A gentleman. Buy me another.
+> Buy me another and maybe I'll remember.
 >
-> The mark, by matchlight
+> The chalk mark
 >
 > the gate bull
 >
@@ -1580,7 +1578,7 @@
 
 *the Kessler rail yards in the Flats at night, by a railway water tower, dimmed; the brakeman's portrait beside a card of typed words.*
 
-> By matchlight the mark was a door with a man in it. The brakeman sobered up enough to say the rest: a Packard at two in the morning, a gray homburg chalking the tower. City plate. It slept behind a Pier Nine warehouse.
+> Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.
 
 ## 108. The walk home
 
@@ -1588,13 +1586,13 @@
 
 > OFFICE
 
-## 109. The case card: Sorkin's Vault
+## 109. The case card: The Ragman's Vault
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door, framed at the left; at the right the case's name, its words, its steps as symbols.*
 
 > DAY 12 · THE FLATS
 >
-> Sorkin's Vault
+> The Ragman's Vault
 >
 > Sorkin's tickets put the Ragman's vault under his loft. I went in under it.
 
@@ -1605,8 +1603,6 @@
 > ACT 1
 >
 > HARD
->
-> Sorkin's tickets said under the loft. There's his vault.
 >
 > The vault door
 >
@@ -1636,7 +1632,7 @@
 >
 > Reading my tickets, Mr. Sloane? Every one's a debt.
 >
-> Read the debts
+> Read out their debts
 >
 > Defeat the Ragman
 >
@@ -1686,7 +1682,7 @@
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; a card of typed words over it.*
 
-> Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.
+> You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 
 ## 115. The act card
 

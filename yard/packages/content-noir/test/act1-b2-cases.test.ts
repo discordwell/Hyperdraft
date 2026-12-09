@@ -45,7 +45,7 @@ describe("Night Court (encounter v2 6.6)", () => {
     const s = court(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.turn).toBe(1);
-    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "June Lacey's in the dock. Ragman's lawyer's on his way." });
+    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way." });
     expect(people(s)).toEqual([["June Lacey", 0.34]]);
     expect(onBoard(s)).toEqual(["nightbird", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));
@@ -75,10 +75,10 @@ describe("Night Court (encounter v2 6.6)", () => {
 describe("Fulton Street at Dawn (encounter v2 6.6)", () => {
   it("Augie's line says what he spotted, no one is drawn but the fight, and three steps go in order", () => {
     const s = start(noir, { case: "fulton_street_at_dawn", deck: ducks(10) });
-    expect(screen(s).stage.line).toMatchObject({ name: "Augie", says: "Dot's old crew. One of them is carrying something of hers." });
+    expect(screen(s).stage.line).toMatchObject({ name: "Augie", says: "Dot ain't here, mister, and we don't know nothing." });
     expect(people(s)).toEqual([]);
     expect(beats(s)).toEqual([
-      ["open", ["Which one has it: 2 of lens or lips"]],
+      ["open", ["Which one has her scarf: 2 of lens or lips"]],
       ["locked", ["Corner him: 2 of boot or key"]],
       ["locked", ["What Dot took: 2 of lips or book"]],
     ]);
@@ -104,7 +104,7 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
 
   it("Old Tuesday's line opens it from his fire, out of the fight; a Buzzard and the road kid square up", () => {
     const s = jungle(["jab", ...ducks(9)]);
-    expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "They don't like your smell, Sloane. Precinct." });
+    expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "They can tell a cop by his shoes, Sloane." });
     expect(people(s)).toEqual([["Old Tuesday", 0.06]]);
     expect(onBoard(s)).toEqual(["jungle_buzzard", "the road kid"]);
     expect(targets(s)).toEqual(uids(s));
@@ -122,7 +122,7 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
     expect(onBoard(s)).toEqual(["yard_bull"]);
     expect(open(s)).toEqual(["Dot's bedroll", "Out past the bulls"]);
     expect(augie(s)).toMatchObject({ at: 0.18, pose: "lens" });
-    expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "Hers is the third roll from the fire." });
+    expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "Hers is the third bedroll from the fire." });
   });
 
   it("every line meets the bulls: putting the two down instead brings the first bull just the same", () => {
@@ -155,9 +155,9 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
   // tune-attrition (2026-12-05): Haller is a Mugger and one of his two friends sits with him (the lead: "with two friends").
   it("Haller says the opening line, named as the screen names him, drinking at the end of the bar with a friend", () => {
     const s = bar(ducks(10));
-    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "mugger", cast: "Fritz Haller" }, name: "Fritz Haller", says: "Bridget sent you? She owes me eleven." });
+    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "mugger", cast: "Fritz Haller" }, name: "Fritz Haller", says: "Bridget sent you? Then tell her we're square." });
     expect(onBoard(s)).toEqual(["Fritz Haller", "pickpocket"]);
-    expect(beats(s)).toEqual([["open", ["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips"]], ["locked", ["Who wants the letter: 5 of boot or lips"]]]);
+    expect(beats(s)).toEqual([["open", ["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips"]], ["locked", ["Get the letter: 5 of boot or lips"]]]);
     expect(augie(s)).toMatchObject({ at: 0.34, pose: "boot" });
   });
 
@@ -167,7 +167,7 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["corner_haller"]);
     expect(ev.find((e) => e.e === "waveIn")).toBeUndefined();
     expect(onBoard(r.state)).toEqual(["pickpocket"]);
-    expect(open(r.state)).toEqual(["Who wants the letter"]);
+    expect(open(r.state)).toEqual(["Get the letter"]);
     expect(augie(r.state)).toMatchObject({ at: 0.32, pose: "lips" });
   });
 
@@ -210,7 +210,7 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
   it("the Butler turns the lamps down on his second action, shown a turn ahead, and the search asks for lens alone, keeping what was found", () => {
     let s = studyOf(["snoop", ...ducks(14)]);
     s = end(noir, s, [1]);
-    expect(screen(s).enemies[0]!.intent?.text).toBe("Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens");
+    expect(screen(s).enemies[0]!.intent?.text).toBe("Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens");
     s = end(noir, s, []);
     expect(beats(s)[0]).toEqual(["open", ["Search the study: 4 of lens"]]);
     expect(screen(s).beats[0]!.steps[0]!).toMatchObject({ goals: [{ accepts: ["lens"], count: 4 }], placed: 1 });
@@ -240,13 +240,13 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
 
   it("the brakeman's line is a voice; the gate bull and a Ragpicker are at the tower, and the mark is read by matchlight at its leg", () => {
     const s = yards(ducks(10));
-    expect(screen(s).stage.line).toMatchObject({ name: "The brakeman", says: "Didn't see nothing. A gentleman. Buy me another." });
+    expect(screen(s).stage.line).toMatchObject({ name: "The brakeman", says: "Buy me another and maybe I'll remember." });
     expect(onBoard(s)).toEqual(["the gate bull", "ragpicker"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/chalk_on_the_water_tower", mirror: false });
     // Standing at the chalk on the tower's left leg, turned to it (screen A4, 2026-12-05).
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "look", faces: "left" });
     // The Ragpicker hooks on enemy turn 1 while the bull lanterns up (lint 16).
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Lantern Up: gains 8 Block", "Hook 6"]);
+    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 6"]);
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {
@@ -271,7 +271,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
   });
 });
 
-describe("The Gray Homburg (encounter v2 6.6)", () => {
+describe("The Packard on Pier Nine (encounter v2 6.6)", () => {
   it("the padlock is outside, at the door in the pier wall; when it gives, the picture changes to the warehouse with the rats inside", () => {
     let s = start(noir, { case: "the_gray_homburg", deck: ["duck", "gumshoe", ...ducks(13)] });
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/narrows", mirror: true });
@@ -287,7 +287,7 @@ describe("The Gray Homburg (encounter v2 6.6)", () => {
 
   it("the crates, then the bill of lading in the crate with the mirrors; the Packard's driver comes back in by the warehouse door", () => {
     let s = start(noir, { case: "the_gray_homburg", deck: ["duck", "gumshoe", ...ducks(23)], coins: [{ wave: 1, later: false }] });
-    expect(beats(s).map((b) => b[1])).toEqual([["The new padlock: 2 of key"], ["The crates: 3 of lens or book"], ["The bill of lading: 2 of book"]]);
+    expect(beats(s).map((b) => b[1])).toEqual([["The new padlock: 2 of key"], ["The crates: 3 of lens or book"], ["The shipping papers: 2 of book"]]);
     s = end(noir, s, [1, 2]);
     for (let t = 2; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Mugger comes in", at: 0.87 });
@@ -296,7 +296,7 @@ describe("The Gray Homburg (encounter v2 6.6)", () => {
   });
 });
 
-describe("A Clean Pair of Hands (encounter v2 6.6)", () => {
+describe("No Name on the Tag (encounter v2 6.6)", () => {
   it("Doc's line is a voice; the morgue is mirrored so the slab with the coat is on Augie's side; a picker is at the coat", () => {
     const s = start(noir, { case: "a_clean_pair_of_hands", deck: ducks(10) });
     expect(screen(s).stage.line).toMatchObject({ name: "Doc Hennessy", says: "Coal door's open. You didn't get it from me." });
@@ -322,14 +322,14 @@ describe("A Clean Pair of Hands (encounter v2 6.6)", () => {
 const BY_THE_POLE = { x: 0.9, lift: 0.08 };
 
 describe("Ninth Street Shakedown (encounter v2 6.6)", () => {
-  it("their collector waits across the street by the pole, drawn and no target, lit the turn before he comes over with his muscle", () => {
+  it("the collector waits across the street by the pole, drawn and no target, lit the turn before he comes over with his muscle", () => {
     let s = start(noir, { case: "ninth_street_shakedown", deck: ["jab", ...ducks(19)], coins: [{ wave: 1, later: false }] });
-    expect(screen(s).stage.waiting.map((w) => [w.name, w.cast, w.at, w.due])).toEqual([["Mack", "their collector", BY_THE_POLE, false], ["Mugger", null, BY_THE_POLE, false]]);
+    expect(screen(s).stage.waiting.map((w) => [w.name, w.cast, w.at, w.due])).toEqual([["Mack", "the collector", BY_THE_POLE, false], ["Mugger", null, BY_THE_POLE, false]]);
     expect(targets(s)).toEqual(uids(s));
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).stage.waiting.map((w) => w.due)).toEqual([true, true]);
     s = end(noir, s, []);
-    expect(onBoard(s)).toEqual(["mugger", "pickpocket", "their collector", "mugger"]);
+    expect(onBoard(s)).toEqual(["mugger", "pickpocket", "the collector", "mugger"]);
     expect(screen(s).stage.waiting).toEqual([]);
   });
 
@@ -346,12 +346,12 @@ describe("Ninth Street Shakedown (encounter v2 6.6)", () => {
 describe("Sorkin Writes Everything Down (encounter v2 6.6)", () => {
   it("Sorkin denies it from behind his desk, out of the fight; the room is mirrored so the ticket drawers are on Augie's side", () => {
     const s = start(noir, { case: "sorkin_writes_everything_down", deck: ["jab", ...ducks(9)] });
-    expect(screen(s).stage.line).toMatchObject({ name: "Abe Sorkin", says: "Never heard of her. Never heard of him." });
+    expect(screen(s).stage.line).toMatchObject({ name: "Abe Sorkin", says: "The girl? Never heard of her. The Ragman? Never heard of him." });
     // Beside the drawers at his desk's end, left of the fight's row (screen M3).
     expect(people(s)).toEqual([["Abe Sorkin", 0.47]]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/sorkin_writes_everything_down", mirror: true });
     expect(targets(s)).toEqual(uids(s));
-    expect(beats(s)).toEqual([["open", ["Twenty-eight years of tickets: 3 of book"]], ["locked", ["The silver buyer: 3 of lens or book"]]]);
+    expect(beats(s)).toEqual([["open", ["Sorkin's tickets: 3 of book"]], ["locked", ["Who buys the silver: 3 of lens or book"]]]);
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "book" });
   });
 

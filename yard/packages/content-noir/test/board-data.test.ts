@@ -86,8 +86,8 @@ describe("a lead's goesCold", () => {
     const s = board(3, [{ lead: A1_7, lastDay: 3 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     const v = shown(s, A1_7);
     // Act 3's Stop Press reads fire_unanswered too (run-whole.md 2.1).
-    expect(v.goesCold).toEqual({ cold: "consequence", says: "The act's midpoint case gains a Goon.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop Press"] });
-    expect(v.cold).toBe("The act's midpoint case gains a Goon.");
+    expect(v.goesCold).toEqual({ cold: "consequence", says: "The Jungle Under the Viaduct gets one more enemy.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop the Presses"] });
+    expect(v.cold).toBe("The Jungle Under the Viaduct gets one more enemy.");
     const r = step(G, s, { t: "offDuty", what: "rest" });
     if (!r.ok) throw new Error("rest rejected");
     expect(r.state.run.flags.length).toBeGreaterThan(s.run.flags.length);
@@ -96,7 +96,7 @@ describe("a lead's goesCold", () => {
   // Run-whole.md 2.2 (2026-12-06): once only a later act reads the flag, the board says the flag's own meaning.
   it("names only a later act's reader once this act's has passed, in the flag's own words", () => {
     const v = shown(board(11, [{ lead: A1_7, lastDay: 11 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7);
-    expect(v.goesCold).toEqual({ cold: "consequence", says: "Nobody answered the fire on Tar Street.", cases: ["Stop Press"] });
+    expect(v.goesCold).toEqual({ cold: "consequence", says: "Nobody answered the fire on Tar Street.", cases: ["Stop the Presses"] });
     expect(v.cold).toBe("Nobody answered the fire on Tar Street.");
   });
 

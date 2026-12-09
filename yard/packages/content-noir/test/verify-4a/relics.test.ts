@@ -222,17 +222,17 @@ describe("boss relics", () => {
   });
 
   // "You heal no HP when you close a case. At the start of each encounter, Fill 2."
-  it("The Float: Fill 2 as the encounter starts", () => {
+  it("Head Start: Fill 2 as the encounter starts", () => {
     const s = begin("v4_steps", [], { relics: ["float"] });
     expect(placed(s)).toEqual(["done", "done", 0]);
   });
-  it("The Float: closing a case heals nothing", () => {
+  it("Head Start: closing a case heals nothing", () => {
     let s = begin("v4_three_small", ["f_book"], { relics: ["float"], hp: 50 });
     s = end(s, [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("The Float: closing a boss case heals nothing, not the 5; the heal between acts still comes (rule 186)", () => {
+  it("Head Start: closing a boss case heals nothing, not the 5; the heal between acts still comes (rule 186)", () => {
     // Without it (Press Card's Fill 1 for the first step): 30 + 5 as the case closes.
     expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(35);
     const onBossDay = (st: GameState): GameState => ({ ...st, run: { ...st.run, day: G.content.economy.daysPerAct } });
@@ -247,7 +247,7 @@ describe("boss relics", () => {
     expect(s.run).toMatchObject({ act: 2, day: 1, hp: 70 });
     expect(s.run.relics).toContain("float");
   });
-  it("The Float: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+  it("Head Start: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
     const s = end(begin("v4_three_small", ["f_book"], { relics: ["float", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
@@ -400,7 +400,7 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Cards with dead symbols can be spent, and each shows 1 wild." (drinking's third design, 2026-12-04)
-  it("Rosa's Tab: a Jab with dead symbols spent shows a wild, which fills the lips step", () => {
+  it("Open Tab: a Jab with dead symbols spent shows a wild, which fills the lips step", () => {
     const deadJab = (relics: string[]) => edit(begin("v4_steps", ["jab"], { relics }), (e) => void (e.piles.hand[0]!.dead = true));
     expect(ok(deadJab([]), spendAction([cardUid(1)]))).toBe(false);
     const r = endR(deadJab(["rosas_tab"]), [1]);

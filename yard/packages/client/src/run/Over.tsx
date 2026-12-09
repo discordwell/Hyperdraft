@@ -32,7 +32,7 @@ const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "ei
 export function strandLine(runs: number): string {
   const n = Math.max(1, runs);
   const word = NUMBER[n] ?? String(n);
-  return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${n === 1 ? "telling" : "tellings"}, Mr. Sloane. This is the one we'll keep.`;
+  return `That'll do, Mr. Sloane. We'll keep this one.`;
 }
 
 /** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
@@ -106,9 +106,9 @@ export function caseCost(l: CaseLine): number | null {
 /** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
 function dayWords(l: AccountLine): { readonly title: string; readonly line: string } {
   if (l.kind === "case") {
-    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` HP ${l.hpClose}.` : ` HP ${l.hpIn} to ${l.hpClose}.`;
-    const how = l.result === "lost" ? "Augie went down." : `Closed${l.healed > 0 ? `, healed ${l.healed}` : ""}.`;
-    return { title: `Day ${l.day}: ${l.beat ? "on the beat, " : ""}${l.name}`, line: `${how}${hp}` };
+    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
+    const how = l.result === "lost" ? "You died here." : `Closed the case.`;
+    return { title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
@@ -116,7 +116,7 @@ function dayWords(l: AccountLine): { readonly title: string; readonly line: stri
   if (l.removed > 0) parts.push(`${l.removed} removed`);
   const name = OFF_DUTY_LABEL[l.kind];
   const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
-  return { title: `Day ${l.day}: ${name.charAt(0)}${name.slice(1).toLowerCase()}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") || "A day off." };
+  return { title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") || "A day off." };
 }
 
 /** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
@@ -196,7 +196,7 @@ export function Over() {
               CASE CLOSED
             </span>
           )}
-          <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "The run is won." : "The run is lost."}</h1>
+          <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
           {fatal !== null && fatal.kind === "case" && (
             <p className="serif" data-region="fatal" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.35 }}>
               Augie went down in {fatal.name} on day {fatal.day}.

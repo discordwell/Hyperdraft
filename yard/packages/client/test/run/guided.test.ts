@@ -37,7 +37,7 @@ describe("the guided panel", () => {
     clock.advance(400);
     let markup = render(store);
     expect(markup).toContain("Play Jab on Sewer Rat 1.");
-    expect(markup).toContain("Symbols you spend fill the lit step of the case.");
+    expect(markup).toContain("Fill the steps to close the case.");
     expect(markup).not.toMatch(/#\d/);
     const jab = enc(store).hand.find((h) => h.name === "Jab")!.uid;
     expect(tagsWith(markup, { "data-hand-uid": String(jab), "data-guide": "play" })).toHaveLength(1);
@@ -65,7 +65,7 @@ describe("the guided panel", () => {
     for (const u of parseSpendPayload(a.payload)!.spend) expect(tagsWith(markup, { "data-hand-uid": String(u), "data-guide": "spend" })).toHaveLength(1);
     store.setStaging(parseSpendPayload(a.payload)!.spend);
     markup = render(store);
-    expect(markup).toContain("Now end the turn.");
+    expect(markup).toContain("Now end your turn.");
     expect(tagsWith(markup, { "data-region": "end-turn", "data-guide": "end" })).toHaveLength(1);
   });
 
@@ -79,7 +79,7 @@ describe("the guided panel", () => {
     store.timeline.finish();
     clock.advance(400);
     const markup = render(store);
-    expect(markup).toContain("You are off the notes now. The rats keep coming.");
+    expect(markup).toContain("You're on your own now. The rats will keep coming.");
     expect(tagsWith(markup, { "data-guide": "play" })).toHaveLength(0);
   });
 });

@@ -54,7 +54,7 @@ function VariantMark(props: { readonly fight: boolean }) {
   const snap = useSnap();
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
   const about = v === null ? undefined : variantsOf(store.pageGame).find((x) => x.name === v.name)?.about;
-  const tip = useTip({ title: v?.title ?? "", line: `${about ?? ""}${BUILD_COMMIT === null ? "" : ` Build ${BUILD_COMMIT}.`}` });
+  const tip = useTip({ title: v?.title ?? "", line: `${about ?? ""}` });
   if (v === null || v.isDefault) return null;
   return (
     <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
@@ -65,7 +65,7 @@ function VariantMark(props: { readonly fight: boolean }) {
 
 /** The act's days as boxes, today lit; their words a tooltip. */
 function Days(props: { readonly day: number }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the boss's.` });
+  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the act's last case.` });
   return (
     <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
@@ -161,7 +161,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
       </button>
       <span style={{ flex: 1 }} />
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
-      <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What Augie has learned, and the open leads in full." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />
+      <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads in full." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "Everything that happened, day by day." }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <button type="button" style={bar} onClick={() => store.openDrawer("settings")} aria-label="Menu">
         ≡

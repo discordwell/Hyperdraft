@@ -76,7 +76,7 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
     blocks: [
       {
         box: [721, 485, 289, 210],
-        lines: [[{ text: "X", ink: "pen" }], [{ text: "WITNESS ", ink: "print" }, { text: "__________", ink: "print" }]],
+        lines: [[{ text: "X", ink: "pen" }], [{ text: "Witness: A. Sloane, Fourth Pct. ", ink: "print" }, { text: "__________", ink: "print" }]],
         hand: 64,
         print: 40,
         align: "middle",
@@ -94,10 +94,10 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
       {
         box: [840, 380, 640, 220],
         lines: [
-          [{ text: "IDA PRUITT,", ink: "carbon" }, { text: " HER ", ink: "print" }, { text: "X", ink: "carbon" }, { text: " MARK", ink: "print" }],
+          [{ text: "Ida Pruitt,", ink: "carbon" }, { text: " HER ", ink: "print" }, { text: "X", ink: "carbon" }, { text: " MARK", ink: "print" }],
           [{ text: "ONE GIRL, ON ACCOUNT", ink: "print" }],
           [{ text: "PAY TO THE ASHWORTH TRUST", ink: "print" }],
-          [{ text: "WITNESS ", ink: "print" }, { text: "A. SLOANE,", ink: "carbon" }, { text: " FOURTH PCT.", ink: "print" }],
+          [{ text: "WITNESS ", ink: "print" }, { text: "A. Sloane,", ink: "carbon" }, { text: " FOURTH PCT.", ink: "print" }],
         ],
         hand: 40,
         print: 36,

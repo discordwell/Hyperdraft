@@ -245,7 +245,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The mark, by matchlight: 4 of lens or book",
+      "The chalk mark: 4 of lens or book",
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
@@ -261,13 +261,13 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     expect(without.run.flags).not.toContain(MARK_COPIED);
     expect(caseShape(without)).toEqual(["2/4", "0/3"]);
   });
-  it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
+  it("closing it puts the chain's next link, The Packard on Pier Nine, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");
     expect(s.run.leads.map((l) => l.lead)).toContain(L.A1_4);
   });
 });
 
-describe("The Gray Homburg (story A1-4)", () => {
+describe("The Packard on Pier Nine (story A1-4)", () => {
   it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (5 on this seed)", () => {
     expect(enemiesOf(begin(C.GRAY_HOMBURG, 1, STARTER))).toEqual(["sewer_rat", "sewer_rat"]);
     expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 4, 5]);
@@ -276,12 +276,12 @@ describe("The Gray Homburg (story A1-4)", () => {
     expect(actionText({ game, combat: null }, C.grayHomburg.scene.pattern!.actions[0]!, "scene")).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats");
     expect(view(begin(C.GRAY_HOMBURG, 1, STARTER)).scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
-  it("closing it puts A Clean Pair of Hands on the board", () => {
+  it("closing it puts No Name on the Tag on the board", () => {
     expect(closeAndSkip(C.GRAY_HOMBURG, "key").run.leads.map((l) => l.lead)).toContain(L.A1_5);
   });
 });
 
-describe("A Clean Pair of Hands (story A1-5)", () => {
+describe("No Name on the Tag (story A1-5)", () => {
   it("one Ragpicker starts; another comes as wave 2 on turn 2 and two more are the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
@@ -364,7 +364,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(boss).toBe(THE_ROOFS);
   });
 
-  it("A1-8: a reader who beats the runner reads the tickets and meets Sorkin's Vault on day 12", () => {
+  it("A1-8: a reader who beats the runner reads the tickets and meets The Ragman's Vault on day 12", () => {
     const { flags, boss } = bossAfterSorkin(0);
     expect(flags).toContain(SORKIN_TICKETS);
     expect(flags).not.toContain(RAGMAN_WARNED);
@@ -542,7 +542,7 @@ describe("Act 1 leads", () => {
     });
   }
 
-  it("the chain: the water tower's case lists The Gray Homburg, whose case lists A Clean Pair of Hands, which ends it", () => {
+  it("the chain: the water tower's case lists The Packard on Pier Nine, whose case lists No Name on the Tag, which ends it", () => {
     expect(C.waterTower.followUps).toEqual([L.A1_4]);
     expect(C.grayHomburg.followUps).toEqual([L.A1_5]);
     expect(C.cleanHands.followUps).toEqual([]);

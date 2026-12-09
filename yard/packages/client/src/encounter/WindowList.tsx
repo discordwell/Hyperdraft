@@ -59,10 +59,10 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
 /** "+N": the window's cards past those shown; a press opens the whole window. */
 function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
-  const tip = useTip({ title: `${props.n} more seen`, line: "Press to see the whole window." }, { reduced: props.reduced });
+  const tip = useTip({ title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
   const u = props.u;
   return (
-    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. See the whole window.`} onClick={() => store.openDrawer("window")} style={{ minHeight: 0, minWidth: 0, height: 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
+    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ minHeight: 0, minWidth: 0, height: 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
       +{props.n}
     </button>
   );

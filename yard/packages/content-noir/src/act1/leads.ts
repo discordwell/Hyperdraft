@@ -50,10 +50,10 @@ export const act1Leads: readonly LeadDef[] = [
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: CALENDAR,
   },
   {
-    id: A1_2, act: 1, kind: "followUp", title: "Her Employer's Letter",
+    id: A1_2, act: 1, kind: "followUp", title: "Mr. Ashworth's Letter",
     text: "Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of Alderman Ashworth's study. Haller drinks at the Anchor on Pier Nine with two friends until they close the place around him. The Alderman dines at the Athenaeum on Thursdays, and his butler has orders to burn his papers tonight. Today is Thursday.",
     lifespan: 2,
-    cold: { cold: "consequence", flag: LETTER_BURNED, says: "The butler burns the Alderman's papers." },
+    cold: { cold: "consequence", flag: LETTER_BURNED, says: "The butler burns the letter." },
     target: {
       kind: "split",
       routes: [
@@ -73,13 +73,13 @@ export const act1Leads: readonly LeadDef[] = [
   },
   {
     // Story. Chain 2 of 3, the water tower's follow-up.
-    id: A1_4, act: 1, kind: "followUp", title: "The Gray Homburg",
+    id: A1_4, act: 1, kind: "followUp", title: "The Packard on Pier Nine",
     text: "The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GRAY_HOMBURG }, reads: CALENDAR,
   },
   {
     // Story. Chain 3 of 3, the homburg's follow-up. Closing it sets joe_named.
-    id: A1_5, act: 1, kind: "followUp", title: "A Clean Pair of Hands",
+    id: A1_5, act: 1, kind: "followUp", title: "No Name on the Tag",
     text: "Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cleanest fingernails Doc ever saw on a working man. Doc wants a name before the city buries him under a number, and can't be seen letting you in. The Ragman's people have been by twice, asking after the dead man's coat.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CLEAN_HANDS }, reads: CALENDAR,
   },
@@ -99,7 +99,7 @@ export const act1Leads: readonly LeadDef[] = [
     id: A1_7, act: 1, kind: "pool", title: "Smoke Over Tar Street",
     text: "Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them.",
     lifespan: 2,
-    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The act's midpoint case gains a Goon." },
+    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The Jungle Under the Viaduct gets one more enemy." },
     target: { kind: "case", case: TAR_STREET }, reads: [],
   },
 

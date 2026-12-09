@@ -131,7 +131,7 @@ export function Close(props: { readonly frame: Frame }) {
   const short = total < 140;
   return (
     <div
-      data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="Go home"
+      data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
       data-typed={done ? "done" : "typing"}
       onClick={() => (done ? store.goHub({ at: "walk" }) : typing.finish())}
     >
@@ -185,7 +185,7 @@ export function Walk(props: { readonly frame: Frame }) {
   const to = onPicture(pic, centroid(town.buildings.office.poly));
   const d = `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
   return (
-    <div data-region="walk" data-hub="walk" className="hub" role="button" tabIndex={0} aria-label="Home" onClick={() => store.goHub({ at: "office" })}>
+    <div data-region="walk" data-hub="walk" className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />

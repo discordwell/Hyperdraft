@@ -35,7 +35,7 @@ describe("wording 3: an action that does nothing is named, with 0 and why (rule 
 
   it("a Scene's Quiet is not named: it never does anything", () => {
     expect(screen(noir, turn2).scene.intent).toBeNull();
-    expect(lines(turn2)).toContain("Scene: The Back Office; does nothing");
+    expect(lines(turn2)).toContain("Scene: Sal's Office; does nothing");
   });
 });
 

@@ -63,7 +63,7 @@ export function NewRun() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ title: "Hard", line: "Harder cases and fewer chances. The wiki's difficulty page has its rules." });
+  const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red." });
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <TitleBackdrop region="new-run">
@@ -85,11 +85,11 @@ export function NewRun() {
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {env !== null && (
           <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
-            This replaces the run in progress: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
+            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
           </p>
         )}
         {variants.length > 1 && (
-          <div role="radiogroup" aria-label="Variant" data-region="variants" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+          <div role="radiogroup" aria-label="Game version" data-region="variants" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
             {variants.map((v) => (
               <VariantOption key={v.name} name={v.name} title={v.title} about={v.about} chosen={snap.variant === v.name} onChoose={() => store.chooseVariant(v.name)} />
             ))}

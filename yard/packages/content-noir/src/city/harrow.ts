@@ -16,14 +16,14 @@ const districts: City["districts"] = {
   },
   narrows: {
     name: "The Narrows",
-    owner: "the docks",
+    owner: null,
     tag: "Fog, cranes and the county morgue.",
     poly: [[0.02, 0.66], [0.18, 0.62], [0.34, 0.64], [0.5, 0.7], [0.56, 0.78], [0.54, 0.88], [0.02, 0.88]],
     plate: "bg/district/narrows",
   },
   lantern_row: {
     name: "Lantern Row",
-    owner: "Merchant's District",
+    owner: null,
     tag: "Wet neon. Every barbershop pours.",
     poly: [[0.4, 0.14], [0.56, 0.16], [0.56, 0.28], [0.62, 0.4], [0.6, 0.62], [0.5, 0.7], [0.34, 0.64], [0.4, 0.56], [0.44, 0.4]],
     plate: "bg/district/lantern_row",
@@ -37,7 +37,7 @@ const districts: City["districts"] = {
   },
   crown_hill: {
     name: "Crown Hill",
-    owner: "Uptown",
+    owner: null,
     tag: "Iron fences, gas lamps, the clock.",
     poly: [[0.56, 0.07], [0.98, 0.07], [0.98, 0.88], [0.64, 0.88], [0.72, 0.74], [0.78, 0.56], [0.8, 0.4], [0.7, 0.3], [0.56, 0.28], [0.56, 0.16]],
     plate: "bg/district/crown_hill",
@@ -48,8 +48,8 @@ const box = (x0: number, y0: number, x1: number, y1: number): Poly => [[x0, y0],
 
 const buildings: City["buildings"] = {
   office: { name: "The office", district: "flats", poly: box(0.277, 0.525, 0.323, 0.575), scene: "office/base" },
-  pawnshop: { name: "Sorkin's", district: "flats", poly: box(0.188, 0.475, 0.232, 0.525), scene: "shop/pawnshop" },
-  morgue: { name: "Doc's", district: "narrows", poly: box(0.078, 0.675, 0.122, 0.725), scene: "bg/case/a_clean_pair_of_hands" },
+  pawnshop: { name: "The Pawnshop", district: "flats", poly: box(0.188, 0.475, 0.232, 0.525), scene: "shop/pawnshop" },
+  morgue: { name: "The Morgue", district: "narrows", poly: box(0.078, 0.675, 0.122, 0.725), scene: "bg/case/a_clean_pair_of_hands" },
   gilded_bell: { name: "The Gilded Bell", district: "lantern_row", poly: box(0.482, 0.48, 0.527, 0.53), scene: "shop/gilded_bell" },
   library: { name: "The Public Library", district: "lantern_row", poly: box(0.528, 0.575, 0.573, 0.625), scene: "dayoff/library" },
   athenaeum: { name: "The Athenaeum", district: "crown_hill", poly: box(0.888, 0.225, 0.932, 0.275), scene: "bg/case/the_reading_room" },

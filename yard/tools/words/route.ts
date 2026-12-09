@@ -75,6 +75,13 @@ function ui(ctx: Ctx, files: string | readonly string[], text: string, cls: Clas
   throw new Error(`route: "${text}" is not in client/src/${typeof files === "string" ? files : files.join(" or ")} any more; the first run's screens need updating`);
 }
 
+/** A client string as `ui` finds it, or none once a unit has taken it out where the table cuts it (the ending's fold line). */
+function uiUnlessCut(ctx: Ctx, files: readonly string[], text: string): Shown[] {
+  const cut = tableEntries.some((e) => e.old === text && e.new === null && files.some((f) => e.key.startsWith(`yard/packages/client/src/${f}:`)));
+  if (cut && !ctx.rows.some((r) => r.text === text && files.some((f) => r.key.startsWith(`yard/packages/client/src/${f}:`)))) return [];
+  return [ui(ctx, files, text)];
+}
+
 /**
  * The census key of a string the story tells (a close, a passage, a name in a fight), found by its text among the rows
  * under the first of these prefixes that holds it, this act's first; none when no row holds it.
@@ -218,7 +225,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         if (closed !== null) closeAndHome(ctx, { scene: closed, office: [] }, content.cases[enc.caseId]?.place.plate ?? null, push, s.run.act as ActNo, true);
         const ending = flat(sim.log.take()).find((e) => e.e === "ending") as { readonly panels: readonly EndingPanel[] } | undefined;
         // The Ledger's front page is painted blank, and the client sets its masthead and headlines on it.
-        const ledger = (panel: string): Shown[] => (panel !== "panel.ledger" ? [] : ["THE HARROW LEDGER", "MAYOR HALE DEAD AT 71", "HEART FAILURE", "LEAGUE NAMES NEW CHAIRMAN"].map((t) => ui(ctx, ["run/Over.tsx", "run/Ledger.tsx"], t)));
+        const ledger = (panel: string): Shown[] => (panel !== "panel.ledger" ? [] : ["THE HARROW LEDGER", "MAYOR HALE DEAD AT 71", "HEART FAILURE", "LEAGUE NAMES NEW CHAIRMAN"].flatMap((t) => uiUnlessCut(ctx, ["run/Over.tsx", "run/Ledger.tsx"], t)));
         for (const p of ending?.panels ?? []) push({ title: "The ending: a painted panel", what: `${pics.of(p.panel)}.`, words: [...ledger(p.panel), ...p.lines.map((l) => story(l.says, "ending", l.narrated === true ? "Augie (narration)" : l.name, keyOf(ctx, l.says, ["content.acts["])))] });
       }
       state = s;

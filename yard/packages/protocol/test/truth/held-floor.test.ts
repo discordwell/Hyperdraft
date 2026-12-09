@@ -8,7 +8,7 @@ import { cardUid, spendAction } from "@yard/core";
 import { act, edit, enc, flat, noir, start } from "./helpers.ts";
 
 describe("rule 29: held symbols placed as a kill opens a beat are not this turn's progress", () => {
-  it("Sorkin's Vault: the Ragman falls, the held boot goes onto the loft stairs, and a spend that places nothing still gets the Floor", () => {
+  it("The Ragman's Vault: the Ragman falls, the held boot goes onto the loft stairs, and a spend that places nothing still gets the Floor", () => {
     // Every step done but the Ragman and the loft stairs; one boot held for the stairs; the Ragman at 1 HP.
     const s = edit(start(noir, { case: "sorkins_vault", deck: ["jab", "snoop", "duck", ...Array<string>(7).fill("duck")] }), (c) => {
       const e = enc(c);

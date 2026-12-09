@@ -522,7 +522,7 @@
   "why": "cold read r1 asked; it stands: the pin shows the relic among its pay, and the reward screen says «A relic works for the rest of the run.»"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:252",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:254",
   "old": "FOLLOW",
   "new": "FOLLOW",
   "why": "passes: first-run.new.md screen 20"
@@ -3066,25 +3066,25 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:249",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:251",
   "old": "Follow it this way; the other way closes.",
   "new": "If you follow this one, {other} is gone.",
   "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:249:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:251:2",
   "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
   "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
   "why": "as LeadCard.tsx:247"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:319",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:321",
   "old": "FOLLOW",
   "new": "FOLLOW",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/LeadCard.tsx:319:2",
+  "key": "yard/packages/client/src/run/LeadCard.tsx:321:2",
   "old": "Another lead must be followed today.",
   "new": "Another lead must be followed today.",
   "why": "passes: a plain button word that says what it does (rule 7)"
@@ -7087,24 +7087,12 @@
  },
  {
   "key": "wiki.differ.standard[2]",
-  "old": "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
-  "new": null,
-  "why": "cold read r2 (worst line 1): it named another game's statuses in this game's wiki; each status's tooltip and the wiki's rules (rules 73 to 77) say what it does"
- },
- {
-  "key": "wiki.differ.standard[3]",
-  "old": "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
-  "new": null,
-  "why": "cold read r2 (worst line 2): another game's terms (Powers, Curse); Exhaust, upgrades, Habits and Junk each have their own tooltip and rule"
- },
- {
-  "key": "wiki.differ.standard[4]",
   "old": "After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
   "new": "After a case: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
   "why": "cold read r2 passed it but for «a fight», where the screen says case"
  },
  {
-  "key": "wiki.differ.standard[5]",
+  "key": "wiki.differ.standard[3]",
   "old": "The Fence is the shop. Rest heals. Elites are harder fights for better rewards.",
   "new": "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
   "why": "cold read r2: «fights» where the screen says case; the red ring first, as the map shows it"
@@ -7281,13 +7269,13 @@
   "key": "yard/packages/client/src/run/set-words.ts:98",
   "old": "ONE GIRL, ON ACCOUNT",
   "new": "ONE GIRL, ON ACCOUNT",
-  "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
   "key": "yard/packages/client/src/run/set-words.ts:99",
   "old": "PAY TO THE ASHWORTH TRUST",
   "new": "PAY TO THE ASHWORTH TRUST",
-  "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word"
+  "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
   "key": "yard/packages/client/src/run/CaseCard.tsx:27",

@@ -320,7 +320,7 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("The Float: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+  it("Head Start: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
     expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
     const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);

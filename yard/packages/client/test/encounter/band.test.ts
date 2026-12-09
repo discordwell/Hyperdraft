@@ -185,15 +185,15 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const b = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     const [who, floor] = b.beats[0]!.tiles;
-    expect(who!.tip).toEqual({ title: "Who sent you", line: "1 of boot or lips. Open together with “The loose floorboard”, in any order.", math: null });
-    expect(floor!.tip.line).toBe("2 of lens or book. Open together with “Who sent you”, in any order.");
-    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key. Opens when Who sent you and The loose floorboard are done.", math: null });
-    expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Who sent you and The loose floorboard, then Down the stairs." });
+    expect(who!.tip).toEqual({ title: "Ask who sent them", line: "1 of boot or lips. Open together with “The loose floorboard”, in any order.", math: null });
+    expect(floor!.tip.line).toBe("2 of lens or book. Open together with “Ask who sent them”, in any order.");
+    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key. Opens when Ask who sent them and The loose floorboard are done.", math: null });
+    expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
     // The elite's Defeat names the one to beat as the board shows him.
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Who paid him”, in any order.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Ask who paid him”, in any order.");
   });
 });
 
@@ -211,7 +211,7 @@ describe("the way through by fighting (rule 181, ruling 5)", () => {
 
   it("stamps a case passed by fighting PASSED, and one cracked CASE CLOSED", () => {
     const ended = (way: "passed" | "cracked" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
-    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "PASSED" });
+    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
     expect(ended("cracked")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
     expect(ended(null)).toBeNull();
   });

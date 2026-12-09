@@ -60,6 +60,7 @@ const CUTS: readonly (readonly [RegExp, Cut])[] = [
   [/^content\.acts\[\d+\]\.name$/, { waits: "W3", what: "an act's name (the act card and the run bar show it)" }],
   [/^noirStory\.(leads\[[^\]]+\]\.((what|arrives|soured)\[\d+\]|add\[\d+\]\.then)|channels\[[^\]]+\]\.joint\[\d\])$/, { waits: "W4", what: "an office passage (arrivals become pictures)" }],
   [/^noirStory\.acts\[\d\]\.caption$/, { waits: "W4", what: "the office's caption" }],
+  [/^noirStory\.acts\[\d\]\.days\[\d+\]\.words\[\d+\]$/, { waits: "W4", what: "a day's office passage (R8; the office's pictures carry it)" }],
   [/^content\.leads\[[^\]]+\]\.text$/, { waits: "W5", what: "a lead card's back and its Casebook text (the card has no back)" }],
   [/^noirStory\.(cases|daysOff)\[[^\]]+\]\.hands$/, { waits: "W6", what: "the joint before a handed-on lead (tell.ts hands a lead on only when it is there)" }],
   [/\.cast\.(name|fallback|choices\[\d+\]\.name)$/, { waits: "W7", what: "a cast name (a step or a line finds its enemy by it; the plate shows the kind's name)" }],

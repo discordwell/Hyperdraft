@@ -42,7 +42,7 @@ const OUT_THE_SIDE_DOOR = "out_the_side_door";
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
   place: ballroom,
-  opening: { who: { by: "augie" }, says: "His Honor gets served tonight, charity ball or not." },
+  opening: { who: { by: "augie" }, says: "Ambrose Hale gave his whole life to this city." },
   people: [{ who: HALE, at: { x: 0.5, lift: 0.08 } }],
   enemies: [aimed(USHER, "out_of_the_ballroom", "the house usher"), cast(LAMPLIGHTER, "a footman")],
   waves: [
@@ -51,7 +51,7 @@ export const theCivicImprovementBall: CaseDef = {
   ],
   scene: { name: "The Band", pattern: null },
   beats: [
-    together(step("serve_the_subpoena", "Serve the subpoena", [symbols(4, "boot", "lips")], {
+    together(step("serve_the_subpoena", "Serve the papers", [symbols(4, "boot", "lips")], {
       at: 0.34, pose: "lips", subject: { person: HALE }, startProgress: [{ flag: LAPEL_LAMP, amount: 2 }],
       onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("What is that", [symbols(4, "book")]))],
     })),
@@ -59,7 +59,7 @@ export const theCivicImprovementBall: CaseDef = {
       steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(4, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
       people: [{ who: HALE, at: { x: 0.84, lift: 0.1 } }],
-      line: { who: { by: "person", person: HALE }, says: "Do enjoy the music, Mr. Sloane." },
+      line: { who: { by: "person", person: HALE }, says: "Thank you, Mr. Sloane. I'll read every word." },
       panel: "panel.ball",
     },
     { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(4, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })], people: [] },
@@ -82,7 +82,7 @@ const readingRoom: Place = { plate: "bg/case/the_reading_room", mirror: false, w
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
   place: readingRoom,
-  opening: { who: { by: "person", person: DOT }, says: "Can't read it. Can't burn it. You read it, mister." },
+  opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
   people: [{ who: DOT, at: 0.08 }],
   // Rule 185: from day 5 another Lamplighter in the first wave and an Usher in the last; from day 9 a Tenant on turn 2.
   enemies: [aimed(USHER, "names_for_the_missing", "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
@@ -94,20 +94,18 @@ export const theReadingRoom: CaseDef = {
   ],
   scene: { name: "The Library", pattern: null },
   beats: [
-    together(step("a_reason_to_trust", "A reason to trust", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: DOT } })),
+    together(step("a_reason_to_trust", "Show the porter the order", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: DOT } })),
     {
       steps: [
-        step("tuesdays_marks", "Tuesday's marks", [symbols(4, "book")], { at: 0.28, pose: "book", subject: { thing: "the reading table", at: 0.36 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
-        step("names_for_the_missing", "Names for the missing", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
+        step("tuesdays_marks", "Read the marks", [symbols(4, "book")], { at: 0.28, pose: "book", subject: { thing: "the reading table", at: 0.36 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
+        step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
       ],
-      people: [{ who: DOT, at: { x: 0.22, lift: 0.02 } }],
-      line: { who: { by: "person", person: DOT }, says: "Page eleven's me, mister. Nobody looks for girls like me." },
+      people: [{ who: DOT, at: { x: 0.22, lift: 0.02 } }]
     },
   ],
-  optional: { key: stepKey("page_nine"), name: "Page nine", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED)] },
+  optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED)] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
-  onClose: [setFlag(RENT_ROLL_READ)], followUps: [],
-  told: "Dot kept page eleven. A gentleman walked her up the Hill.",
+  onClose: [setFlag(RENT_ROLL_READ)], followUps: []
 };
 
 // ---------------------------------------------------------------------------
@@ -152,12 +150,12 @@ const landlord = {
 const theTenants = wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.boss, undefined, { via: CHAMBER_MIRROR });
 
 const readTheWorking = (onFill: CaseStepDef["onFill"]): CaseStepDef =>
-  step("read_the_working_backwards", "Read the working backwards", [symbols(5, "lens", "book")], { at: 0.3, pose: "book", subject: { thing: "the chalk round the dais", at: { x: 0.46, lift: 0.05 } }, startProgress: [{ flag: RENT_ROLL_READ, amount: 2 }], onFill });
+  step("read_the_working_backwards", "Read the chalk ring backwards", [symbols(5, "lens", "book")], { at: 0.3, pose: "book", subject: { thing: "the chalk round the dais", at: { x: 0.46, lift: 0.05 } }, startProgress: [{ flag: RENT_ROLL_READ, amount: 2 }], onFill });
 
 /** Beats 2 to 4, the same in both forms (act3-staged.md section 3.9): the working, then the lamp beside Hale, then the door. */
 function laterBeats(working: CaseStepDef, beat3Line: CaseDef["beats"][number]["line"]): CaseDef["beats"][number][] {
   return [
-    { steps: [working], line: { who: { by: "person", person: DOT }, says: "They take who nobody looks for. I won't be taken." } },
+    { steps: [working] },
     {
       steps: [
         step(SMASH_THE_BLACK_LAMP, "Smash the black lamp", [symbols(5, "boot")], { at: 0.36, pose: "force", subject: { thing: "the black lamp", at: { x: 0.47, lift: 0.2 } } }),
@@ -168,8 +166,7 @@ function laterBeats(working: CaseStepDef, beat3Line: CaseDef["beats"][number]["l
     {
       // The reverse shot: the plate mirrored, the mirror on Augie's side; the dais stays at the centre, so Dot stays on it.
       steps: [step("shut_the_door", "Shut the door", [symbols(6, "key", "book")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the mirror", at: 0.14 }, startProgress: [{ flag: MIRROR_BROKEN, amount: 2 }] })],
-      place: { ...chamber, mirror: true },
-      line: { who: { by: "augie" }, says: "Rent's paid, Landlord. Nobody else goes in." },
+      place: { ...chamber, mirror: true }
     },
   ];
 }
@@ -185,9 +182,9 @@ const talkDotDown = {
  * meter at work at once. A meter three different things can stop: the lamp, the girl, and the elite fought last week.
  */
 export const theLongStair: CaseDef = {
-  id: THE_LONG_STAIR, name: "Under Crown Hill", act: 3, tier: "boss", street: false,
+  id: THE_LONG_STAIR, name: "The Ashworth House", act: 3, tier: "boss", street: false,
   place: chamber,
-  opening: { who: { by: "enemy", enemy: HALE_BOSS }, says: "Harrow endures, Mr. Sloane. Somebody always pays the rent." },
+  opening: null,
   people: [dotOnTheDais],
   enemies: [slot(HALE_BOSS), aimed(USHER, "shut_the_door"), aimed(USHER, "shut_the_door")],
   waves: [theTenants],
@@ -209,7 +206,7 @@ export const theLongStair: CaseDef = {
 export const theSpur: CaseDef = {
   id: THE_SPUR, name: "Under Crown Hill", act: 3, tier: "boss", street: false,
   place: chamber,
-  opening: { who: { by: "augie" }, says: "Tunnel to no station. Here's the station." },
+  opening: null,
   people: [dotOnTheDais],
   enemies: [slot(PALE_CRAWLER), slot(PALE_CRAWLER)],
   waves: [wave([slot(HALE_BOSS)], [4, 5], undefined, { via: STAIR }), theTenants],
@@ -241,7 +238,7 @@ export const act3BossDef: BossDef = {
  */
 export const act3Ending: readonly EndingSlot[] = [
   [{ when: [], panel: "panel.ledger", says: [] }],
-  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "I swore to what I'd witnessed. Every note in his books, void." }] }],
+  [{ when: [], panel: "panel.end.court", says: [{ who: { by: "augie" }, says: "I swore to what I'd witnessed, and the court threw out every debt in his books." }] }],
   [{ when: [], panel: "panel.doorstep_home", says: [{ who: { by: "person", person: IDA }, says: "What's it say?" }, { who: { by: "person", person: DOT }, says: "Nothing now, Ma." }] }],
   [
     { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: [] },

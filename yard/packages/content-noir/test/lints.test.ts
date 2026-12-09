@@ -455,7 +455,7 @@ describe("encounter v2's lints catch what they are for", () => {
     // The Anchor's Defeat Haller as it stood before batch B2 made it Corner Haller's second way.
     const haller = { cast: "Fritz Haller" };
     const onlyDefeat: CaseDef = { ...anchor, id: caseId("t_only_defeat"), beats: [anchor.beats[0], together(step("defeat_haller", "Defeat Haller", [defeat(haller)])), ...anchor.beats.slice(1)] as unknown as CaseDef["beats"] };
-    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
+    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pickaxe", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
     const first: CaseDef = { ...sal, id: caseId("t_first"), beats: [together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]), step("read", "Read", [symbols(2, "book")]))] };
     const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0]!, together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
     expect([anchor, onlyDefeat, twice, first, alone].flatMap(stepShapeFaults)).toEqual([

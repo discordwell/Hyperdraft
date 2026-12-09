@@ -75,7 +75,7 @@ export const ninthStreet: CaseDef = {
   enemies: [slot(MUGGER), slot(PICKPOCKET), later(WORD_OUT, GOON)],
   waves: [
     wave([later(RAGMAN_PAYING, PICKPOCKET)], 2),
-    wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: BY_THE_POLE }),
+    wave([{ enemy: MACK, cast: { cast: "fixed", name: "the collector" }, ownStep: null }, slot(MUGGER), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: BY_THE_POLE }),
   ],
   scene: { name: "Ninth Street", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
@@ -103,8 +103,8 @@ export const ninthStreet: CaseDef = {
  */
 // tune-attrition (2026-12-05): 5, then 8 through the door (were 4 and 6), so a hand without Block pays; no person in it,
 // so the calendar (rule 185) does not size it.
-const fire = action("fire", "Fire", [damage(5, { target: player })], "flame");
-const fireThroughTheDoor = action("fire_through_the_door", "Fire", [damage(8, { target: player })], "flame");
+const fire = action("fire", "Smoke", [damage(5, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(8, { target: player })], "flame");
 
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
@@ -172,7 +172,7 @@ export const bigSalOffice: CaseDef = {
     wave([slot(BIG_SAL)], 2, undefined, { waits: { x: 0.5, lift: 0.1 } }),
     wave([goon, slot(MUGGER)], LAST_WAVE_TURN.elite),
   ],
-  scene: { name: "The Back Office", pattern: null },
+  scene: { name: "Sal's Office", pattern: null },
   beats: [
     // The maintainer's ruling 12, 2026-12-04: "Talk terms, or put Sal down." A talk with Sal fills only while Sal is
     // there, so the step also fills when he is defeated, and its call then brings his collectors.
@@ -186,7 +186,7 @@ export const bigSalOffice: CaseDef = {
         step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
       ],
       place: { ...salsOffice, mirror: true },
-      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
+      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "Boys." },
     },
   ],
   optional: null, rival: null, onClose: [eliteTake], followUps: [],
@@ -212,7 +212,7 @@ const study: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [] 
 export const ashworthStudy: CaseDef = {
   id: ASHWORTH_STUDY, name: "The Ashworth Study", act: 1, tier: "normal", street: false,
   place: study,
-  opening: { who: { by: "person", person: HOUSEKEEPER }, says: "Mr. Ashworth dines out Thursdays. You were never here." },
+  opening: null,
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 the second footman is in the study too, and the boot boy comes
   // up with the driver; from day 9 the houseman comes up on turn 2. The driver brings the Alderman's man, so the last
@@ -220,7 +220,7 @@ export const ashworthStudy: CaseDef = {
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)],
   waves: [
     wave([later(RAGMAN_PAYING, GOON)], 2),
-    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Alderman's driver" }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
+    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
   ],
   scene: { name: "The Study", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
@@ -237,7 +237,7 @@ export const ashworthStudy: CaseDef = {
   // something small now, its story flag kept beside it.
   optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, setFlag(CUFFLINK)] },
   rival: {
-    name: "The letter burns",
+    name: "The butler burns the letter",
     meter: 4,
     advancedBy: [BUTLER],
     // With the letter in the fire, what it said is pieced together from the Alderman's other papers in the cabinet.
@@ -267,7 +267,7 @@ const HALLER = "Fritz Haller";
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: MUGGER, cast: HALLER }, says: "Bridget sent you? She owes me eleven." },
+  opening: { who: { by: "enemy", enemy: MUGGER, cast: HALLER }, says: "Bridget sent you? Then tell her we're square." },
   people: [],
   // tune-attrition (2026-12-05): Haller drinks "with two friends until they close the place around him" (the lead), so
   // one sits with him from the start and, from day 5 (rule 185), the other; from day 9 the barman comes over the bar on
@@ -289,7 +289,7 @@ export const anchor: CaseDef = {
     // 4, not encounter v2's 3: with 3, Haller put down on turn 1 and his friends asked in the same spend closed the case in
     // one turn in 21% of the expert's fights, before his friends had acted (measured, game2-b2 notes).
     // tune-attrition (2026-12-05): 5 (was 4), so the case is not cracked in two turns.
-    step("who_wants_the_letter", "Who wants the letter", [symbols(5, "boot", "lips")], { at: 0.32, pose: "lips" }),
+    step("who_wants_the_letter", "Get the letter", [symbols(5, "boot", "lips")], { at: 0.32, pose: "lips" }),
   ),
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
@@ -320,7 +320,7 @@ const GATE_BULL = "the gate bull";
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
   place: yards,
-  opening: { who: { by: "person", person: BRAKEMAN }, says: "Didn't see nothing. A gentleman. Buy me another." },
+  opening: { who: { by: "person", person: BRAKEMAN }, says: "Buy me another and maybe I'll remember." },
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 a yard man is at the fence and another comes with the boss; from
   // day 9 the Ragman's picker comes along the tracks on turn 2.
@@ -329,7 +329,7 @@ export const waterTower: CaseDef = {
     wave([later(RAGMAN_PAYING, RAGPICKER)], 2),
     wave([slot(YARD_BULL), { enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE }),
   ],
-  scene: { name: "The Yard Office", pattern: null },
+  scene: { name: "The Water Tower", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the mark is what he came to read, and the fence is the
   // way out once he has it.
@@ -339,7 +339,7 @@ export const waterTower: CaseDef = {
     // facing left by art top-up 3; the crouch read the ground under it).
     // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
     // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
-    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } } })),
+    together(step("the_mark_by_matchlight", "The chalk mark", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } } })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
@@ -371,7 +371,7 @@ const warehouse: Place = { plate: "bg/case/the_gray_homburg", mirror: true, ways
  * the driver at once.
  */
 export const grayHomburg: CaseDef = {
-  id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
+  id: GRAY_HOMBURG, name: "The Packard on Pier Nine", act: 1, tier: "normal", street: false,
   place: pierWall, opening: null, people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 the Packard's lookout is under the pier and his partner comes with
   // the driver; from day 9 a dock walloper comes down on turn 2.
@@ -395,7 +395,7 @@ export const grayHomburg: CaseDef = {
     // are stacked at his left, under the crate of mirrors (screen A4, 2026-12-05: `lens.left`, art top-up 3).
     { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens", faces: "left", subject: { thing: "the crates", at: 0.06 } })], place: warehouse },
     // In the room: in the crate with the mirrors he reads the bill of lading: "C.I.L., by hand".
-    together(step("the_bill_of_lading", "The bill of lading", [symbols(2, "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the crate of mirrors", at: { x: 0.12, lift: 0.4 } } })),
+    together(step("the_bill_of_lading", "The shipping papers", [symbols(2, "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the crate of mirrors", at: { x: 0.12, lift: 0.4 } } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [A1_5],
 };
@@ -415,9 +415,9 @@ const morgue: Place = { plate: "bg/case/a_clean_pair_of_hands", mirror: true, wa
  * the way through by fighting is all four pickers.
  */
 export const cleanHands: CaseDef = {
-  id: CLEAN_HANDS, name: "A Clean Pair of Hands", act: 1, tier: "normal", street: false,
+  id: CLEAN_HANDS, name: "No Name on the Tag", act: 1, tier: "normal", street: false,
   place: morgue,
-  opening: { who: { by: "person", person: DOC }, says: "Coal door's open. You didn't get it from me." },
+  opening: null,
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 a body snatcher is already in the morgue and another comes down the
   // hatch with the last pickers; from day 9 the Ragman's man comes down with the second picker.
@@ -463,7 +463,7 @@ const backRoom: Place = { plate: "bg/case/sorkin_writes_everything_down", mirror
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
   place: backRoom,
-  opening: { who: { by: "person", person: SORKIN_PERSON }, says: "Never heard of her. Never heard of him." },
+  opening: { who: { by: "person", person: SORKIN_PERSON }, says: "The girl? Never heard of her. The Ragman? Never heard of him." },
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   // At his desk's end beside the drawers, left of the fight's row: at 0.54 the Ragpicker stood in front of him.
@@ -480,10 +480,10 @@ export const sorkin: CaseDef = {
   // concurrently or they can be done in parallel." In order: the silver buyer's name is in the tickets.
   beats: inOrder(
     // In the room: Augie pulls drawer after drawer of tickets while the runner edges for the door.
-    step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(3, "book")], { at: 0.3, pose: "book" }),
+    step("twenty_eight_years_of_tickets", "Sorkin's tickets", [symbols(3, "book")], { at: 0.3, pose: "book" }),
     // In the room: Augie finds who buys the Ragman's silver: "A charity. Melts it down for soup kitchens." He reads it
     // off a ticket from the drawers over the counter (screen A4, 2026-12-05: `book`; the crouch searched the floor).
-    step("the_silver_buyer", "The silver buyer", [symbols(3, "lens", "book")], { at: 0.36, pose: "book" }),
+    step("the_silver_buyer", "Who buys the silver", [symbols(3, "lens", "book")], { at: 0.36, pose: "book" }),
   ),
   optional: null,
   rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
@@ -535,7 +535,7 @@ export const twelveDollars: CaseDef = {
         // tune-fights (2026-12-06): 4 (was 3), so the question is put while he swings: at 3 it filled on turn 2.7 and the
         // expert spent turns 3 to 7 on the Peacoat alone, putting nothing on the case in 40% of its turns (26% at 4). At 5
         // a deck of only book could not close it (lint 1). The case keeps section 3.3's 6 to 8 symbols.
-        step("who_paid_him", "Who paid him", [symbols(4, "boot", "lips")], { at: 0.34, pose: "boot" }),
+        step("who_paid_him", "Ask who paid him", [symbols(4, "boot", "lips")], { at: 0.34, pose: "boot" }),
         // 0.38: clear of the five the viaduct can hold by Augie's width (lint 20).
         step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)], { at: 0.38, pose: "boot" }),
       ],
@@ -580,7 +580,7 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   place: cableStreet,
-  opening: { who: { by: "augie" }, says: "Bantamweight, glass jaw. That's Stanley, keeping the Professor's door." },
+  opening: { who: { by: "augie" }, says: "Ma sent you, didn't she?" },
   people: [],
   enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
   waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],

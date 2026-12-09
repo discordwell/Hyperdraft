@@ -17,7 +17,7 @@ import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 const underCrownHill = {
   speaker: "augie",
   knows: [],
-  cracked: ["The black lamp went out, and the door in the mirror shut the way a mouth shuts. Hale was an old man on a cold floor, as old as his posters said."],
+  cracked: [],
   add: [{ when: [on(DOT_WILLING)], then: "Dot came down off the dais by herself." }],
 } as const;
 
@@ -26,8 +26,8 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: THE_CIVIC_IMPROVEMENT_BALL, speaker: "augie", knows: ["hill", "press"],
     opening: ["A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing."],
-    cracked: ["I served Hale, and the chandeliers went out. The mirror didn't break. It opened, the way a mouth opens, and the band kept playing. Hale folded the subpoena into his sash and smiled at me."],
-    passed: ["The ballroom emptied through the French doors, and something went back into the mirror. Hale never took the paper. He stood by the glass and let the band play on."],
+    cracked: [],
+    passed: [],
     add: [{ when: [on(LAPEL_LAMP)], then: "The doorman had bowed me in for the brass lamp on my lapel." }],
     hands: "A guest running the other way had one more.",
   },
@@ -36,8 +36,8 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: THE_READING_ROOM, speaker: "bust/dot", knows: [],
     opening: ["The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were lighting one by one."],
-    cracked: ["By the last lamp we read it: the League's rent roll, in hobo chalk, the names of people nobody looks for. Page eleven was Dot's. She tore it out and kept it. At the door a gentleman offered his arm, and she took it."],
-    passed: ["The ushers went out through the stacks. Dot let me read it anyway: the League's rent roll, in hobo chalk. Page eleven was hers. She kept it, and took a gentleman's arm at the door."],
+    cracked: ["That's your name next to mine, mister. You'll tell the judge about that."],
+    passed: [],
     add: [{ when: [on(JOE_NAMED)], then: "Whistling Joe Mercer was on page nine." }],
   },
 
@@ -46,10 +46,10 @@ export const act3Cases: readonly CaseStory[] = [
     case: MAN_IN_THE_RAIN, speaker: "bust/tuesday", knows: ["jungle", "rail", "flats"],
     opening: ["Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin."],
     openingBy: { [A3_1B]: ["Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved."] },
-    cracked: ["I said his name, Joe Mercer, and he walked off into the rain toward Tuesday's fire. Tuesday rubbed out a tally on his pillar. 'That one's square,' he said."],
+    cracked: [],
     swap: [{
       when: [on(JOE_PUT_DOWN)],
-      then: { cracked: ["I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was."] },
+      then: { cracked: ["You never said his name, Sloane. His mark stays on my pillar."] },
     }],
     hands: "Tuesday spat in the fire and had one more.",
   },
@@ -57,15 +57,15 @@ export const act3Cases: readonly CaseStory[] = [
     case: LAMPLIGHTERS_ROUND, speaker: "augie", knows: ["rail", "flats"],
     opening: ["Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery."],
     openingBy: { [A3_2B]: ["The new lamp stood where the water tower's shadow used to fall. The lamplighters were early."] },
-    cracked: ["The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time."],
-    passed: ["The round went back up the Hill in pieces. The new lamp burned on behind me, and nobody at the yards would stand under it."],
+    cracked: ["Last time they lit a new lamp down here, the jungle was empty by spring."],
+    passed: [],
     hands: "A yard man under the post had one more.",
   },
   {
     case: STOP_PRESS, speaker: "augie", knows: ["press", "street"],
     opening: ["The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards."],
-    cracked: ["I lifted the column out of the form, eleven names in lead. The foreman let me take the slugs. 'Never set the dead early,' he said. 'Not once in thirty years.'"],
-    passed: ["The ushers went down the back stairs. I lifted the column anyway, eleven names in lead, and the foreman looked the other way while I did."],
+    cracked: ["Take them with you. Nobody in that column is dead yet."],
+    passed: [],
     add: [{ when: [on(FIRE_UNANSWERED)], then: "Lottie Brandt's name was the fourth slug." }],
     hands: "The foreman, wiping his hands, had one more.",
   },
@@ -74,19 +74,19 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: ASHWORTHS_MIRRORS, speaker: "augie", knows: ["hill", "house"],
     opening: ["The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg."],
-    cracked: ["The mirror broke the way ice breaks, and the room was only a room. Ashworth sat among the pieces in his homburg. 'It showed the rent,' he said. 'It always showed the rent.'"],
+    cracked: ["He's downstairs, sir. He's expecting you."],
     hands: "Ashworth, among the pieces, had one more.",
   },
   {
     case: ATHENAEUM_CHOIR, speaker: "augie", knows: ["hill", "press"],
     opening: ["The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back."],
-    cracked: ["The hymn broke in the middle of a word, and the forty-first voice went out like a lamp. Honoria Vail sat down on the risers and did not sing again."],
+    cracked: ["Take it. Mr. Ashworth has us sing it every year."],
     hands: "A chorister, shaking, had one more.",
   },
   {
     case: EVERY_DEATH, speaker: "augie", knows: ["morgue", "hill"],
     opening: ["The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling."],
-    cracked: ["Every October, one hand: Ambrose Hale, since 1849. I struck the Octobers through, one ledger at a time. The Recorder watched me do it and wrote down the time."],
+    cracked: [],
     hands: "The Recorder, wiping his pen, had one more.",
   },
 
@@ -94,49 +94,49 @@ export const act3Cases: readonly CaseStory[] = [
   {
     case: SHELL_GAME_3, speaker: "augie", knows: ["hill", "street"],
     opening: ["The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose."],
-    cracked: ["The pea was a chalk pellet. The swells went home with clean hands and didn't know why they'd been scared. I kept the pea."],
+    cracked: [],
     hands: "A swell with clean hands had one more.",
   },
   {
     case: COAL_CELLAR_3, speaker: "bust/super", knows: ["flats", "street"],
     opening: ["The super held the lantern at the top of the stairs again. This time the rats were coming up."],
-    cracked: ["The chute stayed shut and the furnace stayed lit. Whatever was long and white went back the way it came, toward the Cut. The super paid me two dollars and didn't want them back."],
+    cracked: [],
     hands: "He leaned on his shovel and talked.",
   },
   {
     case: TRUCK_3, speaker: "augie", knows: ["docks", "river"],
     opening: ["Another truck off Pier Nine, nose first. A laundry truck, riding high."],
-    cracked: ["The driver came up with chalk on both palms and no idea who'd hired him. He'd been told to drive up the Hill and wait. I told him to drive anywhere else."],
+    cracked: ["A man paid me to drive up the Hill and wait at the gate, and he chalked my hands for luck."],
     hands: "When his teeth stopped, he talked.",
   },
   {
     case: TWO_DRUNKS_3, speaker: "augie", knows: ["docks"],
     opening: ["Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's rounds."],
-    cracked: ["Both ushers went home on a dray. The crowd drank the rest of the pauper's money to his name, which nobody knew."],
+    cracked: [],
     hands: "Over the last round, a stevedore talked.",
   },
   {
     case: PADDY_WAGON_3, speaker: "bust/drifter", knows: ["rail", "precinct", "jungle"],
     opening: ["The drifter saw me and called me by my old rank. The black wagon had no markings at all."],
-    cracked: ["The black wagon went back up the Hill empty. The drifter scrubbed his palm raw in a rain barrel and shook my hand with it."],
+    cracked: [],
     hands: "He had one thing worth a dime.",
   },
   {
     case: DEAD_CART, speaker: "augie", knows: ["docks", "morgue"],
     opening: ["Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside."],
-    cracked: ["The widow's man went to Doc's cold room under his own name. The gentleman walked on beside an empty cart, back up the Hill."],
+    cracked: [],
     hands: "She pressed a nickel and a rumor on me.",
   },
   {
     case: JUNGLE_COFFEE_3, speaker: "bust/tuesday", knows: ["jungle", "rail"],
     opening: ["Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how."],
-    cracked: ["The thing at the fire went out like a window going dark. Its bindle held a pair of work boots with nobody's feet in them. Tuesday kept the boots by the fire."],
+    cracked: ["Hold still, Sloane. That's so you come back out."],
     hands: "Tuesday spat in the fire and had one more.",
   },
   {
     case: LAST_CAR, speaker: "bust/motorman", knows: ["street", "hill"],
     opening: ["The last car up Crown Hill, two men in black, and one passenger who didn't know yet."],
-    cracked: ["The marked man rode back down with me, white as his collar. The motorman rang the bell twice at the bottom, which he never does."],
+    cracked: [],
     hands: "At the barn, the motorman had a word.",
   },
 
@@ -193,11 +193,11 @@ export const act3Leads: readonly LeadStory[] = [
 
 // Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.
 export const act3DaysOff: readonly DayOffStory[] = [
-  { act: 3, kind: "rest", speaker: "augie", knows: [], line: ["The lamp outside burned till dawn. I slept with the blind down."] },
-  { act: 3, kind: "study", speaker: "augie", knows: [], line: ["Dot and the Trust's ledgers, and the lamp until two."] },
+  { act: 3, kind: "rest", speaker: "augie", knows: [], line: [] },
+  { act: 3, kind: "study", speaker: "augie", knows: [], line: [] },
   {
     act: 3, kind: "fence", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
-    line: ["The Hill drinks here now. They tip in silver."],
+    line: [],
     hands: "Rosa poured one more and sold me something.",
   },
 ];
@@ -207,7 +207,7 @@ export const act3Story: ActStory = {
   caption: "A gas lamp outside my window. The Flats never had one.",
   // C11 (story v3 7.3, word for word): the call is the lamp outside the window, after Act 3's opening cutscene.
   call: { channel: "window", words: ["The lamp outside my window lit itself at dusk. Nobody climbed the pole."] },
-  beat: ["Nothing new on the desk. The lamp outside lit for nobody. I walked the beat."],
+  beat: [],
   // R8 (story v3 10.2 and BUILD C11, word for word).
   days: { 9: { channel: "cobbler", words: ["Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up."] } },
   hazed: {},

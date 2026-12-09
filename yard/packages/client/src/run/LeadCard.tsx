@@ -52,7 +52,7 @@ export type LeadCardProps = {
 export function MustFollowLine(props: { readonly id: string; readonly style?: CSSProperties }) {
   return (
     <span id={props.id} data-region="must-follow" className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", color: "var(--paper)", ...props.style }}>
-      Follow the ringed lead today.
+      You must follow the ringed lead today.
     </span>
   );
 }
@@ -181,7 +181,7 @@ export function takeLine(slots: readonly OfferSlot[]): string {
     ...(n("normal") > 0 ? [`${n("normal")} at a case's odds`] : []),
   ];
   const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
-  return `Pick one of ${slots.length} when the case closes: ${list}.`;
+  return `When the case closes, you pick one of ${slots.length} cards: ${list}.`;
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
@@ -191,10 +191,10 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const c = l.goesCold;
   const daysTip =
     c.cold === "never"
-      ? { title: `To day ${l.lastDay}`, line: `It never goes cold, but on day ${l.lastDay} it must be followed.` }
+      ? { title: `Until day ${l.lastDay}`, line: `It never goes cold, but you have to follow it by day ${l.lastDay}.` }
       : left <= 1
         ? { title: "Last day", line: "Today is the last day it is open." }
-        : { title: `To day ${l.lastDay}`, line: `Open ${left} days, today included.` };
+        : { title: `Until day ${l.lastDay}`, line: `Open ${left} days, counting today.` };
   return (
     <div className="lead-facts" data-region="lead-facts">
       {l.routes.length === 0 &&
@@ -210,13 +210,13 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
             <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
-            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
+            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
                 gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
                 the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
             {p.takes.map((take, k) => (
               <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-                <Fact sym="gift" tip={{ title: "Its take", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
+                <Fact sym="gift" tip={{ title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
                 <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
               </span>
             ))}
@@ -224,13 +224,13 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
         ))}
       </span>
       <span style={{ flex: 1 }} />
-      {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} there too. A case is played once.` }} data={{ "same-case": l.sameCase.join("|") }} />}
-      {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the board tomorrow", line: "Tomorrow's new lead pushes it off if the board is still full." }} data={{ "pushed-out": "true" }} />}
+      {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
+      {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
       {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
-      {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Followed, it is that elite; let go, that elite is lost for the act." }} data={{ "hot-tip": "true" }} />}
-      {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} data={{ cold: "vanishes" }} />}
-      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it stays ${c.days} more days, harder, and pays no card.` }} data={{ cold: "sours" }} />}
+      {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
+      {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} data={{ cold: "vanishes" }} />}
+      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more days.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
       )}
@@ -245,8 +245,10 @@ function NewPin() {
 }
 
 /** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
-function RouteButton(props: { readonly name: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
-  const tip = useTip({ title: props.name, line: props.hint === null ? "Follow it this way; the other way closes." : `Its case asks most for ${props.hint}. Follow it this way; the other way closes.` });
+function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
+  // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
+  const other = props.other;
+  const tip = useTip({ title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
   return (
     <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
@@ -320,7 +322,7 @@ export function LeadCard(props: LeadCardProps) {
               FOLLOW
             </ActionButton>
           ) : (
-            l.routes.map((r, i) => <RouteButton key={r} name={r} hint={l.hints[i] ?? null} actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i)} onPressed={props.onFollow} />)
+            l.routes.map((r, i) => <RouteButton key={r} name={r} other={l.routes.filter((_, j) => j !== i).join(" and ")} hint={l.hints[i] ?? null} actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i)} onPressed={props.onFollow} />)
           )}
         </div>
       </div>

@@ -36,7 +36,7 @@ function hostOf(act: number): { readonly bust: string; readonly name: string; re
     bust: sorkin ? "bust/sorkin" : "bust/rosa",
     name: sorkin ? "Abe Sorkin" : "Rosa Quill",
     room: sorkin ? "shop/pawnshop" : "shop/gilded_bell",
-    remove: sorkin ? "PAWN IT" : "WIPE THE SLATE",
+    remove: sorkin ? "REMOVE A CARD" : "REMOVE A CARD",
   };
 }
 
@@ -171,7 +171,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       kind="card"
                       short={short}
                       data={{ ware: c.card.card }}
-                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, cut from ${list}` : ""}. It goes into your deck.` }}
+                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. It goes into your deck.` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} />
@@ -261,7 +261,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   return (
     <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick the card that leaves your deck for good." }} />
+        <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
         <Price price={props.price} short={0} />
       </div>
       <div className="remove-grid">

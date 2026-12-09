@@ -164,17 +164,15 @@ const act1: Scene[] = [
     meets: meet(["augie", "narrator"], ["ida", "augie"], ["ragman", "augie"], ["dot", "augie"], ["hale", "augie"]),
     objects: ["hook"], states: ["ida-cannot-read", "dot-on-account", "dot-ran", "mark-needs-witness", "augie-witness"],
     lines: [
-      say("augie", "Start with what I signed.", { when: "on black, every run" }),
-      say("augie", "Harrow, 1931. Hale's face on every wall. Men in every boxcar."),
-      say("augie", "Ida Pruitt can't read. She brought me her carbon from '21.", { dates: [{ event: "dot-went-on-account", year: 1921 }] }),
-      say("augie", "It put Dot on the Ragman's account at nine. She ran.", { dates: [{ person: "dot", age: 9, year: 1921 }] }),
-      say("augie", "An X isn't a signature without a witness. I was the witness.", { when: "over the 1921 stove and the gray glove holding out the pen" }),
+      say("augie", "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?", { dates: [{ event: "dot-went-on-account", year: 1921 }] }),
+      say("augie", "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?", { dates: [{ person: "dot", age: 9, year: 1921 }] }),
+      say("augie", "I put my X on that paper, and a policeman signed it for me.", { when: "over the 1921 stove and the gray glove holding out the pen" }),
     ],
   },
   {
     key: "a1.call", title: "Act 1's call", act: 1, slot: "call", day: 0.5,
     objects: ["hook"], states: ["ida-asks"], names: { people: ["ida", "dot"] },
-    lines: [say("ida", "They say you stood up to your captain. Read me this carbon. Bring my Dot home.", { when: "on the cold open's case card, after the joint: Ida Pruitt on the landing, smelling of lye:" })],
+    lines: [],
   },
   {
     key: "a1.room", title: "Somebody's Been in Her Room", act: 1, slot: "cold-open", day: 1, group: "a1.cold-open", fight: true,
@@ -187,8 +185,8 @@ const act1: Scene[] = [
     key: "a1.night-court", title: "Night Court", act: 1, slot: "cold-open", day: 1, group: "a1.cold-open", fight: true,
     meets: meet(["june", "augie"], ["sergeant", "augie"]), states: ["dot-ran-from-gloves"], names: { people: ["dot", "ragman"] },
     opening: say("augie", "Night court, and June Lacey in the dock with the Ragman's lawyer watching her."),
-    lines: [say("sergeant", "June Lacey's in the dock. Ragman's lawyer's on his way.", { when: "the cold open's first frame" })],
-    close: say("augie", "June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct."),
+    lines: [say("sergeant", "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.", { when: "the cold open's first frame" })],
+    close: say("augie", "A gentleman in gray gloves came looking for her, and she ran for the Viaduct."),
     shows: [{ picture: "person.june" }],
   },
   {
@@ -205,8 +203,6 @@ const act1: Scene[] = [
     key: "a1.office", title: "The office, Act 1", act: 1, slot: "office", day: 2,
     states: ["name-on-carbon"], names: { people: ["ida"], objects: ["hook"] },
     lines: [
-      say("augie", "Cable Street. Ida's carbon on the blotter, my name on it.", { when: "the caption, day 2" }),
-      say("augie", "I read it to her. Not the last line.", { when: "the blotter's tooltip, Ida's carbon" }),
     ],
   },
   {
@@ -217,7 +213,7 @@ const act1: Scene[] = [
       say("tuesday", "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill."),
       tease("augie", "She drew a mark on Tuesday's pillar that nobody draws.", "Tuesday's hobo code: a mark for a place to sleep"),
     ],
-    close: say("augie", "Under Dot's lockpicks, a clipping: my picture, from the captain's trial. \"Ragman's kid,\" Tuesday said. \"Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her.\""),
+    close: say("augie", "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."),
     optional: { name: "Learn the marks", pays: [{ kind: "card" }], sets: ["tuesday_taught"], lines: [say("augie", "He taught me the rest of the marks.")] },
     shows: [{ picture: "person.tuesday" }, { picture: "char.yard_bull.idle", kind: "yard_bull" }],
   },
@@ -288,8 +284,7 @@ const act1: Scene[] = [
     // From A1-8B: the lead's passage is the opening and Ida's words (6.5); the case's close is A1-8's.
     key: "a1.sorkin", title: "Sorkin Writes Everything Down", act: 1, slot: "pool", day: 2, fight: true,
     meets: meet(["sorkin", "augie"]), states: ["silver-to-charity", "ida-pawned"], names: { people: ["ragman", "ida"] },
-    opening: say("augie", "Ida pawned her wedding band at Sorkin's for the Ragman's interest."),
-    lines: [say("ida", "He gave me a paper. I made my mark. Who reads?"), say("sorkin", "Front counter's for buying, Mr. Sloane. I never heard of anybody.")],
+    lines: [say("ida", "He gave me a paper. I made my mark. Who reads?")],
     close: say("augie", "The Ragman's silver went to a charity that melted it down for soup kitchens, and his vault was under his loft."),
     shows: [{ picture: "person.sorkin" }],
   },
@@ -298,7 +293,7 @@ const act1: Scene[] = [
     meets: meet(["sal", "augie"]), states: ["sal-page"], names: { people: ["ida", "dot", "ragman"] },
     opening: say("augie", "Big Sal's back office, where the Ragman's ledger was kept square."),
     lines: [say("sal", "Ledger don't lie. Ledger don't forgive either.")],
-    close: say("augie", "Sal's ledger had every name on Tar Street. Ida Pruitt's page said one girl, on account, 1921, and the witness was me. I tore it out, and Sal watched me do it.", { dates: [{ event: "dot-went-on-account", year: 1921 }] }),
+    close: say("augie", "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.", { dates: [{ event: "dot-went-on-account", year: 1921 }] }),
     shows: [{ picture: "char.big_sal.idle" }],
   },
   {
@@ -313,14 +308,14 @@ const act1: Scene[] = [
     key: "a1.school", title: "The School on Cable Street", act: 1, slot: "elite", day: 6, hard: true, fight: true,
     meets: meet(["stanley", "augie"]), states: ["coats-on-pegs"],
     opening: say("augie", "The Professor's school on Cable Street, where the Ragman's children learn pockets."),
-    lines: [say("stanley", "Lucky ones learn pockets. The rest went up the Hill in a laundry truck.")],
+    lines: [],
     close: say("augie", "Small coats on the pegs by the door, nobody in them."),
     shows: [{ picture: "bust.stanley" }],
   },
   {
     key: "a1.day9", title: "Day 9: Tuesday's chalk", act: 1, slot: "office", day: 9,
     states: ["ragman-has-dot"], names: { people: ["tuesday", "ragman", "dot"] },
-    lines: [say("augie", "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her."), say("narrator", "The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money.")],
+    lines: [say("augie", "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning."), say("narrator", "The Ragman's men have Dot. One of them joins every case.")],
   },
   ...(["cage", "vault", "roofs"] as const).map((form): Scene => ({
     key: `a1.loft.${form}`,
@@ -335,11 +330,9 @@ const act1: Scene[] = [
       roofs: "Somebody had warned the Ragman. He waited on the roofs in the rain, Dot in his pigeon loft.",
     }[form]),
     lines: [
-      say("ragman", "Come about a debt, Mr. Sloane? You witnessed hers, at my stove.", { when: form === "vault" ? "from the ladder, as his wave waits" : "as it opens" }),
-      say("ragman", "Principal ain't the debt, Mr. Sloane. Interest is.", { when: "when Read the debts fills" }),
-      say("ragman", "Hill stakes me. Her paper went back up.", { when: "dying" }),
+      say("ragman", "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.", { when: form === "vault" ? "from the ladder, as his wave waits" : "as it opens" })
     ],
-    close: say("augie", "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist."),
+    close: say("augie", "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."),
     shows: [{ picture: "char.ragman.idle" }, { picture: "person.dot" }, { picture: "char.debtor.idle", kind: "debtor" }],
   })),
   {
@@ -347,9 +340,8 @@ const act1: Scene[] = [
     key: "a1.close", title: "Closing Act 1: the book and the lighter", act: 1, slot: "cutscene", day: 13,
     states: ["marked-for-the-hill", "witness-column", "augie-witnessed", "book-unexplained"], names: { people: ["dot"] },
     lines: [
-      say("augie", "Ten years of names. Some marked for the Hill. Hers, too."),
       tease("augie", "A. Sloane, every row. Past them, marks that hurt to look at.", null),
-      say("augie", "I'd witnessed two years of them and never read one."),
+      say("augie", "I signed the Ragman's papers for two years and never read one."),
       tease("augie", "Up on the Hill, a man in gray gloves felt it burn.", null),
     ],
   },
@@ -365,45 +357,38 @@ const act2: Scene[] = [
     key: "a2.open", title: "Opening Act 2: Number Nine", act: 2, slot: "cutscene", day: 0,
     meets: meet(["tom", "augie"]), states: ["miners-owe-ragman", "tom-killed"], names: { people: ["dot", "ida", "hale", "ragman"], objects: ["hook"] },
     lines: [
-      say("augie", "Dot went home. Ida wouldn't have her carbon back in the house."),
-      say("dot", "You know the Ragman's paper, mister. Hale's miners owe on it."),
-      say("augie", "Number Nine killed Tom Pruitt in '21. It fell again at dawn.", { dates: [{ event: "tom-died", year: 1921 }] }),
+      say("augie", "Keep it, Mr. Sloane. I won't have it in the house."),
+      say("dot", "Half the miners at Number Nine signed one of these, mister. They're still paying on them.")
     ],
   },
-  { key: "a2.call", title: "Act 2's call", act: 2, slot: "call", day: 0.5, lines: [say("augie", "The colliery whistle at six, three long blasts: men under a fall. By seven the company was calling it God.")] },
+  { key: "a2.call", title: "Act 2's call", act: 2, slot: "call", day: 0.5, lines: [] },
   {
     key: "a2.office", title: "The office, Act 2", act: 2, slot: "office", day: 2,
     names: { people: ["ida"], objects: ["hook"] },
     lines: [
-      say("augie", "Rain on Cable Street. Ida's carbon on the blotter, still.", { when: "the caption, day 2" }),
       say("ida", "Keep it, Mr. Sloane. I won't have it in the house.", { when: "the blotter's tooltip, Ida's carbon" }),
     ],
   },
   {
     key: "a2.section-four", title: "Section Four", act: 2, slot: "cold-open", day: 1, fight: false,
     meets: meet(["strand", "augie"]), states: ["section-four"], names: { people: ["hale", "tom"] },
-    opening: say("augie", "Section Four of the Hale Colliery. The company's guard had a rifle and his orders. Under the fall, four men tapping on a pipe, and under them, something tapping back.", { hint: { cover: null } }),
-    lines: [say("strand", "Company business, Sloane. Be somewhere else.", { when: "as it opens" }), tease("augie", "Hale came down for the photographers after, in wet shoes.", null)],
-    close: say("augie", "We brought all four up by their tapping. The shift boss sat down in the mud. 'God don't shore with green timber.' Hale came down for the photographers after, in wet shoes."),
+    lines: [tease("augie", "Hale came down for the photographers after, in wet shoes.", null)],
     shows: [{ picture: "bust.strand" }, { picture: "person.shift_boss", as: "the shift boss" }],
   },
   {
     key: "a2.down-nine", title: "Down Number Nine", act: 2, slot: "midpoint", day: 4, fight: true,
     meets: meet(["nell", "augie"], ["walt", "nell"], ["ashworth", "augie"]), states: ["deep-shift", "cil-crates"], names: { people: ["hale"] },
     lines: [
-      say("augie", "Nell Pacek on my landing in her husband's pit coat. Walt went down on the deep shift a month ago. The ones who come up don't know their wives.", { when: "as it arrives" }),
       tease("augie", "The deep shift worked with their lamps out, humming.", null),
       tease("augie", "Something blind and white came out of the old workings.", null),
     ],
-    opening: say("augie", "The cage down Number Nine at the shift change. Below the third level, every lamp was out."),
-    close: say("augie", "The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League.", { hint: { cover: null } }),
-    optional: { name: "Say Nell's name", pays: [{ kind: "heal", amount: 5 }], sets: ["walt_home"], lines: [say("augie", "Walt came up holding Nell's hand. He never said a word.")] },
+    optional: { name: "Say Nell's name", pays: [{ kind: "heal", amount: 5 }], sets: ["walt_home"], lines: [] },
     shows: [{ picture: "char.deep_shift.idle", kind: "deep_shift" }, { picture: "char.miner.idle", kind: "miner" }, { picture: "char.crawler.idle", kind: "crawler" }],
   },
   {
     key: "a2.day5", title: "Day 5: Doc's toe tag", act: 2, slot: "office", day: 5,
     meets: meet(["doc", "augie"], ["coyle", "narrator"]), states: ["special-police"],
-    lines: [tease("doc", "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.", "Harrow's a lake"), say("narrator", "The company hired Coyle's guns as special police.")],
+    lines: [tease("doc", "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.", "Harrow's a lake")],
   },
   {
     // 10.2: the passage carries its own lead-in, so R8 prints no joint before it.
@@ -411,34 +396,27 @@ const act2: Scene[] = [
     states: ["hill-remembers"],
     lines: [say("augie", "The telephone. A voice that gave no name: \"The Hill remembers its witnesses, Mr. Sloane.\"")],
   },
-  { key: "a2.day9", title: "Day 9: the strike", act: 2, slot: "office", day: 9, states: ["strike-broken"], names: { people: ["hale"] }, lines: [say("narrator", "Hale wants the strike broken before the vote.")] },
+  { key: "a2.day9", title: "Day 9: the strike", act: 2, slot: "office", day: 9, states: ["strike-broken"], names: { people: ["hale"] }, lines: [] },
   {
     key: "a2.day10", title: "Day 10: the handbill", act: 2, slot: "office", day: 10, meets: meet(["gorski", "augie"]),
-    lines: [say("augie", "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.")],
+    lines: [say("augie", "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR")],
   },
   {
     key: "a2.rally", title: "Union Hall, the Last Rally", act: 2, slot: "late", day: 11, fight: true,
     meets: meet(["dunne", "augie"]), states: ["rally-notes"], names: { people: ["gorski", "dot", "hale"] },
-    opening: say("augie", "Local 12's last rally before the vote. Gorski in the chair, special police on the walls, and Dunne telling the floor I was company."),
     lines: [
-      say("gorski", "A mayor who's been down a shaft. That's the whole platform.", { when: "when Get the floor fills" }),
-      say("dunne", "Sit down in Number Nine, then. Gate Nine's mine to open.", { when: "when The men's notes fills" }),
+      say("dunne", "Go on, sit down in Number Nine! I hope you drown down there.", { when: "when The men's notes fills" }),
       say("gorski", "Family resemblance.", { hint: { cover: "three portraits of a mayor's family" } }),
     ],
-    close: say("augie", "I read the men's notes into the microphone, every one endorsed to the Ashworth Trust. The men walked out with Gorski to sit down in Number Nine. Gorski looked up at the three Hales. 'Family resemblance.'"),
-    optional: { name: "The lamp on the floor", pays: [{ kind: "gold", amount: 10 }], sets: ["lapel_lamp"], lines: [say("augie", "A brass lamp pin went in my pocket.")] },
+    optional: { name: "The lamp on the floor", pays: [{ kind: "gold", amount: 10 }], sets: ["lapel_lamp"], lines: [] },
     shows: [{ picture: "person.dot" }, { picture: "person.chairman" }, { picture: "person.dunne" }, { picture: "char.delegate.idle", kind: "delegate" }, { picture: "char.torpedo.idle", as: "a special policeman", kind: "torpedo" }, { picture: "char.miner.idle", kind: "miner" }],
   },
   {
     key: "a2.gate", title: "Sluice Gate Nine", act: 2, slot: "boss", day: 12, fight: true,
     states: ["hale-floods", "hale-takes-money", "paymaster-book"], objects: ["paymaster-book"], names: { people: ["dunne", "hale", "ashworth"] },
-    opening: say("augie", "The night before the vote, Dunne opened Sluice Gate Nine on the sit-down. The water took him at the wheel. Hale was standing in it, talking.", { hint: { cover: null } }),
     lines: [
-      say("hale", "Come on in, Mr. Sloane. The water's fine.", { when: "as it opens" }),
-      say("hale", "Mr. Ashworth is a generous man. I take his money. Nobody takes me.", { when: "when The paymaster's book fills" }),
-      say("hale", "A strike is a kind of drowning. I simply hurried it.", { when: "when Close the gate fills" }),
+      say("hale", "Mr. Ashworth has been very generous to this city.", { when: "when The paymaster's book fills" })
     ],
-    close: say("augie", "The gate held. The water went down, and Hale went down with it, smiling. The paymaster's book floated past me, open. Every page was stamped ASHWORTH TRUST."),
     shows: [{ picture: "char.hale.idle" }, { picture: "char.diver.idle", kind: "diver" }, { picture: "char.deep_shift.idle", kind: "deep_shift" }],
   },
   {
@@ -460,7 +438,7 @@ const act2: Scene[] = [
     key: "a2.plates", title: "Glass Plates", act: 2, slot: "follow-up", day: 3, follows: "a2.steward", fight: true,
     meets: meet(["ostrow", "augie"]), states: ["plate-1889"],
     opening: say("augie", "Emil Ostrow photographs every heading for the mine inspector, and keeps the plates."),
-    lines: [tease("augie", "His 1889 plate of Number Nine's first flood showed forty drowned, and the mayor's grandfather standing dry at the gate.", "Spitting image: a family face"), say("ostrow", "Spitting image.")],
+    lines: [tease("augie", "His 1889 plate of Number Nine's first flood showed forty drowned, and the mayor's grandfather standing dry at the gate.", "Spitting image: a family face")],
     close: say("augie", "Forty drowned in 1889, and the same face dry at the gate. Ostrow called it a family face.", { dates: [{ event: "first-flood", year: 1889 }] }),
     shows: [{ picture: "person.ostrow" }],
   },
@@ -468,7 +446,7 @@ const act2: Scene[] = [
     key: "a2.rosa", title: "Rosa Hears Things", act: 2, slot: "pool", day: 2, fight: true,
     meets: meet(["rosa", "augie"], ["coyle", "rosa"]), states: ["hall-pays-guns"], names: { people: ["hale"] },
     opening: say("augie", "Rosa Quill at the Gilded Bell, with Leland Coyle's bookkeeper drinking at her bar. Coyle runs the rye and the guns."),
-    lines: [say("hale", "Harrow endures. Harrow improves. Harrow remembers its own.", { when: "on the radio" })],
+    lines: [],
     close: say("augie", "Coyle's bookkeeper said City Hall paid Coyle's guns as special police, at twice what strikebreakers cost."),
     optional: { name: "Rosa's tip", pays: [{ kind: "tip" }] },
     shows: [{ picture: "person.rosa" }, { picture: "char.torpedo.idle", kind: "torpedo" }],
@@ -530,9 +508,6 @@ const act2: Scene[] = [
     key: "a2.close", title: "Closing Act 2: the mayor goes under", act: 2, slot: "cutscene", day: 13,
     states: ["hale-gone"], names: { people: ["hale", "gorski", "nell"] },
     lines: [
-      say("augie", "Hale went under like a man going home. He never came up."),
-      say("augie", "The men came up at dawn. Most of them."),
-      say("augie", "Gorski had City Hall by midnight. The Trust still had its paper."),
     ],
   },
 ];
@@ -543,44 +518,31 @@ const act3: Scene[] = [
     key: "a3.open", title: "Opening Act 3: by the books", act: 3, slot: "cutscene", day: 0,
     meets: meet(["clerk", "augie"]), states: ["the-suit"], names: { people: ["dot", "ida", "ashworth"], objects: ["hook"] },
     lines: [
-      say("dot", "You burned it? That was evidence. There's a whole legal system."),
-      say("dot", "Ma's carbon. Your name under her mark. That's a case."),
-      say("clerk", "Plaintiff's name?"),
-      say("dot", "Dorothy Pruitt. Spell it right."),
-      say("dot", "Serve him at the League's ball. By the books, mister."),
+      say("dot", "We can sue the Ashworth Trust over Ma's paper. You're the witness.")
     ],
   },
   { key: "a3.call", title: "Act 3's call", act: 3, slot: "call", day: 0.5, lines: [tease("augie", "The lamp outside my window lit itself at dusk. Nobody climbed the pole.", null)] },
   {
     key: "a3.office", title: "The office, Act 3", act: 3, slot: "office", day: 2,
     lines: [
-      say("augie", "A gas lamp outside my window. The Flats never had one.", { when: "the caption, day 2; the blotter bare where Ida's carbon lay, the kit's pieces on it" }),
     ],
   },
   {
     key: "a3.ball", title: "The Civic Improvement Ball", act: 3, slot: "cold-open", day: 1, fight: true,
     states: ["ashworth-is-homburg"], names: { people: ["hale", "ashworth"] },
-    opening: say("augie", "The League's memorial ball for Mayor Hale. Ashworth gave the eulogy. I knew his gray gloves. He had something of mine. I had papers for him, my affidavit on top."),
     lines: [
-      say("ashworth", "Everyone in Harrow owes somebody, Mr. Sloane. In the end, me.", { when: "as it opens" }),
-      say("ashworth", "Serve me, by all means. I've waited eighty years for the paperwork.", { when: "when Serve the papers fills" }),
       tease("augie", "Things with a lit window for a face walked out of the glass.", null),
     ],
-    close: say("augie", "Ashworth read my affidavit and smiled. He took his gray homburg from a footman, and the mirror behind him opened like a mouth. He stepped into it. The chandeliers went out. The band kept playing.", { hint: { cover: null } }),
     shows: [{ picture: "person.ashworth" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
   },
-  { key: "a3.day5", title: "Day 5: the League knows", act: 3, slot: "office", day: 5, states: ["league-knows"], names: { people: ["ashworth"] }, lines: [say("narrator", "The League knows who served Ashworth. Its lamps lit the length of Cable Street.")] },
+  { key: "a3.day5", title: "Day 5: the League knows", act: 3, slot: "office", day: 5, states: ["league-knows"], names: { people: ["ashworth"] }, lines: [] },
   {
     key: "a3.discovery", title: "Discovery", act: 3, slot: "midpoint", day: 4, fight: true,
     states: ["dot-on-roll", "augie-on-roll", "door-working"], names: { people: ["dot", "ashworth"] },
     lines: [
-      tease("augie", "The reading lamps lit themselves, one by one.", null),
-      say("augie", "The Trust's lawyers said Mr. Ashworth was abroad. The court ordered its books produced anyway, at the Athenaeum at midnight. Dot was already there.", { when: "as it arrives" }),
-      say("dot", "Nobody looks for girls like me, mister. That's the whole trick.", { when: "as it opens" }),
+      tease("augie", "The reading lamps lit themselves, one by one.", null)
     ],
-    opening: say("augie", "The Athenaeum's reading room at midnight. The Trust's books on the long table, Dot across from me, the reading lamps lighting one by one."),
-    close: say("augie", "A rent roll from 1849, every name witnessed. Dot was in it, unpaid. Beside her name, mine. Page one said how his door opens: names read, something rung, something lit, words said, a door drawn. Three will do.", { dates: [{ event: "charter", year: 1849 }] }),
-    optional: { name: "Page nine", pays: [{ kind: "card" }], sets: ["joe_named"], lines: [say("augie", "Whistling Joe Mercer was on page nine.")] },
+    optional: { name: "Page nine", pays: [{ kind: "card" }], sets: ["joe_named"], lines: [] },
     shows: [{ picture: "person.dot" }, { picture: "char.usher.idle", as: "the night porter", kind: "usher" }, { picture: "char.lamplighter.idle", kind: "lamplighter" }],
   },
   {
@@ -662,13 +624,9 @@ const act3: Scene[] = [
   {
     key: "a3.house", title: "The Ashworth House", act: 3, slot: "boss", day: 12, fight: true,
     states: ["one-window", "ashworth-gone"], names: { people: ["ashworth"] },
-    opening: say("augie", "The Long Night. Ashworth's front door stood open. His cellar stairs went down past the wine, to a door that never opened. It was open.", { hint: { cover: null } }),
     lines: [
-      say("augie", "This time I read every one.", { when: "when Read the names fills" }),
-      say("ashworth", "Come in, Mr. Sloane. You witnessed their notes. One window is yours.", { when: "as the beat behind the glass opens" }),
-      say("augie", "Rent's paid, Landlord. Nobody else goes in.", { when: "as Back through the glass opens" }),
+      say("ashworth", "Come in, Mr. Sloane. That one is yours.", { when: "as the beat behind the glass opens" })
     ],
-    close: say("augie", "Ashworth came apart like an old coat. I opened every window and came back through the glass. After that it was only a mirror."),
     shows: [{ picture: "char.ashworth.idle" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
   },
   {
@@ -677,8 +635,7 @@ const act3: Scene[] = [
     states: ["notes-void"], names: { people: ["ida", "dot", "ashworth"], objects: ["hook"] },
     lines: [
       tease("augie", "The windows opened. The ones who could walked out.", null),
-      say("augie", "Nobody found Ashworth. They found his gloves, and a lot of dust."),
-      say("augie", "I swore to what I'd witnessed. Every note in his books, void."),
+      say("augie", "I swore to what I'd witnessed, and the court threw out every debt in his books."),
       say("ida", "What's it say?"),
       say("dot", "Nothing now, Ma."),
     ],

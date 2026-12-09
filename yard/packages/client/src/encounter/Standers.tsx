@@ -33,7 +33,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   // attack patterns"; it said "Not in the fight yet." and no more). It stays out of the fight: no ring, no aim.
   const pattern = waiting ? (store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null) : null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const tip = useTip(waiting ? { ...words, line: `${words.line} Click: its wiki page.`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : words, { reduced: props.reduced });
+  const tip = useTip(waiting ? { ...words, line: `${words.line} Press for its wiki page.`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : words, { reduced: props.reduced });
   return (
     <div
       {...tip}

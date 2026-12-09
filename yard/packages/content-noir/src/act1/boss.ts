@@ -39,14 +39,14 @@ export const DEBTOR_FACES: CastRef = {
 // Debtor a call, and he keeps at most two (Open the Ledger up to 2, was 3); the vault's three are its own guards, not his
 // calls. The two are his band's job, not safety: two Debtors' shoves and Foreclose counting them are what his first
 // turns show (lint 8, 3, 16, 14). Measured on the expert's Hard every-elite route he never has two he called at once.
-const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
+const openTheLedger = action("open_the_ledger", "Call a Debtor", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
 // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08, BRIEF 5.19): his two Grit gains are 2 (Big Sal's
 // comment, elites.ts), and he is 220 (below).
-const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 2, self)]);
+const callInADebt = action("call_in_a_debt", "Call Another Debtor", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 2, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
-const countItTwice = action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 2, self)], "hook");
-const foreclose = action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
+const countItTwice = action("count_it_twice", "Two Hooks", [attack(7, 2), apply("grit", 2, self)], "hook");
+const foreclose = action("foreclose", "Collect", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
 
 export const act1Boss: readonly EnemyDef[] = [
   {

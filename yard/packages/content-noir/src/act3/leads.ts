@@ -34,22 +34,22 @@ export const act3Leads: readonly LeadDef[] = [
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: MAN_IN_THE_RAIN }, reads: [JOE_NAMED, ...ACT3_CALENDAR],
   },
   {
-    id: A3_1B, act: 3, kind: "pool", title: "Tuesday's Tally",
+    id: A3_1B, act: 3, kind: "pool", title: "The Man in the Rain",
     text: "Old Tuesday has stopped sleeping under the Viaduct. He says a man he buried in August is standing by the third pier, and won't sit down, and won't say his name. Tuesday chalked that man's tally himself. He'd like it rubbed out.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: MAN_IN_THE_RAIN }, reads: [JOE_NAMED, ...ACT3_CALENDAR],
   },
   {
-    id: A3_2, act: 3, kind: "pool", title: "The Lamplighters' Round",
+    id: A3_2, act: 3, kind: "pool", title: "The New Lamp",
     text: "The lamplighters start their round on Crown Hill at dusk, forty-one lamps in the same order every night since 1849. Tonight they've added a stop at the Kessler yards, where nobody has paid for a gas lamp in thirty years. Somebody ought to be there when they light it.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: LAMPLIGHTERS_ROUND }, reads: ACT3_CALENDAR,
   },
   {
-    id: A3_2B, act: 3, kind: "pool", title: "The Kessler Lamp",
+    id: A3_2B, act: 3, kind: "pool", title: "The New Lamp",
     text: "The gas company has no account for a lamp at the Kessler yards. The lamp went up on Tuesday all the same, and the lamplighters are coming to light it at dusk. The yard men say the last time Harrow lit a new lamp, the jungle was empty by spring.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: LAMPLIGHTERS_ROUND }, reads: ACT3_CALENDAR,
   },
   {
-    id: A3_3, act: 3, kind: "pool", title: "Stop Press",
+    id: A3_3, act: 3, kind: "pool", title: "Stop the Presses",
     text: "The composing room at the Harrow Ledger has set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October. The copy came down from the Hill by hand and isn't to be touched. The type is still in the form, and type reads backwards.",
     lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: STOP_PRESS }, reads: [FIRE_UNANSWERED, ...ACT3_CALENDAR],
   },

@@ -29,7 +29,7 @@ export const ACT2_CALENDAR = [COYLE_ASKING, DUNNE_PAYING] as const;
 
 export const act2Leads: readonly LeadDef[] = [
   {
-    id: A2_MIDPOINT, act: 2, kind: "midpoint", title: "Union Hall, Thursday Night",
+    id: A2_MIDPOINT, act: 2, kind: "midpoint", title: "Down Number Nine",
     text: "After the cave-in on Section Four, Local 12 votes tonight on walking out. Dunne's men will be standing along the walls, and the men in the seats know their faces. Somebody has to get the floor and hold it.",
     lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: UNION_HALL_THURSDAY_NIGHT }, reads: ACT2_CALENDAR,
   },
@@ -44,7 +44,7 @@ export const act2Leads: readonly LeadDef[] = [
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: MOLLY_B }, reads: ACT2_CALENDAR,
   },
   {
-    id: A2_2, act: 2, kind: "pool", title: "The Steward in the Footing",
+    id: A2_2, act: 2, kind: "pool", title: "The Steward's Report",
     text: "Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missing the same week. His widow says the report called the tunnel \"going the wrong way.\" The site office keeps its own hours. The men he worked with won't say his name above a whisper.",
     lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: STEWARD }, reads: ACT2_CALENDAR,
   },
@@ -76,7 +76,7 @@ export const act2Leads: readonly LeadDef[] = [
     target: { kind: "case", case: SECTION_FOUR }, reads: [],
   },
   {
-    id: A2_5, act: 2, kind: "elite", title: "The Deacon's Furnace",
+    id: A2_5, act: 2, kind: "elite", title: "Coyle's Furnace",
     text: "The Treasury men are coming for Leland Coyle on Friday, and Leland knows it. Tonight his books go into the furnace at the Coyle Brothers bottling plant, a page at a time, while he reads Lamentations aloud to the men feeding it. The Deacon doesn't go anywhere without his choir.",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: DEACONS_FURNACE }, reads: [],
   },

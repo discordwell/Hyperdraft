@@ -198,7 +198,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       ))}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          Nothing doing here today.
+          No leads here today.
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}

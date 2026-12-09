@@ -92,7 +92,7 @@ describe("rule 101 after the Act 1 boss", () => {
       panels: [
         { panel: "panel.a1.book", lines: [{ name: "Augie", says: "Ten years of names. Some marked for the Hill. Hers, too.", narrated: true }] },
         { panel: "panel.a1.pages", lines: [{ name: "Augie", says: "A. Sloane, every row. Past them, marks that hurt to look at.", narrated: true }] },
-        { panel: "panel.a1.lighter", lines: [{ name: "Augie", says: "I'd witnessed two years of them and never read one.", narrated: true }] },
+        { panel: "panel.a1.lighter", lines: [{ name: "Augie", says: "I signed the Ragman's papers for two years and never read one.", narrated: true }] },
         { panel: "panel.a1.hill", lines: [{ name: "Augie", says: "Up on the Hill, a man in gray gloves felt it burn.", narrated: true }] },
       ],
     });
@@ -102,8 +102,8 @@ describe("rule 101 after the Act 1 boss", () => {
       act: 2,
       name: "Black Water",
       panels: [
-        { panel: "panel.a2.home", lines: [{ name: "Augie", says: "Dot went home. Ida wouldn't have her carbon back in the house.", narrated: true }] },
-        { panel: "panel.a2.office", lines: [{ name: "Dot Pruitt", says: "You know the Ragman's paper, mister. Hale's miners owe on it." }] },
+        { panel: "panel.a2.home", lines: [{ name: "Augie", says: "Keep it, Mr. Sloane. I won't have it in the house.", narrated: true }] },
+        { panel: "panel.a2.office", lines: [{ name: "Dot Pruitt", says: "Half the miners at Number Nine signed one of these, mister. They're still paying on them." }] },
         { panel: "panel.a2.pithead", lines: [{ name: "Augie", says: "Number Nine killed Tom Pruitt in '21. It fell again at dawn.", narrated: true }] },
       ],
     });

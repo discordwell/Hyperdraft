@@ -23,7 +23,7 @@ describe("rule 183: which steps are open", () => {
     const at = l.indexOf("  Together, in any order:");
     expect(l.slice(at, at + 4)).toEqual([
       "  Together, in any order:",
-      "    [now]  1. Who sent you: 1 of boot or lips, 0 of 1",
+      "    [now]  1. Ask who sent them: 1 of boot or lips, 0 of 1",
       "    [now]  2. The loose floorboard: 2 of lens or book, 0 of 2",
       "         3. Down the stairs: 3 of boot or key, 0 of 3",
     ]);

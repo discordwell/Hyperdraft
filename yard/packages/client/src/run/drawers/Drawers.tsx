@@ -74,7 +74,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
-            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the Fence sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the shop sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
           </div>
         </Drawer>
       );
@@ -95,7 +95,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
             </div>
           )}
           {obs.run.flags.length === 0 ? (
-            <p className="serif">Nothing noted yet. What Augie learns that changes a later case is written here.</p>
+            <p className="serif">Nothing yet. When you learn something that changes a later case, it goes here.</p>
           ) : (
             <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
               {[...obs.run.flags].reverse().map((f) => (

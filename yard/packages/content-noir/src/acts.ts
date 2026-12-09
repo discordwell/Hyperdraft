@@ -25,32 +25,32 @@ const panel = (id: string, ...says: [] | [Line] | [Line, Line]): EndingSlot => [
 
 /** Closing Act 1: the book and the lighter (45 words). */
 const act1Closing: readonly EndingSlot[] = [
-  panel("a1.book", augie("Ten years of names. Some marked for the Hill. Hers, too.")),
-  panel("a1.pages", augie("A. Sloane, every row. Past them, marks that hurt to look at.")),
-  panel("a1.lighter", augie("I'd witnessed two years of them and never read one.")),
-  panel("a1.hill", augie("Up on the Hill, a man in gray gloves felt it burn.")),
+  panel("a1.book"),
+  panel("a1.pages"),
+  panel("a1.lighter", augie("I signed the Ragman's papers for two years and never read one.")),
+  panel("a1.hill"),
 ];
 
 /** Opening Act 2: Number Nine (35 words, 39 with the card). */
 const act2Opening: readonly EndingSlot[] = [
-  panel("a2.home", augie("Dot went home. Ida wouldn't have her carbon back in the house.")),
-  panel("a2.office", dot("You know the Ragman's paper, mister. Hale's miners owe on it.")),
-  panel("a2.pithead", augie("Number Nine killed Tom Pruitt in '21. It fell again at dawn.")),
+  panel("a2.home", augie("Keep it, Mr. Sloane. I won't have it in the house.")),
+  panel("a2.office", dot("Half the miners at Number Nine signed one of these, mister. They're still paying on them.")),
+  panel("a2.pithead"),
 ];
 
 /** Closing Act 2: the mayor goes under (33 words). `panel.a2.dawn_walt` with *walt_home* comes with C4. */
 const act2Closing: readonly EndingSlot[] = [
-  panel("a2.under", augie("Hale went under like a man going home. He never came up.")),
-  panel("a2.dawn", augie("The men came up at dawn. Most of them.")),
-  panel("ledger", augie("Gorski had City Hall by midnight. The Trust still had its paper.")),
+  panel("a2.under"),
+  panel("a2.dawn"),
+  panel("ledger"),
 ];
 
 /** Opening Act 3: by the books (38 words, 43 with the card). */
 const act3Opening: readonly EndingSlot[] = [
-  panel("a3.office", dot("You burned it? That was evidence. There's a whole legal system.")),
-  panel("a3.carbon", dot("Ma's carbon. Your name under her mark. That's a case.")),
-  panel("a3.clerk", { who: { by: "person", person: CLERK }, says: "Plaintiff's name?" }, dot("Dorothy Pruitt. Spell it right.")),
-  panel("a3.road", dot("Serve him at the League's ball. By the books, mister.")),
+  panel("a3.office"),
+  panel("a3.carbon", dot("We can sue the Ashworth Trust over Ma's paper. You're the witness.")),
+  panel("a3.clerk"),
+  panel("a3.road"),
 ];
 
 const [firstStreet, ...otherStreet] = streetLeads;

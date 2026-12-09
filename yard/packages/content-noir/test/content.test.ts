@@ -522,7 +522,7 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(dead(runs().bosses)).toEqual([]);
   });
 
-  it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
+  it("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
     // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
@@ -735,8 +735,8 @@ describe("section 6.4: seven enemies", () => {
   });
 
   // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
-  it("rule 60: the Butler Feeds the Fire (Advance 1), Turns Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feeds the Fire every turn, and never attacks", () => {
-    expect(sequence("butler", 5)).toEqual(["Feeds the Fire", "Turns Down the Lamps", "Feeds the Fire", "Feeds the Fire", "Feeds the Fire"]);
+  it("rule 60: the Butler Feed the Fire (Advance 1), Turn Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feed the Fire every turn, and never attacks", () => {
+    expect(sequence("butler", 5)).toEqual(["Feed the Fire", "Turn Down the Lamps", "Feed the Fire", "Feed the Fire", "Feed the Fire"]);
     const [feeds, lamps] = enemyOf("butler").pattern.actions;
     expect(feeds!.effect).toEqual([{ op: "advance", n: 1 }]);
     expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
@@ -759,7 +759,7 @@ describe("section 6.5: four encounters", () => {
   // Encounter v2 6.6 (batch B2, 2026-12-04): two steps in order, and their collector waiting across the street.
   // tune-attrition (2026-12-05): from day 5 a corner boy with them and another with the collector; from day 9 the collector's
   // runner on turn 2 (rule 185).
-  it("Ninth Street Shakedown: Mugger and Pickpocket (50 HP), no Scene, two steps in order, their collector and a Mugger last; the calendar's people", () => {
+  it("Ninth Street Shakedown: Mugger and Pickpocket (50 HP), no Scene, two steps in order, the collector and a Mugger last; the calendar's people", () => {
     const c = caseOf("ninth_street_shakedown");
     const base = c.enemies.filter((s) => s.ifFlag === undefined);
     expect([c.tier, c.scene.pattern, base.map((s) => s.enemy), base.reduce((n, s) => n + enemyOf(s.enemy).hp, 0)]).toEqual(["normal", null, ["mugger", "pickpocket"], 50]);
@@ -769,7 +769,7 @@ describe("section 6.5: four encounters", () => {
     const named = (s: CaseDef["enemies"][number]) => `${s.cast?.cast === "fixed" ? s.cast.name : s.enemy}${s.ifFlag === undefined ? "" : ` (${s.ifFlag})`}`;
     expect(c.waves.map((w) => [w.enemies.map(named), w.turn, w.waits ?? null])).toEqual([
       [["pickpocket (ragman_paying)"], 2, null],
-      [["their collector", "mugger", "goon (word_out)"], [4, 5], { x: 0.9, lift: 0.08 }],
+      [["the collector", "mugger", "goon (word_out)"], [4, 5], { x: 0.9, lift: 0.08 }],
     ]);
   });
 
@@ -873,14 +873,14 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     const shape = (id: string) => [lead(id).kind, lead(id).lifespan, lead(id).cold];
     expect(shape("a1_1_wine_cellar")).toEqual(["pool", 4, { cold: "vanish" }]);
     expect(shape("a1_6_ninth_street")).toEqual(["pool", 4, { cold: "vanish" }]);
-    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The act's midpoint case gains a Goon." }]);
+    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The Jungle Under the Viaduct gets one more enemy." }]);
     expect(shape("a1_9_big_sal")).toEqual(["elite", 4, { cold: "sour" }]);
   });
 
   it("rules 96, 147: the wine cellar's follow-up is the split lead A1-2, docks route then house route", () => {
     expect(caseOf("wine_cellar").followUps).toEqual(["a1_2_employers_letter"]);
     const a12 = lead("a1_2_employers_letter");
-    expect([a12.kind, a12.lifespan, a12.cold]).toEqual(["followUp", 2, { cold: "consequence", flag: "letter_burned", says: "The butler burns the Alderman's papers." }]);
+    expect([a12.kind, a12.lifespan, a12.cold]).toEqual(["followUp", 2, { cold: "consequence", flag: "letter_burned", says: "The butler burns the letter." }]);
     expect(a12.target).toEqual({
       kind: "split",
       routes: [{ name: "Closing Time at the Anchor", case: "closing_time_at_the_anchor" }, { name: "The Ashworth Study", case: "ashworth_study" }],
@@ -898,7 +898,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
       ["pickpocket", null, "word_out"],
     ]);
     expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger"], 2], [["mugger", "pickpocket", "pickpocket"], [4, 5]]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 5 of boot or lips"]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Get the letter: 5 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 

@@ -210,7 +210,7 @@ function leftHandWhy(enc: EncounterView, uid: number): string | null {
   const w = enc.window.findIndex((c) => c.uid === uid);
   if (w === 0) return null;
   const where = w > 0 ? "it is no longer on top of your draw pile" : enc.discard.some((c) => c.uid === uid) ? "it was discarded" : enc.exhausted.some((c) => c.uid === uid) ? "it was Exhausted" : "it left your hand";
-  return `${nameIn(enc, uid)} is no longer staged: ${where}.`;
+  return `${nameIn(enc, uid)} came out of its spend slot: ${where}.`;
 }
 
 /** Why a staged card goes back after a step, with no choice open: the step took it, or no end of turn spends it now. */
@@ -218,9 +218,9 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
   if (spendable.has(uid)) return null;
   if (enc.window[0]?.uid === uid && !enc.hand.some((h) => h.uid === uid)) {
     // A hand card put on top, or (Ahead of the Story) the window's front card no longer spendable from there.
-    return `${nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.`;
+    return `${nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.`;
   }
-  return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} is no longer staged: it cannot be spent now.`;
+  return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} came out of its spend slot: it can't be spent now.`;
 }
 
 /** The run's opening panels (office-and-city.md §12.2). */
@@ -964,7 +964,7 @@ export class Store {
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
-    this.status = r.leftScript ? "You are off the notes now. The rats keep coming." : null;
+    this.status = r.leftScript ? "You're on your own now. The rats will keep coming." : null;
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
@@ -1142,7 +1142,7 @@ export class Store {
     if (!this.spendable().has(uid)) {
       this.status = "That card cannot be spent.";
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
-      this.status = `${obs.screen.spendLimit} of ${obs.screen.spendLimit} spends used.`;
+      this.status = `Your spend slots are full.`;
     } else {
       this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
       this.stagedTurn = obs.screen.turn;
@@ -1228,7 +1228,7 @@ export class Store {
       while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
         const back = spend[spend.length - 1]!;
         spend = spend.slice(0, -1);
-        why.push(`${nameIn(enc, back)} returned: spend limit ${enc.spendLimit}.`);
+        why.push(`${nameIn(enc, back)} went back to your hand: a spend slot closed.`);
       }
     }
     if (why.length > 0) this.status = why.join(" ");

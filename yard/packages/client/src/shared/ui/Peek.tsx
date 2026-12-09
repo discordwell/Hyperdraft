@@ -305,7 +305,7 @@ export function PeekLayer(props: { readonly height: number }) {
         <Sym name={state === "none" ? "remove" : state === "upgraded" ? "tick" : "upgrade"} size={22} />
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title.toUpperCase()}</span>
         <span className="small" data-peek-says={state}>
-          {state === "upgrade" ? "UPGRADED" : state === "upgraded" ? "ALREADY" : "NO UPGRADE"}
+          {state === "upgrade" ? "UPGRADED" : state === "upgraded" ? "ALREADY UPGRADED" : "NO UPGRADE"}
         </span>
         <button type="button" aria-label="Close" onClick={() => peeks.hide()} style={{ minHeight: 0, padding: "0 6px" }}>
           ✕

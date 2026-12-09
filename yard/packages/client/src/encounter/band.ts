@@ -177,13 +177,13 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, together: re
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
     // Rule 35: one already down fills it the moment its beat opens.
-    if (defeat.done) lines.push(`${s.text}: already down, so it fills as this opens.`);
-    else lines.push(who === null ? "Fills once its enemy is down, before or after this opens." : words("ko", { name: who }).line);
+    if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
+    else lines.push(who === null ? "Fills when that enemy is beaten, even before this opens." : words("ko", { name: who }).line);
   } else lines.push(sentence(s.text));
   if (state !== "done" && together.length > 0) lines.push(`Open together with ${and(together.map((t) => `“${t}”`))}, in any order.`);
   if (state === "locked" && opensAfter.length > 0) lines.push(`Opens when ${and(opensAfter)} ${opensAfter.length === 1 ? "is" : "are"} done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
-  return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null };
+  return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
@@ -245,8 +245,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             reward: rewardMarks(o.rewardParts),
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
-            label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}`,
+            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
 
@@ -266,14 +266,14 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const who = face === null ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
-          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `Full: ${result}${stops}${next > 0 ? ` ${next} more if you end your turn now.` : ""}` } };
+          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 
   const f = enc.fightThrough;
   // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
   // says so (break-bleed lost 30 HP to the Roofs without a word on any screen).
   const sets = clearedFlags(enc.ifCleared);
-  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `Fight through: ${f.standing} standing`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case is passed. ${sets.length === 0 ? "Nothing extra for it." : setsLine(sets)}` } };
+  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : setsLine(sets)}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   return { name: enc.case.name, beats, optional, meter, fist, tip: { title: enc.case.name, line: sentence(summary) } };

@@ -64,7 +64,7 @@ export function rarityCornerRoom(r: Rarity, w: number, fit?: number): number {
 /** What a mark's tooltip says: the legend, where a player points. */
 export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
   uncommon: { title: "Uncommon", line: "A small corner and a diamond. Rarer than a common." },
-  rare: { title: "Rare", line: "A large corner and a star. Seldom offered; a boss offers only rares." },
+  rare: { title: "Rare", line: "A boss offers only rares." },
 };
 
 /**

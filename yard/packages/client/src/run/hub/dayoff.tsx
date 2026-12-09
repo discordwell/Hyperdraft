@@ -48,7 +48,7 @@ export type DayOffFacts = {
   readonly whyNot: string;
 };
 
-const TITLE: Readonly<Record<DayOffKind, string>> = { rest: "Rest", study: "Study", fence: "The Fence" };
+const TITLE: Readonly<Record<DayOffKind, string>> = { rest: "Rest", study: "Study", fence: "Shop" };
 
 /** A day off's facts on the board shown now. */
 export function useDayOff(off: DayOffKind): DayOffFacts {
@@ -74,7 +74,7 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
     off === "rest"
       ? heal === 0
         ? `${place}. You are at full HP.`
-        : `${place}. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`
+        : `${place}. You heal ${heal} HP.`
       : off === "study"
         ? `${place}. ${study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`}`
         : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
@@ -85,7 +85,7 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
     n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
     title: TITLE[off],
     // The owner, 2026-12-06: a day off is looked at before it is taken.
-    line: `${line} ${off === "rest" ? "Uses" : off === "study" ? "Free to look; your first upgrade uses" : "Free to look; your first buy uses"} the day and one day off.`,
+    line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but your first buy takes"} today and one of your days off.`,
     whyNot: board === null ? "Not today." : offDutyWhyNot(board),
   };
 }
@@ -109,7 +109,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
     return (
       // Closed today, still looked in: Study's upgrades and the Fence's wares, nothing pressable (peek look, defect 11).
       <span className="dayoff-sign" data-dayoff={props.off} data-closed="true">
-        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} onClick={() => store.askDayOff(props.off)}>
+        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} onClick={() => store.askDayOff(props.off)}>
           <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
           {props.label}
           <span className="closed-mark">CLOSED</span>
@@ -150,7 +150,7 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         sym={props.taken ? "tick" : OFF_DUTY_SYM[props.off]}
         tone="paper"
         size={22}
-        tip={props.taken ? { title: "Day off taken", line: "It used today and one day off." } : { title: "Just looking", line: `Nothing is spent until ${first}. BACK leaves.` }}
+        tip={props.taken ? { title: "Day off taken", line: "It took today and one of your days off." } : { title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
       />
       {props.taken ? "DAY TAKEN" : "LOOKING"}
     </span>
@@ -231,7 +231,7 @@ export function DaysOffPips(props: { readonly board: BoardView }) {
       on={left}
       of={left}
       usable={usable}
-      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}Rest, Study or the Fence.` }}
+      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `Only ${usable} of them fit in the days left.` : ""}` }}
       data={{ "off-duty-left": left, "off-duty-usable": usable }}
     />
   );

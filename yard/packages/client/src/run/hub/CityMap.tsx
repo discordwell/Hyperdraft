@@ -47,7 +47,7 @@ const poly = (p: Poly) => p.map(([x, y]) => `${x},${y}`).join(" ");
 
 /** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
 export function TipMark(props: { readonly size: number }) {
-  return <Fact sym="tip" tone="spot" size={props.size} focusable={false} tip={{ title: "Hot tip, today only", line: "Followed, it is that elite; let go, that elite is lost for the act." }} data={{ "hot-tip": "true" }} />;
+  return <Fact sym="tip" tone="spot" size={props.size} focusable={false} tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />;
 }
 
 /** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
@@ -67,7 +67,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
       {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
-      {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} />}
+      {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} />}
       {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: "Later it comes back harder, with no card." }} />}
       {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
     </span>
@@ -149,7 +149,7 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
 export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day. Day 12 is the act's last case." });
+  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
   return (
     <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (

@@ -36,21 +36,20 @@ export const lastCallAtTheGildedBell: CaseDef = {
   place: bellFloor,
   // run-whole.md R2 (2026-12-06): "Raid at midnight, Sloane. Be somewhere else." After an Act 2 death the profile
   // shows "Raid at midnight. And stay out of the Cut." (rule 150's one line of words; never what a seed deals).
-  opening: { who: { by: "person", person: STRAND }, says: "Raid at midnight, Sloane. Be somewhere else." },
+  opening: { who: { by: "person", person: STRAND }, says: "Coat room's closed, pal." },
   people: [{ who: DOT, at: 0.12 }, { who: BENNY, at: { x: 0.96, lift: 0.1 } }],
   enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
   waves: [
     wave([slot(FLATFOOT)], 2, undefined, { via: FRONT_DOOR }),
     wave([slot(FLATFOOT), { enemy: TORPEDO, cast: { cast: "fixed", name: "Coyle's man" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
   ],
-  scene: { name: "The Bell", pattern: null },
+  scene: { name: "The Gilded Bell", pattern: null },
   // In order: she has to talk before she can run, and he leaves after her.
   beats: [
-    together(step("get_dot_talking", "Get Dot talking", [symbols(4, "lens", "lips")], { at: 0.24, pose: "lips", faces: "left", subject: { person: DOT } })),
+    together(step("get_dot_talking", "The coat check", [symbols(4, "lens", "lips")], { at: 0.24, pose: "lips", faces: "left", subject: { person: DOT } })),
     {
       steps: [step("out_the_back", "Out the back", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } })],
-      people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }],
-      line: { who: { by: "person", person: DOT }, says: "Nobody looks for girls like me, mister." },
+      people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }]
     },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -69,9 +68,9 @@ const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: f
  * "Hale is one man". The brass lamp pin under the front row sets lapel_lamp, which the Act 3 cold open reads.
  */
 export const unionHallThursdayNight: CaseDef = {
-  id: UNION_HALL_THURSDAY_NIGHT, name: "Union Hall, Thursday Night", act: 2, tier: "normal", street: false,
+  id: UNION_HALL_THURSDAY_NIGHT, name: "The Last Rally", act: 2, tier: "normal", street: false,
   place: unionHall,
-  opening: { who: { by: "person", person: CHAIRMAN }, says: "Chair don't recognize you, mister. Sit down." },
+  opening: { who: { by: "person", person: CHAIRMAN }, says: "That's a company man, boys. Throw him out." },
   people: [{ who: CHAIRMAN, at: { x: 0.9, lift: 0.18 } }],
   // Rule 185: from day 5 a second Captain stands in the first wave and another Goon comes with the squad; from day 9 a
   // Torpedo comes on turn 2.
@@ -81,12 +80,12 @@ export const unionHallThursdayNight: CaseDef = {
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
     wave([slot(TORPEDO), slot(PRECINCT_DICK), later(COYLE_ASKING, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
   ],
-  scene: { name: "Local 12", pattern: null },
+  scene: { name: "The Union Hall", pattern: null },
   beats: [
     together(step("get_the_floor", "Get the floor", [symbols(3, "lips")], { at: 0.2, pose: "lips", subject: { thing: "the floor microphone", at: 0.24 } })),
     {
       steps: [
-        step("the_buried_safety_reports", "The buried safety reports", [symbols(3, "lens", "book")], {
+        step("the_buried_safety_reports", "The men's debts", [symbols(3, "lens", "book")], {
           at: 0.12, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
           onFill: [{
             op: "if", cond: { cond: "flag", flag: CAVE_IN_UNANSWERED, set: false },
@@ -97,11 +96,10 @@ export const unionHallThursdayNight: CaseDef = {
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips" }),
       ],
       place: { ...unionHall, mirror: true },
-      people: [{ who: CHAIRMAN, at: { x: 0.08, lift: 0.18 } }],
-      line: { who: { by: "person", person: CHAIRMAN }, says: "Three Hales up there. Family resemblance, they say." },
+      people: [{ who: CHAIRMAN, at: { x: 0.08, lift: 0.18 } }]
     },
   ],
-  optional: { key: stepKey("the_lamp_on_the_floor"), name: "The lamp on the floor", goal: symbols(1, "key"), reward: [setFlag(LAPEL_LAMP)] },
+  optional: { key: stepKey("the_lamp_on_the_floor"), name: "The pin under the seats", goal: symbols(1, "key"), reward: [setFlag(LAPEL_LAMP)] },
   rival: null, onClose: [], followUps: [],
 };
 
@@ -124,7 +122,7 @@ export const act2Boss: readonly EnemyDef[] = [
       // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): up to 1 (section 7 said 2).
       action("men_in_the_water", "Men in the Water", [summon(SANDHOG, 1, 1)]),
       openTheSluice,
-    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheSluice, to: action("sinker", "Sinker", [attack(8, 2), apply("grit", 1, self)], "club") }]),
+    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheSluice, to: action("sinker", "Both Fists", [attack(8, 2), apply("grit", 1, self)], "club") }]),
     triggers: [],
   },
 ];
@@ -139,7 +137,7 @@ const vault: Place = { plate: "bg/case/sluice_gate_nine", mirror: false, ways: [
  * with the meter's boxes filled (run-whole.md section 9, Act 2 item 3: "Build it"). Close it drains it to 3.
  */
 // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 + 2 a level (3, 5, 7, 9; section 6 said 4 + 3), Draining 2: the boss killed 28 of 55 expert runs.
-const flood = action("the_flood", "The Flood", [damage({ base: 3, per: 2, of: { count: "meterFilled" } }, { target: player })], "water");
+const flood = action("the_flood", "Rising", [damage({ base: 3, per: 2, of: { count: "meterFilled" } }, { target: player })], "water");
 const draining = action("draining", "Draining", [damage(2, { target: player })], "water");
 
 /**
@@ -152,36 +150,32 @@ const draining = action("draining", "Draining", [damage(2, { target: player })],
 export const sluiceGateNine: CaseDef = {
   id: SLUICE_GATE_NINE, name: "Sluice Gate Nine", act: 2, tier: "boss", street: false,
   place: vault,
-  opening: { who: { by: "enemy", enemy: DUNNE }, says: "Union business, Sloane. Members only." },
+  opening: { who: { by: "enemy", enemy: DUNNE }, says: "Come on in, Mr. Sloane. The water's fine." },
   people: [],
   enemies: [slot(DUNNE), slot(SANDHOG)],
   waves: [wave([{ enemy: TORPEDO, cast: { cast: "fixed", name: "Coyle's gun" }, ownStep: null }, slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK })],
-  scene: { name: "The Flood", pattern: cycle([], [flood], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: flood, to: draining }]), at: { x: 0.5, lift: 0.02 } },
+  scene: { name: "Black Water", pattern: cycle([], [flood], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: flood, to: draining }]), at: { x: 0.5, lift: 0.02 } },
   beats: [
     together(
       step("to_the_valve_wheel", "To the valve wheel", [symbols(3, "boot", "key")], {
         at: 0.14, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: SURVEY_READ, amount: 1 }],
       }),
-      step("the_payroll_book", "The payroll book", [symbols(4, "lens", "book")], {
+      step("the_payroll_book", "The paymaster's book", [symbols(4, "lens", "book")], {
         at: 0.32, pose: "book", faces: "left", subject: { thing: "the paymaster's desk", at: 0.27 }, startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }],
       }),
     ),
     // First pass (acts-build, 2026-12-06): 4 (section 6 said 5).
-    together(step(CLOSE_IT, "Close it", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
+    together(step(CLOSE_IT, "Close the gate", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
     {
       steps: [
-        step("who_paid", "Who paid", [symbols(3, "lips", "book")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG)] }),
-        step("defeat_harlan_dunne", "Defeat Harlan Dunne", [defeat(DUNNE)], { at: 0.36, pose: "boot" }),
-      ],
-      line: { who: { by: "enemy", enemy: DUNNE }, says: "Then you go down with the books." },
+        step("who_paid", "Get the men out", [symbols(3, "lips", "book")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG)] }),
+        step("defeat_harlan_dunne", "Defeat Mayor Hale", [defeat(DUNNE)], { at: 0.36, pose: "boot" }),
+      ]
     },
   ],
   optional: null,
   rival: { name: "The water rises", meter: 3, advancedBy: [DUNNE], result: [rewrite("the_payroll_book", rewritten("The payroll book", [symbols(6, "lens", "book")]))] },
-  onClose: [], followUps: [],
-  // Act2-staged.md section 6: the twist, played as the case closes, in the log, never on the combat screen. Its last
-  // sentence is Act 3's act card (run-whole.md R8).
-  told: "The dig's money came from City Hall. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back.",
+  onClose: [], followUps: []
 };
 
 export const act2BossDef: BossDef = { variants: [], fallback: SLUICE_GATE_NINE };

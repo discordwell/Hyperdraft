@@ -379,7 +379,7 @@ describe("drinking", () => {
     expect(fired(endTurn(setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]), "fountain_pen")).toBe(1);
   });
 
-  it("Rosa's Tab: a card with dead symbols can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
+  it("Open Tab: a card with dead symbols can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
     const deadOne = (relics: string[]) => deadAt(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics), 0);
     expect(accepted(G, deadOne([]), spendAction([1, 2].map(cardUid)))).toBe(false);
     const r = endTurn(deadOne(["rosas_tab"]), [1, 2]);

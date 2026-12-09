@@ -38,7 +38,7 @@ function PastDay(props: { readonly day: number; readonly what: DayDone | undefin
   if (w === undefined) return null;
   if (w.kind !== "case") {
     const name = OFF_DUTY_LABEL[w.kind];
-    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name.charAt(0)}${name.slice(1).toLowerCase()}`, line: "A day off." }} data={{ what: w.kind }} />;
+    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name}`, line: "A day off." }} data={{ what: w.kind }} />;
   }
   const id = caseNamed(props.content, w.name);
   if (id === null) return <Fact sym="tick" tone="paper" size={22} tip={{ title: `Day ${props.day}`, line: w.name }} data={{ what: "case" }} />;

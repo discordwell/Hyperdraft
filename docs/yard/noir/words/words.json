@@ -1,11 +1,11 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1372,
-  "rewritten": 671,
-  "cut": 686,
+  "kept": 1376,
+  "rewritten": 667,
+  "cut": 569,
   "added": 66,
-  "before": 20755,
+  "before": 18576,
   "after": 10592
  },
  "entries": [
@@ -395,52 +395,38 @@
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:97",
-   "old": "IDA PRUITT,",
-   "new": "Ida Pruitt,",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
-   "section": "seams"
-  },
-  {
    "key": "yard/packages/client/src/run/set-words.ts:97:2",
    "old": "HER",
-   "new": "her",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "new": "HER",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
    "key": "yard/packages/client/src/run/set-words.ts:97:3",
    "old": "X",
    "new": "X",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
    "key": "yard/packages/client/src/run/set-words.ts:97:4",
    "old": "MARK",
-   "new": "mark",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "new": "MARK",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
    "key": "yard/packages/client/src/run/set-words.ts:100",
    "old": "WITNESS",
-   "new": "Witness:",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:100:2",
-   "old": "A. SLOANE,",
-   "new": "A. Sloane,",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "new": "WITNESS",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
    "key": "yard/packages/client/src/run/set-words.ts:100:3",
    "old": "FOURTH PCT.",
-   "new": "Fourth Pct.",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "new": "FOURTH PCT.",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
@@ -2670,35 +2656,35 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:249",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:251",
    "old": "Follow it this way; the other way closes.",
    "new": "If you follow this one, {other} is gone.",
    "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:249:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:251:2",
    "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
    "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
    "why": "as LeadCard.tsx:247",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:252",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:254",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: first-run.new.md screen 20",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:319",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:321",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:319:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:321:2",
    "old": "Another lead must be followed today.",
    "new": "Another lead must be followed today.",
    "why": "passes: a plain button word that says what it does (rule 7)",
@@ -3972,18 +3958,32 @@
    "section": "chrome"
   },
   {
+   "key": "yard/packages/client/src/run/set-words.ts:97",
+   "old": "IDA PRUITT,",
+   "new": "Ida Pruitt,",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
+   "section": "seams"
+  },
+  {
    "key": "yard/packages/client/src/run/set-words.ts:98",
    "old": "ONE GIRL, ON ACCOUNT",
    "new": "ONE GIRL, ON ACCOUNT",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "chrome"
   },
   {
    "key": "yard/packages/client/src/run/set-words.ts:99",
    "old": "PAY TO THE ASHWORTH TRUST",
    "new": "PAY TO THE ASHWORTH TRUST",
-   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:100:2",
+   "old": "A. SLOANE,",
+   "new": "A. Sloane,",
+   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
+   "section": "seams"
   },
   {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:61",
@@ -6226,13 +6226,6 @@
    "section": "act1"
   },
   {
-   "key": "content.cases[ashworth_study].opening.says",
-   "old": "Mr. Ashworth dines out Thursdays. You were never here.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 11, could go, and not understood: why would the housekeeper help rob her employer?). Bridget, whose trouble it is, holds the kitchen door in the picture; nothing needs saying",
-   "section": "act1"
-  },
-  {
    "key": "content.cases[ashworth_study].scene.name",
    "old": "The Study",
    "new": "The Study",
@@ -6286,27 +6279,6 @@
    "old": "The letter burns",
    "new": "The butler burns the letter",
    "why": "the rival's step names who races Augie, as \"The runner reaches the Ragman\" does; the butler's face is on its track",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[ashworth_study].cracked[0]",
-   "old": "The letter was in the cabinet, in Ashworth's own hand, about silver going up the Hill. The housekeeper let me out the way I came. 'You were never here,' she said again.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 13, could go): the letter from the cabinet, painted in front (new:letter-close:letter), is the close; the housekeeper is no longer in the study",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[ashworth_study].passed[0]",
-   "old": "The footman and the driver left by the kitchen. The butler stood at his fire with nothing to burn. The letter was in the cabinet: Ashworth's hand, silver going up the Hill.",
-   "new": null,
-   "why": "revision 2: cut: the butler at a cold grate and the letter in front are the close",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[ashworth_study].swap[0].then.cracked[0]",
-   "old": "The butler got the letter into the fire first. I read the ash. The paper was Ashworth's, and so was the hand. The housekeeper let me out. 'You were never here.'",
-   "new": null,
-   "why": "revision 2: cut: the grate in front with a scrap of the letter's hand in the ash is the close; the butler's track filled in front of the player",
    "section": "act1"
   },
   {
@@ -6478,13 +6450,6 @@
    "section": "act1"
   },
   {
-   "key": "leadHooks[a1_4_gray_homburg]",
-   "old": "A gray homburg chalked the tower. His Packard sleeps on Pier Nine.",
-   "new": null,
-   "why": "revision 2: cold read 2 (cold2/act1.r1.md 39): a car that \"sleeps\" and \"a new padlock on an old door\" were writing, not talk; the brakeman, of the man in gray from his close. Revision 3: cold read r2 (cold2/act1.r2.md 39, worst line 3): \"He\" had no one to point at; cut, since the title says it (VOICE screen table) and the brakeman's face is in the corner straight after his close; the padlock is the fight's first step and its picture",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_4_gray_homburg].text",
    "old": "The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.",
    "new": null,
@@ -6601,13 +6566,6 @@
    "old": "Doc left the coal door open and his back turned. The floater had a number. I meant to get him a name.",
    "new": null,
    "why": "cut: no case card (VOICE.md, screen table); the lead card named the case, and FOLLOW goes straight to the fight",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[a_clean_pair_of_hands].opening.says",
-   "old": "Coal door's open. You didn't get it from me.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 44): \"You didn't get it from me\" is said of a secret, not a door, and the line could go: Doc's card already shows he is helping",
    "section": "act1"
   },
   {
@@ -7255,13 +7213,6 @@
    "section": "act1"
   },
   {
-   "key": "leadHooks[a1_9_big_sal]",
-   "old": "Big Sal keeps the Ragman's books behind one of his boys.",
-   "new": null,
-   "why": "first-run.new.md screen 55, as written; Sal's calling card in the corner and the title say it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_9_big_sal].text",
    "old": "Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.",
    "new": null,
@@ -7668,13 +7619,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[shell_game_act1].cracked[0]",
-   "old": "The crowd got its money back and didn't thank me. The shell man kept his hands. I kept the pea.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 71, could go): a man from the crowd with his money back in his fist, and the shell man's empty table, are the close; his face is on any lead it hands on",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[shell_game_act1].hands",
    "old": "A man in the crowd owed me now.",
    "new": null,
@@ -7766,13 +7710,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act1].cracked[0]",
-   "old": "The furnace caught on the second match. The super paid me the dollar and looked like he wanted it back.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 72, could go): the super at the lit furnace, counting out a dollar, is the close",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[rats_in_the_coal_cellar_act1].hands",
    "old": "He leaned on his shovel and talked.",
    "new": null,
@@ -7791,13 +7728,6 @@
    "old": "A Truck Off Pier Nine",
    "new": "A Truck Off Pier Nine",
    "why": "kept: a plain name, understood cold",
-   "section": "act1"
-  },
-  {
-   "key": "leadHooks[street_truck_off_the_pier_act1]",
-   "old": "A bakery truck went off Pier Nine with the driver inside.",
-   "new": null,
-   "why": "cut: the title says it (VOICE.md, Lead card; first-run.new.md 83)",
    "section": "act1"
   },
   {
@@ -7871,13 +7801,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[a_truck_off_pier_nine_act1].cracked[0]",
-   "old": "The driver came up blue and swearing about his bread. I sat on the pier with him until his teeth stopped.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 73, could go): the driver on the pier, blue, in Augie's coat, loaves floating below, is the close",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[a_truck_off_pier_nine_act1].hands",
    "old": "When his teeth stopped, he talked.",
    "new": null,
@@ -7896,13 +7819,6 @@
    "old": "Two Drunks Swinging",
    "new": "Two Drunks Swinging",
    "why": "kept: a plain name, understood cold",
-   "section": "act1"
-  },
-  {
-   "key": "leadHooks[street_two_drunks_act1]",
-   "old": "Two stevedores swinging outside the Anchor, and the crowd betting.",
-   "new": null,
-   "why": "revision 2: cold read 2 (cold2/act1.r1.md 74): \"stevedores\" was guessed; plain talk any docks bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 74): cut, since the title says it (VOICE screen table); the card's picture is the two of them outside the Anchor with the crowd laying money",
    "section": "act1"
   },
   {
@@ -7987,13 +7903,6 @@
    "old": "Break it up",
    "new": "Break it up",
    "why": "kept: a plain step name",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[two_drunks_swinging_act1].cracked[0]",
-   "old": "Both stevedores woke up friends. Neither had met Rosie. They bought me a beer to prove it.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 74, could go): the big one with an arm round the little one is the close",
    "section": "act1"
   },
   {
@@ -8221,13 +8130,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[the_ragmans_cart_act1].cracked[0]",
-   "old": "The widow got the good coat back, still warm from the picker. She'd bury him in it Thursday.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 76, could go): the widow with the good coat over her arm is the close",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[the_ragmans_cart_act1].hands",
    "old": "She pressed a nickel and a rumor on me.",
    "new": null,
@@ -8333,13 +8235,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[coffee_in_the_jungle_act1].cracked[0]",
-   "old": "The new man shared his fire after that, and his name, which was Carl. The coffee came back. Tuesday said nothing, which is his thanks.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 77, could go): Tuesday pouring Augie coffee, the new man at the fire with the others, is the close",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[coffee_in_the_jungle_act1].hands",
    "old": "Tuesday spat in the fire and had one more.",
    "new": null,
@@ -8438,13 +8333,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[dips_on_the_trolley_act1].cracked[0]",
-   "old": "The dips got off at the car barn, and so did I. The motorman looked back for the first time in a year.",
-   "new": null,
-   "why": "revision 2: cut; cold read 2 (cold2/act1.r1.md 78, could go, and the reader could not tell whether the motorman's righteousness was a joke): the motorman at the car barn, the two pickpockets put off, is the close",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.cases[dips_on_the_trolley_act1].hands",
    "old": "At the barn, the motorman had a word.",
    "new": null,
@@ -8515,67 +8403,11 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.daysOff[1/rest].line[0]",
-   "old": "I slept on the cot under the map, with my shoes on.",
-   "new": null,
-   "why": "first-run.new.md screen 97, as written; Augie asleep on the cot with his shoes on says it",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.daysOff[1/study].line[0]",
-   "old": "A pot of coffee, the notebook, and the lamp until two.",
-   "new": null,
-   "why": "first-run.new.md screen 40, as written; the desk at two with the coffee pot and the notebook says it",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.daysOff[1/fence].line[0]",
-   "old": "Front counter's for buying, Mr. Sloane. I never heard of anybody.",
-   "new": null,
-   "why": "cut: a day off has no words (VOICE.md, screen table); Sorkin's counter is the picture",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.daysOff[1/fence].lineWhen[0].then[0]",
-   "old": "Front counter only, Mr. Sloane. The back room's closed for repairs.",
-   "new": null,
-   "why": "cut: a day off has no words (VOICE.md, screen table); Sorkin's counter is the picture, with the back room's curtain nailed shut after the brawl",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.daysOff[1/fence].hands",
    "old": "Wrapping the parcel, Sorkin mentioned something.",
    "new": null,
    "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
    "section": "act1"
-  },
-  {
-   "key": "noirStory.acts[1].beat[0]",
-   "old": "Nothing new on the desk, nobody on the stairs. I walked the beat.",
-   "new": null,
-   "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop through the Flats and back to the office's sign",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.acts[1].hazed[lantern_row]",
-   "old": "The Row didn't know the Pruitt girl. Not yet.",
-   "new": null,
-   "why": "the haze shows the district is shut; the line planted a later act (VOICE rule 6) and ended on a sting (rule 4)",
-   "section": "chrome"
-  },
-  {
-   "key": "noirStory.acts[1].hazed[cut]",
-   "old": "A hole in the ground with the city's money in it.",
-   "new": null,
-   "why": "the haze shows the district is shut; a quip that planted a later act (VOICE rule 6)",
-   "section": "chrome"
-  },
-  {
-   "key": "noirStory.acts[1].hazed[crown_hill]",
-   "old": "The Hill doesn't open its gates to Cable Street.",
-   "new": null,
-   "why": "the haze shows the district is shut; \"the Hill\" and \"Cable Street\" are names not yet shown (rule 5)",
-   "section": "chrome"
   },
   {
    "key": "content.cases[the_roofs].name",
@@ -8589,13 +8421,6 @@
    "old": "Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain.",
    "new": null,
    "why": "cut: no case card; a case with no lead card shows only its name over the fight's first frame",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].opening.says",
-   "old": "Heard you were coming, Mr. Sloane.",
-   "new": null,
-   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines.",
    "section": "act1"
   },
   {
@@ -8771,13 +8596,6 @@
    "old": "Sorkin's tickets put the Ragman's vault under his loft. I went in under it.",
    "new": null,
    "why": "first-run.new.md screen 108, as written; cut: no case card; a case with no lead card shows only its name over the fight's first frame",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].opening.says",
-   "old": "Sorkin's tickets said under the loft. There's his vault.",
-   "new": null,
-   "why": "first-run.new.md screen 109, as written; no line as it opens; the Ragman speaks as the next beat turns",
    "section": "act1"
   },
   {
@@ -8995,13 +8813,6 @@
    "old": "Every debt in the Flats was written down in the Ragman's loft. I went up to read mine.",
    "new": null,
    "why": "cut: no case card; a case with no lead card shows only its name over the fight's first frame",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].opening.says",
-   "old": "Come about a debt, Mr. Sloane?",
-   "new": null,
-   "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice.",
    "section": "act1"
   },
   {
@@ -9236,31 +9047,10 @@
    "section": "seams"
   },
   {
-   "key": "content.acts[0].closing[0][0].says[0].says",
-   "old": "Ten years of names. Some marked for the Hill. Hers, too.",
-   "new": null,
-   "why": "VOICE rule 4 (fragments, a turn on the last) and rule 6: panel 2 shows the names and «A. Sloane» beside every one, with marks in another hand after some and below them; that Dot is on the Hill's list is Act 3's (Discovery); panel 1 is the loft, Dot and the book",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[0].closing[1][0].says[0].says",
-   "old": "A. Sloane, every row. Past them, marks that hurt to look at.",
-   "new": null,
-   "why": "VOICE rule 6, nobody says what the picture shows: the column reads A. Sloane on every row, and the marks below are painted so the eye slides off them",
-   "section": "seams"
-  },
-  {
    "key": "content.acts[0].closing[2][0].says[0].says",
    "old": "I'd witnessed two years of them and never read one.",
    "new": "I signed the Ragman's papers for two years and never read one.",
    "why": "VOICE rule 3: Augie's one plain past-tense sentence beside his portrait, saying what no picture shows (two years, never read). Rewritten on the cold read, which found \"I'd witnessed two years of them\" was not how a man says it (witnessed as a verb, \"them\" with no word to point at) and that it rhymed with panel 4's line. Kept, not cut: without it the reader took him to have known what he signed. act3 cut the last boss's \"This time I read every one\", so this line now stands on its own; act3's court line (\"I swore to what I'd witnessed\") answers it. Stands after cold read r2, which said nobody was in front of him: it is Augie's narration, told to the player across a table (WORDS rule 1, VOICE rule 3), like \"He didn't say a word until his mother's stop.\" The reader took its meaning right (he witnessed the debts without reading them) and called \"papers\" fine; \"his papers\" would point at the empty coat on panel 1",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[0].closing[3][0].says[0].says",
-   "old": "Up on the Hill, a man in gray gloves felt it burn.",
-   "new": null,
-   "why": "the picture carries it: a gray-gloved hand on a gilt mirror's frame in a window above the city, the book burning small in the glass (VOICE rule 6; the gentleman in gray is painted, unnamed)",
    "section": "seams"
   },
   {
@@ -9289,13 +9079,6 @@
    "old": null,
    "new": "RE-ELECT MAYOR HALE",
    "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[1].opening[2][0].says[0].says",
-   "old": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
-   "new": null,
-   "why": "the pithead at dawn with women at the shaft gate shows the fall; Act 2's call (act2's row) tells it next, so a line here would say it twice (VOICE rule 6)",
    "section": "seams"
   },
   {
@@ -9429,13 +9212,6 @@
    "old": null,
    "new": "SPECIAL POLICE",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): painted. The reader did not know what 'special police' were until a tooltip said it. Every Hired Gun in Act 2 wears an armband lettered SPECIAL POLICE (the kind's name, Hired Gun, is chrome's), from the raid at the Gilded Bell on; the day 5 mark on the lead cards is the same armband. The company hiring gunmen as special police is shown, not said.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[last_call_at_the_gilded_bell].beats[1].line.says",
-   "old": "Nobody looks for girls like me, mister.",
-   "new": null,
-   "why": "Cut: the plan takes Dot out of Last Call; the line is Act 3's (Discovery).",
    "section": "act2"
   },
   {
@@ -9607,13 +9383,6 @@
    "section": "act2"
   },
   {
-   "key": "leadHooks[a2_1b_the_fish_trucks]",
-   "old": "Fish trucks drive into the subway dig every Tuesday night.",
-   "new": null,
-   "why": "Cut: the arrival is the evening paper on the mat (the seams' picture), so nobody speaks; the title and the pin's picture, three COYLE BROS. FRESH FISH trucks on the mine road at night, say it (VOICE.md: none when the title says it).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_1b_the_fish_trucks].text",
    "old": "Every Tuesday night three trucks lettered COYLE BROS. FRESH FISH drive past the fish market without stopping and down the ramp into the Crown Line dig. Nobody digging a subway eats that much fish. The trucks load off Pier Nine, where the dock lights go out at ten.",
    "new": null,
@@ -9660,13 +9429,6 @@
    "old": "Walt Pacek's widow said the site office kept its own hours. So did I.",
    "new": null,
    "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[the_steward_in_the_footing].opening.says",
-   "old": "Site's closed. Local Twelve men only.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it; the union man at the gate is on the board by his name.",
    "section": "act2"
   },
   {
@@ -9733,20 +9495,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_steward_in_the_footing].cracked[0]",
-   "old": "Pacek's survey was in the drafting table, under the payroll. The tunnel bent under Crown Hill, to no station. The city's inspector had photographed every heading on glass, and Dunne's men were asking where he kept the plates.",
-   "new": null,
-   "why": "Cut: the close has no portrait; Walt's fourth report open in front, its survey map with his pencil line run out past the shore (new:close:the_steward_s_report:painted), carries it, and the receipt pinned to it (new:close:the_steward_s_report:receipt) hands on Glass Plates.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[the_steward_in_the_footing].passed[0]",
-   "old": "The men walked off and Dunne's gunman went down the ladder the fast way. Pacek's survey was in the drafting table: the tunnel bent under Crown Hill, to no station. Pinned to it, a receipt for the city inspector's glass plates.",
-   "new": null,
-   "why": "Cut: the same picture closes it either way.",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_8_glass_plates].title",
    "old": "Glass Plates",
    "new": "Glass Plates",
@@ -9758,13 +9506,6 @@
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on.",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[a2_8_glass_plates]",
-   "old": "The city's tunnel inspector photographed Section Four. Dunne wants the plates.",
-   "new": null,
-   "why": "Cut: the receipt from the Steward's close is in the card's corner (new:close:the_steward_s_report:receipt); nobody brought it.",
    "section": "act2"
   },
   {
@@ -9915,13 +9656,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[rosa_hears_things].opening.says",
-   "old": "Deal the stranger in. His money spends.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it, and found 'his money spends' cute. The fight opens on the table, with no line.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[rosa_hears_things].scene.name",
    "old": "Rosa Pours",
    "new": "Rosa's Back Room",
@@ -9971,24 +9705,10 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[rosa_hears_things].beats[1].line.says",
-   "old": "He's on his fourth. Watch his left hand.",
-   "new": null,
-   "why": "Cut: one line as it opens and one as a beat turns (VOICE.md screen table); the radio has the turn, and his tell is the step Read his tell, with the glass drawn in his left hand.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[rosa_hears_things].beats[2].steps[the_payroll_figure].name",
    "old": "The payroll figure",
    "new": "The payroll figure",
    "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[rosa_hears_things].beats[2].line.says",
-   "old": "Harrow endures. Harrow improves. Harrow remembers its own.",
-   "new": null,
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader's third-worst line and first 'could go': a three-part slogan nobody says to you. Hale is heard at the gate; his name and face are on the seams' poster (RE-ELECT MAYOR HALE) and the Rally's plaques. Act 3 has cut its own 'Harrow endures' too, so nothing calls back to it.",
    "section": "act2"
   },
   {
@@ -10097,13 +9817,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_hill_account].opening.says",
-   "old": "Bank's closed. I went ten rounds with Greb once.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it and did not know Greb.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[the_hill_account].scene.name",
    "old": "The Savings Bank",
    "new": "The Savings Bank",
@@ -10146,13 +9859,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_hill_account].beats[2].line.says",
-   "old": "The Civic Improvement League. Rich men who like the old lamps.",
-   "new": null,
-   "why": "Cut: Augie explaining a term mid-fight (rules 3, 6); the signature painted in the close spells the League out.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[the_hill_account].cracked[0]",
    "old": "Every Friday's silver was signed for in one careful hand: C. Ashworth, for the C.I.L. The Civic Improvement League. Rich men who like the old lamps. I copied the signature and left the silver where it was.",
    "new": "It all goes out again on Monday, to the mayor's campaign.",
@@ -10192,13 +9898,6 @@
    "old": "Section Four",
    "new": null,
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. Section Four is the act's cold open: day 1 holds this one case and nothing to choose, so its lead card is a screen with one choice (WORDS rule 8). The seams' last opening panel (Number Nine's pithead at dawn, women at the gate) goes straight into the fight, and the case's name lies over its first frame (content.cases[section_four].name), as Act 1's cold open does.",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[a2_9_section_four]",
-   "old": "Section Four caved in this morning. Men are still tapping.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut with the lead card (rule 8). The fight's picture carries it: a guard with a rifle and Strand at the gate ('company business'), a miner's arm at the edge of the rubble, the pipe; the shift boss's 'There's only four men down there' says the count.",
    "section": "act2"
   },
   {
@@ -10398,13 +10097,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[1].line.says",
-   "old": "Three Hales up there. Family resemblance, they say.",
-   "new": null,
-   "why": "Cut: the three portraits behind the dais, one face and three plaques (new:fight:the_last_rally:painted), show it (rule 6).",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[union_hall_thursday_night].optional.name",
    "old": "The lamp on the floor",
    "new": "The pin under the seats",
@@ -10430,20 +10122,6 @@
    "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
    "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].swap[0].then.cracked[0]",
-   "old": "I read the buried safety reports into the microphone, one a minute. Section Four's shift sat in the back and wouldn't stand for anybody. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
-   "new": null,
-   "why": "Cut: this swap read cave_in_unanswered, which the plan retires.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].swap[0].then.passed[0]",
-   "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
-   "new": null,
-   "why": "Cut: the same retired swap.",
    "section": "act2"
   },
   {
@@ -10566,24 +10244,10 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_deacons_furnace].beats[1].line.says",
-   "old": "Ashes to ashes, Mr. Sloane.",
-   "new": null,
-   "why": "Cut: a saying as a sting (rule 4); his opening line is enough.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[the_deacons_furnace].beats[2].steps[out_of_the_fire].name",
    "old": "Out of the fire",
    "new": "Out of the fire",
    "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[the_deacons_furnace].cracked[0]",
-   "old": "Coyle went down quoting Jeremiah. The pages that hadn't burned were the dig's, in his own hand: rye down the Crown Line, money back up the Hill. I beat out my sleeve and kept them.",
-   "new": null,
-   "why": "Cut: the close has no portrait; the scorched payroll pages in front carry what it found, their words painted (plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]).",
    "section": "act2"
   },
   {
@@ -10626,13 +10290,6 @@
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'.",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[a2_6_pour_night]",
-   "old": "Gus pours footings at night. Three Treasury talkers are on the roster.",
-   "new": null,
-   "why": "Cut: the note under the door is painted in the lead card's corner (new:lead:a2_6_pour_night:note); nobody brought it in person, so no one speaks.",
    "section": "act2"
   },
   {
@@ -10874,13 +10531,6 @@
    "section": "act2"
   },
   {
-   "key": "leadHooks[street_policy_writer_act2]",
-   "old": "A policy writer on Lantern Row pays sixty to one. Nobody collects.",
-   "new": null,
-   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_policy_writer_act2].text",
    "old": "A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He keeps the day's slips in his hat and a Coyle man at his elbow. The beat cop hasn't decided whose side he's on.",
    "new": null,
@@ -10990,13 +10640,6 @@
    "old": "The Tunnel Mouth",
    "new": "The Pit Mouth",
    "why": "The plan's name (STORY.md 11).",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[street_tunnel_mouth_act2]",
-   "old": "Crates come up out of the subway dig every night.",
-   "new": null,
-   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it).",
    "section": "act2"
   },
   {
@@ -11189,13 +10832,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[rye_under_the_bread_act2].cracked[0]",
-   "old": "The driver came up blue and asked after his cases before his breath. I let him think they were on the bottom.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader liked it but would not miss it; the driver, blue in a blanket on the pier, is the close.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[rye_under_the_bread_act2].hands",
    "old": "When his teeth stopped, he talked.",
    "new": null,
@@ -11308,13 +10944,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_wake_at_the_anchor_act2].cracked[0]",
-   "old": "Nobody swung. Feeney paid for the coffin and the brother let him live. They drank to the dead man together, which is the Anchor's idea of justice.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The picture says it: the brother and Feeney drinking together by the coffin.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[the_wake_at_the_anchor_act2].hands",
    "old": "Over the last round, the brother talked.",
    "new": null,
@@ -11333,13 +10962,6 @@
    "old": "The Raid Wagon",
    "new": "The Raid Wagon",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[street_raid_wagon_act2]",
-   "old": "The dry squad has Rosa Quill against the wagon.",
-   "new": null,
-   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it); Rosa against the wagon in the rain is the pin's picture, and 'dry squad' is slang (rule 4). Ruling (notes/rulings.md, 2026-12-09): the cut stands because the title and the pin's picture say it; \"dry squad\" was never the fault.",
    "section": "act2"
   },
   {
@@ -11406,13 +11028,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_raid_wagon_act2].cracked[0]",
-   "old": "The wagon went back to the Fourth with nobody in it. Rosa fixed her waves in its mirror. 'I only pour it,' she said. 'You I'd pour for free.'",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. Rosa fixing her hair in the wagon's mirror is the close.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[the_raid_wagon_act2].hands",
    "old": "Rosa, dry again, had one more.",
    "new": null,
@@ -11469,13 +11084,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_bag_man_act2].opening.says",
-   "old": "Coyle's money, pal. Walk around.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[the_bag_man_act2].scene.name",
    "old": "Lantern Row",
    "new": "Lantern Row",
@@ -11511,13 +11119,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_bag_man_act2].cracked[0]",
-   "old": "The right bag held Friday's take and a deposit slip for the Lantern Row Savings Bank. The night man never got it. Neither did Coyle.",
-   "new": null,
-   "why": "Cut: no portrait; the deposit slip in the right bag is painted in front (new:close:the_bag_man:painted), the plan's Hale-for-Mayor Committee.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[the_bag_man_act2].hands",
    "old": "A shoeshine boy under the bell had one more.",
    "new": null,
@@ -11536,13 +11137,6 @@
    "old": "Coffee on the Picket Line",
    "new": "Coffee on the Picket Line",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[street_picket_coffee_act2]",
-   "old": "Scabs took the strikers' coffee. Somebody ought to say something.",
-   "new": null,
-   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it).",
    "section": "act2"
   },
   {
@@ -11609,13 +11203,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[coffee_on_the_picket_line_act2].cracked[0]",
-   "old": "The scabs' wagon went back empty and the coffee came back hot. The old sandhog poured me the first cup, which on a picket line is a speech.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The old miner pouring the first cup is the close.",
-   "section": "act2"
-  },
-  {
    "key": "noirStory.cases[coffee_on_the_picket_line_act2].hands",
    "old": "Over the second cup, the old man talked.",
    "new": null,
@@ -11637,13 +11224,6 @@
    "section": "act2"
   },
   {
-   "key": "leadHooks[street_rye_on_the_trolley_act2]",
-   "old": "Two men ride the Cable Street trolley with suitcases that clink.",
-   "new": null,
-   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_rye_on_the_trolley_act2].text",
    "old": "Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at the car barn, end of the line. Whatever is in the suitcases had better be gone by then.",
    "new": null,
@@ -11662,13 +11242,6 @@
    "old": "The Cable Street car, two men and four suitcases, and every suitcase clinked on the turns.",
    "new": null,
    "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[rye_on_the_trolley_act2].opening.says",
-   "old": "Next stop, the car barn. End of the line.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it, and 'End of the line' was a sting.",
    "section": "act2"
   },
   {
@@ -11704,13 +11277,6 @@
    "old": "Before the next stop",
    "new": "Before the next stop",
    "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[rye_on_the_trolley_act2].cracked[0]",
-   "old": "The suitcases went off the back platform at Ninth into a coal cart. The dry agents boarded at the barn and found two men with nothing to carry. The motorman winked.",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The motorman winking as the dry agents board is the close.",
    "section": "act2"
   },
   {
@@ -11770,46 +11336,11 @@
    "section": "seams"
   },
   {
-   "key": "noirStory.daysOff[2/rest].line[0]",
-   "old": "Rain on the glass all night. Doc came up at six and sewed what he could.",
-   "new": null,
-   "why": "VOICE screens table (day off: none): the cot under the map, rain on the glass, Doc at six with needle and thread",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.daysOff[2/study].line[0]",
-   "old": "Dot brought the colliery's safety reports. We read them under the lamp till two.",
-   "new": null,
-   "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the colliery's safety reports",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.daysOff[2/fence].line[0]",
-   "old": "I sell drinks and I sell what I hear. Only one of them's watered.",
-   "new": null,
-   "why": "VOICE screens table (day off: none) and rule 4 (a turn on the last): Rosa behind her bar at the Gilded Bell, pouring, carries the Fence's close",
-   "section": "seams"
-  },
-  {
    "key": "noirStory.daysOff[2/fence].hands",
    "old": "Rosa poured one more and sold me something.",
    "new": null,
    "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close",
    "section": "seams"
-  },
-  {
-   "key": "noirStory.acts[2].beat[0]",
-   "old": "Nothing new on the desk but the rain. I walked the beat.",
-   "new": null,
-   "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop and the office's sign, rain on it",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.acts[2].hazed[crown_hill]",
-   "old": "The Hill's gates were shut, and its lamps unlit.",
-   "new": null,
-   "why": "the haze shows the district is shut; \"the Hill\" is a name not yet shown (rule 5)",
-   "section": "chrome"
   },
   {
    "key": "content.cases[sluice_gate_nine].name",
@@ -11910,31 +11441,10 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[sluice_gate_nine].beats[2].line.says",
-   "old": "Then you go down with the books.",
-   "new": null,
-   "why": "Cut: Dunne is not in the fight; the water took him at the wheel (drawn in the first frame).",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[sluice_gate_nine].rival.name",
    "old": "The water rises",
    "new": "The water rises",
    "why": "Passes: the rival meter, drawn as the water's level.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[sluice_gate_nine].told",
-   "old": "The dig's money came from City Hall. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back.",
-   "new": null,
-   "why": "Cut: the plan drops the told line (story-v2 BUILD C5); the close and the closing cutscene carry the act's end.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[sluice_gate_nine].cracked[0]",
-   "old": "Dunne went under with his valve key. His payroll book said it plain: the dig's money came from City Hall, and the tunnel bent under Crown Hill to no station. Dot had walked up the Hill to sell the book back.",
-   "new": null,
-   "why": "Cut: no one is left for the portrait; the paymaster's book floating open in front, every page stamped (new:close:sluice_gate_nine:painted), and the closing cutscene (seams) carry it.",
    "section": "act2"
   },
   {
@@ -12246,34 +11756,6 @@
    "section": "seams"
   },
   {
-   "key": "content.acts[1].closing[0][0].says[0].says",
-   "old": "Hale went under like a man going home. He never came up.",
-   "new": null,
-   "why": "VOICE rule 4 (a simile) and rule 6: black water closing over the red sash, the carnation turning, a diver's helmet behind",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[1].closing[1][0].says[0].says",
-   "old": "The men came up at dawn. Most of them.",
-   "new": null,
-   "why": "VOICE rule 4 (a turn on the last) and rule 6: the cage at dawn full of men in blankets, Nell at the gate, women still waiting behind her",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[1].closing[2][0].says[0].says",
-   "old": "Gorski had City Hall by midnight. The Trust still had its paper.",
-   "new": null,
-   "why": "VOICE rule 6: the front page's headline and the line under it say both halves (new:act2-close-panel-3:*)",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[2].opening[0][0].says[0].says",
-   "old": "You burned it? That was evidence. There's a whole legal system.",
-   "new": null,
-   "why": "cut on the cold read: Dot stood in the loft when he opened the book (Closing Act 1, panel 1), so her surprise does not fit the pictures; the law book on her knee shows the turn to the courts, and panel 2's line gives the plan",
-   "section": "seams"
-  },
-  {
    "key": "content.acts[2].opening[1][0].says[0].says",
    "old": "Ma's carbon. Your name under her mark. That's a case.",
    "new": "We can sue the Ashworth Trust over Ma's paper. You're the witness.",
@@ -12292,27 +11774,6 @@
    "old": null,
    "new": "Dorothy Pruitt",
    "why": "written by the clerk after «PLAINTIFF» on Act 3's opening panel 3, in place of Dot's spoken \"Dorothy Pruitt. Spell it right.\" (cut on cold read r2); \"Dot\" is known from the intro's photograph, and the paper on the marble is Ida Pruitt's",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[2].opening[2][0].says[0].says",
-   "old": "Plaintiff's name?",
-   "new": null,
-   "why": "VOICE rule 1: the clerk is a hand behind bars, not a face; his form asks it (new:act3-open-panel-3:form)",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[2].opening[2][0].says[1].says",
-   "old": "Dorothy Pruitt. Spell it right.",
-   "new": null,
-   "why": "Cut on cold read r2, which found \"Spell it right.\" a tidy scene-closing slogan and the line one the form could carry. The clerk writes «Dorothy Pruitt» after «PLAINTIFF» (new:act3-open-panel-3:name): the girl Ida's paper put on account sues in her own name, shown, and the panel needs no portrait. Dot's one line of the opening is panel 2's",
-   "section": "seams"
-  },
-  {
-   "key": "content.acts[2].opening[3][0].says[0].says",
-   "old": "Serve him at the League's ball. By the books, mister.",
-   "new": null,
-   "why": "VOICE screens table (at most one line a panel, often none): Augie on the Crown Hill road with the papers in his breast pocket; the Ball's lead card (act3's) says where to serve them",
    "section": "seams"
   },
   {
@@ -12418,20 +11879,6 @@
    "old": "Out of the ballroom",
    "new": "Out of the ballroom",
    "why": "a plain step name in the game's words (VOICE 7)",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_civic_improvement_ball].cracked[0]",
-   "old": "I served Hale, and the chandeliers went out. The mirror didn't break. It opened, the way a mouth opens, and the band kept playing. Hale folded the subpoena into his sash and smiled at me.",
-   "new": null,
-   "why": "the close is a picture with no one left to speak: the ballroom dark, Ashworth's gray glove on the mirror's frame as he steps through with the papers, the band still playing (act3.pictures.md)",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_civic_improvement_ball].passed[0]",
-   "old": "The ballroom emptied through the French doors, and something went back into the mirror. Hale never took the paper. He stood by the glass and let the band play on.",
-   "new": null,
-   "why": "one close, the picture, serves both ways",
    "section": "act3"
   },
   {
@@ -12554,13 +12001,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_man_in_the_rain].cracked[0]",
-   "old": "I said his name, Joe Mercer, and he walked off into the rain toward Tuesday's fire. Tuesday rubbed out a tally on his pillar. 'That one's square,' he said.",
-   "new": null,
-   "why": "cut: Joe walking off into the rain toward the fire and Tuesday rubbing his mark off the pillar say it (cold2/act3.r2.md: the picture shows it); closes no longer all end on a small turn",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[the_man_in_the_rain].swap[0].then.cracked[0]",
    "old": "I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was.",
    "new": "You never said his name, Sloane. His mark stays on my pillar.",
@@ -12659,13 +12099,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_lamplighters_round].opening.says",
-   "old": "Forty-two lamps tonight. You'll want to stand clear, sir.",
-   "new": null,
-   "why": "cut: the card says a new lamp is lit tonight, and the masked man and his lamplighters at the post show who lights it (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_lamplighters_round].scene.name",
    "old": "The New Lamp",
    "new": "The Lamp Post",
@@ -12719,13 +12152,6 @@
    "old": "The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time.",
    "new": "Last time they lit a new lamp down here, the jungle was empty by spring.",
    "why": "the yard man's one speech under the dark post: why a lamp matters, in his mouth (VOICE 2); the plan's 'marks where the rent will be taken' without the word rent",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_lamplighters_round].passed[0]",
-   "old": "The round went back up the Hill in pieces. The new lamp burned on behind me, and nobody at the yards would stand under it.",
-   "new": null,
-   "why": "one close serves both ways",
    "section": "act3"
   },
   {
@@ -12890,13 +12316,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[stop_press].passed[0]",
-   "old": "The ushers went down the back stairs. I lifted the column anyway, eleven names in lead, and the foreman looked the other way while I did.",
-   "new": null,
-   "why": "one close serves both ways",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[stop_press].add[0].then",
    "old": "Lottie Brandt's name was the fourth slug.",
    "new": null,
@@ -12995,13 +12414,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_reading_room].beats[1].line.says",
-   "old": "Page eleven's me, mister. Nobody looks for girls like me.",
-   "new": null,
-   "why": "cut: Dot's finger on her row is the picture, and her close says it (cold2/act3.r2.md: could go; its 'page eleven' fought 'Page nine')",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_reading_room].optional.name",
    "old": "Page nine",
    "new": "Read one more page",
@@ -13016,13 +12428,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_reading_room].told",
-   "old": "Dot kept page eleven. A gentleman walked her up the Hill.",
-   "new": null,
-   "why": "Dot is not walked up the Hill in the plan (STORY.md 6.3); the log needs no story line",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[the_reading_room].cracked[0]",
    "old": "By the last lamp we read it: the League's rent roll, in hobo chalk, the names of people nobody looks for. Page eleven was Dot's. She tore it out and kept it. At the door a gentleman offered his arm, and she took it.",
    "new": "That's your name next to mine, mister. You'll tell the judge about that.",
@@ -13034,13 +12439,6 @@
    "old": null,
    "new": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
    "why": "painted on the roll in front at the Reading Room's close: Dot on it, unpaid, and Augie as her witness, legible at a glance (STORY.md 5.3)",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_reading_room].passed[0]",
-   "old": "The ushers went out through the stacks. Dot let me read it anyway: the League's rent roll, in hobo chalk. Page eleven was hers. She kept it, and took a gentleman's arm at the door.",
-   "new": null,
-   "why": "one close serves both ways",
    "section": "act3"
   },
   {
@@ -13163,13 +12561,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[ashworths_mirrors].beats[1].line.says",
-   "old": "It doesn't show the room. It shows the rent.",
-   "new": null,
-   "why": "cut: Graves before the glass, the study's mirrors and the step say it (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[ashworths_mirrors].beats[2].steps[break_it].name",
    "old": "Break it",
    "new": "Break it",
@@ -13244,13 +12635,6 @@
    "old": "The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back.",
    "new": null,
    "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; forty robes on the risers and one more at the back are the fight's picture",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[the_athenaeum_choir].opening.says",
-   "old": "We are forty voices, sir. You make forty-two.",
-   "new": null,
-   "why": "cut: the cobbler's card says forty, the forty robes and the one more at the back show it, and Count the voices asks it (cold2/act3.r2.md: could go, and nobody would say 'We are forty voices')",
    "section": "act3"
   },
   {
@@ -13366,13 +12750,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[every_death_in_harrow].opening.says",
-   "old": "Office is closed, sir. Death keeps regular hours.",
-   "new": null,
-   "why": "cut: Doc's card already says the office shuts at six (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[every_death_in_harrow].scene.name",
    "old": "The Recorder's Office",
    "new": "The Recorder's Office",
@@ -13436,13 +12813,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[every_death_in_harrow].cracked[0]",
-   "old": "Every October, one hand: Ambrose Hale, since 1849. I struck the Octobers through, one ledger at a time. The Recorder watched me do it and wrote down the time.",
-   "new": null,
-   "why": "cut: the close is the struck October pages and the snuffed candle, with no portrait; the beat's line already says whose hand it is (the cold read (cold2/act3.r1.md): could go)",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[every_death_in_harrow].hands",
    "old": "The Recorder, wiping his pen, had one more.",
    "new": null,
@@ -13492,13 +12862,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_shell_game_act3].opening.says",
-   "old": "Find the chalk, sir. Everybody plays tonight.",
-   "new": null,
-   "why": "cut: patter that says nothing the table of shells does not (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_shell_game_act3].scene.name",
    "old": "Crown Hill Steps",
    "new": "Crown Hill Steps",
@@ -13538,13 +12901,6 @@
    "old": "The chalked hands",
    "new": "Stop the game",
    "why": "a step says what to do: 'The chalked hands' was a bare noun nobody could read (cold2/act3.r2.md)",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_shell_game_act3].cracked[0]",
-   "old": "The pea was a chalk pellet. The swells went home with clean hands and didn't know why they'd been scared. I kept the pea.",
-   "new": null,
-   "why": "the close is a picture with no one to speak: the pea split open in Augie's fingers, chalk inside",
    "section": "act3"
   },
   {
@@ -13643,13 +12999,6 @@
    "old": "The furnace",
    "new": "Light the furnace",
    "why": "a step says what to do (cold2/act3.r2.md); the close shows it burning",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].cracked[0]",
-   "old": "The chute stayed shut and the furnace stayed lit. Whatever was long and white went back the way it came, toward the Cut. The super paid me two dollars and didn't want them back.",
-   "new": null,
-   "why": "cut: the furnace burning is the picture, and 'Number Nine' was one more nine the reader tried to join (cold2/act3.r2.md: could go)",
    "section": "act3"
   },
   {
@@ -13870,13 +13219,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[two_drunks_swinging_act3].cracked[0]",
-   "old": "Both ushers went home on a dray. The crowd drank the rest of the pauper's money to his name, which nobody knew.",
-   "new": null,
-   "why": "cut: the usher's 'Buried a nobody today' already says it, and the toast needed a new face for one line (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[two_drunks_swinging_act3].hands",
    "old": "Over the last round, a stevedore talked.",
    "new": null,
@@ -13965,13 +13307,6 @@
    "old": "Get him clear",
    "new": "Get him clear",
    "why": "a plain step name in the game's words (VOICE 7)",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_paddy_wagon_act3].cracked[0]",
-   "old": "The black wagon went back up the Hill empty. The drifter scrubbed his palm raw in a rain barrel and shook my hand with it.",
-   "new": null,
-   "why": "cut: the black wagon going back up the Hill empty says it (cold2/act3.r2.md: could go)",
    "section": "act3"
   },
   {
@@ -14073,13 +13408,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_dead_cart_act3].cracked[0]",
-   "old": "The widow's man went to Doc's cold room under his own name. The gentleman walked on beside an empty cart, back up the Hill.",
-   "new": null,
-   "why": "cut: Doc holding a toe tag with the man's name on it says it (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "noirStory.cases[the_dead_cart_act3].hands",
    "old": "She pressed a nickel and a rumor on me.",
    "new": null,
@@ -14126,13 +13454,6 @@
    "old": "Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how.",
    "new": null,
    "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[coffee_in_the_jungle_act3].opening.says",
-   "old": "Sits at my fire. Drinks the coffee. Got no face.",
-   "new": null,
-   "why": "cut: the figure at the fire with a lit window for a face is the picture (cold2/act3.r2.md: could go)",
    "section": "act3"
   },
   {
@@ -14241,13 +13562,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_last_car_up_the_hill_act3].opening.says",
-   "old": "Next stop, Crown Hill. End of the line.",
-   "new": null,
-   "why": "cut: the car climbing Crown Hill is the picture (cold2/act3.r2.md: could go)",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_last_car_up_the_hill_act3].scene.name",
    "old": "The Last Car",
    "new": "The Last Car",
@@ -14280,13 +13594,6 @@
    "old": "Before the Hill stop",
    "new": "Keep him on the car",
    "why": "a step named as a thing to do, like Act 1's 'Get her out' (VOICE 7); 'Before the Hill stop' read as the motorman calling a stop (the cold read (cold2/act3.r1.md))",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_last_car_up_the_hill_act3].cracked[0]",
-   "old": "The marked man rode back down with me, white as his collar. The motorman rang the bell twice at the bottom, which he never does.",
-   "new": null,
-   "why": "cut: the marked man riding back down and the motorman unscrewing his bell say it (cold2/act3.r2.md: could go; closes in a row read as one template)",
    "section": "act3"
   },
   {
@@ -14360,38 +13667,10 @@
    "section": "seams"
   },
   {
-   "key": "noirStory.daysOff[3/rest].line[0]",
-   "old": "The lamp outside burned till dawn. I slept with the blind down.",
-   "new": null,
-   "why": "VOICE screens table (day off: none): Augie on the cot, the blind down, the lamp's light round its edges till dawn",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.daysOff[3/study].line[0]",
-   "old": "Dot and the Trust's ledgers, and the lamp until two.",
-   "new": null,
-   "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the Trust's ledgers",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.daysOff[3/fence].line[0]",
-   "old": "The Hill drinks here now. They tip in silver.",
-   "new": null,
-   "why": "VOICE screens table (day off: none): the Fence's close shows men in gray at Rosa's bar and silver coins on the wood",
-   "section": "seams"
-  },
-  {
    "key": "noirStory.daysOff[3/fence].hands",
    "old": "Rosa poured one more and sold me something.",
    "new": null,
    "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close",
-   "section": "seams"
-  },
-  {
-   "key": "noirStory.acts[3].beat[0]",
-   "old": "Nothing new on the desk. The lamp outside lit for nobody. I walked the beat.",
-   "new": null,
-   "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop, the lamp lit at the office's sign",
    "section": "seams"
   },
   {
@@ -14404,13 +13683,6 @@
   {
    "key": "noirStory.cases[the_spur].opening[0]",
    "old": "Pacek's tunnel ran to no station. I walked it to the end and found the station, and Dot on its dais.",
-   "new": null,
-   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[the_spur].opening.says",
-   "old": "Tunnel to no station. Here's the station.",
    "new": null,
    "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House",
    "section": "act3"
@@ -14465,13 +13737,6 @@
    "section": "chrome"
   },
   {
-   "key": "content.cases[the_spur].beats[1].line.says",
-   "old": "They take who nobody looks for. I won't be taken.",
-   "new": null,
-   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_spur].beats[2].steps[smash_the_black_lamp].name",
    "old": "Smash the black lamp",
    "new": null,
@@ -14500,13 +13765,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_spur].beats[3].line.says",
-   "old": "Rent's paid, Landlord. Nobody else goes in.",
-   "new": null,
-   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_spur].optional.name",
    "old": "Talk Dot down",
    "new": null,
@@ -14516,13 +13774,6 @@
   {
    "key": "content.cases[the_spur].rival.name",
    "old": "The Long Night",
-   "new": null,
-   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_spur].cracked[0]",
-   "old": "The black lamp went out, and the door in the mirror shut the way a mouth shuts. Hale was an old man on a cold floor, as old as his posters said.",
    "new": null,
    "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House",
    "section": "act3"
@@ -14546,13 +13797,6 @@
    "old": "Under Crown Hill, at the foot of the League's stair. Hale waited by the mirror, and Dot stood on the dais in a League coat.",
    "new": null,
    "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; Hale is not in Act 3",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[the_long_stair].opening.says",
-   "old": "Harrow endures, Mr. Sloane. Somebody always pays the rent.",
-   "new": null,
-   "why": "the boss opens on the picture, the gilt mirror over the dais and one ritual step for each piece the run holds; Hale's line goes with him",
    "section": "act3"
   },
   {
@@ -14605,13 +13849,6 @@
    "section": "chrome"
   },
   {
-   "key": "content.cases[the_long_stair].beats[1].line.says",
-   "old": "They take who nobody looks for. I won't be taken.",
-   "new": null,
-   "why": "Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_long_stair].beats[2].steps[smash_the_black_lamp].name",
    "old": "Smash the black lamp",
    "new": null,
@@ -14633,13 +13870,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_long_stair].beats[3].line.says",
-   "old": "Rent's paid, Landlord. Nobody else goes in.",
-   "new": null,
-   "why": "'Rent's paid, Landlord.' is VOICE's wrong example for Augie; the step's name and the picture carry the way back",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_long_stair].optional.name",
    "old": "Talk Dot down",
    "new": null,
@@ -14651,13 +13881,6 @@
    "old": "The Long Night",
    "new": "His reflection steps out",
    "why": "the rival named by what happens when it fills, as Act 1's runner is (first-run.new.md 22); 'The Long Night' told the player nothing",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_long_stair].cracked[0]",
-   "old": "The black lamp went out, and the door in the mirror shut the way a mouth shuts. Hale was an old man on a cold floor, as old as his posters said.",
-   "new": null,
-   "why": "the boss's close is a picture: a plain mirror, and on the floor before it Ashworth's gray gloves and homburg in a heap of dust (act3.pictures.md)",
    "section": "act3"
   },
   {
@@ -14987,13 +14210,6 @@
    "old": "HEART FAILURE",
    "new": "ALDERMAN ASHWORTH MISSING",
    "why": "the second line under the headline: what the plan's 'Nobody found Ashworth' said, in a newspaper's words; the boss's close shows his gloves in the dust",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Ledger.tsx:14:3",
-   "old": "LEAGUE NAMES NEW CHAIRMAN",
-   "new": null,
-   "why": "cut: a sting on the ending's front page (cold2/act3.r2.md: could go); the two lines above say what happened",
    "section": "act3"
   },
   {
@@ -19190,13 +18406,6 @@
    "section": "chrome"
   },
   {
-   "key": "noirCity.districts[narrows].owner",
-   "old": "the docks",
-   "new": null,
-   "why": "a second name for one district (rule 5)",
-   "section": "chrome"
-  },
-  {
    "key": "noirCity.districts[lantern_row].name",
    "old": "Lantern Row",
    "new": "Lantern Row",
@@ -19208,13 +18417,6 @@
    "old": "Wet neon. Every barbershop pours.",
    "new": null,
    "why": "fragments ending on a sting (rule 4); the plate shows the street",
-   "section": "chrome"
-  },
-  {
-   "key": "noirCity.districts[lantern_row].owner",
-   "old": "Merchant's District",
-   "new": null,
-   "why": "a second name for one district (rule 5)",
    "section": "chrome"
   },
   {
@@ -19243,13 +18445,6 @@
    "old": "Iron fences, gas lamps, the clock.",
    "new": null,
    "why": "a run of fragments (rule 4); the plate shows the fences and the clock",
-   "section": "chrome"
-  },
-  {
-   "key": "noirCity.districts[crown_hill].owner",
-   "old": "Uptown",
-   "new": null,
-   "why": "a second name for one district (rule 5)",
    "section": "chrome"
   },
   {
@@ -19366,27 +18561,13 @@
   },
   {
    "key": "wiki.differ.standard[2]",
-   "old": "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
-   "new": null,
-   "why": "cold read r2 (worst line 1): it named another game's statuses in this game's wiki; each status's tooltip and the wiki's rules (rules 73 to 77) say what it does",
-   "section": "chrome"
-  },
-  {
-   "key": "wiki.differ.standard[3]",
-   "old": "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
-   "new": null,
-   "why": "cold read r2 (worst line 2): another game's terms (Powers, Curse); Exhaust, upgrades, Habits and Junk each have their own tooltip and rule",
-   "section": "chrome"
-  },
-  {
-   "key": "wiki.differ.standard[4]",
    "old": "After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
    "new": "After a case: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
    "why": "cold read r2 passed it but for «a fight», where the screen says case",
    "section": "chrome"
   },
   {
-   "key": "wiki.differ.standard[5]",
+   "key": "wiki.differ.standard[3]",
    "old": "The Fence is the shop. Rest heals. Elites are harder fights for better rewards.",
    "new": "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
    "why": "cold read r2: «fights» where the screen says case; the red ring first, as the map shows it",

@@ -109,13 +109,13 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["sewer_rat", "Every turn: Bite 2.", [], ["Bite"], ["regular:5", "hard:5"]],
     ["debtor", "Every turn: Shove 3.", [], ["Shove"], ["regular:8", "hard:8"]],
     ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 6, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:18", "hard:18"]],
-    ["mack", "Alternates Razor: 6 damage and 2 Bleeding on you and Patience: gains 8 Block, starting with Razor.", [], ["Razor", "Patience"], ["regular:18", "hard:18"]],
+    ["mack", "Alternates Razor: 6 damage and 2 Bleeding on you and Hang Back: gains 8 Block, starting with Razor.", [], ["Razor", "Hang Back"], ["regular:18", "hard:18"]],
     ["mugger", "Every turn: Swing: 3 damage and gains 2 Grit.", [], ["Swing"], ["regular:32", "hard:32"]],
     ["pickpocket", "Always opens with Jostle 5, then alternates Duck Away: gains 6 Block and Jostle 5.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:18", "hard:18"]],
     ["ragpicker", "Alternates Hook 6 and Rags: adds a Bruise to your discard pile, starting with Hook 6.", [], ["Hook", "Rags"], ["regular:18", "hard:18"]],
-    ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
-    ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:24", "hard:24"]],
-    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
+    ["butler", "Always opens with Feed the Fire: Advance 1, then Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feed the Fire: Advance 1 every turn.", ["Feed the Fire", "Turn Down the Lamps"], ["Feed the Fire"], ["regular:18", "hard:18"]],
+    ["yard_bull", "Alternates Raise the Lantern: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Raise the Lantern.", [], ["Raise the Lantern", "Club"], ["regular:24", "hard:24"]],
+    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistle Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistle Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
     ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:72", "hard:80"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
     ["peacoat", "Alternates Two Swings 5x2 and Laugh It Off: gains 12 Block and 3 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:70", "hard:77"]],
@@ -149,7 +149,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
 
   // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding. teeth (2026-12-06, BRIEF 5.10):
   // and after his first round he fights whether or not the debts are read.
-  it('ragman: opens with Open the Ledger (a Debtor, up to 2), Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt (a Debtor, up to 2, and 2 Grit), then repeats Hooked Pole, Hooked Pole, Count It Twice (7 twice, 2 Grit); once "Read the debts" fills, Count It Twice replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
+  it('ragman: opens with Call a Debtor (a Debtor, up to 2), Hooked Pole 10, Collect (4 per Debtor), Call Another Debtor (a Debtor, up to 2, and 2 Grit), then repeats Hooked Pole, Hooked Pole, Two Hooks (7 twice, 2 Grit); once "Read out their debts" fills, Two Hooks replaces Call Another Debtor and Hooked Pole replaces Collect', () => {
     const fs = fights("ragman");
     let swapped = 0;
     const bad: string[] = [];
@@ -157,14 +157,14 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
       // A fight that ends before he comes down the ladder in Sorkin's Vault never shows him.
       const rec = [...f.shownSeq.values()].find((r) => r.enemy === "ragman");
       if (rec === undefined) continue;
-      const readAt = f.filled.get("Read the debts");
+      const readAt = f.filled.get("Read out their debts");
       rec.seq.forEach((a, i) => {
         // In Sorkin's Vault he comes down the loft ladder later (batch B3), so his first intent is shown on the turn he came.
         const turn = rec.arrivedTurn + i;
-        let want = i < 4 ? ["Open the Ledger", "Hooked Pole", "Foreclose", "Call in a Debt"][i]! : ["Hooked Pole", "Hooked Pole", "Count It Twice"][(i - 4) % 3]!;
+        let want = i < 4 ? ["Call a Debtor", "Hooked Pole", "Collect", "Call Another Debtor"][i]! : ["Hooked Pole", "Hooked Pole", "Two Hooks"][(i - 4) % 3]!;
         // Shown at the start of `turn`; the swap holds from the moment the step filled (rule 139).
-        if (want === "Call in a Debt" && readAt !== undefined && readAt < turn) { want = "Count It Twice"; swapped++; }
-        if (want === "Foreclose" && readAt !== undefined && readAt < turn) want = "Hooked Pole";
+        if (want === "Call Another Debtor" && readAt !== undefined && readAt < turn) { want = "Two Hooks"; swapped++; }
+        if (want === "Collect" && readAt !== undefined && readAt < turn) want = "Hooked Pole";
         if (a !== want) bad.push(`${f.caseId} turn ${turn}: ${a} want ${want} (read ${readAt})`);
       });
     }
@@ -172,25 +172,25 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     expect(swapped).toBeGreaterThan(0);
     // Rule 139: when Read the debts fills during your end of turn, the Call in a
     // Debt or Foreclose shown that turn becomes Count It Twice or Hooked Pole at once, before it acts.
-    const swappedAs = (a: string) => (a === "Call in a Debt" ? "Count It Twice" : a === "Foreclose" ? "Hooked Pole" : a);
-    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read the debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
+    const swappedAs = (a: string) => (a === "Call Another Debtor" ? "Two Hooks" : a === "Collect" ? "Hooked Pole" : a);
+    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read out their debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
     expect(checkActions(ex)).toEqual([]);
     expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:242", "regular:220"]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
-  it("ragman warned: Hooked Pole replaces Open the Ledger and Foreclose, and Count It Twice replaces Call in a Debt, for the whole fight; with the cufflink too, Hesitate still opens", () => {
+  it("ragman warned: Hooked Pole replaces Call a Debtor and Collect, and Two Hooks replaces Call Another Debtor, for the whole fight; with the cufflink too, Hesitate still opens", () => {
     const seqsWith = (flags: string[]) =>
       fights("ragman", () => flags).flatMap((f) => [...f.shownSeq.values()].filter((r) => r.enemy === "ragman").map((r) => r.seq));
     const warned = seqsWith(["ragman_warned"]);
     expect(warned.length).toBeGreaterThan(100);
-    const want = (i: number) => (i === 0 ? "Hooked Pole" : ["Hooked Pole", "Hooked Pole", "Count It Twice"][(i - 1) % 3]!);
+    const want = (i: number) => (i === 0 ? "Hooked Pole" : ["Hooked Pole", "Hooked Pole", "Two Hooks"][(i - 1) % 3]!);
     expect(warned.flatMap((seq) => seq.flatMap((a, i) => (a === want(i) ? [] : [`${i}: ${a} want ${want(i)}`]))).slice(0, 5)).toEqual([]);
     const both = seqsWith(["ragman_warned", "cufflink"]);
     expect([...new Set(both.map((seq) => seq[0]))]).toEqual(["Hesitate"]);
   });
 
-  it("ragman with cufflink: Hesitate replaces Open the Ledger for the whole fight (no Debtor on turn 1)", () => {
+  it("ragman with cufflink: Hesitate replaces Call a Debtor for the whole fight (no Debtor on turn 1)", () => {
     const fs = fights("ragman", () => ["cufflink"]);
     const recs = fs.flatMap((f) => [...f.shownSeq.values()].filter((r) => r.enemy === "ragman"));
     expect(recs.length).toBeGreaterThan(100);

@@ -27,12 +27,12 @@ export const ROOM9_SCENES: readonly Room9Scene[] = [
     // Mayor Hale seen on a stage is not tracked yet; the scene waits for that profile field.
     eligible: () => false,
   },
-  { id: "told-different", title: "You Told It Different", line: "'The chandeliers went out.' Last time you said the band stopped.", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
+  { id: "told-different", title: "You Told It Different", line: "A man walked into a mirror? Tell it again, and leave the mirror out.", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
   // The owner, 2026-12-08 (BRIEF 5.17): the hook is the witness's signature, so Strand holds out the 1921 pen again (story
   // v3 7.5). A new id, so a profile that saw the old Act 2 scene sees this one once.
-  { id: "strands-pen", title: "Where It Says Witness", line: "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'", eligible: (p) => p.deaths.some((d) => d.act === 2) },
-  { id: "toe-tag", title: "Toe Tag", line: "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.", eligible: (p) => p.deaths.filter((d) => d.act === 1).length === 2 },
-  { id: "from-the-top", title: "From the Top", line: "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.", eligible: (p) => p.deaths.length >= 1 },
+  { id: "strands-pen", title: "Where It Says Witness", line: "Sign it where it says witness.", eligible: (p) => p.deaths.some((d) => d.act === 2) },
+  { id: "toe-tag", title: "Toe Tag", line: "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.", eligible: (p) => p.deaths.filter((d) => d.act === 1).length === 2 },
+  { id: "from-the-top", title: "From the Top", line: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", eligible: (p) => p.deaths.length >= 1 },
 ];
 
 export function room9Scene(p: ClientProfile): Room9Scene | null {
@@ -46,7 +46,7 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
  */
 export function readBack(caseName: string | null): string {
   if (caseName === null) return "From the top, Mr. Sloane. Slower this time.";
-  return `You say you went down in ${caseName}, Mr. Sloane. From the top. Slower this time.`;
+  return `Your statement stops here. Take it from the top, slower this time.`;
 }
 
 /** The room drawn in code: wall seams as paper lines on ink, the bulb, the desk. Real art (`panel/room9`) replaces it by file name. */

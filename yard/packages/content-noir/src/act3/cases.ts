@@ -40,14 +40,14 @@ const jungleInTheRain: Place = { plate: "bg/case/the_jungle_under_the_viaduct", 
 export const manInTheRain: CaseDef = {
   id: MAN_IN_THE_RAIN, name: "The Man in the Rain", act: 3, tier: "normal", street: false,
   place: jungleInTheRain,
-  opening: { who: { by: "person", person: TUESDAY }, says: "Looks like Whistling Joe. I won't go nearer." },
+  opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
   people: [{ who: TUESDAY, at: 0.03 }],
   enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), aimed(USHER, "say_his_name", "the League's usher"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut, wave([cast(USHER, "the hearse man"), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
   beats: inOrder(
-    step("his_chalked_palms", "His chalked palms", [symbols(5, "lens", "lips")], { at: 0.32, pose: "look" }),
+    step("his_chalked_palms", "Look at his hands", [symbols(5, "lens", "lips")], { at: 0.32, pose: "look" }),
     step("say_his_name", "Say his name", [defeat({ cast: MAN_IN_THE_RAIN_NAME }), symbols(6, "lips")], {
       at: 0.34, pose: "lips", names: { cast: MAN_IN_THE_RAIN_NAME }, startProgress: [{ flag: JOE_NAMED, amount: 3 }],
       onFill: [{ op: "if", cond: { cond: "compare", of: { count: "enemiesNamed", enemy: HOLLOW_MAN }, atLeast: 1 }, then: [fleeAll(HOLLOW_MAN)], else: [setFlag(JOE_PUT_DOWN)] }],
@@ -63,25 +63,25 @@ export const manInTheRain: CaseDef = {
 
 const YARD_OFFICE = wayId("yard_office");
 const THE_LAMP_POST = { x: 0.07, lift: 0.45 } as const;
-const lamplight = action("lamplight", "Lamplight", [apply("exposed", 2, player)]);
+const lamplight = action("lamplight", "Caught in the Light", [apply("exposed", 2, player)]);
 
 /** A room that helps the enemy: the new lamp Exposes you every enemy turn until it is put out (rule 139). */
 export const lamplightersRound: CaseDef = {
-  id: LAMPLIGHTERS_ROUND, name: "The Lamplighters' Round", act: 3, tier: "normal", street: false,
+  id: LAMPLIGHTERS_ROUND, name: "The New Lamp", act: 3, tier: "normal", street: false,
   place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
-  opening: { who: { by: "enemy", enemy: MASKED_GUEST, cast: "the gentleman" }, says: "Forty-two lamps tonight. You'll want to stand clear, sir." },
+  opening: null,
   people: [],
-  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "the gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
   // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
   // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
   // measures it.
   waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), cast(USHER, "the gentleman's man"), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
-  scene: { name: "The New Lamp", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "Dark", []) }]), at: THE_LAMP_POST },
+  scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
     step("put_out_the_lamp", "Put out the lamp", [symbols(5, "boot", "key")], { at: 0.16, pose: "force", faces: "left", subject: { thing: "the lamp post", at: { x: 0.07, lift: 0.35 } } }),
-    step("break_up_the_round", "Break up the round", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
+    step("break_up_the_round", "Run off the lamplighters", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -93,24 +93,24 @@ const THE_STONE = 0.44;
 
 /** A step that grows by how long two named men stand: each Usher's Hush, always his second action, makes the column heavier. */
 export const stopPress: CaseDef = {
-  id: STOP_PRESS, name: "Stop Press", act: 3, tier: "normal", street: false,
+  id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: USHER }, says: "This copy is the League's, sir. Kindly step back." },
+  opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
   people: [{ who: FOREMAN, at: 0.05 }],
   enemies: [aimed(USHER, "pull_the_column"), aimed(USHER, "pull_the_column"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Composing Room", pattern: null },
   // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
   beats: [
-    together(step("the_reversed_type", "The reversed type", [symbols(5, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
+    together(step("the_reversed_type", "Read the type backwards", [symbols(5, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
     together(
-      step("the_foreman", "The foreman", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
+      step("the_foreman", "Ask the foreman", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
       step("pull_the_column", "Pull the column", [symbols(4, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
     ),
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
   // next elite will be, for one day only (the hot tip, ops/tip.ts).
-  optional: { key: stepKey("the_night_wire"), name: "The night wire", goal: symbols(1, "book"), reward: [{ op: "tip" }] },
+  optional: { key: stepKey("the_night_wire"), name: "Read the telegrams", goal: symbols(1, "book"), reward: [{ op: "tip" }] },
   rival: null, onClose: [setFlag(COLUMN_PULLED)], followUps: [],
 };
 
@@ -126,7 +126,7 @@ const studyLit: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: 
 export const ashworthsMirrors: CaseDef = {
   id: ASHWORTHS_MIRRORS, name: "Ashworth's Mirrors", act: 3, tier: "elite", street: false,
   place: ashworthsGate,
-  opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Forty mirrors, Mr. Sloane. Abe Sorkin never asked why." },
+  opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Mr. Ashworth is not at home, sir." },
   people: [],
   // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
   // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2
@@ -136,14 +136,13 @@ export const ashworthsMirrors: CaseDef = {
   waves: [wave([slot(ASHWORTH)], 2, undefined, { waits: { x: 0.5, lift: 0.12 } }), wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.elite)],
   scene: { name: "Crown Hill", pattern: null },
   beats: [
-    together(step("the_front_gate", "The front gate", [symbols(4, "key")], { at: 0.34, pose: "key", subject: { thing: "the gate's lock", at: 0.42 } })),
+    together(step("the_front_gate", "Open the gate", [symbols(4, "key")], { at: 0.34, pose: "key", subject: { thing: "the gate's lock", at: 0.42 } })),
     {
       steps: [
-        step("what_the_glass_shows", "What the glass shows", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
-        step("defeat_alderman_ashworth", "Defeat Alderman Ashworth", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
+        step("what_the_glass_shows", "Look in the mirror", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
+        step("defeat_alderman_ashworth", "Defeat Graves", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
       ],
-      place: studyLit,
-      line: { who: { by: "enemy", enemy: ASHWORTH }, says: "It doesn't show the room. It shows the rent." },
+      place: studyLit
     },
     together(step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })),
   ],
@@ -162,17 +161,17 @@ export const ashworthsMirrors: CaseDef = {
 export const athenaeumChoir: CaseDef = {
   id: ATHENAEUM_CHOIR, name: "The Athenaeum Choir", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/the_athenaeum_choir", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: VAIL }, says: "We are forty voices, sir. You make forty-two." },
+  opening: null,
   people: [],
   // One Chorister on the risers at the start (section 3.7 said two): with the Forty-First called early, two showed 51 on a
   // turn, over the elite ceiling (lint 8 with fast fills).
   enemies: [slot(VAIL), slot(CHORISTER)],
-  waves: [wave([cast(GUEST_FROM_BELOW, "the Forty-First")], null, undefined, { waits: { x: 0.85, lift: 0.2 } }), wave([cast(CHORISTER, "the second rank"), slot(CHORISTER)], LAST_WAVE_TURN.elite)],
+  waves: [wave([cast(GUEST_FROM_BELOW, "the Forty-First")], null, undefined, { waits: { x: 0.85, lift: 0.2 } }), wave([cast(CHORISTER, "the back row"), slot(CHORISTER)], LAST_WAVE_TURN.elite)],
   scene: { name: "The Rotunda", pattern: null },
   beats: [
     together(step("count_the_voices", "Count the voices", [symbols(6, "lens", "lips")], { at: 0.28, pose: "look", onFill: [call] })),
     together(
-      step("break_the_hymn", "Break the hymn", [symbols(6, "boot", "book")], {
+      step("break_the_hymn", "Stop the singing", [symbols(6, "boot", "book")], {
         at: 0.36, pose: "force", subject: { thing: "the hymn board", at: { x: 0.46, lift: 0.25 } },
         onFill: [{ op: "swapAction", actor: { actor: "enemy", enemy: CHORISTER }, from: HOLD_THE_NOTE.id, to: HYMNAL.id }],
       }),
@@ -189,19 +188,19 @@ export const athenaeumChoir: CaseDef = {
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: PENHALLOW }, says: "Office is closed, sir. Death keeps regular hours." },
+  opening: null,
   people: [],
   enemies: [slot(PENHALLOW), slot(LAMPLIGHTER)],
   waves: [wave([slot(LAMPLIGHTER), cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
   scene: { name: "The Recorder's Office", pattern: null },
   beats: [
-    together(step("the_october_ledgers", "The October ledgers", [symbols(6, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } } })),
+    together(step("the_october_ledgers", "Find the October books", [symbols(6, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } } })),
     {
       steps: [
-        step("the_signature", "The signature", [symbols(6, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
+        step("the_signature", "Compare the signatures", [symbols(6, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
         step("defeat_the_recorder", "Defeat the Recorder", [defeat(PENHALLOW)], { at: 0.38, pose: "boot" }),
       ],
-      line: { who: { by: "augie" }, says: "Same hand since 1849. Ambrose Hale, every October." },
+      line: { who: { by: "augie" }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
     },
   ],
   optional: null,

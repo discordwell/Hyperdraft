@@ -143,7 +143,7 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
     </button>
   ) : props.off === "study" && props.shut === undefined ? (
     // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} style={r} onClick={() => store.askDayOff(props.off)}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
       <span className="closed-card">CLOSED</span>
     </button>
   ) : (
@@ -272,7 +272,7 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   if (seen.length === 0) return null;
   return (
     <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
-      <Fact sym="eye" tone="paper" size={20} tip={{ title: "Scenes", line: "The scenes between the acts, to watch again." }} />
+      <Fact sym="eye" tone="paper" size={20} tip={{ title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
@@ -296,9 +296,9 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   const must = props.board.mustFollow?.lead ?? null;
   return (
-    <div data-region="case-file" role="dialog" aria-label="The case file" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
+    <div data-region="case-file" role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
       <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
-        <Fact sym="folder" tone="paper" size={22} tip={{ title: "The case file", line: "Today's leads. Follow one, or go out to the map." }} />
+        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: "Follow one, or go out to the map." }} />
         {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
@@ -408,7 +408,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
             <span data-thing="door" data-walk-door="true" />
             <span className="hot-label" style={{ opacity: 1 }}>
-              WALK THE BEAT
+              GO OUT
             </span>
           </ActionButton>
         ) : (
@@ -422,7 +422,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="deck" pic={pic} label="DECK" aria="Deck" onClick={() => store.openDrawer("deck")} />
         {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
-        <Hot thing="case_file" pic={pic} label="CASE FILE" aria="Case file" lit={coldOpen !== null} onClick={() => store.goHub({ at: "file" })} />
+        <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" lit={coldOpen !== null} onClick={() => store.goHub({ at: "file" })} />
         {act !== 3 && <BlotterProp pic={pic} act={act} />}
         {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
       </Picture>
@@ -481,6 +481,6 @@ const BLOTTER_LINE: Readonly<Record<1 | 2, string>> = {
 };
 
 function BlotterProp(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's carbon", line: BLOTTER_LINE[props.act] });
-  return <span {...tip} className="hot" data-thing="blotter" role="img" aria-label="Ida's carbon" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+  const tip = useTip({ title: "Ida's paper", line: BLOTTER_LINE[props.act] });
+  return <span {...tip} className="hot" data-thing="blotter" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
 }

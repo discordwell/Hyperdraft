@@ -20,7 +20,7 @@ export function flagParts(text: string, meanings: Readonly<Record<string, string
     if (m[1] !== undefined) {
       const verb = m[1].trim();
       const write = verb.startsWith("S") ? "W" : "w";
-      out.push({ text: `${write}${verb.toLowerCase() === "sets" ? "rites" : "rite"} in the casebook: ` });
+      out.push({ text: `${verb === "Sets" ? "Writes" : verb === "sets" ? "writes" : "write"} in the Casebook: ` });
     }
     out.push({ meaning: meaningOf(m[2]!, meanings) });
     at = start + m[0].length;

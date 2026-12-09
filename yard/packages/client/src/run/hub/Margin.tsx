@@ -29,23 +29,23 @@ const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy;
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
-  { id: "office", line: "The map is the way out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
-  { id: "beat", line: "No lead open: walk the beat.", on: onHub("office"), at: "[data-walk-door]" },
-  { id: "map", line: "Each pin is a lead. One a day.", on: onHub("map"), at: "[data-pin]" },
-  { id: "last-day", line: "Last day. Tomorrow it goes cold.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
-  { id: "red-pencil", line: "Red pencil: a hard case. Pays a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
-  { id: "soured", line: "Gone sour: harder, and no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
-  { id: "red-string", line: "One case, two ways in. Follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
-  { id: "day-off", line: "A day off: rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
+  { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
+  { id: "beat", line: "No leads today. Go out anyway and you'll find a case.", on: onHub("office"), at: "[data-walk-door]" },
+  { id: "map", line: "Each pin is a lead. You can follow one a day.", on: onHub("map"), at: "[data-pin]" },
+  { id: "last-day", line: "This one goes cold after today.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
+  { id: "red-pencil", line: "Leads ringed in red are harder and pay a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
+  { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
+  { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
+  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
   // Its words say only what is true whatever closed it, and where the reason is (its tooltip, the observation's own):
   // "Days off are earned: close a case first." showed right after the first case closed, while the day off waited on
   // a lead followed this act (the tidy look, 2026-12-06).
   { id: "day-off-closed", line: "Closed today. Point at it for why.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-dayoff][data-closed], [data-thing][data-closed="true"]' },
-  { id: "step", line: "Fill the lit step with these symbols.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
-  { id: "spend", line: "Spend a card for its symbols instead.", on: inFight, at: '[data-region="clip"]' },
-  { id: "wave", line: "More are coming. Here, next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },
-  { id: "rival", line: "If this fills first, it costs you.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "Optional. Fill it for a bonus.", on: inFight, at: '[data-optional="true"]' },
+  { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
+  { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
+  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },
+  { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
+  { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
   { id: "choice", line: "Choose where this card goes.", on: (s) => s.screen === "encounter", at: '[data-region="choice-banner"], [data-region="scry-tray"]' },
 ];
 

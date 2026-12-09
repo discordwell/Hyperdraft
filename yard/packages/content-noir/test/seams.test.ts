@@ -55,11 +55,11 @@ describe("the seams between acts (rule 186)", () => {
     expect(said(act1.closing ?? [])).toEqual([
       ["panel.a1.book", "Ten years of names. Some marked for the Hill. Hers, too."],
       ["panel.a1.pages", "A. Sloane, every row. Past them, marks that hurt to look at."],
-      ["panel.a1.lighter", "I'd witnessed two years of them and never read one."],
+      ["panel.a1.lighter", "I signed the Ragman's papers for two years and never read one."],
       ["panel.a1.hill", "Up on the Hill, a man in gray gloves felt it burn."],
     ]);
     expect(said(act2!.opening ?? [])).toEqual([
-      ["panel.a2.home", "Dot went home. Ida wouldn't have her carbon back in the house."],
+      ["panel.a2.home", "Keep it, Mr. Sloane. I won't have it in the house."],
       ["panel.a2.office", "dot: You know the Ragman's paper, mister. Hale's miners owe on it."],
       ["panel.a2.pithead", "Number Nine killed Tom Pruitt in '21. It fell again at dawn."],
     ]);
@@ -85,7 +85,7 @@ describe("the seams between acts (rule 186)", () => {
     for (const c of forms) {
       const told = noirStory.cases.find((x) => x.case === c);
       expect(told?.cracked, c).toEqual([
-        "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+        "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
       ]);
       expect(words(told!.cracked.join(" ")), c).toBe(41);
     }

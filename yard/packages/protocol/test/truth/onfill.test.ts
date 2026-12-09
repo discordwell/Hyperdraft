@@ -16,11 +16,11 @@ describe("on-fill effects on the case track (rule 138)", () => {
     ["shell_game_act1", "Watch the shells", "When it fills, the shell man flees."],
     // Encounter v2 6.6 (batch B3, 2026-12-04): talked out, the boy walks, and the other dips stay.
     ["the_school_on_cable_street", "Talk Stanley out", "When it fills, Stanley Kowalczyk flees."],
-    ["the_ledger_cage", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
+    ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
     // Batch B3 (2026-12-04): in Sorkin's Vault he is in the loft until the tickets bring him down, and the read's swaps
     // of his pattern are told all the same, since they hold from the moment it fills.
-    ["sorkins_vault", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
-    ["the_roofs", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
+    ["sorkins_vault", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
+    ["the_roofs", "Read out their debts", "When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole."],
   ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
     const s = encounterOf(noir, starter(noir, caseId(id)), 5);
     const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === stepName);
@@ -34,7 +34,7 @@ describe("on-fill effects on the case track (rule 138)", () => {
   // the screen said it made him dearer.
   it("a step swap that a flag swap in force already makes is not told", () => {
     const s = encounterOf(noir, { ...starter(noir, caseId("the_roofs")), flags: [flagId("ragman_warned")] }, 5);
-    const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === "Read the debts");
+    const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === "Read out their debts");
     expect(step?.onFill).toBe("When it fills, every Debtor flees.");
     const ragman = screen(noir, s).enemies.find((e) => e.name === "The Ragman");
     expect(ragman).toBeDefined();

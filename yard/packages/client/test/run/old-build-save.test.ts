@@ -43,7 +43,7 @@ describe("a save from the build before Her Mark", () => {
     const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 5 });
     store.setSettings({ speed: "instant" });
     const title = render(store);
-    expect(title).toContain("This save is from another build.");
+    expect(title).toContain("This save was made by a different version of the game.");
     expect(title).not.toContain('data-control="continue"');
     store.newRun("regular", { seed: 3 });
     const beats: string[] = [];

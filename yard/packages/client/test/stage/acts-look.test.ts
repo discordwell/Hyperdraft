@@ -25,7 +25,7 @@ describe("Acts 2 and 3's look", () => {
   it("swaps Strand's warning after a death in Act 2, and only then (rule 150)", () => {
     expect(profileLine(strand, [])).toBe(strand.says);
     expect(profileLine(strand, [{ act: 1 }, { act: 3 }])).toBe(strand.says);
-    expect(profileLine(strand, [{ act: 2 }])).toBe("Raid at midnight. And stay out of the Cut.");
+    expect(profileLine(strand, [{ act: 2 }])).toBe("This is company business, Mr. Sloane. Go home, and stay out of Number Nine.");
   });
 
   it("draws earth and reach with their own glyphs, not the club's and the fist's", () => {

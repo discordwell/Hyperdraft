@@ -96,12 +96,12 @@ describe("Her Mark on the client", () => {
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
     const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
-    expect(pen).toEqual(expect.objectContaining({ title: "Where It Says Witness", line: "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'" }));
+    expect(pen).toEqual(expect.objectContaining({ title: "Where It Says Witness", line: "Sign it where it says witness." }));
     // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
     const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
     expect(room9Scene(saw)?.id).toBe("strands-pen");
     expect(room9Scene({ ...saw, room9Seen: [...saw.room9Seen, "strands-pen"] })?.id).toBe("from-the-top");
-    expect(ROOM9_SCENES.find((s) => s.id === "from-the-top")!.line).toBe("You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.");
+    expect(ROOM9_SCENES.find((s) => s.id === "from-the-top")!.line).toBe("You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.");
   });
 
   it("offers AGAIN, FROM THE TOP after a lost run", async () => {
@@ -168,7 +168,7 @@ describe("Her Mark on the client", () => {
     const markup = render(store);
     const narrated = tagsWith(markup, { "data-narrated": "true" });
     expect(narrated).toHaveLength(1);
-    expect(plain(markup)).toContain("I swore to what I'd witnessed. Every note in his books, void.");
+    expect(plain(markup)).toContain("I swore to what I'd witnessed, and the court threw out every debt in his books.");
     expect(plain(markup)).not.toContain("“I swore");
     expect(plain(markup)).not.toMatch(/AUGIE/);
   });
@@ -206,7 +206,7 @@ describe("Her Mark on the client", () => {
     for (const k of HUB_ART) expect(k).not.toMatch(/four[\s_]*dollars|\/stairs$|\/dollars$/);
   });
 
-  it("draws The Float as a roll of bills where its painting is missing", () => {
-    expect(objectOf("The Float")).toBe("bills");
+  it("draws Head Start as a roll of bills where its painting is missing", () => {
+    expect(objectOf("Head Start")).toBe("bills");
   });
 });

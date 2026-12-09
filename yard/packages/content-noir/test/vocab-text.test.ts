@@ -171,7 +171,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("drinkPlayed", [{ op: "restoreSymbols" }])]),
       "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
     ],
-    ["Rosa's Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
+    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
     [
       "Bootlegger's Truck (V35)",
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),
@@ -215,7 +215,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
     ],
     [
-      "The Float (V32)",
+      "Head Start (V32)",
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
       "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
     ],
@@ -273,7 +273,7 @@ describe("the old hook, in no string a player reads", () => {
     const src = `const a = <button>AGAIN, FROM THE ${name.toUpperCase()}</button>; // ${name} in a comment is not read\nconst b = "${name.toLowerCase().replace(" ", "-")}";`;
     expect(named(literals(src).map((l) => ({ path: "src", text: l.text })))).toEqual([`src: AGAIN, FROM THE ${name.toUpperCase()}`]);
     expect(OLD_HOOK.test(name.toLowerCase().replace(" ", "-")) && OLD_HOOK.test(name.replace(" ", ""))).toBe(true);
-    expect(["The Float", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
+    expect(["Head Start", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
   });
 
   it("is in no string of the content: the cases, leads, relics, cards, people, story, city, words and wiki", () => {
@@ -308,10 +308,8 @@ describe('"carbon", in no string a player reads', () => {
   /** The built strings that still say it, each with the unit that rewrites or cuts it (BUILD-WORDS.md). A unit that
    *  lands takes its strings off this list: the last test below fails while the list names a string the game no longer
    *  shows, so a line put back after its unit landed is caught. */
+  // W1 landed (the words build, 2026-12-09): its three strings are the table's now and none says the word.
   const WAITING: ReadonlyMap<string, string> = new Map([
-    ["Ida Pruitt can't read. She brought me her carbon from '21.", "W1"],
-    ["Ida's carbon", "W1"],
-    ["Your client. She asks you to read her carbon and bring her daughter Dot home.", "W1"],
     ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'", "W3"],
     ["Cable Street. Ida's carbon on the blotter, my name on it.", "W4"],
     ["The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.", "W10"],

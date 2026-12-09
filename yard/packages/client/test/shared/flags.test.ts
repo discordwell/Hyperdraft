@@ -10,7 +10,7 @@ import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
 
-const meanings = { cufflink: "Augie pocketed the cufflink in the Ashworth study.", letter_burned: "The Ashworth butler burned the Alderman's papers." };
+const meanings = { cufflink: "You took a cufflink off Mr. Ashworth's desk.", letter_burned: "The butler burned the letter." };
 
 describe("flags in words", () => {
   it("say what a set flag means", () => {

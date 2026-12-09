@@ -329,7 +329,7 @@ describe("a day's passage (R8)", () => {
   it("writes this wave's three: Act 1's chalk on day 9, Act 2's telephone on day 7, Act 3's cobbler on day 9", () => {
     expect(dayPassages.map(({ act, day, p }) => `${act}.${day} ${p.channel}`)).toEqual(["1.9 chalk", "2.7 phone", "3.9 cobbler"]);
     expect(dayPassages.map(({ p }) => p.words.join(" "))).toEqual([
-      "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.",
+      "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
       "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
       "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
     ]);

@@ -47,7 +47,7 @@ describe("a cast enemy's figure", () => {
     expect(castFigure("debtor", "a yard man", new Set(["debtor_yard_man_1"]))).toBe("debtor_yard_man_2");
     expect(castFigure("debtor", "a yard man", new Set(YARD_MEN))).toBeNull();
     expect(castFigure("debtor", "June Lacey", new Set())).toBe("debtor_june");
-    expect(castFigure("debtor", "the Ragman's yard man", new Set())).toBeNull();
+    expect(castFigure("debtor", "the Ragman's man", new Set())).toBeNull();
     expect(castFigure("debtor", null, new Set())).toBeNull();
     expect(castFigure("mugger", "a yard man", new Set())).toBeNull();
     // Screen look 5, defect 5: one person is his own painting whatever enemy shows him (Stanley a Pickpocket at the
@@ -60,7 +60,7 @@ describe("a cast enemy's figure", () => {
     expect(castFigure("debtor", "June Lacey", new Set())).toBeNull();
   });
 
-  it("draws the three Debtors of Sorkin's Vault as three different people, in the order they came in, and keeps each one's figure from turn to turn", async () => {
+  it("draws the three Debtors of The Ragman's Vault as three different people, in the order they came in, and keeps each one's figure from turn to turn", async () => {
     await art(ALL);
     const { store, clock } = testStore();
     store.load(firstTurnSession(noir, "sorkins_vault"));

@@ -23,19 +23,19 @@ describe("the day line", () => {
     const consequence = Object.values(noir.content.leads).find((l) => l.cold.cold === "consequence")!;
     const says = consequence.cold.cold === "consequence" ? consequence.cold.says : "";
     const events = [
-      lead("vanish", "a", "The Gray Homburg"),
+      lead("vanish", "a", "The Packard on Pier Nine"),
       lead("sour", "b", "Big Sal's Back Office"),
       lead("consequence", consequence.id, consequence.title),
       lead("pushedOut", "c", "Ninth Street Shakedown"),
-      lead("closedRoute", "d", "Her Employer's Letter"),
+      lead("closedRoute", "d", "Mr. Ashworth's Letter"),
       lead("followed", "e", "Chalk on the Water Tower"),
     ];
     expect(dayLine(events, noir.content).map((n) => `${n.title} ${n.line}`)).toEqual([
-      "The Gray Homburg went cold.",
+      "The Packard on Pier Nine went cold.",
       "Big Sal's Back Office went sour: it is back, harder, and pays no card.",
       `${consequence.title} went cold: ${says.replace(/\.$/, "")}.`,
       "Ninth Street Shakedown was taken off the board.",
-      "Her Employer's Letter has no case left to lead to.",
+      "Mr. Ashworth's Letter has no case left to lead to.",
     ]);
     expect(dayLine(events, noir.content).map((n) => n.why)).toEqual(["vanish", "sour", "consequence", "pushedOut", "closedRoute"]);
   });

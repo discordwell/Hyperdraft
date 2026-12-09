@@ -18,7 +18,7 @@ import { intentChips } from "./chips.ts";
 function MoveChips(props: { readonly move: PatternMove; readonly now: boolean; readonly u: number; readonly ctx: IntentContext }) {
   const { move, u } = props;
   const chips = intentChips({ action: move.action, name: move.name, text: move.text, hesitate: false, nothing: null, parts: move.parts }, props.ctx);
-  const tip = useTip({ title: move.name, line: `${move.text}.${props.now ? " It shows this now." : ""}`, math: "Its numbers are read as it acts: the statuses then change them." }, { reduced: true });
+  const tip = useTip({ title: move.name, line: `${move.text}.${props.now ? " This is its next move." : ""}`, math: "These numbers don't count statuses, which change them when it acts." }, { reduced: true });
   return (
     <span {...tip} data-pattern-move={move.action} data-now={props.now ? "true" : undefined} role="img" aria-label={`${move.name}: ${move.text}${props.now ? ", now" : ""}`} style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 7, border: props.now ? "2px solid var(--ink)" : "2px solid transparent" }}>
       {chips.map((c, i) => (
