@@ -137,7 +137,8 @@ function offScreen(): string[] {
  * sometimes was clipped."
  */
 export function moveOn(): string[] {
-  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"]') !== null) return [];
+  // A card or a cutscene over the screen takes a press anywhere (rule 186's beats among them: a cutscene, the heal).
+  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null) return [];
   const out: string[] = [];
   const shown = all("[data-move-on]").filter((el) => !(el as HTMLButtonElement).disabled && el.closest("[inert]") === null && (el as HTMLElement).checkVisibility({ visibilityProperty: true }));
   for (const el of shown) {

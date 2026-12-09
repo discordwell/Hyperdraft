@@ -158,4 +158,26 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 
 ## Report
 
-(at the end)
+### What each unit changed
+
+- **R1** (192a6eed): the act ends in the step that answers its boss's last reward choice, in rule 186's order: the
+  open leads go cold, `actEnded` (the closing, chosen by the flags then), the heal between acts (all missing HP on
+  Regular, 90% on Hard, rounded down; not a heal on closing a case, so The Float does not stop it), `actStarted` (the
+  next act's name and opening, no line), then day 1 and its cold open. `closeCase` heals only rule 96's 5 (3 on Hard).
+  `panelsOf` serves the closings, the openings and the ending. Narration tells the pictures and the card.
+- **C11's content** (in R1's commit): Act 2 is Black Water, no act has a card line, the four cutscenes word for word
+  (45, 39 with the card, 33, 43 with the card), the clerk, *tenants_out*'s meaning.
+- **K1** (b246d062, 611ea7ef, ae19dcc5): `run/Seam.tsx`'s cutscene player; the 14 seam paintings in the catalog; the
+  Ledger's type by cutscene (`run/Ledger.tsx`); `panel/a3.carbon`'s band measured and set on the paper's slant; the
+  witness column's hand 28; the case file's Scenes list, which plays a seen cutscene again; a cutscene, the heal or an
+  act card counted under the prologue's 14 in checks.ts and facts.ts, the set words apart; derived frames and README
+  rows; every cutscene frame shot at every size.
+- **K2** (b246d062): the seam played in the client from the step's events, the cold open held behind the next act's
+  office until its one pin is followed; the heal as the run bar's HP bar filling; the act card's hold; the call off the
+  case card in Acts 2 and 3; the office's shut places on day 1 with rule 109's reason; a save on that day 1 opens on
+  the office again; a hooks action during the seam follows the pin; `drive.ts` and the whole-run e2e follow it.
+- **Asks done**: office's Study/Rest frame targets and README line (b246d062); pays' tip target and README row
+  (51e96592).
+
+### Checks, as the documents word them
+
