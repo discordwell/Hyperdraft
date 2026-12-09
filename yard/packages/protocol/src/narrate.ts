@@ -193,7 +193,7 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
  * left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then whoever came in
  * before the enemy turn at its right end (rule 54). Each block takes the next enemy of the row with its type.
  */
-function actingNames(before: Observation, after: Observation): (label: string) => string {
+function actingNames(before: Observation, after: Observation, numbered: boolean): (label: string) => string {
   const row: { readonly type: string; readonly shown: string }[] = [];
   const seen = new Set<number>();
   for (const obs of [before, after]) {
@@ -201,7 +201,8 @@ function actingNames(before: Observation, after: Observation): (label: string) =
     for (const e of obs.screen.enemies) {
       if (seen.has(e.uid)) continue;
       seen.add(e.uid);
-      row.push({ type: e.name, shown: e.cast ?? e.name });
+      // HG (Words.actorLead "name"): led by the name the screen gives it, its number with it, as `namesOf` names it.
+      row.push({ type: e.name, shown: numbered ? `${e.cast ?? e.name} ${e.uid}` : (e.cast ?? e.name) });
     }
   }
   let at = 0;
@@ -279,7 +280,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   // Enemies that came in during this step: their first intent is not a change.
   const arrivedNow = new Set<number>();
-  const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
+  const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after, w.actorLead === "name"));
+  /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
+  const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
   let grouped: { at: number; head: string; cards: string[] } | null = null;
   const group = (head: string, card: string): void => {
@@ -333,7 +336,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
-          lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} HP.`);
+          // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} HP.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} HP.`);
         }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
         else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no HP lost.`);
@@ -347,8 +352,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
         if (e.delta !== 0) {
-          const who = e.unit.unit === "player" ? `${by === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
-          lines.push(`${by}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
+          // HG: a foe's own status is not led by its name again ("Salt-Eel 2 has 2 Rise.") where its acts are led by name.
+          const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
+          const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
+          lines.push(`${lead}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
         }
         break;
       case "drunk":
@@ -473,7 +480,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
-        if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} ${blockWord(w)} (${e.after}).` : `${n.unit(e.unit)} gains ${e.delta} ${blockWord(w)} (${e.after}).`);
+        if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} ${blockWord(w)}${total(e.after)}.` : `${n.unit(e.unit)} gains ${e.delta} ${blockWord(w)}${total(e.after)}.`);
         break;
       case "energy":
         if (e.delta > 0 && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
@@ -487,8 +494,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (within.includes("play") && e.actor !== null) {
           const now = n.intentNow(e.actor);
           // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
-          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : now === null ? "shows its intent" : `intends ${now}`}.`);
-          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
+          // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more.
+          const hesitates = w.hesitates ?? "will Hesitate";
+          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : `intends ${now}`}.`);
+          else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
+          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
         }
         break;
       case "encounterStarted":
@@ -502,9 +512,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "cardRemoved":
         lines.push(`${n.card(e.card)} leaves your deck.`);
         break;
-      case "cardUpgraded":
-        lines.push(`${n.card(e.card)} is upgraded.`);
+      case "cardUpgraded": {
+        // HG (ask T5-chassis-text 3): where the game words its tiers, a card raised says the tier it reaches ("Drive Home is
+        // raised to bluesilver."); the first game's words none: "Jab+ is upgraded.".
+        const raised = after.run.deck.find((c) => c.uid === e.card);
+        lines.push(raised?.tierMark.word == null ? `${n.card(e.card)} is upgraded.` : `${raised.name} is raised to ${raised.tierMark.word}.`);
         break;
+      }
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`).
         lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);

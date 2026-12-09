@@ -14,9 +14,10 @@ const SPEEDS: readonly { readonly v: SettingsT["speed"]; readonly label: string 
   { v: "instant", label: "INSTANT" },
 ];
 
-// The stage's motion (BRIEF 5.16's three levels): off (reduced), light, and lively past it; or as the system says.
+// The stage's motion (BRIEF 5.16's three levels): off (reduced), light, and lively past it; or the system's setting.
+// The words of this drawer are a player's (the HG cold read on the stub, 2026-12-09: "AS THE SYSTEM SAYS", "glyph").
 const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: string }[] = [
-  { v: "system", label: "AS THE SYSTEM SAYS" },
+  { v: "system", label: "MATCH SYSTEM SETTING" },
   { v: "reduced", label: "OFF" },
   { v: "full", label: "LIGHT" },
   { v: "lively", label: "LIVELY" },
@@ -64,10 +65,10 @@ export function Settings() {
         <Group title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once.">
           <Choice name="speed" options={SPEEDS} value={s.speed} onPick={(v) => set({ speed: v })} />
         </Group>
-        <Group title="MOTION" note="Off keeps every number and stamp, and drops shakes, knockback and slides.">
+        <Group title="MOTION" note="Off stops the shaking and sliding. Every number still shows.">
           <Choice name="motion" options={MOTIONS} value={s.motion} onPick={(v) => set({ motion: v })} />
         </Group>
-        <Group title="NAMES" note="Prints each glyph's name under it, for a player who wants words.">
+        <Group title="NAMES" note="Writes each symbol's name under it.">
           <Choice name="labels" options={ON_OFF} value={s.labels ? "on" : "off"} onPick={(v) => set({ labels: v === "on" })} />
         </Group>
         <Group title="RECORD RUNS" note={RECORD_NOTE}>

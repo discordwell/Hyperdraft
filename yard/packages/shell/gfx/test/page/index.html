@@ -106,11 +106,11 @@
           </div>
           <div class="row" style="left: 30%; top: 72%" data-zone="hand">${card(1, "hand", "Strike", 1)}${card(2, "hand", "Guard", 1)}${card(3, "hand", "Lunge", 2)}</div>
           ${pending ? '<div class="prompt" data-words="prompt">Discard a card</div>' : ""}
-          <button style="position: absolute; right: 4%; bottom: 6%" data-move-on="end"${pending ? " disabled" : ""} data-tip="End the turn">END</button>
+          <button style="position: absolute; right: 4%; bottom: 6%" data-move-on="end"${pending ? " disabled" : ' data-action-key="end"'} data-tip="End the turn">END</button>
           <button style="position: absolute; left: 4%; bottom: 6%" data-control="undo" disabled data-tip="Nothing to undo">↶</button>`;
         const between = () => `
           <div class="row" style="left: 30%; top: 30%" data-zone="reward">${card(11, "reward", "Cleave", 2)}${card(12, "reward", "Brace", 1)}${card(13, "reward", "Dash", 0)}</div>
-          <button style="position: absolute; left: 45%; top: 66%" data-move-on="skip">SKIP</button>`;
+          <button style="position: absolute; left: 45%; top: 66%" data-move-on="skip" data-action-key="skip">SKIP</button>`;
         const title = () => `<div class="title">CONTRACT</div><button style="position: absolute; left: 44%; top: 52%" data-control="new-run">NEW RUN</button>`;
 
         const render = (save) => {
@@ -145,8 +145,16 @@
           },
           place: async () => {},
           settled: frameDone,
-          facts: () => ({ budget: current === "fight" || current === "choice" ? null : BUDGETS[KINDS[current]] ?? null, reach: ["hand"], truth: { "e1.hp": 12, "hero.hp": 40 } }),
-          legal: () => [],
+          // What the state holds of the figures, beside what the page draws (the screen truth check, 2026-12-09).
+          facts: () => ({
+            budget: current === "fight" || current === "choice" ? null : BUDGETS[KINDS[current]] ?? null,
+            reach: ["hand"],
+            truth: { "e1.hp": 12, "hero.hp": 40 },
+            ...(current === "fight" || current === "choice"
+              ? { figures: [{ figure: "e1", statuses: { weak: 2 }, intent: { unread: false, chips: [{ glyph: "attack", n: 6, times: 2 }] } }, { figure: "hero", statuses: { guard: 5 }, intent: null }] }
+              : {}),
+          }),
+          legal: () => (current === "fight" ? [{ key: "end", name: "End the turn" }] : current === "choice" ? [{ key: "discard:1", name: "Discard Strike" }] : current === "between" ? [{ key: "skip", name: "Skip" }] : []),
           act: async () => ({ ok: false, reason: "the contract page takes no action" }),
           idle: () => true,
           settle: async () => {},

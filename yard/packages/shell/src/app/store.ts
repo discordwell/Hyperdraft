@@ -307,7 +307,7 @@ export class Store<G extends GameShape> {
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c) });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
     this.emit();
   }
 
@@ -445,7 +445,19 @@ export class Store<G extends GameShape> {
       const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
       return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
     }
+    // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
+    // title (ask T7-title-pages). Its profile is kept for the next run.
+    if (this.isOver(env.state)) return { view: { kind: "none" }, profile: env.profile, env: null };
     return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
+  }
+
+  /** Whether a saved run has ended: nothing is legal in it. */
+  private isOver(state: G["state"]): boolean {
+    try {
+      return this.game.engine.legal(this.game.engine.observe(state)).length === 0;
+    } catch {
+      return false;
+    }
   }
 
   /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */

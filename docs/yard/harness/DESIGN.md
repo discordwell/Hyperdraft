@@ -498,22 +498,22 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T4 mechanic in text | `bible/plan.ts`, where the checks read the plan; the module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
 | T5 probes | Each fork settled or kept as a named variant | A job, then `play`: 4 model players with tools, 2 first-timers | Each fork has a named measure and direction, written before measuring, never win rate. At most two forks stay open; the rest take the referee's pick, logged. Use share and surprises are reported from the model players. A fork that changes the module's state must close here. | T3, once. With no stops a second failure starts one fresh draft panel from another model seat. |
 | T6 style | Three or four style packets as composed chassis screens (a fight, a place, a card), the measures, the pick | An agent a treatment ‖, a job, a blind panel | The art checks of 7.3, floors included. The treatments differ in dominant hue. Among those that pass, the panel holding the references ranks them. | Amend the packet |
-| T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4 | `look-fix` |
+| T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4; the cold read's list (6.8, advisory) | `look-fix` |
 | A1 rules and engine | `rules.json`, the engine change if any, examples | `build` | The engine and text groups (6.4) | T3, once |
 | A2 the pilot learns it | For each mechanic action a behaviour test; the pilot's weights for this game | A job and `solo`, 6 to 10 hours | The pilot uses each mechanic action when it is plainly right. The "used the wrong way" list is empty. | A1 |
 | A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
-| A4 the acts, rough | Act 1 staged in full. Every enemy and encounter of all three acts at draft numbers. Story joins. | A designer an act ‖, `author` | The encounter and story checks (6.2, 6.5). Whole runs complete for random and greedy on both difficulties. | A3, once |
+| A4 the acts, rough | Act 1 staged in full. Every enemy and encounter of all three acts at draft numbers. Story joins. | A designer an act ‖, `author` | The encounter and story checks (6.2, 6.5). Whole runs complete for random and greedy on both difficulties. The cold read's list of the telling (6.8, advisory). | A3, once |
 | A5 get good | `strategy.json`, the certificate, the ladder, the card table | Section 4 | The certificate (4.4). The mechanic ablation: the reference plays with the mechanic switched off. If its results do not change, one step back to T3. Where the mechanic declares that it alone can finish an encounter (6.1), the reference also plays with fighting unable to finish, and a run that can then never end is a fault. | 2.7 |
 | A6 tune Act 1 on Hard | Content changes, `changes.tsv` | `tune-round` (5.4) | The Act 1 bands of 5.2 | Open bands listed. Final sizes wait for F3. |
 | A7 players at the game | Reports, fixes | `play`, text game, Hard: challengers, breakers, first-timers who read only the front page | Every defect has a test. The blind paired test (5.6). The challenger (4.5). | "Solved" or "nothing goes off" sends one round to A3 |
-| G1 to G5, W1 | The cast and a pilot of 30; screens on fixtures; the batch; screens on content; audio; the wiki and manual | `art-batch`, `build`, `look-fix`, `solo`. G4's first round: a wiring seat (`solo`) names the finals, adds the frames and records them, then `look-fix`, so the first look is of the wired screens and a gate passed in that round has been looked at. | Sections 7.3, 7.4, 7.6 and 6.7. G3 starts only after A4 has staged who stands where. | `look-fix`, or amend the packet |
-| J1 join | One art top-up, `pnpm full` once, one model pilot on the first 20 minutes in the browser, the variants built | Jobs, `look-fix` | Every loop green at one trunk head; `pnpm full`; the intro's first-look read; no process left | Fix |
-| F1 Acts 2 and 3 to full | Staged encounters, bosses, cutscenes, new people; batch 2; screens | A designer an act, `author`, `art-batch`, a wiring seat as G4's, `look-fix` | A4's and G3's gates over all three acts; the story checks of 6.2 | A3, once |
+| G1 to G5, W1 | The cast and a pilot of 30; screens on fixtures; the batch; screens on content; audio; the wiki and manual | `art-batch`, `build`, `look-fix`, `solo`. G4's first round: a wiring seat (`solo`) names the finals, adds the frames and records them, then `look-fix`, so the first look is of the wired screens and a gate passed in that round has been looked at. | Sections 7.3, 7.4, 7.6 and 6.7; at G4, the cold read's list (6.8, advisory). G3 starts only after A4 has staged who stands where. | `look-fix`, or amend the packet |
+| J1 join | One art top-up, `pnpm full` once, one model pilot on the first 20 minutes in the browser, the variants built | Jobs, `look-fix` | Every loop green at one trunk head; `pnpm full`; the intro's first-look read; the cold read's list (6.8, advisory); no process left | Fix |
+| F1 Acts 2 and 3 to full | Staged encounters, bosses, cutscenes, new people; batch 2; screens | A designer an act, `author`, `art-batch`, a wiring seat as G4's, `look-fix` | A4's and G3's gates over all three acts; the story checks of 6.2; the cold read's list (6.8, advisory) | A3, once |
 | F2 get good again | The strategy file for the whole run | As A5, with the gauntlet taken from every boss and from where the reference dies | The certificate on the whole run | 2.7 |
 | F3 tune the run on Hard | Final numbers, the Regular table generated | `tune-round` | The bands of 5.2. Stable: one full pass with an empty change list on confirm seeds, then one read on the frozen seeds. | Open bands listed |
 | F4 variants | `bold-1`, and the asked step and one beyond | `solo`, a job | Every loop green on each variant; 5.6 | The variant is dropped and listed |
-| F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. | `look-fix` |
-| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head | Fix |
+| F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. The cold read's list of the telling (6.8, advisory). | `look-fix` |
+| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every sampled line among them (6.8) | Fix |
 | F7 shelf | The shelf entry, the hosted build proven in a local container | `solo` | The container serves each variant and loads a save. Prepared at any grade. The release pin (2.4) moves only after the owner's yes, and the deploy waits for a yes in every mode (L98). | Fix |
 | F8 page | `stops/3/`, `retro.md`, ledger updates | The session | `ledger check`; the grade | n/a |
 
@@ -1424,7 +1424,7 @@ and the game says nothing false.
 | # | Rule | Check | First read at |
 |---|---|---|---|
 | 1 | Every piece reads as intended in any combination | Each case's people, objects and facts are introduced on the spine or in the case itself. 1,000 sampled runs show no case before what it names. | A4, F1 |
-| 2 | What the outline calls needed is on the spine | Every fact in `spine.must` appears in lines every run sees. By default the list holds each boss and why it must fall: "why do we care about taking down the boss". | T2 |
+| 2 | What the outline calls needed is on the spine | Every fact in `spine.must` is stated by a scene every run sees: shown by its picture or said as it would come out in talk, never a line written to carry it (6.8). By default the list holds each boss and why it must fall: "why do we care about taking down the boss". | T2 |
 | 9 | Every enemy and person has a picture of their own | No painting carries two people, and one person keeps one look. A likeness measure compares every two cast paintings and lists the pairs closer than the closest accepted pair, for a reader: three files of one face are still one face. | G1, G3, at the manifest, before any batch |
 | 10, the words | No text says a thing has no effect | No player-facing string says so | A4, F1 |
 | 12, the facts | Dates, ages and years agree | Everywhere they appear | A4, F1 |
@@ -1568,6 +1568,49 @@ examples and its picture table.
 | No strategy on any page (L51) | gate |
 | The front page says how this game differs. A first-timer who read only that plays Act 1 and counts surprises (L105). | advisory at 800 words† and 2† surprises |
 
+### 6.8 The words a player reads
+
+`docs/yard/harness/WORDS.md` binds every string a player reads (B 5.21, B 5.22).
+The first game's words were built to checks: a critic asked that the call name
+the prop on every run, a budget cut every line to about twelve words, the
+judges ranked the hook and the structure, and nobody read a sentence aloud. The
+repair then took the period's own words out of names. So the harness holds
+three things.
+
+- **No stage asks for what made those words.** No stage text budgets a line
+  (a screen has a budget, a sentence none), asks a line to name a thing or
+  carry a fact, or ranks the hook before the lines are read aloud
+  (`brief/test/words-texts.test.ts`). The story rule that held each cutscene
+  line to the bible's `panelWords` reads it no more; a cutscene's whole keeps
+  its budget.
+- **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
+  each line of the game's route, read by model readers that saw only what a
+  player saw before it, seated each run on the owner's line, the workshop's
+  words on a button and a long speech, and on known-good lines with period
+  talk among them.
+- **Where it gates.** `words.cold-read` gates at F6. `words.cold-read-list`, the
+  same answers as a list that blocks nothing, runs at T7, A4, G4, J1, F1 and
+  F5; its count is on the stop page with the stage's open items.
+
+Why a gate at F6 alone, and a list before it:
+
+- **A reader's verdict is a judgment, not a count.** On the first game's
+  rewritten lines the panel still failed 5 in 60, and each reader alone
+  between 3 and 12 (yard/notes/harness-HG-c.md).
+  A gate at every stage would send fixers to rewrite good lines until three
+  readers pass them, which is writing to a check: the fault WORDS.md exists to
+  stop.
+- **The words change until the end.** The bible's lines are rewritten when a
+  stage first puts each on a screen, the acts arrive at A4 and F1, and
+  tuning leaves words behind for F5. A gate before F6 holds words that are not
+  yet the game's.
+- **F6 holds the finished game at one head**, its pages and its telling. A line
+  failed there costs one rewrite, once; a split or a missing verdict is
+  answered by running the reader stage; the owner's lines never fail.
+- **The list at T7 is BRIEF 5.21's "held to it before its first build is
+  shown".** The slice's fixer works from it, and its count stands on stop 1's
+  page among the open items. No stop waits for the owner (5.20).
+
 ## 7. Art, audio and the client
 
 ### 7.1 Made for each game, and reused
@@ -1690,6 +1733,7 @@ one check that needs a live page, and it runs in `pnpm gfx:input`.
 | A pending choice | First, with no reader: no overlay covers the hand, and no control changes state without a visible cause (a disabled control has the pending choice's panel, or the cost it lacks, on screen in the same frame). Then the first-look reader says whose turn it is and what is asked. | gate; reader | L100 |
 | The intro | The first-look reader says who they are and what they are doing | reader | L109 |
 | Staging | A looker says who is where and why in each step's frame, against the step's declared actor, subject and bystanders | reader, advisory | L78 |
+| The words | The cold read of 6.8: each line a player reads, shown with only what a player saw before it | reader: gate at F6, a list before it | B 5.21, B 5.22 |
 | Input | Peek on every card view. Enter, read, back out, the save unchanged, the same offer on return. Staging unchanged by a choice. | gate | L118, L119, L143 |
 | Affordances | 6.5's census, read from frame facts. Every enemy's hover shows its pattern. The rarity mark is on every card view. | gate on those two rows | B 5.14, B 5.15 |
 | Screen truth | Every number on the screen equals the engine's observation | gate | L52 |

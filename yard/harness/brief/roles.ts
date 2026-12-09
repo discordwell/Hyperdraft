@@ -16,7 +16,7 @@ export type Duty = {
 const LOOK =
   "You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour.";
 const FIX =
-  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why.";
+  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), and name it in the item's `ask`.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },

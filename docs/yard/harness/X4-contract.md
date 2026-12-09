@@ -1,4 +1,4 @@
-# The mechanic contract (X4, X4b, X4c)
+# The mechanic contract (X4, X4b, X4c, HG)
 
 `yard/packages/core/src/mechanic.ts`. It replaces the first game's two engine slots (`CaseTrack`, `DrinkRules`) and
 answers ask `T3-contract`. A game's `Rules` is `{ ops, goals, mechanics: { defining, risk? } }`: the operations, the
@@ -15,15 +15,17 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   tuning; rules: readonly MechRule[];        // its numbers by name; one entry a rule, with its text
   check: (game) => readonly MechFault[];     // its own faults in the game's content (its `mech` data on cards, cases, enemies)
   init?: (es, run: R | null) => S;           // fight state, enc.mech[id]; runs after the first shuffle; may order the draw pile, never change it
-  run?: { init: (game, run) => R; close: (es, s: S | null, r: R) => R };   // run state, run.mech[id]
+  run?: { init: (game, run) => R; close: (es, s: S | null, r: R) => R; carried?: (game, r: R) => string | null };   // run state, run.mech[id]; T5: what the run line says it carries
   hub?: { menu: (game, run, r) => HubOffer[]; apply: (sim, r, payload) => R };   // X4b: its acts between fights
   hooks: { turnStart?: (es, s) => void; turnEnd?: (es, s, end: { payload; heard }) => void };
   canPlay?: (es, s, card, face) => string | null;   // why the card cannot be played now
   enemyOp?: { apply: (es, s, ev, n, by) => void; text: (ev, n) => string };   // X4b: an enemy's { op: "mech", id, ev, n }
-  endTurn?: { none; menu; problem; name; cards; search: { seeds; grow? } };   // the defining module's payload
+  hitWords?: (game, flag) => string | null;   // T5: its words for an attack's hit word, shown with the intent
+  endTurn?: { none; menu; problem; name; cards; read?; forecast?; search: { seeds; grow? } };   // the defining module's payload; T5: read, HG: forecast
   beforeBlock?: (es, s, hit: { amount, attack, flags, source }) => { pass: number; block: boolean };
   draw?: (es, s, chassis: number) => number;
   intentHidden?: (es, s, enemy) => boolean;
+  coming?: (es, s) => number;                // HG: arrivals it told that have not come in
   progress?: (es, s) => number;              // 0 to 1 in this fight; never falls (the gate's probe holds it)
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
@@ -37,8 +39,8 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 - **State** is plain JSON in the save, `enc.mech[id]` and `run.mech[id]`, absent for a module that keeps none, so the
   first game's saves and observations gain nothing. Hooks mutate their own `s` in the step's copy; the engine's clone
   copies it whole.
-- **Public events.** `emitMech(es, by, ev, n)` logs `{ e: "mech", by, ev, n }`. The defining module's events of a turn
-  end reach the risk module's `turnEnd` as `heard`, also with the log off (the sim).
+- **Public events.** `emitMech(es, by, ev, n, say?, about?)` logs `{ e: "mech", by, ev, n, told?, about? }`. The
+  defining module's events of a turn end reach the risk module's `turnEnd` as `heard`, also with the log off (the sim).
 - **The one action** is the end-turn payload, a string: `{ t: "endTurn", payload }`, key `endTurn:<payload>`. The
   first game's payload is its spend, `"4,9"` or `"4,9:opt"` (`spendPayload` in core), so every key, the behaviour
   digest and every recorded run log read as before. `legalActions` lists the module's `menu`; `legalAction`, `step`,
@@ -189,6 +191,79 @@ what it told and what the winning Work woke, under a switch of the noise's tunin
 - **The window** is a part a game does not use when no card of it scries (`unusedParts` names `window`); the text game
   then prints no window.
 
+## What HG added (the second game's T5 and T7 asks)
+
+The second game's T5 rounds added members in the gameplay lane, and its T7 slice asked for two more. Each is optional, so
+the first game states none of them and plays and reads as before. Each has a test on the fixture game
+(`packages/sim/test/contract/contract.test.ts`, "HG 1" to "HG 3") or a hold in the gate
+(`harness/test/mechanic-contract.test.ts`, "HG's holds") that fails with it taken out.
+
+### What T5 added to a module
+
+- **`HubOffer.gives`**: what taking an act between fights makes, a sentence (delve's forge: the card's words a tier up),
+  where the offer's name alone does not say. The gate holds an offer's name and price to words, and `gives` to a
+  sentence or nothing.
+- **`run.carried(game, r)`**: what the player carries of the module's run state, a few words the run line shows beside
+  the gold on every screen ("ore: 5 bluesilver"), or null for nothing. The gate holds it to words or null, read without
+  changing the run.
+- **`hitWords(game, flag)`**: the module's words for an attack's hit word (`flags`, which its `beforeBlock` reads), a
+  clause the intent shows after the hit ("reaches past your walls"), or null for a word it does not read. The gate holds
+  every hit word the game's enemies use to a clause or null.
+- **`endTurn.read(typed, card)`**: the payload a typed turn names, in `name`'s words, or `{ refused }` in the module's
+  words, or null for other text. The text game takes a turn the list does not name so. The gate types each turn the
+  probe takes and the module does not list, by its own name, and holds the parse to the same cards.
+- **`RejectReason.why`**: a refused end of the turn carries the defining module's `problem` words.
+- **`Words.eliteLead`**: how the board tags an elite's lead ("elite" for delve, the first game's red pencil by default).
+  The gate holds a game's word to a word.
+
+### What T5 changed in the run layer
+
+- **Acts between fights** are listed on every board day, a day a lead must be followed included, and on the reward
+  screen; none ends the day or the reward.
+- **Rule 121's elite days** are drawn from the days a lead joins the board (core `leads.ts` `joinDays`: day 2, then days
+  3 to the act's last but two), never the midpoint's.
+- **Rule 132's day** is never later than the day before the midpoint's (`firstEliteBy`), whatever the economy says.
+- **A found card's tier.** A card offered in a run (a reward, the Fence) starts at the starter's tier
+  (`Tuning.starterTier`), one up where the act's chance upgrades it (core `rewards.ts` `foundTier`), so no card found is
+  weaker than the same card in the starter deck.
+
+### A module's event says what it is about (`about`; ask T7-mech-about)
+
+`emitMech`'s last parameter, `about: { card?, block?, foe? }`, rides on the logged event and on what the risk module
+hears: the card that did it, its place in the module's own order (delve's block, from 0), the enemy it touched. A screen
+stamps the enemy, flies the card from its place and moves the place's numbers on the event's own cue, where before they
+changed only when the step settled. The narration names none of it (`tell` and `say` word it). An event given none is
+logged exactly as before.
+
+### What it told and has not brought in (`coming`; ask T5-chassis-text 1)
+
+`coming(es, s)` counts the arrivals the module has told that have not come in (delve's noise: its told and its owed).
+Where the last written wave is in and something told still comes, the observation's `fightThrough` carries the count
+and the screen says "Beat the 3 standing to win the fight before the one told comes in." in place of "The last of them
+are in". A risk module's runs under the L62 comparison. The gate holds it to a whole number from 0, read without a write.
+
+### The chassis's text on a game with its own words (ask T5-chassis-text)
+
+By the game's `Words` and its modules, never by its id; the first game's words state its own lines, so its text is
+unchanged. `Words.actorLead`: a foe's act is led by its kind (the first game's) or by the name the screen gives it, which
+a line naming it does not repeat (the chassis's: "Salt-Eel 2 has 2 Rise."). `Words.totals`: a new total in brackets
+(the first game's) or ", to 8" (the chassis's). `Words.hesitates`: what a foe that loses its next move does, as the
+screen and the narration say it (absent: "intends Hesitate", the first game's). A game none of whose Scenes act has
+`scene` among its unused parts, and the text game prints no Scene line, only what comes in. A card raised a tier, in a
+game that words tiers, "is raised to bluesilver". A hit a module takes whole says "you take nothing of 4". A mend's
+words say what lands on its one target, as its part does.
+
+### A turn's forecast (`endTurn.forecast`; ask T5-forecast-member)
+
+`forecast(es, payload)` lists what ending the turn on the payload would fire, in order: each fire's place, card, tier,
+and which fire of that card it is (`PayloadFire`). Core's `payloadForecast(es, payload)` runs it on a copy of the fight
+drawn from public information with the log off, so it reads nothing hidden and changes nothing, and only for a payload
+`problem` takes (null otherwise; undefined for a module with none). A screen draws it before Work: "what is shown is what
+happens" (delve's rule 2.3, promise 3). The fixture's cairn forecasts its stack, and its test holds the forecast to the
+stones the step then works, card and place. The gate holds every forecast the probe reads to a list of fires at a place,
+of a card of the run, at a tier of the game, counted from 1, the same when read twice; whether a game's forecast is what
+its own step does is its module's test, as no event of the chassis says what a module fired.
+
 ## The order of play
 
 | When | The engine runs, in order |
@@ -233,7 +308,7 @@ stage). The plan (`yard/games/<id>/bible/plan.ts`, written by T4) names a defini
 game's, with its role and its members' types, and neither is a first-game module the scaffold's pack lends; the risk
 module's `writes` names nothing of the defining module's; the plan names three or more distinct growth systems (L9);
 every enemy's `mech` operation names a module with `enemyOp`; every card has words at every tier to the top (its face's
-or a module's `cardText`). A probe plays four walks under the L62 guard: three runs' first turns, each turn ending on a
+or a module's `cardText`). A probe plays four walks (five since HG) under the L62 guard: three runs' first turns, each turn ending on a
 payload the module lists or grows, chosen at random, and one run by the sim's greedy player, whose leaf reads the
 modules' `value` and so earns what a module sells between fights (random turns earn nothing). It holds the modules'
 state to plain JSON, the defining module's `progress` to never falling, and the modules' `value` to a finite number that
@@ -243,5 +318,9 @@ module that writes the defining module's state between fights fails (L62) and so
 forever. X4c: a module's `tierWord` is a word at every tier from 0 to the top; a `cleared.most` is a whole number from 1
 to `CLEARED_MOST`, and at every fight state a walk reaches the probe fells the room on a copy (its waves spent, the fight
 ordinary) until it ends, so a say that never lets it end fails, and so does a risk module's say that writes the defining
-module's state (L62); every enemy's or Scene's `mend` names the actor (an enemy) or an enemy the game has. A game with
-no plan is blind, with that reason.
+module's state (L62); every enemy's or Scene's `mend` names the actor (an enemy) or an enemy the game has. HG: the members
+above, each where a break would be silent; a fifth walk ends each turn on the payload whose leaf leaves the risk module
+the least value, and of those the loudest (the defining module's events it hears), so the risk module has something told
+or owed; and the room is felled at each leaf too, where what the turn's end told still waits, so a risk module's say
+that writes the defining module's state only when it has something to bring fails (L62; the X4c check's open 1). A game
+with no plan is blind, with that reason.

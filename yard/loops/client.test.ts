@@ -11,7 +11,7 @@ import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
-import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan } from "./client.ts";
+import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan, tsProjects } from "./client.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -57,12 +57,29 @@ describe("pnpm gfx", () => {
 
   it("typechecks a shell game's client folder when it has its own TypeScript project (the template's, copied)", () => {
     const folder = shellG.client.kind === "shell" ? shellG.client.module.replace(/^yard\//, "").split("/").slice(0, -1).join("/") : "";
-    const withOwn = commands(gfxPlan(shellG, [], (p) => p === `${YARD}${folder}/tsconfig.json`));
+    const withOwn = commands(gfxPlan(shellG, [], () => false, () => [folder]));
     expect(withOwn.slice(0, 2)).toEqual(["node_modules/.bin/tsc -p packages/shell", `node_modules/.bin/tsc -p ${folder}`]);
   });
 
+  // Regression (the second game's slice, 2026-12-09): its client's regression tests (with their own vitest config) and
+  // their TypeScript project ran in no loop, so a client defect held by a test failed nothing the gate reads.
+  it("runs a shell game's client tests and typechecks every project in its client folder, found by rule", () => {
+    const folder = "games/probe/client";
+    const p = gfxPlan(shellG, [], (f) => f === `${YARD}${folder}/vitest.config.ts`, (d) => (d === folder ? [folder, `${folder}/test`] : []));
+    expect(commands(p).slice(0, 4)).toEqual(["node_modules/.bin/tsc -p packages/shell", `node_modules/.bin/tsc -p ${folder}`, `node_modules/.bin/tsc -p ${folder}/test`, "node_modules/.bin/vitest run --config packages/shell/vitest.config.ts"]);
+    expect(labels(p)).toContain("2:probe client tests");
+    expect(commands(p)).toContain(`node_modules/.bin/vitest run --config ${folder}/vitest.config.ts`);
+    // Only a tag or an id: build and draw, as before.
+    expect(commands(gfxPlan(shellG, ["--tag", "x"], () => true, () => [folder]))).not.toContain(`node_modules/.bin/vitest run --config ${folder}/vitest.config.ts`);
+  });
+
+  it("finds the projects of a folder at any depth, outside node_modules", () => {
+    expect(tsProjects("harness/scaffold")).toEqual(["harness/scaffold/client"]);
+    expect(tsProjects("games/no-such-game/client")).toEqual([]);
+  });
+
   it("runs a game the shell draws through the shell: its typecheck and tests, the game's build, its frames pass and facts", () => {
-    expect(commands(gfxPlan(shellG, [], () => false))).toEqual([
+    expect(commands(gfxPlan(shellG, [], () => false, () => []))).toEqual([
       "node_modules/.bin/tsc -p packages/shell",
       "node_modules/.bin/vitest run --config packages/shell/vitest.config.ts",
       "node packages/shell/bin/build.ts --game probe  (stops its lane when it fails)",

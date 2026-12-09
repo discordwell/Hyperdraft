@@ -37,6 +37,16 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
   );
 }
 
+/** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
+function SettingsButton(props: { readonly onClick: () => void }) {
+  const tip = useTip({ title: "Settings", line: "Replay speed, motion, names and recording runs." });
+  return (
+    <button type="button" {...tip} data-control="settings" style={{ minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
+      ≡
+    </button>
+  );
+}
+
 /** The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the tooltip's. */
 function VariantMark(props: { readonly name: string | null }) {
   const store = useStore();
@@ -63,9 +73,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       <VariantMark name={props.variant ?? null} />
       <span style={{ flex: 1 }} />
       {props.right}
-      <button type="button" data-control="settings" style={{ minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
-        ≡
-      </button>
+      <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
       {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
     </div>
   );

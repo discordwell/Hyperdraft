@@ -116,10 +116,10 @@ export function weightOf(def: string): Weight {
 
 /** A status's words for its tooltip, by its behaviour in the game's table. */
 const STATUS_LINE: Readonly<Record<string, string>> = {
-  hitBonus: "Adds to each hit it makes.",
-  takesMore: "Takes more from each hit.",
-  dealsLess: "Deals less with each hit.",
-  overTime: "Loses health each turn.",
+  hitBonus: "Each of its hits deals that much more.",
+  takesMore: "Each hit on it deals that much more.",
+  dealsLess: "Each of its hits deals that much less.",
+  overTime: "Loses that much health each turn.",
 };
 
 export function statusChips(s: Statuses): StatusChip[] {
