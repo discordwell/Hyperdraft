@@ -44,11 +44,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 2 to the harness, 2 a stage must close, 0 with no stage named
-
-To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- T3-contract (to harness): X4's mechanic contract (packages/core/src/mechanic.ts, not built; design-generic A.2) lists five hooks: turnStart, turnEnd, cardPlayed, cardDrawn, enemyDefeated. delve's deci
-- T3-contract-r2 (to harness): For unit X4: docs/yard/delve/mechanic/synthesis.md section 6.4 now writes each of T3-contract's eight gaps with what the chassis does today, the smallest signature, what a
+## Open asks: 0 to the harness, 2 a stage must close, 0 with no stage named
 
 A stage must close (each blocks that stage's end):
 - T3-course-screen (to graphics, for T7): The fight's turn is decided (docs/yard/delve/mechanic/synthesis.md, sections 2 and 5). The row the style left free (packet section 7) becomes the course: three 

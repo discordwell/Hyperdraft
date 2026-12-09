@@ -16,5 +16,11 @@
     "why": "The loop passed at the same merged head in a scratch checkout (pnpm game --game delve: ok, 3548 fast tests, after 35 minutes waiting for the worker lock behind three long sims). The regate's failure had no failed step in its fault; the fault now names failed steps and keeps the output (66d98eb3), and the forgiven wait for the lock is an hour (89c8a328).",
     "at": "2026-12-09T01:55:39.243Z",
     "trunk": "89c8a3289509effc3acc4bbedf1abc3cd3736b5a"
+  },
+  {
+    "round": 2,
+    "why": "The cause is found and fixed: the gameplay lane took the trunk's merge (which added the client shell as a workspace package) with its installed packages as they were, so its loop's typechecks could not resolve the new package. The lane's packages are installed (b0f169ce installs them after any merge that moves a package file), and the fault of the last read named the failed steps.",
+    "at": "2026-12-09T02:07:16.926Z",
+    "trunk": "f163c010eb33d4d83bd05ce329d6780c6b070bd8"
   }
 ]
