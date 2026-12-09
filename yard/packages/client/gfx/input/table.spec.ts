@@ -17,7 +17,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { endTurnPlan, observe } from "@yard/core";
+import { endTurnPlan, observe, parseSpendPayload, spendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { allFrames, frame } from "./frames.ts";
@@ -85,7 +85,7 @@ test.describe("the spend slots", () => {
       await stage(page, ["Duck"]);
       await expect(page.locator("[data-staged=true][data-slot='0'] [data-sym='key']")).toHaveCount(1);
       const duck = (await handOf(page)).find((h) => h.name === "Duck")!.uid;
-      const landing = endTurnPlan(referenceGame("v2-first-turn"), referenceState("v2-first-turn"), [duck as never], false)!.landing;
+      const landing = endTurnPlan(referenceGame("v2-first-turn"), referenceState("v2-first-turn"), spendPayload([duck as never], false))!.landing;
       expect(await pool(page, "held")).toEqual(landing.held.symbols);
       expect(await pool(page, "lost")).toEqual(landing.lost.symbols);
       expect([...landing.held.symbols, ...landing.lost.symbols]).toEqual(["key"]);
@@ -296,9 +296,9 @@ test("what a spend holds or loses stands on chips at 16 px or more at 1024", asy
       const o = observe(noir, f.save);
       if (o.screen.view !== "encounter" || o.screen.pending !== null) continue;
       for (const l of o.legal) {
-        if (l.action.t !== "endTurn" || l.action.optionalFirst) continue;
-        const land = endTurnPlan(noir, f.save, l.action.spend, false)?.landing;
-        if (land !== undefined && land[want].symbols.length > 0) return { save: f.save, stage: l.action.spend, id: f.id };
+        if (l.action.t !== "endTurn" || parseSpendPayload(l.action.payload)!.optionalFirst) continue;
+        const land = endTurnPlan(noir, f.save, l.action.payload)?.landing;
+        if (land !== undefined && land[want].symbols.length > 0) return { save: f.save, stage: parseSpendPayload(l.action.payload)!.spend, id: f.id };
       }
     }
     throw new Error(`no frame's spend ${want === "lost" ? "loses" : "holds"} a symbol`);

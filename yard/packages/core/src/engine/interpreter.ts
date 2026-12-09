@@ -26,6 +26,7 @@ import type { GameEvent, UnitRef } from "../events.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
+import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { progressSteps } from "../query.ts";
@@ -168,7 +169,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "scriedThisEncounter":
       return enc.scried;
     case "spendLimit":
-      return es.game.rules.caseTrack.spendLimit(es);
+      return spendLimit(es);
   }
 }
 

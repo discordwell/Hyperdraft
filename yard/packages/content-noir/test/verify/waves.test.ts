@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemySlot, Op } from "@yard/core";
-import { endTurnPlan, observe, progressSteps } from "@yard/core";
+import { endTurnPlan, observe, progressSteps, spendAction, spendPayload } from "@yard/core";
 import { BITER, DUMMY, POST, act, attackCard, caseOf, end, enc, flatEvents, gameWith, play, start, sym, symbolsGoal } from "./helpers.ts";
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -66,12 +66,12 @@ describe("rule 138: a step's on-fill effect calls the next wave", () => {
     const shown = observe(g, s).screen;
     if (shown.view !== "encounter") throw new Error();
     expect(shown.beats[0]!.steps[0]!.onFill).toBe("When it fills, the next wave comes in.");
-    const first = act(g, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
+    const first = act(g, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(waveIns(flatEvents(first.events))).toEqual(["0:called"]);
     // The Biter came in during your turn, so it is just in: it showed its intent then and sat that enemy turn out (rule 54).
     expect(first.state.run.hp).toBe(70);
     s = first.state;
-    const second = act(g, s, { t: "endTurn", spend: [enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "v_lips")!.uid], optionalFirst: false });
+    const second = act(g, s, spendAction([enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "v_lips")!.uid]));
     expect(progressSteps(enc(second.state).progress)[1]!.filled).toBe(true);
     expect(waveIns(flatEvents(second.events))).toEqual([]);
     expect(enc(second.state).enemies.map((e) => e.enemy)).toEqual([POST, BITER]);
@@ -151,7 +151,7 @@ describe("rule 54: a person who comes in during your turn is just in, and does n
   it("a step's call at the end of your turn: the plan shows the Biter coming in just in, landing nothing", () => {
     const s = start(g, { case: "w_call", deck: ["v_lips", "v_lips", "v_none", "v_none", "v_none"] });
     const spend = [enc(s).piles.hand[0]!.uid];
-    const plan = endTurnPlan(g, s, spend, false)!;
+    const plan = endTurnPlan(g, s, spendPayload(spend, false))!;
     const called = plan.actors.find((a) => a.arrival !== null)!;
     expect([called.arrival!.enemy, called.justIn, called.acts, called.hits, called.intent?.name]).toEqual([BITER, true, false, 0, "Bite"]);
     expect(plan.afterBlock).toBe(0);

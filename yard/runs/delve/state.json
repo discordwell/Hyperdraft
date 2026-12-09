@@ -159,13 +159,13 @@
       "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 16284 sim runs 1, pid 25943 sim runs 2, pid 91651 sim runs 3 (~/.cache/yard/workers) worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 16284 sim runs 1, pid 25943 sim runs 2, pid )",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (0.9 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.1 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,33): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc loops (1.9 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log))",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-09T01:03:49.674Z",
+      "progress": "2026-12-09T01:55:39.243Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

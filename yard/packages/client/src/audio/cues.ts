@@ -82,6 +82,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // Rules 166-168 (game2-drink, 2026-12-04): a card's drinking marks; silent until the redraw gives them a cue.
   marked: "silent",
   handFull: () => one("ui.thud"),
+  mech: () => none,
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
   cardUpgraded: () => one("ui.stamp"),

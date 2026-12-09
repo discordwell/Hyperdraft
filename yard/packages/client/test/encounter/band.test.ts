@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EventBlock, GameEvent, LogEntry, StepKey } from "@yard/core";
-import { flagId, step } from "@yard/core";
+import { flagId, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
@@ -74,12 +74,12 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
       t.store.load(referenceSession(ref.id));
       t.clock.advance(400);
       const e = enc(t.store);
-      const ends = t.store.getSnapshot().obs!.legal.filter((l) => l.action.t === "endTurn" && l.action.spend.length > 0);
+      const ends = t.store.getSnapshot().obs!.legal.filter((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length > 0);
       expect(ends.length, ref.id).toBeGreaterThan(0);
       let ghosts = 0;
       for (const end of ends) {
         if (end.action.t !== "endTurn") continue;
-        t.store.setStaging(end.action.spend, end.action.optionalFirst);
+        t.store.setStaging(parseSpendPayload(end.action.payload)!.spend, parseSpendPayload(end.action.payload)!.optionalFirst);
         const tiles = drawnTiles(render(t.store, frameAt(1440, 900)));
         const r = step(noir, referenceState(ref.id), end.action);
         if (!r.ok) throw new Error(`${ref.id}: ${end.key} refused`);
@@ -106,8 +106,8 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
       if (obs.screen.view !== "encounter") continue;
       const e: EncounterView = obs.screen;
       for (const legal of obs.legal) {
-        if (legal.action.t !== "endTurn" || legal.action.spend.length === 0) continue;
-        const preview = session.plan(legal.action.spend, legal.action.optionalFirst)?.landing ?? null;
+        if (legal.action.t !== "endTurn" || parseSpendPayload(legal.action.payload)!.spend.length === 0) continue;
+        const preview = session.plan(parseSpendPayload(legal.action.payload)!.spend, parseSpendPayload(legal.action.payload)!.optionalFirst)?.landing ?? null;
         const band = bandOf(e, { shown: [], meter: null, landing: () => 0, preview, meanings: obs.run.flagMeanings });
         const r = step(noir, frame.save, legal.action);
         if (!r.ok) throw new Error(`${frame.id}: ${legal.key} refused`);

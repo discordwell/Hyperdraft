@@ -5,6 +5,7 @@ import { A, C, E, K, game, gameState, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
 import { actionKey, legalActions, step } from "../../src/engine/step.ts";
 import { finishCardPlay } from "../../src/engine/encounter.ts";
+import { spendAction } from "../../src/engine/turn.ts";
 import { cloneState } from "../../src/engine/clone.ts";
 import { enemyUid } from "../../src/ids.ts";
 import type { GameState } from "../../src/state.ts";
@@ -66,8 +67,8 @@ describe("legalActions", () => {
 
 describe("actionKey", () => {
   it("is canonical: a spend set in any order has one key", () => {
-    expect(actionKey({ t: "endTurn", spend: [uid(9), uid(4)], optionalFirst: true })).toBe("endTurn:4,9:opt");
-    expect(actionKey({ t: "endTurn", spend: [uid(4), uid(9)], optionalFirst: true })).toBe("endTurn:4,9:opt");
+    expect(actionKey(spendAction([uid(9), uid(4)], true))).toBe("endTurn:4,9:opt");
+    expect(actionKey(spendAction([uid(4), uid(9)], true))).toBe("endTurn:4,9:opt");
     expect(actionKey({ t: "play", card: uid(12), target: e(3) })).toBe("play:12:e3");
   });
 });
@@ -102,7 +103,7 @@ describe("step", () => {
   });
 
   it("ends a turn with top-level endTurn, enemyTurn and turnStart blocks, so a view can stop at the next turn's start", () => {
-    const result = step(game, fight(), { t: "endTurn", spend: [uid(2)], optionalFirst: false });
+    const result = step(game, fight(), spendAction([uid(2)]));
     if (!result.ok) throw new Error("rejected");
     expect(result.events.map((b: EventBlock) => b.block)).toEqual(["endTurn", "enemyTurn", "turnStart"]);
   });
@@ -133,11 +134,11 @@ describe("step", () => {
     if (copy.screen.screen !== "encounter" || s.screen.screen !== "encounter") throw new Error();
     copy.screen.enc.enemies[0]!.statuses.grit = 5;
     copy.screen.enc.piles.hand[0]!.paired = true;
-    copy.run.deck[uid(1)] = { ...copy.run.deck[uid(1)]!, upgraded: true };
+    copy.run.deck[uid(1)] = { ...copy.run.deck[uid(1)]!, tier: 1 };
     copy.screen.enc.progress.beats[0]!.steps[0]!.placed = 2;
     expect(s.screen.enc.enemies[0]!.statuses.grit).toBe(0);
     expect(s.screen.enc.piles.hand[0]!.paired).toBe(false);
-    expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
+    expect(s.run.deck[uid(1)]!.tier).toBe(0);
     expect(s.screen.enc.progress.beats[0]!.steps[0]!.placed).toBe(0);
   });
 

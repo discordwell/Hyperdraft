@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { legalActions, observe } from "@yard/core";
+import { legalActions, observe, spendAction } from "@yard/core";
 import { POST, act, caseOf, enc, gameWith, start, symbolsGoal } from "./verify/helpers.ts";
 
 const g = gameWith({ cases: [caseOf("plays_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] }] as never })] });
@@ -47,7 +47,7 @@ describe("rule 160: you can play at most 30 cards in one turn", () => {
 
   it("counts again from 0 next turn", () => {
     const { state } = playOut(loop());
-    const next = act(g, state, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const next = act(g, state, spendAction([])).state;
     expect(screen(next).plays).toBeNull();
     expect(plays(next).length).toBeGreaterThan(0);
   });

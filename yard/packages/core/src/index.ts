@@ -16,6 +16,7 @@ export * from "./state.ts";
 export * from "./actions.ts";
 export * from "./events.ts";
 export * from "./rules.ts";
+export * from "./mechanic.ts";
 export * from "./tunings.ts";
 export * from "./variant.ts";
 export * from "./rng-keys.ts";
@@ -59,6 +60,7 @@ export * from "./run/off-duty.ts";
 export * from "./run/look.ts";
 export * from "./run/flags.ts";
 export * from "./run/economy.ts";
+export * from "./run/save.ts";
 
 export * from "./observe.ts";
 export * from "./parts.ts";

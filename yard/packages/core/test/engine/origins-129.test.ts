@@ -22,7 +22,7 @@ const SEEDS = 30;
 /** `run` on the reward screen of `day`. */
 function atReward(run: RunState, day: number): GameState {
   run.day = day;
-  return { schema: 12, contentHash: "test", run, screen: { screen: "reward", queue: [], later: [], followUps: [], bossClosed: false } };
+  return { schema: 13, contentHash: "test", run, screen: { screen: "reward", queue: [], later: [], followUps: [], bossClosed: false } };
 }
 
 const deal = (run: RunState) => rollShuffle(run, key, Object.values(run.deck).map((c) => c.uid));
@@ -33,9 +33,9 @@ describe("F1: a card's place in a deal", () => {
       const a = { ...runState({ deck }), seed: seed(s) };
       const b = { ...runState({ deck }), seed: seed(s) };
       // Day 3's reward: A takes a Bluff, B skips it. Day 5's: both take a Duck.
-      const bluff = createCard(a, C.bluff, false, "run", gainPlace(atReward(a, 3), 0));
-      const duckA = createCard(a, C.duck, false, "run", gainPlace(atReward(a, 5), 0));
-      const duckB = createCard(b, C.duck, false, "run", gainPlace(atReward(b, 5), 0));
+      const bluff = createCard(a, C.bluff, 0, "run", gainPlace(atReward(a, 3), 0));
+      const duckA = createCard(a, C.duck, 0, "run", gainPlace(atReward(a, 5), 0));
+      const duckB = createCard(b, C.duck, 0, "run", gainPlace(atReward(b, 5), 0));
       // B's deal is A's without the Bluff, B's Duck where A's is.
       expect(deal(b), `seed ${s}`).toEqual(deal(a).filter((u) => u !== bluff).map((u) => (u === duckA ? duckB : u)));
     }
@@ -46,10 +46,10 @@ describe("F1: a card's place in a deal", () => {
       const a = sim({ deck });
       const b = sim({ deck });
       for (const es of [a, b]) (es.run as { seed: RunState["seed"] }).seed = seed(s);
-      createCard(a.run, C.bluff, false, "encounter", gainPlace(a.state));
-      createCard(a.run, C.rumor, false, "encounter", gainPlace(a.state));
-      createCard(b.run, C.rumor, false, "encounter", gainPlace(b.state));
-      createCard(b.run, C.bluff, false, "encounter", gainPlace(b.state));
+      createCard(a.run, C.bluff, 0, "encounter", gainPlace(a.state));
+      createCard(a.run, C.rumor, 0, "encounter", gainPlace(a.state));
+      createCard(b.run, C.rumor, 0, "encounter", gainPlace(b.state));
+      createCard(b.run, C.bluff, 0, "encounter", gainPlace(b.state));
       const names = (es: EncSim) => deal(es.run).map((u) => es.run.deck[u]!.card);
       expect(names(b), `seed ${s}`).toEqual(names(a));
     }

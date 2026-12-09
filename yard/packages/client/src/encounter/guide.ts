@@ -4,6 +4,7 @@
 // band, then END TURN does. The player makes every move.
 
 import type { Snapshot } from "../shared/app/store.ts";
+import { parseSpendPayload } from "@yard/core";
 
 export type GuideMarks = {
   /** The hand card to play. */
@@ -23,8 +24,9 @@ export function guideMarks(snap: Snapshot): GuideMarks | null {
   if (a.t === "play") return { card: a.card, target: a.target, spend: [], end: false };
   if (a.t === "endTurn") {
     const staged = snap.staging.spend;
-    const spend = a.spend.filter((u) => !staged.includes(u));
-    const same = spend.length === 0 && staged.length === a.spend.length && snap.staging.optionalFirst === a.optionalFirst;
+    const sp = parseSpendPayload(a.payload)!;
+    const spend = sp.spend.filter((u) => !staged.includes(u));
+    const same = spend.length === 0 && staged.length === sp.spend.length && snap.staging.optionalFirst === sp.optionalFirst;
     return { card: null, target: null, spend, end: same };
   }
   return null;

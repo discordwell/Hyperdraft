@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, Op } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
-import { observe } from "@yard/core";
+import { observe, spendAction } from "@yard/core";
 import { BITER, act, caseOf, enemy, flat, gameWith, play, screen, skill, start } from "./helpers.ts";
 
 const boots = (key: string, n: number, onFill: Op[] = []) => ({ key, goals: [{ goal: "symbols", accepts: ["boot"], count: n }] as never, onFill });
@@ -34,7 +34,7 @@ const g = gameWith({
 });
 
 function endTurn(s: GameState): { hits: number[]; pastBlock: number } {
-  const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = act(g, s, spendAction([]));
   const hits = flat(r.events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e] : []));
   return { hits: hits.map((h) => h.amount), pastBlock: hits.reduce((n, h) => n + h.amount - h.absorbed, 0) };
 }

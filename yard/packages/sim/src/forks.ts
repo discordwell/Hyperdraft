@@ -54,7 +54,7 @@ export type ForkJob = { readonly game: GameRef; readonly spec: BotSpec; readonly
 const TURN_SEARCH_LIMIT = 150;
 
 function samePlan(a: Plan, b: Plan): boolean {
-  return JSON.stringify([a.plays, a.end?.spend.toSorted((x, y) => x - y), a.end?.optionalFirst]) === JSON.stringify([b.plays, b.end?.spend.toSorted((x, y) => x - y), b.end?.optionalFirst]);
+  return JSON.stringify([a.plays, a.end]) === JSON.stringify([b.plays, b.end]);
 }
 
 function spendTags(es: EncSim): string[] {
@@ -64,7 +64,7 @@ function spendTags(es: EncSim): string[] {
   if (has((f) => JSON.stringify(f.effect).includes('"spendLimit"'))) tags.push("grease palm");
   if (has((f) => f.keywords.includes("both")) || es.enc.turnState.nextPlayHasBoth) tags.push("both");
   if (has((f) => f.keywords.includes("pocket"))) tags.push("pocket");
-  if (es.game.rules.caseTrack.hasOpenOptional(es)) tags.push("optional");
+  if (es.enc.progress.optional !== null && !es.enc.progress.optional.filled) tags.push("optional");
   if (has((f) => f.spent !== undefined)) tags.push("spent text");
   return tags;
 }

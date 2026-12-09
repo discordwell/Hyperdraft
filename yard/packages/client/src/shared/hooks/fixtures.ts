@@ -4,7 +4,7 @@
 // sessions never write the save unless asked.
 
 import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
+import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -45,7 +45,7 @@ function act(s: Session, key: string): void {
 export function cellarSession(game: Game, spec: { readonly shuffles: number; readonly emptyTurns: number }): Session {
   const setup = { ...wineCellarExample.setup, shuffles: wineCellarExample.setup.shuffles.slice(0, spec.shuffles) };
   const s = new Session(game, buildExampleState(game, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-  for (let i = 0; i < spec.emptyTurns; i++) act(s, actionKey({ t: "endTurn", spend: [], optionalFirst: false }));
+  for (let i = 0; i < spec.emptyTurns; i++) act(s, actionKey(spendAction([])));
   return s;
 }
 

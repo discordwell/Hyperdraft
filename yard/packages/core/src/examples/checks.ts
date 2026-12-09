@@ -10,6 +10,7 @@ import type { View } from "../view.ts";
 import type { HandCardView, Observation } from "../observe.ts";
 import type { CardLabel, Check, EnemyLabel, ExampleSetup, StepCheck } from "./types.ts";
 import { OBSERVED_CHECKS } from "./types.ts";
+import { parseSpendPayload } from "../engine/turn.ts";
 
 /** A log that records nothing: building an example's start needs no events. */
 export const quietLog: EventLog = {
@@ -99,7 +100,7 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
     }
     case "canSpend": {
       const uid = cardLabel(labels, check.card);
-      const spendable = obs!.legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(uid));
+      const spendable = obs!.legal.some((l) => l.action.t === "endTurn" && (parseSpendPayload(l.action.payload)?.spend.includes(uid) ?? false));
       return differs(`canSpend ${check.card} ${spendable}`, `canSpend ${check.card} ${check.is}`);
     }
     case "cast": {

@@ -6,7 +6,7 @@
 // ledger beside Defeat Big Sal.
 
 import { describe, expect, it } from "vitest";
-import { observe } from "@yard/core";
+import { observe, spendAction } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { edit, enc, end, flat, act, noir, play, screen, start } from "./helpers.ts";
 
@@ -97,7 +97,7 @@ describe("rule 183: which steps are open", () => {
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal done"]]]);
     // Tip-Off [lips, key] and Case File [lens, book], a Hunch of 4 kinds adding a wild: the lens, the book and the wild go
     // on the ledger, and the lips and key, which no step left takes, are lost (rule 28).
-    const r = act(noir, s, { t: "endTurn", spend: inHand(s, ["tip_off", "case_file"]), optionalFirst: false });
+    const r = act(noir, s, spendAction(inHand(s, ["tip_off", "case_file"])));
     expect(lines(r.state)).toContain("    [now]  2. The ledger: 4 of lens or book, 3 of 4");
   });
 });

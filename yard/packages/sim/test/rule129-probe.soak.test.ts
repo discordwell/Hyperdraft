@@ -226,7 +226,7 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       } else if (e.e !== "arrived" && e.e !== "intent") wave = null;
       if (e.e === "cardGained") {
         const ctx = encCase !== null && where === null ? `${encCase}:t${turn}` : (where ?? `${encCase}:t${turn}`);
-        t.cards.set(e.card, name(`${ctx}:${e.def}${e.upgraded ? "+" : ""}`));
+        t.cards.set(e.card, name(`${ctx}:${e.def}${e.tier > 0 ? "+" : ""}`));
       }
     }
     state = r.state;

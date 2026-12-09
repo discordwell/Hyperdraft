@@ -205,7 +205,7 @@ describe("a card's rarity", () => {
   it("is the face's own, so a variant that moves it is drawn as it is", async () => {
     await assets();
     const { store } = pageStore(null, null);
-    const face: CardFaceView = { card: "bad_temper" as CardFaceView["card"], name: "Bad Temper", type: "habit", rarity: "uncommon", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null };
+    const face: CardFaceView = { card: "bad_temper" as CardFaceView["card"], name: "Bad Temper", type: "habit", rarity: "uncommon", cost: 1, symbols: [], upgraded: false, tier: 0, text: "", upgrade: null };
     expect(noir.content.cards[face.card]?.rarity).toBe("rare");
     expect(xl.content.cards[face.card]?.rarity).toBe("uncommon");
     const wrap = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, el));

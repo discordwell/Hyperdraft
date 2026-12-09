@@ -12,6 +12,8 @@ import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { progressSteps } from "../query.ts";
+import { hasStatic } from "./triggers.ts";
+import { mechHidesIntent } from "../mechanic.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -186,4 +188,12 @@ export function patternOf(game: Game, es: EncSim, actor: IntentActor): PatternDe
   if (actor.actor === "scene") return caseDef(game.content, es.enc.caseId).scene.pattern;
   const e = enemyByUid(es, actor.uid);
   return e === null ? null : enemyDef(game.content, e.enemy).pattern;
+}
+
+/**
+ * Whether this enemy's intent is hidden now: every enemy's under hideIntents (V34f), or one a module hides (mechanic.ts
+ * intentHidden, ask T3-contract 6). What reads a shown intent reads it through here.
+ */
+export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
+  return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
 }

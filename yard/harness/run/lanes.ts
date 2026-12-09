@@ -202,6 +202,9 @@ export type LaneConfig = {
   readonly renew?: readonly string[] | null;
   /** Rebuilds the play copy after a merge (2.4, N4b's play server). */
   readonly play?: readonly string[] | null;
+  /** Installs a lane's packages, run in its `yard/` after a merge moved a package file (stage.ts packagesMoved). Null:
+   * never. Absent: `pnpm install --frozen-lockfile`. */
+  readonly install?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
 };

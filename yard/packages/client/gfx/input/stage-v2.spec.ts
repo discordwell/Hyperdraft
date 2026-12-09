@@ -21,6 +21,7 @@ import { triangleMeetsRect } from "../../src/shared/layout/screens.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Measure } from "../../e2e/palette.ts";
 import { GREY_PICTURES, measure, oneHue, skinOf } from "../../e2e/palette.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const OUT = new URL("../out/shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -160,7 +161,7 @@ test("Augie's spot follows the observation: he walks to the step he works and ta
   const e0 = encOf(await hooks(page, (y) => y.observation()));
   const plate = (await probe(page))!.plate!;
   const file = e0.hand.find((h) => h.card === "case_file")!;
-  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 1 && l.action.spend[0] === file.uid)!.key;
+  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 1 && parseSpendPayload(l.action.payload)!.spend[0] === file.uid)!.key;
   const augieX = async () => (await probe(page))!.figures.find((f) => f.who === "augie")!.x;
   const from = plate.x + markX(e0.stage.augie.at) * plate.w;
   expect(Math.abs((await augieX()) - from), "the start: on his first step's spot").toBeLessThanOrEqual(1);
@@ -189,7 +190,7 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   const errors = await open(page, "v2-sal", SIZES[0], { speed: "normal" });
   const e0 = encOf(await hooks(page, (y) => y.observation()));
   const spend = ["duck", "sweet_talk"].map((c) => e0.hand.find((h) => h.card === c)!.uid);
-  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 2 && spend.every((u) => (l.action as { spend: readonly number[] }).spend.includes(u)))!.key;
+  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 2 && spend.every((u) => parseSpendPayload((l.action as { payload: string }).payload)!.spend.includes(u as never)))!.key;
   expect((await probe(page))!.plate!.mirror).toBe(false);
   // Past the 300 ms after a load in which the page takes no press (SPEC §6.10), on the held clock.
   await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(400));

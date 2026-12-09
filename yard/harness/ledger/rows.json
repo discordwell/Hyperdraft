@@ -281,9 +281,9 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "X4",
-      "then": "default:packages/core/src/mechanic.ts `secondWay`, declared by Four Dollars' case track"
+      "kind": "default",
+      "path": "packages/mechanics/src/case/module.ts",
+      "example": "the case module declares secondWay true (core mechanic.ts): filling every step cracks the case, and a cleared elite or boss room brings its last wave again (core engine/waves.ts checkCleared, rule 182)"
     },
     "proposed": []
   },
@@ -959,9 +959,9 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "X4",
-      "then": "default:the `risk` role writes none of the defining module's state and bills at a later turn's start"
+      "kind": "default",
+      "path": "packages/core/src/mechanic.ts",
+      "example": "drinking is the risk module: it bills at the next turn's start and writes only Drunk (mechanics/src/drink/index.ts writes [\"drunk\"]); every risk member the engine calls runs under the comparison of the defining module's state (riskWrote)"
     },
     "proposed": []
   },

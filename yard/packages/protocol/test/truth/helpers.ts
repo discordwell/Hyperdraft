@@ -25,26 +25,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import {
-  SCHEMA,
-  actionId,
-  buildExampleState,
-  cardUid,
-  caseDef,
-  caseId,
-  contentHash,
-  createLog,
-  enemyId,
-  enemyUid,
-  finishEndedEncounters,
-  indexById,
-  initialRun,
-  observe,
-  seed,
-  startEncounter,
-  step,
-  stepKey,
-} from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseDef, caseId, contentHash, createLog, enemyId, enemyUid, finishEndedEncounters, indexById, initialRun, observe, SCHEMA, seed, spendAction, startEncounter, step, stepKey } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "@yard/content-noir";
 
 export { noir };
@@ -229,7 +210,7 @@ export const play = (game: Game, s: GameState, card: number, target: number | nu
   act(game, s, { t: "play", card: cardUid(card), target: target === null ? null : enemyUid(target) }).state;
 
 export const end = (game: Game, s: GameState, spend: number[] = []): GameState =>
-  act(game, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst: false }).state;
+  act(game, s, spendAction(spend.map(cardUid).sort((a, b) => a - b))).state;
 
 export function flat(entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] {
   for (const e of entries) {

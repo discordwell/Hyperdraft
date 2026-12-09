@@ -510,11 +510,12 @@ stops are passed without the owner. It runs T0 to J2, which the acceptance run
 does not. It starts when Y1 lands, beside the acceptance run.
 
 **X4. The mechanic contract** is built at the rehearsal's T3, against two real
-mechanics: the first game's and the rehearsal's.
+mechanics: the first game's and the rehearsal's. Built 2026-12-08 at the second game's T3 (delve's course and noise):
+the contract is `docs/yard/harness/X4-contract.md`, the record and a game's T4 recipe `yard/notes/harness-X4.md`.
 
 | Unit | Paths | Check | Size | Needs |
 |---|---|---|---|---|
-| **X4** | `packages/core/src/mechanic.ts` (new), `packages/core/src/{state,observe,actions}.ts`, `packages/mechanics/**`, the rehearsal's `mechanics/`, the gesture table (a game client's `gestures`, `packages/shell/src/game.ts`) | The behaviour digest is unchanged for Four Dollars. The rehearsal's mechanic plays in the text game and the browser behind the contract. Its pilot passes A2's behaviour tests with no weight fitted to the first game. | Large | X2, X3, X5, Q4a, the rehearsal's T3 |
+| **X4** | `packages/core/src/mechanic.ts` (new), `packages/core/src/{state,observe,actions,rules}.ts` and the engine's turn, damage, forecast, intents, clone and run paths, `packages/mechanics/**`, `packages/sim/src/turn-search.ts`, `harness/checks/mechanic/**`; a fixture game in `packages/sim/test/contract/`. The rehearsal's modules are its own T4's; the gesture table (a game client's `gestures`, `packages/shell/src/game.ts`) is its T7's | Built: the behaviour digest and the text digest are unchanged for Four Dollars, and the trace gate changes only where state moved (schema 13's card tiers), shown by its items replayed in the old shapes. Two fixture modules, written only against the contract, play whole fights in the text game and by the greedy and searching players, with a test for each of ask T3-contract's eight things. `mechanic.contract` (T4's gate) passes the fixture, fails its plant, and is blind for a game with no plan. Not yet: the rehearsal's mechanic in the browser, and its pilot on A2's tests (its T4, T7 and A2 come first). | Large | X2, X3, X5, Q4a, the rehearsal's T3 |
 | **REH** | `games/<id>/**`, `runs/<id>/**` | Every stage from T0 to J2 completes under the harness, so none is marked `first run` afterwards. The second page is written. The plan in agent-hours and the disk plan are measured and replace the 250† of 2.5. | Large, 15 to 25 hours beside the acceptance run, plus X4 | Y1, X4 at its T3, X5 and M2 before its G2 |
 
 **A game is started with no stops when:** every unit above has landed; the
