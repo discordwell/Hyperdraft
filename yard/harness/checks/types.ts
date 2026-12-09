@@ -31,7 +31,7 @@ export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 export type RecordKind = "facts" | "resize" | "whole";
 
 /** Who a play-level check reads: the player, the difficulty, and the acts from and to. */
-export type CheckOn ={ readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
+export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
 
 /**
  * What a game's plan promises (DESIGN 2.6, 6.1): counts a check's `least` reads, and the mechanic's parts the contract
