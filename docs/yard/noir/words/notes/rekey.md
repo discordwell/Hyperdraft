@@ -54,3 +54,13 @@ report is `rekey-report.md`.
   entry. And `census.ts sections` failed after the apply (BREAKS named names the apply had rewritten): sections.ts reads
   a name as the table was made from it (table.ts asMade). A cut whose key apply.ts removed was listed because the same
   words stand in another case: a cut gone from its scope is done.
+- The proof on the real case, at e5b7a94ce: `origin/yard-story` aea90d15b merged in a fresh scratch worktree, the three
+  conflicts taken as both sides (script kept in the session's scratchpad, the hunks in rekey-report.md). Two more tool
+  fixes came out of it first: the census reads the cutscenes between acts (rule 186; yard-story builds them), and
+  apply.ts takes a cutscene's cut line out of its panel. Then: census 3,452 rows; rekey 284 followed, 22 plan lines
+  matched, 5 retired, 26 listed, 56 unheld; join --check 73 (all of those); apply 600 rewritten, 116 removed, 2 not
+  placed, 4 moved; after it census 3,336 and rekey followed the wiki's two lines; a second apply writes nothing;
+  typecheck clean before and after; gameplay 2 failing before (the anchor's the-boss example, the carbon test on
+  yard-story's cutscene lines) and 66 after; client 8 before (frames.jsonl) and 35 after, classified in the report.
+- At the head: census, sections and join checks pass; the words tools' tests 62; vocab-text 110; gameplay 3,989
+  passed, 0 failed. The render check stays at 121 rows unfound, as at the start (1006 of 1127).
