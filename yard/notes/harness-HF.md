@@ -29,7 +29,10 @@ Running notes, with every measurement and run: `harness-HF.notes.md`.
 - **What the readers pass.** Facts checks now hold a veil (both turns), tiny words and faint words. The readers still
   judge a page that is crowded or that reads wrong: on the 90% veil the fixture's own panel passed 2 of 5 pages.
 - **A change under the look's tolerance.** A recolour or a swapped picture that moves no cell's mean by more than 12
-  keeps the old answers. Of the changes measured, the least moved 14.
+  keeps the old answers. On the choice page the least change measured moved 14. A hue turn of a grey title page moved
+  4 to 11.
+- **Words under a layer that takes no pointer.** The contrast check names them and holds them apart, and nothing fails
+  them: the first game's "IN PLAY" under a speech bubble is one.
 - **The key.** Anything that runs on this machine as the operator can read the key and sign answers and job results.
 
 **J1:** all of G4's, and:
@@ -96,10 +99,14 @@ picture counts as fully as a change to the whole page.
 | *Least*, the cards' faces painted another colour | 7 | 8 | 14 | 14 |
 | *Least*, one card's picture swapped | 90 | 209 | 217 | 217 |
 
-At 48x30 the same renderer's noise stays at 8 or under and the smallest change is 14, so the tolerance sits at 12. A
-coarser grid lets a recoloured card hide under the noise (8 at 32x20). A finer one lets anti-aliasing noise climb. A
-different text smoothing (another browser build) moves the look by up to 16, so a browser change asks every page again
-once.
+At 48x30 the same renderer's noise stays at 8 or under, and the smallest change on the choice page is 14, so the
+tolerance sits at 12. A coarser grid lets a recoloured card hide under the noise (8 at 32x20). A finer one lets
+anti-aliasing noise climb. Two readings fall on the other side:
+
+- On the title pages, which hold little colour, the same hue turn moved the look 4 to 11, and a cut in saturation 3 to
+  7. Both are under the tolerance, so the old answers stand.
+- A different text smoothing (another browser build) moves the look by up to 17, so a browser change asks every page
+  again, once.
 
 **On the real path** (the fixture `hfq`, the scaffold's pack on a copy of the template; claude and codex readers):
 
@@ -166,7 +173,7 @@ again. J1.md and F6.md say so; J1's text said before that a fix after the browse
 the words stage (F5) runs beside it, and its wiki changes are files the gameplay loop reads, so a F5 merge before F4's
 gate reruns F4's job.
 
-## 3. Contrast, and a veil on a play turn (`53423d5d`, `45016d28`)
+## 3. Contrast, and a veil on a play turn (`53423d5d`, `45016d28`, `cf24cd5a`, `0d9f510f`)
 
 **`screen.text-contrast`** reads the facts both walkers already took: each text run's colour against the paint around
 its letters, off the page's photograph. It fails a page whose faintest measured run is under
@@ -248,7 +255,23 @@ it is the one that catches a missing figure.
 
 - **F4's refusals** (`f903e979`). For a client with a build of its own, the variants' job runs no facts pass and no
   save test on a variant. It now refuses both by name (`OWN_BUILD_LACKS`), and the gate lists them for the seat.
-- **The text floor on fresh builds of the first game.** FLOOR_PLACEHOLDER
+- **The text floor on fresh builds of the first game.** The floor sits half a pixel under the least measured value (`targets.ts`). I measured
+  two fresh builds of the frozen client at the trunk's one tuning, each with its own `dist` removed first, each read
+  whole at every size:
+
+  | Size | Smallest text, build A and build B | Floor |
+  |---|---|---|
+  | 1024x768 | 8.51 px | 8 |
+  | 1280x720 | 8.0 px | 7.5 |
+  | 1440x900 | 8.51 px | 8 |
+  | 1920x1080 | 10.21 px | 9.5 |
+  | 2560x1440 | 13.62 px | 13 |
+
+  `screen.text-size` passes both builds. The frames were recorded afresh, because the one tuning changed the content.
+  The record allows ten rounds to find its three rarest items (Drunk 10 and two Act 1 beats), and its second round
+  sat on the worker lock, all eight slots held by other jobs. So these are its first round's 300 frames, with the
+  client's own 38. The HE check's build drew a sign at 7.95 px at 1280x720; these two draw their smallest there at 8.0,
+  half a pixel over the floor.
 - **A stale frames file** (`3dd81322`). After the trunk's one tuning changed the first game's content, its facts step
   crashed: "the save is from other content". It made the client's own frames only when their file was missing, so it
   read the old file. It now asks for them each pass, and they are made again only when their inputs' hash moved. The
@@ -259,7 +282,7 @@ it is the one that catches a missing figure.
 
 ## The runs at the end
 
-At the merged head (`3dd81322` and its report), on this machine under load, at most 2 workers and one browser:
+At the final merged head (`8d2360fe`), on this machine under load, with at most 2 workers and one browser at a time:
 
 - **Typecheck:** `pnpm typecheck` is clean: the harness, the loops, the shell, the template, the bench and the tests.
 - **Harness suites, all green:**
@@ -268,15 +291,19 @@ At the merged head (`3dd81322` and its report), on this machine under load, at m
   - lanes-run: 14;
   - machine: 41;
   - briefs: 68;
-  - screen and readers: 140;
+  - screen and readers: 141;
   - the shell: 226;
   - the dry run: 28 of 28.
-- **`pnpm gfx --game stub`:** green in 72 s: the frames pass and the facts over the held moments, 18 of 18 live plants.
-- **`pnpm full --game stub`:** green. Four runs won by mouse, three plants caught.
-- FD_GAME_PLACEHOLDER
+- **`pnpm gfx --game stub`:** green in 48 s. The frames pass and the facts read the held moments, and all 22 live plants are shown.
+- **`pnpm full --game stub`:** green. Four runs were won by mouse, two sizes on each difficulty, and three plants were caught.
+- **`pnpm game --game four-dollars --workers 2`:** ok in 265 s, 38 of 38 steps. That covers fast tests 3952, harness
+  tests 211, screen check tests 141 and the wiki check's 360 pages. I ran it in a scratch clone with the art it reads
+  checked out of the LFS store; the standing screen checks there read build B's facts. An earlier run at `acecdb4a` lost
+  one fast-test worker to SIGILL under load; that file alone passed (92), and the whole run at the final head is green.
 - **`yard ledger check`:** ok.
-- **The trunk:** `origin/yard-trunk` merged at `3ce4841f`: delve's records, the words standard, the first game's one
-  tuning (its content and client). One file both touched, `jobs.test.ts`; it merged clean.
+- **The trunk** was merged twice: at `3ce4841f` (the first game's one tuning, the words standard, delve's records) and
+  at `8d2360fe` (delve's T5 rounds and their changes to `packages/core`). Only `jobs.test.ts` was touched on both sides,
+  and it merged clean.
 
 ## Open
 

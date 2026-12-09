@@ -107,3 +107,9 @@ as refused for a client with its own build; the text floor's margin on a fresh b
   in the picture); 11 runs under a layer both; the largest change of one run's contrast between them 0.02 of 72080.
   The real checks on build B: text-size, text-contrast (floor 2.5), hand-veiled all pass.
 - The trunk moved again (delve's T5 rounds, with changes to packages/core): merging before the last runs.
+- The trunk merged again at `8d2360fe` (delve's T5 rounds, packages/core changes); clean. At that head: `pnpm
+  typecheck` clean; unit 211, stage 49, lanes-run 14, machine 41, briefs 68, screen and readers 141, shell 226, dry run
+  28 of 28; `pnpm gfx --game stub` green in 48 s (22 of 22 plants); `pnpm full --game stub` green (four runs, three
+  plants); `pnpm game --game four-dollars --workers 2` ok in 265 s, 38 of 38 (fast tests 3952, harness 211, screen
+  check tests 141, wiki 360 pages), in the lane with the art it reads checked out of the LFS store; ledger ok.
+- Report: `harness-HF.md`. Scratch removed at the end (the lane, the fixture games, the facts folders).
