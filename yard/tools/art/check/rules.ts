@@ -375,12 +375,18 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
 }
 
 /** What consistency reads of one figure: its file, its size, and its matte. */
-export type FigureFacts = { readonly file: string; readonly id: string; readonly kind: "char" | "person"; readonly size: readonly [number, number]; readonly pieces: number; readonly stray: number; readonly cut: readonly string[] };
+/** `box`: the figure's alpha box on its canvas (its largest part's, the bottom row exclusive), where the measure read one. */
+export type FigureFacts = { readonly file: string; readonly id: string; readonly kind: "char" | "person"; readonly size: readonly [number, number]; readonly pieces: number; readonly stray: number; readonly cut: readonly string[]; readonly box?: readonly number[] | null };
+
+/** How far a figure's feet may stand from the manifest's baseline: the alpha threshold's row or two. */
+export const BASELINE_SLACK = 2;
 
 /**
  * Consistency, within the finals tool's limits (tools/art/finals.ts): a matte leaves a figure, and no stray piece at
  * the canvas's edge (the generator's opaque block in a corner, pilot 1); every pose of a character has the canvas the
- * manifest gives, so a pose swap does not move or rescale it; a figure faces the way the game's table says it is
+ * manifest gives, so a pose swap does not move or rescale it, and stands with its feet on the manifest's baseline (a
+ * final off its baseline, not made by the finals tool or left from an older table, passed before the HB check,
+ * 2026-12-08); a figure faces the way the game's table says it is
  * shown, since nothing is mirrored. Listed, deciding nothing: a figure the generator cut at the canvas edge, and a
  * figure in several pieces (a hit pose's flying hat or papers are pieces; the first game's matte gate failed eleven
  * such poses and its lookers kept them).
@@ -399,6 +405,8 @@ export function consistency(figures: readonly FigureFacts[], manifest: BatchMani
     const entry = f.kind === "char" ? manifest.characters[f.id] : manifest.people[f.id];
     if (entry?.canvas !== undefined && (entry.canvas[0] !== f.size[0] || entry.canvas[1] !== f.size[1]))
       faults.push({ path: f.file, message: `is ${f.size.join("x")}, but the manifest gives ${f.id} the canvas ${entry.canvas.join("x")}: the figure moves or rescales when the pose changes` });
+    else if (entry?.baseline !== undefined && f.box != null && Math.abs(f.box[3]! - entry.baseline) > BASELINE_SLACK)
+      faults.push({ path: f.file, message: `stands with its feet at row ${f.box[3]}, but the manifest gives ${f.id} the baseline ${entry.baseline}: the figure jumps when the pose changes` });
   }
   if (manifest !== null)
     for (const [id, want] of facing) {

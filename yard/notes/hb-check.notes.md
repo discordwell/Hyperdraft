@@ -43,3 +43,21 @@ The independent check of unit HB (runner and tests; art tools). Branch yard-hb. 
   parity.md: 15 of 15, the reference game's alone). Marks naming the same table by another path, and a line renamed in
   the table, were caught. Fixed: a mark naming a line no table read holds is the fault parity.stray-mark
   (reference/parity.ts strayMarks); regression test in parity.test.ts, red with strayMarks returning nothing.
+- Item 2, "a final with the wrong baseline": two code plants in tools/art/finals.ts (a non-idle pose pasted 6 px above
+  the baseline; anchor "body" ignored) are caught by finals.test.ts / finals-data.test.ts (5 tests and 1). A data
+  plant, the first game's char.augie.boot final moved 60 px up on its own canvas (manifest unchanged), PASSED the art
+  check's consistency: it read the canvas and the facing, not where the feet stand. Fixed: consistency fails a figure
+  whose alpha box bottom is more than 2 px off the manifest's baseline (BASELINE_SLACK); the first game's 178 finals
+  read 0 faults; the plant fails naming char.augie.boot (row 751 against 811). Test in check.test.ts, red without it.
+- Item 2, screens and outline plants (scratchpad pics/): the first game's accepted screens at five widths with only
+  screen_cleared.1024 given strokes in its band (12.28% against 12.06): 1 of 15 out, that one. Delve's picked Fell
+  fight with one figure dimmed 60% toward its ground: caught (median 6.8, 91.1% under). Noon fight with one figure's
+  lower 38% printed in its ground: caught on the share alone (42.0% under; its median stayed 14.5+). Gate checks
+  art.screens/art.outline through YARD_ART_RUNS on a scratch art run: round 2 fails (4 busy, 2 outline), round 3 passes.
+- Item 2, the lint: a test calling readManifest("delve") and a helper naming art-runs/yard-delve are both caught; a
+  name built at run time (["del","ve"].join("")) is not (a text lint; reported, not fixed).
+- Item 1, frames: a G1 stage end for the first game in the clone's fresh graphics lane, real `pnpm gfx`: failed
+  loop.over-budget at 720 s (360 s scaled 2x; bench 2.36x slower, load 42) while `loops/frames.ts` was still
+  recording; no process left, CREDITS.md and manifest.gen.ts unchanged, lane clean; no frames.jsonl written (the
+  record is cached only when done). Run alone: frames.ts waited on the machine's worker lock (8 of 8 slots held by
+  other runs' sims).

@@ -35,8 +35,8 @@ export type Picture = {
 
 /** The parts of a finals manifest (tools/art/finals.ts `Manifest`) the art check reads. */
 export type BatchManifest = {
-  readonly characters: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly poses?: readonly string[] }>>;
-  readonly people: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[] }>>;
+  readonly characters: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly baseline?: number; readonly poses?: readonly string[] }>>;
+  readonly people: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly baseline?: number }>>;
   readonly backgrounds: Readonly<Record<string, { readonly raining?: boolean }>>;
 };
 

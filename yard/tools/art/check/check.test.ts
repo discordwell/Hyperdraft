@@ -143,6 +143,15 @@ describe("the rules", () => {
     expect(consistency([fig("char.mugger.hit", { pieces: 4 })], { ...manifest, characters: { mugger: { facing: "left", canvas: [100, 200] } } }, new Map([["mugger", "left"]])).state).toBe("pass");
   });
 
+  // Regression (the HB check, 2026-12-08): a final whose figure stood 60 px above its baseline, on the canvas the
+  // manifest gives, passed: consistency read the canvas and the facing, never where the feet stand.
+  it("fails a pose whose feet are off the manifest's baseline, within the alpha threshold's two rows", () => {
+    const fig = (file: string, bottom: number) => ({ file, id: "mugger", kind: "char" as const, size: [100, 200] as const, pieces: 1, stray: 0, cut: [], box: [10, 20, 90, bottom] });
+    const manifest = { characters: { mugger: { facing: "left", canvas: [100, 200], baseline: 196 } }, people: {}, backgrounds: {} };
+    const r = consistency([fig("char.mugger.idle", 196), fig("char.mugger.hit", 194), fig("char.mugger.attack", 136)], manifest, new Map([["mugger", "left"]]));
+    expect(r.faults.map((f) => [f.path, f.message])).toEqual([["char.mugger.attack", "stands with its feet at row 136, but the manifest gives mugger the baseline 196: the figure jumps when the pose changes"]]);
+  });
+
   it("counts the rain and never fails on it", () => {
     const r = weather({ characters: {}, people: {}, backgrounds: { a: { raining: true }, b: { raining: false }, c: {} } });
     expect(r.state).toBe("pass");

@@ -109,7 +109,7 @@ export function artCheck(input: ArtCheckInput): ArtReport {
   if (want.has("consistency")) {
     const facts: FigureFacts[] = figures.flatMap((p) => {
       const m = byPath.get(p.path);
-      return m?.matte === undefined ? [] : [{ file: p.file, id: p.id, kind: p.kind === "char" ? "char" : "person", size: m.size, pieces: m.matte.pieces, stray: m.matte.stray, cut: m.matte.cut }];
+      return m?.matte === undefined ? [] : [{ file: p.file, id: p.id, kind: p.kind === "char" ? "char" : "person", size: m.size, pieces: m.matte.pieces, stray: m.matte.stray, cut: m.matte.cut, box: m.matte.box }];
     });
     const facing = new Map<string, "left" | "right">();
     for (const w of input.wanted ?? []) if (w.need === "enemy" && w.facing !== null) facing.set(w.id, w.facing);
