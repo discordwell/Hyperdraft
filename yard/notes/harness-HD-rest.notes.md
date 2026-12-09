@@ -17,3 +17,14 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   acts asked of the art table by the shell's rule (`packages/shell/src/art/names.ts` `callOf`) and loaded from its own
   file. Shell: `encounterTag` (page.ts), `ArtTable.hero`. Scaffold: frames tagged by case + one frame per case;
   `FINALS`/`HERO_ART` in art.tsx. Plants: `screen.wired-no-finals`, `screen.wired-no-frame`. G4.wire.md says it.
+- Item 4: the dry run's lanes are made by `ensureLanes` (sparse; the art run in the graphics lane alone), and an
+  art batch's stub paints a picture into the art run. Plant: `primaryOf` undone to the first lane: the dry run fails
+  in 102 s with HC's error (`git add ... art-runs/yard-probe ... outside of your sparse-checkout definition`). Restored.
+- Item 3 done: `players.ladder` (A5, F2) and `players.pilot` (A2) gates read the stage's latest job result in the
+  runs folder (`Ctx.runs`, from `yard check --runs`). Ladder: missing/halted/unfinished/refused, no reference rung,
+  a rung short of the bill's seeds or a bill off the confirm seeds, a rung below the one under it beyond its
+  interval. Pilot: missing/halted/unfinished, runs short of the bill, capped runs (A2's fold now keeps `capped`), a
+  non-junk card drawn at least once a run and never played; the job's known refusal is listed, not failed. Plants:
+  `players.ladder-inverted`, `players.ladder-refused`, `players.pilot-stalled`.
+- My dry-run plant (primaryOf undone) stood in the shared tree when the readers builder committed lanes.ts in
+  e2d877ef and pushed it. Restored in d0ff97c7. Plants go in scratch copies from now on.

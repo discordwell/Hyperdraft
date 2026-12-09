@@ -119,6 +119,8 @@ export type Ctx = {
   readonly plant: PlantId | null;
   /** The stage whose gate this run reads (`yard check --stage`), or none: a check holding a stage's acts holds every act without one. */
   readonly stage?: StageId | null;
+  /** The runs folder (`yard check --runs`, default `<root>/runs`): where a check that reads a stage's job result finds it. */
+  readonly runs?: string;
 };
 
 /** A defect made on purpose that a check must catch (3.3). */

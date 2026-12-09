@@ -8,6 +8,7 @@ import noFinals from "../../../plants/screen/wired-no-finals.plant.ts";
 import noFrame from "../../../plants/screen/wired-no-frame.plant.ts";
 import { firstCase, framesOf } from "../../../plants/screen/wired-base.ts";
 import { game as scaffold } from "../../../scaffold/content/index.ts";
+import { encounterTag } from "../../../../packages/shell/src/page.ts";
 import type { TestRoot } from "./ctx.ts";
 import { faultsOf, testRoot } from "./ctx.ts";
 
@@ -31,6 +32,23 @@ const finals = [`char.${enemy}.idle`, `card.${card}`, "char.player.idle"];
 const drawn = { [`char.${enemy}.idle`]: `./assets/char.${enemy}.idle-B1x9_q2Z.webp`, [`card.${card}`]: `./assets/card.${card}-Qx81aZ_0.png`, "char.player.idle": "./assets/char.player.idle-Zz00aa11.webp" };
 const wiring = (w: Partial<Wiring> = {}): Wiring => ({ frames: framesOf(game), framesFrom: "test frames", finals: { names: finals, from: "a test art run" }, art: tableOf(drawn, "player"), ...w });
 const run = (w: Wiring, stage: string | null = "G4") => wired.run(game, { ...t.ctx, stage, wiring: w } as WiredCtx);
+
+describe("the client template's frames", () => {
+  it("tag a frame of an encounter with it, and script one for every encounter of the pack, at that encounter", async () => {
+    // Loaded by name: the harness's project compiles no .tsx, and vitest runs the client template's module as it is.
+    const facts = new URL("../../../scaffold/client/facts.tsx", import.meta.url).href;
+    const templateFrames = ((await import(facts)) as { readonly frames: { scripted(): readonly { readonly id: string; readonly tags: readonly string[]; readonly save: unknown }[] } }).frames;
+    const all = templateFrames.scripted();
+    for (const c of Object.values(game.content.cases)) {
+      const tagged = all.filter((f) => f.tags.includes(encounterTag(c.id)));
+      expect(tagged.length, c.id).toBeGreaterThan(0);
+      for (const f of tagged) expect((f.save as { screen: { enc: { caseId: string } } }).screen.enc.caseId, f.id).toBe(c.id);
+    }
+    expect(all.find((f) => f.id === "title")!.tags.some((x) => x.startsWith("case:"))).toBe(false);
+    // As the check reads them: no encounter of the pack is without its frame.
+    expect(framesOf(game).every((f) => all.some((x) => x.tags.includes(f.tags[1]!)))).toBe(true);
+  });
+});
 
 describe("screen.wired", () => {
   it("passes a client that draws every final from its own file and a game with a frame for every encounter", async () => {
