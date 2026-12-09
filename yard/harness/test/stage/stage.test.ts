@@ -427,21 +427,45 @@ describe("stage start", () => {
     expect(codes(startStage(at(s, "A4")).faults)).toEqual(["lane.held"]);
   });
 
-  it("holds every lane of a stage of several, works in the first, and moves them all to the trunk at its end", async () => {
+  it("holds every lane of a stage of several, works in the graphics lane when it holds it, and moves them all to the trunk at its end", async () => {
     const s = fresh();
     expect(startStage(at(s, "J1")).ok).toBe(true);
-    for (const l of ["gameplay", "graphics", "words"]) expect(readRecord(s.repo, l as "gameplay")).toMatchObject({ state: "held", stage: "J1", primary: "gameplay" });
+    for (const l of ["gameplay", "graphics", "words"]) expect(readRecord(s.repo, l as "gameplay")).toMatchObject({ state: "held", stage: "J1", primary: "graphics" });
     expect(codes(startStage(at(s, "G4")).faults)).toEqual(["lane.held"]);
-    write(s.lanes["graphics"]!, "yard/packages/client/src/stray.ts", "x\n");
-    write(s.lanes["gameplay"]!, "yard/packages/client/src/app.ts", "export const app = 2;\n");
+    write(s.lanes["gameplay"]!, "yard/packages/client/src/stray.ts", "x\n");
+    write(s.lanes["graphics"]!, "yard/packages/client/src/app.ts", "export const app = 2;\n");
     expect(unit(s, "J1", "app", ["yard/packages/client/src/app.ts"]).ok).toBe(true);
     expect(codes((await end(s, "J1")).faults)).toEqual(["lane.dirty"]);
-    rmSync(join(s.lanes["graphics"]!, "yard/packages/client/src/stray.ts"));
+    rmSync(join(s.lanes["gameplay"]!, "yard/packages/client/src/stray.ts"));
     const r = await end(s, "J1");
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     for (const l of ["gameplay", "graphics", "words"]) {
       expect(sha(s.lanes[l]!, "HEAD")).toBe(r.merged);
       expect(readRecord(s.repo, l as "gameplay").state).toBe("free");
+    }
+  });
+
+  // HC check (2026-12-08): `yard new` makes the lanes sparse, and only the graphics lane's checkout holds the game's art
+  // run. A stage of several lanes worked in its first, the gameplay lane, so once the trunk held the art run, the gate's
+  // checkpoint of the stage's paths (the art run's among them) threw in `git add` at J1, F1 and F6, and `advance` with it.
+  it("a stage of several lanes, on sparse lanes, works where the art run is checked out, and commits its pictures", async () => {
+    const s = fresh();
+    write(s.repo, "art-runs/yard-demo/final/print/hero.png", "a picture\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo game's art run"]);
+    run(s.repo, ["push", "-q", "origin", "main"]);
+    for (const l of ["gameplay", "words", "harness"]) run(s.lanes[l]!, ["sparse-checkout", "set", "--cone", "yard"]);
+    run(s.lanes["graphics"]!, ["sparse-checkout", "set", "--cone", "yard", "art-runs/yard-demo"]);
+    for (const stage of ["F1", "J1"]) {
+      expect(startStage(at(s, stage)).ok).toBe(true);
+      const wt = s.lanes["graphics"]!;
+      expect(existsSync(join(wt, "art-runs/yard-demo/final/print/hero.png"))).toBe(true);
+      write(wt, `art-runs/yard-demo/final/print/${stage}.png`, "a new picture\n");
+      write(wt, `yard/games/demo/content/${stage}.ts`, "export const later = 1;\n");
+      const c = unit(s, stage, "the round", stagePaths(at(s, stage)));
+      expect(c.files.sort()).toEqual([`art-runs/yard-demo/final/print/${stage}.png`, `yard/games/demo/content/${stage}.ts`]);
+      const r = await end(s, stage);
+      expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     }
   });
 });

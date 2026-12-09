@@ -229,7 +229,7 @@ export type StartOut = Out & { readonly worktree: string | null; readonly branch
  */
 export function startStage(a: StageArgs): StartOut {
   const { c, lanes, now } = checked(a);
-  const primary = lanes[0]!;
+  const primary = L.primaryOf(lanes);
   const wt = c.worktrees[primary];
   const branch = L.branchOf(a.game, a.stage);
   const recs = lanes.map((l) => L.readRecord(a.repo, l));
@@ -267,7 +267,7 @@ export function startStage(a: StageArgs): StartOut {
     L.git(wt, ["switch", "-c", branch, trunk]);
   }
   const base = onBranch || resumes ? mergeBase(a.repo, trunk, branch) : trunk;
-  for (const l of lanes.slice(1)) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
+  for (const l of lanes) if (l !== primary) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
   for (const l of lanes) L.writeRecord(a.repo, { state: "held", lane: l, stage: a.stage, game: a.game, primary, branch, base, started: now, since: Date.now() });
   L.clearEnded(a.repo, a.game, a.stage);
   return {

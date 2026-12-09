@@ -171,6 +171,14 @@ export function lanesOf(stage: string): readonly Lane[] {
   return isHarnessStage(stage) ? ["harness"] : stageOf(stage).lanes;
 }
 
+/**
+ * The lane whose worktree a stage works in. A stage that holds the graphics lane works there: `yard new` makes the
+ * lanes sparse, and only the graphics lane's checkout holds the game's art run (the disk plan counts it in one lane),
+ * while a stage's checkpoints and end take every path it may write, the art run's among them. Any other stage works in
+ * its first lane.
+ */
+export const primaryOf = (lanes: readonly Lane[]): Lane => (lanes.includes("graphics") ? "graphics" : lanes[0]!);
+
 /** The stage's branch. It lives from `stage start` to `stage end`. */
 export const branchOf = (game: string, stage: string): string => `yard/${game}/${stage.replace(":", "-")}`;
 
