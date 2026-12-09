@@ -33,7 +33,13 @@ const CARD = { w: 152, h: 212 } as const;
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 
-const bare: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
+/**
+ * A button that is a card: no frame of its own, and its words set as a card sets them anywhere else, a two-line title
+ * at the left (T7 r3 fixer, 2026-12-09, looker-screen 4: a button centres its text, so "RAISE THE FOLD" stood centred
+ * on the reward and left in the hand and the drawer). A laid card's button (course.tsx `LaidCard`) does the same.
+ */
+export const CARD_BUTTON: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left" };
+const bare = CARD_BUTTON;
 
 /** A card offered as a reward: pressing it takes it into the deck. Its sentence is its tooltip. */
 function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation }) {
@@ -150,17 +156,21 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation })
  * a tile to another row, and a height that follows the window's, so the page never jumps by a row (the owner's B5.13:
  * resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number }) {
-  const tip = useTip({ title: "The forge", line: "Ore comes from the seam you dig in a fight. A raised card keeps its new words for the rest of the run." });
-  const tiles = props.offers.length + (props.raised === null ? 0 : 1);
+function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number }) {
+  const tip = useTip({ title: "The forge", line: "Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run." });
+  // The tiles the forge keeps room for: as many as it held before a raise on this page, so a raise that leaves fewer
+  // moves nothing on the page (T7 r3 fixer, 2026-12-09, looker-screen 3: once ore ran short only the raised tile was
+  // left, the forge narrowed to one column, and the run page's dig grid moved 97 px under the pointer).
+  const tiles = Math.max(props.offers.length + (props.raised === null ? 0 : 1), props.kept);
   const cols = Math.max(1, Math.min(tiles, props.cols));
+  const rows = Math.ceil(tiles / cols);
   return (
     <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         <span className="small">Raise a card with ore.</span>
       </span>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${TILE.w}px)`, gap: 10, maxHeight: Math.max(TILE.h + 4, props.maxH), overflowY: "auto", overflowX: "hidden", padding: 2 }}>
+      <div data-forge-tiles={tiles} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${TILE.w}px)`, gap: 10, minHeight: Math.min(rows * TILE.h + (rows - 1) * 10, Math.max(TILE.h + 4, props.maxH)), alignContent: "start", maxHeight: Math.max(TILE.h + 4, props.maxH), overflowY: "auto", overflowX: "hidden", padding: 2 }}>
         {props.raised !== null && <RaisedTile card={props.raised} o={props.o} />}
         {props.offers.map((f) => (
           <ForgeButton key={f.key} offer={f} o={props.o} />
@@ -269,7 +279,7 @@ function Run(props: Props) {
           </div>
           <DigGrid layer={layer} act={act} rows={rows} size={cell} />
         </div>
-        {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} />}
+        {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} kept={props.model.raised?.offers ?? 0} />}
       </div>
       <Leftover legal={rest} />
     </Page>
@@ -305,7 +315,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} />}
+      {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} />}
       <Leftover legal={rest} />
     </Page>
   );

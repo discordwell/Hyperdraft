@@ -643,9 +643,7 @@ function room(place: Place): Drawn {
         for (const r of [rTop + 1, rTop]) body += carved(x, rowY(r), s, s, fromEdge === 0 && r === rTop ? "roots-metal" : "gem-rock", { course: r + i, rnd: stream(`gem:${fromEdge}:${r}:${i < edgeCols / 2}`), key: INK.key, marks: true });
         if (fromEdge < 2) body += carved(x, rowY(rTop - 1), s, s, "gem-rock", { course: rTop + i + 1, rnd: stream(`gem:${fromEdge}:low:${i < edgeCols / 2}`), key: INK.key, marks: true });
       }
-      const cx = w * 0.56;
-      const cr = s * 0.95;
-      const cy = s * 1.75;
+      const { cx, cy, r: cr } = hallSun({ w, h });
       body += stroke([[cx - cr * 0.45, 0], [cx - cr * 0.45, cy - cr * 0.95]], INK.violet, Math.max(1.5, s * 0.04)) + stroke([[cx + cr * 0.45, 0], [cx + cr * 0.45, cy - cr * 0.95]], INK.violet, Math.max(1.5, s * 0.04));
       body += inked(ellipse(cx, cy, cr * 0.7, cr * 0.7), INK.sunRing, null, 0, [0, 0]) + inked(ellipse(cx, cy, cr * 0.48, cr * 0.48), INK.noon, null, 0, [0, 0]) + inked(ellipse(cx, cy, cr * 0.22, cr * 0.22), INK.sun, INK.key, Math.max(1, s * 0.02), [0, 0]);
       const cage = [1, 0.62, 0.22].map((f) => inked(ellipse(cx, cy, cr * f, cr), null, INK.violet, Math.max(1.5, s * 0.045), [0, 0])).join("");
@@ -654,6 +652,16 @@ function room(place: Place): Drawn {
 
     return svg(size, `<defs>${defs}</defs>${body}`, `0 0 ${n(w)} ${n(h)}`, "none");
   };
+}
+
+/**
+ * Where the Noon Hall's caged sun hangs on a stage of a size: high over the floor between Wren and the foes, where no
+ * figure stands and no intent is drawn (T7 r3 fixer, 2026-12-09, looker-screen 5: hung at 56% of the width, it stood
+ * behind the first foe's intent at 1024 by 768). Its centre and its cage's radius, in the stage's px.
+ */
+export function hallSun(size: { readonly w: number; readonly h: number }): { readonly cx: number; readonly cy: number; readonly r: number } {
+  const s = size.h / ROWS;
+  return { cx: size.w * 0.29, cy: s * 1.75, r: s * 0.95 };
 }
 
 /** Wren's feet stand no nearer the stage's left edge than this (table.tsx: the page's edge and her plate's half). */

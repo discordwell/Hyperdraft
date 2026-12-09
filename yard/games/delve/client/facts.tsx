@@ -65,7 +65,7 @@ export const facts: FactsTable<Shape> = {
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block });
-    for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block });
+    for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit }) });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));

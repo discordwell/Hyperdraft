@@ -3,14 +3,38 @@
 // which a reload keeps. The model is what a player may see, the numbers as presented, and those. A step clears the pick;
 // a pick whose card left the hand, or was laid, goes; Escape lets go of it.
 
-import type { Slice } from "../../../packages/shell/src/game.ts";
+import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
 import { dugOf } from "./grid.tsx";
 import { forgeOffers } from "./views.tsx";
-import type { CellKind, Dug, Local, Shape } from "./shape.tsx";
+import type { CellKind, DelveEvent, Dug, Local, Opening, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, dug: [], raised: null };
+const NONE: Local = { aim: null, dug: [], raised: null, opening: null };
 
 const KINDS: ReadonlySet<string> = new Set<CellKind>(["fight", "elite", "on"]);
+
+const ORDINAL = ["", "one", "two", "three", "four", "five"];
+
+/** Every event of a step's log, depth first. */
+const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
+
+/**
+ * The opening a step brings to a fight's stage: an act it began, by its number and its place ("Act two", "The Salt"),
+ * or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09, looker-rules 4,
+ * looker-first-timer F10: after the Great Tor the Salt's first fight opened with nothing on the screen to say Act 1 was
+ * over or where Wren was, and the Tor's own fight opened straight after a reward with no name). The engine's log has
+ * the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen (LN34).
+ */
+export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">): Omit<Opening, "n"> | null {
+  const after = step.after.inner.screen;
+  if (after.view !== "encounter") return null;
+  const act = events(step.shown).find((e): e is Extract<DelveEvent, { readonly e: "actStarted" }> => e.e === "actStarted");
+  if (act !== undefined) return { over: `Act ${ORDINAL[act.act] ?? act.act}`, title: act.name };
+  const was = step.before.inner.screen;
+  const boss = after.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss");
+  const fresh = was.view !== "encounter" || was.case.id !== after.case.id;
+  return fresh && boss !== undefined ? { over: null, title: boss.name } : null;
+}
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -27,7 +51,7 @@ function readDug(raw: unknown): Local | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, opening: i.local.opening, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -41,8 +65,10 @@ export const slice: Slice<Shape> = {
   // and the reward's cards jumped down, and nothing showed the card raised).
   onStep: (step, local) => {
     const dug = dugOf(step.before, step.key);
-    const forged = forgeOffers(step.before, step.before.legal).find((f) => f.key === step.key)?.card ?? null;
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1 } };
+    const offers = forgeOffers(step.before, step.before.legal);
+    const forged = offers.find((f) => f.key === step.key)?.card ?? null;
+    const opened = openingOf(step);
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) }, opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 } };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
   onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),

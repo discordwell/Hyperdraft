@@ -79,12 +79,15 @@ export type Spot = { readonly key: ActionKey } | { readonly why: string };
 
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
-  readonly hero: { readonly hp: number; readonly block: number };
+  /** Wren as the Work leaves her, and how many times a foe snaps back at her in it (0 for none). */
+  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
-   * light's shy, the Pail's stone: its intent turns to a lost move in the Work), which the page shows before Work.
+   * light's shy, the Pail's stone: its intent turns to a lost move in the Work), which the page shows before Work; and
+   * what its shown move hits for once the Work is done, when the row changes it (a light that ends the Salt's Ravenous),
+   * else null.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: number | null }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /**
@@ -99,8 +102,11 @@ export type Outcome = {
   readonly noise: NoiseView | null;
 };
 
-/** A fire that changes nothing: its block, its card, and whether the next block or every block to its right was empty. */
-export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" };
+/**
+ * A fire that changes nothing: its block, its card, and whether the next block or every block to its right was empty;
+ * or a laid card that never fires, the fight over before its turn (`unfired`).
+ */
+export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" | "unfired" };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
@@ -157,9 +163,16 @@ export type Local = {
   readonly dug: readonly Dug[];
   /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
   readonly raised: Raised | null;
+  /** A fight's opening shown over its stage: a new act's place, or a boss by name, until the next step. */
+  readonly opening: Opening | null;
 };
-/** A card the forge raised: its uid and its new tier. */
-export type Raised = { readonly uid: number; readonly tier: number };
+/**
+ * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
+ * Salt"), or a boss's name; `n` counts openings, so each shows once.
+ */
+export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
+/** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
+export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" };
 
 export type Model = {
@@ -170,6 +183,7 @@ export type Model = {
   readonly aim: number | null;
   readonly dug: readonly Dug[];
   readonly raised: Raised | null;
+  readonly opening: Opening | null;
   readonly shell: ShellState;
 };
 
@@ -244,6 +258,8 @@ export const VALUE = {
   /** A figure's health and Guard once the Work as laid is done (`turn.after`). */
   afterHp: (fig: FigureId) => `after-hp:${fig}`,
   afterBlock: (fig: FigureId) => `after-block:${fig}`,
+  /** What a foe's shown move hits for once the Work as laid is done, drawn only when the row changes it (`turn.after.foes[].hit`). */
+  afterHit: (fig: FigureId) => `after-hit:${fig}`,
 } as const;
 
 /**

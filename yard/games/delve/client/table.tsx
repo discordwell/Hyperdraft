@@ -101,6 +101,11 @@ const BAR_H = 36;
 const BLOCK_GAP = 6;
 const BESIDE_W = 56;
 const PLATE_H = 66;
+/**
+ * How much taller a plate stands with Names on: room for a narrow plate's statuses, marks and after tag in three rows,
+ * each with its name under it (a crowded fight's plate at 1024 by 768 is 116 px wide).
+ */
+export const NAMES_ROOM = 52;
 /** The room a plate keeps at its left for the Guard shield (fight.tsx), so the plate never moves when Guard comes. */
 export const GUARD_ROOM = 32;
 const HERO_PLATE_W = 214;
@@ -117,6 +122,15 @@ const FOE_SLOT_MIN = 160;
 const FOE_SPREAD = 1.15;
 /** The rim's least width: room for a told arrival a person can make out at 1024 by 768. */
 const RIM_MIN = 110;
+/** How far a figure leaving the picture slides toward the nearer edge, at 1440 wide (the shell's director, `beat.exitSlide`). */
+const EXIT_SLIDE = 30;
+/** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
+const TOLD_STEP = 0.5;
+/**
+ * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on: each later
+ * one stands this and a gap higher.
+ */
+export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
@@ -157,7 +171,7 @@ export const courseEnd = (c: CourseBox, len: number): number => c.x + len * c.bl
  * block keeps its size whatever the length (it is sized for the course's cap), so a prop that widens the course moves
  * nothing but Work. `cap`: the most blocks a course holds (8.1).
  */
-export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0): FightLayout {
+export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
@@ -179,8 +193,11 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   const end = courseEnd(course, n);
   const work: Rect = { x: end + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y + marks + cell - block, w: BESIDE_W, h: block };
-  // The plates under the feet, and the stage above them.
-  const plateTop = courseTop - 6 - PLATE_H;
+  // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
+  // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
+  // and its number fell under the plate, in ink that could not be read on the dark ground).
+  const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
+  const plateTop = courseTop - 6 - plateH;
   const ground = plateTop - 8;
   const stage: Rect = { x: 0, y: BAR_H, w: W, h: ground + 8 - BAR_H };
   const room = ground - BAR_H;
@@ -188,7 +205,7 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
     id,
     feet: { x, y: ground },
     height,
-    plate: { x: Math.round(x - plateW / 2), y: plateTop, w: Math.round(plateW), h: PLATE_H },
+    plate: { x: Math.round(x - plateW / 2), y: plateTop, w: Math.round(plateW), h: plateH },
     intent: { x, y: ground - height - 10 },
   });
   // Past the light: the stage's right edge.
@@ -200,7 +217,10 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // sized for the most foes the fight stands at once (`pack`), so a foe keeps its size when the others fall (T7 r1 p1
   // fixer, 2026-12-09, looker-first-timer F7: the third wolf came in alone at twice the size of the two before it).
   const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2);
-  const k = Math.max(1, foes.length);
+  // The foes stand centred as a group of `group`: those standing and those the page knows are coming, each in its own
+  // place from the left, so one that comes in takes the place kept for it and moves no other (T7 r3 fixer, 2026-12-09,
+  // looker-screen 1).
+  const k = Math.max(1, foes.length, group);
   const to = rim.x - 8;
   const most = Math.max(k, pack);
   const from = (to - W * 0.4) / most >= FOE_SLOT_MIN ? W * 0.4 : Math.max(heroX + HERO_PLATE_W / 2 + FOE_GAP, to - most * FOE_SLOT_MIN);
@@ -214,12 +234,18 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   const figures = [place(HERO, heroX, heroH, HERO_PLATE_W), ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(foeH, shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
   // Each arrival told stands inside the rim, wholly in the window: the first at the window's edge, each later one a step
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
-  // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe).
-  const stepIn = told <= 1 ? 0 : Math.min(24, rimW / (2 * (told - 1)));
-  const toldW = rimW - (told - 1) * stepIn;
+  // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
+  // of the window's edge by the slide a figure takes as it leaves the picture, so one that leaves never passes the edge;
+  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands a chip
+  // higher than the one before, so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
+  // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
+  // with eight legs, their 45 px chips one over the other).
+  const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
+  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
   const waiting = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    return place(toldFigure(i), rim.x + rimW - toldW / 2 - i * stepIn, height, rimW);
+    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
+    return { ...p, intent: { x: p.intent.x, y: p.intent.y - i * (TOLD_CHIP_H + 4) } };
   });
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right.
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
@@ -276,27 +302,98 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** The foes the replay has brought in (none before the fight's start folds in), in the observation's order. */
-export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
-  const enc = encounterOf(pageObs(m)?.inner ?? null);
-  const v = m.view?.inner.encounter ?? null;
-  if (enc === null || v === null) return [];
-  return enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid));
+/** Whether two pages show the same fight: one case, on one day of one act. */
+function sameFight(a: Observation, b: Observation): boolean {
+  const x = encounterOf(a);
+  const y = encounterOf(b);
+  return x !== null && y !== null && x.case.id === y.case.id && a.run.act === b.run.act && a.run.day === b.run.day;
 }
 
 /**
- * The fight's layout for a model: every foe of the page's fight, the arrivals told, and the course's length. Each foe's
- * place is kept for it from the page's first frame, standing or still to come, so a foe that walks in never moves one
- * already standing (T7 integrator, 2026-12-09: laid out by the foes standing, the first wolf stood alone at the middle,
- * then slid aside when the second came, while its plate already stood at its last place: gfx:input's start spec).
+ * The fight's foes a page lays out: the presented page's, and while a step plays, each foe the newest page of the same
+ * fight holds that the presented one does not (an arrival the noise told, a wave), in the order they came. So a foe
+ * that comes in during a Work has its place and its figure while the Work plays, and walks in on its `arrive` beat
+ * (T7 r3 fixer, 2026-12-09, looker-screen 1: laid out from the page the Work started on, an arrival was no foe of the
+ * page until the replay was over, then stood there at once, and the foes standing jumped to make room for it).
  */
-export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pick<DesignBox, "size">): FightLayout {
+export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] {
   const o = pageObs(m);
-  const told = noiseOf(o)?.told.length ?? 0;
   const enc = encounterOf(o?.inner ?? null);
-  const foes = enc?.enemies ?? [];
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: (noiseOf(o)?.told ?? []).map((t) => figureAspect(look.figureArt(t.kind))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium") };
-  return fightLayout(box, foes.map((e) => e.uid as unknown as number), told, courseOf(o)?.len ?? 4, courseCap(o), shapes, o === null || enc === null ? 0 : packOf(o, enc));
+  if (o === null || enc === null) return [];
+  const newest = m.shown === null || m.obs === null || !sameFight(o.inner, m.obs.inner) ? null : encounterOf(m.obs.inner);
+  if (newest === null) return enc.enemies;
+  const here = new Set(enc.enemies.map((e) => e.uid));
+  return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid))].sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number));
+}
+
+/** The foes the replay has brought in (none before the fight's start folds in), in the order they came. */
+export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
+  const v = m.view?.inner.encounter ?? null;
+  if (v === null) return [];
+  return rosterOf(m).filter((e) => v.enemies.some((x) => x.uid === e.uid));
+}
+
+/** A figure waiting past the light: a foe of a wave the fight's tell says comes in, or an arrival the noise has told. */
+export type Waiting = {
+  readonly id: FigureId;
+  readonly enemy: string;
+  readonly name: string;
+  /** Its health, for an arrival told (the noise's weight); null for a wave's foe, whose health its plate shows once in. */
+  readonly hp: number | null;
+  readonly rise: number;
+  /** The noise's own words for when it comes in, or a wave's: at the end of the foes' turn. */
+  readonly soonest: number;
+  readonly latest: number;
+  readonly from: "wave" | "noise";
+};
+
+/** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
+export const waveFigure = (k: number): FigureId => `wave${k}`;
+
+/**
+ * What waits past the light on a page: each foe of the wave the fight's tell says comes in at the end of this turn
+ * (T7 r3 fixer, 2026-12-09, looker-first-timer F6: Wolves at the Fold's third wolf came in at the first Work's end
+ * with nothing on screen to say so, beside a wolf the dig had told, so the dig looked to have called both), then each
+ * arrival the noise has told. While a step plays, each that the replay has brought in is gone from it.
+ */
+export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Waiting[] {
+  const o = pageObs(m);
+  const enc = encounterOf(o?.inner ?? null);
+  if (o === null || enc === null) return [];
+  const waves: Waiting[] = (enc.scene.tell?.arrivals ?? []).flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: null, rise: 0, soonest: 0, latest: 0, from: "wave" }));
+  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, soonest: t.soonest, latest: t.latest, from: "noise" }));
+  const all = [...waves, ...told];
+  // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
+  const v = m.view?.inner.encounter ?? null;
+  const came = v === null ? [] : rosterOf(m).filter((e) => !enc.enemies.some((x) => x.uid === e.uid) && v.enemies.some((x) => x.uid === e.uid));
+  const gone = new Set<FigureId>();
+  for (const e of came) {
+    const w = all.find((x) => !gone.has(x.id) && x.enemy === e.enemy);
+    if (w !== undefined) gone.add(w.id);
+  }
+  return all.filter((x) => !gone.has(x.id));
+}
+
+/**
+ * The fight's layout for a model: every foe of the page's fight (`rosterOf`), what waits past the light, and the
+ * course's length. Each foe's place is kept for it from the page's first frame, standing or still to come, so a foe that
+ * walks in never moves one already standing (T7 integrator, 2026-12-09: laid out by the foes standing, the first wolf
+ * stood alone at the middle, then slid aside when the second came, while its plate already stood at its last place:
+ * gfx:input's start spec). The places are counted for every foe the fight will stand at once as far as the page knows:
+ * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it.
+ */
+export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size">): FightLayout {
+  const o = pageObs(m);
+  const enc = encounterOf(o?.inner ?? null);
+  const foes = rosterOf(m);
+  const waiting = waitingOf(m);
+  // What still waits on the newest page of the fight (the page itself at rest).
+  const newest = m.obs !== null && o !== null && sameFight(o.inner, m.obs.inner) ? m.obs : o;
+  const ahead = (noiseOf(newest)?.told.length ?? 0) + (encounterOf(newest?.inner ?? null)?.scene.tell?.arrivals.reduce((n, a) => n + a.count, 0) ?? 0);
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium") };
+  const group = foes.length + ahead;
+  const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
+  return fightLayout(box, foes.map((e) => e.uid as unknown as number), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
 }
 
 /** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */
@@ -330,10 +427,10 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
     return e === undefined ? [] : [{ id: f.id, art: look.figureArt(e.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
   });
-  const told = noiseOf(o)?.told ?? [];
+  const told = waitingOf(m);
   const waiting: StageFigure[] = l.told.flatMap((f, i) => {
     const t = told[i];
-    return t === undefined ? [] : [{ id: f.id, art: look.figureArt(t.kind), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(t.kind), kind: "waiting", dark: true }];
+    return t === undefined ? [] : [{ id: t.id, art: look.figureArt(t.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(t.enemy), kind: "waiting", dark: true }];
   });
   return { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop };
 }
@@ -418,12 +515,24 @@ export function intentLine(i: IntentView | null, hidden: boolean): string | null
   if (hidden) return UNREAD_LINE;
   if (i === null) return null;
   if (i.hesitate) return LOST_LINE;
+  if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
   const lines = i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [i.text]);
   return lines.length === 0 ? null : `${i.name}: ${lines.join(", ")}.`;
 }
 
 /** What a lost move's chip says. */
 export const LOST_LINE = "It does nothing this turn.";
+
+/**
+ * Why a foe's move will do nothing (core rule 155, `IntentView.nothing`), in the words its chip and its hover say in
+ * place of the move's numbers, which the pack zeroes (T7 r3 fixer, 2026-12-09, looker-rules 3, looker-first-timer F1: a
+ * wolf that what stands would fell read "Bite: hits you for 0", a foe broken or a game broken to a newcomer).
+ */
+export const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
+  falls: "It falls at your next Work, before it can act.",
+  closes: "The fight is over before it can act.",
+  noEffect: "Its move would do nothing now.",
+};
 
 /** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
@@ -440,8 +549,19 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false };
+  // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why.
+  if ((i.nothing ?? null) !== null) return { chips: [{ glyph: "lost", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
 }
+
+/**
+ * A mark's name as Names prints it under the mark: one short word, so a plate's marks and their names stay inside it (T7
+ * r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4); its tooltip keeps the whole title.
+ */
+export function markName(glyph: GlyphName): string {
+  return MARK_NAMES[glyph] ?? glyph;
+}
+const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps" };
 
 /** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
@@ -461,6 +581,14 @@ const NIGHT: Readonly<Record<Place, string>> = {
 };
 
 /**
+ * A night thing on the Fell that stands in the light: the front foe in the splinter's light, or any foe once a light
+ * stands, which has fallen on it already. A light costs it no move (course `light.fell-shy`; T7 r3 fixer, 2026-12-09,
+ * looker-first-timer F3: the front wolf and the Thaw wore the promise of a lost move, and a Lampstone laid for it did
+ * nothing).
+ */
+const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already, so a light you set down costs it no move.";
+
+/**
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
  * On the Fell an unlit foe's mark stands beside its unread stamp and says its hits pass Guard.
  */
@@ -469,7 +597,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place)
   const out: Mark[] = [];
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light: you see what it will do, and your Guard meets its hits." } } : { glyph: "dark", n: null, tip: UNLIT[place] });
-  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: NIGHT[place] } });
+  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : NIGHT[place] } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it bites back at once." } });
   return out;
 }
@@ -551,20 +679,41 @@ export const digitsOf = (n: number | null): number => (n === null ? 0 : String(n
 
 /** One item of a status line: its width at a scale. */
 export type LineItem = (u: number) => number;
-export const chipItem = (digits: number): LineItem => (u) => chipWidth(u, digits);
-export const markItem = (digits: number): LineItem => (u) => markWidth(u, digits);
+
+/** How wide a name printed under a glyph stands at `px`: a share of its size a letter, generous for the words' face. */
+export const nameWidth = (name: string, px: number): number => name.length * px * 0.66;
+/** The size a status chip's name is printed at under it (the shell's ChipFace), and a mark's (fight.tsx `MarkView`). */
+export const chipNamePx = (u: number): number => Math.max(11, 11 * u);
+export const markNamePx = (u: number): number => Math.max(9, 11 * u);
+
+/** A status chip with `digits` in its number, and with Names on its name under it. */
+export const chipItem =
+  (digits: number, name = ""): LineItem =>
+  (u) =>
+    Math.max(chipWidth(u, digits), nameWidth(name, chipNamePx(u)));
+/** A mark with `digits` in its number, and with Names on its name under it. */
+export const markItem =
+  (digits: number, name = ""): LineItem =>
+  (u) =>
+    Math.max(markWidth(u, digits), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as
  * few lines as its height holds.
  */
-export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">): number {
+export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false): number {
   for (let u = 0.8; u > 0.45; u -= 0.05) {
-    const widths = items.map((f) => f(u));
-    const lines = linesOf(widths, line.w);
-    if (widths.every((x) => x <= line.w) && lines * chipHeight(u) + (lines - 1) * LINE_GAP <= line.h) return Math.round(u * 100) / 100;
+    if (lineFits(items, line, u, names)) return Math.round(u * 100) / 100;
   }
   return 0.45;
+}
+
+/** Whether a status line's items stand inside it at scale `u`; with Names on each row is a name's line taller. */
+export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, u: number, names = false): boolean {
+  const widths = items.map((f) => f(u));
+  const lines = linesOf(widths, line.w);
+  const row = chipHeight(u) + (names ? chipNamePx(u) + 1 : 0);
+  return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
 }
 
 /** The villain, whose health bar is gem violet (packet section 6). */
@@ -723,11 +872,14 @@ export function fireMarks(fires: readonly Fire[]): ReadonlyMap<number, FireMark>
  * at bluesilver").
  */
 export function fireWords(m: FireMark): { readonly title: string; readonly line: string } {
-  const name = tierName(m.tier);
-  const title = `Fires at ${name}`;
-  if (m.times <= 1) return { title, line: `This Work fires it once, at ${name}.` };
+  // The tier by the number the mark shows, its metal after it, and what a tier does: the metals' names alone came before
+  // the game had shown its ladder (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
+  const at = `tier ${m.tier} (${tierName(m.tier)})`;
+  const title = `Fires at tier ${m.tier}`;
+  const more = " The higher the tier, the bigger its numbers.";
+  if (m.times <= 1) return { title, line: `This Work fires it once, at ${at}.${more}` };
   const same = (m.first ?? m.tier) === m.tier;
-  return { title, line: same ? `This Work fires it ${m.times} times, each at ${name}.` : `This Work fires it ${m.times} times, the last at ${name}.` };
+  return { title, line: (same ? `This Work fires it ${m.times} times, each at ${at}.` : `This Work fires it ${m.times} times, the last at ${at}.`) + more };
 }
 
 /**

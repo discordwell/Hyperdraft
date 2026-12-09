@@ -23,6 +23,13 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { Faced, FightLayout, FireMark } from "./table.tsx";
 import { blockAt, builtLook, cellAt, chipWidth, courseOf, digForecast, faceCover, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, noiseOf, pageObs, rowShown, standsLook, tierMaterial } from "./table.tsx";
 
+/**
+ * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
+ * Wren's next turn, said on the foe's intent before it lands; T7 r3 fixer, 2026-12-09, looker-rules 5: on the frozen
+ * turn the block still said "until after your next turn", one turn too many).
+ */
+export const FROZEN_LINE = "Nothing can be laid here this turn. It thaws when the turn ends.";
+
 /** A refused lay says why, by the block it was tried on. */
 export type Say = (why: string, at: number) => void;
 
@@ -86,7 +93,7 @@ function Block(props: {
       <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.rings, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
       {s !== null && <Built s={s} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} after={props.wallAfter} />}
-      {b.rime && <Chip glyph="frozen" tip={{ title: "Frozen", line: "Nothing can be laid here until after your next turn." }} style={{ position: "absolute", left: 4, top: face.y + 4 }} />}
+      {b.rime && <Chip glyph="frozen" tip={{ title: "Frozen", line: FROZEN_LINE }} style={{ position: "absolute", left: 4, top: face.y + 4 }} />}
       {(b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered && (
         <div className="row" style={{ position: "absolute", right: 2, top: face.y - 30, gap: 4, alignItems: "center" }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} />
@@ -123,13 +130,18 @@ function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: Acti
  * the chip is dashed and says so: the ore stays under it and nothing digs it (T7 r2 fixer, 2026-12-09, looker-rules 4:
  * a wall laid on the face said the face digs, and once it stood the seam's ore was gone from the screen).
  */
-function SeamChip(props: { readonly course: CourseView; readonly cover?: { readonly name: string; readonly now: boolean } | null }) {
+function SeamChip(props: { readonly course: CourseView; readonly cover?: { readonly name: string; readonly now: boolean } | null; readonly unfired?: boolean }) {
   const { seam } = props.course;
   const c = props.cover ?? null;
   if (c !== null)
     return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${seam.ore} ${tierName(seam.metal)} ore, covered`, line: coverWords(c.name, c.now) }} />;
+  // The card laid on the face never fires when the fight ends first: the seam keeps its ore (T7 r3 fixer, 2026-12-09, looker-rules 2).
+  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${seam.ore} ${tierName(seam.metal)} ore`, line: UNFIRED_FACE }} />;
   return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title: `${seam.ore} ${tierName(seam.metal)} ore`, line: "The seam's face. A Pick or a Mattock laid here digs ore instead of hitting. Ore is yours when the fight is won." }} />;
 }
+
+/** The face's words when the card laid on it never fires. */
+export const UNFIRED_FACE = "The fight is over before the card laid here fires, so nothing is dug.";
 
 /** What a thing on the last block does to the seam: it covers the face while it stands. */
 export const coverWords = (name: string, now: boolean): string =>
@@ -144,7 +156,7 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
   const what = does === null ? "" : ` ${does}`;
   const covers = b.at === course.len - 1 && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
   if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : "It stands here for the fight and fires at every Work.") + what + covers };
-  if (b.rime) return { title, line: "Frozen: nothing can be laid here until after your next turn." };
+  if (b.rime) return { title, line: `Frozen: ${FROZEN_LINE.charAt(0).toLowerCase()}${FROZEN_LINE.slice(1)}` };
   if (b.face && course.seam.ore > 0) return { title, line: "The seam's face. A Pick or a Mattock laid here digs ore instead of hitting." };
   return { title, line: "Drag a card here to lay it." };
 }
@@ -161,6 +173,8 @@ function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["st
         {/* What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5). */}
         {s.wall && !s.flat && after !== null && after !== s.health && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} has ${after} health. The foes act after that.` }} />}
         {s.wall && s.flat && <Chip glyph="wall" tip={{ title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work." }} dashed />}
+        {/* A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work). */}
+        {s.wall && s.flat && after !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} stands again with ${after} health. The foes act after that.` }} />}
         {s.spike && <Chip glyph="spike" n={s.n} field={VALUE.spike(props.at)} tip={{ title: `${s.name}: ${s.n}`, line: "Its number grows each time it fires, with no limit." }} />}
       </div>
     </>
@@ -177,6 +191,17 @@ export function laidFace(f: Faced["face"]): Faced["face"] {
   return { ...f, art: null };
 }
 
+/**
+ * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand,
+ * so a name that fits there fits on the course (T7 r3 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 a block
+ * is 93 px, three narrower than the hand's card, and "Light the Room" lost "Room" to a third line under its rare
+ * corner). A cell wider than the hand's card (a wide card) is laid out at its own size.
+ */
+export function laidBox(cell: Pick<Rect, "w" | "h">, card: { readonly w: number }): { readonly w: number; readonly h: number; readonly k: number } {
+  const k = cell.w >= card.w ? 1 : cell.w / card.w;
+  return { w: Math.round(cell.w / k), h: Math.round(cell.h / k), k: Math.round(k * 1000) / 1000 };
+}
+
 function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
@@ -188,9 +213,12 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   const tip = useTip(faced === null ? { title: "A laid card", line: "Press it to take it back." } : { title: faced.said.title, line: `${faced.said.line} Press it to take it back to your hand.` });
   if (faced === null) return null;
+  const box = laidBox(r, props.l.card);
   return (
-    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", zIndex: 2 }}>
-      <Card face={faced.face} w={r.w} h={r.h} zone={ZONE.block(laid.at)} kindWord={false} />
+    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
+      <span style={{ display: "block", width: box.w, height: box.h, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+        <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+      </span>
     </ActionButton>
   );
 }
@@ -226,6 +254,7 @@ function FireMarkView(props: { readonly at: number; readonly mark: { readonly ti
 export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
   nothing: { title: "Changes nothing", line: "The next block is empty, so what this card does to the next card does nothing." },
   alone: { title: "Changes nothing", line: "Nothing is to its right, so what this card does to the cards on its right does nothing." },
+  unfired: { title: "Never fires", line: "The fight is over before its turn to fire comes, so this card does nothing." },
 };
 
 /**
@@ -233,9 +262,9 @@ export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
  * the dig's take and the seam's ore were drawn under the laid card, so nothing on screen said what a dig would take):
  * what the card there digs, else the seam's ore left.
  */
-function FaceMark(props: { readonly course: CourseView; readonly dig: number | null; readonly wakes: { readonly name: string; readonly hp: number } | null; readonly cover: string | null }) {
+function FaceMark(props: { readonly course: CourseView; readonly dig: number | null; readonly wakes: { readonly name: string; readonly hp: number } | null; readonly cover: string | null; readonly unfired: boolean }) {
   const { seam } = props.course;
-  if (props.dig === null) return <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} />;
+  if (props.dig === null) return <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} />;
   const w = props.wakes;
   return (
     <>
@@ -289,9 +318,11 @@ function RowMarks(props: { readonly at: number; readonly l: FightLayout; readonl
 }
 
 /** The noise's words, on the course's last block, where its rings are drawn: never a number (2.10). */
-function noiseWords(n: NoiseView): string {
+export function noiseWords(n: NoiseView): string {
   const a = /^[aeiou]/i.test(n.next.name) ? "an" : "a";
-  return `The rings are the noise. Each ore dug and each spike's ring adds to them, and when they close, the dark wakes ${a} ${n.next.name} (${n.next.hp} health).`;
+  // In words the game has shown: digging, and the cards that say they make noise; no "spike" or "ring" before a card
+  // has shown them (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
+  return `These rings are your noise. Each ore you dig adds to them, and so do some cards. When the rings close, the dark wakes ${a} ${n.next.name} (${n.next.hp} health).`;
 }
 
 /** What stands beside the course and holds no block: a Lampstone on the Fell, still lighting every foe. */
@@ -374,7 +405,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
           <RowMarks key={`marks-${at}`} at={at} l={l} scale={rowMarksScale(width, l.course)}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={IDLE_WORDS[why]} />}
-            {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} />}
+            {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} unfired={idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1))} />}
           </RowMarks>
         );
       })}
@@ -384,6 +415,21 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       {row.laid.map((x) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} />
       ))}
+      {/* While a card is held, a laid card's blocks say why they refuse it, as a free block does: a press there lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full block with a card picked lifted the card laid there and let go of the one held). */}
+      {fired === 0 &&
+        held !== null &&
+        turn !== null &&
+        row.laid
+          .filter((x) => x.uid !== held)
+          .map((x) => {
+            const width = turn.widths[x.uid] ?? 1;
+            const why = layFor(turn, held, x.at);
+            return why === null || "key" in why ? null : (
+              <div key={`held-over-${x.uid}`} data-held-over={x.at} style={{ ...place(cellAt(l.course, x.at, width)), zIndex: 3 }}>
+                <Aimed cell={cellAt(l.course, x.at, width)} held={why} at={x.at} act={props.act} say={props.say} />
+              </div>
+            );
+          })}
       <Beside course={course} l={l} />
       <Work l={l} turn={turn} />
     </div>

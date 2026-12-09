@@ -16,13 +16,15 @@ import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
-import { figureAspect, look } from "../art.tsx";
+import { figureAspect, hallSun, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
-import type { CourseTurn, DelveEvent, DelveObs, Model, Shape, Spot } from "../shape.tsx";
+import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { FAN_COVER, GUARD_ROOM, UNREAD_LINE, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, statusChips, statusLine } from "../table.tsx";
+import { FAN_COVER, GUARD_ROOM, LINE_GAP, NOTHING_LINE, TOLD_CHIP_H, UNREAD_LINE, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, waitingOf } from "../table.tsx";
+import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
-import { dropper, guardSize, handCardBox } from "../fight.tsx";
+import { dropper, foeLineItems, foeWords, guardSize, handCardBox, waitingWords } from "../fight.tsx";
+import type { Waiting } from "../table.tsx";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 
@@ -148,9 +150,12 @@ describe("the forecast over each block", () => {
   // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): "Fires once" stood over the mark's large tier digit, and two fires
   // both at bluesilver read "the last at bluesilver".
   it("names the tier its number shows, and says when every fire is at it", () => {
-    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Fires at bluesilver", line: "This Work fires it once, at bluesilver." });
-    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe("This Work fires it 2 times, each at bluesilver.");
-    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe("This Work fires it 2 times, the last at salt-iron.");
+    // T7 r3 fixer, 2026-12-09 (looker-first-timer F8): by the number the mark shows, the metal after it, and what a tier
+    // does; the metal's name alone came before the game had shown its ladder.
+    const more = " The higher the tier, the bigger its numbers.";
+    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Fires at tier 2", line: `This Work fires it once, at tier 2 (bluesilver).${more}` });
+    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, each at tier 2 (bluesilver).${more}`);
+    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe(`This Work fires it 2 times, the last at tier 3 (salt-iron).${more}`);
   });
 });
 
@@ -379,6 +384,192 @@ describe("a fight's start", () => {
   });
 });
 
+describe("an arrival coming in during a Work", () => {
+  // T7 r3 fixer, 2026-12-09 (looker-screen 1): the page laid the fight out from the page the Work started on, so the wolf
+  // the noise called in was no foe of the page while the Work played: it stood there at once when the page came to rest,
+  // the foes standing jumped to centre the new count while their figures walked after them, and the told wolf at the
+  // rim drifted out past the window's edge as it left.
+  /** The first Work from the frame "fell-told" on that brings in an arrival the noise told: the states before and after. */
+  function arrivalStep(): { readonly before: DelveState; readonly after: DelveState; readonly uid: number } {
+    let s = frameState("fell-told");
+    for (let i = 0; i < 8; i++) {
+      const o = engine.observe(s);
+      if (o.turn === null) break;
+      const told = o.turn.noise?.told.length ?? 0;
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      const was = new Set((o.inner.screen.view === "encounter" ? o.inner.screen.enemies : []).map((e) => e.uid as unknown as number));
+      const now = r.state.inner.screen.screen === "encounter" ? r.state.inner.screen.enc.enemies : [];
+      const came = now.find((e) => !was.has(e.uid as unknown as number));
+      if (came !== undefined && told > 0) return { before: s, after: r.state, uid: came.uid as unknown as number };
+      s = r.state;
+    }
+    throw new Error("no Work brought in an arrival");
+  }
+  const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
+
+  for (const { name, box } of [boxes[0]!, boxes[2]!])
+    it(`walks it in while the Work plays, and moves no foe already standing, at ${name}`, () => {
+      const { before, after, uid } = arrivalStep();
+      const ob = engine.observe(before);
+      const oa = engine.observe(after);
+      const rest0 = modelOf(ob, null, before);
+      // Mid-replay: the page the Work started on is presented, the newest is the next turn's, and the view has folded the arrival in.
+      const playing = modelOf(oa, ob, after);
+      const rest1 = modelOf(oa, null, after);
+      const fig = foeFigure(uid);
+      expect(sceneOf(playing, box)!.figures.map((f) => f.id), "the arrival stands on the stage before the page is at rest").toContain(fig);
+      expect(standing(playing).map((e) => e.uid as unknown as number)).toContain(uid);
+      // Every foe standing before the Work and after it stands in one place throughout.
+      const feet = (m: Model) => new Map(layoutOfModel(m, box).figures.map((f) => [f.id, f.feet.x] as const));
+      const [a, b, c] = [feet(rest0), feet(playing), feet(rest1)];
+      for (const [id, x] of a) if (c.has(id)) expect([b.get(id), c.get(id)], id).toEqual([x, x]);
+      expect(b.get(fig)).toBe(c.get(fig));
+      // The told wolf that came in no longer waits past the light while the Work plays.
+      expect(waitingOf(playing).length).toBe(waitingOf(rest0).length - 1);
+      // A waiting figure that leaves slides 30 px (at 1440) toward the window's edge: it stands short of it by that.
+      for (const f of layoutOfModel(rest0, box).told) {
+        const half = (f.height * figureAspect(look.figureArt("delve_wolf"))) / 2;
+        expect(f.feet.x + half + (30 * box.size.w) / 1440, f.id).toBeLessThanOrEqual(box.size.w);
+      }
+    });
+});
+
+describe("what waits past the light", () => {
+  // T7 r3 fixer, 2026-12-09 (looker-first-timer F5): two told wolves stood 24 px apart, their 45 px chips one over the
+  // other and the two silhouettes one wolf with eight legs.
+  const wolf = figureAspect(look.figureArt("delve_wolf"));
+  for (const { name, box } of boxes)
+    it(`stands two or three apart, their chips clear of each other, at ${name}`, () => {
+      for (const told of [2, 3]) {
+        const l = fightLayout(box, [1, 2], told, 4, 8, { foes: [wolf, wolf], told: Array(told).fill(wolf) });
+        const chips = l.told.map((f) => ({ x: f.intent.x - chipWidth(0.8, 2) / 2, y: f.intent.y - TOLD_CHIP_H, w: chipWidth(0.8, 2), h: TOLD_CHIP_H }));
+        for (let i = 0; i < told; i++) for (let j = i + 1; j < told; j++) expect(meet(chips[i]!, chips[j]!), `${told} told: chips ${i} and ${j}`).toBe(false);
+        for (let i = 1; i < told; i++) {
+          const w = l.told[i]!.height * wolf;
+          expect(l.told[i - 1]!.feet.x - l.told[i]!.feet.x, `${told} told: figure ${i}`).toBeGreaterThanOrEqual(w * 0.45);
+        }
+        for (const c of chips) expect(c.y, `${told} told`).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+      }
+    });
+
+  // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
+  // nothing on the screen to say so, beside a wolf the dig had told.
+  it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
+    let s = engine.newRun({ seed: 1000290, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    for (let i = 0; i < 3 && engine.observe(s).inner.screen.view === "encounter"; i++) {
+      const o = engine.observe(s);
+      const tell = o.inner.screen.view === "encounter" ? o.inner.screen.scene.tell : null;
+      if (tell !== null && tell.arrivals.length > 0) {
+        const m = modelOfObs(o, s);
+        const waves = waitingOf(m).filter((w) => w.from === "wave");
+        expect(waves.length).toBe(tell.arrivals.reduce((n, a) => n + a.count, 0));
+        expect(sceneOf(m, boxes[2]!.box)!.figures.filter((f) => f.kind === "waiting").map((f) => f.id)).toEqual(expect.arrayContaining(waves.map((w) => w.id)));
+        return;
+      }
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    throw new Error("no wave was told");
+  });
+});
+
+describe("a waiting figure's words", () => {
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise" };
+  // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
+  // laid, and its chip said only when it comes; the act's count carried in is why.
+  it("says the act's noise carried into the fight is why one waits", () => {
+    expect(waitingWords(wolf, false, true)).toContain("The noise of your earlier fights in this act still carries here.");
+    expect(waitingWords(wolf, false, false)).not.toContain("earlier fights");
+  });
+  // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
+  // next turn or the turn after; a won fight cancels it (2.10).
+  it("says a row that ends the fight cancels what waits", () => {
+    for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const, hp: null }]) {
+      expect(waitingWords(w, true, true)).toBe("Your row as laid ends the fight, so it never comes in.");
+      expect(waitingWords(w, false, false)).toMatch(/comes in/);
+    }
+  });
+});
+
+describe("Names on a foe's plate", () => {
+  // T7 r3 fixer, 2026-12-09 (looker-screen 2, looker-first-timer F4): with Names on, "Snaps back" and "Night thing" fell
+  // under the plate at every size, in the plate's ink on the dark ground (1.08:1), and on the Salt at 1024 they ran into
+  // the seam's chip: the line's scale counted each glyph and number, not the name printed under it.
+  for (const { name, box } of boxes)
+    it(`keeps every mark, status, name and after tag inside the plate at ${name}`, () => {
+      for (const id of ["fight", "fell-told", "fell-broken", "tor-stood", "salt-row", "hall-row"]) {
+        const st = frameState(id);
+        const o = engine.observe(st);
+        const m = { ...modelOfObs(o, st), shell: { settings: { labels: true } } } as unknown as Model;
+        const l = layoutOfModel(m, box);
+        const course = o.turn?.course ?? null;
+        const place = course?.place ?? "fell";
+        for (const e of standing(m)) {
+          const f = l.figures.find((x) => x.id === foeFigure(e.uid as unknown as number))!;
+          const plate = { ...f.plate, x: f.plate.x + GUARD_ROOM, w: f.plate.w - GUARD_ROOM };
+          const line = statusLine(plate);
+          const next = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number)) ?? null;
+          const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit };
+          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place), after, true);
+          const u = lineScale(items, line, true);
+          // Laid left to right in rows, each row a chip and a name under it: the rows stand inside the line.
+          const widths = items.map((f) => f(u));
+          let rows = 1;
+          let used = 0;
+          for (const w of widths) {
+            if (used > 0 && used + LINE_GAP + w > line.w) {
+              rows++;
+              used = w;
+            } else used += (used > 0 ? LINE_GAP : 0) + w;
+          }
+          const row = chipHeight(u) + Math.max(11, 11 * u);
+          expect(Math.max(...widths), `${id} ${e.name} at ${u}`).toBeLessThanOrEqual(line.w);
+          expect(rows * row + (rows - 1) * LINE_GAP, `${id} ${e.name} at ${u}: ${rows} rows`).toBeLessThanOrEqual(line.h);
+          expect(line.y + line.h, `${id} ${e.name}`).toBeLessThanOrEqual(plate.y + plate.h);
+        }
+      }
+      // The taller plates still stand under the stage and over the course, and an intent under the run bar.
+      const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 3, 3, true);
+      for (const f of l.figures) {
+        expect(f.plate.y >= l.ground && f.plate.y + f.plate.h <= l.course.y, f.id).toBe(true);
+        expect(f.intent.y - 40, f.id).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+      }
+    });
+});
+
+describe("the Noon Hall's caged sun", () => {
+  // T7 r3 fixer, 2026-12-09 (looker-screen 5): at 1024 by 768 the first foe's intent stood on the sun's cage in the Hall's
+  // fights of three foes.
+  for (const { name, box } of boxes)
+    it(`hangs clear of every figure and every foe's intent at ${name}`, () => {
+      for (const f of script(null).frames.filter((x) => x.save !== null && x.tags.includes("act:3") && x.tags.includes("page:fight"))) {
+        const st = f.save as DelveState;
+        const o = engine.observe(st);
+        const l = layoutOfModel(modelOfObs(o, st), box);
+        const sun = hallSun({ w: l.stage.w, h: l.stage.h });
+        const cage = { x: sun.cx - sun.r, y: l.stage.y + sun.cy - sun.r, w: 2 * sun.r, h: 2 * sun.r };
+        for (const p of l.figures.slice(1)) {
+          const chips = { x: p.intent.x - 60, y: p.intent.y - 30, w: 120, h: 30 };
+          expect(meet(cage, chips), `${f.id}: ${p.id}'s intent`).toBe(false);
+        }
+        const hero = l.figures[0]!;
+        const w = hero.height * figureAspect("hero");
+        expect(meet(cage, { x: hero.feet.x - w / 2, y: hero.feet.y - hero.height, w, h: hero.height }), `${f.id}: Wren`).toBe(false);
+      }
+    });
+});
+
+const modelOfObs = (o: DelveObs, st: DelveState): Model => ({ obs: o, shown: null, view: engine.present(st), legal: o.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
+
+/** A scripted frame's saved state. */
+function frameState(id: string): DelveState {
+  const f = script(null).frames.find((x) => x.id === id);
+  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
+  return f.save as DelveState;
+}
+
 // ---- T7 r1 fixer, 2026-12-09 ------------------------------------------------------------------------------------------
 // The verifier's finding 1: each of these breaks of the fight passed every test, loop and check. Each test below fails
 // with its break (M-numbers are the verifier's).
@@ -418,6 +609,24 @@ describe("a foe's marks, intent and statuses", () => {
     expect(chips.map((c) => [c.glyph, c.n])).toEqual([["lost", null]]);
     expect(chips[0]!.tip).not.toMatch(/Hesitate|stone/i);
     expect(glyphTable.lost.title).not.toMatch(/stone/i);
+  });
+
+  // T7 r3 fixer, 2026-12-09 (looker-rules 3, looker-first-timer F1): a wolf that what stands would fell before it acts
+  // read "Hit 0", and its hover "Bite: hits you for 0.": the pack zeroes such a move's numbers and says why in
+  // `nothing`, which the client never read.
+  it("shows a move that will do nothing as the lost-move chip with its reason, never a hit of 0", () => {
+    const bite = (nothing: IntentView["nothing"]): IntentView => ({ action: "a" as never, name: "Bite", text: "Bite 8", hesitate: false, nothing, parts: [{ part: "hit", how: "bite", hits: 1, perHit: nothing === null ? 8 : 0, byThen: [], flags: [] }] });
+    for (const why of ["falls", "closes", "noEffect"] as const) {
+      const chips = intentOf(bite(why), false)!.chips;
+      expect(chips.map((c) => [c.glyph, c.n]), why).toEqual([["lost", null]]);
+      expect(chips[0]!.tip, why).toBe(NOTHING_LINE[why]);
+      const line = foeWords("Starving Wolf", 5, 20, bite(why), false).line;
+      expect(line, why).not.toMatch(/for 0|\b0\b/);
+      expect(line, why).toContain(NOTHING_LINE[why]);
+    }
+    expect(NOTHING_LINE.falls).toMatch(/falls/);
+    // A move that does something keeps its glyphs and numbers.
+    expect(intentOf(bite(null), false)!.chips.map((c) => [c.glyph, c.n])).toEqual([["hit", 8]]);
   });
 
   it("words a status's chip by the game's note on it, never its id (M26)", () => {

@@ -3,7 +3,7 @@
 // legal when the pack takes the row with that card added, its refusal is the course's words, and the forecast is the
 // module's (course/forecast.ts). Reads the state; writes nothing.
 
-import type { Game, GameEvent, GameState, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, rowView } from "../mechanics/course/data.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
@@ -67,6 +67,13 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record
 
 type Forecast = ReturnType<typeof forecastWork>;
 
+/** What a move hits for in all, as shown; null for a move that hits nothing, a lost move, and one that will do nothing. */
+function hitOf(i: IntentView | null | undefined): number | null {
+  if (i === null || i === undefined || i.hesitate || (i.nothing ?? null) !== null) return null;
+  const hits = i.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : []));
+  return hits.length === 0 ? null : hits.reduce((a, b) => a + b, 0);
+}
+
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast): Outcome {
   const after = f === null ? inner : f.after;
@@ -76,33 +83,49 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   // A move the row takes away: the foe's intent is a lost move once the Work is done and was not before it (T7 r2
   // fixer, 2026-12-09, looker-first-timer F1, looker-rules 3: the forecast kept only health and Guard, so a light's shy
   // and the Pail's stone, often the turn's biggest effect, showed only after the Work).
+  // What a shown move hits for, once the Work is done (T7 r3 fixer, 2026-12-09, looker-rules 1: a Lampstone laid in the
+  // Salt put the eels' Ravenous to sleep, so each bit for 12, and before Work the screen still said 15).
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost: !down && now?.intent?.hesitate === true && e.intent?.hesitate !== true };
+    const lost = !down && now?.intent?.hesitate === true && e.intent?.hesitate !== true;
+    const was1 = e.intentHidden === true ? null : hitOf(e.intent);
+    const is1 = now === undefined || now.intentHidden === true ? null : hitOf(now.intent);
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && is1 !== was1 ? is1 : null };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
   const course = enc?.mech?.[COURSE] as CourseView | undefined;
   const walls = (course?.blocks ?? []).flatMap((b) => (b.stands?.wall === true && !b.stands.flat ? [{ at: b.at, health: b.stands.health }] : []));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0 }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
+  // left" and nothing said three snaps cost the 18).
+  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /** Every event of a log, depth first. */
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
-/** Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about. */
-export function idleOf(f: Forecast, fires: readonly Fire[]): Idle[] {
+/**
+ * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
+ * And each card of the row that never fires, once the course says the fight ended first (`unfired`; T7 r3 fixer,
+ * 2026-12-09, looker-rules 2: a Pick on the face right of the winning blow showed no mark, and the face still said a Pick
+ * laid there digs, though the Work stopped before it).
+ */
+export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
   let k = 0;
+  let ended = false;
   for (const e of flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE) continue;
     if (e.ev === "fired") k++;
+    if (e.ev === "unfired") ended = true;
     const fire = fires[k - 1];
     if ((e.ev === "nothing" || e.ev === "alone") && fire !== undefined && !out.some((x) => x.at === fire.at && x.why === e.ev)) out.push({ at: fire.at, uid: fire.uid, why: e.ev });
   }
+  if (ended) for (const l of row) if (!fires.some((x) => x.uid === l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
@@ -125,7 +148,7 @@ export const turnOf: TurnOf = (game, inner, row) => {
     spots,
     widths: widthsOf(game, inner, hand),
     fires,
-    idle: idleOf(work, fires),
+    idle: idleOf(work, fires, row),
     after: outcomeOf(game, inner, o, work),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
