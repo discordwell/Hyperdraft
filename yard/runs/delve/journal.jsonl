@@ -349,3 +349,9 @@
 {"at":"2026-12-09T13:28:02.600Z","key":"result|T5|r5|p0","event":"result","stage":"T5","round":5,"part":0,"work":"play","result":"results/T5/r5/p0.json"}
 {"at":"2026-12-09T13:28:02.600Z","key":"hours|T5|r5|p0","event":"agent-hours","stage":"T5","round":5,"hours":0.1843013888888889,"from":"the workflow's wall time"}
 {"at":"2026-12-09T13:28:02.600Z","key":"judge|T5|r5","event":"gate","stage":"T5","round":5,"waits":"the session's judgment","gate":"each fork has a named measure and direction; at most two forks stay open"}
+{"at":"2026-12-09T13:28:11.658Z","key":"by-hand|judged|T5|r5","event":"by hand","stage":"T5","round":5,"what":"judged T5's gate pass, with no check registered: Round 5 changed only tests (the type error in probes-r4.test.ts fixed; the behaviour digest's sample given its own timeout): tsc for games/delve is clean in the lane; forks unchanged from round 4 (nine with measure and direction, one open)."}
+{"at":"2026-12-09T13:28:11.658Z","key":"load|T5|r5","event":"load","stage":"T5","round":5,"load":11.75}
+{"at":"2026-12-09T13:28:11.658Z","key":"cell|T5|r5|session.judged","event":"cell","stage":"T5","round":5,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-09T13:28:11.658Z","key":"gate|T5|r5","event":"gate","stage":"T5","round":5,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T5.json"}
+{"at":"2026-12-09T13:28:11.658Z","key":"merge|T5|r5","event":"merge","stage":"T5","round":5,"commit":"1158de378c1f435920f7979b440d8943d05a9ce2","outcome":"passed"}
+{"at":"2026-12-09T13:28:11.658Z","key":"ready|T7|r1|p0","event":"ready","stage":"T7","round":1,"part":0,"work":"build","role":"first"}

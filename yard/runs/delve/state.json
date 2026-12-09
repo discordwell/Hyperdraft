@@ -231,7 +231,7 @@
       }
     },
     "T5": {
-      "status": "gating",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "fix",
@@ -241,13 +241,13 @@
       ],
       "run": "wf_f4d39227-57c",
       "started": "2026-12-09T13:16:59.983Z",
-      "progress": "2026-12-09T13:28:02.600Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-09T13:28:11.658Z",
+      "merged": "1158de378c1f435920f7979b440d8943d05a9ce2",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
         "fix": 1,
         "premise": false,
@@ -269,7 +269,7 @@
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -286,7 +286,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -362,7 +362,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T13:28:04.450Z",
+  "at": "2026-12-09T13:28:13.237Z",
   "machine": {
     "mechanicsHash": "dc99d68c3c476091",
     "contentHash": "9a73e259821dc200",
     "commit": "dc11b000189c",
-    "load": 11.62
+    "load": 11.75
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -74,8 +74,27 @@
       "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "dc99d68c3c476091",
+        "contentHash": "9a73e259821dc200",
+        "commit": "dc11b000189c",
+        "load": 11.75
+      },
+      "evidence": "judged by the session, by hand: Round 5 changed only tests (the type error in probes-r4.test.ts fixed; the behaviour digest's sample given its own timeout): tsc for games/delve is clean in the lane; forks unchanged from round 4 (nine with measure and direction, one open)."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
