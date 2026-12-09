@@ -11,6 +11,7 @@ import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yar
 import * as contentNoir from "../src/index.ts";
 import * as contentAnchor from "../../content-anchor/src/index.ts";
 import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
+import { clientStrings } from "../../../tools/words/client.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
 const { noir } = contentNoir;
@@ -286,6 +287,57 @@ describe("the old hook, in no string a player reads", () => {
   it("is not the page's title", () => {
     const html = readFileSync(`${YARD}packages/client/index.html`, "utf8").replace(/<!--[\s\S]*?-->/g, "");
     expect(html.match(new RegExp(OLD_HOOK.source, "gi")) ?? []).toEqual([]);
+  });
+});
+
+// Regression (the owner, 2026-12-09, on the opening line "Read me this carbon. Bring my Dot home.": "my guy these words
+// are absolutely insane and you added a whole bunch of claudeslop text as well"; BRIEF 5.21, BUILD-WORDS.md W1): the word
+// "carbon" is in no string a player reads. The table (docs/yard/noir/words/words.json) holds every such string's new
+// words, and join.ts bans the word there. The built game's strings are the content's (its exports, the wiki among them)
+// and the client's as the census reads them (tools/words/client.ts). Until the table is applied (W1, then W3, W4 and W10
+// for the call, the caption and the epigraph, which the screens still show), a built string that says it must be one the
+// table rewrites without it or cuts; once applied, none says it.
+describe('"carbon", in no string a player reads', () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  // The word, not a key or a token that holds it (`panel.a3.carbon`, `${P.carbon}`, an ink named carbon).
+  const CARBON = /(?<![\w./$-])carbons?(?![\w/-])/i;
+  type Entry = { readonly key: string; readonly old: string | null; readonly new: string | null };
+  const table = (JSON.parse(readFileSync(`${YARD}../docs/yard/noir/words/words.json`, "utf8")) as { entries: Entry[] }).entries;
+  /** The old strings the table rewrites without the word, or cuts. */
+  const leaving = new Set(table.flatMap((e) => (e.old !== null && e.old !== e.new && (e.new === null || !CARBON.test(e.new)) ? [e.old] : [])));
+  const content = (): { readonly path: string; readonly text: string }[] => {
+    const out: { path: string; text: string }[] = [];
+    const seen = new Set<unknown>();
+    const walk = (v: unknown, path: string): void => {
+      if (typeof v === "string") return void out.push({ path, text: v.trim() });
+      if (typeof v !== "object" || v === null || seen.has(v)) return;
+      seen.add(v);
+      for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+    };
+    for (const [k, v] of Object.entries(contentNoir)) walk(v, k);
+    return out;
+  };
+  const client = async () => (await clientStrings(YARD)).map((c) => ({ path: c.key, text: c.f.text }));
+  const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !leaving.has(x.text)).map((x) => `${x.path}: ${x.text}`);
+
+  it("finds the word in a line and passes a key or a token that holds it", () => {
+    expect(["Read me this carbon.", "Ida's carbon", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
+    expect(["panel.a3.carbon", 'fill="${P.carbon}"', "bg/carbon/desk", "carbonated"].filter((t) => CARBON.test(t))).toEqual([]);
+    // A built line the table does not answer is caught; the owner's own line is one the table cuts.
+    expect(unanswered([{ path: "plant", text: "Read me this carbon, Mr. Sloane." }])).toEqual(["plant: Read me this carbon, Mr. Sloane."]);
+    expect(leaving.has("Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'")).toBe(true);
+  });
+
+  it("is in no new string of the table", () => {
+    expect(table.filter((e) => e.new !== null && CARBON.test(e.new)).map((e) => `${e.key}: ${e.new}`)).toEqual([]);
+  });
+
+  it("is in a string of the content (the story, the cases, the wiki) only where the table rewrites or cuts it", () => {
+    expect(unanswered(content())).toEqual([]);
+  });
+
+  it("is in a string of the client only where the table rewrites or cuts it", async () => {
+    expect(unanswered(await client())).toEqual([]);
   });
 });
 

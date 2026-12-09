@@ -16,7 +16,7 @@ import { PHASE, wordCount } from "./rows.ts";
 type Node = { readonly type: string; readonly start: number; readonly end: number; readonly [k: string]: unknown };
 
 /** The parser vite builds the client with (rolldown's oxc), found from the client's own vite so no dependency is added. */
-async function parser(yard: string): Promise<(src: string, file: string) => Node> {
+export async function parser(yard: string): Promise<(src: string, file: string) => Node> {
   const req = createRequire(realpathSync(join(yard, "packages/client/node_modules/vite/package.json")));
   const m = (await import(req.resolve("rolldown/parseAst"))) as { parseAst: (s: string, o: { lang: string }, f: string) => Node };
   return (src, file) => m.parseAst(src, { lang: file.endsWith(".tsx") ? "tsx" : "ts" }, file);
@@ -114,7 +114,10 @@ const looksLikeLabel = (s: string): boolean => /^[\p{Lu}][\p{Lu}\d ,'’.·:&—
 const codeish = (s: string): boolean =>
   /^[\w-]+(\/[\w.-]+)+$/.test(s) || /^[a-z][\w-]*$/.test(s) || /^#|^\.|^\[|^<|^\d+(px|%|ms|s|em|rem)\b|var\(|calc\(|rgba?\(|^(M|m)\s?[-\d]|^https?:|\{\{/.test(s.trim()) || /\b(sans-)?serif\b|\bmonospace\b/.test(s) || /^(GET|HEAD|POST)(, |$)/.test(s.trim());
 
-type Found = { readonly line: number; readonly text: string; readonly words: number; readonly kind: Kind };
+/** Where a found string stands in its file: a string literal, a template, or a run of JSX children (text and simple
+ *  expressions read as one string), from its first character to its last (apply.ts writes a new text there). */
+export type At = { readonly start: number; readonly end: number; readonly form: "literal" | "template" | "jsx" };
+type Found = { readonly line: number; readonly text: string; readonly words: number; readonly kind: Kind; readonly at: At };
 
 /** One file's shown strings. */
 function scan(src: string, rel: string, ast: Node): Found[] {
@@ -203,7 +206,7 @@ function scan(src: string, rel: string, ast: Node): Found[] {
     const t = textIn ?? (n.type === "TemplateLiteral" ? templateText(n) : { text: String(n["value"]), words: wordCount(String(n["value"])) });
     const text = t.text.replace(/\s+/g, " ").trim();
     if (!/\p{L}/u.test(text) || codeish(text)) return;
-    out.push({ line: lineAt(n.start), text, words: t.words, kind });
+    out.push({ line: lineAt(n.start), text, words: t.words, kind, at: { start: n.start, end: n.end, form: n.type === "TemplateLiteral" ? "template" : "literal" } });
   };
 
   /** JSX children: runs of text and simple expressions read as one string ("Your saved run is {title}."). */
@@ -235,7 +238,7 @@ function scan(src: string, rel: string, ast: Node): Found[] {
         const clean = text.replace(/\s+/g, " ").trim();
         if (!used.has(first.start)) {
           used.add(first.start);
-          out.push({ line: lineAt(first.start), text: clean, words, kind: kindIn(stack, clean) });
+          out.push({ line: lineAt(first.start), text: clean, words, kind: kindIn(stack, clean), at: { start: first.start, end: run[run.length - 1]!.end, form: "jsx" } });
         }
       }
       run = [];
@@ -354,7 +357,8 @@ function htmlTitle(yard: string): Found[] {
   const m = /<title>([^<]*)<\/title>/.exec(src);
   if (m === null) return [];
   const line = src.slice(0, m.index).split("\n").length;
-  return [{ line, text: m[1]!.trim(), words: wordCount(m[1]!), kind: "page" }];
+  const start = m.index + "<title>".length;
+  return [{ line, text: m[1]!.trim(), words: wordCount(m[1]!), kind: "page", at: { start, end: start + m[1]!.length, form: "jsx" } }];
 }
 
 /** A file's own kind where its place decides it: the pencil notes, Room 9, the summary, Settings. */
@@ -385,7 +389,9 @@ const STORY_IN_CLIENT: readonly { readonly file: string; readonly text: RegExp; 
   { file: "packages/client/src/encounter/LineBubble.tsx", text: /^Raid at midnight/, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
 ];
 
-export async function walkClient(rows: Rows, yard: string): Promise<void> {
+/** Every string the client's sources show, with its census key: a second string on one line is keyed `file:line:2`, a
+ *  third `:3`, in the order the scan finds them. `rel` is the file's path from yard/. */
+export async function clientStrings(yard: string): Promise<{ readonly key: string; readonly rel: string; readonly f: Found }[]> {
   const parse = await parser(yard);
   const found: { rel: string; f: Found }[] = htmlTitle(yard).map((f) => ({ rel: "packages/client/index.html", f }));
   for (const path of files(yard)) {
@@ -394,18 +400,23 @@ export async function walkClient(rows: Rows, yard: string): Promise<void> {
     for (const f of scan(src, rel, parse(src, path))) found.push({ rel, f });
   }
   const onLine = new Map<string, number>();
+  return found.map(({ rel, f }) => {
+    const at = `yard/${rel}:${f.line}`;
+    const nth = (onLine.get(at) ?? 0) + 1;
+    onLine.set(at, nth);
+    return { key: nth === 1 ? at : `${at}:${nth}`, rel, f };
+  });
+}
+
+export async function walkClient(rows: Rows, yard: string): Promise<void> {
   const placed = new Set<(typeof STORY_IN_CLIENT)[number]>();
-  for (const { rel, f } of found) {
+  for (const { key, rel, f } of await clientStrings(yard)) {
     const place = placeOf(rel);
     const rules = rel.startsWith("packages/core/");
     const story = STORY_IN_CLIENT.find((s) => s.file === rel && s.text.test(f.text));
     if (story !== undefined) placed.add(story);
-    // A second string on one line is keyed `file:line:2`, a third `:3`, in the order they stand on the line.
-    const at = `yard/${rel}:${f.line}`;
-    const nth = (onLine.get(at) ?? 0) + 1;
-    onLine.set(at, nth);
     rows.push({
-      key: nth === 1 ? at : `${at}:${nth}`,
+      key,
       text: f.text,
       words: f.words,
       kind: story?.kind ?? kindFor(rel, f, rules),
