@@ -13,6 +13,8 @@ import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath } from "../../../tools/art/catalog.ts";
 import { planPath } from "../../cmd/check.ts";
 import screensCheck from "../../checks/art/screens.check.ts";
+import { parityTablesOf } from "../../reference/parity.ts";
+import { fixtureManifest } from "../../test/fixtures/games.ts";
 import { screensSource } from "../../checks/art/run.ts";
 import { matchesAny } from "../../run/guard.ts";
 import { lanePaths } from "../../run/lanes.ts";
@@ -124,5 +126,13 @@ describe("the files the stage texts name", () => {
     expect(matchesAny("yard/games/x/bible/screens.json", lanePaths("gameplay", "x"))).toBe(true);
     expect(stageOf("T2").lanes).toEqual(["gameplay"]);
     expect(text("T2.synthesis.md")).toContain("`yard/games/x/bible/screens.json`");
+  });
+
+  // The HB check, 2026-12-08: the check matches a mark to its line by the table's path, and the second game's story
+  // synthesis named its founder's table parity.md; T4, which writes that game's marks, now names the paths the check reads.
+  it("name the tables by the paths the parity check matches marks against", () => {
+    const tables = parityTablesOf(fixtureManifest("lamp")).map((t) => t.from.replace("/lamp/", "/x/"));
+    expect(tables).toEqual(["yard/harness/reference/parity.json", "docs/yard/x/research/parity.json"]);
+    for (const f of ["T4.md", "T2.synthesis.md"]) for (const t of tables) expect(text(f), `${f}: ${t}`).toContain(`\`${t}\``);
   });
 });

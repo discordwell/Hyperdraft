@@ -65,3 +65,9 @@ The independent check of unit HB (runner and tests; art tools). Branch yard-hb. 
   only `<art run>/final/<style>/screens/` and fails art.no-screens when it is missing. T7 now says where (499 words,
   under the page's 500). Test in stage-texts.test.ts binds the text to screensSource's folder; red without the line.
   screens.check.ts's header named style/<style>/screens; corrected.
+- Fixed (stage text): T4 writes the second game's screen marks, and the check matches a mark to its line by the
+  table's path, but T4's text named neither path (delve's synthesis names its founder's table parity.md). T4.md now
+  names both; stage-texts.test.ts binds T4 and T2.synthesis to parityTablesOf's paths, red without the line.
+- Dry run again on a fresh clone at 07b5b927 (scratchpad dry2/): phases A to F, 0 FAIL, the 26 run-twice checks hold;
+  T2 round 2's trunk row is the merge that brought the fix.
+- pnpm typecheck: exit 0 at 07b5b927.
