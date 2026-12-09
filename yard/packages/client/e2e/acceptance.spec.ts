@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
-import { actionKey, observe, step } from "@yard/core";
+import { actionKey, observe, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { examplePlay } from "../src/shared/hooks/fixtures.ts";
 import { waitIdle } from "./drive.ts";
@@ -431,8 +431,8 @@ for (const size of [WIDE, NARROW]) {
       const rewardN = reward === undefined ? null : reward.part === "reward" && reward.grant.grant === "gold" ? `+${reward.grant.amount}` : reward.part === "heal" ? `+${reward.amount}` : null;
       const face = await meter.getAttribute("data-meter-face");
       check(id, "The band ends in the optional step's dashed tile (its pips, its name in its tooltip) with its reward after it as a glyph and a number, and the rival's meter (the face of whoever fills it, its boxes, the glyph of what a full meter does, its name in its tooltip)", e.optional !== null && e.meter !== null && (await opt.getAttribute("data-tip")) === `${e.optional.name} · optional` && (await opt.locator(`[data-pips="${e.optional.placed}/${e.optional.size}"]`).count()) === 1 && reward !== undefined && (await rewardShown.count()) === 1 && (await rewardShown.getAttribute("data-reward-n")) === rewardN && (await meter.getAttribute("data-meter")) === `${e.meter.filled}/${e.meter.size}` && face !== null && e.meter.by.includes(face as never) && (await meter.getAttribute("data-meter-end")) !== null && e.meter.resultParts.length > 0 && (await meter.getAttribute("data-tip"))!.startsWith(e.meter.name), `${await opt.getAttribute("data-tip")} | reward ${await rewardShown.getAttribute("data-reward")} ${await rewardShown.getAttribute("data-reward-n")} of ${JSON.stringify(reward)} | ${await meter.getAttribute("data-tip")} face ${face} of ${JSON.stringify(e.meter?.by)} end ${await meter.getAttribute("data-meter-end")}`);
-      const first = o.legal.find((l) => l.action.t === "endTurn" && l.action.optionalFirst && l.action.spend.length === 1);
-      if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), first.action.spend);
+      const first = o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.optionalFirst && parseSpendPayload(l.action.payload)!.spend.length === 1);
+      if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), parseSpendPayload(first.action.payload)!.spend);
       await page.waitForTimeout(100);
       const toggle = page.locator("[data-control=optional-first]");
       check(id, 'With a card staged that a legal optionalFirst spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip', first !== undefined && (await toggle.count()) === 1 && (await toggle.locator("[data-sym=first]").count()) === 1 && (await toggle.innerText()).trim() === "" && (await toggle.getAttribute("data-tip")) === "Fill this first", (await toggle.count()) === 1 ? `${await toggle.getAttribute("data-tip")} | ${await toggle.getAttribute("aria-label")}` : "no toggle");
@@ -447,7 +447,7 @@ test("S12 encounter-hit", async ({ page }) =>
     const errors = await open(page, WIDE, S1);
     await hooks(page, (y) => y.setSpeed("normal"));
     await hooks(page, (y) => y.clock.freeze());
-    const end = (await obs(page)).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key;
+    const end = (await obs(page)).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!.key;
     await page.locator(`[data-action-key="${end}"]`).click();
     // Step the frozen clock until Augie flashes: the Ragpicker's hit has started.
     const probe = () => page.evaluate(() => (window as unknown as { __yardStage: { probe(): { figures: { who: unknown; pose: string; flash: boolean; x: number }[] } } }).__yardStage.probe());

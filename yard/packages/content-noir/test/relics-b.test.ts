@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicDef, RelicId } from "@yard/core";
-import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, relicText, openStudy, rollFenceStock, seed } from "@yard/core";
+import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, openStudy, parseSpendPayload, relicText, rollFenceStock, seed, spendAction } from "@yard/core";
 import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
@@ -54,7 +54,7 @@ const begin = (c: string, first: string[], relics: string[] = [], hp?: number): 
   start(G, { case: c, deck: [...first, ...pad], relics, ...(hp === undefined ? {} : { hp }) });
 
 const handUids = (s: GameState) => enc(s).piles.hand.map((h) => h.uid);
-const spendAll = (s: GameState, uids: number[]) => act(G, s, { t: "endTurn", spend: uids.map(cardUid), optionalFirst: false });
+const spendAll = (s: GameState, uids: number[]) => act(G, s, spendAction(uids.map(cardUid)));
 const blockGained = (events: ReturnType<typeof act>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const healed = (events: ReturnType<typeof act>["events"]) =>
@@ -64,7 +64,7 @@ const encView = (s: GameState) => {
   if (v.view !== "encounter") throw new Error(`not in an encounter: ${v.view}`);
   return v;
 };
-const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const offers = (s: GameState) => (s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card" ? s.screen.queue[0].options.length : -1);
 const wildsOf = (events: ReturnType<typeof act>["events"], e: "floor" | "hunch") => flatEvents(events).find((x) => x.e === e)?.["wilds"] ?? 0;
 

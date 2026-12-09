@@ -17,6 +17,7 @@ import { frameFor } from "../../src/shared/layout/screens.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const frame = (() => {
   const f = frameFor({ w: 1440, h: 900 });
@@ -99,7 +100,10 @@ describe("controls", () => {
                 store.select(a.card);
                 store.aim(a.card);
               });
-          } else if (a.t === "endTurn") keys = controls(`stage ${a.spend.join(",")} ${a.optionalFirst}`, () => store.setStaging(a.spend, a.optionalFirst));
+          } else if (a.t === "endTurn") {
+            const sp = parseSpendPayload(a.payload)!;
+            keys = controls(`stage ${sp.spend.join(",")} ${sp.optionalFirst}`, () => store.setStaging(sp.spend, sp.optionalFirst));
+          }
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.

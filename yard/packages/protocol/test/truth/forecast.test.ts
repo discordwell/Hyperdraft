@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op, StepDef } from "@yard/core";
-import { actionId, cardUid, stepKey } from "@yard/core";
+import { actionId, cardUid, spendAction, stepKey } from "@yard/core";
 import { BITER, POST, act, caseOf, end, enemy, flat, gameWith, play, screen, skill, start } from "./helpers.ts";
 
 const boots = (key: string, n: number, onFill: Op[] = []) => ({ key, goals: [{ goal: "symbols", accepts: ["boot"], count: n }] as never, onFill });
@@ -36,7 +36,7 @@ const g = gameWith({
 
 /** Ends the turn with no spend: the hits on you before Block, and what got past Block. */
 function endTurn(s: GameState, spend: number[] = []): { state: GameState; hits: number[]; pastBlock: number } {
-  const r = act(g, s, { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false });
+  const r = act(g, s, spendAction(spend.map(cardUid)));
   const hits = flat(r.events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e] : []));
   return { state: r.state, hits: hits.map((h) => h.amount), pastBlock: hits.reduce((n, h) => n + h.amount - h.absorbed, 0) };
 }

@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, LogEntry } from "@yard/core";
-import { observe, step } from "@yard/core";
+import { observe, parseSpendPayload, step } from "@yard/core";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -57,8 +57,8 @@ describe("the Floor's wild is drawn as a gain only when a step takes it", () => 
       t.store.load(new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
       t.clock.advance(400);
       for (const l of o.legal) {
-        if (l.action.t !== "endTurn" || l.action.spend.length === 0) continue;
-        t.store.setStaging(l.action.spend, l.action.optionalFirst);
+        if (l.action.t !== "endTurn" || parseSpendPayload(l.action.payload)!.spend.length === 0) continue;
+        t.store.setStaging(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
         const markup = render(t.store, frameAt(1440, 900));
         const drawn = Number(/data-floor="(\d+)"/.exec(markup)?.[1] ?? 0);
         const r = step(game, state, l.action);

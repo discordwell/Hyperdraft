@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { caseId, cardId, cloneState, indexById, observe, publicSample, rngKeys, seed, step } from "@yard/core";
+import { cardId, caseId, cloneState, indexById, observe, parseSpendPayload, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
@@ -22,7 +22,7 @@ const attackOnly: Policy = (_r, legal, state) => {
   const enc = state.screen.screen === "encounter" ? state.screen.enc : null;
   const hp = (l: LegalAction) => (l.action.t === "play" && l.action.target !== null ? (enc?.enemies.find((e) => e.uid === (l.action as { target: number }).target)?.hp ?? 0) : Infinity);
   const plays = legal.filter((l) => l.action.t === "play" && l.action.target !== null).sort((a, b) => hp(a) - hp(b));
-  return plays[0] ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!;
+  return plays[0] ?? legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!;
 };
 
 const flat = (entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] => {
@@ -54,7 +54,7 @@ const view = (s: GameState): EncounterView => {
 };
 
 const endTurn = (s: GameState): GameState => {
-  const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = step(noir, s, spendAction([]));
   if (!r.ok) throw new Error("rejected");
   return r.state;
 };
@@ -102,8 +102,8 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
 
   /** Spends only: each turn ends spending the first legal set of two cards, or one, playing nothing. */
   const spendOnly: Policy = (_r, legal) => {
-    const ends = legal.filter((l) => l.action.t === "endTurn" && !l.action.optionalFirst);
-    return [...ends].sort((a, b) => (b.action.t === "endTurn" ? b.action.spend.length : 0) - (a.action.t === "endTurn" ? a.action.spend.length : 0))[0]!;
+    const ends = legal.filter((l) => l.action.t === "endTurn" && !parseSpendPayload(l.action.payload)!.optionalFirst);
+    return [...ends].sort((a, b) => (b.action.t === "endTurn" ? parseSpendPayload(b.action.payload)!.spend.length : 0) - (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0))[0]!;
   };
   const WILD = Array.from({ length: 10 }, () => ({ card: cardId("bathtub_gin"), upgraded: false }));
 
@@ -255,7 +255,7 @@ describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a c
       s = r.state;
     }
     expect(enc(s).enemies).toEqual([]);
-    const end = observe(game, s).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!;
+    const end = observe(game, s).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(() => tier0Step(game, s, end, false)).toThrow(InvariantError);
   });
 });

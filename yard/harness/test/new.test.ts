@@ -142,6 +142,8 @@ describe.skipIf(!LFS)("yard new", () => {
     const m = JSON.parse(readFileSync(join(g, "game.json"), "utf8")) as { pack: { module: string; export: string }; docs: string };
     expect(m.pack).toEqual({ module: "yard/games/lighthouse/content/index.ts", export: "game" });
     expect(m.docs).toBe("docs/yard/lighthouse");
+    // The pack's typecheck takes the plan and the modules T4 writes (the plan is imported only by the harness).
+    expect((JSON.parse(readFileSync(join(g, "tsconfig.json"), "utf8")) as { include: string[] }).include).toEqual(expect.arrayContaining(["bible/**/*.ts", "mechanics/**/*.ts"]));
     expect(readFileSync(join(g, "content", "index.ts"), "utf8")).toMatch(/^export const scaffold = /m);
     expect(readFileSync(join(g, "brief.md"), "utf8")).toContain(`> ${THEME}`);
     // The run folder the runner reads: the config with its stops, T0 running as the session's work, the journal.

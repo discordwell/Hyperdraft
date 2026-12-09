@@ -174,7 +174,8 @@ export type GiveBothOp = { readonly op: "giveBoth" };
 
 /** Enemy and Scene operations (section 8, 11 ops; `damage` and `applyStatus` are shared above). */
 /** Each hit's number, and the number of hits, may scale with a count (the Ragman's Foreclose: 4, once for each Debtor). */
-export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount };
+/** `flags` are a game's words on the hit, passed to its modules' step before Block (mechanic.ts; "batter", "reach"); the engine names none. */
+export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount; readonly flags?: readonly string[] };
 export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf"> };
 /**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`

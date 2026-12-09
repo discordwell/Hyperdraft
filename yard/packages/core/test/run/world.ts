@@ -16,6 +16,7 @@ import type {
   LeadDef,
   LeadKind,
   LeadTarget,
+  Mechanic,
   RelicDef,
   RelicRarity,
   Rules,
@@ -224,7 +225,10 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
     starterDeck: [cardId("jab"), cardId("jab"), cardId("duck")],
     hardJunk: cardId("hangover"),
   } as unknown as Content;
-  return { content, rules: {} as Rules };
+  // The run-level tests read no operation, goal or mechanic, but a run's start asks the game's modules for their state
+  // (core mechanic.ts initRunMech), so the stand-in has a defining module that keeps none.
+  const none: Mechanic = { id: "none", role: "defining", secondWay: true, writes: [], tuning: {}, rules: [], check: () => [], hooks: {} };
+  return { content, rules: { mechanics: { defining: none } } as unknown as Rules };
 }
 
 /** Pool leads p1..pN with the given lifespans, each to its own normal case. */

@@ -3,7 +3,7 @@
 // measurement is read from the actions taken and the events `step` returns.
 
 import type { Action, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
-import { legalAction, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, payloadsOf, progressSteps, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -167,14 +167,14 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     }
     if (action.t === "endTurn" && before.screen.screen === "encounter") {
       for (const h of before.screen.enc.piles.hand) cardStat(stats, cardOf(before, h.uid)).held++;
-      for (const uid of action.spend) cardStat(stats, cardOf(before, uid)).spent++;
+      for (const uid of payloadsOf(game).cards(action.payload)) cardStat(stats, cardOf(before, uid)).spent++;
     }
 
     const res = o.tier0 === "off" ? step(game, state, action, { events: true }) : { ok: true as const, ...tier0Step(game, state, legal, o.tier0 === "deep") };
     if (!res.ok) throw new Error(`legal action ${decision.key} was rejected`);
     state = res.state;
     o.onStep?.({ before, action, after: state, events: res.events, decision });
-    recordStep(stats.coverage, before, action, state, res.events);
+    recordStep(stats.coverage, game, before, action, state, res.events);
     countEvents(stats.counters, res.events);
     const events: GameEvent[] = flat(res.events);
     // The counters bot.ts's checkedStep keeps outside countEvents.

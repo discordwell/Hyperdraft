@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import type { EventLog } from "@yard/core";
@@ -75,8 +75,10 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
       return any(aimed.length > 0 ? aimed : plays);
     }
     const ends = of("endTurn");
-    const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
-    return any(ends.filter((l) => l.action.t === "endTurn" && l.action.spend.length === most));
+    // The end of the turn that commits the most cards (the first game's spend: the most spent).
+    const size = (l: LegalAction) => (l.action.t === "endTurn" ? payloadsOf(game).cards(l.action.payload).length : 0);
+    const most = Math.max(...ends.map(size));
+    return any(ends.filter((l) => size(l) === most));
   }
   if (screen.screen === "board") {
     const rest = legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
@@ -332,11 +334,11 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   const beat = outOfBeat(state, result.events);
   if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
-  if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
+  if (shown !== null && shown.view === "encounter" && !shown.intentsHidden && !shown.enemies.some((e) => e.intentHidden === true)) {
     // The screen's Incoming is the turn ended with no spend; a spend that changes what fills (the optional first, a Floor)
     // can change who stands (Act 3's Guests from Below leave when any step fills), so a spend is held to its own plan.
     const a = chosen.action;
-    const plan = a.t === "endTurn" && a.spend.length > 0 ? endTurnPlan(game, state, a.spend, a.optionalFirst) : null;
+    const plan = a.t === "endTurn" && payloadsOf(game).cards(a.payload).length > 0 ? endTurnPlan(game, state, a.payload) : null;
     const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
     const held = expected === null ? null : forecastHeld(expected, result.events, next);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
@@ -358,7 +360,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
 function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const result = tier0Step(game, state, chosen, deep);
   const next = result.state;
-  if (cov !== null) recordStep(cov, state, chosen.action, next, result.events);
+  if (cov !== null) recordStep(cov, game, state, chosen.action, next, result.events);
   if (result.forecastChecked) c.forecastChecked++;
   c.actions++;
   countEvents(c, result.events);

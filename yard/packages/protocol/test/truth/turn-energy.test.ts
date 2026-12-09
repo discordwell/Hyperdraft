@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameState, LogEntry } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
+import { legalActions, observe, spendAction, step } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { act, enc, encounterOf, noir, rand, randomAction, randomSetup, screen, start } from "./helpers.ts";
 
@@ -36,7 +36,7 @@ function energySet(blocks: readonly EventBlock[]): number | null {
 
 /** Ends the turn with nothing spent; the next turn's start, or null when the encounter ends first. */
 function nextStart(s: GameState): { readonly set: number | null; readonly before: number } | null {
-  const r = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = act(noir, s, spendAction([]));
   if (r.state.screen.screen !== "encounter" || enc(r.state).turn === enc(s).turn) return null;
   return { set: energySet(r.events), before: enc(s).player.energy };
 }

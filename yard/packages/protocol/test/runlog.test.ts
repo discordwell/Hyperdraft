@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import type { GameState, LegalAction } from "@yard/core";
-import { gameForRun, legalActions, newRun, seed, step, withTuning } from "@yard/core";
+import { gameForRun, legalActions, newRun, parseSpendPayload, seed, step, withTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { RecorderStart, RunLog, RunLogAction, RunLogLine, TallyState } from "../src/index.ts";
 import {
@@ -53,7 +53,7 @@ function lean(r: Rand, legal: readonly LegalAction[]): LegalAction {
   const plays = legal.filter((l) => l.action.t === "play");
   if (plays.length > 0 && r.chance(0.85)) return plays[r.below(plays.length)]!;
   const ends = legal.filter((l) => l.action.t === "endTurn");
-  const size = (l: LegalAction) => (l.action.t === "endTurn" ? l.action.spend.length : 0);
+  const size = (l: LegalAction) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0);
   if (ends.length > 0 && r.chance(0.9)) {
     const max = Math.max(...ends.map(size));
     const top = ends.filter((e) => size(e) === max);

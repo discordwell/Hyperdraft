@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, GameState } from "@yard/core";
-import { caseId, cloneState, observe, publicSample, relicId, rngKeys, seed, step } from "@yard/core";
+import { caseId, cloneState, observe, publicSample, relicId, rngKeys, seed, spendAction, step } from "@yard/core";
 import { edit, enc, encounterOf, noir, starter } from "./helpers.ts";
 
 /** Each twin's samples over a few seeds, as JSON. */
@@ -47,7 +47,7 @@ describe("publicSample redraws every pick the screen does not show", () => {
     for (let i = 0; i < 20; i++) {
       let s = encounterOf(noir, { ...starter(noir, caseId("wine_cellar")), hp: 80 }, 43_000_000 + i);
       for (let t = 0; t < 8 && s.screen.screen === "encounter" && enc(s).enemies.filter((e) => e.enemy === "sewer_rat").length < 4; t++) {
-        const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
+        const r = step(noir, s, spendAction([]), { events: false });
         if (!r.ok) throw new Error("rejected");
         s = r.state;
       }
@@ -77,11 +77,11 @@ describe("publicSample redraws every pick the screen does not show", () => {
     expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, a)));
     expect(samples(b)).toEqual(samples(a));
     // The twin's stated rolls happen in the real game, never in its samples.
-    const ended = step(noir, b, { t: "endTurn", spend: [], optionalFirst: false });
+    const ended = step(noir, b, spendAction([]));
     if (!ended.ok) throw new Error("rejected");
     expect(enc(ended.state).piles.hand[0]!.dead).toBe(true);
     const marks = (k: number) => {
-      const r = step(noir, publicSample(noir, b, seed(k)), { t: "endTurn", spend: [], optionalFirst: false });
+      const r = step(noir, publicSample(noir, b, seed(k)), spendAction([]));
       if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the sample's turn did not end");
       return JSON.stringify(r.state.screen.enc.piles.hand.map((h) => [h.miss === true, h.dead === true]));
     };

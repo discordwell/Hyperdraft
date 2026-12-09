@@ -1,9 +1,10 @@
 // The player's turn. Unit: engine (U1).
 
+import type { Action } from "../actions.ts";
 import type { CardUid } from "../ids.ts";
+import { cardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
-import { defOf } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
@@ -11,14 +12,17 @@ import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
-import { deadSpendable, drunkChances, endDrunkMarks } from "./drunk.ts";
+import { drunkChances, endDrunkMarks } from "./drunk.ts";
+import { mechDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
- * this turn's chances (rule 165, engine/drunk.ts); Drunk drops
- * (rules.drink.turnStart); energy set to economy.energy plus energyPerTurn
- * statics (added to the carried energy under energyCarry, V34e); draw
- * tuning.draw plus drawPerTurn statics (zones.drawCards), each card that is
+ * this turn's chances (rule 165, engine/drunk.ts); the modules' turn start,
+ * the risk module's and then the defining module's (mechanic.ts
+ * runTurnStart: the first game's Drunk drops there); energy set to
+ * economy.energy plus energyPerTurn statics (added to the carried energy
+ * under energyCarry, V34e); draw tuning.draw plus drawPerTurn statics, as the
+ * modules size it (mechanic.ts mechDraw; zones.drawCards), each card that is
  * not Junk rolled for a miss and for dead symbols as it joins the hand (rule
  * 166); then turnStart triggers, relics in the order got and then Habits in
  * the order played; then the effects stored for this turn, in the order
@@ -48,7 +52,7 @@ export function startPlayerTurn(es: EncSim): void {
     // starts, before it drops (rules 13, 165), so a drink costs nothing on the turn it is taken.
     enc.turnState.drunkRead = player.drunk;
     const chances = drunkChances(player.drunk, tuning);
-    es.game.rules.drink.turnStart(es);
+    runTurnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
     const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
@@ -56,7 +60,7 @@ export function startPlayerTurn(es: EncSim): void {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn")), chances);
+    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
   }
@@ -77,9 +81,10 @@ export function startPlayerTurn(es: EncSim): void {
 }
 
 /**
- * Rule 21, in order: the chosen spend (already legal, step 1) goes to
- * caseTrack.endTurnSpend, which does steps 2 to 6 (turnEnd triggers, Hunch,
- * placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
+ * Rule 21, in order: the payload (already legal, step 1) goes to the modules'
+ * turn end, the defining module's and then the risk module's (mechanic.ts
+ * runTurnEnd; the first game's spend does steps 2 to 6 there: turnEnd
+ * triggers, Hunch, placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
@@ -87,8 +92,8 @@ export function startPlayerTurn(es: EncSim): void {
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
  */
-export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
-  endTurnThroughEnemyTurn(es, spend, optionalFirst);
+export function endTurn(es: EncSim, payload: string): void {
+  endTurnThroughEnemyTurn(es, payload);
   if (es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
@@ -98,10 +103,10 @@ export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: bo
  * the next draw, so a search can value the end of a turn and the screen can
  * forecast it (`watch`, forecast.ts).
  */
-export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, watch?: ActWatch): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
-  es.game.rules.caseTrack.endTurnSpend(es, spend, optionalFirst);
+  runTurnEnd(es, payload);
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
@@ -126,38 +131,40 @@ export function energyCarryCap(es: EncSim): number {
 }
 
 /**
- * The cards you may spend: the hand's, and the window's front card under
- * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
- * under Rosa's Tab (rule 168, V34c).
+ * Rule 23, a chassis limit the first game's spend reads (mechanics/case):
+ * tuning.spendLimit + turn and encounter deltas + spendLimitAlways
+ * statics (V33's read live), never below 1, so every turn can spend (ruling
+ * 11, 2026-12-04: "Every fight can end, with no clock"). Drunk no longer
+ * lowers it: the owner's bill replaced the penalty (rule 84 retired,
+ * 2026-12-03).
  */
-export function spendableCards(es: EncSim): CardUid[] {
-  const { piles } = es.enc;
-  const front = piles.window[0];
-  const deadOk = deadSpendable(es);
-  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
-  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
-  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
+export function spendLimit(es: EncSim): number {
+  const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
+  return Math.max(1, limit);
 }
 
-/** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */
-export function spendSets(es: EncSim): CardUid[][] {
-  const spendable = spendableCards(es).sort((a, b) => a - b);
-  const limit = Math.min(spendable.length, Math.max(0, es.game.rules.caseTrack.spendLimit(es)));
-  const out: CardUid[][] = [];
-  // By size, then ascending uids: combinations in lexicographic order for each size.
-  for (let size = 0; size <= limit; size++) {
-    const pick = (from: number, chosen: CardUid[]): void => {
-      if (chosen.length === size) {
-        out.push([...chosen]);
-        return;
-      }
-      for (let i = from; i <= spendable.length - (size - chosen.length); i++) {
-        chosen.push(spendable[i]!);
-        pick(i + 1, chosen);
-        chosen.pop();
-      }
-    };
-    pick(0, []);
-  }
-  return out;
+/**
+ * The spend as an end-turn payload (mechanic.ts): the cards spent as a set, ascending uids joined by commas, and
+ * ":opt" when an open optional step takes symbols first (rule 42): "4,9", "4,9:opt", "". The first game's defining
+ * module reads it; the examples' spend form and its tests write it.
+ */
+export function spendPayload(spend: readonly CardUid[], optionalFirst: boolean): string {
+  return `${[...spend].sort((a, b) => a - b).join(",")}${optionalFirst ? ":opt" : ""}`;
+}
+
+/** The end of the turn with this spend. */
+export function spendAction(spend: readonly CardUid[], optionalFirst = false): Action {
+  return { t: "endTurn", payload: spendPayload(spend, optionalFirst) };
+}
+
+/** A spend payload read back, in any order of its uids, or null when the text is not one. */
+export function parseSpendPayload(payload: string): { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean } | null {
+  const optionalFirst = payload.endsWith(":opt");
+  const body = optionalFirst ? payload.slice(0, -":opt".length) : payload;
+  if (body === "") return { spend: [], optionalFirst };
+  const parts = body.split(",");
+  const isUid = (p: string) => p.length > 0 && p.length <= 9 && p[0] !== "0" && [...p].every((c) => c >= "0" && c <= "9");
+  if (!parts.every(isUid)) return null;
+  const spend = parts.map((p) => cardUid(Number(p)));
+  return new Set(spend).size === spend.length ? { spend, optionalFirst } : null;
 }

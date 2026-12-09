@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, Observation, RelicId } from "@yard/core";
-import { actionKey, legalAction, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { actionKey, legalAction, newRun, observe, parseSpendPayload, progressSteps, seed, step } from "@yard/core";
 import { BOT_DEFAULTS, SearchBot, applyOverrides, botOptions, makeBot, parseFlags, parseOverride, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 import type { RunPolicy } from "../src/index.ts";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
@@ -22,7 +22,7 @@ function turnOf(game: Game, s: GameState, flags: string): { readonly actions: st
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
     const action: Action = legalAction(game, state, key)!.action;
-    actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
+    actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${parseSpendPayload(action.payload)!.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
     const r = step(game, state, action);
     if (!r.ok) throw new Error(`rejected ${key}`);
     state = r.state;
@@ -118,7 +118,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
   })();
   const offer = (cards: readonly string[]): Observation => ({
     ...rewardObs,
-    screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
+    screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, tier: 0, text: "", upgrade: null })) } },
     legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), { t: "skipCard" } as Action].map((action) => ({ key: actionKey(action), action })),
   });
   const pick = (o: Observation, p: RunPolicy) => runChoice(game, o, p)[0]!.legal.action;

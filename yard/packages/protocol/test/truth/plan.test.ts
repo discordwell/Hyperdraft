@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, GameEvent, GameState, LegalAction, LogEntry, PartView } from "@yard/core";
-import { actionId, endTurnPlan, enemyId, legalActions, observe, step } from "@yard/core";
+import { actionId, endTurnPlan, enemyId, legalActions, observe, parseSpendPayload, spendAction, step } from "@yard/core";
 import { act, caseOf, encounterOf, enemy, flat, gameWith, noir, rand, randomAction, randomSetup, skill, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 80);
@@ -51,8 +51,8 @@ function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; re
 /** Plays, or ends the turn spending as much as it can, so cases reach their last steps and close. */
 function advance(r: ReturnType<typeof rand>, legal: readonly LegalAction[]): LegalAction {
   const ends = legal.filter((l) => l.action.t === "endTurn");
-  const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
-  const big = ends.filter((l) => l.action.t === "endTurn" && l.action.spend.length === most);
+  const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
+  const big = ends.filter((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === most);
   if (big.length > 0 && r.chance(0.4)) return big[r.below(big.length)]!;
   return randomAction(r, legal);
 }
@@ -76,7 +76,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
         const legal = legalActions(noir, s);
         for (const l of legal) {
           if (l.action.t !== "endTurn") continue;
-          const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst);
+          const plan = endTurnPlan(noir, s, l.action.payload);
           if (plan === null) {
             bad.push(`seed ${i}: a legal end of turn had no plan`);
             continue;
@@ -156,7 +156,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           if (tell.upTo !== null) capped++;
           for (const l of legal) {
             if (l.action.t !== "endTurn") continue;
-            const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst)!;
+            const plan = endTurnPlan(noir, s, l.action.payload)!;
             const real = step(noir, s, l.action);
             if (!real.ok) throw new Error("rejected");
             const events = placedEvents(real.events);
@@ -201,9 +201,9 @@ describe("the plan after a staged spend is what ending the turn with it does", (
       let s: GameState = encounterOf(noir, randomSetup(noir, r), 94_000_000 + i);
       for (let n = 0; n < 20 && s.screen.screen === "encounter"; n++) {
         const legal = legalActions(noir, s);
-        if (legal.some((l) => l.action.t === "endTurn" && l.action.spend.length === 0)) {
+        if (legal.some((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)) {
           const o = observe(noir, s).screen as EncounterView;
-          const plan = endTurnPlan(noir, s, [], false)!;
+          const plan = endTurnPlan(noir, s, "")!;
           const board = plan.actors.filter((a) => a.uid !== null && a.arrival === null);
           expect(board.map((a) => [a.uid, a.intent])).toEqual(o.enemies.map((e) => [e.uid, e.intent]));
           expect(plan.actors[plan.actors.length - 1]!.intent).toEqual(o.scene.intent);
@@ -234,7 +234,7 @@ const g = gameWith({ cards: [TALK], enemies: [OPENS as never, PICKS as never], c
 describe("an enemy the spend brings in", () => {
   it("is just in: it shows its fixed opener over its waiting figure for the turn after, and the tag leaves it out", () => {
     const s = start(g, { case: "plan_call_opens", deck: ["plan_talk", ...Array<string>(9).fill("duck")] });
-    const plan = endTurnPlan(g, s, [1 as never], false)!;
+    const plan = endTurnPlan(g, s, "1")!;
     const called = plan.actors.find((a) => a.arrival !== null)!;
     expect(called.arrival).toMatchObject({ enemy: "plan_opens", waiting: 0 });
     expect([called.justIn, called.acts, called.hits]).toEqual([true, false, 0]);
@@ -242,20 +242,20 @@ describe("an enemy the spend brings in", () => {
     expect(plan.unknown).toEqual([]);
     // Only the Biter's 3 lands, no Block.
     expect(plan.afterBlock).toBe(3);
-    const real = act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    const real = act(g, s, spendAction([1 as never]));
     expect(enemyTurn(real.events)).toEqual({ hits: [3], lost: 3 });
     // On the next turn it is just in no more, and its Swing 6 lands with the Biter's 3.
-    expect(endTurnPlan(g, real.state, [], false)!.afterBlock).toBe(9);
-    expect(enemyTurn(act(g, real.state, { t: "endTurn", spend: [], optionalFirst: false }).events)).toEqual({ hits: [3, 6], lost: 9 });
+    expect(endTurnPlan(g, real.state, "")!.afterBlock).toBe(9);
+    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], lost: 9 });
   });
 
   it("whose move is a pick not yet rolled shows no move, and nothing of what lands is unknown", () => {
     const s = start(g, { case: "plan_call_picks", deck: ["plan_talk", ...Array<string>(9).fill("duck")] });
-    const plan = endTurnPlan(g, s, [1 as never], false)!;
+    const plan = endTurnPlan(g, s, "1")!;
     const called = plan.actors.find((a) => a.arrival !== null)!;
     expect([called.justIn, called.unknown, called.acts, called.intent]).toEqual([true, true, false, null]);
     expect(plan.unknown).toEqual([]);
     expect(plan.afterBlock).toBe(3);
-    expect(enemyTurn(act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false }).events).lost).toBe(3);
+    expect(enemyTurn(act(g, s, spendAction([1 as never])).events).lost).toBe(3);
   });
 });

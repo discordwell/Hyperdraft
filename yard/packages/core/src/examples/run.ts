@@ -16,7 +16,7 @@ import { initialRun } from "../run/new-run.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
 import { observe } from "../observe.ts";
 import type { Check, Example, ExampleAction, ExampleSetup, RunCheck } from "./types.ts";
-import { OBSERVED_CHECKS } from "./types.ts";
+import { OBSERVED_CHECKS, examplePayload } from "./types.ts";
 import type { Labels } from "./checks.ts";
 import { cardLabel, enemyLabel, failsCheck, labelsOf, quietLog } from "./checks.ts";
 
@@ -85,10 +85,8 @@ function toAction(labels: Labels, a: ExampleAction): Action {
   switch (a.do) {
     case "play":
       return { t: "play", card: cardLabel(labels, a.card), target: a.target === null ? null : enemyLabel(labels, a.target) };
-    case "endTurn": {
-      const spend = a.spend.map((l) => cardLabel(labels, l)).sort((x, y) => x - y);
-      return { t: "endTurn", spend, optionalFirst: a.optionalFirst };
-    }
+    case "endTurn":
+      return { t: "endTurn", payload: examplePayload(a, (l) => cardLabel(labels, l)) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map((l) => cardLabel(labels, l)) };
   }

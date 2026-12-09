@@ -5,7 +5,7 @@ import { freshTurnState } from "../../src/index.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { C, R, A, E, calls, capture, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
-import { endTurn, spendSets, startPlayerTurn } from "../../src/engine/turn.ts";
+import { endTurn, spendPayload, startPlayerTurn } from "../../src/engine/turn.ts";
 import { finishCardPlay } from "../../src/engine/encounter.ts";
 
 vi.mock("../../src/engine/interpreter.ts", () => import("./fakes/interpreter.ts"));
@@ -102,7 +102,7 @@ describe("ending your turn", () => {
       energy: 2,
       enemies: [{ enemy: E.dummy, intent: A.guard }],
     });
-    const events = labels(capture(es, () => endTurn(es, [uid(2)], false)));
+    const events = labels(capture(es, () => endTurn(es, spendPayload([uid(2)], false))));
     const endBlock = events.slice(0, events.indexOf("[enemyTurn]"));
     expect(endBlock).toEqual([
       "[play]",
@@ -122,7 +122,7 @@ describe("ending your turn", () => {
 
   it("rule 21: after the end of the turn comes the enemy turn, then the next turn's start", () => {
     const es = sim({ enemies: [{ enemy: E.dummy, intent: A.guard }], turn: 1 });
-    const blocks = labels(capture(es, () => endTurn(es, [], false))).filter((l) => l.startsWith("["));
+    const blocks = labels(capture(es, () => endTurn(es, ""))).filter((l) => l.startsWith("["));
     expect(blocks).toEqual(["[play]", "[endTurn]", "[enemyTurn]", "[enemyAct]", "[turnStart]"]);
     expect(es.enc.turn).toBe(2);
     expect(es.enc.phase).toBe("player");
@@ -130,38 +130,20 @@ describe("ending your turn", () => {
 
   it("rule 76: enemies' Exposed and Shaken do not drop at the end of your turn", () => {
     const es = sim({ enemies: [{ enemy: E.dummy, intent: A.guard, statuses: { exposed: 2 } }] });
-    endTurn(es, [], false);
+    endTurn(es, "");
     // They drop once, after the Scene acts (rule 53), not twice.
     expect(es.enc.enemies[0]!.statuses.exposed).toBe(1);
   });
 
   it("rule 39: a spend that closes the case ends the turn there: no discard, no enemy turn", () => {
     const base = sim({ deck: [C.jab, C.duck], hand: [1, 2], enemies: [{ enemy: E.dummy, intent: A.jab }] });
-    const closes = { ...base.game.rules.caseTrack, endTurnSpend: (s: typeof base) => void (s.enc.outcome = "victory") };
-    const es = { ...base, game: { ...base.game, rules: { ...base.game.rules, caseTrack: closes } } };
-    endTurn(es, [], false);
+    const defining = base.game.rules.mechanics.defining;
+    const closes = { ...defining, hooks: { turnEnd: (s: typeof base) => void (s.enc.outcome = "victory") } };
+    const es = { ...base, game: { ...base.game, rules: { ...base.game.rules, mechanics: { ...base.game.rules.mechanics, defining: closes } } } };
+    endTurn(es, "");
     expect(es.enc.outcome).toBe("victory");
     expect(es.enc.piles.hand.length).toBe(2);
     expect(es.run.hp).toBe(70);
     expect(es.enc.turn).toBe(1);
-  });
-});
-
-describe("spend sets", () => {
-  it("rules 9, 22: every subset of non-Junk hand cards up to the limit, by size then ascending uid", () => {
-    const es = sim({ deck: [C.jab, C.duck, C.bruise, C.gun], hand: [4, 3, 2, 1] });
-    expect(spendSets(es)).toEqual([[], [1], [2], [4], [1, 2], [1, 4], [2, 4]].map((s) => s.map(uid)));
-  });
-
-  it("rule 24: a raised limit this turn allows larger sets", () => {
-    const es = sim({ deck: [C.jab, C.duck, C.gun], hand: [1, 2, 3] });
-    es.enc.turnState.spendDelta = 1;
-    expect(spendSets(es).at(-1)).toEqual([1, 2, 3].map(uid));
-  });
-
-  it("rule 23: a limit of 0 allows only the empty spend", () => {
-    const es = sim({ deck: [C.jab], hand: [1] });
-    es.enc.turnState.spendDelta = -2;
-    expect(spendSets(es)).toEqual([[]]);
   });
 });

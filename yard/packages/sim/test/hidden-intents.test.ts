@@ -2,7 +2,7 @@
 // information, as the engine rolled it (moved from hidden.soak.test.ts, whose other tests are the slow tier).
 
 import { describe, expect, it } from "vitest";
-import { caseId, publicSample, relicId, seed, step } from "@yard/core";
+import { caseId, publicSample, relicId, seed, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { encounterState } from "../src/index.ts";
 
@@ -31,7 +31,7 @@ describe("a public sample under hidden intents (V34f)", () => {
             }
           }
         }
-        const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
+        const r = step(noir, state, spendAction([]));
         if (!r.ok) throw new Error("rejected");
         state = r.state;
       }

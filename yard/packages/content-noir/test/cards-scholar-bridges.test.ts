@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Effect, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
-import { cardText, cardUid, observe, OPS_ALLOWED_IN, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardText, cardUid, observe, OPS_ALLOWED_IN, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
@@ -47,7 +47,7 @@ const blockGained = (events: Events) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const hits = (events: Events) => flatEvents(events).filter((e) => e.e === "hit").map((e) => e["amount"]);
 const hunchWilds = (events: Events) => flatEvents(events).find((e) => e.e === "hunch")?.["wilds"] ?? 0;
-const endTurn = (s: GameState, spend: number[] = []) => act(G, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst: false });
+const endTurn = (s: GameState, spend: number[] = []) => act(G, s, spendAction(spend.map(cardUid).sort((a, b) => a - b)));
 /** Moves deck uids from the unseen draw pile into the window, in order. */
 const withWindow = (s: GameState, uids: number[]) =>
   edit(s, (c) => {

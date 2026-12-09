@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { flagId, observe, progressSteps, stepKey } from "@yard/core";
+import { flagId, observe, progressSteps, spendAction, stepKey } from "@yard/core";
 import { act, caseOf, edit, enc, end, flat, gameWith, noir, POST, screen, start } from "./helpers.ts";
 
 const arrivedAfterWave = (events: ReturnType<typeof act>["events"], wave: number): string[] => {
@@ -46,10 +46,10 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     expect(tell.upTo).toBe(4);
     expect(tell.text).toBe("3 Sewer Rats come in, up to 4 Sewer Rats on the board");
     // Block the chute with the last boot: the Scene's rat does not come, and the wave brings one of the three it named.
-    const blocked = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
+    const blocked = act(noir, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat"]);
     // Spend nothing: the Scene's rat comes first and the cap stops the wave at four on the board.
-    const open = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const open = act(noir, s, spendAction([]));
     expect(arrivedAfterWave(open.events, 1)).toEqual([]);
     expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(4);
   });
@@ -73,7 +73,7 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     expect(tell.arrivals).toEqual([{ enemy: "pickpocket", name: "Pickpocket", count: 2 }]);
     expect(tell.upTo).toBe(3);
     // Talk Stanley out fills in the spend and he walks: room under the cap for one of the two the tell named.
-    const r = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
+    const r = act(noir, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(progressSteps(enc(r.state).progress).find((x) => x.key === stepKey("talk_stanley_out"))!.filled).toBe(true);
     expect(arrivedAfterWave(r.events, 1)).toEqual(["pickpocket"]);
   });
@@ -92,7 +92,7 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     s = end(g, s);
     expect(screen(g, s).scene.tell!.arrivals.map((a) => a.count)).toEqual([1]);
     // Sweet Talk's lips fill step a, which sets the flag; the told wave still brings the one post it named.
-    const r = act(g, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
+    const r = act(g, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(r.state.run.flags).toContain(F);
     expect(arrivedAfterWave(r.events, 0)).toHaveLength(1);
     // The next wave's tell reads the flag as it shows.

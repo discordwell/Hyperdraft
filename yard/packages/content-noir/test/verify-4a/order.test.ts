@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameState } from "@yard/core";
-import { actionId, createLog, enemyId, newRun, progressSteps, seed, startDay, stepKey } from "@yard/core";
+import { actionId, createLog, enemyId, newRun, progressSteps, seed, spendAction, startDay, stepKey } from "@yard/core";
 import { BITER, caseOf, DUMMY, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 import { A1_1B, A1_3B, A1_8B, A1_9 } from "../../src/index.ts";
 import { cases as v4cases, fillers, GRABBER, v4enemies } from "./fixture.ts";
@@ -58,7 +58,7 @@ const begin = (c: string, first: (string | { card: string; upgraded: boolean })[
 import { cardUid, enemyUid, step } from "@yard/core";
 const act = (s: GameState, a: Parameters<typeof step>[2]) => { const r = step(G, s, a); if (!r.ok) throw new Error(JSON.stringify(r.rejected)); return r; };
 const play = (s: GameState, c: number, t: number | null = null) => act(s, { t: "play", card: cardUid(c), target: t === null ? null : enemyUid(t) }).state;
-const endR = (s: GameState, spend: number[] = []) => act(s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst: false });
+const endR = (s: GameState, spend: number[] = []) => act(s, spendAction(spend.map(cardUid).sort((a, b) => a - b)));
 const end = (s: GameState, spend: number[] = []) => endR(s, spend).state;
 const enc = (s: GameState) => { if (s.screen.screen !== "encounter") throw new Error(s.screen.screen); return s.screen.enc; };
 const hp = (s: GameState, u: number) => enc(s).enemies.find((e) => e.uid === u)?.hp;

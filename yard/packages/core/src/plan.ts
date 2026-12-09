@@ -28,11 +28,12 @@ import type { IntentView, TellView } from "./observe.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
-import { actionDef, effectiveAction } from "./engine/intents.ts";
+import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
-import { actionKey, legalActions } from "./engine/step.ts";
-import { hasStatic } from "./engine/triggers.ts";
+import { legalAction } from "./engine/step.ts";
+import type { MechEvent } from "./mechanic.ts";
+import { payloadsOf } from "./mechanic.ts";
 import { actionText, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
@@ -126,6 +127,12 @@ export type EndTurnPlan = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
   readonly bleedNext: number;
+  /**
+   * The modules' public events of this end of the turn, before the enemy turn (mechanic.ts emitMech), in order: what the
+   * payload would do that the modules say, a price shown before it is paid (delve's noise telling an arrival) among
+   * them. Absent when the modules say nothing.
+   */
+  readonly mech?: readonly MechEvent[];
 };
 
 /**
@@ -167,10 +174,10 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // It acts when its turn comes on the copy: not when it falls or flees first or the case closes first, Hesitate (whose
   // `nothing` is always null) included.
   const acts = (f: ActorForecast): boolean => f.shown && f.came;
-  const hidden = hasStatic(es, "hideIntents");
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
-    // A hidden intent (V34f) is not known, but whether its enemy is still there as its turn comes is.
+    const hidden = intentHidden(es, e.uid);
+    // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
     return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
@@ -188,7 +195,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
   const unknown: PlanUnknown[] = [];
   // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
-  if (hidden && board.some((a) => !a.justIn)) unknown.push({ why: "hiddenIntents" });
+  if (board.some((a) => a.unknown && !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
@@ -251,15 +258,15 @@ function onInParts(es: EncSim, i: number): PartView[] {
 const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
 /**
- * What ending your turn now with this spend would do; null when that end of turn is not a legal action. With no spend
- * it is the observation's own plan, so it is there whenever the observation's Incoming is, a choice pending included
- * (its rest is dropped, as the forecast drops it).
+ * What ending your turn now with this payload (mechanic.ts; the first game's spend, engine/turn.ts spendPayload) would
+ * do; null when that end of turn is not a legal action. With the payload of a turn that does nothing it is the
+ * observation's own plan, so it is there whenever the observation's Incoming is, a choice pending included (its rest
+ * is dropped, as the forecast drops it).
  */
-export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
+export function endTurnPlan(game: Game, state: GameState, payload: string): EndTurnPlan | null {
   if (state.screen.screen !== "encounter") return null;
-  const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
-  if ((spend.length > 0 || optionalFirst) && !legalActions(game, state).some((l) => l.key === key)) return null;
   const es = encSim({ game, state, log: quiet });
+  if (payload !== payloadsOf(game).none(es) && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: StepKey; optional: boolean }[] = [];
   let hunch = 0;
@@ -271,12 +278,13 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
   let lostWilds = 0;
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
+  const mech: MechEvent[] = [];
   const fc = forecastTurn(es, {
-    spend,
-    optionalFirst,
+    payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
-      if (e.e === "placed") {
+      if (e.e === "mech") mech.push({ by: e.by, ev: e.ev, n: e.n });
+      else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
         if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
@@ -299,7 +307,7 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

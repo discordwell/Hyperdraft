@@ -24,7 +24,7 @@
 // comes as early as any player could bring it.
 
 import type { CaseDef, CaseTier, Content, Effect, EnemyUid, FlagId, Game, GameState, Goal } from "@yard/core";
-import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, openSteps, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
+import { caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, openSteps, opsIn, runEffect, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 
 /**
  * Part 1 section 3.3's incoming bands, Act 1, re-derived by tune-attrition (2026-12-05) from the expert's measured cost
@@ -94,7 +94,7 @@ function shownIncoming(game: Game, s: GameState): number | null {
 }
 
 function endTurn(game: Game, s: GameState): GameState {
-  const r = step(game, s, { t: "endTurn", spend: [], optionalFirst: false });
+  const r = step(game, s, spendAction([]));
   if (!r.ok) throw new Error("rejected");
   return r.state;
 }

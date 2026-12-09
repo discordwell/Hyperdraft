@@ -341,7 +341,7 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const es = encSim({ game, state: s, log: inst.log });
   inst.take();
   const unseenBefore = es.enc.piles.unseen.length;
-  endTurnThroughEnemyTurn(es, [], false);
+  endTurnThroughEnemyTurn(es, "");
   const events = inst.take();
   // Out of scope for the screen's promise: you fall (the forecast counts every hit), or ending the turn met unseen cards.
   if (s.run.hp <= 0 || es.enc.piles.unseen.length < unseenBefore - events.filter((t) => t.e.e === "cardMoved" && t.e.from === "unseen").length) return { checked: false, bad: [] };
