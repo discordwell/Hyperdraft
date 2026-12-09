@@ -128,6 +128,33 @@ describe("the hosted run log service", () => {
     for (const f of real) expect(notAPerson(JSON.parse(readFileSync(f, "utf8").split("\n")[0]!) as Parameters<typeof notAPerson>[0]), f).toBeNull();
   });
 
+  // Regression (site2 check, 2026-12-08, CHECK2.md 3): the allowlist stopped at the header's first objects. A key in an
+  // object put where the format has a plain value (build.tuning, client.speed), an object inside setup.profile, and an
+  // action's or a footer's own extra key were all stored as sent.
+  it("takes no object where a browser sends a plain value, and an action's and a footer's keys from an allowlist too (400)", async () => {
+    const { h, dir } = await open();
+    const end = (n: number, more: Record<string, unknown> = {}) => ({ t: "end", n, hash: "h", endedAt: null, summary: { result: "abandoned" }, ...more });
+    const cases: [string, unknown[]][] = [
+      ["r-deep-0001", [header("r-deep-0001", { build: { commit: "abc12345", contentHash: "c0ffee", schema: 12, tuning: { email: "a@b.invalid" } } }), act(1)]],
+      ["r-deep-0002", [header("r-deep-0002", { client: { speed: { email: "a@b.invalid" }, input: "mouse", width: 1440, height: 900, dpr: 2 } }), act(1)]],
+      ["r-deep-0003", [header("r-deep-0003", { startedAt: { email: "a@b.invalid" } }), act(1)]],
+      ["r-deep-0004", [header("r-deep-0004", {}, { profile: { runsPlayed: 0, coldOpensSeen: [{ email: "a@b.invalid" }] } }), act(1)]],
+      ["r-deep-0005", [header("r-deep-0005", {}, { profile: { runsPlayed: { email: "a@b.invalid" }, coldOpensSeen: [] } }), act(1)]],
+      ["r-deep-0006", [header("r-deep-0006"), { ...act(1), email: "a@b.invalid" }]],
+      ["r-deep-0007", [header("r-deep-0007"), act(1), end(1, { email: "a@b.invalid" })]],
+    ];
+    for (const [id, lines] of cases) {
+      const a = await h.take(post(chunk(id, 0, lines)));
+      expect(a.status, id).toBe(400);
+      expect(a.body.error, id).toMatch(/no browser sends/);
+    }
+    // A held run's later chunk is checked as its first is.
+    expect((await h.take(post(first("r-deep-0101")))).status).toBe(200);
+    expect((await h.take(post(chunk("r-deep-0101", 1, [{ ...act(2), note: "x" }])))).status).toBe(400);
+    expect((await h.take(post(chunk("r-deep-0101", 1, [act(2), end(2)])))).status).toBe(200);
+    expect(readdirSync(join(dir, "runlogs"))).toEqual(["r-deep-0101.jsonl"]);
+  });
+
   // Regression (site check, 2026-12-08, "Open"): lines after a run's footer were appended, and the reader then dropped
   // the footer and read the run as still in play.
   it("appends nothing past a run's footer (409); a resend of the last chunk is 0 appended, and a late action of the run still lands", async () => {

@@ -28,3 +28,40 @@ as it happens; a later session continues from the last line.
   .jsonl), regression test tests/test_fetch_runs.py (fails before: 1 failed, 3 passed; after: 4 passed).
 - Not a defect by design: setup.profile's keys are each game's own (the shell's profile is {runs, seen}, the first
   game's {runsPlayed, coldOpensSeen}), so the allowlist stops at setup. To measure on the site.
+- pnpm game --workers 2 --game four-dollars at J: ok in 2,137 s (fast 199 files / 3,590 tests; harness 138;
+  play-server 26), most of it waiting for the machine's worker lock.
+- local-site.sh up F2: build-yard built both (Her Mark content b1f83bd6e14a9046 at 7e76b8b8, variants loose and
+  extra-loose; stub 1d26f8d31dd0692f); compose-up's build hung after both images were named, stopped at 900 s: "Nothing
+  was replaced ... No site container is running" (true: none was). `local-site.sh start`: check OK, 2 games, Her Mark
+  11 music beds and 548 pictures (big-fluffy's art-runs mounted read-only), stub no wiki.
+- Visitor (docs/yard/site/site2-tools/visitor-off.ts, no hooks; visit4 in the scratchpad): door plate "2 GAMES ON THE
+  SHELF · STUB" (fixture); the shelf rows; NEW RUN showed LOOSE, EXTRA LOOSE, REGULAR, HARD and the notice word for
+  word; Settings' note word for word ending "Off: nothing is recorded or sent." Run A: 7 actions recorded and sent
+  (head + 7 on the volume), OFF, 11 actions, ON, 11 more, then Hard (A abandoned): A's file still head + 7, no footer.
+  B (Hard, recorded) 16 actions, then OFF on the title and run D: B gets no footer (abandoned while off: nothing sent);
+  D (started off) has no file. C (on again) recorded from its start. The second NEW RUN had no notice. Keys: hd.door
+  and yard.noir.* only; with the stub played too, yard.noir.* and yard.stub.* apart, both rows "Continue the run".
+- Seen: the first click on the Menu (≡) on the reward screen after a fight opens nothing; the second opens Settings.
+  3 of 3 (visits 3, 4, and PROBE_MENU=1). App.tsx's onPointerDownCapture eats a press while the store's timeline is
+  busy with an "other" beat (interceptsInput), though body data-busy reads false. The first game's client; reported.
+- Stub (play-shell.mjs): Regular 113 actions, lost; Hard 141 actions, lost; every POST 200.
+- Service forgeries (forge.mjs service): extra key at top, build, setup, who, client: 400. Stored as sent (200): a
+  key inside setup.profile, an object under build.tuning / client.speed, an object in profile.coldOpensSeen, an
+  action's extra key, a footer's extra key. Lines after a footer: 409 (action past it, with a new footer counting it,
+  past a second footer); a second footer 200 0 appended; a resent action 0 appended.
+- FIX hosted.ts: every header key holds a plain value but the four objects and setup.profile; profile's values plain
+  or lists of plain; action and footer keys from LINE_KEYS. Regression test in hosted.test.ts (fails before: r-deep-0001
+  200; after: 27 of 27). 1,627 real lines (today's noir and stub runs, the site fixtures, the owner's) all pass.
+  Left: setup.profile's keys and the footer's summary are each game's own, so their keys are taken as they come.
+- Forged copies (forge.mjs copy of B): commit 41eae9bc (real, not served) stored; a longer copy (+3 forged actions)
+  stored; a copy under id "forged00" stored. Old fetch-runs.sh: "the archive holds something other ...: runlogs/
+  forged00.jsonl", nothing copied (the defect, live). Fixed fetch-runs.sh: 23 fetched.
+- Reader (scratchpad runs1, report/): 12 read, 9 not replayed (7 deadbeef and 1 41eae9bc: "is not one the site
+  served"; the longer copy: replay failed here, handed to the served 7e76b8b8's scratch copy, "refused it too (its
+  report says why)", the why not shown), 1 with a hole (the footer counting 1000), B and forged00 counted once.
+  noir: 9 runs (3 hard, 6 regular), all in play; stub 3 (2 regular, 1 hard). Run A is one "in play" run of 7 actions.
+- DEFECT (reader, trunk code): the opening fight of every run is missing from the Fights table. Replay starts from
+  newRun (no step), so the opening fight's `fight` mark is never made and its `fought` mark is dropped
+  (fightsFromMarks: no open fight). Stub Regular: 2 fights, table shows 1 (Scaffold Pair); Hard: 3 fights, shows 2.
+  noir: every run here played only its opening case: Fights "(none)", while "The biggest turns" (from the summary's
+  cases) names those same cases. Not fixed here: the shell's fix needs the engine contract (marks for the start).

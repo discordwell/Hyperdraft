@@ -17,7 +17,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import type { Action, GameState } from "../../../../yard/packages/core/src/index.ts";
-import { gameForRun, observe } from "../../../../yard/packages/core/src/index.ts";
+import { gameForRun, observe, parseSpendPayload } from "../../../../yard/packages/core/src/index.ts";
 import { noir } from "../../../../yard/packages/content-noir/src/index.ts";
 import { GREEDY, Player } from "../../../../yard/packages/client/e2e/policy.ts";
 
@@ -93,11 +93,12 @@ async function perform(page: Page, key: string, action: Action): Promise<void> {
       return;
     }
     case "endTurn": {
-      for (const uid of action.spend) {
+      const sp = parseSpendPayload(action.payload)!;
+      for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
         await page.locator(`[data-spend="${uid}"]`).first().click({ timeout: 15_000 });
       }
-      if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
+      if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
       await pressKey(page, key);
       return;
@@ -150,7 +151,8 @@ async function play(page: Page, fights: number, label: string): Promise<{ fights
   if (state === null) throw new Error("no save after the run started");
   const player = new Player(gameForRun(noir, state.run), GREEDY);
   let ended = 0;
-  let lastView = "";
+  // A fight ends when a reward (or the run's end) comes after another screen: one already showing does not count.
+  let lastView = observe(gameForRun(noir, state.run), state).screen.view;
   for (let i = 0; i < 2000; i++) {
     const game = gameForRun(noir, state.run);
     const obs = observe(game, state);
@@ -158,7 +160,12 @@ async function play(page: Page, fights: number, label: string): Promise<{ fights
     if ((view === "reward" || view === "over") && view !== lastView) ended++;
     lastView = view;
     if (ended >= fights || view === "over") return { fights: ended, view };
-    const { key, action } = player.next(state, obs);
+    let { key, action } = player.next(state, obs);
+    // A day off at Study or the Fence is taken by its first purchase in a look; this visitor rests instead.
+    if (action.t === "offDuty" && action.what !== "rest") {
+      const rest = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
+      if (rest !== undefined) ({ key, action } = rest);
+    }
     const before = JSON.stringify(state);
     moves.push(`${label} ${view}: ${key}`);
     let tries = 0;
@@ -181,9 +188,24 @@ async function play(page: Page, fights: number, label: string): Promise<{ fights
 
 /** RECORD RUNS set as a person sets it: the Menu (mid-run) or Settings (on the title), the switch, then Escape. */
 async function record(page: Page, on: boolean, from: "run" | "title"): Promise<string> {
-  if (from === "run") await page.getByRole("button", { name: "Menu" }).click();
-  else await page.locator('[data-control="settings"]').click();
-  await page.locator(`[data-setting="record-${on ? "on" : "off"}"]`).click();
+  await page.waitForTimeout(2000);
+  const want = page.locator(`[data-setting="record-${on ? "on" : "off"}"]`);
+  for (let i = 0; ; i++) {
+    if (from === "run") await page.getByRole("button", { name: "Menu" }).click();
+    else await page.locator('[data-control="settings"]').click();
+    try {
+      await want.waitFor({ state: "visible", timeout: 5000 });
+      break;
+    } catch (e) {
+      const body = await page.locator("body").evaluate((b) => [...b.attributes].map((a) => `${a.name}=${a.value}`).join(" "));
+      const drawers = await page.locator("[data-drawer], [role=dialog]").evaluateAll((es) => es.map((x) => x.outerHTML.slice(0, 120)));
+      console.log(`  the Menu opened no RECORD RUNS (try ${i + 1}): body ${body}; drawers ${JSON.stringify(drawers)}`);
+      await page.screenshot({ path: `${OUT}menu-try-${i + 1}.png` });
+      if (i >= 2) throw e;
+      await page.waitForTimeout(1500);
+    }
+  }
+  await want.click();
   const note = await page.locator('[data-setting="record-on"]').evaluate((e) => (e.closest("fieldset") as HTMLElement | null)?.innerText ?? "");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
@@ -256,6 +278,22 @@ try {
   await mark(page, "A", "started");
   await play(page, 1, "A");
   await mark(page, "A", "a fight played, RECORD RUNS on");
+  if (process.env["PROBE_MENU"] === "1") {
+    // The Menu on the reward screen, clicked as a person clicks it: is a drawer there after each click, and when?
+    await page.waitForTimeout(3000);
+    for (let i = 1; i <= 3; i++) {
+      const before = await page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.getAttribute("aria-label") ?? ""} ${document.activeElement?.getAttribute("data-offer") ?? ""}`);
+      await page.getByRole("button", { name: "Menu" }).click();
+      const samples: number[] = [];
+      for (const ms of [0, 50, 200, 1000]) {
+        await page.waitForTimeout(ms);
+        samples.push(await page.locator("[role=dialog]").count());
+      }
+      console.log(`PROBE click ${i}: focus before ${before}; dialogs after 0/50/250/1250 ms: ${samples.join(",")}`);
+      await page.waitForTimeout(1000);
+    }
+    throw new Error("probe done");
+  }
   seen["noteOff"] = await record(page, false, "run");
   console.log(`Settings, RECORD RUNS: ${seen["noteOff"]}`);
   await page.screenshot({ path: `${OUT}v2-after-off.png` });

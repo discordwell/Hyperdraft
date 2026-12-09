@@ -18,7 +18,7 @@ import { createServer } from "node:http";
 import { appendFile, mkdir, readFile, readdir, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { RunLogHeader } from "../../packages/protocol/src/index.ts";
+import type { RunLogHeader, RunLogLine } from "../../packages/protocol/src/index.ts";
 import { ID_PATTERN, RUNLOG_FORMAT, parseChunk } from "../../packages/protocol/src/index.ts";
 import { MAX_BODY, isRunlogPath, makeRunlogStore, readBody } from "./handler.ts";
 
@@ -102,7 +102,9 @@ export function sourceOf(forwardedFor: string | undefined): string {
 /**
  * The keys a browser's header holds, by where they sit, and nothing else (the site check, 2026-12-08: a hand-made
  * header carrying `email`, `ip` and `userAgent` was stored as sent). Both clients' recorders write only these
- * (@yard/protocol RunRecorder, the shell's session/record.ts). `setup.profile` is the game's own and is taken whole.
+ * (@yard/protocol RunRecorder, the shell's session/record.ts). Every other key holds a plain value (a string, a number,
+ * true or false, null), never an object with keys of its own. `setup.profile` is the game's own: its keys are taken as
+ * they come, its values only plain or lists of plain values.
  */
 export const HEADER_KEYS: Readonly<Record<"head" | "build" | "setup" | "who" | "client", readonly string[]>> = {
   head: ["t", "format", "game", "build", "setup", "runId", "playerId", "startedAt", "who", "start", "source", "client"],
@@ -111,6 +113,22 @@ export const HEADER_KEYS: Readonly<Record<"head" | "build" | "setup" | "who" | "
   who: ["kind"],
   client: ["speed", "input", "width", "height", "dpr"],
 };
+
+/**
+ * The keys a browser's action and footer lines hold (@yard/protocol RunLogAction, RunLogFooter), and nothing else (the
+ * site2 check, 2026-12-08: an action or a footer carrying `email` was stored as sent). A footer's `summary` is the
+ * game's own and is taken whole.
+ */
+export const LINE_KEYS: Readonly<Record<"act" | "end", readonly string[]>> = {
+  act: ["t", "n", "key", "ms", "wait", "undo", "look", "hash"],
+  end: ["t", "n", "hash", "endedAt", "summary", "undo", "look", "ms"],
+};
+
+/** A value with no keys of its own: a string, a number, true or false, or null. */
+const plain = (v: unknown): boolean => v === null || typeof v !== "object";
+
+/** Where the header holds objects of its own; every other key holds a plain value. */
+const NESTED: Readonly<Record<string, readonly string[]>> = { head: ["build", "setup", "who", "client"], setup: ["profile"] };
 
 /** The first key of an object that its list does not name, or null. */
 function unknownKey(v: unknown, keys: readonly string[]): string | null {
@@ -130,8 +148,21 @@ export function notAPerson(h: RunLogHeader): string | null {
   for (const [where, v] of parts) {
     const k = unknownKey(v, HEADER_KEYS[where]);
     if (k !== null) return `the header holds a key no browser sends (${where === "head" ? k : `${where}.${k}`})`;
+    if (typeof v !== "object" || v === null) continue;
+    const deep = Object.entries(v).find(([key, x]) => !plain(x) && !(NESTED[where] ?? []).includes(key));
+    if (deep !== undefined) return `the header holds an object no browser sends (${where === "head" ? deep[0] : `${where}.${deep[0]}`})`;
   }
+  const profile = (h.setup as Readonly<Record<string, unknown>>)["profile"];
+  if (profile !== undefined && (plain(profile) || Array.isArray(profile) || Object.values(profile as object).some((x) => !plain(x) && !(Array.isArray(x) && x.every(plain)))))
+    return "the header holds an object no browser sends (setup.profile)";
   return null;
+}
+
+/** Why an action or a footer line holds a key no browser sends, or null. */
+export function notABrowsersLine(l: RunLogLine): string | null {
+  if (l.t === "head") return null;
+  const k = unknownKey(l, LINE_KEYS[l.t]);
+  return k === null ? null : `${l.t === "act" ? `action ${l.n}` : "the footer"} holds a key no browser sends (${k})`;
 }
 
 type Bucket = { tokens: number; at: number };
@@ -250,8 +281,7 @@ export class Hosted {
     const chunk = parseChunk(req.body);
     if (typeof chunk === "string") return no(400, chunk);
     for (const l of chunk.lines) {
-      if (l.t !== "head") continue;
-      const why = notAPerson(l);
+      const why = l.t === "head" ? notAPerson(l) : notABrowsersLine(l);
       if (why !== null) return no(400, why);
     }
     if ((await this.deps.free(this.dir)) < this.limits.freeFloor) return no(507, "the run store is full");
