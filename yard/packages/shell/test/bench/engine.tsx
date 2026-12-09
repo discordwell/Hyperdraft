@@ -3,7 +3,7 @@
 // taken back, and FIRE plays the bench left to right, then the turn ends. Everything else is the chassis's own action.
 
 import type { Action, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../../packages/core/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState, Variant } from "../../../../packages/shell/src/game.ts";
 import type { Cell, Dug } from "../../../../harness/scaffold/client/engine.tsx";
@@ -154,7 +154,7 @@ export const engine: Engine<Shape> = {
     return { ok: true, state: { inner: r.state, bench: r.state.screen.screen === "encounter" ? s.bench : EMPTY }, action: a, log: r.events as never };
   },
   present: (s) => ({ inner: playerView(s.inner), bench: s.bench }),
-  fold: (v, e) => (e.e === "benched" ? { ...v, bench: (e as { bench: Bench }).bench } : { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e as GameEvent] }]) }),
+  fold: (v, e) => (e.e === "benched" ? { ...v, bench: (e as { bench: Bench }).bench } : { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e as GameEvent] }], statusTableOf(game)) }),
   differ: (a, b) => {
     const keys = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
     if (JSON.stringify(a.bench) !== JSON.stringify(b.bench)) keys.push("bench" as never);

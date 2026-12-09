@@ -1,7 +1,7 @@
 // The chunk command of delve's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
 // one arm of one fork on its population, for the reference player, on a range of a seed pool.
 //
-//   node games/delve/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>]
+//   node games/delve/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--difficulty hard] [--out <file>]
 //
 // From yard/. In steps: read bible/forks.json; apply the arm's `sets` (content paths, as a variant file writes them:
 // core tunings.ts `applyTuning`, which refuses a path that does not exist); build the fork's population (decks.ts's
@@ -19,7 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { CaseDef, CaseId, EncSim, EndTurnPayloads, Game, GameState, Mechanic, TuningValue } from "../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, Difficulty, EncSim, EndTurnPayloads, Game, GameState, Mechanic, TuningValue } from "../../../packages/core/src/index.ts";
 import { applyHub, applyTuning, cloneState, createLog, hubOffers, payloadsOf, tuningFaults } from "../../../packages/core/src/index.ts";
 import type { PoolName } from "../../../packages/sim/src/index.ts";
 import { botOptions, isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -317,14 +317,17 @@ export function forged(game: Game, end: GameState): { readonly deck: readonly De
   return { deck, mech: sim.state.run.mech, forge: { tiers, ore } };
 }
 
-/** Plays one unit: a fight alone at the place's full health, or the place's act in order. */
-export function playUnit(seat: Seat, control: Control, unit: Unit, forge = false): FightRecord | ActRecord {
+/**
+ * Plays one unit: a fight alone at the place's full health, or the place's act in order. Regular unless `difficulty`
+ * names Hard (the job's chunks play Regular; T5 r3 reads the first minute on Hard beside it).
+ */
+export function playUnit(seat: Seat, control: Control, unit: Unit, forge = false, difficulty: Difficulty = "regular"): FightRecord | ActRecord {
   const deck = deckOf(seat.game, unit, control);
   const maxHp = PLACE_HP[unit.place];
   const meta = { place: unit.place, deck: unit.deck, control: unit.control, seed: unit.seed };
   if (unit.kind === "fight") {
     const caseId = unit.caseId ?? fail("a fight unit names its case");
-    return playFight(seat, fightStart(seat.game, { caseId: caseId as CaseId, deck, hp: maxHp, maxHp, mech: null, seed: fightSeed(unit, caseId) }), meta).record;
+    return playFight(seat, fightStart(seat.game, { caseId: caseId as CaseId, deck, hp: maxHp, maxHp, mech: null, seed: fightSeed(unit, caseId), difficulty }), meta).record;
   }
   // The act in order: health carried with a quarter of full health healed between fights (sim.ts `playAct`), the
   // modules' run state carried (the noise's act count, the course's ore), and where the population forges, the forge's
@@ -334,7 +337,7 @@ export function playUnit(seat: Seat, control: Control, unit: Unit, forge = false
   let mech = null as Parameters<typeof fightStart>[1]["mech"];
   let cards: readonly DeckEntry[] = deck;
   for (const c of fightsOf(seat.game, unit.place)) {
-    const { record, end } = playFight(seat, fightStart(seat.game, { caseId: c.id, deck: cards, hp, maxHp, mech, seed: fightSeed(unit, c.id) }), meta);
+    const { record, end } = playFight(seat, fightStart(seat.game, { caseId: c.id, deck: cards, hp, maxHp, mech, seed: fightSeed(unit, c.id), difficulty }), meta);
     if (!record.won) {
       fights.push(record);
       return { ...meta, cleared: false, fights };
@@ -353,12 +356,12 @@ export function playUnit(seat: Seat, control: Control, unit: Unit, forge = false
   return { ...meta, cleared: fights.length > 0, fights };
 }
 
-/** Plays units in order on this thread, by the reference player unless a test names another. */
-export function playUnits(armGame: Game, pop: Population, units: readonly Unit[], player: Player = REFERENCE): (FightRecord | ActRecord)[] {
+/** Plays units in order on this thread, by the reference player unless a test names another, at Regular unless named. */
+export function playUnits(armGame: Game, pop: Population, units: readonly Unit[], player: Player = REFERENCE, difficulty: Difficulty = "regular"): (FightRecord | ActRecord)[] {
   const seats = seatsFor(armGame, pop, player);
   return units.map((u) => {
     const s = seats.get(u.control) ?? fail(`no control ${u.control}`);
-    return playUnit(s.seat, s.control, u, pop.forge === true);
+    return playUnit(s.seat, s.control, u, pop.forge === true, difficulty);
   });
 }
 
@@ -369,7 +372,7 @@ export function armGame(fork: ForkDef, arm: Arm, base: Game = pack): Game {
   return applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
 }
 
-type Job = { readonly fork: string; readonly arm: string; readonly units: readonly Unit[] };
+type Job = { readonly fork: string; readonly arm: string; readonly units: readonly Unit[]; readonly difficulty: Difficulty };
 
 function lookup(forkId: string, armName: string): { fork: ForkDef; arm: Arm; pop: Population } {
   const forks = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8")));
@@ -382,7 +385,7 @@ function lookup(forkId: string, armName: string): { fork: ForkDef; arm: Arm; pop
 /** Plays the units on `threads` threads, each a run of them in order; the records come back in the units' order. */
 async function playAll(game: Game, job: Job, pop: Population, threads: number): Promise<(FightRecord | ActRecord)[]> {
   const k = Math.max(1, Math.min(threads, job.units.length));
-  if (k === 1) return playUnits(game, pop, job.units);
+  if (k === 1) return playUnits(game, pop, job.units, REFERENCE, job.difficulty);
   const size = Math.ceil(job.units.length / k);
   const parts = Array.from({ length: k }, (_, i) => job.units.slice(i * size, (i + 1) * size)).filter((p) => p.length > 0);
   const out = await Promise.all(
@@ -408,27 +411,32 @@ export type ForkResult = {
   readonly population: string;
   readonly measures: unknown;
   readonly waits?: readonly string[];
+  /** Present when the chunk played Hard; the job's chunks play Regular. */
+  readonly difficulty?: "hard";
   readonly seconds: number;
 };
 
-/** One chunk: the arm of the fork on seeds [from, to) of the pool, on `threads` threads. */
-export async function runChunk(forkId: string, armName: string, pool: PoolName, from: number, to: number, threads: number): Promise<ForkResult> {
+/** One chunk: the arm of the fork on seeds [from, to) of the pool, on `threads` threads, at Regular unless named. */
+export async function runChunk(forkId: string, armName: string, pool: PoolName, from: number, to: number, threads: number, difficulty: Difficulty = "regular"): Promise<ForkResult> {
   const t0 = Date.now();
   const { fork, arm, pop } = lookup(forkId, armName);
   const seeds = { pool, from, to };
   const note = fork.waits === undefined ? [] : [fork.waits];
   const game = armGame(fork, arm);
   const units = pop.units(game, seedsOf(pool, to - from, from));
-  const records = await playAll(game, { fork: fork.id, arm: arm.name, units }, pop, threads);
+  const records = await playAll(game, { fork: fork.id, arm: arm.name, units, difficulty }, pop, threads);
   const measures = pop.measure({ fights: records.filter((r): r is FightRecord => !isAct(r)), acts: records.filter(isAct) });
-  return { fork: fork.id, arm: arm.name, seeds, n: records.length, population: pop.about, measures, ...(note.length > 0 ? { waits: note } : {}), seconds: Math.round((Date.now() - t0) / 100) / 10 };
+  return {
+    fork: fork.id, arm: arm.name, seeds, n: records.length, population: pop.about, measures,
+    ...(note.length > 0 ? { waits: note } : {}), ...(difficulty === "hard" ? { difficulty } : {}), seconds: Math.round((Date.now() - t0) / 100) / 10,
+  };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const usage = "usage: node games/delve/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>]";
+  const usage = "usage: node games/delve/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--difficulty hard] [--out <file>]";
   let v: Record<string, string | undefined>;
   try {
-    v = parseArgs({ args: [...argv], options: { fork: { type: "string" }, arm: { type: "string" }, pool: { type: "string", default: "dev" }, from: { type: "string" }, to: { type: "string" }, workers: { type: "string", default: "1" }, out: { type: "string" } } }).values;
+    v = parseArgs({ args: [...argv], options: { fork: { type: "string" }, arm: { type: "string" }, pool: { type: "string", default: "dev" }, from: { type: "string" }, to: { type: "string" }, workers: { type: "string", default: "1" }, difficulty: { type: "string", default: "regular" }, out: { type: "string" } } }).values;
   } catch (e) {
     console.error(`${e instanceof Error ? e.message : String(e)}\n${usage}`);
     return 2;
@@ -437,6 +445,11 @@ async function main(argv: readonly string[]): Promise<number> {
   const to = Number(v["to"]);
   const workers = Number(v["workers"]);
   const pool = v["pool"] ?? "dev";
+  const difficulty = v["difficulty"];
+  if (difficulty !== "regular" && difficulty !== "hard") {
+    console.error(usage);
+    return 2;
+  }
   if (v["fork"] === undefined || v["arm"] === undefined || !Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || !Number.isInteger(workers) || workers < 1 || !isPoolName(pool)) {
     console.error(usage);
     return 2;
@@ -445,7 +458,7 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error("the forks are measured on dev seeds (confirm to confirm); the frozen pool is the review stops'");
     return 2;
   }
-  const result = await withSlots(workers, ({ slots }) => runChunk(v["fork"]!, v["arm"]!, pool, from, to, slots), { what: `delve forks ${v["fork"]} ${v["arm"]}` });
+  const result = await withSlots(workers, ({ slots }) => runChunk(v["fork"]!, v["arm"]!, pool, from, to, slots, difficulty), { what: `delve forks ${v["fork"]} ${v["arm"]}` });
   const text = `${JSON.stringify(result, null, 2)}\n`;
   if (v["out"] === undefined) process.stdout.write(text);
   else {
@@ -458,7 +471,7 @@ async function main(argv: readonly string[]): Promise<number> {
 if (!isMainThread && (workerData as { delveForks?: Job } | null)?.delveForks !== undefined) {
   const job = (workerData as { delveForks: Job }).delveForks;
   const { fork, arm, pop } = lookup(job.fork, job.arm);
-  parentPort!.postMessage(playUnits(armGame(fork, arm), pop, job.units));
+  parentPort!.postMessage(playUnits(armGame(fork, arm), pop, job.units, REFERENCE, job.difficulty));
 } else if (isMainThread && import.meta.main) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),

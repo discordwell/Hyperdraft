@@ -28,25 +28,48 @@ export function payloadOf(row: readonly Laid[]): string {
 }
 
 /**
+ * The words a refusal names things by (T5 r4 looker-screen S26, looker-rules R3, looker-first-timer F7: "card #8 is 1
+ * wide: block 2 is not free" named neither the card nor what held the block). The course gives the names from the
+ * fight; the search, which never shows a refusal, keeps the plain ones.
+ */
+export type RowWords = {
+  /** A card by its name as a player says it ("Drive Home"). */
+  readonly name: (uid: number) => string;
+  /** Why a card in the hand is never laid ("Rubble is never laid"), or null for a card the view's hand holds or none. */
+  readonly never: (uid: number) => string | null;
+  /** What keeps a block from a card: what stands there, or the frost. */
+  readonly holds: (block: number) => string;
+};
+
+const PLAIN: RowWords = { name: (uid) => `card #${uid}`, never: () => null, holds: (b) => `block ${b + 1} is not free` };
+
+const blocks = (n: number): string => (n === 1 ? "1 block" : `${n} blocks`);
+
+/**
  * Why the row cannot be worked now, or null (2.2): each card is in the hand and laid once; the row runs left to right,
  * each card after the last block of the one before; each card takes as many touching free blocks as its width, inside
  * the course; no block is taken twice; a card the tuning's `dead` names is not laid (the module leaves it out of the
- * view's hand). The words say which card and which block, as the text game prints them (blocks from 1).
+ * view's hand). The words name the card and what is in its way, blocks counted from 1.
  */
-export function rowProblem(v: RowView, row: readonly Laid[]): string | null {
+export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN): string | null {
   const seen = new Set<number>();
   let after = 0;
+  let prev: Laid | null = null;
   for (const l of row) {
     const card = v.hand.find((h) => h.uid === l.uid);
-    if (card === undefined) return `card #${l.uid} is not in your hand`;
-    if (seen.has(l.uid)) return `card #${l.uid} is laid twice`;
+    // A card in the hand the course never lays says why; it read "not in your hand" (T5 r4 looker-screen S25).
+    if (card === undefined) return w.never(l.uid) ?? `${w.name(l.uid)} is not in your hand`;
+    if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
-    if (l.at < 0) return `card #${l.uid} is laid off the course, before block 1`;
-    if (l.at < after) return `card #${l.uid} on block ${l.at + 1} is not to the right of the card before it, which ends on block ${after}`;
+    if (l.at < 0) return `${w.name(l.uid)} is laid before block 1, off the course`;
+    // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15).
+    if (l.at < after && prev !== null && l.at >= prev.at) return `${w.name(prev.uid)} is already on block ${l.at + 1}`;
+    if (l.at < after) return `${w.name(l.uid)} on block ${l.at + 1} is left of ${w.name(prev!.uid)}, which ends on block ${after}: a row is laid left to right`;
     const end = l.at + card.width - 1;
-    if (end >= v.len) return `card #${l.uid} is ${card.width} wide: from block ${l.at + 1} it runs past the course's ${v.len} blocks`;
-    for (let b = l.at; b <= end; b++) if (!v.free[b]) return `card #${l.uid} is ${card.width} wide: block ${b + 1} is not free`;
+    if (end >= v.len) return card.width === 1 ? `the course has ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the course's ${blocks(v.len)}`;
+    for (let b = l.at; b <= end; b++) if (!v.free[b]) return card.width === 1 ? w.holds(b) : `${w.name(l.uid)} is ${card.width} blocks wide, and ${w.holds(b)}`;
     after = end + 1;
+    prev = l;
   }
   return null;
 }
@@ -86,7 +109,35 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
   return out;
 }
 
-/** The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work an empty course". */
+/**
+ * The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work, laying no card". The empty
+ * row was "Work an empty course" while things stood on it and fired (T5 r3 looker-screen S1); the old words are still read.
+ */
+export const NO_CARD = "Work, laying no card";
+
 export function rowName(row: readonly Laid[], card: (uid: number) => string): string {
-  return row.length === 0 ? "Work an empty course" : `Work: ${row.map((l) => `${card(l.uid)} on ${l.at + 1}`).join(", ")}`;
+  return row.length === 0 ? NO_CARD : `Work: ${row.map((l) => `${card(l.uid)} on ${l.at + 1}`).join(", ")}`;
+}
+
+/**
+ * The row a typed name names (`rowName`'s words, blocks from 1, in any order; the contract's `read`), or null when the
+ * text is not in them. A player typed two one-card Works from the list as one row and was refused (T5 r1 finding F6).
+ * A row in those words that names a card `card` cannot read, or block 0, is refused in the course's words: it read
+ * "unknown command" (T5 r3, LN32 (3); looker-screen S15, looker-first-timer F8). `rowProblem` still judges the row.
+ */
+export function rowRead(typed: string, card: (named: string) => number | null): Laid[] | { readonly refused: string } | null {
+  const t = typed.replace(/\s+/g, " ").trim();
+  if (/^work(?:,? laying no card| an empty course)$/i.test(t)) return [];
+  const m = /^work:\s*(.+)$/i.exec(t);
+  if (m === null) return null;
+  const row: Laid[] = [];
+  for (const part of m[1]!.split(",")) {
+    const p = /^(.+?) on ([0-9]{1,3})$/i.exec(part.trim());
+    if (p === null) return null;
+    if (Number(p[2]) === 0) return { refused: `${p[1]} is laid on block 0: the course's blocks are counted from 1` };
+    const uid = card(p[1]!);
+    if (uid === null) return { refused: `${p[1]} is not a card in your hand` };
+    row.push({ uid, at: Number(p[2]) - 1 });
+  }
+  return row.sort((a, b) => a.at - b.at);
 }

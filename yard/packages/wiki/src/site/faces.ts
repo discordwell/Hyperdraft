@@ -63,7 +63,8 @@ export function rarityName(rarity: string): string {
 export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boolean, link: boolean): string {
   const text = upgraded ? (c.upgraded ?? c.text) : c.text;
   const cost = upgraded ? c.upgradedCost : c.cost;
-  const name = `${esc(c.def.name)}${upgraded && c.upgraded !== null ? "+" : ""}`;
+  // Named as every screen names it at that tier (core cardLabel, X4c): "Jab+", "Pick (bluesilver)".
+  const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name);
   const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
   return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>

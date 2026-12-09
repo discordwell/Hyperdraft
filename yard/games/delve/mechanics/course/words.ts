@@ -5,7 +5,7 @@
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Place, Size, Who } from "../types.ts";
 import { COURSE, TIER_NAMES } from "../types.ts";
-import { cardData } from "./data.ts";
+import { cardData, cardWidth } from "./data.ts";
 import { courseTuning } from "./tuning.ts";
 import { digAt, sizeAt } from "./tiers.ts";
 
@@ -22,15 +22,19 @@ const whoFor = (who: Who): string => WHO_WORDS[who];
 const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** One op's sentence at a tier, without its full stop. */
-function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): string {
+/** One op's sentence at a tier, without its full stop. `edges` names the cards an edge is (Temper's word). */
+function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean, edges: string): string {
   const n = (s: Size) => sizeAt(t, s, tier);
   switch (op.op) {
     case "hit":
       return `hit ${whoFor(op.who)}${n(op.size)}`;
+    case "follow":
+      // Each fire counts, not each card (promise 25; T5 r3 looker-rules R6, looker-screen S19), said as a person would
+      // (T5 r4 looker-rules R8, looker-screen S30).
+      return `hit ${whoFor(op.who)}${n(op.size)}, plus ${n(op.size)} for each card or built thing that fired before it this Work (a card that fires twice counts twice)`;
     case "hitPer":
       return op.count === "oreDug"
-        ? `hit ${whoFor(op.who)}${op.per === 1 ? "" : `${op.per} `}for ${op.per === 1 ? "" : "each of "}the ore dug this fight`
+        ? `hit ${whoFor(op.who)}${op.per} for each ore dug this fight`
         : `${op.who === "front" ? "the front foe takes" : `${whoFor(op.who).trim()} takes`} ${op.per} for each point of ${spike ? "its number" : "it"}`;
     case "guard":
       return `Guard ${n(op.size)}`;
@@ -39,7 +43,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
     case "twice":
       return op.at === "next" ? "the next card fires twice" : "every card to the right fires twice";
     case "widen":
-      return `the course gains ${op.n === 1 ? "a block" : `${op.n} blocks`} for this fight`;
+      // When the block comes, and that a turn's draw grows with the course (T5 r4 looker-first-timer F9 (a), (b)).
+      return `after this Work the course gains ${op.n === 1 ? "a block" : `${op.n} blocks`} for the rest of the fight${t.draw === "over" ? `, and you draw ${op.n === 1 ? "a card" : `${op.n} cards`} more each turn` : ""}`;
     case "muffle":
       return op.at === "next" ? "a dig in the next block makes no noise this Work" : "digs to the right make no noise this Work";
     case "topple":
@@ -47,40 +52,97 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
     case "stone":
       return `${whoFor(op.who).trim() || "the front foe"} turns to stone for a turn (it loses its next move) and takes ${n(op.size)}`;
     case "light":
-      return "every foe is lit";
+      // The Fell's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18).
+      return t.fellShy ? "every foe is lit. On the Fell, a night thing in the dark loses its next move when this light first reaches it" : "every foe is lit";
     case "edgeTier":
-      return `every edge to the right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
+      // The edges by name: no card is called an edge on any screen (T5 r4 looker-screen S31).
+      return `every ${edges} to its right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
     case "foldMend":
-      return `every wall mends ${op.per} more for each point of its number and hits ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for what it mends`;
+      return `each time a wall gains health, it gains ${op.per} more for each point of this number and hits ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for all it gained`;
     case "loose":
-      return `${op.n === 1 ? "one ore is" : `${op.n} ore are`} shaken loose into the pack`;
+      return `it shakes ${op.n} ore loose, yours when the fight is won`;
     case "oreHits":
       return `while it stands, every ore dug from the seam also hits ${whoFor(op.who).trim() || "the front foe"} for ${op.per}`;
   }
 }
 
-/** A card's words at a tier (6.4's `cardText`), from its course data and the tuning's ladder. */
-export function courseText(data: CourseCardData, tier: number, t: CourseTuning): string {
+/**
+ * Which takes a hit on Wren first, said on the card only under fork walls' other arm: as decided, Guard first, then
+ * walls, is what Incoming's line says ("after your Guard and walls"), and every wall repeated it (T5 r4 looker-screen S30).
+ */
+const wallOrder = (t: CourseTuning): string | null => (t.wallsFirst ? "Hits on you strike walls before your Guard" : null);
+
+/** A wall at no health, as the tuning's `wallFlat` sets it (fork fell-turn); a spike that is a wall always keeps its block. */
+function wallFlat(t: CourseTuning, spike: boolean): string {
+  if (spike || t.wallFlat === "keeps") return "At 0 health it lies flat and keeps its block";
+  return t.wallFlat === "leaves" ? "At 0 health it breaks and goes to the discard pile" : "At 0 health it lies flat, and a card laid over it sends it to the discard pile";
+}
+
+/**
+ * A card's words at a tier (6.4's `cardText`), from its course data and the tuning's ladder. `edges` names the cards
+ * Temper raises, as the hand names them. T5 r4 (LN35 (1); looker-screen S30, looker-rules R8, looker-first-timer F6):
+ * each line is what a person would say, with no term the screen has not shown ("Stands", "no top", "Used up", "in place
+ * of the rest").
+ */
+export function courseText(data: CourseCardData, tier: number, t: CourseTuning, edges = "card that hits"): string {
   const parts: string[] = [];
   const spike = data.kind === "spike";
   // What happens at every Work it fires, and what holds while it stands (a light, Struck Lode's ore hits).
   const ops = data.ops.filter((o) => o.op !== "oreHits" && o.op !== "light");
   const steady = data.ops.filter((o) => o.op === "light" || o.op === "oreHits");
-  if (data.kind === "stands") parts.push("Stands");
-  if (spike && data.spike !== undefined) parts.push(`Stands. ${cap([`at each Work its number grows by ${data.spike.grows}, with no top`, ...ops.map((o) => opText(o, tier, t, true))].join("; "))}`);
-  if (data.wall !== undefined) parts.push(`When it first fires it stands as a wall with health ${sizeAt(t, data.wall.health, tier)}; each time it fires after that it mends ${sizeAt(t, data.wall.mend, tier)}. Hits on you strike walls first. At no health it lies flat and keeps its block`);
-  if (!spike) for (const o of ops) parts.push(cap(opText(o, tier, t, false)));
-  for (const o of steady) parts.push(cap(opText(o, tier, t, spike)));
-  if (data.digs !== undefined) parts.push(`On the seam's face, dig ${data.digs * digAt(t, tier)} in place of the rest`);
-  if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "Its ring is that ore falling" : "Rings");
-  if (data.usedUp === true) parts.push("Used up");
+  const say = (o: CourseOp, inSpike: boolean) => opText(o, tier, t, inSpike, edges);
+  if (data.wall !== undefined) {
+    const health = sizeAt(t, data.wall.health, tier);
+    parts.push(`Stays on its block as a wall with ${health} health. At each later Work it gains ${sizeAt(t, data.wall.mend, tier)} health, even past ${health}`);
+    const order = wallOrder(t);
+    if (order !== null) parts.push(order);
+    parts.push(wallFlat(t, spike));
+  } else if (data.kind === "stands" || spike) parts.push("Stays on its block and fires at every Work");
+  if (spike && data.spike !== undefined) parts.push(cap([`its number goes up by ${data.spike.grows} each time it fires, with no limit`, ...ops.map((o) => say(o, true))].join("; ")));
+  if (!spike) for (const o of ops) parts.push(cap(say(o, false)));
+  for (const o of steady) parts.push(cap(say(o, spike)));
+  // Fork fell-light's lamp-free (T5 r1): a set-down light that is not a spike leaves its block on the Fell.
+  // Said once with the Fell's shy before it: "On the Fell" twice on one card (T5 r4 looker-screen S30).
+  if (t.lampFree && data.kind === "stands" && data.wall === undefined && steady.some((o) => o.op === "light")) parts.push(`${t.fellShy ? "There" : "On the Fell"}, after this Work, it moves off the course and keeps shining beside it`);
+  if (data.digs !== undefined) parts.push(`Laid on the seam's face, it digs ${data.digs * digAt(t, tier)} ore instead`);
+  // What a ring is, on the card (T5 r2 looker-first-timer F4: "Rings." named the bill and said nothing of it).
+  if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "That ore makes 1 noise, as dug ore does" : "It makes 1 noise at every Work");
+  if (data.usedUp === true) parts.push("Once it fires, it is gone for the rest of the fight");
   return `${parts.join(". ")}.`;
 }
 
-/** X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. */
+/** Whether a card's numbers change with its tier: its words differ a tier up (forge.ts `raisable` reads the same). */
+export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t) !== courseText(data, 0, t);
+
+/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge, Chisel or Drive Home"). */
+function edgeNames(game: Game): string {
+  const names = Object.values(game.content.cards)
+    .filter((d) => d.type !== "junk" && cardData(game, d.id)?.kind === "edge")
+    .map((d) => d.name);
+  return names.length <= 1 ? (names[0] ?? "card that hits") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
+/**
+ * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open with its
+ * width, its only cost (rule course.width): no screen showed it (T5 r1 finding F9).
+ */
 export function cardText(game: Game, card: CardDef, tier: number): string | null {
+  // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
+  if (card.type === "junk") return junkText(game, card);
   const data = cardData(game, card.id);
-  return data === null ? null : courseText(data, tier, courseTuning(game));
+  if (data === null) return null;
+  const t = courseTuning(game);
+  return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t, edgeNames(game))}`;
+}
+
+/**
+ * A junk card's words: it takes a place in the hand, and when it leaves; Hard's says Hard put it there. That it is never
+ * laid is the hand's mark beside it ("cannot play: Rubble is never laid"), not said twice (T5 r4 looker-rules R8).
+ */
+function junkText(game: Game, card: Extract<CardDef, { type: "junk" }>): string {
+  const hard = card.id === game.content.hardJunk ? "Hard adds it to your deck. " : "";
+  const leaves = card.leaves === "never" ? "nothing removes it" : card.leaves === "act" ? "it leaves your deck when the act's boss falls" : "it leaves your deck when the fight ends";
+  return `${hard}It takes up a place in your hand, and ${leaves}.`;
 }
 
 /** X4b's `tell`: the narration's words for one of the course's events, or null for another module's. */
@@ -91,7 +153,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "built":
       return "A card stands on the course.";
     case "dug":
-      return `Dug ${n} ore from the seam; the dark heard it.`;
+      return `Dug ${n} ore from the seam.`;
     case "quiet":
       return `${n} ore taken quietly.`;
     case "rang":
@@ -100,12 +162,16 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A wall took ${n}.`;
     case "flat":
       return "A wall lies flat.";
+    case "broke":
+      return "A wall breaks and goes to the discard pile; its block is free.";
     case "stood":
       return `A flat wall stands again with health ${n}.`;
     case "mended":
       return `A wall mends ${n}.`;
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
+    case "cleared":
+      return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
       return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
     case "rimed":
@@ -114,9 +180,100 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A night thing shies from the light and loses its next move.";
     case "stoned":
       return "A foe turns to stone and loses its next move.";
+    case "fired":
+      return null;
+    case "nothing":
+      return "A card's next block is empty: what it does to the next card does nothing.";
+    case "alone":
+      return "Nothing is to a card's right: what it does to the cards on its right does nothing.";
+    case "unfired":
+      return `The fight is over, so ${n === 1 ? "the card to the right does not fire" : `the ${n} cards to the right do not fire`}.`;
+    case "snapped":
+      return `A foe snaps back at you for ${n}.`;
     default:
       return null;
   }
+}
+
+/** What a course event is about, by name (port.ts names the card, its block from 0, and the foe as the screen does). */
+export type Named = { readonly card?: string; readonly block?: number; readonly foe?: string };
+
+/**
+ * A course event's words when the narration knows what it is about (T5 r3 looker-screen S17, looker-first-timer F9: "A
+ * card stands on the course." named no card and no block); null leaves it to `tell`.
+ */
+export function tellAbout(ev: string, n: number, a: Named): string | null {
+  const { card, foe } = a;
+  const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
+  if (foe !== undefined) {
+    if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
+    if (ev === "stoned") return `${foe} turns to stone and loses its next move.`;
+    if (ev === "snapped") return `${foe} snaps back at you.`;
+    return null;
+  }
+  if (card === undefined) return null;
+  switch (ev) {
+    case "built":
+      return `${card} stands${at}.`;
+    // The noise line says what the dark heard; the dig said it too (T5 r4 looker-first-timer F3).
+    case "dug":
+      return `${card} digs ${n} ore from the seam.`;
+    case "quiet":
+      return `${card} takes ${n} ore quietly.`;
+    case "rang":
+      return `${card}${at} rings: 1 noise.`;
+    case "walled":
+      return `${card}${at} takes ${n}.`;
+    case "flat":
+      return `${card}${at} lies flat.`;
+    case "broke":
+      return `${card}${at} breaks and goes to the discard pile; its block is free.`;
+    case "stood":
+      return `${card}${at} stands again with health ${n}.`;
+    case "mended":
+      return `${card}${at} mends ${n}.`;
+    case "toppled":
+      return `${card} throws down ${n === 1 ? "a wall" : `${n} walls`}.`;
+    case "cleared":
+      return `${card}${at} is laid over and goes to the discard pile.`;
+    case "nothing":
+      return `${card}${at}: nothing is in the next block for it to change.`;
+    // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27).
+    case "alone":
+      return `${card}${at}: nothing is to its right for it to change.`;
+    default:
+      return null;
+  }
+}
+
+/**
+ * A fire's line (port.ts `fired`): the block, the card, whether it fires again, and, for a card whose numbers come from
+ * its tier, the tier it fires at and how many it gained this Work. A Cairn named a metal that changed nothing, and no
+ * line said what a gained tier was (T5 r4 looker-rules R6, looker-first-timer F2).
+ */
+export function fireText(card: string, block: number, tier: number, times: number, own: number, byTier: boolean): string {
+  const again = times > 1 ? " again" : "";
+  if (!byTier) return `Block ${block + 1}: ${card} fires${again}.`;
+  const up = tier - own;
+  return `Block ${block + 1}: ${card} fires${again}${up > 0 ? ` ${tiers(up)} up,` : ""} at ${tierName(tier)}.`;
+}
+
+/** The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6). */
+export const LADDER = `Tiers, low to high: ${TIER_NAMES.join(", ")}. A card's numbers grow with its tier.`;
+
+/**
+ * The pack's ore by metal, as the run line says it beside the gold, with what the forge asks for a raise in each metal
+ * ("ore: 2 bluesilver; the forge raises a card a tier for 3 bluesilver"), or null with none. Below the price the forge
+ * offered nothing and no line said why (T5 r3 looker-screen S23).
+ */
+export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: number) => number): string | null {
+  const held = Object.entries(ore)
+    .map(([m, n]) => [Number(m), n] as const)
+    .filter(([, n]) => n > 0)
+    .sort(([a], [b]) => a - b);
+  if (held.length === 0) return null;
+  const prices = price === undefined ? "" : `; the forge raises a card a tier for ${held.map(([m]) => `${price(m)} ${tierName(m)}`).join(" or ")}`;
+  return `ore: ${held.map(([m, n]) => `${n} ${tierName(m)}`).join(", ")}${prices}`;
 }
 
 // ---- the text game's lines for the course's view ---------------------------------------------------------------
@@ -140,37 +297,100 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
-  /** Hand cards that would dig the seam laid on its face. */
-  readonly reach: readonly number[];
+  /**
+   * Hand cards that would dig the seam, by name, and the block each is laid on to reach the face (a 2-wide Mattock from
+   * the block before it): none while the face is covered or frozen.
+   */
+  readonly reach: readonly { readonly uid: number; readonly name: string; readonly at: number }[];
+  /** Hand cards that dig, whatever their metal. */
+  readonly diggers: number;
   /** Every foe is lit (a light stands, or the fight is lit). */
   readonly lit: boolean;
-  /** Each standing foe, lit or not, and whether it is a night thing. Never its intent: the chassis shows or hides that. */
-  readonly foes: readonly { readonly uid: number; readonly lit: boolean; readonly night: boolean }[];
+  /**
+   * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
+   * for (0 for none). Never its intent: the chassis shows or hides that.
+   */
+  readonly foes: readonly { readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number }[];
+  /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
+  readonly example: string | null;
 };
 
-function blockLine(b: BlockView): string {
-  const face = b.face ? " (the face)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "rime" : "free"}${face}`;
-  const s = b.stands;
-  const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
-  return `${b.at + 1} ${what}${s.spike ? `, number ${s.n}` : ""}`;
+/**
+ * Why a card can or cannot dig the seam this turn, one cause each (T5 r2 looker-first-timer F5): the face covered by a
+ * thing built on the last block, the face frozen, no digging card in hand, no digging card of a metal that reaches. The
+ * cards that can dig by name and the block each is laid on (T5 r4 looker-rules R5, looker-screen S32: "#3, #1, #2 reach
+ * it (block 4, the face)" named no card, and a Mattock laid on block 4 was refused).
+ */
+function faceLine(v: CourseView): string {
+  const last = v.blocks[v.len - 1];
+  if (last?.stands != null) return `${last.stands.name} on the last block covers the face, so nothing can dig`;
+  if (last?.rime === true) return "the face is frozen this turn, so nothing can be laid on it";
+  if (v.reach.length > 0) return `dig it with ${[...new Set(v.reach.map((r) => `${r.name} on block ${r.at + 1}`))].join(" or ")}`;
+  return v.diggers === 0 ? "no card in your hand digs" : `no digging card in your hand is a high enough tier for ${tierName(v.seam.metal)}`;
 }
 
+/** Where an unlit foe stands, by place: the Hall's foes stand in its glare, not in a dark (T5 r3 looker-screen S21). */
+const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the glare" };
+
+/**
+ * A foe as the course sees it: the front one, lit or unlit, a night thing. Named with its number where two share a name,
+ * as the Enemies list names them; its snap is said once for its kind (T5 r4 looker-screen S32: the clause was repeated
+ * for each of three wolves, and the foes had no numbers).
+ */
+function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null];
+  return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
+}
+
+/** Each kind that snaps, once: what it snaps back for, and when it does not (T5 r4 looker-first-timer F8). */
+function snapLines(foes: CourseView["foes"]): string[] {
+  const out: string[] = [];
+  for (const f of foes) {
+    if (f.snaps <= 0 || out.some((l) => l.includes(`${f.name} snaps`))) continue;
+    const each = foes.filter((g) => g.name === f.name).length > 1 ? "Each " : "";
+    out.push(`${each}${f.name} snaps back ${f.snaps} when a card you lay hits it and no wall stands, unless that hit fells it or turns it to stone.`);
+  }
+  return out;
+}
+
+/** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
+function blockLine(b: BlockView): string {
+  const face = b.face ? " (the face)" : "";
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${face}`;
+  const s = b.stands;
+  const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
+  // On a full course a card may be laid over it (rule course.full).
+  return `${b.at + 1} ${what}${s.spike ? `, number ${s.n}` : ""}${b.free ? ", may be laid over" : ""}`;
+}
+
+/**
+ * Each place's dark, in a person's words (T5 r4 looker-screen S32, looker-first-timer F8: "their intents are unread"
+ * beside the Enemies list's "intent hidden", and a line that needed a second reading).
+ */
 const DARK: Readonly<Record<Place, string>> = {
-  fell: "the foes behind the front stand in the dark: their intents are unread",
-  salt: "the night things in the dark are Ravenous",
-  hall: "the glare hides every intent",
+  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing it first reaches loses its next move.",
+  salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down puts them back to sleep.",
+  hall: "The glare hides what every foe will do, until a light stands.",
 };
 
 /** The text game's lines for the course (6.1's `narrate`). */
 export function courseLines(view: Json): string[] {
   const v = view as unknown as CourseView;
-  const lines = [`Course (${PLACE_NAMES[v.place]}, ${v.len} blocks): ${v.blocks.map(blockLine).join(" | ")}`];
+  const lines = [`Course (${PLACE_NAMES[v.place]}, ${v.len} blocks): ${v.blocks.map(blockLine).join(" | ")}`, `  ${LADDER}`];
   if (v.beside.length > 0) lines.push(`  Beside the course: ${v.beside.map((b) => b.name).join(", ")}`);
-  const seam = v.seam.ore > 0 ? `${v.seam.ore} ore of ${tierName(v.seam.metal)} left` : "dug out";
-  const reach = v.reach.length === 0 ? "no card in hand reaches it" : `${v.reach.map((u) => `#${u}`).join(", ")} reach it`;
-  lines.push(`  Seam: ${seam}; ${v.dug + v.loose} ore dug this fight; ${v.seam.ore > 0 ? reach : "nothing left to take"}`);
-  lines.push(`  ${v.lit ? "Every foe is lit" : `Dark: ${DARK[v.place]}`}`);
-  lines.push("  Work: endTurn:<card>@<block>,... left to right, blocks counted from 0 (endTurn: works an empty course)");
+  // The course full of what stands and rime (rule course.full): said, with the way out (T5 r3 looker-screen S1).
+  // Plain words, no rule id (LN34; docs/yard/harness/WORDS.md 7).
+  if (v.blocks.some((b) => b.free && b.stands !== null)) lines.push("  The course is full. You may lay a card over a thing that stands, and that thing goes to the discard pile.");
+  const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
+  lines.push(`  Seam: ${seam}; ${v.dug + v.loose} dug this fight; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  lines.push(`  ${v.lit ? "Every foe is lit." : DARK[v.place]}`);
+  if (v.foes.length > 0) {
+    const numbered = (f: CourseView["foes"][number]) => v.foes.filter((g) => g.name === f.name).length > 1;
+    lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
+    for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
+  }
+  // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
+  // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).
+  if (v.example !== null) lines.push(`  To lay several cards, type them left to right with their blocks, counted from 1: "${v.example}".`);
   return lines;
 }

@@ -1,0 +1,18 @@
+# T5 r4 p0 looker-screen: notes
+
+- 2026-12-09: started. Lane yard-trunk-lanes/gameplay at e79ffa93f (merge of trunk after T5 r3 checkpoint 9ff3c5d77). Late notes read: LN1..LN35. game.json still names no client: size grid not walkable; the screen is the text game.
+- LN35 (1) is mine as a looker: read every first-act string against docs/yard/harness/WORDS.md. LN35 (2): the three chassis-text items (S9 "last of them are in", status line naming a foe twice, first game's furniture) go to left as an ask by the fixer.
+- Hand session h1 (scratchpad t5r4-looker-screen/h1): Hard dev 1000843, Wolves at the Fold, bare starter. Forecast works on typed rows; ordered row (wall, Cairn, Pick, Pick) keeps 70/70, careless (Pick, Pick, Mattock) 58/70 with two snaps named.
+- NEW: forecast refusals drop the reason for every module refusal (Rubble, block held by a standing thing, past the end, same block twice, laid twice): "No forecast: ... cannot be done now." (players/src/forecast.ts:25, null from forecastWork). act gives a reason.
+- NEW: act's refusal for Rubble is false: "card #11 is not in your hand" while Rubble #11 is in the hand (course row.ts:42; the view's hand leaves out dead cards). Refusals speak in ids: "card #8 is 1 wide: block 2 is not free" (the Cairn holds it; not named).
+- Words to read (first screen): two lines say a wolf comes in, both with rule numbers (179, 180); turn 2 "Clear the room and the fight is passed (rule 181)" + "The last of them are in" while "Something stirs" (S9, routed). Enemies list numbers the wolves, "Foes, front first" does not. Seam "#3, #1, #2 reach it" (ids, grammar "#2 reach it"). "the next mark wakes" (mark undefined); meter "..." after noise level 1.
+- Late notes re-read: LN1..LN35, nothing new.
+- Walk (scratchpad t5r4-looker-screen/out): t2 on 12 Hard dev seeds (index 110..121) and 12 Regular (122..133). Hard: 7 lost in Act 1, 5 in Act 2; Regular: all lost in Act 2 (A2's reference-player gap, not mine). act1-lines.txt holds every Act 1 line form with counts.
+- Single fights (f1, f2, f3): Fell fights 1-7 with the four decks and starter; starter+each spike on fights 1,3,6,7 Hard; Salt/Hall fights 8,14-20. S11, S21 hold (pieces of the morning by name; Hall "in the glare").
+- Still present, this lane's (r3 fixer's own open F11): battered wall "takes 24" beside "12 taken by your walls"; noise meter "..." / "o.." with no legend, "mark" never shown; Temper's "edge" never defined.
+- NEW: a "to the right" card (Read the Grain, Cairn, Temper) with nothing to its right does nothing and no line says so (Chisel/Swing Through do say it). starter+temper on fights 1 and 3 (Hard 1000948): Temper laid on block 4 rang 12 Works and changed nothing; run lost.
+- NEW: "Foes, front first" names foes without their number while Enemies numbers them (course words.ts foeLine); seam line "#3, #1, #2 reach it" in ids.
+- Forged card: hand "Drive Home+ #8 ... Hit 8" vs action "Drive Home++ #8" (T4-tier-word, routed). Forge narration "Drive Home+ is upgraded." (chassis word). "Forge Drive Home" short form is unknown command; a card the forge does not offer reads "unknown command".
+- Late notes re-read: LN1..LN35, nothing new.
+- Report written: run/results/T5/r4/p0/looker-screen.md. New S24 (forecast drops module refusals' reason), S25 (Rubble refusal false), S26 (refusals in ids), S27 (to-the-right card with nothing to its right says nothing), S30 card words, S32 fight-screen lines, S33 hub/forecast header words, S34 forge controls; still present S28 (batter numbers), S29 (noise words), S31 (Temper's edge). Chassis text, tier word, run layer and client routed to left.
+- Final late-notes read: LN1..LN35, nothing new. Lane still clean at e79ffa93f.

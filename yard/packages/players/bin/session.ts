@@ -13,6 +13,8 @@
 //   check   --dir D                     validate D/report.json against the schema and the log
 //   turns   --dir D [--fights T,T]      the run as game state, a block a turn: status, options, what was done, what followed
 //                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
+//   forecast --dir D "<end of turn>"    what that end of the turn would do now, said, changing nothing (a game whose pack
+//                                       exports forecastWork: delve's Work, T5 r3)
 //
 // Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
 // the pack's, where its manifest names one; a game with none plays without it and says so.
@@ -24,7 +26,7 @@ import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
-import type { LogLine, SessionMeta, Where } from "../src/index.ts";
+import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
   ReplayError,
@@ -32,6 +34,7 @@ import {
   applyBatch,
   createStore,
   extras,
+  forecastText,
   load,
   newSession,
   parseReport,
@@ -55,8 +58,8 @@ import {
   writeShown,
 } from "../src/index.ts";
 
-/** A game the session plays: its manifest's id, its Game, and the story between cases where the pack has one. */
-type Played = { readonly id: string; readonly game: Game; readonly story: StoryOf | null };
+/** A game the session plays: its manifest's id, its Game, the story between cases and the forecast where the pack has them. */
+type Played = { readonly id: string; readonly game: Game; readonly story: StoryOf | null; readonly forecast: ForecastWork | null };
 type StoryOf = NonNullable<Parameters<typeof applyBatch>[4]>;
 
 /** Runs begun before games had manifests name the first game by its content's name. */
@@ -73,6 +76,7 @@ async function played(name: string): Promise<Played> {
   return {
     id: m.id,
     game,
+    forecast: (pack["forecastWork"] as ForecastWork | undefined) ?? null,
     // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
     story:
       told === undefined || story === undefined
@@ -113,13 +117,14 @@ const USAGE = `usage:
   session replay  --dir D --keys
   session summary --dir D
   session check   --dir D
-  session turns   --dir D [--fights elite,boss]`;
+  session turns   --dir D [--fights elite,boss]
+  session forecast --dir D "<end of turn>"`;
 
 class UsageError extends Error {}
 
 // The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
 // verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns"] as const;
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns", "forecast"] as const;
 type Verb = (typeof VERBS)[number];
 const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
@@ -165,8 +170,11 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
   throw e;
 });
 
-function printScreen(game: Game, dir: string, state: GameState, line: number, brief: boolean): void {
-  const screen = sessionScreen(game, state, line, brief, readShown(dir));
+/** The screen's last line where the game forecasts a turn's end: how to ask for it before paying for it (LN32 (4)). */
+const FORECAST_HINT = 'To see what a Work would do before you pay for it: session forecast --dir D "Work: ..."';
+
+function printScreen(game: Game, dir: string, state: GameState, line: number, brief: boolean, forecast = false): void {
+  const screen = sessionScreen(game, state, line, brief, readShown(dir), forecast && state.screen.screen === "encounter" ? FORECAST_HINT : undefined);
   writeShown(dir, screen.shown);
   out(screen.text);
 }
@@ -178,9 +186,8 @@ function cmdNew(a: Args, p: Played): void {
   createStore(a.dir, meta, state);
   const game = gameOf(p, meta);
   out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
-  if (p.story === null) out(`(No story between cases: yard/games/${p.id}/game.json names none.)`);
   out("");
-  printScreen(game, a.dir, state, 0, false);
+  printScreen(game, a.dir, state, 0, false, p.forecast !== null);
 }
 
 function cmdAct(a: Args, p: Played): void {
@@ -214,7 +221,7 @@ function cmdAct(a: Args, p: Played): void {
     out(`Stopped after command ${stop.index + 1} of ${commands.length} (line ${last}): ${stop.reason}. Not applied: ${rest}. Read the screen below and send them again if they still fit.`);
   }
   out("");
-  printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"));
+  printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"), p.forecast !== null);
 }
 
 /** `story`: the last day's passages again, from the log. */
@@ -228,8 +235,19 @@ function cmdShow(a: Args, p: Played): void {
   const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
-  printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"));
+  printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"), p.forecast !== null);
   if (a.flags.has("--all")) out(extras(game, loaded.state));
+}
+
+/** `forecast`: what an end of the turn would do now, from the pack's forecast, with nothing logged or changed. */
+function cmdForecast(a: Args, p: Played): void {
+  const typed = a.rest.join(" ").trim();
+  if (typed === "") throw new UsageError('forecast needs an end of the turn, as in forecast --dir D "Work: Pick #1 on 1, Chisel #4 on 2"');
+  if (p.forecast === null) throw new UsageError(`${p.id} has no forecast: its pack exports no forecastWork`);
+  const game = gameOf(p, readMeta(a.dir));
+  const loaded = load(game, a.dir);
+  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  for (const l of forecastText(game, loaded.state, typed, p.forecast)) out(l);
 }
 
 const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
@@ -340,6 +358,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return cmdCheck(a, p) ? 0 : 1;
       case "turns":
         cmdTurns(a, p);
+        return 0;
+      case "forecast":
+        cmdForecast(a, p);
         return 0;
       default: {
         const unanswered: never = verb;

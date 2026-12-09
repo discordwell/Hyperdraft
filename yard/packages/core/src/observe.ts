@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { hubOffers, mechCardText, mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -45,9 +45,10 @@ import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { EndingPanel } from "./events.ts";
-import { restHealOf, topTier } from "./run/off-duty.ts";
+import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
 import { hasEnergyPool, unusedParts } from "./chassis.ts";
+import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -72,6 +73,8 @@ export type CardFaceView = {
   readonly upgraded: boolean;
   /** Its tier (CardInstance.tier): 0 as made, 1 upgraded, more where a game's module reads them. */
   readonly tier: number;
+  /** How its tier reads on every screen (`tierMark`): the game's word for it, or a "+" for each tier above the start. */
+  readonly tierMark: TierMark;
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
   /**
@@ -82,6 +85,13 @@ export type CardFaceView = {
    */
   readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/**
+ * How a card's tier reads (X4c; ask T4-tier-word): the game's word for it (a module's `tierWord`: "bluesilver"), or,
+ * with none, `plus` "+" marks, one for each tier above the game's starting tier (Tuning.starterTier). `cardLabel` says
+ * it: "Pick (bluesilver)", "Jab+".
+ */
+export type TierMark = { readonly word: string | null; readonly plus: number };
 
 /** A card's cost and text as printed, with no case's numbers. */
 export type PrintedFace = { readonly cost: number | null; readonly text: string };
@@ -461,6 +471,8 @@ export type BoardView = {
   readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
+  /** The game gives no days off (an act's allowance is 0, rule 109): the board names none. Absent when it gives some. */
+  readonly noDaysOff?: true;
   /**
    * The modules' acts between fights (mechanic.ts HubActs, X4b; delve's forge), each by its action's key with the
    * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
@@ -468,11 +480,17 @@ export type BoardView = {
   readonly hub?: readonly HubView[];
 };
 
-/** One act a module offers between fights, as the board shows it. */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
 
 export type RewardView = {
   readonly view: "reward";
+  /**
+   * The modules' acts between fights, offered here too (T5 r1 finding F2): the reward screen follows every fight won, so
+   * what a fight paid can be spent before the next one, the boss and the next act's first fight included. None ends the
+   * choice. Absent for a game whose modules offer none.
+   */
+  readonly hub?: readonly HubView[];
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
@@ -515,6 +533,10 @@ export type RunView = {
   readonly flags: readonly FlagId[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
+  /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
+  readonly flagNames?: Readonly<Record<string, string>>;
+  /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
+  readonly carried?: readonly string[];
 };
 
 export type Observation = {
@@ -579,7 +601,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, text, upgrade: upgradePeek(tc.game, def, tier) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier) };
 }
 
 /**
@@ -747,9 +769,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
 export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedView | null {
   for (const e of events) {
     if (e.e !== "encounterEnded" || e.result !== "victory") continue;
-    // In the game's words (X4b): the first game's "case", another game's "fight".
-    const fight = wordsOf(game).fight;
-    return e.way === "passed" ? { then: "passed", comes: [], text: `the ${fight} is passed` } : { then: "cracked", comes: [], text: `the ${fight} is cracked` };
+    // In the game's words (X4b, X4c): the first game's "the case is passed", another game's "the fight is won".
+    const w = wordsOf(game);
+    return e.way === "passed" ? { then: "passed", comes: [], text: `the ${w.fight} is ${w.passed}` } : { then: "cracked", comes: [], text: `the ${w.fight} is cracked` };
   }
   const comes: ArrivalView[] = [];
   for (const e of events) {
@@ -950,6 +972,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         };
   const meter = enc.progress.meter;
   const pending = enc.pending;
+  const cleared = ifClearedView(es);
   return {
     view: "encounter",
     case: { id: enc.caseId, name: kase.name },
@@ -985,8 +1008,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     enemies,
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
     stage: stageView(es),
-    ifCleared: ifClearedView(es),
-    fightThrough: fightThroughView(es),
+    ifCleared: cleared,
+    // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
+    // standing does not win the fight, so the line that says it would is not shown.
+    fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
@@ -1062,10 +1087,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "encounter":
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
-      const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price }));
       return {
         view: "board",
-        ...(hub.length === 0 ? {} : { hub }),
+        ...hubView(game, run),
+        ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
@@ -1100,9 +1125,9 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       if (choice === undefined || choice.choice === "card") {
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
-        return { view: "reward", choice: { choice: "card", options, take } };
+        return { view: "reward", choice: { choice: "card", options, take }, ...hubView(game, run) };
       }
-      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
+      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
     }
     case "fence":
       return {
@@ -1150,6 +1175,14 @@ export function observe(game: Game, state: GameState): Observation {
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
       flags: [...run.flags],
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
+      ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
+        const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
+        return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
+      })(),
+      ...((): { readonly carried?: readonly string[] } => {
+        const carried = carriedOf(game, run);
+        return carried.length === 0 ? {} : { carried };
+      })(),
     },
     screen: screenView(game, state, legal, wilds),
     legal,
@@ -1167,15 +1200,36 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
 }
 
+/** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
+function hubView(game: Game, run: RunState): { readonly hub?: readonly HubView[] } {
+  const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+  return hub.length === 0 ? {} : { hub };
+}
+
 /** The chassis's parts the game does not use, as a field to spread: none for a game that uses every one. */
 function unusedView(game: Game): { readonly unused?: readonly ChassisPart[] } {
   const unused = unusedParts(game);
   return unused.length === 0 ? {} : { unused };
 }
 
-/** A card as the screen names it: its name, "+" per tier past the first ("+", "++"), and its uid: "Jab+ #3". */
-export function cardOnScreen(name: string, tier: number, uid: CardUid): string {
-  return `${name}${"+".repeat(Math.max(0, tier))} #${uid}`;
+/**
+ * How a card's tier reads, the one place every reader takes it from (X4c): the game's word for the tier where a module
+ * words tiers, else a "+" for each tier above the starting tier. Junk has no upgrade and reads by its name alone.
+ */
+export function tierMark(game: Game, def: CardDef, tier: number): TierMark {
+  if (def.type === "junk") return { word: null, plus: 0 };
+  const word = mechTierWord(game, tier);
+  return word !== null ? { word, plus: 0 } : { word: null, plus: Math.max(0, tier - starterTier(game)) };
+}
+
+/** A card's name with its tier as every screen says it: "Pick (bluesilver)", "Jab+", "Jab". */
+export function cardLabel(c: { readonly name: string; readonly tierMark: TierMark }): string {
+  return c.tierMark.word !== null ? `${c.name} (${c.tierMark.word})` : `${c.name}${"+".repeat(c.tierMark.plus)}`;
+}
+
+/** A card as the screen names it, with its uid: "Jab+ #3", "Pick (bluesilver) #3". */
+export function cardOnScreen(game: Game, def: CardDef, tier: number, uid: CardUid): string {
+  return `${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })} #${uid}`;
 }
 
 /** The name of each end of the turn among `legal`, by its key (Observation.endTurnNames), or undefined when there is none. */
@@ -1184,7 +1238,7 @@ export function endTurnNames(game: Game, state: GameState, legal: readonly Legal
   const payloads = payloadsOf(game);
   const card = (uid: CardUid): string => {
     const inst = state.run.deck[uid];
-    return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.tier, uid);
+    return inst === undefined ? `card #${uid}` : cardOnScreen(game, defOf(game, state.run, uid), inst.tier, uid);
   };
   const out: Record<string, string> = {};
   for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);

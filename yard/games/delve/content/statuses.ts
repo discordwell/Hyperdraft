@@ -15,9 +15,15 @@ export const RISE: StatusId = ownStatus("rise");
 export const RAVENOUS: StatusId = ownStatus("ravenous");
 
 const DELVE: readonly StatusDef[] = [
-  { id: RISE, behaviour: "hitBonus", ticks: "never", name: "Rise", note: "each hit deals 1 more a stack" },
-  { id: RAVENOUS, behaviour: "hitBonus", ticks: "never", name: "Ravenous", note: "unlit in the Salt's dark: each hit deals 1 more a stack" },
+  // Each note opens with its status's name, as the chassis's own notes do: two notes under one foe could not be told
+  // apart (T5 r2 looker-screen S7).
+  // In a person's words (T5 r4 looker-rules R8, looker-screen S32): "adds 1 to each of its owner's hits a stack".
+  { id: RISE, behaviour: "hitBonus", ticks: "never", name: "Rise", note: "Rise: each point adds 1 to every hit this foe makes, for the rest of the fight" },
+  { id: RAVENOUS, behaviour: "hitBonus", ticks: "never", name: "Ravenous", note: "Ravenous: each point adds 1 to every hit this foe makes while it stands unlit in the Salt's dark" },
 ];
 
 /** The game's status table: delve's two, then the classic four the leaf reads by key. */
 export const STATUSES: StatusTable = [...DELVE, ...CLASSIC_STATUSES];
+
+/** Delve's own statuses, before the classic four. */
+export const OWN_STATUSES: readonly StatusDef[] = DELVE;

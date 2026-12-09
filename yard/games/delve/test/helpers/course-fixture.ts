@@ -226,8 +226,8 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 }
 
-/** The course's public events of a step, as "ev:n". */
-export const courseEvents = (events: readonly EventBlock[]): string[] => flat(events).flatMap((e) => (e.e === "mech" && e.by === COURSE ? [`${e.ev}:${e.n}`] : []));
+/** The course's public events of a step, as "ev:n", less "fired", the narration's line for each fire (T5 r3). */
+export const courseEvents = (events: readonly EventBlock[]): string[] => flat(events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev !== "fired" ? [`${e.ev}:${e.n}`] : []));
 
 /** The uids of the hand's cards of a kind, in hand order. */
 export function inHand(s: GameState, key: KindKey, game: Game = fixture): CardUid[] {

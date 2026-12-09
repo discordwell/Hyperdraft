@@ -1,0 +1,1 @@
+{"afterLine":13,"command":"4","reason":"\"4\" is a number, and a number names a line of the screen you last saw; command 1 changed that screen. Use the action's name in a batch.","at":{"act":1,"day":3,"hp":60,"screen":"reward","turn":null,"case":null}}

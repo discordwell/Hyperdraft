@@ -26,7 +26,7 @@ function named(text: string): Set<number> {
 }
 
 describe("the plan's promises", () => {
-  it("each of the twenty-three is named by a test or a todo in test/", () => {
+  it("each of them is named by a test or a todo in test/", () => {
     const seen = new Set<number>();
     for (const f of testFiles(DIR)) for (const n of named(readFileSync(f, "utf8"))) seen.add(n);
     const all = PROMISES.map((_, i) => i + 1);
