@@ -19,8 +19,8 @@ import { cardData } from "../../mechanics/course/data.ts";
 import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, Shape, Spot } from "../shape.tsx";
-import { CONTROL, DROP, KEY } from "../shape.tsx";
-import { UNREAD_LINE, cellAt, faceLine, fightLayout, fireMarks, handSlots, intentOf, layFor, marksOf, rowShown } from "../table.tsx";
+import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
+import { UNREAD_LINE, cellAt, faceLine, fightLayout, fireMarks, handSlots, intentOf, layFor, layoutOfModel, marksOf, rowShown } from "../table.tsx";
 import { engine } from "../engine.tsx";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
@@ -259,5 +259,28 @@ describe("the row during a Work's replay", () => {
     }
     // The case the finding names happened on some seed: a laid card was in the hand again before the replay ended.
     expect(drawnAgain).toBeGreaterThan(0);
+  });
+});
+
+describe("a fight's start", () => {
+  // T7 integrator, 2026-12-09 (gfx:input's start spec, motion off): the layout counted only the foes the replay had
+  // brought in, so the first wolf stood alone at the middle and slid aside when the second came in, while its plate
+  // already stood at its last place.
+  it("keeps each foe's place while the others walk in", () => {
+    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const obs = engine.observe(st);
+    const full = engine.present(st);
+    const enc = full.inner.encounter!;
+    expect(enc.enemies.length).toBeGreaterThan(1);
+    const box = boxes[2]!.box;
+    const at = (k: number) => {
+      const view = { ...full, inner: { ...full.inner, encounter: { ...enc, enemies: enc.enemies.slice(0, k) } } };
+      return layoutOfModel({ obs, shown: obs, view }, box).figures;
+    };
+    const first = foeFigure(enc.enemies[0]!.uid as unknown as number);
+    const alone = at(1).find((f) => f.id === first)!;
+    const all = at(enc.enemies.length).find((f) => f.id === first)!;
+    expect(alone.feet).toEqual(all.feet);
+    expect(alone.plate).toEqual(all.plate);
   });
 });

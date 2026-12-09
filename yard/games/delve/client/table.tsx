@@ -240,11 +240,16 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   return enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid));
 }
 
-/** The fight's layout for a model: the foes standing, the arrivals told, and the course's length. */
+/**
+ * The fight's layout for a model: every foe of the page's fight, the arrivals told, and the course's length. Each foe's
+ * place is kept for it from the page's first frame, standing or still to come, so a foe that walks in never moves one
+ * already standing (T7 integrator, 2026-12-09: laid out by the foes standing, the first wolf stood alone at the middle,
+ * then slid aside when the second came, while its plate already stood at its last place: gfx:input's start spec).
+ */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pick<DesignBox, "size">): FightLayout {
   const o = pageObs(m);
   const told = noiseOf(o)?.told.length ?? 0;
-  const foes = standing(m);
+  const foes = encounterOf(o?.inner ?? null)?.enemies ?? [];
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: (noiseOf(o)?.told ?? []).map((t) => figureAspect(look.figureArt(t.kind))) };
   return fightLayout(box, foes.map((e) => e.uid as unknown as number), told, courseOf(o)?.len ?? 4, courseCap(o), shapes);
 }
@@ -268,10 +273,11 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
   const unlitOnFell = (uid: number) => place === "fell" && course?.foes.find((f) => f.uid === uid)?.lit === false;
-  const figures: StageFigure[] = l.figures.map((f) => {
+  const figures: StageFigure[] = l.figures.flatMap((f): StageFigure[] => {
+    if (f.id === HERO) return [{ id: f.id, art: "hero", faces: "right", feet: local(f.feet), height: f.height, weight: "medium", kind: "fighter", dark: false }];
+    // A foe the replay has not brought in yet keeps its place and is not drawn.
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
-    if (e === undefined) return { id: f.id, art: "hero", faces: "right", feet: local(f.feet), height: f.height, weight: "medium", kind: "fighter", dark: false };
-    return { id: f.id, art: look.figureArt(e.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) };
+    return e === undefined ? [] : [{ id: f.id, art: look.figureArt(e.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
   });
   const told = noiseOf(o)?.told ?? [];
   const waiting: StageFigure[] = l.told.flatMap((f, i) => {
