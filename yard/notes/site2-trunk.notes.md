@@ -38,3 +38,21 @@
     after `twice("saveKey", "save key");`:
       twice("storage", "storage prefix (every key either keeps in the browser would be the other's)");
   The fallback covers a pin built before entry.storage existed (the first game's d15f1c0a: yard.noir.save -> yard.noir.).
+- eb9c7442 item 2, the reader. RunMark (protocol runlog/marks.ts) + coreMarks; Engine.marks? (optional) in the shell's
+  engine.ts, filled by the client template and the bench (delve's client must fill its own: until then its runs count
+  with no fight table, and the report says so). site-runs: FightLine, shellDigest, corpora per game+tuning+difficulty,
+  Fights table, refusals grouped by game+reason, holes counted apart. runs.ts: shell games by header id; builds.jsonl
+  gate (beside the runs, or --builds; with none, nothing is handed out); fold after replay; builds.jsonl never read as a
+  run. 19/19 harness runs tests (the d15f1c0a fixtures handed to their build, now named by a fixture builds.jsonl).
+  Pre-existing failure found: the owner's-runs test expected r-5dd89281 to replay here, but the trunk's Her Mark changed
+  the content (585e4441 vs 649fbd4c), so at 7c4601dd that test already failed; rewritten to hold the gate instead.
+- Reader plants (plant.mjs "reader"): 7 of 7 caught (fold before replay, builds gate off, hole read as a run, Hard
+  pooled with Regular, deaths uncounted, and the first unit's two). shelf-build plants: storage prefix 2 of 2 caught;
+  the old "no client" plant retired (buildCommand refuses too).
+- CLI end to end: 6 stub/bench runs + builds.jsonl -> "bench: 3 runs (2 regular, 1 hard)", Fights rows with id, met,
+  won, deaths, health lost, turns, cards played most.
+- 8664db20: merged origin/yard-trunk 4eea1f0a (2 commits: sim pool, stage wait), clean.
+- game:frames --workers 2 started 19:4x, waited ~24 min for the lock, then ran.
+- Pictures: base dist (client src at 7c4601dd) and head dist built with VITE_YARD_COMMIT=picture into scratchpad
+  pics/; the base carries "Off: nothing is sent.", the head "Off: nothing is recorded or sent.". One-browser script
+  pics/onebrowser.ts (the take of picture-diff runs two browsers at once): A base, B head, C base again (unsteady).
