@@ -358,5 +358,115 @@
   "tests": [
    "packages/wiki/test/hints.test.ts"
   ]
+ },
+ {
+  "name": "beats-no-windup",
+  "file": "harness/scaffold/client/beats.tsx",
+  "old": "      const blow = attackOf(HERO, struck(b).filter((w) => w !== HERO), at);",
+  "new": "      const blow = null as Beat | null;",
+  "suite": "shell",
+  "tests": [
+   "test/bench/template-beats.test.ts"
+  ]
+ },
+ {
+  "name": "beats-blocked-never",
+  "file": "harness/scaffold/client/beats.tsx",
+  "old": "blocked: e.amount > 0 && through <= 0",
+  "new": "blocked: e.amount === 0 && e.absorbed > 0",
+  "suite": "shell",
+  "tests": [
+   "test/bench/template-beats.test.ts"
+  ]
+ },
+ {
+  "name": "beats-weight-from-last",
+  "file": "harness/scaffold/client/beats.tsx",
+  "old": "  for (const o of [at.before, at.obs]) {",
+  "new": "  for (const o of [at.obs]) {",
+  "suite": "shell",
+  "tests": [
+   "test/bench/template-beats.test.ts"
+  ]
+ },
+ {
+  "name": "shell-before-dropped",
+  "file": "packages/shell/src/stage/timeline.ts",
+  "old": "{ view: s.view, obs: d.obs, before: d.before ?? null }",
+  "new": "{ view: s.view, obs: d.obs, before: null }",
+  "suite": "shell",
+  "tests": [
+   "test/bench/template-beats.test.ts"
+  ]
+ },
+ {
+  "name": "bench-before-dropped",
+  "file": "packages/shell/test/bench/beats.tsx",
+  "old": ", before: at.before?.inner ?? null });",
+  "new": " });",
+  "suite": "shell",
+  "tests": [
+   "test/bench/template-beats.test.ts"
+  ]
+ },
+ {
+  "name": "unread-no-chip",
+  "file": "packages/shell/src/ui/plate/IntentChips.tsx",
+  "old": " data-chip-glyph={UNREAD_GLYPH}",
+  "new": "",
+  "suite": "shell",
+  "tests": [
+   "test/parts.test.ts"
+  ]
+ },
+ {
+  "name": "unread-own-glyph",
+  "file": "packages/shell/src/ui/plate/IntentChips.tsx",
+  "old": "{own ? <Glyph name={UNREAD_GLYPH}",
+  "new": "{false ? <Glyph name={UNREAD_GLYPH}",
+  "suite": "shell",
+  "tests": [
+   "test/parts.test.ts"
+  ]
+ },
+ {
+  "name": "plate-block-fixed",
+  "file": "packages/shell/src/ui/plate/Plate.tsx",
+  "old": "tip={BLOCK_TIP(p.block, block)} />}",
+  "new": "tip={BLOCK_TIP(p.block)} />}",
+  "suite": "shell",
+  "tests": [
+   "test/parts.test.ts"
+  ]
+ },
+ {
+  "name": "clipping-ink-ignored",
+  "file": "harness/checks/screen/clipping.check.ts",
+  "old": "  for (const t of s.text) if ((t as { readonly inkCut?: true }).inkCut === true)",
+  "new": "  for (const t of s.text) if (false)",
+  "suite": "screen",
+  "tests": [
+   "v2-checks"
+  ]
+ },
+ {
+  "name": "walker-ink-never",
+  "file": "packages/shell/gfx/facts.ts",
+  "old": "      ...(el instanceof SVGElement || !inkCutOf(el, node, counted) ? {} : { inkCut: true as const }),",
+  "new": "",
+  "suite": "spec",
+  "tests": [
+   "input/ink.spec.ts"
+  ]
+ },
+ {
+  "name": "card-name-no-room",
+  "file": "packages/shell/src/ui/card/name.ts",
+  "old": "export const NAME_INK = 0.15;",
+  "new": "export const NAME_INK = 0;",
+  "suite": "spec",
+  "tests": [
+   "input/ink.spec.ts"
+  ]
  }
 ]

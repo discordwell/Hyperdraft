@@ -365,6 +365,8 @@ export type Replay<G extends GameShape> = {
   readonly kind: "own" | "other";
   /** Panels played before the events. */
   readonly panels: readonly string[];
+  /** The step's first observation (Committed.before), or none (a replay no step made): the cue table's `at.before`. */
+  readonly before?: ObsOf<G> | null;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -451,8 +453,12 @@ export type Beat =
 export type BeatKind = Beat["beat"];
 
 export type CueTable<G extends GameShape> = {
-  /** What a cue means on the screen; [] for one nothing shows. Pure. */
-  beats(cue: Cue<EventOf<G>>, at: { readonly view: ViewOf<G>; readonly obs: ObsOf<G> | null }): readonly Beat[];
+  /**
+   * What a cue means on the screen; [] for one nothing shows. Pure. `obs` is the newest observation, the step's last;
+   * `before` the step's first, where a step made the replay (null otherwise), so a figure the step felled can still be
+   * named (ask T7-template-beats: a boss felled by the blow that ends its fight fell as a man).
+   */
+  beats(cue: Cue<EventOf<G>>, at: { readonly view: ViewOf<G>; readonly obs: ObsOf<G> | null; readonly before?: ObsOf<G> | null }): readonly Beat[];
   /** The panels a step plays before its events, by name. */
   panels(step: Committed<G>): readonly string[];
 };
@@ -695,6 +701,11 @@ export type GameWords = {
   readonly drawers: Readonly<Record<string, string>>;
   /** A keyword of rules text and what it means: its tooltip. */
   readonly keywords: Readonly<Record<string, string>>;
+  /**
+   * The plate's shield (ui/plate/Plate.tsx): the game's word for Block and its tooltip's line (ask T7-plate-guard: delve's
+   * is Guard on every screen). Absent: "Block", "Taken off a hit before health."
+   */
+  readonly block?: { readonly word: string; readonly line: string };
 };
 
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;

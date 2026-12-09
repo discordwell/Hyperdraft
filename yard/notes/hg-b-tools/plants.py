@@ -8,6 +8,9 @@ import json, os, subprocess, sys
 HARNESS = ["node_modules/.bin/vitest", "run", "--config", "harness/test/vitest.config.ts", "--maxWorkers=1"]
 ROOT = ["node_modules/.bin/vitest", "run", "--maxWorkers=1"]
 SHELL = ["node_modules/.bin/vitest", "run", "--config", "packages/shell/vitest.config.ts", "--maxWorkers=1"]
+SCREEN = ["node_modules/.bin/vitest", "run", "--config", "harness/checks/screen/test/vitest.config.ts", "--maxWorkers=1"]
+# The shell's browser specs: run from packages/shell/gfx on a port outside the run's (its config serves the contract page).
+SPEC = ["../node_modules/.bin/playwright", "test", "--workers=1"]
 
 PLANTS = json.load(open(os.path.join(os.path.dirname(__file__), "plants.json")))
 
@@ -19,12 +22,13 @@ def run(plant):
     open(path + ".hgb-plant", "w").write(src)
     try:
         open(path, "w").write(src.replace(plant["old"], plant["new"]))
-        base = {"harness": HARNESS, "root": ROOT, "shell": SHELL}[plant["suite"]]
+        base = {"harness": HARNESS, "root": ROOT, "shell": SHELL, "screen": SCREEN, "spec": SPEC}[plant["suite"]]
         cmd = base + plant["tests"] + (["-t", plant["name_filter"]] if plant.get("name_filter") else [])
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        spec = plant["suite"] == "spec"
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd="packages/shell/gfx" if spec else None, env={**os.environ, "YARD_GFX_PORT": "4891"} if spec else None)
         out = r.stdout + r.stderr
         failed = r.returncode != 0
-        tail = [l for l in out.splitlines() if "Tests " in l or "FAIL" in l][:4]
+        tail = [l for l in out.splitlines() if "Tests " in l or "FAIL" in l or " failed" in l or " passed" in l][:4]
         return ("CAUGHT" if failed else "GREEN"), " | ".join(tail)
     finally:
         open(path, "w").write(src)

@@ -18,6 +18,7 @@ import { useTip } from "../Tip.tsx";
 import type { Keyword } from "./keywords.ts";
 import { textParts } from "./keywords.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
+import { nameBox, nameSteps } from "./name.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -87,20 +88,6 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** A size the title is tried at, and whether it may wrap onto a second line. */
-type NameStep = { readonly px: number; readonly wrap: boolean };
-
-/**
- * The title's sizes in the order tried: on one line down to 14 px (13 narrow), then a title of two words or more on two
- * lines, then smaller on one line and last on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px
- * where two lines at 14 read better).
- */
-function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
-  const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
-  const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
-  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
-  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
-}
 /** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** Past 11 px, the picture window gives the text its height, down to this share of its own. */
@@ -185,7 +172,7 @@ export function Card(props: CardProps) {
         <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: 4 + rarityCornerRoom(f.rarity, w), borderRadius: Math.max(2, radius - 4) }}>
           {cost}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1 }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameStep.px, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep, now.name === names.length - 1)}>
               {f.title}
             </span>
             {f.upgraded && (

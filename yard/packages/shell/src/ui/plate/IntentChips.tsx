@@ -8,13 +8,21 @@
 
 import type { CSSProperties } from "react";
 import type { FigureId, Intent, IntentChip } from "../../game.ts";
-import { useGlyphTitle } from "../Glyph.tsx";
+import { useStore } from "../../app/context.tsx";
+import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
 import { ChipFace } from "./PlateParts.tsx";
 
 /** What an unread intent's stamp says. */
 export const UNREAD_TIP = { title: "Unread", line: "What it will do cannot be seen from here." } as const;
+
+/**
+ * The unread stamp's glyph name: the stamp is a chip with this glyph and no number (`data-chip-glyph`), so the facts
+ * read a hidden intent as a chip on any game (ask T7-unread-chip: it read as an intent with no chip, and screen.glyphs
+ * failed every page with one). A game whose glyph set has one by this name has it drawn in the stamp; else a "?".
+ */
+export const UNREAD_GLYPH = "unread";
 
 /** One chip: its glyph, how many times, and the number that lands. */
 export function IntentChipView(props: { readonly chip: IntentChip; readonly u: number }) {
@@ -36,10 +44,11 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
 
 function UnreadStamp(props: { readonly u: number }) {
   const tip = useTip(UNREAD_TIP);
+  const own = useStore().game.glyphs[UNREAD_GLYPH] !== undefined;
   const s = 28 * props.u;
   return (
-    <span {...tip} data-intent-unread="true" role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: 20 * props.u, lineHeight: 1 }}>
-      ?
+    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: 20 * props.u, lineHeight: 1 }}>
+      {own ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
     </span>
   );
 }

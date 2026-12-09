@@ -137,6 +137,14 @@ export type TextRun = {
   readonly colour: string;
   /** Against what is drawn behind it, read off the frame's photograph; null where that is not measured. */
   readonly contrast: number | null;
+  /**
+   * Its letters' ink stands past a box that clips it (overflow hidden or clip, not a scroller), above its first line or
+   * below a line, by more than a tenth of a pixel. Measured from the font's own outlines (canvas `measureText`'s
+   * actualBoundingBox) against each line's place, so a line box that cuts the tops of capitals is seen where
+   * scrollHeight sees nothing (ask T7-card-name-ink: a slab face's capitals stand above its own ascent). Absent: not cut,
+   * or a fact file from before it was read.
+   */
+  readonly inkCut?: true;
 };
 
 export type OverlayFact = {
@@ -527,6 +535,53 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     return null;
   };
 
+  // Ink past a clipping box (TextRun.inkCut): each line's letters measured in their own font.
+  const inkPen = document.createElement("canvas").getContext("2d");
+  /** The boxes that clip an element's overflow on the vertical, nearest first; a scroller's is not one (it scrolls). */
+  const clipBoxes = (el: Element): DOMRect[] => {
+    const out: DOMRect[] = [];
+    for (let e: Element | null = el; e !== null && e !== document.documentElement; e = e.parentElement) {
+      const oy = getComputedStyle(e).overflowY;
+      if (oy === "hidden" || oy === "clip") out.push(e.getBoundingClientRect());
+    }
+    return out;
+  };
+  /** The vertical span of `words`' ink on a line whose content box starts at `top`, in window px. */
+  const inkSpan = (words: string, top: number, k: number): { readonly top: number; readonly bottom: number } | null => {
+    if (inkPen === null || words.trim() === "") return null;
+    const m = inkPen.measureText(words);
+    const base = top + m.fontBoundingBoxAscent * k;
+    return { top: base - m.actualBoundingBoxAscent * k, bottom: base + m.actualBoundingBoxDescent * k };
+  };
+  const INK_SLACK = 0.1;
+  const inkCutOf = (el: Element, node: Text, rects: readonly DOMRect[]): boolean => {
+    if (inkPen === null || rects.length === 0) return false;
+    const boxes = clipBoxes(el);
+    if (boxes.length === 0) return false;
+    const st = getComputedStyle(el);
+    inkPen.font = st.font !== "" ? st.font : `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    const k = scaleOf(el);
+    const past = (span: { readonly top: number; readonly bottom: number }) => boxes.some((b) => span.top < b.top - INK_SLACK || span.bottom > b.bottom + INK_SLACK);
+    // The whole run's ink on every line first; only a run that may be cut is read line by line.
+    const whole = rects.map((r) => inkSpan(node.data, r.top, k)).filter((x) => x !== null);
+    if (!whole.some(past)) return false;
+    const lines: string[] = rects.map(() => "");
+    const range = document.createRange();
+    for (let i = 0; i < node.data.length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const r = range.getClientRects()[0];
+      if (r === undefined) continue;
+      const mid = (r.top + r.bottom) / 2;
+      const at = rects.findIndex((l) => mid >= l.top && mid <= l.bottom);
+      if (at >= 0) lines[at] = `${lines[at] ?? ""}${node.data.charAt(i)}`;
+    }
+    return rects.some((r, i) => {
+      const span = inkSpan(lines[i]!, r.top, k);
+      return span !== null && past(span);
+    });
+  };
+
   const text: TextRun[] = [];
   const textEls: Element[] = [];
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
@@ -578,6 +633,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       font: r2(Number.parseFloat(s.fontSize) * scaleOf(el)),
       colour: el instanceof SVGElement ? s.fill : s.color,
       contrast: contrastOf(el, rects),
+      ...(el instanceof SVGElement || !inkCutOf(el, node, counted) ? {} : { inkCut: true as const }),
     });
   }
 

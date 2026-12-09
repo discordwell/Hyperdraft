@@ -10,7 +10,7 @@ import type { CardFace, Skin } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
-import { IntentRow } from "../src/ui/plate/IntentChips.tsx";
+import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
@@ -73,6 +73,17 @@ describe("a plate", () => {
     expect(store.game.facts.truth(o)).toMatchObject({ "hero.hp": o.hp, "hero.block": 4 });
   });
 
+  // HG (ask T7-plate-guard): the shield's words were the shell's fixed "Block", so a game with its own word drew its own
+  // shield beside the plate's; and its label said the number twice ("Block 4 4").
+  it("words its shield by the game's word for Block, and Block where the game gives none", () => {
+    const plain = render(testStore().store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(plain, { "data-tip": "Block 4", "aria-label": "Block 4" })).toHaveLength(1);
+    const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, block: { word: "Guard", line: "Taken off a hit before your walls and health." } } } });
+    const m = render(store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(m, { "data-tip": "Guard 4", "aria-label": "Guard 4" })).toHaveLength(1);
+    expect(m).not.toContain("Block 4");
+  });
+
   it("is a button carrying the key when it takes an action", () => {
     const { store } = testStore();
     store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));
@@ -90,12 +101,23 @@ describe("an intent", () => {
     expect(m).toContain("2×");
   });
 
-  it("is one dashed stamp when it cannot be read, and nothing with no intent", () => {
+  // HG (ask T7-unread-chip): the stamp carried no chip glyph, so the facts read a hidden intent as an intent with no chip
+  // and screen.glyphs failed every page with one; a game drew its own chip to pass.
+  it("is one dashed stamp when it cannot be read, a chip with the unread glyph and no number, and nothing with no intent", () => {
     const { store } = testStore();
     const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [], unread: true }, u: 1 }));
-    expect(tagsWith(m, { "data-intent-unread": "true" })).toHaveLength(1);
-    expect(m).not.toContain("data-chip-glyph");
+    expect(tagsWith(m, { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH })).toHaveLength(1);
+    expect(m).not.toContain("data-chip-n");
+    expect(m).toContain(">?<");
     expect(render(store, createElement(IntentRow, { figure: "foe", intent: null, u: 1 }))).toBe("");
+  });
+
+  it("draws the game's own unread glyph in the stamp where its glyph set has one", () => {
+    const own = { svg: '<circle cx="12" cy="12" r="5" data-own-unread="1"/>', title: "Unread" };
+    const { store } = testStore({ game: { ...tiny, glyphs: { ...tiny.glyphs, [UNREAD_GLYPH]: own } } });
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [], unread: true }, u: 1 }));
+    expect(m).toContain("data-own-unread");
+    expect(m).not.toContain(">?<");
   });
 
   it("prints each glyph's name under it in label mode", () => {
