@@ -1,7 +1,8 @@
 # Harness HF: what the gates read after the HE check
 
 2026-12-09. Branch `yard-hf`. HF closes the list the HE check left (`harness-HE-check.md`). The harness names no game.
-Running notes, with every measurement and run: `harness-HF.notes.md`.
+Running notes, with every measurement and run: `harness-HF.notes.md`. The tools I measured with: `hf-tools/`. The
+reader stage made this machine's reader key, as designed, at `<git common dir>/yard/reader-key`.
 
 ## For the maintainer
 
@@ -282,7 +283,9 @@ it is the one that catches a missing figure.
 
 ## The runs at the end
 
-At the final merged head (`8d2360fe`), on this machine under load, with at most 2 workers and one browser at a time:
+At the final merged head (`8d2360fe`), on this machine under load, with at most 2 workers and one browser at a time.
+After it came only this report, the tools in `hf-tools/`, and `941ff54f`: the copied-answers plant takes its other game
+from the manifests instead of naming one. The unit and screen suites ran again on that: 211 and 141.
 
 - **Typecheck:** `pnpm typecheck` is clean: the harness, the loops, the shell, the template, the bench and the tests.
 - **Harness suites, all green:**
