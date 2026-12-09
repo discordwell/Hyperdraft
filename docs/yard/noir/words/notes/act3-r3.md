@@ -12,7 +12,7 @@ Revising sections/act3.* against the second cold read, cold2/act3.r2.md. The row
 - [x] Read the route aloud: the foreman's doubled "for" and Dot's "the club where the ball was" rewritten
 - [x] Aligned with Act 1's round 3 (committed while this ran): the shared street moves take Act 1's names (Rats, Boarded up, Cold water, Rising water, A drink for you, Laying bets); The Lake as the truck's room was already the same
 - [x] render check 260 of 260; tally below
-- [ ] Commit and push
+- [x] Commit and push (16fc78496)
 
 ## Tally (read-through, [Cut] lists stripped; tools/words/tally.ts)
 
