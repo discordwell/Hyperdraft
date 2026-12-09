@@ -21,11 +21,11 @@ import { openFacts } from "../checks/screen/facts.ts";
 import type { Game } from "../checks/types.ts";
 import { openCache } from "./cache.ts";
 import { lookIn } from "./look.ts";
-import { AT_ONCE, call, gate } from "./models.ts";
+import { AT_ONCE, CODEX_MODEL, call, claudeReader, codexReader, gate } from "./models.ts";
 import type { Camera } from "./pictures.ts";
 import type { Answer, Calibration, CalibrationFrame, ModelReader, Picture, Spend } from "./types.ts";
 import type { CalLine, Route } from "./words.ts";
-import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORKSHOP_WORDS, askOf, gradeWords, joinRoutes, lineKey, normal, pagesRoute, plantsOn, screensRoute, tellingRoute } from "./words.ts";
+import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeWords, joinRoutes, lineKey, normal, pagesRoute, plantsOn, screensRoute, tellingRoute } from "./words.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const WORDS_PANEL = 3;
@@ -89,6 +89,21 @@ export function sampleOf(route: Route): readonly number[] {
 }
 
 // ---- the readers ----------------------------------------------------------------------------------------------------
+
+/**
+ * The model readers the cold read seats, in order: the pages' pool without its newcomer seats, whose words ("the
+ * screenshot ... in their first two seconds, before reading anything closely") ask for the opposite of reading a line.
+ * The second seat is of another model family.
+ */
+export function wordsPool(): readonly ModelReader[] {
+  const codex = process.env["YARD_READER_CODEX_MODEL"] || CODEX_MODEL;
+  return [
+    claudeReader("claude-opus", "claude-opus-5-5", "plain", WORDS_QUESTION),
+    codexReader("codex", codex, "plain", WORDS_QUESTION),
+    claudeReader("claude-sonnet", "claude-sonnet-5-5", "plain", WORDS_QUESTION),
+    claudeReader("claude-haiku", "claude-haiku-5-5", "plain", WORDS_QUESTION),
+  ];
+}
 
 /** A scripted reader of lines: it proves the stage, the cache and the check, and judges no game. */
 export type ScriptedWords = { readonly kind: "scripted"; readonly id: string; readonly version: string; readLine(route: Route, i: number): Answer };

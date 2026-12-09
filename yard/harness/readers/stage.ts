@@ -375,8 +375,7 @@ export async function main(argv: readonly string[]): Promise<number> {
  * calibrated on the plants laid among them. `--sample N` is the most lines this run asks; `--scripted` as above.
  */
 async function wordsMain(values: { readonly game: string; readonly panel: string; readonly root?: string; readonly sample?: string; readonly recalibrate: boolean; readonly scripted: boolean }, tree: string): Promise<number> {
-  const { SCRIPTED_WORDS_POOL, WORDS_PER_RUN, wordsStage } = await import("./words-stage.ts");
-  const { WORDS_QUESTION } = await import("./words.ts");
+  const { SCRIPTED_WORDS_POOL, WORDS_PER_RUN, wordsPool, wordsStage } = await import("./words-stage.ts");
   const root = resolve(values.root ?? tree);
   if (values.scripted && root === tree) {
     console.error("reader stage: the scripted readers prove the machinery and judge nothing, so they are not written to this tree's games. Pass --root <a scratch folder>.");
@@ -391,7 +390,7 @@ async function wordsMain(values: { readonly game: string; readonly panel: string
   const r = await wordsStage({
     root,
     gameId: values.game,
-    pool: values.scripted ? SCRIPTED_WORDS_POOL : poolFor(WORDS_QUESTION),
+    pool: values.scripted ? SCRIPTED_WORDS_POOL : wordsPool(),
     panel: Number(values.panel),
     limit,
     recalibrate: values.recalibrate,
