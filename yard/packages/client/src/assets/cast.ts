@@ -27,7 +27,7 @@ export const PEOPLE = [
  * Everyone else who speaks a line, with a bust of their own (art top-up 2, 2026-12-05: the landlady, the drifter and the
  * five voices), so every line shows its speaker's face; in the order the art paints them (tools/art/people.ts).
  */
-export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow", "clerk"] as const;
+export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow"] as const;
 export type PersonId = (typeof PEOPLE)[number];
 export type SpeakerId = (typeof SPEAKERS)[number];
 

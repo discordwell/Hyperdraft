@@ -206,7 +206,7 @@ function ColdOpenCard(props: { readonly caseId: CaseId; readonly act: number; re
   return (
     <article className="lead" data-cold-open={props.caseId} aria-label={`Case: ${name}`} style={props.style}>
       <div className="lead-body on-paper">
-        <div className="lead-face">
+        <div className="lead-face" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           <span className="lead-pics">
             <span className="lead-pic" data-case={props.caseId}>
               <CasePicture content={store.game.content} caseId={props.caseId} act={props.act} />

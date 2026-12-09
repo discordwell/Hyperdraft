@@ -60,9 +60,13 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 - **A defect found and fixed** (CaseCard): a case card with a key step threw the tooltip check ("key A symbol this step
   takes." read as a keyboard key), which Act 2's cold open's card now hits on every run that follows the pin. The
   symbol's name is capitalized. Regression: `client/test/run/seam.test.ts` renders Act 2's cold open's card.
-- **The clerk's picture**: no painting has him whole (`panel.a3.clerk` shows his hand), and the wiki and the catalog
-  hold every person to a picture: `bust/clerk` is a stand-in drawn in code (busts.ts), in SPEAKERS and VOICES. Listed
-  for the art run.
+- **The clerk's picture**: no painting has him whole (`panel.a3.clerk` shows his hand). First built as a `bust/clerk`
+  stand-in drawn in code; withdrawn, because the art tables (`games/four-dollars/art/tables.ts` `personText`, hands
+  off) describe every bust row of the catalog and crashed on a person they do not know (pnpm game: "Cannot read
+  properties of undefined (reading 'anchor')"). He is a voice (cast.ts VOICES): he speaks in a cutscene and stands in
+  no case, so the wiki, which shows the people the cases name, has no page for him. `client/test/shared/wiki-art.test.ts`
+  now holds the people on a page to a picture and names the clerk as the one on none. `bust.clerk` is listed for the
+  art run (with a row in the art tables), for when a line of his is shown with a face.
 - `pnpm yard check --check story.seams --game four-dollars` (wrote into `yard/runs/four-dollars/verdicts/`, which is
   hands off; the file was new and mine, moved to the scratchpad): fail, advisory, 8 findings: "no closing cutscene
   caps act 1/2", "no opening cutscene sets up act 2/3", "act 2/3 starts with no safe place before its first case", and
@@ -82,6 +86,17 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
   1440. Looked at by eye: the pages ("A. Sloane" reads, every row), the carbon (the band on the paper's slant, the X
   and the names in carbon violet), the Ledger (masthead and MAYOR LOST IN MINE FLOOD · GORSKI ELECTED, no fold), the
   clerk's panel (two speakers side by side), the notebook's Scenes, the heal, the act card, the day-1 office.
+
+- **pnpm game --workers 2** at b246d062 plus the tree (06:48, 391 s, load about 30): 5 of 38 steps failed. Mine:
+  `games/four-dollars/art tests` (the clerk's bust row, fixed above) and **`content-anchor/test/anchor.test.ts` "the-boss
+  passes"**: the anchor's run example (examples/run.ts:274) closes Act 1's boss at 20 HP and expects 58 at the reward
+  screen, rule 101's heal at the case's close as the anchor's tag built it; under rule 186 the heal comes between the
+  acts, after the rewards. `packages/content-anchor/**` is guarded (harness/check-files.txt: "The anchor game. It is
+  never tuned."), so its NO_LONGER_APPLY list cannot take the entry here: listed for the integrator below. Not mine:
+  `story check tests` (rule 10's plant: pays' R7 took "The case never needs it." out of band.ts, so the guarded test's
+  expected finding is gone), `art check tests` (`art-runs/yard-noir/review/b-quiet/img/*.jpg` are Git LFS pointers in
+  this worktree), `harness tests` art-disk (passes alone; it failed while the art tables crashed), the text digest
+  (pays records).
 
 ## Asks
 
@@ -104,6 +119,11 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 3. **To pays: a record** (trace and text digest) at R1's commit (C11's content is in it: one record). Expected play
    moves: runs that held The Float at an Act 1 or 2 boss (it no longer stops the heal), and runs whose boss relic or
    rare card changed max HP at an Act 1 or 2 boss (the heal is now taken after the rewards, on the missing HP then). Every text-digest line through a seam moves (the closing, the card, the opening).
+
+4. **To the integrator (a guarded file, a harness stage or the merge):** `packages/content-anchor/test/anchor.test.ts`
+   NO_LONGER_APPLY gains `"the-boss": "192a6eed the heal between acts (rule 186): the heal after an Act 1 or 2 boss
+   comes after its rewards, not as its case closes"`. Without it `pnpm game` fails one test ("the-boss passes"); with it
+   the test holds that the example still fails, as the list requires.
 
 ## Asks to seam (from the other parts)
 

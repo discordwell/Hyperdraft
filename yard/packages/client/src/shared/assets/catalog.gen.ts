@@ -216,7 +216,6 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"bust/chairman","kind":"bust","contentId":"chairman","file":"bust.chairman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/shift_boss","kind":"bust","contentId":"shift_boss","file":"bust.shift_boss","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/ostrow","kind":"bust","contentId":"ostrow","file":"bust.ostrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"bust/clerk","kind":"bust","contentId":"clerk","file":"bust.clerk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/vendor","kind":"bust","contentId":"vendor","file":"bust.vendor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/inspector","kind":"bust","contentId":"inspector","file":"bust.ostrow","parent":"bust/ostrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bg/district/flats","kind":"bgDistrict","contentId":"flats","file":"bg.district.flats","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
