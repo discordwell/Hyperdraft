@@ -280,6 +280,8 @@ function Run(props: Props) {
 function Reward(props: Props) {
   const o = pageObs(props.model);
   const { cards, skip, forge, rest } = rewardParts(props.model);
+  // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
+  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { h } = props.box.size;
   // What the forge's rows may take: the page under the bar, less the heading, the cards, the skip, the forge's mark and the gaps.
@@ -299,7 +301,7 @@ function Reward(props: Props) {
         </div>
       )}
       {skip !== null && (
-        <ActionButton actionKey={skip} moveOn="skip">
+        <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
           Skip
         </ActionButton>
       )}

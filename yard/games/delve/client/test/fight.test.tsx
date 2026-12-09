@@ -20,9 +20,9 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { GUARD_ROOM, UNREAD_LINE, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, statusChips, statusLine } from "../table.tsx";
+import { FAN_COVER, GUARD_ROOM, UNREAD_LINE, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, statusChips, statusLine } from "../table.tsx";
 import { engine } from "../engine.tsx";
-import { dropper, handCardBox } from "../fight.tsx";
+import { dropper, guardSize, handCardBox } from "../fight.tsx";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 
@@ -81,8 +81,9 @@ describe("the fight's layout", () => {
         }
         for (const sp of spans) expect(sp.to).toBeLessThanOrEqual(box.size.w);
       }
-      const stowe = fightLayout(box, [1], 0, 6, 8, { foes: [figureAspect(look.figureArt("delve_stowe"))] }).figures[1]!;
-      expect(stowe.height).toBe(fightLayout(box, [1], 0, 6).figures[1]!.height);
+      // Stowe, a boss, stands at full height alone (a common foe stands at its pack's size: "a foe's size" below).
+      const stowe = fightLayout(box, [1], 0, 6, 8, { foes: [figureAspect(look.figureArt("delve_stowe"))], heavy: [true] }).figures[1]!;
+      expect(stowe.height).toBe(fightLayout(box, [1], 0, 6, 8, { heavy: [true] }).figures[1]!.height);
     });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F7): a foe was sized to its share of the foes standing, so on Hard
@@ -140,8 +141,16 @@ describe("the forecast over each block", () => {
       { at: 1, uid: 9, tier: 1, times: 1 },
       { at: 1, uid: 9, tier: 2, times: 2 },
     ]);
-    expect(marks.get(0)).toEqual({ tier: 1, times: 1, uid: 5 });
-    expect(marks.get(1)).toEqual({ tier: 2, times: 2, uid: 9 });
+    expect(marks.get(0)).toEqual({ tier: 1, times: 1, uid: 5, first: 1 });
+    expect(marks.get(1)).toEqual({ tier: 2, times: 2, uid: 9, first: 1 });
+  });
+
+  // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): "Fires once" stood over the mark's large tier digit, and two fires
+  // both at bluesilver read "the last at bluesilver".
+  it("names the tier its number shows, and says when every fire is at it", () => {
+    expect(fireWords({ tier: 2, times: 1, uid: 1, first: 2 })).toEqual({ title: "Fires at bluesilver", line: "This Work fires it once, at bluesilver." });
+    expect(fireWords({ tier: 2, times: 2, uid: 1, first: 2 }).line).toBe("This Work fires it 2 times, each at bluesilver.");
+    expect(fireWords({ tier: 3, times: 2, uid: 1, first: 2 }).line).toBe("This Work fires it 2 times, the last at salt-iron.");
   });
 });
 
@@ -243,6 +252,14 @@ describe("a card's face", () => {
     const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
+  });
+
+  // T7 r2 fixer, 2026-12-09 (looker-screen 9): a laid card wears its glyph, not its picture, so on the course Pick and
+  // Mattock wore one seam, and Chisel and Read the Grain one tier.
+  it("gives each card of the starter a glyph of its own on the course", () => {
+    const starter = [...new Set(game.content.starterDeck)];
+    const glyphs = starter.map((id) => windowGlyph(cardData(game, id)));
+    expect(new Set(glyphs).size, glyphs.join(" ")).toBe(starter.length);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 5): Cairn and Read the Grain wore one face, and only a hover said which stays.
@@ -405,8 +422,18 @@ describe("a foe's marks, intent and statuses", () => {
 
   it("words a status's chip by the game's note on it, never its id (M26)", () => {
     const chips = statusChips({ rise: 2 } as unknown as Statuses);
-    const note = game.statuses!.find((d) => d.id === "rise")!.note;
-    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: note }]);
+    // The note under the title that names it: its own words as a sentence, not "Rise: ..." again (T7 r2 fixer,
+    // 2026-12-09, looker-rules 7).
+    const note = game.statuses!.find((d) => d.id === "rise")!.note!;
+    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: "Each point adds 1 to every hit this foe makes, for the rest of the fight." }]);
+    expect(note.toLowerCase()).toContain(chips[0]!.tip.slice(0, -1).toLowerCase());
+  });
+
+  // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): the run's first intent, "Howl: 2 Rise on itself", left Rise
+  // unexplained until the chip came under the wolf's plate.
+  it("says what a status does on the intent that brings it", () => {
+    const i = { name: "Howl", text: "", hesitate: false, parts: [{ part: "status", status: "rise", stacks: 2, on: "self" }] } as unknown as IntentView;
+    expect(intentOf(i, false)!.chips[0]!.tip).toBe("Howl: 2 Rise on itself. Rise: each point adds 1 to every hit this foe makes, for the rest of the fight.");
   });
 
   it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {
@@ -440,6 +467,64 @@ describe("the hand's fan", () => {
     const z = (i: number, over: boolean) => Number(handCardBox(slots[i]!, i + 1, false, over).zIndex);
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i !== j) expect(z(i, true)).toBeGreaterThan(z(j, false));
     expect(handCardBox(slots[3]!, 4, false, true).top).toBe(slots[3]!.y);
+  });
+});
+
+describe("a full hand", () => {
+  // T7 r2 fixer, 2026-12-09 (looker-screen 2): ten cards at 1024 by 768 stood 78 px apart, so each card's right 18 px,
+  // where its numbers end, lay under the next card at rest.
+  for (const { name, box } of boxes)
+    it(`lays no card over its neighbour's face, past its frame, at ${name}`, () => {
+      const l = fightLayout(box, [1, 2], 0, 8);
+      for (let n = 1; n <= game.content.economy.handCap; n++) {
+        const slots = handSlots(l, n);
+        for (let i = 1; i < n; i++) expect(slots[i - 1]!.x + slots[i - 1]!.w - slots[i]!.x, `${n} cards, card ${i + 1}`).toBeLessThanOrEqual(FAN_COVER);
+        for (const r of slots) {
+          expect(r.x >= 0 && r.x + r.w <= l.hand.w && r.y >= 0 && r.y + r.h <= l.hand.h, `${n} cards: ${JSON.stringify(r)}`).toBe(true);
+          expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(80);
+        }
+      }
+    });
+});
+
+describe("a foe's size", () => {
+  // T7 r2 fixer, 2026-12-09 (looker-first-timer F3, looker-rules 9): the wolf the noise called into the Ice Cave stood
+  // 415 px long beside the Thaw, 112 health to its 20, and grew to 465 px once the Thaw fell; in a pack of three it stood
+  // 276 px.
+  for (const { name, box } of boxes)
+    it(`keeps a common foe's size whatever stands beside it, and lets an elite fill its place, at ${name}`, () => {
+      const wolf = 2;
+      const alone = fightLayout(box, [1], 0, 4, 8, { foes: [wolf], heavy: [false] }, 1).figures[1]!.height;
+      const beside = fightLayout(box, [1, 2], 0, 4, 8, { foes: [0.6, wolf], heavy: [true, false] }, 1).figures[2]!.height;
+      const pack = fightLayout(box, [1, 2, 3], 0, 4, 8, { foes: [wolf, wolf, wolf], heavy: [false, false, false] }, 3).figures[1]!.height;
+      expect(alone).toBe(pack);
+      expect(beside).toBe(pack);
+      const elite = fightLayout(box, [1], 0, 4, 8, { foes: [wolf], heavy: [true] }, 1).figures[1]!.height;
+      expect(elite).toBeGreaterThan(alone);
+    });
+});
+
+describe("a foe's plate", () => {
+  // T7 r2 fixer, 2026-12-09 (looker-screen 4): at 1024 by 768, three foes and a wave stood in places 122 px wide, and a
+  // plate's "250/250" and its bar ran 16 px past the plate's right edge.
+  for (const { name, box } of boxes)
+    for (const pack of [3, 4])
+      it(`holds a health of 999 of 999 and its bar inside, ${pack} foes at ${name}`, () => {
+        const l = fightLayout(box, Array.from({ length: pack }, (_, i) => i + 1), 0, 8, 8, {}, pack);
+        for (const f of l.figures.slice(1)) {
+          const w = f.plate.w - GUARD_ROOM;
+          const u = plateScale(w, 999, 999);
+          expect(hpRowWidth(u, 999, 999), `${f.id}: ${w} px at ${u}`).toBeLessThanOrEqual(w);
+          expect(u, f.id).toBeGreaterThanOrEqual(0.7);
+        }
+        // The foes' plates stand clear of Wren's.
+        const hero = l.figures[0]!.plate;
+        for (const f of l.figures.slice(1)) expect(f.plate.x, f.id).toBeGreaterThanOrEqual(hero.x + hero.w);
+      });
+
+  // T7 r2 fixer, 2026-12-09 (looker-screen 10): the Tor's Guard of 10 stood wider than its shield.
+  it("sets a Guard of any size inside its shield", () => {
+    for (const n of [1, 9, 10, 64, 100, 999]) expect(String(n).length * 0.62 * guardSize(n), String(n)).toBeLessThanOrEqual(18);
   });
 });
 

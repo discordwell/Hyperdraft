@@ -73,12 +73,20 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
+  // A move the row takes away: the foe's intent is a lost move once the Work is done and was not before it (T7 r2
+  // fixer, 2026-12-09, looker-first-timer F1, looker-rules 3: the forecast kept only health and Guard, so a light's shy
+  // and the Pail's stone, often the turn's biggest effect, showed only after the Work).
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0 };
+    const down = now === undefined || now.hp <= 0;
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost: !down && now?.intent?.hesitate === true && e.intent?.hesitate !== true };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0 }, foes, won, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
+  // row raised it to, showed only after the Work).
+  const course = enc?.mech?.[COURSE] as CourseView | undefined;
+  const walls = (course?.blocks ?? []).flatMap((b) => (b.stands?.wall === true && !b.stands.flat ? [{ at: b.at, health: b.stands.health }] : []));
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0 }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /** Every event of a log, depth first. */

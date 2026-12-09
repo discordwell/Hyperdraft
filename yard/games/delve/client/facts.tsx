@@ -23,6 +23,9 @@ import { engine } from "./engine.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
+/** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
+export const PRESS_TAG = "press";
+
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
 /** The metals ore is kept in: each place's seam metal, as a tier (course tuning `seamMetal`). */
@@ -63,6 +66,7 @@ export const facts: FactsTable<Shape> = {
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block });
+    for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
     return t;
@@ -295,7 +299,10 @@ export function script(variant: string | null = null): { readonly frames: readon
     const reward = s;
     const raise = innerKey(reward, "mech");
     push("reward", reward);
-    push("reward-raised", press(reward, raise));
+    // The raise is pressed on the page as the frame is placed, not saved past: the forge's tile of the card raised is the
+    // page's own (Local.raised), which a save does not carry (T7 r2 fixer, 2026-12-09, looker-screen 8: the frame showed
+    // the reward with its ore spent and no tile, so no photograph or check ever read it).
+    push("reward-raised", reward, [`${PRESS_TAG}:${raise}`]);
     // A card taken and the ore kept: the run layer, with the forge open on it.
     const board = press(reward, innerKey(reward, "takeCard"));
     if (board.inner.screen.screen !== "board") throw new Missed(`the reward led to ${board.inner.screen.screen}, not the run layer`);
@@ -399,5 +406,8 @@ export const frames: FrameSource<Shape> = {
   place: (tags, send) => {
     const aim = tags.find((t) => t.startsWith("aim:"));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(4)) } });
+    // `press:<key>` takes a legal action on the page, as a press on its control does.
+    const pressed = tags.find((t) => t.startsWith(`${PRESS_TAG}:`));
+    if (pressed !== undefined) send({ kind: "act", key: pressed.slice(PRESS_TAG.length + 1) as ActionKey });
   },
 };

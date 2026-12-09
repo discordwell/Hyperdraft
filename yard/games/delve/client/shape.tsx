@@ -80,9 +80,18 @@ export type Spot = { readonly key: ActionKey } | { readonly why: string };
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
   readonly hero: { readonly hp: number; readonly block: number };
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean }[];
+  /**
+   * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
+   * light's shy, the Pail's stone: its intent turns to a lost move in the Work), which the page shows before Work.
+   */
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
+  /**
+   * Each wall standing once the Work is done, by its block, with its health: a wall already standing is mended by its
+   * fire, at the tier the row raises it to, and the page shows that before Work.
+   */
+  readonly walls: readonly { readonly at: number; readonly health: number }[];
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
    * the rings toward the next mark, and a tell owed if the row passes one. Null when the fight has no noise.
@@ -230,6 +239,8 @@ export const VALUE = {
   fireTier: (at: number) => `fire-tier:${at}`,
   /** How many times the thing on block `at` fires in the Work as laid; drawn only when 2 or more. */
   fireTimes: (at: number) => `fire-times:${at}`,
+  /** A standing wall's health on block `at` once the Work as laid is done (`turn.after.walls`), drawn only when it changes. */
+  wallAfter: (at: number) => `wall-after:${at}`,
   /** A figure's health and Guard once the Work as laid is done (`turn.after`). */
   afterHp: (fig: FigureId) => `after-hp:${fig}`,
   afterBlock: (fig: FigureId) => `after-block:${fig}`,

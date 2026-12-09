@@ -8,11 +8,11 @@ import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_ASPECTS, FINAL_NAMES, art, look, materialOfMetal, stage } from "../art.tsx";
+import { FINAL_ASPECTS, FINAL_NAMES, art, look, materialOfMetal, stage, standInFamily } from "../art.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { GROUND, GROUND_MORE, INK, SLAB, print, skins } from "../skin.tsx";
+import { GROUND, GROUND_MORE, INK, SANS, SLAB, print, skins } from "../skin.tsx";
 
 /** Node's fs, read without node's types (the client's project has none): only what this test asks of it. */
 type Fs = { existsSync(path: string): boolean; readdirSync(path: string): string[] };
@@ -268,6 +268,25 @@ describe("the skin", () => {
     const baseline = SLAB.ascent + (1 - SLAB.ascent - SLAB.descent) / 2;
     expect(baseline - SLAB.cap).toBeGreaterThanOrEqual(0.05);
     expect(Math.abs(baseline - SLAB.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
+  });
+
+  // T7 r2 fixer, 2026-12-09 (looker-screen 5): Gill Sans kerns a space after a full stop shut before W, T and Y, so the
+  // intro read "You'reWren.Where". The words' face takes every glyph from Gill Sans but the space, which comes from the
+  // next face of the list as a run of its own, so no kerning pair reaches it.
+  it("draws its words in a face whose spaces no kerning pair closes", () => {
+    expect(print.fonts.faces.body.startsWith(`"${SANS.family}", "Gill Sans"`)).toBe(true);
+    const ranges = SANS.range.split(",").map((r) => r.trim().replace(/^U\+/, "").split("-").map((h) => Number.parseInt(h, 16)));
+    const covers = (cp: number) => ranges.some(([a, b]) => cp >= a! && cp <= (b ?? a!));
+    for (const space of [0x20, 0xa0]) expect(covers(space), space.toString(16)).toBe(false);
+    for (const ch of "Wren.'TY,?0") expect(covers(ch.codePointAt(0)!), ch).toBe(true);
+  });
+
+  // T7 r2 fixer, 2026-12-09 (looker-rules 10, looker-first-timer F6; LN9: no creature built from boxes): the Woken Bear's
+  // stand-in was the wolf's beast at heft 1, a slab on straight legs with a long tail and a pointed ear, read as a horse.
+  it("draws the bear's stand-in as a bear of its own, not the wolf's beast", () => {
+    expect(standInFamily("enemy/delve_bear")).toBe("bear");
+    expect(standInFamily("enemy/delve_wolf")).toBe("beast");
+    expect(art.standIn("enemy/delve_bear")({ w: 160, h: 130 })).not.toBe(art.standIn("enemy/delve_wolf")({ w: 160, h: 130 }));
   });
 
   it("finds a near-black or an orange planted in the skin's lead", () => {

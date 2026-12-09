@@ -275,7 +275,7 @@ function builtBody(kind: BuiltLook, place: Place): string {
 
 // ---- figures with no final: organic single silhouettes (packet sections 1 and 8; LN9) ---------------------------------
 
-type Family = "person" | "beast" | "serpent" | "shell" | "crawler" | "thaw" | "stone";
+type Family = "person" | "beast" | "bear" | "serpent" | "shell" | "crawler" | "thaw" | "stone";
 type Kin = "person" | "beast" | "stone";
 type FigureLook = { readonly family: Family; readonly kin: Kin; readonly main: string; readonly second: string; readonly accent: string; readonly heft?: number; readonly tool?: "pick" | "spear" | "club" | "hook" | "none" };
 
@@ -290,7 +290,7 @@ const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
   delve_wolf: { family: "beast", kin: "beast", main: INK.lilac, second: INK.violet, accent: INK.sky, heft: 0 },
   delve_stone: { family: "stone", kin: "stone", main: INK.slate, second: INK.slateLight, accent: INK.moss },
   delve_noonman: { family: "person", kin: "person", main: INK.noon, second: INK.gem, accent: INK.flesh, tool: "pick" },
-  delve_bear: { family: "beast", kin: "beast", main: INK.prussian, second: INK.azure, accent: INK.sky, heft: 1 },
+  delve_bear: { family: "bear", kin: "beast", main: INK.prussian, second: INK.azure, accent: INK.sky, heft: 1 },
   delve_thaw: { family: "thaw", kin: "beast", main: INK.sky, second: INK.brine, accent: INK.azure },
   delve_tor: { family: "stone", kin: "stone", main: INK.slateDark, second: INK.slateLight, accent: INK.moss, heft: 1 },
   // The Salt
@@ -359,6 +359,26 @@ function beast(l: FigureLook, rnd: () => number): { readonly box: string; readon
   return { box: "0 0 160 130", body: tail + legs + body + shade + head + ear + eye };
 }
 
+/**
+ * A bear facing left, in a 160 by 130 box: one rounded mass with a hump over the shoulders, a low round head with small
+ * round ears and a short snout, four short thick legs, no tail to speak of. An organic silhouette, never a slab on four
+ * posts (T7 r2 fixer, 2026-12-09, looker-rules 10, looker-first-timer F6: the Woken Bear's stand-in was the wolf's
+ * beast at heft 1, a slab on straight legs with a long tail and a pointed ear, read as a horse or a dog; LN9).
+ */
+function bear(l: FigureLook): { readonly box: string; readonly body: string } {
+  // A leg swells from under the body, narrows at the wrist and ends in a broad round paw, toes toward the way it faces.
+  const leg = (x: number, w: number): string =>
+    inked(`M${x - 3} 78C${x - 6} 96 ${x + 1} 108 ${x - 1} 116C${x - 3} 121 ${x + w * 0.4} 123 ${x + w * 0.75} 121C${x + w + 1} 118 ${x + w - 1} 106 ${x + w + 3} 92C${x + w + 5} 84 ${x + w + 4} 78 ${x + w + 2} 74Z`, l.main, INK.key, KEYW);
+  const far = leg(48, 18) + leg(120, 18);
+  const near = leg(32, 21) + leg(104, 22);
+  const body = inked("M34 58C36 38 52 24 72 26C96 20 124 28 140 46C154 60 154 84 144 96C120 104 76 104 46 98C34 92 30 74 34 58Z", l.main, INK.key, KEYW);
+  const hump = inked("M50 36C62 26 84 24 100 30C88 32 70 36 56 46Z", l.second, null, 0, [0, 0]);
+  const head = inked("M48 52C40 42 24 40 14 48C8 52 3 58 4 63C7 68 16 70 22 70C32 76 44 72 48 64Z", l.main, INK.key, KEYW);
+  const ears = inked(ellipse(22, 44, 5, 5), l.second, INK.key, 2) + inked(ellipse(35, 42, 5, 5), l.second, INK.key, 2);
+  const face = inked(ellipse(5, 62, 3, 2.4), INK.key, null, 0, [0, 0]) + inked(ellipse(20, 54, 2.2, 1.8), l.accent, null, 0, [0, 0]);
+  return { box: "0 0 160 130", body: far + near + body + hump + ears + head + face };
+}
+
 /** A sea-thing coiled in an S, facing left, in a 142 by 176 box, its fin along its back. */
 function serpent(l: FigureLook): { readonly box: string; readonly body: string } {
   const w = 20 + (l.heft ?? 0) * 6;
@@ -408,11 +428,14 @@ function stone(l: FigureLook): { readonly box: string; readonly body: string } {
   return { box: "0 0 120 200", body: arm + mass + moss + crack + brow };
 }
 
+/** The family a figure's stand-in is drawn from (`person`, `beast`, `bear`...), for the tests. */
+export const standInFamily = (key: string): string => lookOf(key).family;
+
 /** The drawing that stands in for a figure with no final: the same for its key every time, in every pose. */
 function silhouette(key: string): Drawn {
   const l = lookOf(key);
   const rnd = stream(`figure:${key}`);
-  const drawn = l.family === "person" ? person(l, rnd) : l.family === "beast" ? beast(l, rnd) : l.family === "serpent" ? serpent(l) : l.family === "shell" ? shell(l) : l.family === "crawler" ? crawler(l) : l.family === "thaw" ? thaw(l) : stone(l);
+  const drawn = l.family === "person" ? person(l, rnd) : l.family === "beast" ? beast(l, rnd) : l.family === "bear" ? bear(l) : l.family === "serpent" ? serpent(l) : l.family === "shell" ? shell(l) : l.family === "crawler" ? crawler(l) : l.family === "thaw" ? thaw(l) : stone(l);
   // People are drawn facing right; Wren faces the foes, and every foe faces her (packet section 5).
   const [, , bw] = drawn.box.split(" ").map(Number) as [number, number, number, number];
   const faceLeft = l.family === "person" && key !== "hero";
@@ -424,7 +447,7 @@ function silhouette(key: string): Drawn {
 const FINAL_ASPECT: Readonly<Record<string, number>> = { player: 0.35, delve_wolf: 2.0, heat_hungry: 2.53, risen_stone: 0.5, salt_eel: 0.91, villain: 0.41 };
 
 /** A stand-in's, width over height of its drawing's box. */
-const FAMILY_ASPECT: Readonly<Record<Family, number>> = { person: 100 / 200, beast: 160 / 130, serpent: 142 / 176, shell: 150 / 120, crawler: 160 / 90, thaw: 120 / 170, stone: 120 / 200 };
+const FAMILY_ASPECT: Readonly<Record<Family, number>> = { person: 100 / 200, beast: 160 / 130, bear: 160 / 130, serpent: 142 / 176, shell: 150 / 120, crawler: 160 / 90, thaw: 120 / 170, stone: 120 / 200 };
 
 /**
  * How wide a figure's idle stands for its height, so the fight sizes a foe to the room it has (T7 integrator,

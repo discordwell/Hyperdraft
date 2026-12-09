@@ -108,12 +108,28 @@ const FOE_PLATE_W = 214;
 const FOE_GAP = 12;
 /** The widest place a foe stands in, and how much wider than its place a foe's figure may stand. */
 const FOE_SLOT_MAX = 400;
+/**
+ * The narrowest place a foe stands in while the stage has room to its left: a crowded fight's foes move toward Wren
+ * before their plates grow too narrow for their health (T7 r2 fixer, 2026-12-09, looker-screen 4: at 1024 by 768 a
+ * pack of four stood in places 122 px wide, and a plate's "250/250" and its bar ran 16 px out of the plate).
+ */
+const FOE_SLOT_MIN = 160;
 const FOE_SPREAD = 1.15;
 /** The rim's least width: room for a told arrival a person can make out at 1024 by 768. */
 const RIM_MIN = 110;
 
-/** How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told. */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[] };
+/**
+ * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
+ * and which foes are an elite or a boss (`heavy`), that may fill their place.
+ */
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[] };
+
+/**
+ * A common foe stands no larger than it would in a pack of this many, whatever stands beside it: its size says what it
+ * is, never how many stand (T7 r2 fixer, 2026-12-09, looker-first-timer F3, looker-rules 9: a wolf the noise called into
+ * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
+ */
+const COMMON_PACK = 3;
 const PILE_W = 78;
 const RIGHT_COL = 96;
 
@@ -185,15 +201,17 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // fixer, 2026-12-09, looker-first-timer F7: the third wolf came in alone at twice the size of the two before it).
   const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2);
   const k = Math.max(1, foes.length);
-  const from = W * 0.4;
   const to = rim.x - 8;
-  const slot = Math.min(FOE_SLOT_MAX, (to - from) / Math.max(k, pack));
+  const most = Math.max(k, pack);
+  const from = (to - W * 0.4) / most >= FOE_SLOT_MIN ? W * 0.4 : Math.max(heroX + HERO_PLATE_W / 2 + FOE_GAP, to - most * FOE_SLOT_MIN);
+  const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
   const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
   const heroH = Math.min(300, room * 0.74);
   const foeH = Math.min(280, room * 0.68);
   const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
-  const figures = [place(HERO, heroX, heroH, HERO_PLATE_W), ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(foeH, slot, shapes.foes?.[i]), plateW))];
+  const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
+  const figures = [place(HERO, heroX, heroH, HERO_PLATE_W), ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(foeH, shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
   // Each arrival told stands inside the rim, wholly in the window: the first at the window's edge, each later one a step
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe).
@@ -226,14 +244,28 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   };
 }
 
-/** The hand's cards' boxes inside the hand's rect: centred, side by side, overlapping as a fan does once they do not fit. */
+/**
+ * How far a card of the fan may lie over the card to its left: a narrow card's frame and padding, inside which its face
+ * draws nothing.
+ */
+export const FAN_COVER = 6;
+
+/**
+ * The hand's cards' boxes inside the hand's rect: centred, side by side. Once they do not fit, they overlap as a fan
+ * does, each over its left neighbour's frame and no further: a hand too full for that draws its cards smaller, so no
+ * card's name or numbers lie under the next (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood
+ * 78 px apart, and each card's right 18 px, its dig, its hit and the end of its name, lay under the next card).
+ */
 export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): readonly Rect[] {
   if (n <= 0) return [];
-  const { w, h } = l.card;
-  const step = n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1));
+  const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
+  const w = n === 1 || fanned(l.card.w) >= l.card.w - FAN_COVER ? l.card.w : Math.floor((l.hand.w + (n - 1) * FAN_COVER) / n);
+  const h = w === l.card.w ? l.card.h : Math.round(w * 1.4);
+  const step = fanned(w);
   const span = step * (n - 1) + w;
   const x0 = Math.round((l.hand.w - span) / 2);
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w, h }));
+  const y = Math.round((l.card.h - h) / 2);
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y, w, h }));
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------
@@ -263,7 +295,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pic
   const told = noiseOf(o)?.told.length ?? 0;
   const enc = encounterOf(o?.inner ?? null);
   const foes = enc?.enemies ?? [];
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: (noiseOf(o)?.told ?? []).map((t) => figureAspect(look.figureArt(t.kind))) };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: (noiseOf(o)?.told ?? []).map((t) => figureAspect(look.figureArt(t.kind))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium") };
   return fightLayout(box, foes.map((e) => e.uid as unknown as number), told, courseOf(o)?.len ?? 4, courseCap(o), shapes, o === null || enc === null ? 0 : packOf(o, enc));
 }
 
@@ -308,53 +340,86 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
 
 // ---- plates, intents, statuses and a foe's marks ------------------------------------------------------------------
 
-/** A status's chip, its words the game's own note on it (statuses.ts), never its id. */
+/**
+ * A status's words: the game's own note on it (statuses.ts), as one sentence, under the title that already names it. The
+ * note opens with the status's name, for the chassis's text game; under its title that read "RISE / Rise: each point
+ * adds..." with no stop (T7 r2 fixer, 2026-12-09, looker-rules 7).
+ */
+export function statusWords(id: string): string {
+  const def = (game.statuses ?? []).find((d) => d.id === id);
+  const note = def?.note ?? def?.name ?? id;
+  const bare = def !== undefined && note.toLowerCase().startsWith(`${def.name.toLowerCase()}: `) ? note.slice(def.name.length + 2) : note;
+  const line = bare.charAt(0).toUpperCase() + bare.slice(1);
+  return /[.!?]$/.test(line) ? line : `${line}.`;
+}
+
+const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** A status's chip, its words the game's own note on it (statusWords), never its id. */
 export function statusChips(s: Statuses): StatusChip[] {
-  const table = game.statuses ?? [];
   const stacks = s as unknown as Readonly<Record<string, number>>;
   return Object.keys(stacks).flatMap((k) => {
     const n = stacks[k] ?? 0;
     if (n <= 0) return [];
-    const def = table.find((d) => d.id === k);
-    return [{ glyph: k, n, tip: def?.note ?? def?.name ?? k }];
+    return [{ glyph: k, n, tip: statusWords(k) }];
   });
 }
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** A hit's words on its own chips (core PartView `flags`, types.ts HitFlag): what it does to walls and to the course. */
-function flagChips(flags: readonly string[], name: string): IntentChip[] {
-  return flags.flatMap((f): IntentChip[] => {
-    if (f === "reach") return [{ glyph: "reach", n: null, times: 1, tip: `${name}: this hit passes your walls.` }];
-    if (f === "batter") return [{ glyph: "batter", n: null, times: 1, tip: `${name}: this hit strikes walls twice as hard.` }];
+/** A hit's flags (core PartView `flags`, types.ts HitFlag) as glyphs and their words: what it does to walls and to the course. */
+function flagParts(flags: readonly string[]): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] {
+  return flags.flatMap((f): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] => {
+    if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: "this hit passes your walls" }];
+    if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: "this hit strikes walls twice as hard" }];
     if (f === "rime" || f.startsWith("rime:")) {
       const n = f === "rime" ? 1 : Number(f.slice(5));
-      return [{ glyph: "rime", n, times: 1, tip: `${name}: freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn.` }];
+      return [{ glyph: "rime" as GlyphName, n, line: `freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn` }];
     }
     return [];
   });
 }
 
-/** One part of an intent as chips, each with its own words: the move's name and what this part does. */
-function chipsOf(p: PartView, i: IntentView): IntentChip[] {
-  const said = (line: string) => `${i.name}: ${line}.`;
+/** One part of an intent as glyphs, each with what it does in words, without the move's name; null for a part with no words of its own. */
+function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `hits you ${p.hits} times for ${p.perHit}` : `hits you for ${p.perHit}`) }, ...flagChips(p.flags ?? [], i.name)];
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `hits you ${p.hits} times for ${p.perHit}` : `hits you for ${p.perHit}` }, ...flagParts(p.flags ?? []).map((x) => ({ ...x, times: 1 }))];
     case "block":
-      return [{ glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Guard` : `gives ${p.amount} Guard to the foe beside it`) }];
+      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `gains ${p.amount} Guard` : `gives ${p.amount} Guard to the foe beside it` }];
     case "status":
-      return [{ glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) }];
+      // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
+      // 2026-12-09, looker-first-timer F7: the run's first intent, "Howl: 2 Rise on itself", left Rise unexplained).
+      return [{ glyph: p.status, n: p.stacks, times: 1, line: `${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}. ${statusName(p.status)}: ${lowerFirst(statusWords(p.status)).replace(/\.$/, "")}` }];
     case "arrives":
     case "call":
-      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(p.arrivals.length === 1 ? "calls one more in" : `calls ${p.arrivals.length} more in`) }];
+      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "calls one more in" : `calls ${p.arrivals.length} more in` }];
     case "flees":
-      return [{ glyph: "flee", n: null, times: 1, tip: said("walks out") }];
+      return [{ glyph: "flee", n: null, times: 1, line: "walks out" }];
     case "heal":
-      return [{ glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) }];
+      return [{ glyph: "act", n: p.amount, times: 1, line: `heals ${p.amount}` }];
     default:
-      return [{ glyph: "act", n: null, times: 1, tip: i.text }];
+      return null;
   }
+}
+
+/** One part of an intent as chips, each with its own words: the move's name and what this part does. */
+function chipsOf(p: PartView, i: IntentView): IntentChip[] {
+  const parts = partsOf(p);
+  if (parts === null) return [{ glyph: "act", n: null, times: 1, tip: i.text }];
+  return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${x.line}.` }));
+}
+
+/**
+ * A foe's intent in one sentence, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
+ * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
+ */
+export function intentLine(i: IntentView | null, hidden: boolean): string | null {
+  if (hidden) return UNREAD_LINE;
+  if (i === null) return null;
+  if (i.hesitate) return LOST_LINE;
+  const lines = i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [i.text]);
+  return lines.length === 0 ? null : `${i.name}: ${lines.join(", ")}.`;
 }
 
 /** What a lost move's chip says. */
@@ -412,6 +477,24 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place)
 /** Wren's plate: her health bar's ink is the skin's `hero`. Guard is drawn by the page (GuardShield), not the plate. */
 export function heroPlate(hp: number, maxHp: number, statuses: Statuses): PlateModel {
   return { figure: HERO, hp, maxHp, block: 0, owner: "hero", statuses: statusChips(statuses), intent: null };
+}
+
+/**
+ * How wide the shell's Plate draws its health row at scale `u` (PlateParts.tsx): its padding, "hp/max" (the health at
+ * 22u, the most at 14u and no less than 12, on a back padded 4u), the gap, and the bar at its least width of 36.
+ */
+export function hpRowWidth(u: number, hp: number, max: number): number {
+  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u) + 8 * u;
+  return 2 * 3 * u + numbers + 6 * u + 36;
+}
+
+/**
+ * The scale a foe's plate is drawn at: whole when its health row fits, else the largest that fits, so the bar never
+ * runs out of the plate (T7 r2 fixer, 2026-12-09, looker-screen 4).
+ */
+export function plateScale(w: number, hp: number, max: number): number {
+  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max) + 2 <= w) return Math.round(u * 100) / 100;
+  return 0.5;
 }
 
 /** A foe's plate, its numbers as the replay has folded them; Stowe's bar takes the villain's ink where the skin has one. */
@@ -575,7 +658,11 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   const has = (op: CourseOp["op"]) => data.ops.some((o) => o.op === op);
   if (has("light")) return "lamp";
   if (data.wall !== undefined) return "wall";
-  if (data.digs !== undefined) return "seam";
+  // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
+  // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
+  // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
+  if (data.digs !== undefined) return data.digs > 1 ? "ore" : "seam";
+  if (data.ops.some((op) => op.op === "hit" && op.who === "farthest")) return "reach";
   if (has("stone")) return "stone";
   if (has("topple")) return "batter";
   if (has("muffle")) return "noise";
@@ -617,22 +704,30 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
 // ---- the course: what fires where, where a card may go, what stands -----------------------------------------------
 
 /** The forecast's mark over a block: the tier its last fire is at, and how many times it fires. */
-export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number };
+export type FireMark = { readonly tier: number; readonly times: number; readonly uid: number; readonly first?: number };
 
 /** Each block's fires in the Work as laid, by the block it fires in (a laid card's first block, a built thing's block). */
 export function fireMarks(fires: readonly Fire[]): ReadonlyMap<number, FireMark> {
   const out = new Map<number, FireMark>();
   for (const f of fires) {
     const was = out.get(f.at);
-    out.set(f.at, { tier: f.tier, times: (was?.times ?? 0) + 1, uid: f.uid });
+    out.set(f.at, { tier: f.tier, times: (was?.times ?? 0) + 1, uid: f.uid, first: was?.first ?? f.tier });
   }
   return out;
 }
 
 /** A fire mark's words. */
+/**
+ * A fire mark's words: its title names the tier its number shows, and its line how many times it fires (T7 r2 fixer,
+ * 2026-12-09, looker-first-timer F7: "Fires once" stood over a large 2, and two fires both at bluesilver read "the last
+ * at bluesilver").
+ */
 export function fireWords(m: FireMark): { readonly title: string; readonly line: string } {
-  const at = `at ${tierName(m.tier)}`;
-  return { title: m.times > 1 ? `Fires ${m.times} times` : "Fires once", line: `This Work fires it ${m.times > 1 ? `${m.times} times, the last ` : ""}${at}.` };
+  const name = tierName(m.tier);
+  const title = `Fires at ${name}`;
+  if (m.times <= 1) return { title, line: `This Work fires it once, at ${name}.` };
+  const same = (m.first ?? m.tier) === m.tier;
+  return { title, line: same ? `This Work fires it ${m.times} times, each at ${name}.` : `This Work fires it ${m.times} times, the last at ${name}.` };
 }
 
 /**
@@ -654,6 +749,18 @@ export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, 
 
 /** Whether a hand card may be laid anywhere on this turn's course. */
 export const laysAnywhere = (turn: CourseTurn | null, uid: number): boolean => turn?.spots[uid]?.some((s) => "key" in s) === true;
+
+/**
+ * Why a hand card can be laid on no block this turn, in the course's words ("Rubble is never laid"), or null when some
+ * block takes it. A press on such a card says this and picks nothing up (T7 r2 fixer, 2026-12-09, looker-first-timer F7:
+ * a Rubble picked up by a click lit every block, and only a press on a block said it is never laid).
+ */
+export function laysNowhere(turn: CourseTurn | null, uid: number): string | null {
+  const spots = turn?.spots[uid];
+  if (spots === undefined || spots.some((s) => "key" in s)) return null;
+  const why = spots.find((s): s is { readonly why: string } => "why" in s)?.why;
+  return why ?? "It can't be laid this turn.";
+}
 
 /** A card that stands, as the look draws it by its course data: a wall, a spike, a light, or another thing. */
 export function standsLook(card: string | null, o: Observation): BuiltLook {
@@ -721,6 +828,19 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
     return !inHand.has(h.uid as unknown as number) && d?.kind !== "stands" && d?.kind !== "spike" && d?.usedUp !== true;
   });
   return discarded ? null : (o.turn?.fires[fired - 1]?.at ?? null);
+}
+
+/** The name of the card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
+export function faceCover(o: DelveObs): string | null {
+  const turn = o.turn;
+  const face = turn?.course.blocks.find((b) => b.face);
+  if (turn === null || face === undefined) return null;
+  const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
+  const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
+  const data = card === undefined ? null : cardData(playedGame(o.inner), card.card);
+  // On the Fell a light keeps its block only for the Work it is laid, then stands beside the course (promise 5).
+  const beside = turn.course.place === "fell" && data?.ops.some((op) => op.op === "light") === true;
+  return card !== undefined && (data?.kind === "stands" || data?.kind === "spike") && !beside ? card.name : null;
 }
 
 /** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */

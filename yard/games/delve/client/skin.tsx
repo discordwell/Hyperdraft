@@ -122,6 +122,19 @@ function addSlab(fonts: FontFaceSet): void {
   }
 }
 
+/**
+ * The words' face: Gill Sans with its spaces taken from the system's own Gill Sans, so no kerning pair closes a space. In
+ * Gill Sans a space after a full stop closed up before W, T and Y ("You'reWren.Where", "light.You": "light. You" was
+ * 69.2 px wide where its three parts are 74.2, in the gfx loop's Chromium); a space drawn from another face is a run of
+ * its own, which nothing kerns across (T7 r2 fixer, 2026-12-09, looker-screen 5).
+ */
+export const SANS = { family: "Delve Sans", range: "U+21-9F, U+A1-10FFFF", local: { 400: ["Gill Sans", "GillSans", "Gill Sans MT"], 600: ["Gill Sans SemiBold", "GillSans-SemiBold", "Gill Sans MT Bold"] } } as const;
+
+function addSans(fonts: FontFaceSet): void {
+  if (typeof FontFace === "undefined") return;
+  for (const [weight, names] of Object.entries(SANS.local)) fonts.add(new FontFace(SANS.family, names.map((n) => `local("${n}")`).join(", "), { weight, unicodeRange: SANS.range }));
+}
+
 export const print: Skin = {
   id: "print",
   title: "Print",
@@ -148,10 +161,11 @@ export const print: Skin = {
   fonts: {
     // The print's letters: a carved slab for the display and the numbers, Gill Sans for the words (style/draft-1's kit).
     // The slab is Rockwell with its line box set so its capitals sit inside it (`SLAB`).
-    faces: { display: `"${SLAB.family}", Rockwell, "Rockwell Nova", "Roboto Slab", Georgia, serif`, body: '"Gill Sans", "Gill Sans MT", Seravek, "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
+    faces: { display: `"${SLAB.family}", Rockwell, "Rockwell Nova", "Roboto Slab", Georgia, serif`, body: `"${SANS.family}", "Gill Sans", "Gill Sans MT", Seravek, "Trebuchet MS", sans-serif`, mono: "Menlo, Consolas, monospace" },
     load: (fonts) => {
       addSlab(fonts);
-      return loadFaces(fonts, [`400 20px "${SLAB.family}"`, '400 20px Rockwell', '400 16px "Gill Sans"', '600 16px "Gill Sans"']);
+      addSans(fonts);
+      return loadFaces(fonts, [`400 20px "${SLAB.family}"`, '400 20px Rockwell', `400 16px "${SANS.family}"`, `600 16px "${SANS.family}"`, '400 16px "Gill Sans"', '600 16px "Gill Sans"']);
     },
   },
   game: {
