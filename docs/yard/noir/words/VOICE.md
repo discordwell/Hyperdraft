@@ -69,7 +69,7 @@ The rest: the landlady minds her rent, Bridget is Irish and in service, the Peac
 | the Ashworths | Mrs. Daly, "the Ashworths' cook"; never "the Alderman" before Act 3 |
 | the gentleman in gray | Painted wherever he is (the gloved pen, the gray homburg); unnamed until Act 3 |
 | the Cut, Crown Hill, Lantern Row | The map, each district named once a profile |
-| Dunne; Hale; Fenn | The Ragman's "Dunne's people out at the Cut" (a man with men, in a district on the map); Hale's billboard, his name kept for Act 2; Fenn not used |
+| Dunne; Hale; Fenn | Dunne: his name under his own figure at the Last Rally, Act 2 (the Ragman no longer names him); Hale: the billboard's face, his name kept for Act 2's poster; Fenn not used |
 | lead, case, step, spend, symbols | The first fight's demonstration and notes; the map's notes |
 | window, Paired, Both, Grit, Drunk, Hunch, wild | Card words: each needs an icon and a meaning on a press before a card uses it (BRIEF 5.4) |
 

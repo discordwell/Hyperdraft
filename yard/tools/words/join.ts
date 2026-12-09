@@ -4,7 +4,7 @@
 //
 //   node tools/words/join.ts           writes words.json and WORDS.md
 //   node tools/words/join.ts --check   writes nothing; fails when a census row that is not rules text is in no section
-//                                      or in two, an entry's `old` is not its census text, a new string holds a word
+//                                      or in two, the census shows neither an entry's old text nor its new, a new string holds a word
 //                                      VOICE.md bans, a line of first-run.new.md is in no entry, or words.json or
 //                                      WORDS.md differs from what it would write
 //
@@ -60,10 +60,14 @@ for (const [s, entries] of sections)
       if (e.old !== null) problems.push(`${e.key} (${s}): a new string has an old text`);
       continue;
     }
+    // Once the builders apply the table (BUILD-WORDS.md W1) and the census is made again, a row shows its new text, a
+    // cut row is gone, and a string that moved (a plan line built, a new string set in code) has a key of its own: its
+    // entry takes that key, or this fails.
     const row = byKey.get(e.key);
-    if (row === undefined) problems.push(`${e.key} (${s}): no such census row`);
-    else if (UNWRITTEN.has(row.kind)) problems.push(`${e.key} (${s}): rules text is in no section`);
-    else if (e.old !== row.text) problems.push(`${e.key} (${s}): its old text is not the census's`);
+    if (row === undefined) {
+      if (e.new !== null) problems.push(`${e.key} (${s}): no such census row`);
+    } else if (UNWRITTEN.has(row.kind)) problems.push(`${e.key} (${s}): rules text is in no section`);
+    else if (e.old !== row.text && e.new !== row.text) problems.push(`${e.key} (${s}): the census shows neither its old text nor its new`);
   }
 for (const r of census) if (!UNWRITTEN.has(r.kind) && !seen.has(r.key)) problems.push(`${r.key}: in no section`);
 

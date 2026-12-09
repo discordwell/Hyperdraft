@@ -69,7 +69,7 @@ Every fact the story needs a player to have from the seams, taken from the bible
 | Dot sues the Trust over it, with Augie as witness (*the-suit*) | 7.3 panels 2, 3 | `plan:STORY.md §7.3 [Opening Act 3, panel 2]`, Dot: "We can sue the Ashworth Trust over Ma's paper. You're the witness." | every run in Act 3 |
 | She sues in her own name | 7.3 panel 3 | `new:act3-open-panel-3:form` («PLAINTIFF») and `new:act3-open-panel-3:name` («Dorothy Pruitt»), the name just written after it in the clerk's hand; no line | every run in Act 3 |
 | The paper goes to the court | 7.3 panel 3, 2.2 | panel 3's picture (Augie's hand pushes it under the bars); the bare blotter in the Act 3 office | every run in Act 3 |
-| Augie goes up the Hill with the papers to serve | 7.3 panel 4 | panel 4's picture (the papers in his breast pocket, the lit house); where (the League's ball) is on the Ball's lead card (act3's) | every run in Act 3 |
+| Augie goes up the Hill with the papers to serve | 7.3 panel 4 | panel 4's picture (the papers in his breast pocket, the lit house), then straight into the Ball, Act 3's cold open: its banner and Ashworth at the lectern say where (act3's; no lead card on day 1, editor F1) | every run in Act 3 |
 
 ## Act 3's office
 
@@ -118,5 +118,5 @@ Every fact the story needs a player to have from the seams, taken from the bible
 - act3's Room 9 keeps Strand taking Augie's statement from the top, which is what "We'll keep this one" answers; the client shows that line only on a profile that has lost a run. One masthead for the Ledger: THE HARROW LEDGER (`Over.tsx:43`), and Act 1's cobbler holds up the same (editor F9).
 - act3 cut the last boss's "This time I read every one", which the first pass leaned on to keep Augie's line on Act 1's closing panel 3. The line stands on its own now; act3's court line ("I swore to what I'd witnessed") answers it.
 - The act cards: `first-run.new.md` screens 9 and 114 show ACT ONE and ACT TWO alone. Act 3's card does the same.
-- Intro panel 4's Augie line is rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; `first-run.new.md` screens 6 to 8 and `VOICE.md` (rule 3, Augie's row, the touchstones) still give the old line and no portrait.
+- Intro panel 4's Augie line is rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; the editor carried both into `first-run.new.md` screens 6 to 8 and `VOICE.md` (rule 3, Augie's row, the touchstones).
 - The seed is cut from the won and lost screens; chrome's COPY and COPIED (`Over.tsx:247`) went with it (editor F4).
