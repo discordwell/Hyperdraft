@@ -43,6 +43,11 @@ export type Plan = {
   readonly archetypes?: readonly string[];
   readonly hub?: readonly string[];
   readonly promises?: readonly string[];
+  /**
+   * The acts built by each phase's end, where the plan marks them (graph.ts `heldActs`): absent, the first act by the
+   * join and every act by the integration. The whole-game test and the wiring check hold a stage to these acts.
+   */
+  readonly built?: Readonly<Partial<Record<"theme" | "act1" | "finish", number>>>;
 };
 
 export type Check = {
@@ -112,6 +117,8 @@ export type Ctx = {
   readonly workers: number;
   /** The plant this run is on, or null for the game itself. */
   readonly plant: PlantId | null;
+  /** The stage whose gate this run reads (`yard check --stage`), or none: a check holding a stage's acts holds every act without one. */
+  readonly stage?: StageId | null;
 };
 
 /** A defect made on purpose that a check must catch (3.3). */

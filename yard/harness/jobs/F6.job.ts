@@ -18,7 +18,7 @@ export function integrationJob(g: JobGame, runs: string | null): Record<string, 
   const checks = { id: "checks", what: "every gating check of every stage (`yard check --all`)", cmd: [process.execPath, "harness/bin/yard.ts", "check", "--all", "--game", id, "--runs", runs ?? "{out}.runs", "--workers", "{workers}"], seconds: 600 * 4 };
   return headJob({
     what: `the integration of ${id} at one head`,
-    steps: [...loopSteps(id, g.client), checks, ...(g.client ? [buildStep(id), fullStep(id)] : [])],
+    steps: [...loopSteps(id, g.client), checks, ...(g.client ? [buildStep(id), fullStep(id, "F6")] : [])],
     lacks: [
       { part: "the frozen-seed scorecard: every band with its value, from the tuning stage's one frozen reading", tool: "a scorecard command (`yard status --for final`, DESIGN 2.8), which is not built" },
       { part: "the before-and-after reading: the build before tuning and after, played blind by the breakers", tool: "model players, which a job does not start: the stage's play part runs them" },

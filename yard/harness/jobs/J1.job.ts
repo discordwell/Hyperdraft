@@ -43,7 +43,7 @@ export function joinJob(g: JobGame): Record<string, unknown> {
   const id = g.m.id;
   return headJob({
     what: `the join of ${id} at one head`,
-    steps: [...loopSteps(id, g.client), ...(g.client ? [buildStep(id), fullStep(id)] : [])],
+    steps: [...loopSteps(id, g.client), ...(g.client ? [buildStep(id), fullStep(id, "J1")] : [])],
     measured: variantRuns(g),
     keep: keepRuns,
     lacks: [

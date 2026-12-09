@@ -193,7 +193,8 @@ describe("the jobs at one head (J1, F4, F6)", () => {
   it("runs each lane's loop, the build and the browser once at one head, and refuses the parts no tool makes", () => {
     const j1 = parseSpec(joinJob(game(true, ["base", "bold-1"])), "J1");
     expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "build", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
-    expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-4)).toEqual(["pnpm", "full", "--game", "toy"]);
+    // The join holds the whole game to the acts it holds built (graph.ts heldActs): pnpm full is told the stage.
+    expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-6)).toEqual(["pnpm", "full", "--game", "toy", "--stage", "J1"]);
     expect(j1.chunks.find((c) => c.id === "runs-bold-1-random-regular")!.cmd!.join(" ")).toContain("--variant bold-1 --bot random");
     expect(j1.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one art top-up/), expect.stringMatching(/^one model pilot/)]);
     // A game with no client has no graphics loop to run.
@@ -203,6 +204,7 @@ describe("the jobs at one head (J1, F4, F6)", () => {
   it("the integration runs every gating check into the run's own folder", () => {
     const f6 = parseSpec(integrationJob(game(true), "/runs"), "F6");
     expect(f6.chunks.find((c) => c.id === "checks")!.cmd!.join(" ")).toContain("harness/bin/yard.ts check --all --game toy --runs /runs");
+    expect(f6.chunks.find((c) => c.id === "full")!.cmd!.slice(-2)).toEqual(["--stage", "F6"]);
     expect(f6.lacks!.map((l) => l.tool)).toEqual([expect.stringContaining("yard status --for final"), expect.stringContaining("model players")]);
   });
 

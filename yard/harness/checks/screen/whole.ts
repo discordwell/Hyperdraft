@@ -3,7 +3,8 @@
 // whole game from its title to an ending by the game's own gestures, in step with a headless copy of its engine, on
 // each difficulty at two window sizes, and replays each run from the log the page recorded. It writes this record; the
 // check `screen.recording-replays` reads it. The tests are pure functions of the record, so a planted record fails them
-// as a planted page would.
+// as a planted page would. A record is held to the acts its stage holds built (graph.ts `heldActs`): each run must
+// finish those, and may die in a later act, which it has only played through.
 
 import { join } from "node:path";
 
@@ -83,6 +84,12 @@ export const PLANTS: readonly PlantId[] = ["view-number", "refused-action", "dro
 /** A fault planted into a live run, and that run. */
 export type WholePlant = { readonly plant: PlantId; readonly what: string; readonly run: WholeRun };
 
+/**
+ * The acts a record is held to (graph.ts `heldActs`): the stage `pnpm full` ran for (`--stage`), and how many acts,
+ * from the first, its runs must finish. A later act a run reaches is only played through: it may die there.
+ */
+export type Held = { readonly stage: string | null; readonly acts: number; readonly why: string };
+
 export type WholeRecord = {
   readonly game: string;
   readonly version: number;
@@ -91,9 +98,28 @@ export type WholeRecord = {
   readonly at: string;
   /** Who chose the actions, and how it reads the page's state. */
   readonly player: string;
+  /** Absent in a record written before the bound: it is held to every act. */
+  readonly held?: Held;
   readonly runs: readonly WholeRun[];
   readonly plants: readonly WholePlant[];
 };
+
+/** The acts a record's runs are held to: its own bound, or every act of its runs for a record that names none. */
+export const heldOf = (rec: WholeRecord): number => rec.held?.acts ?? Math.max(1, ...rec.runs.map((r) => r.acts.of));
+
+/** Whether a run finished every held act: it reached an act past them, or it won in the last of them or later. */
+export const finishedHeld = (r: WholeRun, held: number): boolean => r.acts.reached > held || (r.result === "won" && r.acts.reached >= Math.min(held, r.acts.of));
+
+/** "acts 1 to 2", "act 1": acts from `a` to `b`. */
+const actsText = (a: number, b: number): string => (a === b ? `act ${a}` : `acts ${a} to ${b}`);
+
+/** How a run stood against the held acts, in words: which it held, which it only played through, which it never reached. */
+export function heldText(r: WholeRun, held: number): string {
+  const top = Math.min(held, r.acts.of);
+  const through = r.acts.reached > top ? `; played through ${actsText(top + 1, r.acts.reached)}${r.result === "lost" ? `, and died in act ${r.acts.reached}` : ""}` : "";
+  const unreached = r.result !== "won" && r.acts.reached < r.acts.of ? `; not reached ${actsText(r.acts.reached + 1, r.acts.of)}` : "";
+  return `held ${actsText(1, top)} of ${r.acts.of}${through}${unreached}`;
+}
 
 const show = (v: unknown): string => {
   const s = JSON.stringify(v);
@@ -150,14 +176,21 @@ export function divergenceText(d: Divergence): string {
 /** What a fault of a run is about: the run itself, its acts, the page against the copy, or its record. */
 export type RunFaultKind = "run" | "acts" | "diverged" | "replay";
 
-/** What is wrong with one run, each with its kind; none for a run played to an ending in step and replayed to its hash. */
-export function runFaults(r: WholeRun): { readonly kind: RunFaultKind; readonly text: string }[] {
+/**
+ * What is wrong with one run, each with its kind; none for a run played to an ending in step and replayed to its hash
+ * that finished the `held` acts (by default every act). A run that dies in a later act it was not held to is no fault.
+ */
+export function runFaults(r: WholeRun, held: number = r.acts.of): { readonly kind: RunFaultKind; readonly text: string }[] {
   const out: { kind: RunFaultKind; text: string }[] = [];
   const at = `${r.difficulty} at ${r.size} (seed ${r.seed})`;
   if (r.error !== null) out.push({ kind: "run", text: `${at}: ${r.error}` });
   if (r.diverged !== null) out.push({ kind: "diverged", text: `${at}: ${divergenceText(r.diverged)}` });
   if (r.error === null && r.diverged === null && r.result === null) out.push({ kind: "run", text: `${at}: the run reached no ending in ${r.actions} actions` });
-  if (r.acts.reached < r.acts.of) out.push({ kind: "acts", text: `${at}: the run ended in act ${r.acts.reached} of ${r.acts.of}, so the later acts' pages were not played` });
+  // A run with no ending is that run's fault, said above, unless it stopped short of the last held act.
+  const top = Math.min(held, r.acts.of);
+  if (!finishedHeld(r, held) && (r.result !== null || r.acts.reached < top)) {
+    out.push({ kind: "acts", text: `${at}: the run stopped in act ${r.acts.reached} of ${r.acts.of} (${r.result ?? "no ending"}), inside the acts it is held to (${actsText(1, top)}), so ${r.acts.reached < top ? `${actsText(r.acts.reached + 1, top)} and the end of act ${r.acts.reached} were` : `the end of act ${r.acts.reached} was`} not played` });
+  }
   if (r.result !== null && r.diverged === null) {
     if (r.replay === null) out.push({ kind: "replay", text: `${at}: the run's record was not replayed` });
     else if (r.replay.refused !== null) out.push({ kind: "replay", text: `${at}: the run's record (${r.replay.lines} lines) does not replay: ${r.replay.refused}` });

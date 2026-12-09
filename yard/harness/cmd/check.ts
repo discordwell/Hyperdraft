@@ -104,7 +104,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const verdicts: Verdict[] = [];
   for (const check of selected) {
     const stamp = stampFor(check, machine);
-    const ctx: Ctx = { gameId, plan, root: YARD, stamp, workers, plant: null };
+    const ctx: Ctx = { gameId, plan, root: YARD, stamp, workers, plant: null, stage: values.stage ?? null };
     let result: { readonly value: unknown } | { readonly error: unknown };
     try {
       result = { value: await check.run(game, ctx) };
