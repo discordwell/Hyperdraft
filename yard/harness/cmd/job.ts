@@ -17,7 +17,9 @@
 //   <chunks>/job.lock       the running job's process id: a second start waits for nothing and refuses
 //   --out                   the stage's result file, written once every chunk is done. A refusal for the disk floor, or
 //                           the harness over its slots for 20 minutes, is written there as a halt (2.8), which `advance`
-//                           reads.
+//                           reads. Signed with this machine's key (harness/readers/sign.ts), its game and stage inside
+//                           what is signed: a gate that reads the signature counts no result typed, edited or copied
+//                           in from another machine (the HE check, 2026-12-09: the one-head result was unsigned).
 // <chunks> defaults to runs/<game>/jobs/<stage>/r<n>/p<part>/ beside runs/<game>/results/, so the disk plan prunes
 // it to the last two rounds (`yard reap output`).
 //
@@ -32,6 +34,7 @@ import { machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
+import { keyFile, signerAt } from "../readers/sign.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -201,6 +204,8 @@ export type JobOptions = {
   readonly print?: (line: string) => void;
   /** For a test: the watch of the harness's own load (DESIGN 2.8). */
   readonly overSlots?: { readonly windowMs: number; readonly sampleMs: number; readonly slots: number; readonly sample?: () => number };
+  /** The key the result is signed with: this machine's (sign.ts `keyFile` of the folder the job runs in) by default. */
+  readonly key?: string;
 };
 
 export type JobOut = { readonly code: 0 | 1 | 3; readonly done: number; readonly of: number };
@@ -212,6 +217,13 @@ function writeAtomic(file: string, value: unknown): void {
   const tmp = `${file}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
   renameSync(tmp, file);
+}
+
+/** The result as written: signed with the machine's key, made when the machine has none. */
+export function signedResult(key: string, value: Record<string, unknown>): Record<string, unknown> {
+  // Signed as it will be read back: JSON drops what it cannot hold (an undefined, a NaN) before the signature covers it.
+  const { sig: _drop, ...rest } = JSON.parse(JSON.stringify(value)) as Record<string, unknown> & { sig?: unknown };
+  return { ...rest, sig: signerAt(key, true)!.sign(rest) };
 }
 
 /** The chunks already on disk that parse: a chunk killed half way left none. */
@@ -269,6 +281,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     print(`job ${o.stage}: already running${holder > 0 ? ` (process ${holder})` : ""}; this start does nothing`);
     return { code: 1, done: 0, of: n };
   }
+  const key = o.key ?? keyFile(o.cwd);
+  const writeResult = (value: Record<string, unknown>): void => writeAtomic(o.out, signedResult(key, value));
   const started = join(o.chunks, "started");
   let stopReason: { reason: "over-slots" | "disk-floor"; message: string } | null = null;
   let watch: ReturnType<typeof setInterval> | null = null;
@@ -292,7 +306,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     };
     if (todo.length > 0 && !room()) {
       print(stopReason!.message);
-      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: done.length, of: n }, halt: stopReason, decisions: [] });
+      writeResult({ job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: done.length, of: n }, halt: stopReason, decisions: [] });
       return { code: 1, done: done.length, of: n };
     }
     if (todo.length > 0) print(`  disk: ${fits(volume, outputLeft, "the output left").lines[0]}`);
@@ -363,7 +377,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     if (stopReason !== null) {
       const why = stopReason as { reason: "over-slots" | "disk-floor"; message: string };
       print(`job ${o.stage}: halted: ${why.message}`);
-      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: count, of: n }, halt: why, decisions: [] });
+      writeResult({ job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: count, of: n }, halt: why, decisions: [] });
       return { code: 1, done: count, of: n };
     }
 
@@ -380,7 +394,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       print(`job ${o.stage}: the chunks do not fold: ${e instanceof Error ? e.message : String(e)}`);
       return { code: 1, done: n, of: n };
     }
-    writeAtomic(o.out, {
+    writeResult({
       job: {
         stage: o.stage,
         round: o.round,

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
 import { headJob } from "../../jobs/head.ts";
+import { unsigned } from "../../checks/jobs/one-head.check.ts";
 import { simOutOf } from "../../jobs/ladder.ts";
 import { parseResult } from "../../run/state.ts";
 import { YARD, alive, scratch, until } from "./scratch.ts";
@@ -24,6 +25,8 @@ beforeAll(() => {
   // job refused, and the tests read the disk, not the job. The floor test gives its own small volume.
   process.env["YARD_TEST_VOLUME_BYTES"] = String(1024 ** 4);
   process.env["YARD_TEST_VOLUME_ROOT"] = s.root;
+  // The key the results are signed with: the test's own, never this machine's.
+  process.env["YARD_READER_KEY_FILE"] = join(s.root, "reader-key");
   // A chunk: logs that it ran, notes the worker lock's holders while it runs, sleeps, writes its seeds' "results".
   chunkScript = s.write(
     "chunk.cjs",
@@ -130,6 +133,10 @@ describe("a job", () => {
     expect(res.job.lacks).toEqual(lacks);
     expect(res.measured.oneHead).toBe(true);
     expect(res.measured.head).toMatch(/^[0-9a-f]{40}$/);
+    // The tree its steps read, and the result signed as written: an edit after does not verify.
+    expect(res.measured.tree).toMatch(/^[0-9a-f]{40}$/);
+    expect(unsigned(res, YARD)).toBeNull();
+    expect(unsigned({ ...res, measured: { ...res.measured, green: true } }, YARD)).toMatch(/does not verify/);
     expect(res.measured.green).toBe(false);
     expect(res.measured.steps.map((x: { step: string; code: number }) => [x.step, x.code])).toEqual([["green", 0], ["red", 4]]);
     expect(res.measured.steps[1].failed).toEqual(["FAIL the step"]);
