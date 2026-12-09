@@ -737,6 +737,7 @@
       "role": "first",
       "why": "its first round",
       "work": [
+        "solo",
         "look-fix"
       ],
       "run": null,
@@ -931,6 +932,7 @@
       "work": [
         "author",
         "art-batch",
+        "solo",
         "look-fix"
       ],
       "run": null,
