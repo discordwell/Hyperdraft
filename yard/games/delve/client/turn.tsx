@@ -1,0 +1,103 @@
+// The course's turn as the fight's page reads it (shape.tsx `CourseTurn`): where each hand card may be laid and why not,
+// each card's width, what the row as laid fires, and the fight after its Work. Every answer is the pack's own: a spot is
+// legal when the pack takes the row with that card added, its refusal is the course's words, and the forecast is the
+// module's (course/forecast.ts). Reads the state; writes nothing.
+
+import type { Game, GameState, Observation } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cardData, cardWidth, courseOf, rowView } from "../mechanics/course/data.ts";
+import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
+import { payloadOf, rowName } from "../mechanics/course/row.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
+import type { NoiseView } from "../mechanics/noise/index.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
+import { KEY } from "./shape.tsx";
+import type { CourseTurn, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
+
+/** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
+export function waits(inner: GameState): boolean {
+  const s = inner.screen;
+  return s.screen === "encounter" && s.enc.outcome === null && s.enc.pending === null && s.enc.phase === "player" && s.enc.mech?.[COURSE] !== undefined;
+}
+
+/** The row with one more card laid, sorted by block. */
+export const withCard = (row: readonly Laid[], laid: Laid): Laid[] => [...row, laid].sort((a, b) => a.at - b.at);
+
+/** The pack's key for working a row: its end of the turn with the row's payload. */
+const workKey = (row: readonly Laid[]): string => `endTurn:${payloadOf(row)}`;
+
+/** Whether the pack takes the row as the turn's end now. */
+export const takes = (game: Game, inner: GameState, row: readonly Laid[]): boolean => legalAction(game, inner, workKey(row)) !== null;
+
+/** A card of the run by its name, as the hand shows it. */
+function cardName(game: Game, inner: GameState, uid: number): string {
+  const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+  return id === undefined ? "a card" : (game.content.cards[id]?.name ?? id);
+}
+
+/** Said when the pack refuses a row and gives no words of its own; the course always gives some. */
+const NO_ROOM = "That card can't go there.";
+
+/** Where `uid` may be laid on each block, with the row as laid: the lay's key, or the course's words for why not. */
+function spotsOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, len: number): Spot[] {
+  return Array.from({ length: len }, (_, at): Spot => {
+    const next = withCard(row, { uid, at });
+    if (takes(game, inner, next)) return { key: KEY.lay(uid, at) };
+    const r = step(game, inner, { t: "endTurn", payload: payloadOf(next) });
+    return { why: (!r.ok && r.rejected.reason === "illegal" && r.rejected.why) || NO_ROOM };
+  });
+}
+
+/** A card's width on the course: the row's rule for a card the course lays, the card's own words for any other. */
+function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record<number, number> {
+  const es = encSim({ game, state: inner, log: createLog(false) });
+  const view = rowView(es, courseOf(es));
+  const t = courseTuning(game);
+  const out: Record<number, number> = {};
+  for (const uid of hand) {
+    const laid = view.hand.find((h) => h.uid === uid)?.width;
+    const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+    const def = id === undefined ? undefined : game.content.cards[id];
+    const data = id === undefined ? null : cardData(game, id);
+    out[uid] = laid ?? (def === undefined || data === null ? 1 : cardWidth(def, data, t));
+  }
+  return out;
+}
+
+/** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
+function outcomeOf(game: Game, inner: GameState, before: Observation, row: readonly Laid[]): Outcome {
+  const f = forecastWork(game, inner, payloadOf(row));
+  const after = f === null ? inner : f.after;
+  const o = observe(game, after);
+  const enc = o.screen.view === "encounter" ? o.screen : null;
+  const was = before.screen.view === "encounter" ? before.screen.enemies : [];
+  const foes = was.map((e) => {
+    const now = enc?.enemies.find((x) => x.uid === e.uid);
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0 };
+  });
+  const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0 }, foes, won, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+}
+
+export const turnOf: TurnOf = (game, inner, row) => {
+  if (!waits(inner)) return null;
+  const o = observe(game, inner);
+  if (o.screen.view !== "encounter") return null;
+  const course = o.screen.mech?.[COURSE] as CourseView | undefined;
+  if (course === undefined) return null;
+  const laid = new Set(row.map((l) => l.uid));
+  const hand = o.screen.hand.map((h) => h.uid as number);
+  const spots: Record<number, readonly Spot[]> = {};
+  for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, course.len);
+  const payload = payloadOf(row);
+  return {
+    course,
+    noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
+    spots,
+    widths: widthsOf(game, inner, hand),
+    fires: forecast(game, inner, payload) ?? [],
+    after: outcomeOf(game, inner, o, row),
+    work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
+  };
+};
