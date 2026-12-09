@@ -4,7 +4,7 @@
 
 import type { Beat, BeatKind, MotionLevel, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
-import { ACT_LEAD, defeatMs, hitStop, windowPause } from "./weight.ts";
+import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
 
 /**
  * `dur`: how long the beat's motion runs. `gap`: how long until the next cue may start (less than `dur` overlaps it).
@@ -31,33 +31,58 @@ export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
 /**
- * Each beat's window. At off (reduced motion) nothing is weighted: every wind-up is a man's, every pause `hitStop`,
- * every fall 400, and nobody steps out, so a turn takes as long as it did before the weight classes.
+ * How long a number stands to be read with motion off: one fixation of the eye, 240 ms, and 60 ms more for each digit
+ * past the first ("6" 240, "12" 300, "120" 360). The maintainer's ruling on ask T7-off-pace (2026-12-09): with motion
+ * off a turn's replay is brisker, not only stiller: no wind-up lead and no hit stop, and each hold only as long as its
+ * number needs to be read.
+ */
+export const READ_MS = 240;
+export const READ_DIGIT_MS = 60;
+
+/** How long the number `n` stands to be read at off (`READ_MS`). */
+export function readMs(n: number): number {
+  return READ_MS + READ_DIGIT_MS * (String(Math.abs(Math.round(n))).length - 1);
+}
+
+/**
+ * Each beat's window, at light and lively by the figure's weight. At off (reduced motion) nothing moves, so nothing
+ * waits for a move: no wind-up, no step out, no hit stop, no fall, no walk home (timeline.ts); a beat that shows a
+ * number (a hit's, Block's, a heal's, a status's count, a figure come in with its health) holds as long as that number
+ * takes to read (`readMs`), and one that shows none (the light moving, a pose, a card's flight, a fall, a cut) holds
+ * nothing. A game's own hold is the game's: its cue table reads the level (game.ts `CueTable.beats`).
+ *
+ * At off, a hit of 6 holds 240 ms where it held 220 + 76; a man's blow had a 100 ms lead; a stamp 460 and 180 to the
+ * next; an arrival 350; a fall 400; a pose 500 and 140 to the next; a card 200 and 90; a cut 300.
  */
 export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCtx) => Timing } = {
   // The light moves with whatever comes next.
-  turn: () => ({ dur: 120, gap: 0 }),
+  turn: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 120, gap: 0 }),
   // The wind-up, and a step out first where the blow cannot reach: the first hit's cue lands as it ends.
   attack: (b, c) => {
+    if (c.level === "off") return fixed(0);
     if (b.hits <= 0) return fixed(100);
-    if (c.level === "off") return fixed(ACT_LEAD.medium);
     const first = b.at[0];
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed(ACT_LEAD[b.weight] + step);
   },
-  hit: (b, c) => fixed(220 + (c.level === "off" ? hitStop(b.amount) : windowPause(b.amount, b.by))),
-  guard: () => fixed(180),
-  heal: () => fixed(300),
-  status: () => ({ dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: () => fixed(350),
-  defeat: (b, c) => fixed(defeatMs(b.how, c.level === "off" ? null : b.weight)),
+  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by)),
+  guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
+  heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
+  defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second; what it does may start as it comes on.
-  pose: () => ({ dur: 500, gap: 140 }),
+  pose: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 500, gap: 140 }),
   // Cards fly overlapping, one every 90 ms.
-  card: () => ({ dur: 200, gap: 90 }),
-  cut: () => fixed(300),
+  card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
+  cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
   hold: (b) => fixed(Math.max(0, b.ms)),
 };
+
+/** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */
+export function returnMs(level: MotionLevel): number {
+  return level === "off" ? 0 : RETURN_MS;
+}
 
 export function beatTiming(b: Beat, c: TimingCtx): Timing {
   return (beatTimings[b.beat] as (b: Beat, c: TimingCtx) => Timing)(b, c);
