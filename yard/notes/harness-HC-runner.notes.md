@@ -61,3 +61,14 @@ Appended as I go. Continue from here if this file exists.
 - cmd/job.ts: spec `lacks` (bill line "refused, not measured here", result `job.lacks`); JobCtx `runs`.
 - Decision: "refuses" read as refusing the part, by name, and running the rest, so no stage is held for a missing tool.
 - Texts: A2 (refused count; `--write .../players/run-policy.json`), J1, F6, F4 (the job's refusals).
+
+## Item 5, the blind paired test: done (d24048c7)
+
+- run/blind.ts: `flattened` (every `{base, per, of}` per -> 0 and every gainGrit n -> 0 in cards and relics),
+  `inflated` (the starter deck's first damage card: amount = 10 x the largest enemy hp, cost 0, both faces), `plant`
+  (builds under `b-xxxxxxxx` names in ~/.cache/yard/blind/<game>/ or YARD_BLIND_DIR; key sealed there, its sha256 in
+  `run/blind/<stage>/r<n>/builds.md`), `unblind` (checks the hash, writes key.json).
+- advance.ts `plantBlindPair`: at a `play` launch whose cast has breaker seats. DryRun gives a blindDir of its own.
+- packages/players/bin/session.ts: `new --build NAME`; the run folder keeps `build.json` with the name alone.
+- cmd/blind.ts: `yard blind unblind|plant`. A7.md: breakers read `run/blind/A7/`; the triage unblinds first.
+- Tests: harness/test/blind.test.ts (first game and the stub shell game; session plays a build).
