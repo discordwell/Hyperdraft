@@ -124,9 +124,10 @@ const content: Content = {
 // fight, its days off and their actions, its card that stays in play. An operation that applies a status of the game's
 // own id writes `status: ownStatus("<id>")` until the client shell (X5) widens the operation's type.
 const statuses: StatusTable = CLASSIC_STATUSES;
-// A new game's text says what a newcomer reads without a key (HH; ask T5-chassis-text): "health" for HP, a lone foe
-// with no number, and a status's note from the turn an intent names it. The first game states its own.
-const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true };
+// A game says here how its text names health, a lone foe and a status's first note (core text/words.ts `health`,
+// `foeNumbers`, `notesOnIntent`, `storyStarts`); the scaffold keeps the chassis's, which the mechanic contract's
+// fixture reads (packages/sim/test/contract).
+const words: Words = CHASSIS_WORDS;
 
 /** The game, as the manifest's `pack.export` names it. */
 export const game: Game = { content, rules, statuses, words };
