@@ -16,8 +16,13 @@ const PLANTS = [
     old: `        if not (game / "index.html").is_file():\n            log.error`, new: `        if False:\n            log.error`, checks: [pytest("tests/test_server_roguelike.py")] },
   { name: "list: games-json lists a pin whose build wrote no entry", file: "scripts/roguelike/games-json.mjs",
     old: `  const e = read(join(out, pin.id, "entry.json"));`, new: `  let e; try { e = read(join(out, pin.id, "entry.json")); } catch { e = { id: pin.id, formerly: [], runlogFormat: 1, artStyle: null }; }`, checks: [pytest("tests/test_build_yard.py")] },
-  { name: "list: shelf:build lists a game with no client", file: "yard/harness/cmd/shelf-build.ts",
-    old: `  const client = pathIn(m, needPart(m, "client", "the site's shelf"));`, new: `  const client = m.client === undefined ? join(m.root, "yard/packages/client") : pathIn(m, m.client);`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/shelf-build.test.ts")] },
+  // "shelf:build lists a game with no client" was planted by removing shelf-build's needPart. Since site2 the client is
+  // built through packages/shell/bin/build.ts buildCommand, which refuses a game with no client too, so removing one
+  // refusal leaves the other and plants no fault: the plant is gone, and shelf-build.test.ts still holds the refusal.
+  { name: "list: shelf:build's entry names no storage prefix", file: "yard/harness/cmd/shelf-build.ts",
+    old: `    storage: built.format.storage,\n`, new: ``, checks: [vitest("harness/test/vitest.config.ts", "harness/test/shelf-build.test.ts")] },
+  { name: "list: a shell game's build keeps its keys under another game's prefix", file: "yard/packages/shell/bin/build.ts",
+    old: `storage: storagePrefix(ns),`, new: `storage: "yard.stub.",`, checks: [vitest("harness/test/vitest.config.ts", "harness/test/shelf-build.test.ts")] },
   // 2. A limit.
   { name: "limit: the per-source bucket lets an empty bucket through", file: "yard/tools/play-server/hosted.ts",
     old: `    if (b.tokens < 1) return false;`, new: `    if (b.tokens < -1000) return false;`, checks: [vitest("tools/play-server/vitest.config.ts")] },
