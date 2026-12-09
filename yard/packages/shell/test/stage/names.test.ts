@@ -57,7 +57,7 @@ const NAMES = new RegExp(`\\b(${WORDS.join("|")})\\b`, "i");
 
 /** An import of anything but the shell's own files and the libraries it draws with. */
 const IMPORT = /^\s*import\b[^"']*["']([^"']+)["']/;
-const ALLOWED = (spec: string) => spec.startsWith(".") || ["react", "react-dom/client", "pixi.js", "vitest", "node:fs", "node:path"].includes(spec);
+const ALLOWED = (spec: string) => spec.startsWith(".") || ["react", "react-dom/client", "react-dom/server", "pixi.js", "vitest", "node:fs", "node:path"].includes(spec);
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));

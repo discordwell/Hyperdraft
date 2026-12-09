@@ -32,7 +32,7 @@ export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "re
  * document's plan section; until then the counts are derived from the content and the rest is absent.
  */
 export type Plan = {
-  /** The plan's file, or how the counts were derived when the game has none. */
+  /** `games/<id>/bible/plan.ts` (cmd/check.ts `planPath`), or counts derived from the content until the game has one. */
   readonly source: string;
   readonly counts: Readonly<Record<string, number>>;
   /** The game's modules by id (core mechanic.ts): its defining one and its risk one. */

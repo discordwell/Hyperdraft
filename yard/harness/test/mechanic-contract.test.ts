@@ -8,7 +8,6 @@ import { openHarness } from "../checks/registry.ts";
 import type { Check, Ctx, Plan, Plant } from "../checks/types.ts";
 import type { Game } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
-import { game as delve } from "../../games/delve/content/index.ts";
 import { cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
@@ -28,8 +27,8 @@ describe("the mechanic contract's check", async () => {
     expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["L9", "L62"], ["mechanic.risk-writes-defining"]]);
   });
 
-  it("is blind, with its reason, for a game with no plan: the first game today, and the second before T4", async () => {
-    for (const [id, game] of [["four-dollars", noir], ["delve", delve]] as const) {
+  it("is blind, with its reason, for a game with no plan: the first game today, and a scaffolded game before T4", async () => {
+    for (const [id, game] of [["four-dollars", noir], ["x4-scaffold", scaffold]] as const) {
       const v = await check.run(game, ctxOf(id));
       expect(v.state).toBe("blind");
       expect(v.evidence).toContain("has not reached T4");
@@ -85,7 +84,7 @@ describe("the mechanic contract's check, the independent check's plants", async 
   });
 
   it("fails a game whose modules are the first game's, which the scaffold's pack carries: its own never loaded", async () => {
-    const v = await check.run(scaffold, ctxOf("delve", { ...PLAN, mechanics: { defining: "case", risk: "drink" } }));
+    const v = await check.run(scaffold, ctxOf("x4-scaffold", { ...PLAN, mechanics: { defining: "case", risk: "drink" } }));
     expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.load", "mechanic.load"]);
   });
 
@@ -117,7 +116,7 @@ describe("the mechanic contract's check, the independent check's plants", async 
   });
 });
 
-describe("the mechanic contract's check, progress (A.2; delve's promise 16 and its second deliberate break)", async () => {
+describe("the mechanic contract's check, progress (A.2; the second game's promise 16 and its second deliberate break)", async () => {
   const { registry } = await openHarness(HARNESS);
   const check = registry.checks.get("mechanic.contract") as Check;
   type S = { readonly height: number; readonly stacked: number };

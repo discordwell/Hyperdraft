@@ -1,0 +1,2406 @@
+{
+  "shape": "build",
+  "game": "delve",
+  "stage": "T1",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "architect",
+      "name": "architect",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/architect.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0, which built the game through the harness. This stage runs inside the harness's build shape and changes nothing the row asks for."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3, where the mechanic is decided. T1 decides no mechanic. The board unit's reading only feeds it."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. T1 decides no mechanic. The dig unit reads the seventh licensed product's crafting rule, which completes the sample (finding 1) that this check rests on."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The scope is a block world of this kind. The founder unit writes the founder's parity table and its genre gaps. The refs unit measures block, dig and night references, adding Hytale, Vintage Story, Veloren and Luanti."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars' animations. Placed at T0, and not part of delve's research."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The plan adopts research.md and its reader files and repeats no reading. It does only the 40 references with hue, chroma and edge (unit refs), the parity table (unit founder), and research.md section 8's gaps (one unit for each reader's file). research.md is updated by the join."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every unit adds a 'Belongs to one game' row for any owned name or look it meets, and the join folds those rows into research.md's list. Parity rows name an affordance and its need, never the founder's interface look. The title is T2's."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The folk unit's must-read list is the bargain-with-the-deep and underworld sources (Nash on El Tío, the Popol Vuh's Xibalba, the knocker and kobold scholarship). Colliery-only sources are optional, and are read only for what is not scrip, a union or a flood. The story itself is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The refs unit records red plus orange, near-black and the brown, tan and vivid split for every reference and in the summary spreads. T6 then has the references' line to print each treatment against. The treatments themselves are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The board unit's must-read list is what the bench draft needs read at a source: slot counts and how they grow, adjacency and position rules, energy rules, fight and run lengths. The engine unit's probe sets measured search costs beside engine-costs.md's arithmetic, which every draft carries. The drafts and simulations are T3's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The art check reads yard/tools/art/check/references/<game>.json, which is a harness check-file. Delve's measures land in docs/yard/delve/research/references/references.json, so T6's gate needs the harness to record them there (the refs unit files ask T1-refs).",
+          "worst": 3
+        },
+        {
+          "what": "T2 must mark the founder's parity table by hand until a check reads a game's own parity table from its docs (the founder unit files ask T1-parity).",
+          "worst": 2
+        },
+        {
+          "what": "The founder's base game may have no public screenshot source with a stated population. Then only its two spin-offs stand for its look.",
+          "worst": 2
+        },
+        {
+          "what": "The beam test on a board (beam 10 against 50) needs a board mechanic, so it stays with T3's throwaway simulations.",
+          "worst": 2
+        },
+        {
+          "what": "The harness has no browser-slot lock. This stage uses a mkdir lock at run/notes/T1-r1-browser.lock to keep slots.browsers.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "All content work belongs to the 7 units. The architect wrote the contract only.",
+        "research.md (gate, finding 18, sections 6 to 8, references 460 onward, the Belongs list) is the integrator's join, after every unit returns.",
+        "Asks T1-refs and T1-parity are filed by their units when they finish, so each ask points at a file that exists."
+      ],
+      "units": [
+        {
+          "name": "tools",
+          "paths": [
+            "docs/yard/delve/research/tools/**"
+          ]
+        },
+        {
+          "name": "refs",
+          "paths": [
+            "docs/yard/delve/research/look.md",
+            "docs/yard/delve/research/references/**"
+          ]
+        },
+        {
+          "name": "founder",
+          "paths": [
+            "docs/yard/delve/research/genre.md",
+            "docs/yard/delve/research/parity.json",
+            "docs/yard/delve/research/parity.md"
+          ]
+        },
+        {
+          "name": "board",
+          "paths": [
+            "docs/yard/delve/research/deckbuilders.md",
+            "docs/yard/delve/research/siege-and-space.md"
+          ]
+        },
+        {
+          "name": "dig",
+          "paths": [
+            "docs/yard/delve/research/craft-build-dig.md"
+          ]
+        },
+        {
+          "name": "folk",
+          "paths": [
+            "docs/yard/delve/research/story-sources.md"
+          ]
+        },
+        {
+          "name": "engine",
+          "paths": [
+            "docs/yard/delve/research/engine-costs.md",
+            "docs/yard/delve/research/what-binds.md",
+            "docs/yard/delve/research/engine/**"
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Treat the founder named in the theme as 'another reference game' and make its parity table. Each row carries a 'serves' line (L80), so T2 can mark it absent with a reason.",
+          "alternative": "No parity table: the founder is not a deckbuilder, and T2 marks only Slay the Spire's 15 screens.",
+          "evidence": "The theme names Minecraft. DESIGN 2.2's T1 row owes the table 'if the theme names another reference game'. research.md section 8 left this open. T2's gate reads 'the screen list against the parity table (6.6)'.",
+          "overrule": "Drop the founder unit's parity.json and parity.md. Its genre.md gaps can stay."
+        },
+        {
+          "kind": "scope",
+          "what": "The five or more added references are look.md's unreached games: Hytale, Vintage Story, Veloren, Luanti, Paper Mario, Tearaway. Steam substitutes the research already cites fill in for any that cannot be reached: SteamWorld Dig 2, Noita, Spelunky 2, Valheim, Deep Rock Galactic, Darkest Dungeon.",
+          "alternative": "Five Steam games, so every population is the same (the store's first six screenshots).",
+          "evidence": "research.md section 8 and look.md's 'Not reached' list these six as not looked at, and LN6 asks for section 8's gaps. Mixed sources are allowed because each reference states its population (3.4).",
+          "overrule": "Edit references/sources.json and rerun measure_refs.py measure."
+        },
+        {
+          "kind": "data",
+          "what": "Measure full-size pictures (store path_full, Commons at 1920 px). Record two edge measures: kind picture (300 px wide) and kind plate (the 1920 x 1080 frame and the figure band rows 430 to 880), each with an 'upscaled' flag.",
+          "alternative": "Round 0's 600 x 338 thumbnails with one edge measure.",
+          "evidence": "measure.py takes plate edges at 1920 x 1080 with a fixed Sobel threshold, so an upscaled thumbnail reads few edges. The busyness anchor in four-dollars.json is each accepted plate's edgeBand. Colour is box-filtered to 512 px either way, so the hue figures stay comparable.",
+          "overrule": "Set the fetch size in measure_refs.py and drop the plate jobs."
+        },
+        {
+          "kind": "data",
+          "what": "The references' summary weighs each reference alike: a game or photo set is one vote, with its pictures averaged.",
+          "alternative": "Weigh pictures alike, as four-dollars.json does over its 40 covers.",
+          "evidence": "look.md's table and its counts are per reference, and the photo sets hold 4 to 6 pictures, so weighing pictures alike would tilt the summary toward the games.",
+          "overrule": "Change the summary in measure_refs.py. Both levels are in the file."
+        },
+        {
+          "kind": "lane",
+          "what": "T1 writes delve's measures in docs/yard/delve/research/references/ and asks the harness to record yard/tools/art/check/references/delve.json. It does not write that file.",
+          "alternative": "Write delve.json into the art check's references folder directly.",
+          "evidence": "tools/art/check/references/** is on yard/harness/check-files.txt (harness lane), so stage end would refuse the merge. The References type also needs fields that only T6 can fill (picked, accepted, discarded).",
+          "overrule": "A harness: stage takes ask T1-refs and runs the record step."
+        },
+        {
+          "kind": "shape",
+          "what": "research.md, the merge of the readers, is the integrator's join and no unit's path. Each reader file goes to exactly one unit, and units hand off in a fixed block in their reports.",
+          "alternative": "A synthesis unit, either waiting on the others or run in a second round.",
+          "evidence": "yard/harness/shapes/build.js runs every unit side by side and only then the integrator, so no unit can wait on another. research.md's header says it merges the eight readers' files.",
+          "overrule": "Name a synthesis unit for research.md in a round-2 plan and drop step 1 to 4 of the join."
+        },
+        {
+          "kind": "scope",
+          "what": "Triage section 8's gaps into must and may for each unit, by which later stage or fork they feed. A 'may' gap is tried once through the site's API and then the browser, and otherwise stays listed.",
+          "alternative": "Chase every unreached source to the end.",
+          "evidence": "LN6 asks for the gaps, LN10 and finding 12 make board sizes and adjacency matter to T3, and LN8 makes colliery-only folklore low value. Browser slots are 1.",
+          "overrule": "Move any line from may to must in a round-2 brief."
+        },
+        {
+          "kind": "process",
+          "what": "The engine unit does not run 'yard check' (it writes run/verdicts/, which belongs to the harness). It runs 'yard ledger check' only if git status shows that nothing was written.",
+          "alternative": "Run both, as section 8 lists both as not run.",
+          "evidence": "T0's gate.log shows 'yard check' wrote run/verdicts/T0.json.",
+          "overrule": "The session runs yard check itself."
+        },
+        {
+          "kind": "process",
+          "what": "Browser fallbacks across the stage go one at a time through a mkdir lock at run/notes/T1-r1-browser.lock.",
+          "alternative": "No coordination, relying on the browser being a rare last resort.",
+          "evidence": "slots.browsers is 1 in targets.ts, and yard/packages/lock covers only sim workers.",
+          "overrule": "Drop rule 8's lock line once the harness ships a browser slot."
+        }
+      ],
+      "model_runs": 0,
+      "asks": [],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-1-tools",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-1-tools.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: it settles how the run is built. This unit only built its tools inside the T1 stage the harness launched."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3, on how a turn plays. The tools carry no game design."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3, on the defining mechanic. The tools carry no game design."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "A theme row. The tools unit writes no theme content; it checks the research that carries it."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "A direction about Four Dollars' animation, placed at T0."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No reading was repeated. The tools check the adopted research where it stands: research.md sections 1 to 8 and the nine reader files. On research.md, tags.py gives round 0's census exactly: 278 blocks, 3 untagged."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2, on naming against the 'Belongs to one game' list. The tools name nothing, and they skip that section by design."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2, on the story and the run layer."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6, on colour and art."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3, on the mechanic drafts and the bench."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "refs.py check fails today on 13 reader rows that no entry names: genre R72-R74, craft R56-R57, engine R58-R65. Each is the same source as an added entry (A2, A4, A12, A10, A11, A14-A20, A13). refs.py new prints no new entry for them; it names on stderr the entry each joins. The join must add them to those brackets.",
+          "worst": 2
+        },
+        {
+          "what": "The nine reader files have 276 untagged blocks: genre 35, deckbuilders 18, craft 22, siege 40, look 46, story 62, what-binds 12, engine 12, check 29. Most are tables with no caption, preambles, fork lists and 'Not reached' lists. No unit writes check.md, so the join either names its 29 as non-claims or leaves the file out of the count.",
+          "worst": 2
+        },
+        {
+          "what": "look.md's 'The references, looked at' paragraph captions its subsection tables only in words, so 17 rows are listed. Opening that paragraph with 'Caption for every table in this section' clears them.",
+          "worst": 1
+        },
+        {
+          "what": "Under the contract's caption rule, a bullet planted directly below a tagged paragraph counts as covered. The verifier should plant its untagged bullet inside a list.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The 13 unnamed reader rows are not yet named in research.md's brackets. That is the join's file, not this unit's.",
+        "The untagged blocks in reader files are not fixed. Each file belongs to its reader unit, and check.md to no unit."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "refs.py requires only the eight merged readers' rows to be named. check.md's rows are resolved but not required.",
+          "alternative": "Require all nine. refs.py new would then print about 30 entries for check.md's rows, including one for research.md itself.",
+          "evidence": "research.md says entries 1-439 merge the eight readers' rows. check.md rows reach the list only through added entries (check R16, R17, R19, R21, R22, R39-R43).",
+          "overrule": "Add 'check' to MERGED in tools/readers.py."
+        },
+        {
+          "kind": "contract deviation",
+          "what": "Read every table under References, not only the first.",
+          "alternative": "Shape C's 'first table'.",
+          "evidence": "siege-and-space.md keeps I1-I3 in a second table, and research.md entries 346, 348 and 351 name siege I1-I3. Read first-table-only, check reports 3 false faults.",
+          "overrule": "Restore the break in reference_rows."
+        },
+        {
+          "kind": "contract deviation",
+          "what": "Two more caption forms. A paragraph that opens with a tag bracket, right below a table or list, captions it. A paragraph that opens 'Caption for every table in this section' captions every table in its section.",
+          "alternative": "Only shape C's caption-above rule.",
+          "evidence": "story-sources.md F9 has its tag below its table (8 rows). what-binds.md section 1 states one caption for every table in the section (115 rows). Both would be listed though their own captions cover them.",
+          "overrule": "Delete the 'trailing' and _SECTION_CAPTION branches in _cover."
+        },
+        {
+          "kind": "behaviour",
+          "what": "refs.py new prints no entry for a row whose address an entry already holds. stderr names that entry's bracket instead.",
+          "alternative": "Print a duplicate entry, numbered 460 onward.",
+          "evidence": "Today's 13 unnamed rows are all sources already listed as added entries. Round 0 merged rows by address.",
+          "overrule": "Drop the holders() lookup in refs.py new."
+        },
+        {
+          "kind": "behaviour",
+          "what": "A trailing parenthesised note is dropped only after a space. Bare site names such as 'Wikipedia', 'as R32' or 'Store app N' merge with nothing.",
+          "alternative": "Shape C's literal rule.",
+          "evidence": "'Noita_(video_game)' and 'Ghost_(HD)' are addresses, and the literal rule cut them. Merging bare site names would join different pages into one entry.",
+          "overrule": "Edit normalise() and mergeable()."
+        },
+        {
+          "kind": "behaviour",
+          "what": "In citations, a reader name changes the cited file only at the start of a segment or just before an id. A<n> is an id only after 'added'.",
+          "alternative": "A reader name changes the file wherever it appears.",
+          "evidence": "genre.md's '[counted, every story quoted in R19]' and engine-costs.md's '[read R2 §6 X4 check; R6 §A.2]' resolved against the wrong file.",
+          "overrule": "Edit citations() in tools/readers.py."
+        },
+        {
+          "kind": "scope",
+          "what": "refs.py check also checks that entries run 1 to N and that no added id is named twice. A row named by two entries is allowed.",
+          "alternative": "Shape C's three checks only, or failing a row named twice.",
+          "evidence": "genre I2, story R4, craft R55 and check R19 each name two documents, and round 0 split each across two entries.",
+          "overrule": "Remove the two checks in problems()."
+        },
+        {
+          "kind": "structure",
+          "what": "A fourth file, tools/readers.py, holds the parsing that tags.py and refs.py share. Bare ids in parity.md cite genre.md.",
+          "alternative": "Duplicate the parser in both tools, or have refs.py import tags.py.",
+          "evidence": "Both tools need the same block, table and citation parsing. The contract says parity.md cites genre.md's ids.",
+          "overrule": "Merge readers.py into tags.py; edit CITES_BY_DEFAULT."
+        }
+      ],
+      "tests": [
+        "docs/yard/delve/research/tools/test_tools.py (15 cases, pass): python3 tools/test_tools.py"
+      ],
+      "claims": [
+        "tags.py on research.md sections 1 to 8: 278 blocks, 3 untagged (lines 82, 769, 944), the same as round 0's census; 302 citations, 0 unresolved.",
+        "tags.py on the nine reader files: 1,561 blocks, 276 untagged, 0 unresolved, at trunk 90876505 at 2026-12-08T02:44Z.",
+        "refs.py check today: exactly 13 misses, all rows that reader files added after the check. Every bracket id exists, and entries run 1 to 459."
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-5-dig",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-5-dig.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Did this step through the harness's own stage: the dig unit of T1, within the architect's contract and the lane folder that `pnpm yard stage where` printed."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The reading serves a turn unlike Spire's. Each new form is marked against both reference turns in the 'Close to Four Dollars' table. New forms: hits split between digging and fighting, a take that makes arrivals heavier, falls resolved inside the move."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Finding 5 is closed on all seven crafting licensed products: every one pays a printed typed list. Each new candidate is marked falls or does not fall, and Puzzle Quest's coloured spell cost is marked 'falls, nearly'."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Read the block-world theme's dig, craft and build rules in the founder's licensed role-playing game, Dome Keeper, Deep Rock Galactic's board game and the gravity games."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It asks for Four Dollars' figure animations, which is art and client work. This unit writes only a research reader file."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Adopted the round-0 research without repeating it. Did only the section 8 gaps the architect gave this unit: the seventh product, K39 turn-based falls, Dome Keeper through its API, the Deep Rock Galactic board game, Incan Gold's deck, and four of five May items."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "New owned names (Temple of the Charged Creeper, Glyphid, Aquarq, M.U.L.E., Drillbert, Tacora Cave, Baba's word rules and others) are added to the file's 'Belongs to one game' table, each with a generic word to use instead, and handed to the join."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Nothing colliery-specific was added. For 'what stays between fights', the hand-off gives Dome Keeper's run-winning final wave and Deep Rock Galactic's campaign carry-over as read inputs for T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "It sets T6's colour and drawing rules. This unit measures no pictures and generates none."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Counted Incan Gold's stepped public risk and read precedents for the bench draft's ore seam: Dome Keeper's take-weighted waves and Deep Rock Galactic's egg alarm and hidden caves. The Deep Rock Galactic pickaxe gives a turn-game precedent for digging in the fight. All of it is flagged to the join for T3's drafts."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Dome Keeper's two wiki pages disagree on whether a resource not yet carried home adds wave weight. The file states both, so a T3 draft that copies 'banked or not' would rest on one page only.",
+          "worst": 2
+        },
+        {
+          "what": "The DominionStrategy wiki is unread: its API and Wayback copies return a bot check the site says is meant to keep automated readers out. The DominionStrategy blog article on Mine (R2) stands in.",
+          "worst": 1
+        },
+        {
+          "what": "Polygon's Stacklands piece is unread, because the site refuses this research tool. Sports Illustrated's review (410 Gone) was not retried.",
+          "worst": 1
+        },
+        {
+          "what": "The role-playing game's Mining Table lies past the publisher's preview. The publisher's rules-sheet PDF returns 404 and is not in Wayback. Finding 1's sample does not depend on it.",
+          "worst": 1
+        },
+        {
+          "what": "The odds of the Deep Rock Galactic pickaxe die are not counted. The rulebook shows its faces only as a picture.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "research.md is not updated. That is the join's step: fold the hand-off block in the report into findings 1, 6, 9 and 10, sections 2.4, 2.5 and 2.12, section 8 and forks K10, K19, K21 and K39.",
+        "research.md does not name references R56 to R75 yet; `tools/refs.py check` lists them until the join runs `refs.py new`.",
+        "Backpack Hero's combat energy rule and the adjacency rules of both backpack games were not retried here. The contract gives them to the board unit's deckbuilders.md."
+      ],
+      "decisions": [
+        {
+          "kind": "structure",
+          "what": "Kept F ids F1 to F20 and fork numbers 1 to 6 as they were. New entries are F21 to F27, and fork 7 is new. Deep Rock Galactic's entry, F23, sits under 'Mine, then defend' out of numeric order.",
+          "alternative": "Renumber the entries in reading order.",
+          "evidence": "research.md cites 'craft F17' and 'craft 1' to 'craft 5' in K10 to K19; renumbering would break those citations.",
+          "overrule": "Renumber, then update research.md's craft F and fork citations in the same join."
+        },
+        {
+          "kind": "source",
+          "what": "Took Incan Gold's treasure values from the publisher's English rules for Diamant, and noted that Board Game Arena's 14-card online deck differs.",
+          "alternative": "Use Board Game Arena's 14-card list, or leave the values unread.",
+          "evidence": "RulesPal's Incan Gold rules give 15 treasures and no values. Board Game Arena calls Incan Gold 'also known as Diamant', and the Diamant rules print 15 values by the same designers.",
+          "overrule": "Replace R59 with a scan of Incan Gold's own cards if one is found, and recount with incan.py's method."
+        },
+        {
+          "kind": "fetching",
+          "what": "Did not use a browser for the DominionStrategy wiki or Polygon.",
+          "alternative": "Get past the bot check or the crawler block with the browser (L55's last step).",
+          "evidence": "The DominionStrategy wiki's Anubis page says it exists to keep automated readers out. The search tool refuses polygon.com at the site's request. Both are May items.",
+          "overrule": "Have a person read the two pages, or name another source for the same facts."
+        },
+        {
+          "kind": "claim",
+          "what": "Stated both of Dome Keeper's wiki readings of when a mined resource adds wave weight, instead of picking one.",
+          "alternative": "Use only the Relic Hunt page's quoted code and its 'regardless of depositing'.",
+          "evidence": "Technical Terms counts each piece processed in the dome and starts the weight at 10. The Relic Hunt page's quoted code starts at 0, adds 2c and says 'regardless of depositing'.",
+          "overrule": "Pick one after reading the game's code or patch notes."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "`python3 tools/tags.py craft-build-dig.md` lists nothing and exits 0.",
+        "All seven crafting licensed tabletop products pay a printed typed list: three across turns, four at once (R58 is the role-playing game's workshop).",
+        "Incan Gold, round 1, Diamant's deck, no artifact: the best fixed stop is six cards, at 16.76 expected for a lone explorer; reading the hazards gives 17.34 over 200,000 shuffles."
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-3-founder",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-3-founder.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "This unit's work is a harness stage unit. genre.md section 3 reads the genre's arcs and HowLongToBeat times against a three-act run of 60 to 90 minutes."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. This unit chooses no mechanic."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. TerraFirmaCraft's knapping (a pattern cut from a grid) is reported as read. It is not a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block-world founder's screens are read into parity.json and parity.md, and the genre gaps are closed in genre.md."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The round-0 research was adopted, not repeated. Only the parity table and genre.md's section 8 gaps were done."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Parity rows name affordances and needs, never the founder's look. Six rows were added to genre.md's Belongs table, and the Dragon Quest row got one more name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2 writes the story. genre.md section 10 adds one source's reason for fights in a building game (Dragon Quest Builders 2)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3. The smithing row and the funnel are inputs to the bench draft's spike, and nothing more."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The founder's last-boss share for all its players is not measured. Only achievement-site members are measured (26% Xbox, 33% PS4 of first-log players). The all-player share (about a fifth to a quarter) is inferred from a Terraria calibration of 1.24 times.",
+          "worst": 2
+        },
+        {
+          "what": "The parity rows come from minecraft.wiki, not from play. Several words at rest are marked 'not stated by the source'.",
+          "worst": 2
+        },
+        {
+          "what": "No check reads a game's own parity table. Until the harness acts on ask T1-parity, T2 and G2 mark the founder's 17 rows by hand.",
+          "worst": 2
+        },
+        {
+          "what": "Reddit's first-night threads (JSON listing 403; browser not tried) and the lava-death lists (not retried) were not reached.",
+          "worst": 1
+        },
+        {
+          "what": "HowLongToBeat: Infiniminer and Luanti have no linked id. Valheim, Hytale, Vintage Story and Card Survival have fewer than 20 submissions.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Official all-player achievement or trophy rates for the founder: these need a signed-in Xbox or PlayStation account, which this run does not use.",
+        "Reddit first-night stories: the browser was not tried (a may item; the stage shares one browser).",
+        "Lava-death lists: not tried again; R71 still stands in.",
+        "The parity rows are not checked in play."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Added four parity rows beyond the architect's list: first-time hints, smithing (the ladder's top step), the closing text and credits, and pause and statistics.",
+          "alternative": "Only the 13 screens the architect named.",
+          "evidence": "Spire's table has an intro row (Neow), death and victory, and run history. DESIGN 9 lists an intro (L109) among the owner's rows. LN10's spike is the last tier's jump, and smithing is that step in the founder.",
+          "overrule": "Delete those four rows from docs/yard/delve/research/parity.json and regenerate parity.md's table."
+        },
+        {
+          "kind": "data shape",
+          "what": "A row's `tag` covers its affordances and words at rest. Each `serves` line carries its own bracketed tag ([read] when a source states the reason, else [inferred]). meta.tags says so.",
+          "alternative": "One tag per row equal to its weakest claim, which would make every row 'inferred'.",
+          "evidence": "Shape B gives one tag per row, but the facts are read from the wiki and most reasons are inferred. A single weak tag would hide that.",
+          "overrule": "Set every row's tag to 'inferred' and drop the bracketed tags from serves in parity.json."
+        },
+        {
+          "kind": "source",
+          "what": "The founder's funnel comes from archived achievement-site pages (TrueAchievements Xbox, TrueTrophies PS4) and is calibrated against TrueSteamAchievements' Terraria page versus Steam's global shares.",
+          "alternative": "Leave the funnel unmeasured, or use a signed-in browser for Microsoft's or Sony's own rates.",
+          "evidence": "The live sites answer 403 or a bot check, and the official rates need an account. The sites are the only public figures with a stated population. The same kind of site on Terraria shows a 1.24x overstatement.",
+          "overrule": "Remove the founder's funnel table and the calibration bullets from genre.md section 3."
+        },
+        {
+          "kind": "threshold",
+          "what": "HowLongToBeat times with fewer than 20 main submissions are listed but not used (Valheim 9, Hytale 6, Vintage Story 5, Card Survival 1).",
+          "alternative": "Put every game in the table, with its count.",
+          "evidence": "Round 0 already dropped Valheim at 9 submissions as too small.",
+          "overrule": "Add the four rows to genre.md section 3's HowLongToBeat table."
+        },
+        {
+          "kind": "population",
+          "what": "The parity population is Java Edition 26.3, survival at Normal, read through api.php at named revisions. Bedrock differences appear only where a row says Bedrock.",
+          "alternative": "Bedrock as the base edition, or both editions side by side.",
+          "evidence": "The wiki's pages lead with Java. Statistics and advancements are Java's. The version template gives Java 26.3 and Bedrock 26.66.",
+          "overrule": "Change meta.population in parity.json and re-read the Bedrock sections of each page."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-7-engine",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-7-engine.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Recorded LN1 as a ledger row in what-binds.md (finding 8 and the second game's rows table). Its holder waits on T0 for a check that is not yet written. This unit ran as one of the harness's own stage units."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "LN2 is placed at T3. what-binds.md records its holder: an advisory census, pending on T3 and not yet written. Tripwire 18 holds it until then."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "LN3 is placed at T3. what-binds.md records its holder: the gate content.no-symbol-mechanic, pending on T3 and not yet written."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "LN4's ledger holder waits on unit T1 for the check words.theme-block-world-census, and no T1 unit writes checks. Recorded in what-binds.md and filed as ask T1-ln4-holder to the harness."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "LN5 is Four Dollars' animation work, placed at T0. For delve, what-binds.md section 5 item 12 records that motion binds every game through L13 and L39. Two asks are filed: T1-ln5-scope (rows.json scopes LN5 to delve) and T1-art-poses (count idle, attack and hit for delve)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Adopted the existing research and did not repeat the reading. Did only the engine and binds gaps from research.md section 8: the unread files, Q4a, ledger check and the search probe."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Added no name, creature, look or term from Minecraft or any other single work. Nothing new went into either Belongs to one game table, and the hand-off says none."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "LN8 is placed at T2 and is about the story and the run layer. This unit wrote no story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "LN9 is placed at T6 and is about colour and art. The only related work: ask T1-art-poses records that the art check's list for a content game counts one idle picture an enemy."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "LN10 is placed at T3. The probe in engine/ measures T2 on any pack a manifest names, including the K13 beam-10-against-beam-50 share (--wide 50). T3's throwaway drafts can use it; see engine-costs.md sections 6 and 7."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The story checks' table in harness/checks/story/run.ts lists only four-dollars and anchor, and reads the telling export as noirStory. On delve the T2 gates would read no telling and scan no player-facing words. Ask T1-story-table to the harness.",
+          "worst": 3
+        },
+        {
+          "what": "The beam test on a board waits for T3's throwaway drafts (LN10). The probe is ready: --game <draft> --wide 50.",
+          "worst": 2
+        },
+        {
+          "what": "LN4's ledger holder waits on unit T1 for a check that no T1 unit writes. Ask T1-ln4-holder.",
+          "worst": 2
+        },
+        {
+          "what": "The art check's list for a content game counts only an idle picture an enemy, while delve needs idle, attack and hit. Ask T1-art-poses to graphics.",
+          "worst": 1
+        },
+        {
+          "what": "rows.json scopes LN5 game:delve, but its rule is about Four Dollars. Ask T1-ln5-scope.",
+          "worst": 1
+        },
+        {
+          "what": "The probe's times come from a shared machine at load 12 to 19. Use them for proportions, not as a budget.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The beam test on a board: no board exists until T3's drafts.",
+        "research.md is the join's to update: fold in the hand-off, run refs.py new for engine R66 to R78 and binds FH to T0R, then refs.py check.",
+        "The 10 untagged blocks tags.py lists in my two files are non-claims from round 0; they are named in the report.",
+        "Holders marked default (file exists) were checked for the file, not for its behaviour.",
+        "yard check was not run, because it writes run/verdicts/."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Read the unread files, and stated corrected claims, at the trunk lane head 90876505 (de8dadf0 plus X1, Y1, D2 and L1). Round 0's counts read at yard-join are kept and labelled as yard-join's.",
+          "alternative": "Re-read everything at yard-join ab36434d/247c541a, as round 0 did.",
+          "evidence": "The lane and every later stage run on the trunk, and X1, Y1 and D2 landed there. The two cores differ in 26 files, mostly yard-join's tunings. T2_DEFAULTS is the same on both.",
+          "overrule": "Re-run the probe and the counts in a yard-join checkout."
+        },
+        {
+          "kind": "method",
+          "what": "The probe drives the real SearchBot. At each search decision it re-runs searchTurn on the same public sample and checks the result against the bot's own (plan count, best value, cap). Expansions and leaves are read from SearchResult.plans, with a beam-and-cap walk checked against capHit.",
+          "alternative": "Copy SearchBot's decide logic into a wrapper, or patch turn-search.ts with counters.",
+          "evidence": "The brief forbids edits under yard/packages. The cross-check and capHit guards throw on any mismatch, and a test proves the walk exact on real decisions.",
+          "overrule": "Add a counter hook to turn-search.ts in the gameplay lane and drop the re-run."
+        },
+        {
+          "kind": "population",
+          "what": "Measured whole Hard runs on dev seeds 0 to 9 (820 search decisions), with --decisions 5000 as a ceiling that was not reached.",
+          "alternative": "Regular difficulty, or stopping at a fixed N mid-run.",
+          "evidence": "L131 says tuning is done on Hard. Whole runs keep the ordinary, elite and boss fights at their natural shares (526, 150, 144).",
+          "overrule": "Rerun with --difficulty regular or a smaller --decisions."
+        },
+        {
+          "kind": "scope",
+          "what": "Added --wide N beyond shape E: beam N with the cap scaled (600 for beam 50), and a per-decision wide field plus a summary. probe-search.json was produced with --wide 50.",
+          "alternative": "Shape E's fields only.",
+          "evidence": "K13's named measure is the share of turns where beam 10's best line is worse than beam 50's. Today's baseline is 8.8% (3.5% with no chance play). The run took 80 s.",
+          "overrule": "Run without --wide. The shape E fields are unchanged either way."
+        },
+        {
+          "kind": "definition",
+          "what": "leaves counts every node valued by leafValue in the main tree, the root included.",
+          "alternative": "Exclude the root, as round 0's two-play arithmetic did (10 + 10 x 8).",
+          "evidence": "The search values the root's leaf like any other node. The difference is 1 a search.",
+          "overrule": "Subtract 1 from each decision's leaves."
+        },
+        {
+          "kind": "tooling",
+          "what": "Tests use node:test (node --test), and engine/package.json sets type module, so node and tsc treat the docs folder as ESM.",
+          "alternative": "vitest with a config entry under yard/.",
+          "evidence": "The folder sits outside yard's vitest projects, and yard/ is not this unit's path.",
+          "overrule": "Move the tests into a vitest project in the harness or gameplay lane."
+        },
+        {
+          "kind": "reading",
+          "what": "Moved L130 from 2b (Four Dollars only) to 2a (carried).",
+          "alternative": "Keep L130 as Four Dollars only, as rows.json's scope says.",
+          "evidence": "Its holder in owner-ledger.md reads 'For a new game: the top build uses at least three systems, and a model player who is told nothing reports finding it as a discovery'.",
+          "overrule": "Move it back and drop the clause."
+        },
+        {
+          "kind": "asks",
+          "what": "Filed four asks the architect's contract did not list for this unit: T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses.",
+          "alternative": "Record the defects only in what-binds.md.",
+          "evidence": "Each one is in another lane's paths (harness/checks, harness/ledger/rows.json, tools/art/check).",
+          "overrule": "Mark them declined in run/asks.jsonl."
+        },
+        {
+          "kind": "data",
+          "what": "Kept the per-decision probe-search.json (280 KB) in docs, as shape E's decisions list asks.",
+          "alternative": "Commit only the summary.",
+          "evidence": "The verifier re-measures from data, and the per-decision rows explain the spreads (tier, chance, depth).",
+          "overrule": "Regenerate with a smaller --decisions, or strip the decisions."
+        }
+      ],
+      "tests": [
+        "docs/yard/delve/research/engine/probe-search.test.ts: run from yard/ with node --test; 10 pass. It covers the expansions walk, cap-exactness on real decisions, refusal of a re-run that is not the bot's own, the seed pools (frozen refused), the decisions cap and the --wide summary. Two planted breaks each turned it red."
+      ],
+      "claims": [
+        "Q4a is not built on any branch. No commit names it, BUILD.md puts it in wave 2, the wave records do not list it, and no rows.json holder waits on it.",
+        "pnpm yard ledger check exited 0 and wrote nothing (git status was the same before and after). It reported 202 rows and 121 pending.",
+        "On the first game (820 searches, Hard, dev 0 to 9, trunk 90876505), T2 expands median 27 nodes and values 47 leaves. The cap of 120 never bound, and the beam dropped nodes in 72% of searches.",
+        "Beam 10's best plan is worse than beam 50's in 8.8% of searches, and in 3.5% of those with no chance play.",
+        "Search time follows engine calls (correlation 0.93), not leaves: median 21.8 ms with a chance play, 2.1 ms without."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "unit",
+      "name": "unit-6-folk",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-6-folk.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Worked as the T1 unit in the harness's words lane, on the unit's one path (story-sources.md)."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's; section 12's hints avoid energy against intents."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is T3's; section 12's hints avoid symbols filling steps."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Every source read serves a digging, crafting and surviving world's story; none is the founder's lore."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "The first game's animations belong to its client."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Round 0's reading was not repeated; only section 8's story gaps were read, and the results were folded into story-sources.md."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Five rows added to Belongs to one game; 30 Popol Vuh names checked against the genre's 10 wikis and beyond (F52)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Colliery sources read only for what is not scrip, a union or a flood (the 1874 Bedworth strike left out); F10, F47 and F51 give villain and ending shapes for T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look is T6's; section 12 only notes that the spirits show as light."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic is T3's; F49's noise from above is listed as a hint, not judged against the bench."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Podgórscy's lexicon (2005) unread: no online text; Google Books API refused for its anonymous quota; archive.org full-text search finds only citations; Google book search in the browser gave a bot check. Three other sources now carry the skarbnik's whistling rule.",
+          "worst": 2
+        },
+        {
+          "what": "Nash's and Tedlock's books read only through archive.org full-text passages (lending items; borrowing needs an account); James 1992 read only to page 153 (JSTOR preview).",
+          "worst": 2
+        },
+        {
+          "what": "Culture.pl's own skarbnik entry not found (403; no Wayback address with 'skarbnik'); a Culture.pl Silesian article was read at the Wayback Machine instead.",
+          "worst": 1
+        },
+        {
+          "what": "research.md's finding 14 and section 8 state round 0's spirit counts and gaps until the join folds this report's hand-off.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Podgórscy, Wielka księga demonów polskich (2005), and their Mitologia śląska (2011): not read.",
+        "Nash, We Eat the Mines and the Mines Eat Us: whole book not read (passages only).",
+        "Tedlock, Popol Vuh (1986, 1996): whole book not read (passages only).",
+        "James, 'Knockers, Knackers, and Ghosts' (1992): pages 154 to 177 not read.",
+        "Culture.pl's skarbnik entry: not found."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "F9's spirit table grows from 7 to 9 (Wichtlein from Sikes, Cutty Soams from Briggs) and its ore column becomes 'leads to ore or gives it'; the counts become 7 want a due, 6 ore, 5 warn, 4 dress as miners, and the two new ones are omens of death.",
+          "alternative": "Keep round 0's seven rows and list the new spirits apart, leaving finding 14's counts unchanged.",
+          "evidence": "Sikes (R81) and Briggs (R82) describe both spirits; R83 and R78 state that the skarbnik and El Tío give ore.",
+          "overrule": "Drop the last two rows and the column rename in story-sources.md F9; the join keeps finding 14 as it is."
+        },
+        {
+          "kind": "judgment",
+          "what": "Xibalba's lords fall under F11's rule for living devotions: T2 may use their shape, not their names or likenesses.",
+          "alternative": "Treat Xibalba's names as public folklore, as the file treats knockers and kobolds.",
+          "evidence": "Christenson's notes 231, 235 and 243 (R89) record Xibalba and its lords in current K'iche' belief and in a prayer for protection.",
+          "overrule": "Delete the Xibalba sentences in F11 and the matching clause in section 12's naming line."
+        },
+        {
+          "kind": "method",
+          "what": "Nash and Tedlock are tagged [read] from archive.org's full-text search passages, and each reference row says so.",
+          "alternative": "Borrow the lending copies, which needs an account, or tag the claims as not read.",
+          "evidence": "The passages are the books' own text; R78, R90 and R91 name the method.",
+          "overrule": "Retag those claims, or borrow the books with the owner's account and read them whole."
+        },
+        {
+          "kind": "scope",
+          "what": "Added fork 9 (the ending clears the deep or gives it new terms, from F51) and an eighth reason for a fight in section 9 (the noise above called it up, from F49).",
+          "alternative": "Leave the forks and the seven reasons unchanged.",
+          "evidence": "The Popol Vuh's ending limits Xibalba instead of clearing it, and its lords summon the noisy (R89).",
+          "overrule": "Delete fork 9 in section 13 and reason 8 in section 9's table."
+        },
+        {
+          "kind": "tooling",
+          "what": "Used the shared Paradev browser pane under the run's browser lock, for two public pages only: JSTOR's preview (got page 153) and Google's book search (bot check). The pane was closed and the lock released.",
+          "alternative": "Skip the browser and record those items as page-and-API only.",
+          "evidence": "L55 and the architect's rule 8 ask for the browser after the API; the pane was used only for public pages, with no login and no account action.",
+          "overrule": "Tell later units to skip the browser step, or sign in to a library account for JSTOR."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-4-board",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-4-board.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0. It sets the three-act build through the harness; this unit only reads research."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Placed at T3; it feeds this unit's reading. Slice & Dice is noted as an intent-shown turn like Spire's (deck 2.7). Deck 3.4 gives the reasons fights are short."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Placed at T3; it feeds this unit's reading. Backpack Hero's per-item reach is flagged as the bench's nearest model, so the copy check must run against it as well (deck section 5)."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Theme kept. The block-world terms stay on the Belongs-to-one-game lists. New one-game terms were added (Inscryption's Prospector and the others, Wildfrost's bells, Backpack Hero and Backpack Battles terms, Monster Train's capacity artifacts, Into the Breach's last island)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars animation direction; it has nothing to do with board or length research."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Round 0's reading was adopted, not repeated. This unit did only section 8's board gaps (deck and siege lines, and craft's Backpack Hero energy line) and folded the results into the two reader files."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Rows added to both files' Belongs-to-one-game tables. Prose uses generic words such as 'the robot hero' and 'a pulse'."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Story and run-layer rule for T2. The run lengths in deck 3.4 and siege section 2 are inputs, not story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Colour and art rule for T6; this unit measured no pictures."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The bench draft is fed with read evidence: Monster Train's capacity as a growing-slot model (siege 1.1, 3, 5, fork 3), Backpack Hero's reach rules, travelling charge and empty-space energy (deck 2.8, 5), Wildfrost's full field halting arrivals (siege 1.15), and grid search cost against slot search cost (siege 4.2)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No source gives a measured spread of turns a fight for any game read; only rule-set lengths (deck 3.4). Wildfrost's turns between waves are missing too: its wiki.gg wiki answers 401 to the API and to the browser.",
+          "worst": 2
+        },
+        {
+          "what": "Typical run time (not speedrun) for Inscryption, Wildfrost, Dicey Dungeons and Fights in Tight Spaces. Ordinary battles a region (Inscryption) and fights a section (Fights in Tight Spaces).",
+          "worst": 2
+        },
+        {
+          "what": "The words of Into the Breach's 2019 design talk: it is free, but its captions came back empty and the browser's transcript panel did not load. Only chapters and a listener's notes were read.",
+          "worst": 1
+        },
+        {
+          "what": "Steam's appreviews endpoint still redirects (302 to the store front page). Review counts come from store pages instead.",
+          "worst": 1
+        },
+        {
+          "what": "No Monster Train designer statement on infinite combos, and no Marvel Snap developer statement on bots. The Medium essays and the Epic, Automaton and GamesRadar pages were not retried: round 0 did not keep their addresses. The Thronefall podcast was not heard.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Merging the hand-off into research.md (findings 12 and others, section 8, references 460 onward) is the join's step, not this unit's.",
+        "Don't Starve's hound figures in play stay open, as the brief says."
+      ],
+      "decisions": [
+        {
+          "kind": "placement",
+          "what": "Board sizes and their growth went into siege-and-space.md, the file whose Not-reached list named them. Fight and run lengths, Backpack Hero and Backpack Battles rules, and Slice & Dice targets went into deckbuilders.md. Each fact went into its game's entry, plus a comparison table (deck 3.4).",
+          "alternative": "Put everything into one file, or add a 'round 1' section",
+          "evidence": "The architect's rule 2 (fold, do not append); each file's own Not-reached list",
+          "overrule": "Move the paragraphs. The ids stay valid as long as the rows move with them."
+        },
+        {
+          "kind": "measure",
+          "what": "Run minutes for the five games come from speedrun.com's verified leaderboards, through its API. The caption gives the population: category, run count, dates, all subcategories together. A typical-player figure is used only where a review gives one (Balatro).",
+          "alternative": "HowLongToBeat (refused in round 0, and it measures first wins, not runs), or no minutes at all",
+          "evidence": "deck 3.4 caption; speedrun.com API, 2026-12-08",
+          "overrule": "Drop the speedrun column from deck 3.4 and its R82 row."
+        },
+        {
+          "kind": "source",
+          "what": "Steam review counts come from each store page's All Reviews line (English where labelled), because appreviews with explicit parameters still redirects.",
+          "alternative": "SteamSpy or another third-party count",
+          "evidence": "curl of appreviews: 302 to the store front page; the store pages answered",
+          "overrule": "Replace deck 3.5 and siege 1.21 if appreviews answers later."
+        },
+        {
+          "kind": "fetch",
+          "what": "The refused review pages were read through Wayback Machine snapshots (dates in the reference rows). The browser was used once, under the stage lock, for wildfrost.wiki.gg, the Fights in Tight Spaces speedrun guide and the YouTube transcript.",
+          "alternative": "Leave them unreached",
+          "evidence": "L55; the architect's rule 8",
+          "overrule": "Remove the Wayback-sourced rows (deck R63, R65, R76, R77; siege R79, R93)."
+        },
+        {
+          "kind": "claim",
+          "what": "Monster Train's starting capacity of 5 a floor comes from a 2020 personal blog (siege R74), because the fandom wiki gives growth and the 7-unit cap but no base number.",
+          "alternative": "Leave the base number unread",
+          "evidence": "The wiki API search found no base-capacity statement; the Artifacts and Floor Overstacking pages give growth and the cap",
+          "overrule": "Replace R74 when an official or wiki source states the base."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-2-refs",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/unit-2-refs.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's row: the run's three-act shape and use of the harness."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "T3's row: how a turn plays."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's row: the defining mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The added references are block-world games plus the founder's own base game, measured for what a block world looks like."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation, not delve's research."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Round 0's research adopted and not repeated. Only the T1 row's debt was done: hue, chroma and edge measures for 43 references, plus section 8's look gaps."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "look.md 'Belongs to one game' extended: LEGO's shape marks, Hytale, Paper Mario, SteamWorld Dig 2. The founder's base game measured, and its clones read (R49)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story row."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "For T6: red plus orange and near-black printed for every reference, the brown/tan/vivid split for every reference (table --orange), and each direction's own line in Fork 5."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's drafts and the bench."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The art check can't read delve's references until the harness records them under yard/tools/art/check/references/ and accepts a store screenshot as a source (ask T1-refs filed).",
+          "worst": 3
+        },
+        {
+          "what": "Every edge figure comes from a full screenshot, not a plate. T6's busyness rule reads plates, so these numbers set an upper bound for a whole screen only.",
+          "worst": 2
+        },
+        {
+          "what": "Tearaway has no measured pictures. Its store lists no screenshots, so SteamWorld Dig 2 stands in.",
+          "worst": 1
+        },
+        {
+          "what": "Froebel's gifts are still unmeasured: Commons has only two pictures.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Recording delve's references in yard/tools/art/check/references/ belongs to the harness (ask T1-refs).",
+        "Folding the hand-off into research.md (finding 7, finding 18, section 8, K33, references 460 onward) belongs to the join.",
+        "The measure from a clean cache in the join's step 6 hasn't been run on the whole list. Three references re-measured from an empty cache matched references.json exactly."
+      ],
+      "decisions": [
+        {
+          "kind": "contract extension",
+          "what": "Store sources carry `file` (the screenshot's ss_<hash> name) beside appid and id",
+          "alternative": "Use `id` alone, as shape A has it",
+          "evidence": "appdetails' `id` is only the list position (0, 1, 2...), so it points at a different picture when the store edits its list",
+          "overrule": "Drop `file` from sources.json. The fetch then falls back to `id`."
+        },
+        {
+          "kind": "contract extension",
+          "what": "References may carry an optional `medium` (photographs or prints). Without it, a reference is a game.",
+          "alternative": "Infer games from family or source kind",
+          "evidence": "Veloren and Luanti are games hosted on Commons, and the counts need games kept apart from photo sets",
+          "overrule": "Remove the field and the games/sets split in `counts`."
+        },
+        {
+          "kind": "threshold",
+          "what": "`upscaled` marks only pictures enlarged by more than 5% to cover 1920 x 1080",
+          "alternative": "Mark any picture smaller than 1920 x 1080",
+          "evidence": "8 references had pictures only a few pixels short (1920x1078, 1916x1073, 1864x1076)",
+          "overrule": "Set UPSCALE = 1.0 in measure_refs.py."
+        },
+        {
+          "kind": "substitute",
+          "what": "SteamWorld Dig 2 stands in for Tearaway",
+          "alternative": "Leave the sixth game unreached",
+          "evidence": "Tearaway's PS Store data lists a cover, logo, key art and videos but no screenshots. Media Molecule's page and the wiki API have no usable set. SteamWorld Dig 2 is first in the brief's substitute order.",
+          "overrule": "Remove steamworld-dig-2 from sources.json."
+        },
+        {
+          "kind": "scope",
+          "what": "Added a 43rd reference, six papercraft photographs from Commons, to direction D's references",
+          "alternative": "Leave the optional Commons retry as a search only",
+          "evidence": "The retried search now returns photos of built paper models, and D had only three references, one of them a warning",
+          "overrule": "Remove papercraft from sources.json and R76 from D's references line."
+        },
+        {
+          "kind": "scope",
+          "what": "Toy-brick pile photographs not added",
+          "alternative": "Add a second brick set",
+          "evidence": "R46 already stands for brick toys, and no direction cites a pile",
+          "overrule": "Add a set to sources.json and re-measure."
+        },
+        {
+          "kind": "selection",
+          "what": "Which pictures for the non-Steam sources: first six on the Hytale and Vintage Story media pages, first six images in the Nintendo gallery for Paper Mario, all five Microsoft Store screenshots for the founder's base game, the six newest in-game Veloren screenshots on Commons, and the six default-texture Minetest 5.3.0 shots for Luanti",
+          "alternative": "Other selection rules",
+          "evidence": "Each rule is written down as that reference's population in sources.json",
+          "overrule": "Edit sources.json and re-measure."
+        },
+        {
+          "kind": "files",
+          "what": "thumbs.json (the round-0 control) and round-zero.json (look.md's old table, frozen) kept in references/",
+          "alternative": "Keep the control out of the repository",
+          "evidence": "They are the evidence for the round-0 check and let `compare` be re-run",
+          "overrule": "Delete both. `compare` then prints no control column."
+        },
+        {
+          "kind": "display",
+          "what": "The first game's row now shows near-black (17%) and mean L* (51), read from four-dollars.json",
+          "alternative": "Keep round 0's dashes",
+          "evidence": "four-dollars.json holds both values for the 40 covers",
+          "overrule": "Print '-' in four_dollars_row."
+        },
+        {
+          "kind": "wording",
+          "what": "The T1-refs ask says 'appid, list id and file name'",
+          "alternative": "The architect's 'appid and id'",
+          "evidence": "Follows from the `file` decision above",
+          "overrule": "Edit the line in run/asks.jsonl."
+        }
+      ],
+      "tests": [
+        "docs/yard/delve/research/references/test_measure_refs.py (9 tests: method equals pixels.ts; recorded method is current; spread equals rules.ts; summary weighs references alike; a 404 and a non-picture land in failed; a second run reads the cache only; orange split adds up to the orange band; both edge kinds and the upscale mark)"
+      ],
+      "claims": [
+        "43 references measured (253 of 253 pictures, none failed), method 6fb7d8d6992a, the same as pixels.ts method()",
+        "Measured at round 0's sizes, all 35 round-0 references match round 0 exactly. At full size no dominant band changed and nothing moved more than 1 point, so 0 of 35 are flagged.",
+        "python3 tools/tags.py look.md exits 0",
+        "Three references re-measured from an empty cache equal references.json"
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The research stage ran through the harness's words lane, its units and this join. Each unit's work got its own checkpoint commit, and research.md was joined in the lane."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3 (how a turn plays). Research input only: finding 2's copy checks now include Backpack Hero for a slot draft."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3 (the defining mechanic). Finding 1 now rests on all seven licensed tabletop products, all of which use typed lists."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The joined research serves a block world of digging, crafting, building and surviving. The founder's base game and its screens are read as references to stay clear of (findings 7, 13, 19)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This row is about Four Dollars' animation. Finding 17 and ask T1-ln5-scope record that its ledger scope (game:delve) is wrong."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Round 0's research was adopted and not repeated. Only the T1 row's debts were done: 43 references measured for hue, chroma and edge, the founder's parity table, and populations. Section 8's gaps were also done, and section 8 now lists only what is still open."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every unit's rows were added to research.md's 'Belongs to one game' list, each with its source."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 (the story). Finding 14 gives T2 material that is not about collieries: the Popol Vuh's deep beaten by terms, and noise above as the offence."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6 (the look). Finding 18 gives T6 the red-plus-orange and near-black share for every reference, and each look direction's own hue-gate line."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3 (the drafts). Findings 3 and 12 give each draft's engine size. engine/probe-search.ts --wide 50 --game <draft> measures what beam 10 drops on any draft."
+        }
+      ],
+      "found": [
+        {
+          "what": "what-binds.md writes repository paths behind the trunk worktree's folder name (yard-trunk/yard/...), so tools/refs.py new cannot merge those rows with other readers' rows for the same file. Six pairs were joined by hand into research.md entries 583, 585, 586, 588, 590 and 593. Fix: write those rows as repository paths, or teach refs.py the prefix, and add a planted case in tools/test_tools.py.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The art check does not read delve's measured references yet. The harness must record them under yard/tools/art/check/references/ and let a source be a store screenshot (ask T1-refs) before T6's gate.",
+          "worst": 3
+        },
+        {
+          "what": "No check reads a game's own parity table, so T2 and G2 mark the founder's 17 rows by hand (ask T1-parity).",
+          "worst": 2
+        },
+        {
+          "what": "The T2 story checks have no row for delve's telling and word folders (ask T1-story-table). They are needed before T2's gate.",
+          "worst": 3
+        },
+        {
+          "what": "LN5 is scoped to delve, but its rule is about Four Dollars (ask T1-ln5-scope). LN4 is held on T1 for a check no T1 unit writes (ask T1-ln4-holder).",
+          "worst": 2
+        },
+        {
+          "what": "For a game whose art table is its content, the art check counts only an idle pose per enemy. Delve needs idle, attack and hit (ask T1-art-poses).",
+          "worst": 2
+        },
+        {
+          "what": "The beam test on a board waits for T3's throwaway drafts. The probe is ready for it.",
+          "worst": 1
+        },
+        {
+          "what": "check.md (round 0's independent check) lists 29 untagged blocks under tags.py, and it has not re-checked this round's folds.",
+          "worst": 1
+        },
+        {
+          "what": "Sources not reached: the founder's funnel among all players, fight lengths as played, Tearaway, Podgórscy, the words of the Into the Breach talk, and the rest of research.md section 8.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "research.md's three non-claim captions (line 'Strongest first.' and the section 3 and section 5 captions) stay untagged, as round 0 left them.",
+        "check.md is not re-tagged and not re-run against this round's folds.",
+        "The six asks filed by the units are still open, with the harness and graphics lanes.",
+        "The fix for what-binds.md's prefixed paths (or for refs.py) is not made. It was joined by hand."
+      ],
+      "decisions": [
+        {
+          "kind": "data join",
+          "what": "Six what-binds.md rows (WN, AG, EP, IN, LNT, T0R) were joined into the engine-costs.md entries that name the same files, so the list adds 134 entries (460 to 593) instead of 140.",
+          "alternative": "Append all 140 entries that refs.py new printed, six of them duplicates.",
+          "evidence": "In each pair, only the yard-trunk/ worktree prefix differs. The files are the same.",
+          "overrule": "Split the six back out as their own entries and renumber."
+        },
+        {
+          "kind": "structure",
+          "what": "Each unit's 'new' finding was folded into the existing finding it extends. One new numbered finding was added: 19, the founder's parity table.",
+          "alternative": "Number every unit's new finding from 19 onward.",
+          "evidence": "Each new item fits an existing headline (the run lengths into 16, the Popol Vuh into 14, the chroma band into 18). Only the parity table had no headline.",
+          "overrule": "Move any bullet out into a finding of its own."
+        },
+        {
+          "kind": "structure",
+          "what": "Fork K40 was added to section 7: the ending clears the deep or gives it new terms (story fork 9).",
+          "alternative": "Leave the fork only in story-sources.md.",
+          "evidence": "It is settled at T2 by the outline, like K2 to K7.",
+          "overrule": "Delete the K40 row."
+        },
+        {
+          "kind": "scope",
+          "what": "check.md was left as written, with 29 blocks that tags.py lists.",
+          "alternative": "Tag its verdicts as [judged: the checker].",
+          "evidence": "It is the record of round 0's independent check, and no unit writes it.",
+          "overrule": "Tag its 29 blocks."
+        }
+      ],
+      "tests": [
+        "docs/yard/delve/research/tools/test_tools.py: 15 pass (unit tools; re-run after the join)",
+        "docs/yard/delve/research/references/test_measure_refs.py: 9 pass (unit refs)",
+        "docs/yard/delve/research/engine/probe-search.test.ts: 10 pass (unit engine, node --test from yard/)",
+        "python3 tools/refs.py check: exit 0 on the joined research.md",
+        "python3 tools/tags.py research.md: 3 non-claims listed, 0 unresolved citations",
+        "pnpm game --game delve --workers 4: ok in 63.4 s",
+        "measure_refs.py measure from an empty cache: 43 references, 253 pictures, 0 failed, output identical to references.json"
+      ],
+      "claims": [
+        "The lane yard/delve/T1 holds seven unit checkpoints (7d7388a8, 5f76db83, a69b5fe0, 60dc4fe5, 02b4bcef, e39b3919, 88ab4ce1) and two join commits (ca0a849a, 83f3b094). It is clean after them.",
+        "research.md lists 593 references (478 outside, 115 repository), and refs.py check passes.",
+        "The founder's parity table has 17 rows. 43 visual references are measured."
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Checked the stage as the harness ran it, through its lane, units and join."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays belongs to T3."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic belongs to T3."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Checked that the research covers digging, crafting, building and surviving, and that parity.json reads the founder's screens as a reference."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation is not T1 work. The ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked that the round adopted round 0's reading and did only the T1 row's debts and section 8's gaps. The 35 references were measured again only to add chroma and edges, and compare flags 0 of 35."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked that all 250 rows of the readers' 'Belongs to one game' tables reach research.md's list."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story belongs to T2. Frame B in research.md 4.1 flags its own colliery risk."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look belongs to T6. I verified the red plus orange and near-black values it will read by recomputing and re-measuring them. Finding 1 covers their weak tests."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts belong to T3. I checked the probe figures they will carry against probe-search.json."
+        }
+      ],
+      "found": [
+        {
+          "what": "test_measure_refs.py lets 14 of 20 mutations pass. Among them: chroma set to 0, red plus orange read as red only, near-black read as saturation, band and plate edges swapped, every picture marked upscaled, a wrong hue spread, roundZero dropped, and the measure.py error path. These are the T1 row's hue, chroma and edge measures and LN9's inputs. The values in today's data are right (recomputed, and 3 references re-measured equal). Fix: fixture tests that pin chroma, red plus orange, near-black and the three edge kinds to known values, and one that sends a measure.py error to failed.",
+          "worst": 3
+        },
+        {
+          "what": "readers.py _cover gives a 'Caption for every table in this section' tag to bullets as well as rows. An untagged bullet planted in look.md's 'The references, looked at' or in what-binds.md section 1 passes tags.py. No real bullet relies on this today. Fix: a table caption covers rows only and a list caption covers bullets only. Add a planted case to test_tools.py.",
+          "worst": 2
+        },
+        {
+          "what": "refs.py check never compares an entry's address with the addresses of the rows its bracket names. Swapping the brackets of entries 460 and 461 still passes check. Fix: warn when no named row shares the entry's normalised address (site-name rows excepted). Add a planted swap to the tests.",
+          "worst": 2
+        },
+        {
+          "what": "probe-search.test.ts misses 7 of 17 mutations. Removing the cap cross-check guard in measure() passes, and so do wrong summary fields (capHits, ms, chance, steps, leaves, expansions). probe-search.json itself is consistent. Fix: a test that plants a SearchResult whose plans disagree with capHit and expects the throw, and one that checks each summary spread against its own field.",
+          "worst": 2
+        },
+        {
+          "what": "The TAG pattern in tags.py accepts brackets that are not tags: '[read-only ...]', a bare '[read]' with no source, and a tag inside a code span. Today only captions use a bare [read]. Fix: require ']', ':', ',' or an id after the tag word, and strip code spans first.",
+          "worst": 1
+        },
+        {
+          "what": "test_tools.py plants no case for two rules the real files depend on. (1) A reader name just before an id mid-segment ('from L75, deck R16') sets the reader. Four research.md citations depend on it. (2) check leaves check.md's rows out of the required list. A mutation of either rule passes the tests.",
+          "worst": 1
+        },
+        {
+          "what": "Gate line 1 of research.md says none of the 18 listed reader blocks is a claim. But engine-costs.md:20 holds untagged claims (the cap does not bind on a two-play turn; the run layer is 1,624 lines), and engine-costs.md:248 is a quote tagged '[the kickoff]' rather than [read: ...].",
+          "worst": 1
+        },
+        {
+          "what": "L55 is met only in part. Several unreached 'may' items say the API or the browser was not tried: Reddit and the lava lists (genre.md), Polygon and Sports Illustrated on Stacklands (craft-build-dig.md), and round 0's unkept addresses (deckbuilders.md, siege-and-space.md). Each one gives a reason.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Findings 1 to 8 are left for a fixer. None blocks the gate.",
+          "worst": 3
+        },
+        {
+          "what": "The integrator's asks are still open: T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder, T1-art-poses.",
+          "worst": 2
+        },
+        {
+          "what": "The integrator's finding is confirmed: what-binds.md writes yard-trunk/ paths that refs.py new cannot merge. It was joined by hand correctly in entries 583 to 593.",
+          "worst": 1
+        },
+        {
+          "what": "check.md's 29 untagged blocks were left as round 0 wrote them.",
+          "worst": 1
+        },
+        {
+          "what": "The beam test on a board waits for T3's throwaway drafts. Research.md section 8's unreached sources stay unreached.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "I re-measured only 3 of the 43 references (Terraria, Hokusai, the founder's base game). The integrator reports a full clean-cache run that came out equal.",
+        "I spot-checked only one parity row's facts and the population versions against minecraft.wiki; the other rows were checked for shape and citations only.",
+        "I did not run pnpm game --game delve, which is the integrator's loop.",
+        "check.md was not re-checked this round."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Counted the public GitHub addresses of third-party repositories (solvers, mods) as citations, not as the 'account names' the Public rule forbids.",
+          "alternative": "Report them as a breach of the Public rule.",
+          "evidence": "The rule guards the run's own hosts and accounts. These are public works cited as sources.",
+          "overrule": "Replace each with its project page, or drop it."
+        },
+        {
+          "kind": "method",
+          "what": "Re-measured three references from the web into an empty cache outside the repository.",
+          "alternative": "Re-measure from the integrator's cache.",
+          "evidence": "The architect asked for a re-measure from the list. An empty cache also tests the fetch path.",
+          "overrule": "Run measure_refs.py measure --only on other ids."
+        },
+        {
+          "kind": "judgment",
+          "what": "Accepted a rule-set length's population as stated once over its reader's table (deckbuilders.md 3.4), not beside every mention in research.md.",
+          "alternative": "Ask for the population at every mention.",
+          "evidence": "DESIGN 3.4 asks that the figure carry its population. The reader states it, and research.md cites that section.",
+          "overrule": "Repeat each population wherever research.md quotes the figure."
+        },
+        {
+          "kind": "method",
+          "what": "Ranked findings on a 1 to 5 'worst' scale, where 5 would fail the gate.",
+          "alternative": "No scale.",
+          "evidence": "The schema asks for 'worst'. The integrator used 1 for a hand-fixed join.",
+          "overrule": "Re-rank the findings."
+        }
+      ],
+      "tests": [
+        "tools/test_tools.py: 15 pass (run unchanged)",
+        "references/test_measure_refs.py: 9 pass (run unchanged); fails as expected when measure.py changes",
+        "engine/probe-search.test.ts: 10 pass (run unchanged)",
+        "Mutation runs in a scratch copy: measure_refs.py 20 (6 caught), tools 32 (21 caught), probe-search.ts 17 (10 caught)"
+      ],
+      "claims": [
+        "Gate met: tags.py counts 309/3/433 on research.md and 1,728/18 on the readers, refs.py check exits 0 with 593 entries and 662 rows, 43 references measured with 0 failed, and the parity table has 17 rows.",
+        "Terraria, Hokusai and the founder's base game, re-measured from an empty cache, equal references.json field for field.",
+        "All seven deliberate breaks (the architect's five and two more) are caught.",
+        "The lane was left unchanged at 83f3b094."
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r1/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The fixes ran through the stage's lane and the harness's brief."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The new reading serves the block world: first nights spent digging in, and Stacklands' crafting reviews."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation; ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Did only the round's debts: the verifier's findings and section 8's gaps. Did not repeat round 0's reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No new name needed a 'Belongs to one game' row; Monster Train's and Fights in Tight Spaces' terms are already listed."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story is T2's; finding 15's corrected first night (a hiding place more often than a death) is there for it."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look is T6's; measure_refs.py's red plus orange, near-black and edge fields are now pinned by tests."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts are T3's; the probe's cap check now cannot be skipped by a caller."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The verifier's other 9 surviving tool mutations change no output on the real files and stay untested: ranges, wrapped entries, a file citing its own table, a headline after a heading, bare id brackets, HTML comments, an empty or unknown reader.",
+          "worst": 1
+        },
+        {
+          "what": "check.md (round 0's check, written by no stage) lists 30 untagged blocks.",
+          "worst": 1
+        },
+        {
+          "what": "Still not reached, each with its reason in its reader: the founder's funnel among all players (needs an account), the DominionStrategy wiki (it asks automated readers to stay out), GamesRadar's page (no address or subject kept), whether Slice & Dice's enemies target by rule.",
+          "worst": 1
+        },
+        {
+          "what": "The asks T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses wait on other lanes.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Nothing is committed: the change is in the words lane's working tree, 13 files under docs/yard/delve/research/, for the integrator or the stage's end.",
+        "The 9 surviving tool mutations that change no real output have no tests.",
+        "check.md's 30 untagged blocks are left as round 0 wrote them.",
+        "Four unreached items stay open, each with its reason, in genre.md, craft-build-dig.md and deckbuilders.md."
+      ],
+      "tests": [
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_table_caption_covers_rows_and_a_list_caption_bullets",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_reader_named_just_before_an_id_sets_the_reader",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_check_md_rows_are_resolved_not_required",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_an_entry_whose_bracket_names_another_address_fails_the_check",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_an_address_ending_in_a_dot_is_its_entrys_and_site_names_are_not_compared",
+        "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_path_under_a_worktree_folder_fails_the_check",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_reference_carries_measure_py_s_numbers_and_the_summary_spreads_them",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_orange_split_cuts_at_l_45_and_c_35",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_spread_is_the_exponent_of_the_band_entropy",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_dominant_takes_the_first_of_equal_bands_as_rules_ts_does",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_round_zero_s_values_ride_with_a_reference_it_measured",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_commons_is_fetched_1920_wide_and_640_wide_as_round_zero_s_control",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_store_screenshot_is_found_by_its_pinned_file_not_its_position",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_picture_measure_py_cannot_read_lands_in_failed",
+        "docs/yard/delve/research/engine/probe-search.test.ts: expansionsOf > throws when the plans and the search's own cap flag disagree",
+        "docs/yard/delve/research/engine/probe-search.test.ts: summarise > spreads each field of its own, and counts cap hits and searches that met hidden information",
+        "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > each decision's chance plays and engine steps are its re-run's own"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "A bare [read] still counts as a tag; only run-on words ([read-only) and tags quoted in code stop counting.",
+          "alternative": "Require a source after read.",
+          "evidence": "The verifier's own suggested fix keeps ] after the word; the research files hold 8 bare [read] tags, most in captions or legends whose source is named in words.",
+          "overrule": "Change TAG in tools/readers.py and give those 8 a source."
+        },
+        {
+          "kind": "design",
+          "what": "The entry-address check fails refs.py check rather than warning.",
+          "alternative": "Print a warning and exit 0.",
+          "evidence": "It lists 0 entries on the real list once a trailing '.' is dropped; a swapped bracket should stop the gate.",
+          "overrule": "Move strangers() output to stderr in tools/refs.py."
+        },
+        {
+          "kind": "design",
+          "what": "Rewrote what-binds.md's yard-trunk/ paths as repository paths marked (yard-trunk), and made refs.py check refuse a repository path whose first folder is not at the repository's root.",
+          "alternative": "Teach normalise to drop a yard-trunk/ prefix.",
+          "evidence": "The worktree name is not a path; a root rule catches any worktree name, and checks it against git ls-tree so a sparse worktree passes.",
+          "overrule": "Revert the 35 rows and 21 entries and strip the prefix in normalise."
+        },
+        {
+          "kind": "design",
+          "what": "expansionsOf throws itself on a cap-flag disagreement and no longer returns capHit.",
+          "alternative": "Keep the check in measure() and test it through an injected search.",
+          "evidence": "A check inside the function cannot be skipped by a caller; mutation removing it is caught.",
+          "overrule": "Move the check back to measure() in engine/probe-search.ts."
+        },
+        {
+          "kind": "scope",
+          "what": "Edited research.md (gate counts, finding 15, section 8, references 594 to 600 under 'Added for the gaps'), which the architect assigned to the join.",
+          "alternative": "Leave research.md stale for a later join.",
+          "evidence": "Findings 7 and 8 change its counts and its section 8; refs.py check would otherwise fail on the new reader rows.",
+          "overrule": "Revert research.md and rejoin from the readers."
+        },
+        {
+          "kind": "method",
+          "what": "The Reddit thread's coding counts the 30 top-level replies that tell the writer's first day or night; 2 that do not are left out.",
+          "alternative": "Count all 32 top-level replies.",
+          "evidence": "The population is stated beside the figure in genre.md section 7.",
+          "overrule": "Recount from the Wayback copy with another rule."
+        },
+        {
+          "kind": "public",
+          "what": "Medium essays cited by their medium.com/p/<id> addresses, not the author-handle addresses.",
+          "alternative": "Cite the handle addresses.",
+          "evidence": "The brief's Public rule on account names.",
+          "overrule": "Replace the two addresses in siege-and-space.md R95, R96 and research.md 598, 599."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "architect: not mine (Placed at T0, which built the game through the harness. This stage runs inside the harness's build shape and changes nothing the row asks for.)",
+        "unit-1-tools: not mine (Placed at T0: it settles how the run is built. This unit only built its tools inside the T1 stage the harness launched.)",
+        "unit-5-dig: taken (Did this step through the harness's own stage: the dig unit of T1, within the architect's contract and the lane folder that `pnpm yard stage where` printed.)",
+        "unit-3-founder: taken (This unit's work is a harness stage unit. genre.md section 3 reads the genre's arcs and HowLongToBeat times against a three-act run of 60 to 90 minutes.)",
+        "unit-7-engine: taken (Recorded LN1 as a ledger row in what-binds.md (finding 8 and the second game's rows table). Its holder waits on T0 for a check that is not yet written. This unit ran as one of the harness's own stage units.)",
+        "unit-6-folk: taken (Worked as the T1 unit in the harness's words lane, on the unit's one path (story-sources.md).)",
+        "unit-4-board: not mine (Placed at T0. It sets the three-act build through the harness; this unit only reads research.)",
+        "unit-2-refs: not mine (T0's row: the run's three-act shape and use of the harness.)",
+        "integrator: taken (The research stage ran through the harness's words lane, its units and this join. Each unit's work got its own checkpoint commit, and research.md was joined in the lane.)",
+        "verifier: taken (Checked the stage as the harness ran it, through its lane, units and join.)",
+        "fixer: taken (The fixes ran through the stage's lane and the harness's brief.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "architect: not mine (Placed at T3, where the mechanic is decided. T1 decides no mechanic. The board unit's reading only feeds it.)",
+        "unit-1-tools: not mine (Placed at T3, on how a turn plays. The tools carry no game design.)",
+        "unit-5-dig: taken (The reading serves a turn unlike Spire's. Each new form is marked against both reference turns in the 'Close to Four Dollars' table. New forms: hits split between digging and fighting, a take that makes arrivals heavier, falls resolved inside the move.)",
+        "unit-3-founder: not mine (Placed at T3. This unit chooses no mechanic.)",
+        "unit-7-engine: not mine (LN2 is placed at T3. what-binds.md records its holder: an advisory census, pending on T3 and not yet written. Tripwire 18 holds it until then.)",
+        "unit-6-folk: not mine (The turn is T3's; section 12's hints avoid energy against intents.)",
+        "unit-4-board: taken (Placed at T3; it feeds this unit's reading. Slice & Dice is noted as an intent-shown turn like Spire's (deck 2.7). Deck 3.4 gives the reasons fights are short.)",
+        "unit-2-refs: not mine (T3's row: how a turn plays.)",
+        "integrator: not mine (Placed at T3 (how a turn plays). Research input only: finding 2's copy checks now include Backpack Hero for a slot draft.)",
+        "verifier: not mine (How a turn plays belongs to T3.)",
+        "fixer: not mine (How a turn plays is T3's.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "architect: not mine (Placed at T3. T1 decides no mechanic. The dig unit reads the seventh licensed product's crafting rule, which completes the sample (finding 1) that this check rests on.)",
+        "unit-1-tools: not mine (Placed at T3, on the defining mechanic. The tools carry no game design.)",
+        "unit-5-dig: taken (Finding 5 is closed on all seven crafting licensed products: every one pays a printed typed list. Each new candidate is marked falls or does not fall, and Puzzle Quest's coloured spell cost is marked 'falls, nearly'.)",
+        "unit-3-founder: not mine (Placed at T3. TerraFirmaCraft's knapping (a pattern cut from a grid) is reported as read. It is not a typed list.)",
+        "unit-7-engine: not mine (LN3 is placed at T3. what-binds.md records its holder: the gate content.no-symbol-mechanic, pending on T3 and not yet written.)",
+        "unit-6-folk: not mine (The mechanic is T3's; section 12's hints avoid symbols filling steps.)",
+        "unit-4-board: taken (Placed at T3; it feeds this unit's reading. Backpack Hero's per-item reach is flagged as the bench's nearest model, so the copy check must run against it as well (deck section 5).)",
+        "unit-2-refs: not mine (T3's row: the defining mechanic.)",
+        "integrator: not mine (Placed at T3 (the defining mechanic). Finding 1 now rests on all seven licensed tabletop products, all of which use typed lists.)",
+        "verifier: not mine (The defining mechanic belongs to T3.)",
+        "fixer: not mine (The defining mechanic is T3's.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "architect: taken (The scope is a block world of this kind. The founder unit writes the founder's parity table and its genre gaps. The refs unit measures block, dig and night references, adding Hytale, Vintage Story, Veloren and Luanti.)",
+        "unit-1-tools: not mine (A theme row. The tools unit writes no theme content; it checks the research that carries it.)",
+        "unit-5-dig: taken (Read the block-world theme's dig, craft and build rules in the founder's licensed role-playing game, Dome Keeper, Deep Rock Galactic's board game and the gravity games.)",
+        "unit-3-founder: taken (The block-world founder's screens are read into parity.json and parity.md, and the genre gaps are closed in genre.md.)",
+        "unit-7-engine: taken (LN4's ledger holder waits on unit T1 for the check words.theme-block-world-census, and no T1 unit writes checks. Recorded in what-binds.md and filed as ask T1-ln4-holder to the harness.)",
+        "unit-6-folk: taken (Every source read serves a digging, crafting and surviving world's story; none is the founder's lore.)",
+        "unit-4-board: taken (Theme kept. The block-world terms stay on the Belongs-to-one-game lists. New one-game terms were added (Inscryption's Prospector and the others, Wildfrost's bells, Backpack Hero and Backpack Battles terms, Monster Train's capacity artifacts, Into the Breach's last island).)",
+        "unit-2-refs: taken (The added references are block-world games plus the founder's own base game, measured for what a block world looks like.)",
+        "integrator: taken (The joined research serves a block world of digging, crafting, building and surviving. The founder's base game and its screens are read as references to stay clear of (findings 7, 13, 19).)",
+        "verifier: taken (Checked that the research covers digging, crafting, building and surviving, and that parity.json reads the founder's screens as a reference.)",
+        "fixer: taken (The new reading serves the block world: first nights spent digging in, and Stacklands' crafting reviews.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (About Four Dollars' animations. Placed at T0, and not part of delve's research.)",
+        "unit-1-tools: not mine (A direction about Four Dollars' animation, placed at T0.)",
+        "unit-5-dig: not mine (It asks for Four Dollars' figure animations, which is art and client work. This unit writes only a research reader file.)",
+        "unit-3-founder: not mine (It is about Four Dollars' animations.)",
+        "unit-7-engine: not mine (LN5 is Four Dollars' animation work, placed at T0. For delve, what-binds.md section 5 item 12 records that motion binds every game through L13 and L39. Two asks are filed: T1-ln5-scope (rows.json scopes LN5 to delve) and T1-art-poses (count idle, attack and hit for delve).)",
+        "unit-6-folk: not mine (The first game's animations belong to its client.)",
+        "unit-4-board: not mine (Four Dollars animation direction; it has nothing to do with board or length research.)",
+        "unit-2-refs: not mine (Four Dollars' animation, not delve's research.)",
+        "integrator: not mine (This row is about Four Dollars' animation. Finding 17 and ask T1-ln5-scope record that its ledger scope (game:delve) is wrong.)",
+        "verifier: not mine (Four Dollars' animation is not T1 work. The ask T1-ln5-scope stands.)",
+        "fixer: not mine (Four Dollars' animation; ask T1-ln5-scope stands.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "architect: taken (The plan adopts research.md and its reader files and repeats no reading. It does only the 40 references with hue, chroma and edge (unit refs), the parity table (unit founder), and research.md section 8's gaps (one unit for each reader's file). research.md is updated by the join.)",
+        "unit-1-tools: taken (No reading was repeated. The tools check the adopted research where it stands: research.md sections 1 to 8 and the nine reader files. On research.md, tags.py gives round 0's census exactly: 278 blocks, 3 untagged.)",
+        "unit-5-dig: taken (Adopted the round-0 research without repeating it. Did only the section 8 gaps the architect gave this unit: the seventh product, K39 turn-based falls, Dome Keeper through its API, the Deep Rock Galactic board game, Incan Gold's deck, and four of five May items.)",
+        "unit-3-founder: taken (The round-0 research was adopted, not repeated. Only the parity table and genre.md's section 8 gaps were done.)",
+        "unit-7-engine: taken (Adopted the existing research and did not repeat the reading. Did only the engine and binds gaps from research.md section 8: the unread files, Q4a, ledger check and the search probe.)",
+        "unit-6-folk: taken (Round 0's reading was not repeated; only section 8's story gaps were read, and the results were folded into story-sources.md.)",
+        "unit-4-board: taken (Round 0's reading was adopted, not repeated. This unit did only section 8's board gaps (deck and siege lines, and craft's Backpack Hero energy line) and folded the results into the two reader files.)",
+        "unit-2-refs: taken (Round 0's research adopted and not repeated. Only the T1 row's debt was done: hue, chroma and edge measures for 43 references, plus section 8's look gaps.)",
+        "integrator: taken (Round 0's research was adopted and not repeated. Only the T1 row's debts were done: 43 references measured for hue, chroma and edge, the founder's parity table, and populations. Section 8's gaps were also done, and section 8 now lists only what is still open.)",
+        "verifier: taken (Checked that the round adopted round 0's reading and did only the T1 row's debts and section 8's gaps. The 35 references were measured again only to add chroma and edges, and compare flags 0 of 35.)",
+        "fixer: taken (Did only the round's debts: the verifier's findings and section 8's gaps. Did not repeat round 0's reading.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "architect: taken (Every unit adds a 'Belongs to one game' row for any owned name or look it meets, and the join folds those rows into research.md's list. Parity rows name an affordance and its need, never the founder's interface look. The title is T2's.)",
+        "unit-1-tools: not mine (Placed at T2, on naming against the 'Belongs to one game' list. The tools name nothing, and they skip that section by design.)",
+        "unit-5-dig: taken (New owned names (Temple of the Charged Creeper, Glyphid, Aquarq, M.U.L.E., Drillbert, Tacora Cave, Baba's word rules and others) are added to the file's 'Belongs to one game' table, each with a generic word to use instead, and handed to the join.)",
+        "unit-3-founder: taken (Parity rows name affordances and needs, never the founder's look. Six rows were added to genre.md's Belongs table, and the Dragon Quest row got one more name.)",
+        "unit-7-engine: taken (Added no name, creature, look or term from Minecraft or any other single work. Nothing new went into either Belongs to one game table, and the hand-off says none.)",
+        "unit-6-folk: taken (Five rows added to Belongs to one game; 30 Popol Vuh names checked against the genre's 10 wikis and beyond (F52).)",
+        "unit-4-board: taken (Rows added to both files' Belongs-to-one-game tables. Prose uses generic words such as 'the robot hero' and 'a pulse'.)",
+        "unit-2-refs: taken (look.md 'Belongs to one game' extended: LEGO's shape marks, Hytale, Paper Mario, SteamWorld Dig 2. The founder's base game measured, and its clones read (R49).)",
+        "integrator: taken (Every unit's rows were added to research.md's 'Belongs to one game' list, each with its source.)",
+        "verifier: taken (Checked that all 250 rows of the readers' 'Belongs to one game' tables reach research.md's list.)",
+        "fixer: taken (No new name needed a 'Belongs to one game' row; Monster Train's and Fights in Tight Spaces' terms are already listed.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "architect: taken (The folk unit's must-read list is the bargain-with-the-deep and underworld sources (Nash on El Tío, the Popol Vuh's Xibalba, the knocker and kobold scholarship). Colliery-only sources are optional, and are read only for what is not scrip, a union or a flood. The story itself is T2's.)",
+        "unit-1-tools: not mine (Placed at T2, on the story and the run layer.)",
+        "unit-5-dig: taken (Nothing colliery-specific was added. For 'what stays between fights', the hand-off gives Dome Keeper's run-winning final wave and Deep Rock Galactic's campaign carry-over as read inputs for T2.)",
+        "unit-3-founder: not mine (T2 writes the story. genre.md section 10 adds one source's reason for fights in a building game (Dragon Quest Builders 2).)",
+        "unit-7-engine: not mine (LN8 is placed at T2 and is about the story and the run layer. This unit wrote no story.)",
+        "unit-6-folk: taken (Colliery sources read only for what is not scrip, a union or a flood (the 1874 Bedworth strike left out); F10, F47 and F51 give villain and ending shapes for T2.)",
+        "unit-4-board: not mine (Story and run-layer rule for T2. The run lengths in deck 3.4 and siege section 2 are inputs, not story.)",
+        "unit-2-refs: not mine (T2's story row.)",
+        "integrator: not mine (Placed at T2 (the story). Finding 14 gives T2 material that is not about collieries: the Popol Vuh's deep beaten by terms, and noise above as the offence.)",
+        "verifier: not mine (The story belongs to T2. Frame B in research.md 4.1 flags its own colliery risk.)",
+        "fixer: not mine (The story is T2's; finding 15's corrected first night (a hiding place more often than a death) is there for it.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "architect: taken (The refs unit records red plus orange, near-black and the brown, tan and vivid split for every reference and in the summary spreads. T6 then has the references' line to print each treatment against. The treatments themselves are T6's.)",
+        "unit-1-tools: not mine (Placed at T6, on colour and art.)",
+        "unit-5-dig: not mine (It sets T6's colour and drawing rules. This unit measures no pictures and generates none.)",
+        "unit-3-founder: not mine (Placed at T6.)",
+        "unit-7-engine: not mine (LN9 is placed at T6 and is about colour and art. The only related work: ask T1-art-poses records that the art check's list for a content game counts one idle picture an enemy.)",
+        "unit-6-folk: not mine (The look is T6's; section 12 only notes that the spirits show as light.)",
+        "unit-4-board: not mine (Colour and art rule for T6; this unit measured no pictures.)",
+        "unit-2-refs: taken (For T6: red plus orange and near-black printed for every reference, the brown/tan/vivid split for every reference (table --orange), and each direction's own line in Fork 5.)",
+        "integrator: not mine (Placed at T6 (the look). Finding 18 gives T6 the red-plus-orange and near-black share for every reference, and each look direction's own hue-gate line.)",
+        "verifier: not mine (The look belongs to T6. I verified the red plus orange and near-black values it will read by recomputing and re-measuring them. Finding 1 covers their weak tests.)",
+        "fixer: not mine (The look is T6's; measure_refs.py's red plus orange, near-black and edge fields are now pinned by tests.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "architect: taken (The board unit's must-read list is what the bench draft needs read at a source: slot counts and how they grow, adjacency and position rules, energy rules, fight and run lengths. The engine unit's probe sets measured search costs beside engine-costs.md's arithmetic, which every draft carries. The drafts and simulations are T3's.)",
+        "unit-1-tools: not mine (Placed at T3, on the mechanic drafts and the bench.)",
+        "unit-5-dig: taken (Counted Incan Gold's stepped public risk and read precedents for the bench draft's ore seam: Dome Keeper's take-weighted waves and Deep Rock Galactic's egg alarm and hidden caves. The Deep Rock Galactic pickaxe gives a turn-game precedent for digging in the fight. All of it is flagged to the join for T3's drafts.)",
+        "unit-3-founder: not mine (Placed at T3. The smithing row and the funnel are inputs to the bench draft's spike, and nothing more.)",
+        "unit-7-engine: not mine (LN10 is placed at T3. The probe in engine/ measures T2 on any pack a manifest names, including the K13 beam-10-against-beam-50 share (--wide 50). T3's throwaway drafts can use it; see engine-costs.md sections 6 and 7.)",
+        "unit-6-folk: not mine (The mechanic is T3's; F49's noise from above is listed as a hint, not judged against the bench.)",
+        "unit-4-board: taken (The bench draft is fed with read evidence: Monster Train's capacity as a growing-slot model (siege 1.1, 3, 5, fork 3), Backpack Hero's reach rules, travelling charge and empty-space energy (deck 2.8, 5), Wildfrost's full field halting arrivals (siege 1.15), and grid search cost against slot search cost (siege 4.2).)",
+        "unit-2-refs: not mine (T3's drafts and the bench.)",
+        "integrator: not mine (Placed at T3 (the drafts). Findings 3 and 12 give each draft's engine size. engine/probe-search.ts --wide 50 --game <draft> measures what beam 10 drops on any draft.)",
+        "verifier: not mine (The drafts belong to T3. I checked the probe figures they will carry against probe-search.json.)",
+        "fixer: not mine (The drafts are T3's; the probe's cap check now cannot be skipped by a caller.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "docs/yard/delve/research/tools/test_tools.py (15 cases, pass): python3 tools/test_tools.py",
+    "docs/yard/delve/research/engine/probe-search.test.ts: run from yard/ with node --test; 10 pass. It covers the expansions walk, cap-exactness on real decisions, refusal of a re-run that is not the bot's own, the seed pools (frozen refused), the decisions cap and the --wide summary. Two planted breaks each turned it red.",
+    "docs/yard/delve/research/references/test_measure_refs.py (9 tests: method equals pixels.ts; recorded method is current; spread equals rules.ts; summary weighs references alike; a 404 and a non-picture land in failed; a second run reads the cache only; orange split adds up to the orange band; both edge kinds and the upscale mark)",
+    "docs/yard/delve/research/tools/test_tools.py: 15 pass (unit tools; re-run after the join)",
+    "docs/yard/delve/research/references/test_measure_refs.py: 9 pass (unit refs)",
+    "docs/yard/delve/research/engine/probe-search.test.ts: 10 pass (unit engine, node --test from yard/)",
+    "python3 tools/refs.py check: exit 0 on the joined research.md",
+    "python3 tools/tags.py research.md: 3 non-claims listed, 0 unresolved citations",
+    "pnpm game --game delve --workers 4: ok in 63.4 s",
+    "measure_refs.py measure from an empty cache: 43 references, 253 pictures, 0 failed, output identical to references.json",
+    "tools/test_tools.py: 15 pass (run unchanged)",
+    "references/test_measure_refs.py: 9 pass (run unchanged); fails as expected when measure.py changes",
+    "engine/probe-search.test.ts: 10 pass (run unchanged)",
+    "Mutation runs in a scratch copy: measure_refs.py 20 (6 caught), tools 32 (21 caught), probe-search.ts 17 (10 caught)",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_table_caption_covers_rows_and_a_list_caption_bullets",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_reader_named_just_before_an_id_sets_the_reader",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_check_md_rows_are_resolved_not_required",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_an_entry_whose_bracket_names_another_address_fails_the_check",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_an_address_ending_in_a_dot_is_its_entrys_and_site_names_are_not_compared",
+    "docs/yard/delve/research/tools/test_tools.py: Tools.test_a_path_under_a_worktree_folder_fails_the_check",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_reference_carries_measure_py_s_numbers_and_the_summary_spreads_them",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_orange_split_cuts_at_l_45_and_c_35",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_spread_is_the_exponent_of_the_band_entropy",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_dominant_takes_the_first_of_equal_bands_as_rules_ts_does",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_round_zero_s_values_ride_with_a_reference_it_measured",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_commons_is_fetched_1920_wide_and_640_wide_as_round_zero_s_control",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_store_screenshot_is_found_by_its_pinned_file_not_its_position",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_a_picture_measure_py_cannot_read_lands_in_failed",
+    "docs/yard/delve/research/engine/probe-search.test.ts: expansionsOf > throws when the plans and the search's own cap flag disagree",
+    "docs/yard/delve/research/engine/probe-search.test.ts: summarise > spreads each field of its own, and counts cap hits and searches that met hidden information",
+    "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > each decision's chance plays and engine steps are its re-run's own"
+  ],
+  "left": [
+    "All content work belongs to the 7 units. The architect wrote the contract only.",
+    "research.md (gate, finding 18, sections 6 to 8, references 460 onward, the Belongs list) is the integrator's join, after every unit returns.",
+    "Asks T1-refs and T1-parity are filed by their units when they finish, so each ask points at a file that exists.",
+    "The 13 unnamed reader rows are not yet named in research.md's brackets. That is the join's file, not this unit's.",
+    "The untagged blocks in reader files are not fixed. Each file belongs to its reader unit, and check.md to no unit.",
+    "research.md is not updated. That is the join's step: fold the hand-off block in the report into findings 1, 6, 9 and 10, sections 2.4, 2.5 and 2.12, section 8 and forks K10, K19, K21 and K39.",
+    "research.md does not name references R56 to R75 yet; `tools/refs.py check` lists them until the join runs `refs.py new`.",
+    "Backpack Hero's combat energy rule and the adjacency rules of both backpack games were not retried here. The contract gives them to the board unit's deckbuilders.md.",
+    "Official all-player achievement or trophy rates for the founder: these need a signed-in Xbox or PlayStation account, which this run does not use.",
+    "Reddit first-night stories: the browser was not tried (a may item; the stage shares one browser).",
+    "Lava-death lists: not tried again; R71 still stands in.",
+    "The parity rows are not checked in play.",
+    "The beam test on a board: no board exists until T3's drafts.",
+    "research.md is the join's to update: fold in the hand-off, run refs.py new for engine R66 to R78 and binds FH to T0R, then refs.py check.",
+    "The 10 untagged blocks tags.py lists in my two files are non-claims from round 0; they are named in the report.",
+    "Holders marked default (file exists) were checked for the file, not for its behaviour.",
+    "yard check was not run, because it writes run/verdicts/.",
+    "Podgórscy, Wielka księga demonów polskich (2005), and their Mitologia śląska (2011): not read.",
+    "Nash, We Eat the Mines and the Mines Eat Us: whole book not read (passages only).",
+    "Tedlock, Popol Vuh (1986, 1996): whole book not read (passages only).",
+    "James, 'Knockers, Knackers, and Ghosts' (1992): pages 154 to 177 not read.",
+    "Culture.pl's skarbnik entry: not found.",
+    "Merging the hand-off into research.md (findings 12 and others, section 8, references 460 onward) is the join's step, not this unit's.",
+    "Don't Starve's hound figures in play stay open, as the brief says.",
+    "Recording delve's references in yard/tools/art/check/references/ belongs to the harness (ask T1-refs).",
+    "Folding the hand-off into research.md (finding 7, finding 18, section 8, K33, references 460 onward) belongs to the join.",
+    "The measure from a clean cache in the join's step 6 hasn't been run on the whole list. Three references re-measured from an empty cache matched references.json exactly.",
+    "research.md's three non-claim captions (line 'Strongest first.' and the section 3 and section 5 captions) stay untagged, as round 0 left them.",
+    "check.md is not re-tagged and not re-run against this round's folds.",
+    "The six asks filed by the units are still open, with the harness and graphics lanes.",
+    "The fix for what-binds.md's prefixed paths (or for refs.py) is not made. It was joined by hand.",
+    "I re-measured only 3 of the 43 references (Terraria, Hokusai, the founder's base game). The integrator reports a full clean-cache run that came out equal.",
+    "I spot-checked only one parity row's facts and the population versions against minecraft.wiki; the other rows were checked for shape and citations only.",
+    "I did not run pnpm game --game delve, which is the integrator's loop.",
+    "check.md was not re-checked this round.",
+    "Nothing is committed: the change is in the words lane's working tree, 13 files under docs/yard/delve/research/, for the integrator or the stage's end.",
+    "The 9 surviving tool mutations that change no real output have no tests.",
+    "check.md's 30 untagged blocks are left as round 0 wrote them.",
+    "Four unreached items stay open, each with its reason, in genre.md, craft-build-dig.md and deckbuilders.md."
+  ],
+  "claims": [
+    "tags.py on research.md sections 1 to 8: 278 blocks, 3 untagged (lines 82, 769, 944), the same as round 0's census; 302 citations, 0 unresolved.",
+    "tags.py on the nine reader files: 1,561 blocks, 276 untagged, 0 unresolved, at trunk 90876505 at 2026-12-08T02:44Z.",
+    "refs.py check today: exactly 13 misses, all rows that reader files added after the check. Every bracket id exists, and entries run 1 to 459.",
+    "`python3 tools/tags.py craft-build-dig.md` lists nothing and exits 0.",
+    "All seven crafting licensed tabletop products pay a printed typed list: three across turns, four at once (R58 is the role-playing game's workshop).",
+    "Incan Gold, round 1, Diamant's deck, no artifact: the best fixed stop is six cards, at 16.76 expected for a lone explorer; reading the hazards gives 17.34 over 200,000 shuffles.",
+    "Q4a is not built on any branch. No commit names it, BUILD.md puts it in wave 2, the wave records do not list it, and no rows.json holder waits on it.",
+    "pnpm yard ledger check exited 0 and wrote nothing (git status was the same before and after). It reported 202 rows and 121 pending.",
+    "On the first game (820 searches, Hard, dev 0 to 9, trunk 90876505), T2 expands median 27 nodes and values 47 leaves. The cap of 120 never bound, and the beam dropped nodes in 72% of searches.",
+    "Beam 10's best plan is worse than beam 50's in 8.8% of searches, and in 3.5% of those with no chance play.",
+    "Search time follows engine calls (correlation 0.93), not leaves: median 21.8 ms with a chance play, 2.1 ms without.",
+    "43 references measured (253 of 253 pictures, none failed), method 6fb7d8d6992a, the same as pixels.ts method()",
+    "Measured at round 0's sizes, all 35 round-0 references match round 0 exactly. At full size no dominant band changed and nothing moved more than 1 point, so 0 of 35 are flagged.",
+    "python3 tools/tags.py look.md exits 0",
+    "Three references re-measured from an empty cache equal references.json",
+    "The lane yard/delve/T1 holds seven unit checkpoints (7d7388a8, 5f76db83, a69b5fe0, 60dc4fe5, 02b4bcef, e39b3919, 88ab4ce1) and two join commits (ca0a849a, 83f3b094). It is clean after them.",
+    "research.md lists 593 references (478 outside, 115 repository), and refs.py check passes.",
+    "The founder's parity table has 17 rows. 43 visual references are measured.",
+    "Gate met: tags.py counts 309/3/433 on research.md and 1,728/18 on the readers, refs.py check exits 0 with 593 entries and 662 rows, 43 references measured with 0 failed, and the parity table has 17 rows.",
+    "Terraria, Hokusai and the founder's base game, re-measured from an empty cache, equal references.json field for field.",
+    "All seven deliberate breaks (the architect's five and two more) are caught.",
+    "The lane was left unchanged at 83f3b094."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "Treat the founder named in the theme as 'another reference game' and make its parity table. Each row carries a 'serves' line (L80), so T2 can mark it absent with a reason.",
+      "alternative": "No parity table: the founder is not a deckbuilder, and T2 marks only Slay the Spire's 15 screens.",
+      "evidence": "The theme names Minecraft. DESIGN 2.2's T1 row owes the table 'if the theme names another reference game'. research.md section 8 left this open. T2's gate reads 'the screen list against the parity table (6.6)'.",
+      "overrule": "Drop the founder unit's parity.json and parity.md. Its genre.md gaps can stay."
+    },
+    {
+      "kind": "scope",
+      "what": "The five or more added references are look.md's unreached games: Hytale, Vintage Story, Veloren, Luanti, Paper Mario, Tearaway. Steam substitutes the research already cites fill in for any that cannot be reached: SteamWorld Dig 2, Noita, Spelunky 2, Valheim, Deep Rock Galactic, Darkest Dungeon.",
+      "alternative": "Five Steam games, so every population is the same (the store's first six screenshots).",
+      "evidence": "research.md section 8 and look.md's 'Not reached' list these six as not looked at, and LN6 asks for section 8's gaps. Mixed sources are allowed because each reference states its population (3.4).",
+      "overrule": "Edit references/sources.json and rerun measure_refs.py measure."
+    },
+    {
+      "kind": "data",
+      "what": "Measure full-size pictures (store path_full, Commons at 1920 px). Record two edge measures: kind picture (300 px wide) and kind plate (the 1920 x 1080 frame and the figure band rows 430 to 880), each with an 'upscaled' flag.",
+      "alternative": "Round 0's 600 x 338 thumbnails with one edge measure.",
+      "evidence": "measure.py takes plate edges at 1920 x 1080 with a fixed Sobel threshold, so an upscaled thumbnail reads few edges. The busyness anchor in four-dollars.json is each accepted plate's edgeBand. Colour is box-filtered to 512 px either way, so the hue figures stay comparable.",
+      "overrule": "Set the fetch size in measure_refs.py and drop the plate jobs."
+    },
+    {
+      "kind": "data",
+      "what": "The references' summary weighs each reference alike: a game or photo set is one vote, with its pictures averaged.",
+      "alternative": "Weigh pictures alike, as four-dollars.json does over its 40 covers.",
+      "evidence": "look.md's table and its counts are per reference, and the photo sets hold 4 to 6 pictures, so weighing pictures alike would tilt the summary toward the games.",
+      "overrule": "Change the summary in measure_refs.py. Both levels are in the file."
+    },
+    {
+      "kind": "lane",
+      "what": "T1 writes delve's measures in docs/yard/delve/research/references/ and asks the harness to record yard/tools/art/check/references/delve.json. It does not write that file.",
+      "alternative": "Write delve.json into the art check's references folder directly.",
+      "evidence": "tools/art/check/references/** is on yard/harness/check-files.txt (harness lane), so stage end would refuse the merge. The References type also needs fields that only T6 can fill (picked, accepted, discarded).",
+      "overrule": "A harness: stage takes ask T1-refs and runs the record step."
+    },
+    {
+      "kind": "shape",
+      "what": "research.md, the merge of the readers, is the integrator's join and no unit's path. Each reader file goes to exactly one unit, and units hand off in a fixed block in their reports.",
+      "alternative": "A synthesis unit, either waiting on the others or run in a second round.",
+      "evidence": "yard/harness/shapes/build.js runs every unit side by side and only then the integrator, so no unit can wait on another. research.md's header says it merges the eight readers' files.",
+      "overrule": "Name a synthesis unit for research.md in a round-2 plan and drop step 1 to 4 of the join."
+    },
+    {
+      "kind": "scope",
+      "what": "Triage section 8's gaps into must and may for each unit, by which later stage or fork they feed. A 'may' gap is tried once through the site's API and then the browser, and otherwise stays listed.",
+      "alternative": "Chase every unreached source to the end.",
+      "evidence": "LN6 asks for the gaps, LN10 and finding 12 make board sizes and adjacency matter to T3, and LN8 makes colliery-only folklore low value. Browser slots are 1.",
+      "overrule": "Move any line from may to must in a round-2 brief."
+    },
+    {
+      "kind": "process",
+      "what": "The engine unit does not run 'yard check' (it writes run/verdicts/, which belongs to the harness). It runs 'yard ledger check' only if git status shows that nothing was written.",
+      "alternative": "Run both, as section 8 lists both as not run.",
+      "evidence": "T0's gate.log shows 'yard check' wrote run/verdicts/T0.json.",
+      "overrule": "The session runs yard check itself."
+    },
+    {
+      "kind": "process",
+      "what": "Browser fallbacks across the stage go one at a time through a mkdir lock at run/notes/T1-r1-browser.lock.",
+      "alternative": "No coordination, relying on the browser being a rare last resort.",
+      "evidence": "slots.browsers is 1 in targets.ts, and yard/packages/lock covers only sim workers.",
+      "overrule": "Drop rule 8's lock line once the harness ships a browser slot."
+    },
+    {
+      "kind": "scope",
+      "what": "refs.py requires only the eight merged readers' rows to be named. check.md's rows are resolved but not required.",
+      "alternative": "Require all nine. refs.py new would then print about 30 entries for check.md's rows, including one for research.md itself.",
+      "evidence": "research.md says entries 1-439 merge the eight readers' rows. check.md rows reach the list only through added entries (check R16, R17, R19, R21, R22, R39-R43).",
+      "overrule": "Add 'check' to MERGED in tools/readers.py."
+    },
+    {
+      "kind": "contract deviation",
+      "what": "Read every table under References, not only the first.",
+      "alternative": "Shape C's 'first table'.",
+      "evidence": "siege-and-space.md keeps I1-I3 in a second table, and research.md entries 346, 348 and 351 name siege I1-I3. Read first-table-only, check reports 3 false faults.",
+      "overrule": "Restore the break in reference_rows."
+    },
+    {
+      "kind": "contract deviation",
+      "what": "Two more caption forms. A paragraph that opens with a tag bracket, right below a table or list, captions it. A paragraph that opens 'Caption for every table in this section' captions every table in its section.",
+      "alternative": "Only shape C's caption-above rule.",
+      "evidence": "story-sources.md F9 has its tag below its table (8 rows). what-binds.md section 1 states one caption for every table in the section (115 rows). Both would be listed though their own captions cover them.",
+      "overrule": "Delete the 'trailing' and _SECTION_CAPTION branches in _cover."
+    },
+    {
+      "kind": "behaviour",
+      "what": "refs.py new prints no entry for a row whose address an entry already holds. stderr names that entry's bracket instead.",
+      "alternative": "Print a duplicate entry, numbered 460 onward.",
+      "evidence": "Today's 13 unnamed rows are all sources already listed as added entries. Round 0 merged rows by address.",
+      "overrule": "Drop the holders() lookup in refs.py new."
+    },
+    {
+      "kind": "behaviour",
+      "what": "A trailing parenthesised note is dropped only after a space. Bare site names such as 'Wikipedia', 'as R32' or 'Store app N' merge with nothing.",
+      "alternative": "Shape C's literal rule.",
+      "evidence": "'Noita_(video_game)' and 'Ghost_(HD)' are addresses, and the literal rule cut them. Merging bare site names would join different pages into one entry.",
+      "overrule": "Edit normalise() and mergeable()."
+    },
+    {
+      "kind": "behaviour",
+      "what": "In citations, a reader name changes the cited file only at the start of a segment or just before an id. A<n> is an id only after 'added'.",
+      "alternative": "A reader name changes the file wherever it appears.",
+      "evidence": "genre.md's '[counted, every story quoted in R19]' and engine-costs.md's '[read R2 §6 X4 check; R6 §A.2]' resolved against the wrong file.",
+      "overrule": "Edit citations() in tools/readers.py."
+    },
+    {
+      "kind": "scope",
+      "what": "refs.py check also checks that entries run 1 to N and that no added id is named twice. A row named by two entries is allowed.",
+      "alternative": "Shape C's three checks only, or failing a row named twice.",
+      "evidence": "genre I2, story R4, craft R55 and check R19 each name two documents, and round 0 split each across two entries.",
+      "overrule": "Remove the two checks in problems()."
+    },
+    {
+      "kind": "structure",
+      "what": "A fourth file, tools/readers.py, holds the parsing that tags.py and refs.py share. Bare ids in parity.md cite genre.md.",
+      "alternative": "Duplicate the parser in both tools, or have refs.py import tags.py.",
+      "evidence": "Both tools need the same block, table and citation parsing. The contract says parity.md cites genre.md's ids.",
+      "overrule": "Merge readers.py into tags.py; edit CITES_BY_DEFAULT."
+    },
+    {
+      "kind": "structure",
+      "what": "Kept F ids F1 to F20 and fork numbers 1 to 6 as they were. New entries are F21 to F27, and fork 7 is new. Deep Rock Galactic's entry, F23, sits under 'Mine, then defend' out of numeric order.",
+      "alternative": "Renumber the entries in reading order.",
+      "evidence": "research.md cites 'craft F17' and 'craft 1' to 'craft 5' in K10 to K19; renumbering would break those citations.",
+      "overrule": "Renumber, then update research.md's craft F and fork citations in the same join."
+    },
+    {
+      "kind": "source",
+      "what": "Took Incan Gold's treasure values from the publisher's English rules for Diamant, and noted that Board Game Arena's 14-card online deck differs.",
+      "alternative": "Use Board Game Arena's 14-card list, or leave the values unread.",
+      "evidence": "RulesPal's Incan Gold rules give 15 treasures and no values. Board Game Arena calls Incan Gold 'also known as Diamant', and the Diamant rules print 15 values by the same designers.",
+      "overrule": "Replace R59 with a scan of Incan Gold's own cards if one is found, and recount with incan.py's method."
+    },
+    {
+      "kind": "fetching",
+      "what": "Did not use a browser for the DominionStrategy wiki or Polygon.",
+      "alternative": "Get past the bot check or the crawler block with the browser (L55's last step).",
+      "evidence": "The DominionStrategy wiki's Anubis page says it exists to keep automated readers out. The search tool refuses polygon.com at the site's request. Both are May items.",
+      "overrule": "Have a person read the two pages, or name another source for the same facts."
+    },
+    {
+      "kind": "claim",
+      "what": "Stated both of Dome Keeper's wiki readings of when a mined resource adds wave weight, instead of picking one.",
+      "alternative": "Use only the Relic Hunt page's quoted code and its 'regardless of depositing'.",
+      "evidence": "Technical Terms counts each piece processed in the dome and starts the weight at 10. The Relic Hunt page's quoted code starts at 0, adds 2c and says 'regardless of depositing'.",
+      "overrule": "Pick one after reading the game's code or patch notes."
+    },
+    {
+      "kind": "scope",
+      "what": "Added four parity rows beyond the architect's list: first-time hints, smithing (the ladder's top step), the closing text and credits, and pause and statistics.",
+      "alternative": "Only the 13 screens the architect named.",
+      "evidence": "Spire's table has an intro row (Neow), death and victory, and run history. DESIGN 9 lists an intro (L109) among the owner's rows. LN10's spike is the last tier's jump, and smithing is that step in the founder.",
+      "overrule": "Delete those four rows from docs/yard/delve/research/parity.json and regenerate parity.md's table."
+    },
+    {
+      "kind": "data shape",
+      "what": "A row's `tag` covers its affordances and words at rest. Each `serves` line carries its own bracketed tag ([read] when a source states the reason, else [inferred]). meta.tags says so.",
+      "alternative": "One tag per row equal to its weakest claim, which would make every row 'inferred'.",
+      "evidence": "Shape B gives one tag per row, but the facts are read from the wiki and most reasons are inferred. A single weak tag would hide that.",
+      "overrule": "Set every row's tag to 'inferred' and drop the bracketed tags from serves in parity.json."
+    },
+    {
+      "kind": "source",
+      "what": "The founder's funnel comes from archived achievement-site pages (TrueAchievements Xbox, TrueTrophies PS4) and is calibrated against TrueSteamAchievements' Terraria page versus Steam's global shares.",
+      "alternative": "Leave the funnel unmeasured, or use a signed-in browser for Microsoft's or Sony's own rates.",
+      "evidence": "The live sites answer 403 or a bot check, and the official rates need an account. The sites are the only public figures with a stated population. The same kind of site on Terraria shows a 1.24x overstatement.",
+      "overrule": "Remove the founder's funnel table and the calibration bullets from genre.md section 3."
+    },
+    {
+      "kind": "threshold",
+      "what": "HowLongToBeat times with fewer than 20 main submissions are listed but not used (Valheim 9, Hytale 6, Vintage Story 5, Card Survival 1).",
+      "alternative": "Put every game in the table, with its count.",
+      "evidence": "Round 0 already dropped Valheim at 9 submissions as too small.",
+      "overrule": "Add the four rows to genre.md section 3's HowLongToBeat table."
+    },
+    {
+      "kind": "population",
+      "what": "The parity population is Java Edition 26.3, survival at Normal, read through api.php at named revisions. Bedrock differences appear only where a row says Bedrock.",
+      "alternative": "Bedrock as the base edition, or both editions side by side.",
+      "evidence": "The wiki's pages lead with Java. Statistics and advancements are Java's. The version template gives Java 26.3 and Bedrock 26.66.",
+      "overrule": "Change meta.population in parity.json and re-read the Bedrock sections of each page."
+    },
+    {
+      "kind": "scope",
+      "what": "Read the unread files, and stated corrected claims, at the trunk lane head 90876505 (de8dadf0 plus X1, Y1, D2 and L1). Round 0's counts read at yard-join are kept and labelled as yard-join's.",
+      "alternative": "Re-read everything at yard-join ab36434d/247c541a, as round 0 did.",
+      "evidence": "The lane and every later stage run on the trunk, and X1, Y1 and D2 landed there. The two cores differ in 26 files, mostly yard-join's tunings. T2_DEFAULTS is the same on both.",
+      "overrule": "Re-run the probe and the counts in a yard-join checkout."
+    },
+    {
+      "kind": "method",
+      "what": "The probe drives the real SearchBot. At each search decision it re-runs searchTurn on the same public sample and checks the result against the bot's own (plan count, best value, cap). Expansions and leaves are read from SearchResult.plans, with a beam-and-cap walk checked against capHit.",
+      "alternative": "Copy SearchBot's decide logic into a wrapper, or patch turn-search.ts with counters.",
+      "evidence": "The brief forbids edits under yard/packages. The cross-check and capHit guards throw on any mismatch, and a test proves the walk exact on real decisions.",
+      "overrule": "Add a counter hook to turn-search.ts in the gameplay lane and drop the re-run."
+    },
+    {
+      "kind": "population",
+      "what": "Measured whole Hard runs on dev seeds 0 to 9 (820 search decisions), with --decisions 5000 as a ceiling that was not reached.",
+      "alternative": "Regular difficulty, or stopping at a fixed N mid-run.",
+      "evidence": "L131 says tuning is done on Hard. Whole runs keep the ordinary, elite and boss fights at their natural shares (526, 150, 144).",
+      "overrule": "Rerun with --difficulty regular or a smaller --decisions."
+    },
+    {
+      "kind": "scope",
+      "what": "Added --wide N beyond shape E: beam N with the cap scaled (600 for beam 50), and a per-decision wide field plus a summary. probe-search.json was produced with --wide 50.",
+      "alternative": "Shape E's fields only.",
+      "evidence": "K13's named measure is the share of turns where beam 10's best line is worse than beam 50's. Today's baseline is 8.8% (3.5% with no chance play). The run took 80 s.",
+      "overrule": "Run without --wide. The shape E fields are unchanged either way."
+    },
+    {
+      "kind": "definition",
+      "what": "leaves counts every node valued by leafValue in the main tree, the root included.",
+      "alternative": "Exclude the root, as round 0's two-play arithmetic did (10 + 10 x 8).",
+      "evidence": "The search values the root's leaf like any other node. The difference is 1 a search.",
+      "overrule": "Subtract 1 from each decision's leaves."
+    },
+    {
+      "kind": "tooling",
+      "what": "Tests use node:test (node --test), and engine/package.json sets type module, so node and tsc treat the docs folder as ESM.",
+      "alternative": "vitest with a config entry under yard/.",
+      "evidence": "The folder sits outside yard's vitest projects, and yard/ is not this unit's path.",
+      "overrule": "Move the tests into a vitest project in the harness or gameplay lane."
+    },
+    {
+      "kind": "reading",
+      "what": "Moved L130 from 2b (Four Dollars only) to 2a (carried).",
+      "alternative": "Keep L130 as Four Dollars only, as rows.json's scope says.",
+      "evidence": "Its holder in owner-ledger.md reads 'For a new game: the top build uses at least three systems, and a model player who is told nothing reports finding it as a discovery'.",
+      "overrule": "Move it back and drop the clause."
+    },
+    {
+      "kind": "asks",
+      "what": "Filed four asks the architect's contract did not list for this unit: T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses.",
+      "alternative": "Record the defects only in what-binds.md.",
+      "evidence": "Each one is in another lane's paths (harness/checks, harness/ledger/rows.json, tools/art/check).",
+      "overrule": "Mark them declined in run/asks.jsonl."
+    },
+    {
+      "kind": "data",
+      "what": "Kept the per-decision probe-search.json (280 KB) in docs, as shape E's decisions list asks.",
+      "alternative": "Commit only the summary.",
+      "evidence": "The verifier re-measures from data, and the per-decision rows explain the spreads (tier, chance, depth).",
+      "overrule": "Regenerate with a smaller --decisions, or strip the decisions."
+    },
+    {
+      "kind": "scope",
+      "what": "F9's spirit table grows from 7 to 9 (Wichtlein from Sikes, Cutty Soams from Briggs) and its ore column becomes 'leads to ore or gives it'; the counts become 7 want a due, 6 ore, 5 warn, 4 dress as miners, and the two new ones are omens of death.",
+      "alternative": "Keep round 0's seven rows and list the new spirits apart, leaving finding 14's counts unchanged.",
+      "evidence": "Sikes (R81) and Briggs (R82) describe both spirits; R83 and R78 state that the skarbnik and El Tío give ore.",
+      "overrule": "Drop the last two rows and the column rename in story-sources.md F9; the join keeps finding 14 as it is."
+    },
+    {
+      "kind": "judgment",
+      "what": "Xibalba's lords fall under F11's rule for living devotions: T2 may use their shape, not their names or likenesses.",
+      "alternative": "Treat Xibalba's names as public folklore, as the file treats knockers and kobolds.",
+      "evidence": "Christenson's notes 231, 235 and 243 (R89) record Xibalba and its lords in current K'iche' belief and in a prayer for protection.",
+      "overrule": "Delete the Xibalba sentences in F11 and the matching clause in section 12's naming line."
+    },
+    {
+      "kind": "method",
+      "what": "Nash and Tedlock are tagged [read] from archive.org's full-text search passages, and each reference row says so.",
+      "alternative": "Borrow the lending copies, which needs an account, or tag the claims as not read.",
+      "evidence": "The passages are the books' own text; R78, R90 and R91 name the method.",
+      "overrule": "Retag those claims, or borrow the books with the owner's account and read them whole."
+    },
+    {
+      "kind": "scope",
+      "what": "Added fork 9 (the ending clears the deep or gives it new terms, from F51) and an eighth reason for a fight in section 9 (the noise above called it up, from F49).",
+      "alternative": "Leave the forks and the seven reasons unchanged.",
+      "evidence": "The Popol Vuh's ending limits Xibalba instead of clearing it, and its lords summon the noisy (R89).",
+      "overrule": "Delete fork 9 in section 13 and reason 8 in section 9's table."
+    },
+    {
+      "kind": "tooling",
+      "what": "Used the shared Paradev browser pane under the run's browser lock, for two public pages only: JSTOR's preview (got page 153) and Google's book search (bot check). The pane was closed and the lock released.",
+      "alternative": "Skip the browser and record those items as page-and-API only.",
+      "evidence": "L55 and the architect's rule 8 ask for the browser after the API; the pane was used only for public pages, with no login and no account action.",
+      "overrule": "Tell later units to skip the browser step, or sign in to a library account for JSTOR."
+    },
+    {
+      "kind": "placement",
+      "what": "Board sizes and their growth went into siege-and-space.md, the file whose Not-reached list named them. Fight and run lengths, Backpack Hero and Backpack Battles rules, and Slice & Dice targets went into deckbuilders.md. Each fact went into its game's entry, plus a comparison table (deck 3.4).",
+      "alternative": "Put everything into one file, or add a 'round 1' section",
+      "evidence": "The architect's rule 2 (fold, do not append); each file's own Not-reached list",
+      "overrule": "Move the paragraphs. The ids stay valid as long as the rows move with them."
+    },
+    {
+      "kind": "measure",
+      "what": "Run minutes for the five games come from speedrun.com's verified leaderboards, through its API. The caption gives the population: category, run count, dates, all subcategories together. A typical-player figure is used only where a review gives one (Balatro).",
+      "alternative": "HowLongToBeat (refused in round 0, and it measures first wins, not runs), or no minutes at all",
+      "evidence": "deck 3.4 caption; speedrun.com API, 2026-12-08",
+      "overrule": "Drop the speedrun column from deck 3.4 and its R82 row."
+    },
+    {
+      "kind": "source",
+      "what": "Steam review counts come from each store page's All Reviews line (English where labelled), because appreviews with explicit parameters still redirects.",
+      "alternative": "SteamSpy or another third-party count",
+      "evidence": "curl of appreviews: 302 to the store front page; the store pages answered",
+      "overrule": "Replace deck 3.5 and siege 1.21 if appreviews answers later."
+    },
+    {
+      "kind": "fetch",
+      "what": "The refused review pages were read through Wayback Machine snapshots (dates in the reference rows). The browser was used once, under the stage lock, for wildfrost.wiki.gg, the Fights in Tight Spaces speedrun guide and the YouTube transcript.",
+      "alternative": "Leave them unreached",
+      "evidence": "L55; the architect's rule 8",
+      "overrule": "Remove the Wayback-sourced rows (deck R63, R65, R76, R77; siege R79, R93)."
+    },
+    {
+      "kind": "claim",
+      "what": "Monster Train's starting capacity of 5 a floor comes from a 2020 personal blog (siege R74), because the fandom wiki gives growth and the 7-unit cap but no base number.",
+      "alternative": "Leave the base number unread",
+      "evidence": "The wiki API search found no base-capacity statement; the Artifacts and Floor Overstacking pages give growth and the cap",
+      "overrule": "Replace R74 when an official or wiki source states the base."
+    },
+    {
+      "kind": "contract extension",
+      "what": "Store sources carry `file` (the screenshot's ss_<hash> name) beside appid and id",
+      "alternative": "Use `id` alone, as shape A has it",
+      "evidence": "appdetails' `id` is only the list position (0, 1, 2...), so it points at a different picture when the store edits its list",
+      "overrule": "Drop `file` from sources.json. The fetch then falls back to `id`."
+    },
+    {
+      "kind": "contract extension",
+      "what": "References may carry an optional `medium` (photographs or prints). Without it, a reference is a game.",
+      "alternative": "Infer games from family or source kind",
+      "evidence": "Veloren and Luanti are games hosted on Commons, and the counts need games kept apart from photo sets",
+      "overrule": "Remove the field and the games/sets split in `counts`."
+    },
+    {
+      "kind": "threshold",
+      "what": "`upscaled` marks only pictures enlarged by more than 5% to cover 1920 x 1080",
+      "alternative": "Mark any picture smaller than 1920 x 1080",
+      "evidence": "8 references had pictures only a few pixels short (1920x1078, 1916x1073, 1864x1076)",
+      "overrule": "Set UPSCALE = 1.0 in measure_refs.py."
+    },
+    {
+      "kind": "substitute",
+      "what": "SteamWorld Dig 2 stands in for Tearaway",
+      "alternative": "Leave the sixth game unreached",
+      "evidence": "Tearaway's PS Store data lists a cover, logo, key art and videos but no screenshots. Media Molecule's page and the wiki API have no usable set. SteamWorld Dig 2 is first in the brief's substitute order.",
+      "overrule": "Remove steamworld-dig-2 from sources.json."
+    },
+    {
+      "kind": "scope",
+      "what": "Added a 43rd reference, six papercraft photographs from Commons, to direction D's references",
+      "alternative": "Leave the optional Commons retry as a search only",
+      "evidence": "The retried search now returns photos of built paper models, and D had only three references, one of them a warning",
+      "overrule": "Remove papercraft from sources.json and R76 from D's references line."
+    },
+    {
+      "kind": "scope",
+      "what": "Toy-brick pile photographs not added",
+      "alternative": "Add a second brick set",
+      "evidence": "R46 already stands for brick toys, and no direction cites a pile",
+      "overrule": "Add a set to sources.json and re-measure."
+    },
+    {
+      "kind": "selection",
+      "what": "Which pictures for the non-Steam sources: first six on the Hytale and Vintage Story media pages, first six images in the Nintendo gallery for Paper Mario, all five Microsoft Store screenshots for the founder's base game, the six newest in-game Veloren screenshots on Commons, and the six default-texture Minetest 5.3.0 shots for Luanti",
+      "alternative": "Other selection rules",
+      "evidence": "Each rule is written down as that reference's population in sources.json",
+      "overrule": "Edit sources.json and re-measure."
+    },
+    {
+      "kind": "files",
+      "what": "thumbs.json (the round-0 control) and round-zero.json (look.md's old table, frozen) kept in references/",
+      "alternative": "Keep the control out of the repository",
+      "evidence": "They are the evidence for the round-0 check and let `compare` be re-run",
+      "overrule": "Delete both. `compare` then prints no control column."
+    },
+    {
+      "kind": "display",
+      "what": "The first game's row now shows near-black (17%) and mean L* (51), read from four-dollars.json",
+      "alternative": "Keep round 0's dashes",
+      "evidence": "four-dollars.json holds both values for the 40 covers",
+      "overrule": "Print '-' in four_dollars_row."
+    },
+    {
+      "kind": "wording",
+      "what": "The T1-refs ask says 'appid, list id and file name'",
+      "alternative": "The architect's 'appid and id'",
+      "evidence": "Follows from the `file` decision above",
+      "overrule": "Edit the line in run/asks.jsonl."
+    },
+    {
+      "kind": "data join",
+      "what": "Six what-binds.md rows (WN, AG, EP, IN, LNT, T0R) were joined into the engine-costs.md entries that name the same files, so the list adds 134 entries (460 to 593) instead of 140.",
+      "alternative": "Append all 140 entries that refs.py new printed, six of them duplicates.",
+      "evidence": "In each pair, only the yard-trunk/ worktree prefix differs. The files are the same.",
+      "overrule": "Split the six back out as their own entries and renumber."
+    },
+    {
+      "kind": "structure",
+      "what": "Each unit's 'new' finding was folded into the existing finding it extends. One new numbered finding was added: 19, the founder's parity table.",
+      "alternative": "Number every unit's new finding from 19 onward.",
+      "evidence": "Each new item fits an existing headline (the run lengths into 16, the Popol Vuh into 14, the chroma band into 18). Only the parity table had no headline.",
+      "overrule": "Move any bullet out into a finding of its own."
+    },
+    {
+      "kind": "structure",
+      "what": "Fork K40 was added to section 7: the ending clears the deep or gives it new terms (story fork 9).",
+      "alternative": "Leave the fork only in story-sources.md.",
+      "evidence": "It is settled at T2 by the outline, like K2 to K7.",
+      "overrule": "Delete the K40 row."
+    },
+    {
+      "kind": "scope",
+      "what": "check.md was left as written, with 29 blocks that tags.py lists.",
+      "alternative": "Tag its verdicts as [judged: the checker].",
+      "evidence": "It is the record of round 0's independent check, and no unit writes it.",
+      "overrule": "Tag its 29 blocks."
+    },
+    {
+      "kind": "scope",
+      "what": "Counted the public GitHub addresses of third-party repositories (solvers, mods) as citations, not as the 'account names' the Public rule forbids.",
+      "alternative": "Report them as a breach of the Public rule.",
+      "evidence": "The rule guards the run's own hosts and accounts. These are public works cited as sources.",
+      "overrule": "Replace each with its project page, or drop it."
+    },
+    {
+      "kind": "method",
+      "what": "Re-measured three references from the web into an empty cache outside the repository.",
+      "alternative": "Re-measure from the integrator's cache.",
+      "evidence": "The architect asked for a re-measure from the list. An empty cache also tests the fetch path.",
+      "overrule": "Run measure_refs.py measure --only on other ids."
+    },
+    {
+      "kind": "judgment",
+      "what": "Accepted a rule-set length's population as stated once over its reader's table (deckbuilders.md 3.4), not beside every mention in research.md.",
+      "alternative": "Ask for the population at every mention.",
+      "evidence": "DESIGN 3.4 asks that the figure carry its population. The reader states it, and research.md cites that section.",
+      "overrule": "Repeat each population wherever research.md quotes the figure."
+    },
+    {
+      "kind": "method",
+      "what": "Ranked findings on a 1 to 5 'worst' scale, where 5 would fail the gate.",
+      "alternative": "No scale.",
+      "evidence": "The schema asks for 'worst'. The integrator used 1 for a hand-fixed join.",
+      "overrule": "Re-rank the findings."
+    },
+    {
+      "kind": "design",
+      "what": "A bare [read] still counts as a tag; only run-on words ([read-only) and tags quoted in code stop counting.",
+      "alternative": "Require a source after read.",
+      "evidence": "The verifier's own suggested fix keeps ] after the word; the research files hold 8 bare [read] tags, most in captions or legends whose source is named in words.",
+      "overrule": "Change TAG in tools/readers.py and give those 8 a source."
+    },
+    {
+      "kind": "design",
+      "what": "The entry-address check fails refs.py check rather than warning.",
+      "alternative": "Print a warning and exit 0.",
+      "evidence": "It lists 0 entries on the real list once a trailing '.' is dropped; a swapped bracket should stop the gate.",
+      "overrule": "Move strangers() output to stderr in tools/refs.py."
+    },
+    {
+      "kind": "design",
+      "what": "Rewrote what-binds.md's yard-trunk/ paths as repository paths marked (yard-trunk), and made refs.py check refuse a repository path whose first folder is not at the repository's root.",
+      "alternative": "Teach normalise to drop a yard-trunk/ prefix.",
+      "evidence": "The worktree name is not a path; a root rule catches any worktree name, and checks it against git ls-tree so a sparse worktree passes.",
+      "overrule": "Revert the 35 rows and 21 entries and strip the prefix in normalise."
+    },
+    {
+      "kind": "design",
+      "what": "expansionsOf throws itself on a cap-flag disagreement and no longer returns capHit.",
+      "alternative": "Keep the check in measure() and test it through an injected search.",
+      "evidence": "A check inside the function cannot be skipped by a caller; mutation removing it is caught.",
+      "overrule": "Move the check back to measure() in engine/probe-search.ts."
+    },
+    {
+      "kind": "scope",
+      "what": "Edited research.md (gate counts, finding 15, section 8, references 594 to 600 under 'Added for the gaps'), which the architect assigned to the join.",
+      "alternative": "Leave research.md stale for a later join.",
+      "evidence": "Findings 7 and 8 change its counts and its section 8; refs.py check would otherwise fail on the new reader rows.",
+      "overrule": "Revert research.md and rejoin from the readers."
+    },
+    {
+      "kind": "method",
+      "what": "The Reddit thread's coding counts the 30 top-level replies that tell the writer's first day or night; 2 that do not are left out.",
+      "alternative": "Count all 32 top-level replies.",
+      "evidence": "The population is stated beside the figure in genre.md section 7.",
+      "overrule": "Recount from the Wayback copy with another rule."
+    },
+    {
+      "kind": "public",
+      "what": "Medium essays cited by their medium.com/p/<id> addresses, not the author-handle addresses.",
+      "alternative": "Cite the handle addresses.",
+      "evidence": "The brief's Public rule on account names.",
+      "overrule": "Replace the two addresses in siege-and-space.md R95, R96 and research.md 598, 599."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

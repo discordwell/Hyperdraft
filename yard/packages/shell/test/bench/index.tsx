@@ -1,0 +1,52 @@
+/// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
+// The bench (games/bench): a fixture game the shell draws, its second standing proof beside the stub, in the second
+// game's shape. The fight is a row of three slots and no pool to spend: a card is placed on the bench (one of cost 2
+// takes two slots) and lifted again, and FIRE plays the bench left to right and ends the turn. Everything else is the
+// client template's (harness/scaffold/client), on the scaffold's pack. Place and lift undo each other, so a policy
+// that must reach an ending cannot simply take any action that does not move the game on (gfx/input/policy.ts).
+
+import { defineGame, namespaceOf } from "../../../../packages/shell/src/game.ts";
+import { art, stage } from "../../../../harness/scaffold/client/art.tsx";
+import { cues } from "./beats.tsx";
+import type { Shape } from "./engine.tsx";
+import { engine } from "./engine.tsx";
+import { facts, frames } from "./facts.tsx";
+import { SLOTS } from "./engine.tsx";
+import { glyphs } from "../../../../harness/scaffold/client/glyphs.tsx";
+import { skins } from "../../../../harness/scaffold/client/skin.tsx";
+import { slice } from "./slice.tsx";
+import { views } from "./views.tsx";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+/** The game the build is of; a test outside a build reads the fixture's own name. */
+const id = env["VITE_YARD_GAME"] ?? "bench";
+
+export default defineGame<Shape>({
+  id,
+  ns: namespaceOf(id),
+  words: {
+    title: env["VITE_YARD_TITLE"] ?? "Bench",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    drawers: { deck: "Deck" },
+    keywords: { Block: "Taken off a hit before health.", Exposed: "Takes more from each hit.", Grit: "Adds to each hit it makes.", Shaken: "Deals less with each hit.", Bleeding: "Loses health each turn." },
+  },
+  engine,
+  skin: skins,
+  art,
+  glyphs,
+  views,
+  slice,
+  cues,
+  stage,
+  // A card is dragged from the hand onto its slot; FIRE, a benched card and every other action are clicked.
+  gestures: (l) => {
+    const a = l.action;
+    if (a.t === "place") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="slot:${Math.min(a.slot, SLOTS - 1)}"]` };
+    if (a.t === "fire") return { kind: "click", at: '[data-control="end-turn"]' };
+    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+  },
+  frames,
+  facts,
+  audio: null,
+  hooks: null,
+});

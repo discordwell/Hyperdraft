@@ -97,6 +97,8 @@ export type StopInput = {
   readonly marks?: boolean;
   /** The total bytes of pictures embedded in the page. */
   readonly pictureBudget?: number;
+  /** The game's manifest, when the caller holds it: a test's fixture game. Read by the run's game id otherwise. */
+  readonly manifest?: Manifest;
 };
 
 const QUESTIONS_AT_THE_THEME = 5;
@@ -354,12 +356,13 @@ export async function readStop(i: StopInput): Promise<StopData> {
   }
 
   // The story's head first (story.ts): its pictures come out of the page's budget before the look's.
-  let manifest: Manifest | null = null;
-  try {
-    manifest = readManifest(run.game);
-  } catch {
-    // said in place on the page: "no manifest"
-  }
+  let manifest: Manifest | null = i.manifest ?? null;
+  if (manifest === null)
+    try {
+      manifest = readManifest(run.game);
+    } catch {
+      // said in place on the page: "no manifest"
+    }
   const budget = i.pictureBudget ?? PICTURE_BUDGET;
   const story = await storyHeadOf(manifest, run.game, n, budget);
 

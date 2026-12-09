@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import type { GameClient } from "../src/game.ts";
+import type { GameClient, GameShape } from "../src/game.ts";
 import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
@@ -46,6 +46,7 @@ describe("the client template", () => {
     store.setSettings({ speed: "instant" });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     const pages: string[] = [];
+    const layers: number[] = [];
     for (let i = 0; i < 400 && store.getSnapshot().legal.length > 0; i++) {
       const snap = store.getSnapshot();
       const page = template.views.route(snap.model, snap.shell);
@@ -61,12 +62,26 @@ describe("the client template", () => {
         expect(markup).toContain("data-intent-of=");
         expect(template.views.stage(snap.model, { size: { w: 1440, h: 900 }, scale: 1, offset: { x: 0, y: 0 }, fx: 1, fy: 1 })?.figures.length).toBeGreaterThan(1);
       }
+      if (page.view === "run") {
+        // The run layer is drawn from Views.layer alone: each open place is a control taking its legal action, and the
+        // last places passed are the dug cells above it.
+        const layer = template.views.layer(snap.model);
+        const markup = render(store as never);
+        expect(layer.open.length).toBeGreaterThan(0);
+        for (const o of layer.open) {
+          expect(snap.legal.map((l) => l.key)).toContain(o.key);
+          expect(tagsWith(markup, { "data-action-key": o.key })).toHaveLength(1);
+        }
+        expect(tagsWith(markup, { "data-cell": "dug" })).toHaveLength(Math.min(2, layer.passed.length));
+        if (layer.passed.length > 0) layers.push(layer.passed.length);
+      }
       const legal = snap.legal;
       const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.payload === "") ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
       expect(store.press(key), key).toBeNull();
       clock.advance(INERT_MS + 1);
     }
     expect(pages.slice(0, 3)).toEqual(["fight", "reward", "run"]);
+    expect(layers.length, "a run page with rows dug above it").toBeGreaterThan(0);
     expect(store.errors).toEqual([]);
     expect(store.replayer.errors).toEqual([]);
   });
@@ -112,6 +127,67 @@ describe("the client template", () => {
     if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.unseenCount, o1.screen.discard.length]);
   });
 
+  // Regression (the X5b check, 2026-12-08, played by mouse): a step that ends a day and opens the next day's first
+  // fight (a rest on the row of days off, a reward) cuts twice. The day's cut shows the fight page while the replay has
+  // not folded the fight's start in, and the page drew the fight as it ends: every enemy with its plate and intent, the
+  // whole hand, the energy and the piles. Half a second later the start folded in and all of it went, to be dealt again.
+  // Nothing of a fight is drawn before its start folds in, so through the replay of a fight's start nothing goes.
+  it("draws nothing of a fight before its start folds in, so nothing drawn at a fight's start goes again: the template's fight and the bench's", async () => {
+    const bench = ((await import(/* @vite-ignore */ join(YARD, "packages/shell/test/bench/index.tsx"))) as { readonly default: GameClient<GameShape> }).default;
+    type L = { readonly key: string; readonly action: { readonly t: string; readonly spend?: readonly unknown[]; readonly action?: { readonly t: string } } };
+    const templatePick = (legal: readonly L[]) => legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend?.length === 0) ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!;
+    const benchPick = (legal: readonly L[]) => legal.find((l) => l.action.t === "place") ?? legal.find((l) => l.action.t === "fire") ?? legal.find((l) => l.action.action?.t === "takeCard") ?? legal.find((l) => l.action.t === "inner") ?? legal[0]!;
+    const flat = (log: readonly unknown[]): { readonly e: string }[] => log.flatMap((x) => ("children" in (x as object) ? flat((x as { children: unknown[] }).children) : [x as { e: string }]));
+    for (const [game, pick] of [[template as unknown as GameClient<GameShape>, templatePick], [bench, benchPick]] as const) {
+      const e = game.engine;
+      // A state and an action whose step cuts at a day's end before the next fight starts.
+      let found: { readonly s: unknown; readonly key: string } | null = null;
+      for (let seed = 1; seed < 40 && found === null; seed++) {
+        let s = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
+        for (let i = 0; i < 600 && found === null; i++) {
+          const legal = e.legal(e.observe(s)) as unknown as readonly L[];
+          if (legal.length === 0) break;
+          for (const l of legal) {
+            const r = e.step(s, l.key as never);
+            if (!r.ok) continue;
+            const kinds = flat(r.log).map((x) => x.e);
+            if (kinds.includes("day") && kinds.indexOf("day") < kinds.indexOf("encounterStarted")) found = { s, key: l.key };
+          }
+          const r = e.step(s, pick(legal).key as never);
+          if (!r.ok) break;
+          s = r.state;
+        }
+      }
+      if (found === null) throw new Error(`${game.id}: no step ends a day and opens a fight`);
+      const clock = new ManualClock();
+      const store = new Store<GameShape>({ game, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+      store.loadFixture(found.s);
+      expect(store.press(found.key)).toBeNull();
+      const box = { size: { w: 1440, h: 900 }, scale: 1, offset: { x: 0, y: 0 }, fx: 1, fy: 1 };
+      let enemies = new Set<string>();
+      let hand = 0;
+      let fightFrames = 0;
+      for (let t = 0; t < 20_000 && store.getSnapshot().shell.busy; t += 16) {
+        const snap = store.getSnapshot();
+        if (game.views.route(snap.model, snap.shell).view === "fight") {
+          fightFrames++;
+          const now = new Set((game.views.stage(snap.model, box)?.figures ?? []).map((f) => f.id).filter((id) => id !== "hero"));
+          const markup = render(store as never);
+          const plated = new Set(tagsWith(markup, {}).flatMap((tag) => /data-plate-of="([^"]+)"/.exec(tag)?.[1] ?? []).filter((id) => id !== "hero"));
+          const cards = tagsWith(markup, { "data-card-zone": "hand" }).length;
+          for (const id of enemies) expect(now.has(id), `${game.id}: ${id} stood on the stage, then went, at ${t} ms`).toBe(true);
+          for (const id of plated) expect(now.has(id), `${game.id}: ${id}'s plate with no figure at ${t} ms`).toBe(true);
+          expect(cards, `${game.id}: the hand shrank at ${t} ms`).toBeGreaterThanOrEqual(hand);
+          enemies = now;
+          hand = cards;
+        }
+        clock.advance(16);
+      }
+      expect(fightFrames, game.id).toBeGreaterThan(3);
+      expect(enemies.size, game.id).toBeGreaterThan(0);
+    }
+  });
+
   // Regression (2026-12-08, the stub's fight at 1024 by 768): the hand's fifth slot ran under UNDO.
   it("keeps the hand's slots clear of the band's right column, UNDO and END TURN", async () => {
     const { END_COLUMN, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
@@ -119,5 +195,15 @@ describe("the client template", () => {
       const l = layoutOf({ size: { w, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, [1]);
       for (const n of [3, 5, 8]) for (const r of l.slots(n)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
     }
+  });
+
+  // Regression (the X5 check, 2026-12-08): every chip of an intent had the whole intent's sentence as its tooltip, so
+  // the Block chip said "Brace: 3 damage and gains 4 Block". Each chip says its own part.
+  it("gives each chip of an intent its own words", async () => {
+    const { intentOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    const i = intentOf({ action: "brace", name: "Brace", text: "3 damage and gains 4 Block", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [] }, { part: "block", amount: 4, to: "self" }] } as never, false)!;
+    const tips = i.chips.map((c) => c.tip);
+    expect(tips).toEqual(["Brace: 3 damage.", "Brace: gains 4 Block."]);
+    expect(new Set(tips).size).toBe(i.chips.length);
   });
 });

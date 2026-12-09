@@ -35,6 +35,26 @@ function optional<T>(v: unknown, what: string): T | null {
   return v as T;
 }
 
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNumTable = (v: unknown): v is Record<string, number> => isObj(v) && Object.values(v).every(isNum);
+
+/** The accepted block, with its composed screens' anchors and its outline line checked where they are given. */
+function acceptedOf(v: unknown): References["accepted"] {
+  const a = optional<NonNullable<References["accepted"]>>(v, "accepted");
+  if (a === null) return null;
+  const s = a.screens as unknown;
+  if (s !== undefined) {
+    if (!isObj(s) || typeof s["method"] !== "string" || !isNum(s["hues"]) || !isNumTable(s["edgeBandAt"]) || !Array.isArray(s["widths"]) || !Array.isArray(s["files"]))
+      throw new ReferencesError("accepted.screens must hold method, widths, files, hues and edgeBandAt (record.ts --screens writes it)");
+    const missing = (s["widths"] as unknown[]).filter((w) => !isNum((s["edgeBandAt"] as Record<string, number>)[String(w)]));
+    if (missing.length > 0) throw new ReferencesError(`accepted.screens names widths ${missing.join(", ")} with no reading in edgeBandAt`);
+  }
+  const o = a.outline as unknown;
+  if (o !== undefined && (!isObj(o) || typeof o["method"] !== "string" || !isNum(o["dE"]) || !isNum(o["median"]) || !isNum(o["under"]) || !Array.isArray(o["figures"])))
+    throw new ReferencesError("accepted.outline must hold method, dE, median, under and figures (record.ts --outline writes it)");
+  return a;
+}
+
 /**
  * A references file in the art check's shape, checked: the parts every check reads (the summary's bands, red plus
  * orange, chroma and strong colour) must be there; the parts only a style stage or the owner gives may be null.
@@ -73,7 +93,7 @@ export function parseReferences(raw: unknown, shown: string): References {
       },
       summary,
       picked: optional<References["picked"]>(raw["picked"], "picked"),
-      accepted: optional<References["accepted"]>(raw["accepted"], "accepted"),
+      accepted: acceptedOf(raw["accepted"]),
       discarded: Array.isArray(raw["discarded"]) ? (raw["discarded"] as References["discarded"]) : [],
     };
   } catch (e) {

@@ -1,0 +1,2279 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T2",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The brief gave Codex the three-act theme; its draft is one descent across three acts."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The mechanic's row, placed T3. The brief told Codex its story must not fix the mechanic."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic's row, placed T3. The brief named Four Dollars' case mechanic as off limits to the story."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The brief carried the owner's block-world theme sentence; the draft is built on digging, building, crafting and the night."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations, placed T0 (ask T1-ln5-scope)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief pointed Codex at the adopted research and told it to read it, not redo it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The brief required every proper name checked against 'Belongs to one game' and a title chosen; the draft's section 10 holds the check and section 2 the pick."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The brief carried its rules (whole story, villain met early, no colliery story, own run layer, what stays between fights); the draft's sections 3, 4 and 6 answer them."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The brief told Codex to take each place's colour from sky, water, fog, stone and glow, not led by red, orange or near-black. The treatment measures are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts and their simulation are T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2's confirm unit."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The brief required the hook in one sentence, the title and the villain, judged on stakes and tone, with no identifier carrying title or hook; the draft states all three first."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "The brief stated its ten parts plus DESIGN 6.2's defaults; Codex wrote docs/yard/delve/story/draft-codex.md in the lane with all eleven sections, on a frame of its own choice."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The draft's film-title check reached only Wikipedia and Wikidata: the film database Codex tried refused without a key. Games, books and music were checked through the Steam store, Open Library and iTunes.",
+          "worst": 2
+        },
+        {
+          "what": "The story checks cannot read delve yet (ask T1-story-table, to the harness, still open). That is the base's state. It affects the synthesis's story.ts, not this draft.",
+          "worst": 1
+        },
+        {
+          "what": "The draft is uncommitted in the gameplay lane until the integrator or the stage's end commits it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No judgment of the draft: this seat operates the run and judges nothing.",
+        "yard/games/delve/bible/story.ts is not written: that is the synthesis's job.",
+        "Codex's transcript is not in the repository because it holds machine paths. It stays in Codex's session store under thread 01a25406-aaf2-7ce3-a434-afb8ea7e7d93."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+          "alternative": "gpt-6.2-astra, the codex block's 'strongest'.",
+          "evidence": "The codex block names gpt-6.2-sol as default and worker. The user's pstack-models.md swaps gpt-6.2-astra to gpt-6.2-sol @xhigh under an Opus parent, and the earlier Four Dollars UI Codex run used the same model and effort.",
+          "overrule": "Set MODEL=gpt-6.2-astra in the runner and run one new draft turn."
+        },
+        {
+          "kind": "tools",
+          "what": "Turned on sandbox network so Codex could check titles and names with curl against public search APIs.",
+          "alternative": "No network, so titles are checked from memory only.",
+          "evidence": "Codex 0.170.0 offered no hosted web search here: three config and feature switches were tried and none added the tool. LN13 asks for each title checked against existing games, films and books, and the Claude drafts have web search.",
+          "overrule": "Drop -c sandbox_workspace_write.network_access=true and run again."
+        },
+        {
+          "kind": "path",
+          "what": "Codex wrote the draft to docs/yard/delve/story/draft-codex.md in the gameplay lane.",
+          "alternative": "Write only under run/, as the brief's path rule says.",
+          "evidence": "LN13 names docs/yard/delve/story/<your name>.md, and late notes outrank the brief.",
+          "overrule": "Move the file. The report points to it."
+        },
+        {
+          "kind": "inputs",
+          "what": "Codex read the trunk's run folder for late notes and T1 results, not the lane's copy.",
+          "alternative": "The lane's yard/runs/delve.",
+          "evidence": "The lane's late-notes.md lacks LN12 and LN13.",
+          "overrule": "None needed once the lane is merged up."
+        },
+        {
+          "kind": "process",
+          "what": "Sent no follow-up turn. Codex's single turn is kept as the draft, unedited.",
+          "alternative": "A second turn to deepen parts.",
+          "evidence": "The turn ended on its own with exit 0, all eleven sections present and only its one file written. The seat's role is to judge nothing.",
+          "overrule": "Resume thread 01a25406-aaf2-7ce3-a434-afb8ea7e7d93 with a follow-up prompt."
+        }
+      ],
+      "claims": [
+        "Codex wrote only docs/yard/delve/story/draft-codex.md. The lane's git status shows that one new folder and nothing else.",
+        "Codex read no other draft and nothing under run/briefs, run/notes, run/results/T2, run/judged or run/verdicts.",
+        "The brief sent to Codex is kept word for word in run/notes/T2-r1p0-draft-codex.md."
+      ],
+      "model_runs": 8,
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three acts, built as stage T2's draft through the harness's own stages: First Snow, The Old Workings, Midwinter (draft §7)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "For T2's share only: the run layer (the Cut, §6) is built not to be Spire's map and says how it differs. The fight's turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No rule completes a typed list. The founder's recipe book is marked absent for that reason (§9). The share is pieces found along a route, not a list filled by played cards."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig (the Cut), craft and raise (the Assay House, chimesilver's top step), build (props the village sets), survive the night (nights come up the shaft to Kettle)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures (ask T1-ln5-scope, open to the harness). A story draft does not touch motion."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Read research.md and story-sources.md and built on them without repeating their reading. The only new web reading is the naming pass T2 owns (fork K7): titles and coined names."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every proper name checked against the 'Belongs to one game' list (§10). 'Daystone' (RuneScape) and 'Hold the Mountain' (too near Minecraft: The Mountain) dropped. The title is chosen: The Quiet Seam."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "A whole story with one villain met in the intro, eight recurring people, and a reason for every fight. No coal, scrip, union or flood, with the shared nouns counted (§10). Its own layer between fights: a descent dug as a cross-section, with Kettle as home and what stays with the player stated (§6)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "For T2's share: each place's ground and light come from sky, snow, water, lichen and crystal, none red or orange, and the lamps hold lampstone, never flame (§5). Creatures are described by silhouette, none built from boxes. T6 measures."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It sets how T3 drafts and judges the mechanic. The story leaves the fight open, and its noise rule bills later and never takes the haul, so it fits the bench or any other draft."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1 round 2's plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The hook, the title and the villain open the draft. The hook is one sentence, its fit to the tone and the whole run is argued, and it comes with three alternatives. Ids name roles, never the title or the hook (§10)."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "All ten items, in the warm frame, written to docs/yard/delve/story/draft-1.md in the gameplay lane. story.ts is left to the synthesis."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Cut is an L run layer that needs the run-layer interface before A4 (research finding 4). Nobody has costed it on the engine.",
+          "worst": 3
+        },
+        {
+          "what": "The draft is not yet story.ts, and no story gate has run on it. The story checks cannot read delve until ask T1-story-table closes.",
+          "worst": 3
+        },
+        {
+          "what": "Whether nights that come around every third dig, made heavier by noise, read as a clock to a player is untested (fork K14, L75).",
+          "worst": 2
+        },
+        {
+          "what": "The title and name checks are exact-phrase web searches, not a trademark search.",
+          "worst": 2
+        },
+        {
+          "what": "Act 3 ends on a winter night (Midwinter), as Four Dollars' Act 3 (The Long Night) does. The words differ, but the shape echoes.",
+          "worst": 1
+        },
+        {
+          "what": "Default 7's rising hint count (3 in Act 1, 6 in Act 2) holds only if story.ts tags every hint the draft names.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "yard/games/delve/bible/story.ts is not written: LN13 gives it to the synthesis.",
+        "The theme stop's painted panel and ten-line pitch (fork K2) are not made.",
+        "Enemy rosters are named only by kind; A4 writes the enemies, their schedules and the numbers.",
+        "Numbers are left to T3, A4 and A5: heal amounts, noise weight, how many services a morning offers, and what each share piece takes from Reuben.",
+        "The cast and enemy picture list is not written: G1's job."
+      ],
+      "decisions": [
+        {
+          "kind": "hook",
+          "what": "Hook: someone in the village has been starving the little folk who hold the mountain up, and the newest miner digs down to set it right before Midwinter Night.",
+          "alternative": "The mountain stopped singing back; a broken bargain coming up to collect; a brother who went down with the bread.",
+          "evidence": "BRIEF 5.14 and 5.17: the owner twice called a money hook weak and asked for stakes that fit the tone. story-sources F10, F47: the deep's bargain broken by one man. The bargain wording uses debt words, and the missing brother retells Dot.",
+          "overrule": "Pick another draft's hook at the theme stop. No identifier carries this one."
+        },
+        {
+          "kind": "title",
+          "what": "Title: The Quiet Seam.",
+          "alternative": "The Keeping Lamp (second) or Midwinter Deep (third).",
+          "evidence": "Exact-phrase web searches on 2026-12-07 found no work with any of the three titles. The Keeping Lamp sits near Keeper (Double Fine, 2025) and Lamplight, a deckbuilding roguelike.",
+          "overrule": "Name another title at stop 1. It lives only in player-facing strings."
+        },
+        {
+          "kind": "villain",
+          "what": "Villain: Reuben Hart, a jolly innkeeper and the share-bearer, grieving the son who stayed below. He fed the share to beasts he whistles, and plans to stop the Midwinter song.",
+          "alternative": "The research frame's Collector, who keeps the offerings for himself.",
+          "evidence": "research.md 4.1 flags that the inn-and-offerings debt echoes the Ragman's book. A grief motive with no money in it avoids that. F5 and F48 give his refrain.",
+          "overrule": "The judges or the owner choose another draft's villain."
+        },
+        {
+          "kind": "run layer",
+          "what": "The run layer is the Cut: each act a dug cross-section 3 wide and 4 deep, with tells instead of icons, nights coming up to the village, and noise that makes later nights heavier.",
+          "alternative": "The lead board renamed (ruled out by LN8), Spire's branching map, or three places.",
+          "evidence": "Research finding 4, fork K1, LN8 and L75. Noise billed later is finding 10's shape that passes L62. Cost L.",
+          "overrule": "T5's K1 measures, or the owner at stop 1."
+        },
+        {
+          "kind": "ending",
+          "what": "The deep is given new terms, not cleared. Reuben is beaten, not killed, and stays below as the Neighbours' doorkeeper. From then on all Kettle carries the share down together.",
+          "alternative": "The deep cleared, or Reuben killed.",
+          "evidence": "Fork K40. story-sources F51 (Xibalba's terms reset) and F5 (the skarbnik's penance) suit the warm frame.",
+          "overrule": "Rewrite §8's ending panels."
+        },
+        {
+          "kind": "method",
+          "what": "All ten defaults of DESIGN 6.2 are taken. The collectible is the share: five kinds, bread fixed, 3 or 4 pieces at the Act 3 boss.",
+          "alternative": "Drop default 6 or default 7, as a second theme may.",
+          "evidence": "BRIEF 5.14 is the owner's own way to make a run read as intended. The cap and floor were read against deal() in collectible.ts.",
+          "overrule": "Mark a default dropped with its reason in story.ts."
+        },
+        {
+          "kind": "genre turn",
+          "what": "The turn is that the Neighbours are real, small and starving. Knap states it in Act 2's closing, after three hints in Act 1 and six in Act 2, each with a folk cover.",
+          "alternative": "Make Reuben's exposure the turn, or have no turn.",
+          "evidence": "Frame A's turn, and the folk covers in story-sources F48.",
+          "overrule": "Move the turn's fact or drop default 2."
+        },
+        {
+          "kind": "world",
+          "what": "The mine is hard rock (slate, tin, copper, quartz, crystal), with no coal and no flame light. The little folk are named 'the Neighbours', not knockers.",
+          "alternative": "Coal and the damps; the folk name 'knockers'.",
+          "evidence": "Research finding 14 and fork K3: the colliery nouns were counted and none appears. 'Knockers' reads as slang in English, and Knockermen and The Tommyknockers are taken.",
+          "overrule": "The naming pass, or the owner."
+        },
+        {
+          "kind": "protagonist",
+          "what": "The protagonist is Bryn, 22, a woman who came over the pass. She narrates the cutscenes in the past tense.",
+          "alternative": "An unnamed miner.",
+          "evidence": "Four Dollars' cutscenes are narrated by a named hero, and every seam needs a voice.",
+          "overrule": "Rename her, or make the hero silent, in the strings."
+        },
+        {
+          "kind": "economy words",
+          "what": "There is no money and no debt: haul is the currency, and the shop is a snowed-in pedlar.",
+          "alternative": "Coin, as the founder's traders use.",
+          "evidence": "BRIEF 5.17 overruled the four dollars, and debt was the first game's frame.",
+          "overrule": "T3 or A3 names a currency."
+        },
+        {
+          "kind": "path",
+          "what": "The draft is written to docs/yard/delve/story/draft-1.md in the gameplay lane, beyond the brief's list of run/ paths.",
+          "alternative": "Put the whole draft in the report under run/.",
+          "evidence": "LN13 names that path, and late notes outrank the brief.",
+          "overrule": "Move the file. Nothing else references it."
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The story is three acts (The Downs, The White Halls, Under the Sill), written as this harness stage's draft."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: the turn's design is T3's. The story fixes only night's shape (stones thin, knocking, arrivals around a turn) and prescribes no Spire turn."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. The finale's stopping is a story kit dealt by the collectible rule. No play rule here completes a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The world is a block world: digging (the route is dug), crafting (the forge, the material ladder), building (the stopping built from blocks), surviving nights (arrivals when daystones dim)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures. The draft asks idle, hit and attack poses for every delve kind."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "A T1 instruction. Its research was used as input (findings 4, 7, 14, 15; sections 4.1, 5, 7; story-sources.md; both parity tables), not repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Original world. Title chosen (Holing Through). Every name is checked against 'Belongs to one game' and Four Dollars' docs (draft section 12). Warden, knockers, Neighbours and Under-Town were dropped."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Whole story: villain met on day one, recurring cast, a reason for every fight. No colliery: the spent nouns are counted at 0 against Four Dollars' Act 2. Its own run layer is dug survey sheets with a station home. The draft says what moving is (one descent, three depths) and what stays between fights."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6. The story's colours follow it: light from sky, fog, salt and glow, with no flame anywhere (daystones), darks indigo and plum, and creatures described by silhouette."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3. The story gives the bench sketch its pieces without choosing it: a wall that takes blows, a light that shows hidden intents, a forge, and an optional seam whose noise is heard."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "A T1 round-2 instruction."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Draft section 1 opens with the hook in one sentence, the title and the villain, and argues why the stakes fit the tone and carry the run. No identifier carries the title or the hook (role ids, game id stays delve)."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "All ten parts, written to docs/yard/delve/story/draft-2.md in the eerie frame. Three titles checked on the web. Screens marked against both parity tables. Names checked. Section 15 maps the draft to story.ts types."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The run layer (dug survey sheets, the route as the night's road) is size L. If T3 or the build plan cannot afford it, the fallback is fixed routes on the same sheets, which loses the dark-road trade.",
+          "worst": 2
+        },
+        {
+          "what": "T2's story gates cannot read delve's telling until ask T1-story-table closes. Parity marks are by hand until ask T1-parity closes.",
+          "worst": 2
+        },
+        {
+          "what": "The finale's blocks (terms, sillstone, daystone, salt, token) have jobs but no numbers. The night's tell has no numbers either (T3, A4).",
+          "worst": 1
+        },
+        {
+          "what": "The White Hare omen is general knowledge of Cornish lore, not read in T1's sources. The naming pass should confirm it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "yard/games/delve/bible/story.ts is not written: the synthesis writes the winner as data (draft section 15 gives the mapping).",
+        "pnpm yard check --stage T2 --game delve was not run: it reads the bible, which does not exist yet, and cannot read delve's telling until ask T1-story-table closes.",
+        "The material ladder (flint, bronze, halite steel, sillstone) is a proposal for A3.",
+        "Pictures for the Folk Below, the Borer, the Hushed and the cast are T6's and G1's."
+      ],
+      "decisions": [
+        {
+          "kind": "hook",
+          "what": "Hook: something under Saltcote digs up toward the town each night; the player digs down to meet it first. The last fight is where the two tunnels hole through, and the top half of that road is the player's own tunnel.",
+          "alternative": "Research frame B as written (a check board of a shift that never came up), or a board that counts one too many each morning (an impostor story).",
+          "evidence": "Research flags frame B's lost shift as Four Dollars' Act 2 again. The impostor form strains 'one face, one person'. The owner called a small-stakes hook weak twice (BRIEF 5.17).",
+          "overrule": "Pick another hook at the theme stop. The title and hook live in no identifier, so the change is text only."
+        },
+        {
+          "kind": "title",
+          "what": "Title: Holing Through.",
+          "alternative": "The Sill, or Inbye.",
+          "evidence": "Web searches on 2026-12-08 (general, extended, Steam/IMDb/Goodreads/BGG/itch) found no existing work by that name. The Sill is a retailer's brand; Inbye is too obscure.",
+          "overrule": "Name another title at stop 1. It is the display name only."
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is a person: Orrin Fell, the town surveyor, who serves the Folk Below. Treen answers to him and Verity serves him.",
+          "alternative": "A force (the deep itself), or frame B's Deputy.",
+          "evidence": "Rule 4's graph needs edges from every boss to the villain. Research fork K4 rules out a bare force.",
+          "overrule": "Replace Fell in sections 1, 4 and 5. The ties are two spine lines."
+        },
+        {
+          "kind": "world",
+          "what": "Salt and chalk, not coal. No flame anywhere: lamps hold daystones (stored sunlight).",
+          "alternative": "A coal mine with lamplight.",
+          "evidence": "Research finding 14 says the colliery is spent: the overlap count gives 65 spent nouns in Four Dollars' Act 2 against 0 here. Finding 7 and LN9 say flame and earth drift to orange on black.",
+          "overrule": "Let T6 or the owner bring flame back; the daystone rule is in section 3.1."
+        },
+        {
+          "kind": "run-layer",
+          "what": "Run layer: one dug cross-section sheet per act, with sounds as marks. The player's tunnel is the night's road. The station is the home at each depth.",
+          "alternative": "The lead board renamed (cheaper), or a branching map.",
+          "evidence": "Finding 4 and D3: the lead board reads as a reskin, and a branching map carries the Spire comparison. Engine size L is per engine-costs.md section 6.",
+          "overrule": "Take the fallback in section 17 (fixed routes on the same sheets)."
+        },
+        {
+          "kind": "collectible",
+          "what": "The stopping kit gives blocks in Act 3 only at the Tenth and the three elites, plus four carried optional steps. Measured split: 296 routes end with 3 pieces, 704 with 4; 10 finales.",
+          "alternative": "A block on every Act 3 pool case.",
+          "evidence": "The harness's collectible check on a skeleton of the draft gave 36 and 964 for that shape, so 'fewer' almost never happened, against B 5.14's 'sometimes more, sometimes fewer'.",
+          "overrule": "Add finds back to the Act 3 pool cases in section 6.3."
+        },
+        {
+          "kind": "ending",
+          "what": "The deep gets new terms and is not cleared. Fell goes down with the Folk Below. The map stays unfinished.",
+          "alternative": "The deep cleared or the gate shut for good.",
+          "evidence": "K40, and the Popol Vuh's ending (research finding 14). The town's broken tenth makes the Folk Below's grievance real.",
+          "overrule": "Rewrite the ending panels in section 8."
+        },
+        {
+          "kind": "method",
+          "what": "All ten method defaults are taken, including a genre turn (the knocking is speech) and one hook object (Fell's survey).",
+          "alternative": "Drop the turn or the hook object, which a second theme may do.",
+          "evidence": "what-binds.md section 5 item 1: B 5.14 binds one villain, a cast, cutscenes and optional steps that pay; the turn gives the eerie frame its spine.",
+          "overrule": "Mark a default as dropped with a reason in section 13."
+        },
+        {
+          "kind": "path",
+          "what": "The draft is written to docs/yard/delve/story/draft-2.md in the gameplay lane, beyond the brief's 'report and notes only'.",
+          "alternative": "Put the whole draft inside the run/results report.",
+          "evidence": "LN13 names that path, and late notes outrank the brief.",
+          "overrule": "Move the file; the report links it."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "The harness's collectible check (1,000 routes) on a skeleton of the draft's scenes and kit returns no finding: 3 pieces in 296 routes, 4 in 704, 10 different finales.",
+        "Every cutscene panel is at most 12 words and every cutscene at most 48 with its act card, counted by script.",
+        "The spent colliery nouns (scrip, colliery, flood, union, coal, company, police, divers, diving, lake) appear 65 times in Four Dollars' Act 2 text and 0 times in the draft's story sections.",
+        "No game, film or book titled 'Holing Through' was found by web search on 2026-12-08."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-4",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/draft-4.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The story is written in three acts as this harness stage's draft. Its spine, pool and seams are shaped for the harness's story type (section 11)."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays is T3's. The story needs no energy and no intents-against-energy. Section 13 hands T3 noise as the offence and the snore as the tell."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's. The screen list flags that the bench's makes must pass tripwire 18's typed-list question."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The world is pressed from moulds a block at a time (section 5.1). The run is digging down, making at the bench and wheel, holding nights and going deeper through older worlds."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figure motion, not delve's story."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's row. This draft reads research.md and its reader files as input and repeats none of the reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The world is original. The title is chosen: Dig Quietly. Every proper name is checked against 'Belongs to one game' and on the web (section 10). Golem, bedrock, box creatures and the founder's tool ladder are kept out."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The story is whole: one villain met in the intro, eight recurring people, and a reason given for every fight. It uses no colliery nouns (scrip, union, flood, company, coal), counted by grep. The run has its own layer, the dug face, compared with the lead board, Spire's map and Dome Keeper. Section 6 says what moving is (one descent through layers) and what stays between fights."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The story's part only: each place takes its colour from glaze, sky, water and glow, with ground colours around the wheel (cobalt on white, celadon and salt white, violet and turquoise). No flame lights anything. Every creature is described by silhouette, none built from boxes. T6 measures the shares."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic is T3's. The story gives a fiction that fits the bench sketch: a loud seam that always pays, din billed later as arrivals, and the snore stopping as the tell."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1 round 2's confirm unit."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The hook, the title and the villain come first (section 1), with the hook in one sentence. The draft argues that the stakes fit the tone and carry the run (section 1.4). Section 11 gives role ids so no identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "All ten items are in docs/yard/delve/story/draft-4.md in the gameplay lane. The comic frame is kept on a stated test for playing it straight enough to carry a last boss."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The run layer (a face dug block by block) is a new layer behind an interface. That is size L in engine cost, and it does not exist yet. T3 and the build plan carry it.",
+          "worst": 3
+        },
+        {
+          "what": "Whether the comic tone, played straight, fits is a reader's and the owner's call. The draft gives its four-rule test, but no reader has run it.",
+          "worst": 2
+        },
+        {
+          "what": "The T2 story checks cannot read delve until ask T1-story-table closes. No story.ts exists yet; the synthesis writes it from section 11.",
+          "worst": 2
+        },
+        {
+          "what": "The titles and names were checked by web search (general, then Goodreads, Amazon, IMDb, Steam, itch.io and MobyGames), not by a trademark search.",
+          "worst": 1
+        },
+        {
+          "what": "Nobody has measured whether the snore and a darkening light read as a timer (K14). That is a T5 probe.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "yard/games/delve/bible/story.ts is not written. That is the synthesis's job; section 11 maps every part onto types.ts.",
+        "The seam heal (all on Regular, nine tenths on Hard) is a proposal for T3 and A1 to set.",
+        "How often night comes, how much din wakes him, and what a return to the Damp costs are T3's.",
+        "The parity marks are made by hand. No check reads a game's own parity table until ask T1-parity closes.",
+        "No pictures were made. Silhouettes and palettes go to T6."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "Kept the comic frame (an idle maker, made clay workers, noise as the offence), told deadpan, with lethal stakes and Atrahasis' order of remedies.",
+          "alternative": "Switch to the frame judged strongest (warm, eerie or grand), which the brief allows if the comic frame cannot carry a last boss.",
+          "evidence": "Atrahasis itself has a comic cause and an end-of-the-world effect (story-sources F27). The owner said a hook 'would make sense if it were a little bit of a parody' when the telling matches (BRIEF 5.14). The last fight pays the hook off: he made them so he would not have to, and now he has to.",
+          "overrule": "Rank another draft's frame first at the judges or at stop 1."
+        },
+        {
+          "kind": "title",
+          "what": "Title: Dig Quietly.",
+          "alternative": "Keep It Down, Greenware, or Deadwork.",
+          "evidence": "No titled work was found for Dig Quietly. Keep It Down is an itch.io game on the same premise (not waking a sleeper). Greenware and Deadwork are free but opaque.",
+          "overrule": "Pick another title. Only the title string and the tablet's hook words change; no id carries it."
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is a person, Himself, met in the intro as a voice through the floor. Both other bosses are his remedies, tied to him by the Usher's notices on the spine.",
+          "alternative": "A force such as the deep or the night.",
+          "evidence": "K4 and rule 4's graph check need an edge from every boss to the villain. B 5.14 asks for one villain with motive and personality.",
+          "overrule": "Replace Himself in sections 3 and 11. The ties are three facts."
+        },
+        {
+          "kind": "run layer",
+          "what": "One descent through three layers. Each act is a cross-section face opened block by block, with the home (the Damp) at the top and the boss at the bottom.",
+          "alternative": "Four Dollars' lead board under new words (cheapest), a Spire-like map, three places, or a world outward from a centre.",
+          "evidence": "LN8 refuses the lead board. Finding 4 says a branching map carries the Spire comparison. The descent gives 'go deeper' a reason: older worlds, nearer the villain. Its cost is L (research finding 4).",
+          "overrule": "Choose another shape at stop 1. The story's spine is tied to depth bands, not to the face itself."
+        },
+        {
+          "kind": "world",
+          "what": "Three worlds stacked: the Top (new, cobalt on white), the Old Floor (pressed flat, celadon), the Bottom (the first world of mud, and his room, violet and turquoise). The ladder's materials have no metal.",
+          "alternative": "Three unrelated places, or a coal mine.",
+          "evidence": "Finding 7 (orange on black is a named fault) and finding 14 (the colliery is spent). The Popol Vuh's three tries (F24) give the stack its logic.",
+          "overrule": "Change the palettes in section 5.2. T6 may move hues within the wheel."
+        },
+        {
+          "kind": "no flood",
+          "what": "The third remedy is the press, not a flood.",
+          "alternative": "Atrahasis' own third remedy, a flood.",
+          "evidence": "Four Dollars' Act 2 spent the flood (finding 14, LN8).",
+          "overrule": "None advised."
+        },
+        {
+          "kind": "harm",
+          "what": "Hob, the mentor, is taken back to clay by Himself at the Act 2 to 3 seam. This is the felt reason for the last boss.",
+          "alternative": "A lighter harm, such as Himself taking the Damp or Wenna.",
+          "evidence": "Default 3 needs a harm to someone the player cares about, read before the fight. Rule 1 of 1.4 says the stakes are never undercut.",
+          "overrule": "Swap the harm fact hob-taken for another in section 11. Hob's gone scene then moves."
+        },
+        {
+          "kind": "collectible",
+          "what": "Grievances of made things: the made (fixed), tools, lights, beasts, vessels. Cap 3 plus the fixed piece; each read stops one of his things.",
+          "alternative": "Dues, the brass checks of the lost, or strata samples.",
+          "evidence": "The Popol Vuh's tools turn on their makers (F24). The finale names kinds, not sources, so any handful reads as intended.",
+          "overrule": "Swap the kinds in section 7.4; the dealing shape stays."
+        },
+        {
+          "kind": "ending",
+          "what": "New terms, not a clearing: days are the made's, nights are his, nobody starts over. Himself is beaten, not destroyed.",
+          "alternative": "The deep cleared, or Himself destroyed.",
+          "evidence": "K40 and the Popol Vuh's ending (F51). The comic justice is that the idle maker is worn out by one fight.",
+          "overrule": "Rewrite the ending cutscene (section 8)."
+        },
+        {
+          "kind": "night",
+          "what": "Night is Himself asleep. Its tell is the snore stopping; in Act 3 it is his lamps turning. The home is safe because it is muffled, not because it is defended.",
+          "alternative": "A visible day counter, or defending the home at night as in Dome Keeper.",
+          "evidence": "L75 (no countdown; arrivals with a tell, finding 6's hound form). Dome Keeper's defended dome is that game's own.",
+          "overrule": "T3 drafts both night variants as finding 6 asks; the owner picks at stop 1."
+        },
+        {
+          "kind": "words",
+          "what": "The chassis's shield word becomes 'shore', and coin becomes 'sherds'.",
+          "alternative": "Keep 'block', which names the wrong thing in a block world.",
+          "evidence": "research.md's 'Belongs to one game' note on the engine's block word.",
+          "overrule": "X3's word table decides."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "The draft is at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/story/draft-4.md.",
+        "A script counted every cutscene panel at 12 words or fewer and every cutscene at 48 or fewer. Every case opening is 30 or fewer and every close 45 or fewer.",
+        "No player-facing line uses scrip, colliery, union, flood, company or coal, and none says a thing has no effect."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-3",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/draft-3.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The story is written in three acts as T2's part of a game built by the harness."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn of a fight is T3's. The story forces no fight rule. Its run layer is compared with Spire's map in section 6.4 of the draft."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's. The story adds no typed-list screen: the founder's parity row 4 is marked 'no crafting grid'."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The run rests on the theme's verbs: Wren digs the run layer, Keld's forge crafts, the Hanging House is built and lowered, and all of Act 1 is surviving a night that does not end."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It concerns Four Dollars' figure animation, which belongs to the graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "research.md and story-sources.md were read and not repeated. The only new searches were the title and naming checks that LN13 asks for."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The title is chosen (draft section 2). Every proper name was checked against the 'Belongs to one game' list (section 10). 'Warden', 'Sleeper', 'the Hill' and 'Long Night' were replaced."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The story is written whole: one villain met in Act 1, a recurring cast and a reason for every fight. There is no colliery: 0 shared nouns with Four Dollars' Act 2. The run layer is its own: tunnels Wren digs down through layers. Section 6.3 says what stays between fights."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The story's part only. Each place takes its ground and light from slate, moonlight, salt, brine-glow and gem-rock, and there is no flame anywhere. The measuring is T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts are T3's. The story leaves room for them: vein noise, the forge ladder, and roots-metal as the reason for the spike."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The hook, title and villain come first in the draft. The hook is stated in one sentence and judged on its stakes, with three hooks weighed. Keys outside the bible name roles, never the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "The draft covers all ten items in the grand frame, in docs/yard/delve/story/draft-3.md in the gameplay lane, and was checked as a scratch story bible against all 15 lint story rules."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The dug-tunnel run layer is new, and the engine reader sizes it L. Players may read it as a branching map with fog. T5's K1 measures (L23 route change, depth changing picks) decide.",
+          "worst": 3
+        },
+        {
+          "what": "The real T2 gate has not run on delve: the harness's story checks cannot read delve's story until ask T1-story-table is answered and the synthesis writes story.ts.",
+          "worst": 2
+        },
+        {
+          "what": "Nothing counts down between digs. If T5 finds that lingering or hoarding pays (K18), the story's pursuer is ready but not written in: the cold coming down the well, around a dig, after a tell.",
+          "worst": 2
+        },
+        {
+          "what": "Colour risk: a sun story pulls toward warm light on black. T6 must keep the sun and the splinter small and white-gold, with each act's ground blue, cyan or violet.",
+          "worst": 1
+        },
+        {
+          "what": "A reader should judge whether the turn ('the sun is alive') reads as grand or soft. The lint only counts its hints.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "story.ts is not written: the synthesis writes the winning draft as yard/games/delve/bible/story.ts. A scratch encoding of this draft that passes all 15 rules is at /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/draft3/story.ts, and the scratchpad may be cleared.",
+        "pnpm yard check --stage T2 --game delve was not run: it writes the run's verdicts, and delve has no bible for it to read yet.",
+        "No pictures table: rule 9 (one-face-one-person) read nothing and runs again at G1.",
+        "The parity marks are by hand: no check reads a game's own parity table until ask T1-parity is answered.",
+        "The size of the layer grid, the enemy kinds and the material ladder are only proposed. A4, T5 and A3 decide them.",
+        "The draft is not committed: the stage's end or the integrator commits it."
+      ],
+      "decisions": [
+        {
+          "kind": "hook",
+          "what": "Hook: 'Somebody buried the sun, and the night will not end until you dig it back up.' A grieving old digger caught the sun in a hall across the road it walks under the world each night.",
+          "alternative": "Frame D as written (a judge of worlds clears this age; the 'Warden' opens the gates), or a sun that comes back smaller each night",
+          "evidence": "Section 1 of the draft. The stakes are every morning, made personal by Wren's mother and Stowe's grief. 'Warden' is the founder's deep creature and the last boss of Into the Restless Ruins. A shrinking sun is a countdown on the run (L75) and its villain is a force (K4).",
+          "overrule": "Pick another draft's hook at the judging. The run layer, home and collectible survive most hooks."
+        },
+        {
+          "kind": "title",
+          "what": "Title: The Buried Sun",
+          "alternative": "Undersun, Sunlode",
+          "evidence": "A web search on 2026-12-07 found no game, film or book with any of the three titles. Undersun sits among Undertale, Going Under and UnderMine, a mining roguelike.",
+          "overrule": "Change one string in game.json and the title screen. No identifier carries the title (LN12)."
+        },
+        {
+          "kind": "run layer",
+          "what": "The run layer is tunnels Wren digs down through each act's layer. Only the cells next to her tunnels are lit. Rest, forge and trade are always at the home, never in the ground.",
+          "alternative": "Four Dollars' lead board renamed, or a Spire-style branching map",
+          "evidence": "Research finding 4 and D3: the board reads as a reskin, and the map carries the Spire comparison. The draft's section 6.4 table compares all three.",
+          "overrule": "T5's K1 measures, or the owner at stop 1."
+        },
+        {
+          "kind": "loss",
+          "what": "Nothing carried is lost except health, and the run at zero. The pack of ore and food is never taken.",
+          "alternative": "The pack lost on a fall, or part of it",
+          "evidence": "L62 (a haul is progress), finding 8 (death spiral), finding 10 (partial loss already sits in health)",
+          "overrule": "Fork K19 at T3: add a risk module that bills at a later turn."
+        },
+        {
+          "kind": "ending",
+          "what": "The ending gives the deep its old terms. The sun walks on, night returns to the hall, Stowe is beaten but not killed and sleeps, and the morning on the Fell is built from the run's pieces.",
+          "alternative": "The deep cleared and Stowe killed",
+          "evidence": "Fork K40 and finding 14 (the Popol Vuh's ending). The theme's point is that a night can be survived.",
+          "overrule": "Rewrite panels 4 to 6 of The Morning."
+        },
+        {
+          "kind": "turn",
+          "what": "Defaults 2 and 7 are taken: the sun is alive, a caged traveller and not a lamp. Hints with plain covers rise by act, 2, 3 and 4.",
+          "alternative": "Drop the genre turn, which a second theme may do",
+          "evidence": "It costs no content, deepens the hook's stakes, and its covers (heat, wind, worn stone) come from the subject itself.",
+          "overrule": "Drop defaults 2 and 7 with a reason, and cut the hint lines."
+        },
+        {
+          "kind": "naming",
+          "what": "Names that collided were replaced. The Act 1 boss is the Great Tor, not the Sleeper (a Darkest Dungeon boss). The place is the Fell and Wintergill, not the Hill (Four Dollars' villain district). The frost is the long frost, not the Long Night (Four Dollars' Act 3). Stowe's people carry pails of daylight, not lamps (Four Dollars' lamplighters). The Hale surname was avoided (Four Dollars' mayor).",
+          "alternative": "The frame's own words",
+          "evidence": "research.md 'Belongs to one game', STORY.md sections 2-3, web searches on 2026-12-07",
+          "overrule": "The naming pass at A4."
+        },
+        {
+          "kind": "colour",
+          "what": "The world's light has no flame: moss-lamps (green), moonlight, the sky's green curtains, brine-glow (cyan), daylight in pails, and a white caged sun. The ground runs blue, then cyan, then violet by act.",
+          "alternative": "Torches, lamp flames, a gold sun",
+          "evidence": "Finding 7, LN9, and the owner's remark that the designs are 'primarily orange/black'",
+          "overrule": "T6's hue check, or the owner at stop 1."
+        }
+      ],
+      "claims": [
+        "The draft is at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/story/draft-3.md, about 12,000 words, and is not committed.",
+        "A scratch encoding of the draft (64 scenes, 10 people, 24 facts) gives 0 findings on all 15 story rules in yard/packages/lint/src/story, including the three T2 gates. A mutated copy with Marl never introduced fails the pieces gate.",
+        "Over 1,000 sampled routes the collectible ends with 3 pieces in 25 and 4 pieces in 975, across 9 different finales.",
+        "Seam cutscenes run 34, 46 with the card, 37 and 44 with the card words, and no line is over 12 words.",
+        "No story line uses any of the 15 Four Dollars Act 2 nouns searched for."
+      ],
+      "tests": [],
+      "asks": []
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Each draft was judged as a three-act roguelike story. The ranking holds all five to their three acts and their seams."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a fight's turn plays is T3's. The bold lens judges the story, not the fight rules."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's. No draft's story asks for a typed-list rule, and the judging adds none."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Each draft was judged on whether the theme's verbs carry its cost. In draft-2, digging builds the enemy's road. In draft-4, digging makes the din. In draft-1, digging makes noise that brings heavier nights."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' animations. That is the graphics lane's work."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Only research.md 4.1 (the four frames) was read, to see which frame each draft took. None of the reading was repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "This report coins no new name. Every graft it proposes reuses names the drafts have already checked against the 'Belongs to one game' list. Titles are judged only as each draft chose them."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Each draft's run layer was judged for what it costs the player: draft-2's dark road, draft-1's noise, draft-4's din, draft-3's health-only cost, draft-codex's pillars. Each draft states the cost against the lead board. None tells a colliery story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Colour measures belong to T6. The bold lens does not judge palettes."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts and their simulations belong to T3. The report only notes where a story gives T3 a cost to use, such as draft-2's dark road and sillstone."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The ranking starts from the hook. Each hook is judged on its stakes and on whether it carries the run, through the bold lens. The report keeps each draft's hook, title and villain at the top of its section."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "The hook was ranked first: would the owner repeat it, do its stakes fit, does it carry the run. All five drafts were judged at the paths LN13 names (docs/yard/delve/story/<seat>.md in the gameplay lane)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-2's boldest rule, that the tunnel you dig is the dark road the night climbs, needs a run layer of size L. Only T3 and T5 can show it plays as a trade. The draft's own fallback (l.647-648) gives the rule up.",
+          "worst": 2
+        },
+        {
+          "what": "Whether the comic frame (draft-4) fits the game is the owner's call. This report judges only that draft-4 holds its bet until the last boss (l.348, l.468), where it breaks its own rule 2 (l.62-63).",
+          "worst": 3
+        },
+        {
+          "what": "draft-2's 296/704 kit split is the draft's own figure. Its skeleton was not kept, so it could not be rerun. draft-3's 25/975 was rerun and confirmed.",
+          "worst": 4
+        }
+      ],
+      "left": [
+        "pnpm yard check --stage T2 --game delve was not run. It writes the run's verdicts, and delve has no bible/story.ts until the synthesis writes one.",
+        "The grafts proposed for the synthesis (draft-4's turn and thin-kit rule, draft-3's villain offer, draft-1's act length) are suggestions only. They are not written into any draft or into story.ts."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "draft-2 is ranked first, above draft-3, even though draft-3's hook sentence ('Somebody buried the sun') is the bigger one.",
+          "alternative": "Rank draft-3 first on the hook sentence alone.",
+          "evidence": "draft-2's hook holds a cost the player pays: the tunnel you dig is the road the threat climbs (l.26-28, l.203, l.426-429). draft-3 charges only health (l.360-364). Its kit is full in 975 of 1,000 routes, rerun from its own encoding. Every one of its losses is undone (l.452-453, l.605-607, l.625-626).",
+          "overrule": "If the owner weighs the hook sentence over cost, swap ranks 1 and 3. The take and drop lists for each draft still hold."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-4's last-boss ending is counted against it as toning down the climax, not accepted as fitting comedy.",
+          "alternative": "Treat 'take the afternoon off' as the comic frame's natural ending.",
+          "evidence": "The draft's own test says the comedy is 'never in a fight's outcome' (l.62-63). The boss close (l.348) and the ending (l.468) make the outcome the joke.",
+          "overrule": "If the owner wants the gag ending, move draft-4 above draft-2 on the strength of its turn (l.306) and Hob's death (l.456-462)."
+        },
+        {
+          "kind": "lens scope",
+          "what": "The harness's collectible floor (every finale holds 3 or 4 pieces, topped up at the boss) is taken as given. Only how often a run ends with fewer pieces was judged.",
+          "alternative": "Count the boss's top-up as toning down in every draft.",
+          "evidence": "The floor and the promised count come from BRIEF 5.14's ritual rule and are enforced by packages/lint/src/story/collectible.ts (cap and floor at l.23-40). A judge cannot drop them.",
+          "overrule": "Count the top-up against every draft. The ranking does not change, because all five drafts use it."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0. All five drafts keep three acts, so it settled nothing between them."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "A turn of the fight is T3's. No story draft sets one."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme row is placed at T1. How well each draft fits the theme is another judge's lens."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The report's L32 row judges whether each draft builds on research.md without reading it again. All five do; draft-2 flags one folk omen it did not take from T1's sources."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Checking names against the list is outside this lens. Only LN12's identifier rule, which overlaps it, is judged."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "In part. Its 'one villain met early, a recurring cast, a reason for every fight' is what villain-graph, cast-wants and boss-reason-felt read, and those are judged per draft. Its colliery and run-layer parts are other lenses."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Colour measures are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts are T3's. The L13-story row only checks that each story leaves the mechanic open."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The ranking puts the hook first. Each draft's identifiers were checked: draft-2's fact id 'holing' and draft-3's fact ids 'sun-under' and similar carry the title's or the hook's words, and the report says to rename them."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Ranked on the hook first (repeated, stakes fit the tone, carries the run), with each draft's ten items read. The report lists what the synthesis's story.ts needs."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-3's encoding is the only one that passes all fifteen story rules (I reran it: 0 findings), and it exists only in the session scratchpad, which can be cleared: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/draft3/story.ts. The synthesis must copy it first.",
+          "worst": 3
+        },
+        {
+          "what": "`pnpm yard check --stage T2 --game delve` has not run on any draft. delve has no bible/story.ts yet, and ask T1-story-table is still open.",
+          "worst": 2
+        },
+        {
+          "what": "The dates-agree gate throws on a bible whose chronology is null, which the Bible type allows. Filed as ask T2-chronology to the harness. draft-codex proposes an undated chronology.",
+          "worst": 2
+        },
+        {
+          "what": "Whether each hook fits its tone is a reader's call. The owner decides at the theme stop, and draft-3 and draft-2 are close.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Drafts 1, 2, 4 and codex were not encoded as bibles. Their gate status is judged by reading, except their kits, which were dealt through the real collectible check.",
+        "No synthesis was done. That is the next seat's job."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "draft-3 ranks first and draft-2 second.",
+          "alternative": "draft-2 first, because its hook carries the most of the run (run layer, title, last scene and kit) and its turn and kit are better built.",
+          "evidence": "On LN13's three hook questions the two tie. draft-3 is the only draft proven against the gates: I reran its encoding and got 0 findings on 15 rules. draft-2 has ten spine cases without ways in or out, and it is unencoded.",
+          "overrule": "Swap ranks 1 and 2. The graft list in the report works in either direction."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-4 ranks third, above draft-1.",
+          "alternative": "A hook-only order would put draft-1's warmer hook third.",
+          "evidence": "draft-1's hook and intro state what its turn reveals (d1:7, d1:273 against d1:156). Its 54 pool, elite, night and cold-open cases have no ways in or out, and two pieces read wrong alone (d1:220, d1:252). draft-4 writes every way in and out.",
+          "overrule": "Swap ranks 3 and 4."
+        },
+        {
+          "kind": "method",
+          "what": "I dealt the kits of draft-1, draft-4 and draft-codex through the real collectible check on scene skeletons I built (scratchpad/judge-rows/kits.ts). draft-1 gives no days, so I put its pool from day 2 and dealt its optional-step pieces as finds.",
+          "alternative": "Judge the kits by reading alone, as those drafts left them.",
+          "evidence": "draft-2 and draft-3 measured their kits the same way. The owner's B5.14 words are 'sometimes more, sometimes fewer, but 3 or 4'.",
+          "overrule": "Rerun kits.ts with other days, or with draft-1's pieces gated by their optional steps."
+        },
+        {
+          "kind": "ask",
+          "what": "Filed ask T2-chronology to the harness: dates-agree throws on a null chronology.",
+          "alternative": "Mention it only in the report.",
+          "evidence": "scratchpad/judge-rows/nullchron.ts: 'Cannot read properties of null (reading now)'.",
+          "overrule": "Mark the ask declined in run/asks.jsonl."
+        },
+        {
+          "kind": "reading",
+          "what": "I read LN12's 'no identifier in code or content' as covering a bible's fact ids.",
+          "alternative": "draft-3's reading that keys inside the bible are exempt (d3:100-105).",
+          "evidence": "LN12's wording, and draft-2's own rule at d2:47-48, which its fact id `holing` breaks.",
+          "overrule": "Rule that bible keys are exempt, and drop the rename items."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Each draft is judged as a three-act game built and proved through the harness's own story checks."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn of a fight is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme's verbs are judged by the theme lenses, not by this one."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It concerns Four Dollars' animation (graphics lane)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "engine-costs.md and what-binds.md were used as they stand; no reading was repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "This seat names nothing; the drafts' name checks belong to the naming lens."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Each draft's run layer was judged for its cost against engine-costs §3, §6 and §7, and for how clearly it is specified; none is the lead board under new words."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Colour measures are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts are T3's. Where a story piece would force one of the bench's costs (draft-2's sillstone wall block), it is costed in the report."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Every verdict leads with the hook. No draft or encoding uses the title or the hook as an identifier. Draft-3's encoding keys people by name rather than role, which the report notes."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "The ranking leads with the hook, judged through this lens: an object the hook check can trace, stakes on spine lines every run sees, and no mechanism the engine lacks. Repeatability and tone get a one-line read each and do not move the rank. Each draft's data-readiness against the ten items is judged."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The only proved encoding (draft-3's, in scratchpad/draft3/story.ts) sits in a scratchpad that can be cleared. Without it, draft-3's document has no pool closes. The synthesis should copy it into the lane first.",
+          "worst": 3
+        },
+        {
+          "what": "No draft's run layer is costed in lines. All five are L (the run-layer interface, 1,624 lines of core/src/run today), and the interface must land before A4.",
+          "worst": 3
+        },
+        {
+          "what": "runs.ts deals a fixed act (pool on days 2 to 11 of 12, LAST_DAY). A layer whose act length varies (draft-1's 4 to 12 digs) is checked under that fixed model, so the kit spread in play differs from the spread the check prints.",
+          "worst": 2
+        },
+        {
+          "what": "The Pay union in packages/lint/src/story/types.ts has no relic or consumable kind. Draft-1 pays a bundle and a keepsake, and draft-4 pays first clay. Either the synthesis maps these to existing kinds or the harness widens the union.",
+          "worst": 1
+        },
+        {
+          "what": "Rule 9 (one-face-one-person) is unproved for every draft until pictures exist. Draft-3's encoding has pictures: [] and was read with 0 examined.",
+          "worst": 1
+        },
+        {
+          "what": "Delve's telling and player-facing words go unread until ask T1-story-table closes. This affects A4 and F1, not T2: the T2 gates decide on the bible alone today.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Only draft-3 is encoded in full. The other four were checked through their kits (collectible rule) and by reading against types.ts and the rules, not encoded whole.",
+        "pnpm yard check --stage T2 --game delve was not run: delve has no bible/story.ts yet, and the command writes the run's verdicts.",
+        "No run layer was sized in lines. Sizes are engine-costs' (all L), and the comparison is by specification and coupling.",
+        "No asks were filed for the harness gaps (the fixed LAST_DAY, the Pay union). They are listed as open for the synthesis."
+      ],
+      "decisions": [
+        {
+          "kind": "reconcile",
+          "what": "LN13 says judges rank on the hook first, and the brief says to judge through this lens alone. I ranked hook-first, judging the hook by whether the checks can hold it (a traced hook object, stakes on spine lines, no missing engine mechanism). Repeatability and tone each get a one-line read that does not move the rank.",
+          "alternative": "Rank on taste-level hook quality first (repeatability, tone), which would likely put draft-2 or draft-3 first and draft-1 above draft-4.",
+          "evidence": "late-notes.md LN13; brief 'Your lens: whether it can be built in this engine and proved by its checks'.",
+          "overrule": "Re-rank the five on the hook-lens judges' hook order first, and use this report's buildability order only to break ties."
+        },
+        {
+          "kind": "weighting",
+          "what": "I ranked draft-3 first because it is the only draft proved as data: its encoding passes all fifteen rules, rerun here. That encoding lives in a scratchpad, not in the draft document.",
+          "alternative": "Judge only the draft documents. Draft-2 would then rank first, because draft-3's document lacks its pool closes.",
+          "evidence": "node scratchpad/draft3/run.ts: 0 findings on 15 rules; draft-3.md lines 410, 450 and 486 hold only 'Opens'.",
+          "overrule": "Swap ranks 1 and 2 if the encoding is lost or the synthesis may not use it."
+        },
+        {
+          "kind": "method",
+          "what": "I compared run layers by how clearly they are specified and how much they couple to the fight, since engine-costs sizes every run layer behind an interface as L. I did not estimate lines per draft.",
+          "alternative": "Have an engine reader size each layer in lines.",
+          "evidence": "engine-costs.md §6 (T2) and §7 (The run structure).",
+          "overrule": "Ask an engine-reader unit to size each draft's layer and re-rank on those sizes."
+        },
+        {
+          "kind": "ordering",
+          "what": "Draft-4 ranks above draft-1: it is near data-ready (openings and closes everywhere, full §11 mapping, a picture list), while draft-1 would fail the pieces gate on more than 50 cases. This holds even though draft-1's run layer is the clearer specification and its kit spread is the best.",
+          "alternative": "Put draft-1 above draft-4 on the cheaper run layer and the S-level kit effects.",
+          "evidence": "draft-1.md lines 175-191, 209-223 and 241-253 hold no way in or out; draft-4.md §7 and §11.",
+          "overrule": "Swap ranks 3 and 4."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "A three-act story, written as data the harness's own T2 gate reads and passes (13 of 13)."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The fight's turn belongs to T3. The story forces no fight rule; the kit's jobs and the noise bill are offered to T3, which can drop them."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic belongs to T3. The story adds no typed list (the founder's screen 4 is marked 'no crafting grid')."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The hook serves all of the theme's verbs: dig, craft (Keld's forge), survive the night (Act 1 is one night), go deeper (synthesis.md section 1)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Adopted the research and did not read it again. Made no new searches: the titles and names are the drafts' checks."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Title chosen (The Buried Sun) and set in game.json. Every proper name was checked against 'Belongs to one game' (section 10). The synthesis adds no name."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "One villain met in Act 1's second scene, a recurring cast, a reason for every fight, no colliery. The run layer is the game's own: down through layers by your own tunnels. Section 6.3 says what stays between fights."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The story's part only: ground and light come from slate, salt, brine glow, moonlight and gem-rock, with no flame. Measuring them belongs to T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts and their sim belong to T3. The story leaves room for the bench: a vein's noise, the forge ladder, roots-metal as the spike's reason."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Hook, title and villain settled and first in synthesis.md; the judging led with the hook. No key carries the title or the hook: role keys, plus test/story.test.ts, which reads the title from the manifest."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "docs/yard/delve/story/synthesis.md holds the ten items. The winner is written as data in yard/games/delve/bible/story.ts in the shape of types.ts, and the story checks run on it."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The owner has not yet seen the hook. The theme stop decides it, and draft-2's hook (Holing Through) is the named alternative.",
+          "worst": 2
+        },
+        {
+          "what": "The run layer is size L and needs its interface before A4. What makes rests scarce, and how heavy the noise bill is, belong to T3. Whether the noise count reads as a clock is for T5 to measure (K14).",
+          "worst": 2
+        },
+        {
+          "what": "The kit split (272/728) comes from seeded sampling. Any edit to Act 3's pool deals it again (moving the Warm Room one band gave 195), so rerun the collectible check after every such edit.",
+          "worst": 1
+        },
+        {
+          "what": "Rule 9 (one face, one person) is unproven until G1 paints the cast and the kinds.",
+          "worst": 1
+        },
+        {
+          "what": "Ask T1-story-table is still open. Delve's telling and its player-facing words stay unread until A4 and F1. The T2 gates read the bible alone.",
+          "worst": 1
+        },
+        {
+          "what": "Ask T2-chronology (dates-agree throws on a null chronology) is still open. It is the base's problem: delve's bible carries a chronology, so it does not hit it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Nothing in the lane is committed: docs/yard/delve/story/ (five drafts and synthesis.md), yard/games/delve/bible/story.ts, yard/games/delve/test/story.test.ts and the title change in yard/games/delve/game.json. The integrator or the stage's end commits them.",
+        "pnpm game --game delve (the whole-game loop) was not run: only the integrator runs it. games/delve/test passes 5 of 5 and tsc -p games/delve is clean.",
+        "The gate's verdict file was written to scratch (--runs). The run's own verdicts/T2.json is left for the stage's end."
+      ],
+      "decisions": [
+        {
+          "kind": "base draft",
+          "what": "Draft-3 (The Buried Sun; hook 'Somebody buried the sun, and you dig it back up'; villain Aldous Stowe) is the base.",
+          "alternative": "Draft-2 (Holing Through; 'Something's digging up to the town. You dig down first.'; Orrin Fell), which judge-bold ranked first.",
+          "evidence": "judge-rows and judge-buildable ranked draft-3 first. Its hook is the easiest to repeat and has the largest stakes, and it was the only draft proven as data. Bold's case against it was that nothing after the first line costs the player, and grafts answer that.",
+          "overrule": "Choose draft-2's hook at the theme stop. The run layer, the kit's shape and the method carry over; the bible's people, facts and scenes would be rewritten from draft-2 section 15."
+        },
+        {
+          "kind": "title",
+          "what": "game.json's title is set to 'The Buried Sun'.",
+          "alternative": "Leave 'Delve' until the theme stop.",
+          "evidence": "LN7: the title is chosen here. LN12: it lives in one string.",
+          "overrule": "Edit the one string in yard/games/delve/game.json. The names test reads it from there."
+        },
+        {
+          "kind": "run-layer cost",
+          "what": "Digging is billed later: every cell opened makes the act's later fights heavier. It is one count an act, resets at each seam and shows no number.",
+          "alternative": "Draft-2's dark road (arrivals come along the tunnel you dug), or no cost but health (draft-3).",
+          "evidence": "judge-bold wanted a cost the player pays; judge-buildable wanted one counter and no geometry. Draft-1's form satisfies both.",
+          "overrule": "T3 ties arrivals to the dug geometry if its sim shows the trade plays."
+        },
+        {
+          "kind": "loss",
+          "what": "Marl stays below at the end, his want met. He is the one loss the morning does not give back.",
+          "alternative": "Everyone comes home (draft-3).",
+          "evidence": "judge-bold: in draft-3 'every loss gets taken back'.",
+          "overrule": "Cut ending panel 7 and 'Marl does not come up', and drop gone on surveyor in the bible."
+        },
+        {
+          "kind": "kit",
+          "what": "Only the Colour Vault, the Aviary (moved one band deeper) and the two elites give pieces. Each kind takes one thing off Stowe's side at the last fight. Measured 272/728 with 10 finales.",
+          "alternative": "Every room gives a piece (25/975), and the pieces shape only the ending.",
+          "evidence": "All three judges said 'fewer' almost never happened. Drafts 1, 2 and 4 and judge-bold asked for a thin kit to make a harder last fight.",
+          "overrule": "Restore the finds on the Dew Room and Warm Room, and drop the when-lines in a3.boss."
+        },
+        {
+          "kind": "turn",
+          "what": "The turn stays 'the sun is alive'. The first unexplained thing moves to Act 1's close (a white blink far below), and the hints run 3/4/5.",
+          "alternative": "The turn only at Act 3's midpoint (draft-3), or draft-4's kind of turn (the ground is people), as bold suggested.",
+          "evidence": "judge-rows: draft-3's turn carried little of Acts 1 and 2. Draft-2's shape was judged the best-built turn. Changing the turn itself would make it a different story.",
+          "overrule": "Set spine.turn.scene back to a3.mid and cut panel 3 of Stone Again."
+        },
+        {
+          "kind": "ids",
+          "what": "Every bible key is a role (player, villain, boss-1, hook.loss, kit.fixed). A test fails on any key carrying a word of the manifest's title.",
+          "alternative": "Keep draft-3's name and story-word keys.",
+          "evidence": "LN12. The test fails on draft-3's original keys sun-under, stowe-holds-sun and sun-alive.",
+          "overrule": "Delete yard/games/delve/test/story.test.ts."
+        }
+      ],
+      "tests": [
+        "yard/games/delve/test/story.test.ts: no key of the bible or the pack carries a word of the manifest's title (LN12). It fails on draft-3's original encoding (sun-under, stowe-holds-sun, sun-alive) and passes on the synthesis."
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r1/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held in the table as answered: three acts, written as data that the harness's T2 checks read."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. Held in the table as not contradicted: the story sets no fight rule, and §6.4 shows the run layer differs from Spire's map."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. Held in the table as not contradicted: there is no crafting grid, and the kit is found in rooms, not completed by cards."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held in the table as partly met: building has no place in the story, and crafting is read as Keld's upgrade service (reading 2). This is finding 3."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the table as answered: the research was adopted and not repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table as answered: the title is set in game.json, §10 checks the names, and I searched the title again and found no work with that exact title."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table as answered: the villain is met in Act 1's second scene, the cast recurs, every fight has a reason, there is no colliery, and the run has its own dug layer with §6.3 saying what is carried."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The story's part is held in the table as answered: the lights carry no flame (§5.3). The measuring is T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3. Held as not contradicted, but reading 3 and finding 5 flag that the story's ban on torches and the absent furnace screen touch two of the bench's named structures."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held in the table as partly met: the hook, title and villain are decided and no key carries the title or the hook, but the theme stop's page shows none of the three and no ask is open. This is finding 1."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Held in the table as answered: all ten items are present, the bible is written as data and passes the checks, the five frames were taken, and the judges ranked on the hook."
+        }
+      ],
+      "found": [
+        {
+          "what": "LN12, partly met: the theme stop's page (harness/stop/page.ts, read.ts) has no field for the hook, the title or the villain. The bible holds no hook sentence, and no ask is open. Fix: put the hook sentence beside title in game.json, and file an ask to the harness to show the title, the hook and the villain first on the theme stop.",
+          "worst": 3
+        },
+        {
+          "what": "B5.14-pieces, partly met: Pip is taken on every run, and that is the Act 1 boss's reason. His thread only ends in Act 2's pool follow-up, which 616 of 1,000 sampled runs show. On the other runs the ending says nothing, and the line that Marl is 'the one loss' becomes false. Fix: add an ending line with a when condition for runs that never found Pip, or an Act 3 spine line from Amos, then correct §4 and §8.",
+          "worst": 2
+        },
+        {
+          "what": "LN4, partly met: building has no place in the story, and the synthesis's LN4 row uses run.json's verb list, which leaves building out. Fix: give building a place in the story, or hand it to T3 by name in §13, and correct the row.",
+          "worst": 2
+        },
+        {
+          "what": "Continuity: at Act 3's midpoint the door's pin is already pulled and Wren takes it, but the ending's panel 2 says 'Marl draws the pin.' Fix: make the two agree, in the bible and in synthesis.md §8.",
+          "worst": 1
+        },
+        {
+          "what": "LN10's bench names a torch and a furnace. The story bans every torch and flame (§5.3) and marks the furnace screen absent. Fix: in §13 or the LN10 row, say that T3 renames these into this world's lights and does not drop them.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "LN12's stop page shows no hook, title or villain, and no ask is open for it.",
+          "worst": 3
+        },
+        {
+          "what": "Pip is never resolved on about 4 runs in 10 by the sampler. The dug layer's geometry may change that share.",
+          "worst": 2
+        },
+        {
+          "what": "Building has no place in the story.",
+          "worst": 2
+        },
+        {
+          "what": "L139 is read by the harness so that only the premise seat runs on fable, while the judges, synthesis and referee run on the session's model (this seat is Opus 5.5). Only the owner can confirm this or overrule it, in harness/brief/cast.ts.",
+          "worst": 1
+        },
+        {
+          "what": "The pin's wording in the ending.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "I did not rerun the names test against a key that carries a title word. I read its logic instead, and the synthesis had already run that failing case.",
+        "The Pip share comes from the lint's day-based sampler, not from the dug layer, which is not built yet.",
+        "I filed no asks, because this seat writes only its report and its notes. The fixer files the LN12 stop-page ask."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "I marked L139 as read another way by the harness, not as contradicted.",
+          "alternative": "Mark it contradicted, which would fail T2's end. The stage's done-when requires that no row is contradicted.",
+          "evidence": "In harness/brief/cast.ts, STRONGEST is 'fable' and is used only for the premise seat, and this referee runs on Opus 5.5. The ledger's own quote for L139 is about the harness's self-redesign, not a game's stages. The fault is not in the story, and a T2 fixer cannot change it.",
+          "overrule": "The owner says judgment seats run on fable too. Then cast.ts gives the judge, synthesis and referee seats STRONGEST, and T2's judging is rerun."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked LN4 as partly met, not contradicted, because building is missing from the story.",
+          "alternative": "Contradicted, because the owner's row names four verbs and the story serves three.",
+          "evidence": "Nothing in the story forbids building, and LN10's bench at T3 has built structures, so the mechanic can carry it.",
+          "overrule": "The owner says the story itself must hold building. Then it becomes a finding that blocks T2."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked B5.14-pieces as partly met, not contradicted, over Pip's unresolved thread.",
+          "alternative": "Contradicted, because 384 of 1,000 sampled runs drop a spine thread.",
+          "evidence": "The gate passes. The thin-run telling still reads as a whole story, and an open loss can be a run's own story. The fault is that the ending says nothing, which one line with a when condition fixes.",
+          "overrule": "The owner says a spine loss must close on every run. Then the fixer must put Pip's rescue on the spine."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief gave Codex the three-act theme; its draft is one descent across three acts.)",
+        "draft-1: taken (Three acts, built as stage T2's draft through the harness's own stages: First Snow, The Old Workings, Midwinter (draft §7).)",
+        "draft-2: taken (The story is three acts (The Downs, The White Halls, Under the Sill), written as this harness stage's draft.)",
+        "draft-4: taken (The story is written in three acts as this harness stage's draft. Its spine, pool and seams are shaped for the harness's story type (section 11).)",
+        "draft-3: taken (The story is written in three acts as T2's part of a game built by the harness.)",
+        "judge-bold: taken (Each draft was judged as a three-act roguelike story. The ranking holds all five to their three acts and their seams.)",
+        "judge-rows: not mine (Placed at T0. All five drafts keep three acts, so it settled nothing between them.)",
+        "judge-buildable: taken (Each draft is judged as a three-act game built and proved through the harness's own story checks.)",
+        "synthesis: taken (A three-act story, written as data the harness's own T2 gate reads and passes (13 of 13).)",
+        "referee: taken (Held in the table as answered: three acts, written as data that the harness's T2 checks read.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The mechanic's row, placed T3. The brief told Codex its story must not fix the mechanic.)",
+        "draft-1: taken (For T2's share only: the run layer (the Cut, §6) is built not to be Spire's map and says how it differs. The fight's turn is T3's.)",
+        "draft-2: not mine (Placed at T3: the turn's design is T3's. The story fixes only night's shape (stones thin, knocking, arrivals around a turn) and prescribes no Spire turn.)",
+        "draft-4: not mine (How a turn plays is T3's. The story needs no energy and no intents-against-energy. Section 13 hands T3 noise as the offence and the snore as the tell.)",
+        "draft-3: not mine (The turn of a fight is T3's. The story forces no fight rule. Its run layer is compared with Spire's map in section 6.4 of the draft.)",
+        "judge-bold: not mine (How a fight's turn plays is T3's. The bold lens judges the story, not the fight rules.)",
+        "judge-rows: not mine (A turn of the fight is T3's. No story draft sets one.)",
+        "judge-buildable: not mine (The turn of a fight is T3's.)",
+        "synthesis: not mine (The fight's turn belongs to T3. The story forces no fight rule; the kit's jobs and the noise bill are offered to T3, which can drop them.)",
+        "referee: not mine (Placed at T3. Held in the table as not contradicted: the story sets no fight rule, and §6.4 shows the run layer differs from Spire's map.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The mechanic's row, placed T3. The brief named Four Dollars' case mechanic as off limits to the story.)",
+        "draft-1: taken (No rule completes a typed list. The founder's recipe book is marked absent for that reason (§9). The share is pieces found along a route, not a list filled by played cards.)",
+        "draft-2: not mine (Placed at T3. The finale's stopping is a story kit dealt by the collectible rule. No play rule here completes a typed list.)",
+        "draft-4: not mine (The defining mechanic is T3's. The screen list flags that the bench's makes must pass tripwire 18's typed-list question.)",
+        "draft-3: not mine (The defining mechanic is T3's. The story adds no typed-list screen: the founder's parity row 4 is marked 'no crafting grid'.)",
+        "judge-bold: not mine (The defining mechanic is T3's. No draft's story asks for a typed-list rule, and the judging adds none.)",
+        "judge-rows: not mine (The defining mechanic is T3's.)",
+        "judge-buildable: not mine (The defining mechanic is T3's.)",
+        "synthesis: not mine (The defining mechanic belongs to T3. The story adds no typed list (the founder's screen 4 is marked 'no crafting grid').)",
+        "referee: not mine (Placed at T3. Held in the table as not contradicted: there is no crafting grid, and the kit is found in rooms, not completed by cards.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carried the owner's block-world theme sentence; the draft is built on digging, building, crafting and the night.)",
+        "draft-1: taken (Dig (the Cut), craft and raise (the Assay House, chimesilver's top step), build (props the village sets), survive the night (nights come up the shaft to Kettle).)",
+        "draft-2: taken (The world is a block world: digging (the route is dug), crafting (the forge, the material ladder), building (the stopping built from blocks), surviving nights (arrivals when daystones dim).)",
+        "draft-4: taken (The world is pressed from moulds a block at a time (section 5.1). The run is digging down, making at the bench and wheel, holding nights and going deeper through older worlds.)",
+        "draft-3: taken (The run rests on the theme's verbs: Wren digs the run layer, Keld's forge crafts, the Hanging House is built and lowered, and all of Act 1 is surviving a night that does not end.)",
+        "judge-bold: taken (Each draft was judged on whether the theme's verbs carry its cost. In draft-2, digging builds the enemy's road. In draft-4, digging makes the din. In draft-1, digging makes noise that brings heavier nights.)",
+        "judge-rows: not mine (The theme row is placed at T1. How well each draft fits the theme is another judge's lens.)",
+        "judge-buildable: not mine (The theme's verbs are judged by the theme lenses, not by this one.)",
+        "synthesis: taken (The hook serves all of the theme's verbs: dig, craft (Keld's forge), survive the night (Act 1 is one night), go deeper (synthesis.md section 1).)",
+        "referee: taken (Held in the table as partly met: building has no place in the story, and crafting is read as Keld's upgrade service (reading 2). This is finding 3.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Four Dollars' animations, placed T0 (ask T1-ln5-scope).)",
+        "draft-1: not mine (It is about Four Dollars' figures (ask T1-ln5-scope, open to the harness). A story draft does not touch motion.)",
+        "draft-2: not mine (It is about Four Dollars' figures. The draft asks idle, hit and attack poses for every delve kind.)",
+        "draft-4: not mine (It is about Four Dollars' figure motion, not delve's story.)",
+        "draft-3: not mine (It concerns Four Dollars' figure animation, which belongs to the graphics lane.)",
+        "judge-bold: not mine (It is about Four Dollars' animations. That is the graphics lane's work.)",
+        "judge-rows: not mine (It is about Four Dollars' animation.)",
+        "judge-buildable: not mine (It concerns Four Dollars' animation (graphics lane).)",
+        "synthesis: not mine (It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope).)",
+        "referee: not mine (It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope).)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief pointed Codex at the adopted research and told it to read it, not redo it.)",
+        "draft-1: taken (Read research.md and story-sources.md and built on them without repeating their reading. The only new web reading is the naming pass T2 owns (fork K7): titles and coined names.)",
+        "draft-2: not mine (A T1 instruction. Its research was used as input (findings 4, 7, 14, 15; sections 4.1, 5, 7; story-sources.md; both parity tables), not repeated.)",
+        "draft-4: not mine (It is T1's row. This draft reads research.md and its reader files as input and repeats none of the reading.)",
+        "draft-3: taken (research.md and story-sources.md were read and not repeated. The only new searches were the title and naming checks that LN13 asks for.)",
+        "judge-bold: taken (Only research.md 4.1 (the four frames) was read, to see which frame each draft took. None of the reading was repeated.)",
+        "judge-rows: taken (The report's L32 row judges whether each draft builds on research.md without reading it again. All five do; draft-2 flags one folk omen it did not take from T1's sources.)",
+        "judge-buildable: taken (engine-costs.md and what-binds.md were used as they stand; no reading was repeated.)",
+        "synthesis: taken (Adopted the research and did not read it again. Made no new searches: the titles and names are the drafts' checks.)",
+        "referee: taken (Held in the table as answered: the research was adopted and not repeated.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief required every proper name checked against 'Belongs to one game' and a title chosen; the draft's section 10 holds the check and section 2 the pick.)",
+        "draft-1: taken (Every proper name checked against the 'Belongs to one game' list (§10). 'Daystone' (RuneScape) and 'Hold the Mountain' (too near Minecraft: The Mountain) dropped. The title is chosen: The Quiet Seam.)",
+        "draft-2: taken (Original world. Title chosen (Holing Through). Every name is checked against 'Belongs to one game' and Four Dollars' docs (draft section 12). Warden, knockers, Neighbours and Under-Town were dropped.)",
+        "draft-4: taken (The world is original. The title is chosen: Dig Quietly. Every proper name is checked against 'Belongs to one game' and on the web (section 10). Golem, bedrock, box creatures and the founder's tool ladder are kept out.)",
+        "draft-3: taken (The title is chosen (draft section 2). Every proper name was checked against the 'Belongs to one game' list (section 10). 'Warden', 'Sleeper', 'the Hill' and 'Long Night' were replaced.)",
+        "judge-bold: taken (This report coins no new name. Every graft it proposes reuses names the drafts have already checked against the 'Belongs to one game' list. Titles are judged only as each draft chose them.)",
+        "judge-rows: not mine (Checking names against the list is outside this lens. Only LN12's identifier rule, which overlaps it, is judged.)",
+        "judge-buildable: not mine (This seat names nothing; the drafts' name checks belong to the naming lens.)",
+        "synthesis: taken (Title chosen (The Buried Sun) and set in game.json. Every proper name was checked against 'Belongs to one game' (section 10). The synthesis adds no name.)",
+        "referee: taken (Held in the table as answered: the title is set in game.json, §10 checks the names, and I searched the title again and found no work with that exact title.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carried its rules (whole story, villain met early, no colliery story, own run layer, what stays between fights); the draft's sections 3, 4 and 6 answer them.)",
+        "draft-1: taken (A whole story with one villain met in the intro, eight recurring people, and a reason for every fight. No coal, scrip, union or flood, with the shared nouns counted (§10). Its own layer between fights: a descent dug as a cross-section, with Kettle as home and what stays with the player stated (§6).)",
+        "draft-2: taken (Whole story: villain met on day one, recurring cast, a reason for every fight. No colliery: the spent nouns are counted at 0 against Four Dollars' Act 2. Its own run layer is dug survey sheets with a station home. The draft says what moving is (one descent, three depths) and what stays between fights.)",
+        "draft-4: taken (The story is whole: one villain met in the intro, eight recurring people, and a reason given for every fight. It uses no colliery nouns (scrip, union, flood, company, coal), counted by grep. The run has its own layer, the dug face, compared with the lead board, Spire's map and Dome Keeper. Section 6 says what moving is (one descent through layers) and what stays between fights.)",
+        "draft-3: taken (The story is written whole: one villain met in Act 1, a recurring cast and a reason for every fight. There is no colliery: 0 shared nouns with Four Dollars' Act 2. The run layer is its own: tunnels Wren digs down through layers. Section 6.3 says what stays between fights.)",
+        "judge-bold: taken (Each draft's run layer was judged for what it costs the player: draft-2's dark road, draft-1's noise, draft-4's din, draft-3's health-only cost, draft-codex's pillars. Each draft states the cost against the lead board. None tells a colliery story.)",
+        "judge-rows: taken (In part. Its 'one villain met early, a recurring cast, a reason for every fight' is what villain-graph, cast-wants and boss-reason-felt read, and those are judged per draft. Its colliery and run-layer parts are other lenses.)",
+        "judge-buildable: taken (Each draft's run layer was judged for its cost against engine-costs §3, §6 and §7, and for how clearly it is specified; none is the lead board under new words.)",
+        "synthesis: taken (One villain met in Act 1's second scene, a recurring cast, a reason for every fight, no colliery. The run layer is the game's own: down through layers by your own tunnels. Section 6.3 says what stays between fights.)",
+        "referee: taken (Held in the table as answered: the villain is met in Act 1's second scene, the cast recurs, every fight has a reason, there is no colliery, and the run has its own dug layer with §6.3 saying what is carried.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief told Codex to take each place's colour from sky, water, fog, stone and glow, not led by red, orange or near-black. The treatment measures are T6's.)",
+        "draft-1: taken (For T2's share: each place's ground and light come from sky, snow, water, lichen and crystal, none red or orange, and the lamps hold lampstone, never flame (§5). Creatures are described by silhouette, none built from boxes. T6 measures.)",
+        "draft-2: not mine (Placed at T6. The story's colours follow it: light from sky, fog, salt and glow, with no flame anywhere (daystones), darks indigo and plum, and creatures described by silhouette.)",
+        "draft-4: taken (The story's part only: each place takes its colour from glaze, sky, water and glow, with ground colours around the wheel (cobalt on white, celadon and salt white, violet and turquoise). No flame lights anything. Every creature is described by silhouette, none built from boxes. T6 measures the shares.)",
+        "draft-3: taken (The story's part only. Each place takes its ground and light from slate, moonlight, salt, brine-glow and gem-rock, and there is no flame anywhere. The measuring is T6's.)",
+        "judge-bold: not mine (Colour measures belong to T6. The bold lens does not judge palettes.)",
+        "judge-rows: not mine (Colour measures are T6's.)",
+        "judge-buildable: not mine (Colour measures are T6's.)",
+        "synthesis: taken (The story's part only: ground and light come from slate, salt, brine glow, moonlight and gem-rock, with no flame. Measuring them belongs to T6.)",
+        "referee: taken (The story's part is held in the table as answered: the lights carry no flame (§5.3). The measuring is T6's.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (The mechanic drafts and their simulation are T3's.)",
+        "draft-1: not mine (It sets how T3 drafts and judges the mechanic. The story leaves the fight open, and its noise rule bills later and never takes the haul, so it fits the bench or any other draft.)",
+        "draft-2: not mine (Placed at T3. The story gives the bench sketch its pieces without choosing it: a wall that takes blows, a light that shows hidden intents, a forge, and an optional seam whose noise is heard.)",
+        "draft-4: not mine (The mechanic is T3's. The story gives a fiction that fits the bench sketch: a loud seam that always pays, din billed later as arrivals, and the snore stopping as the tell.)",
+        "draft-3: not mine (The mechanic drafts are T3's. The story leaves room for them: vein noise, the forge ladder, and roots-metal as the reason for the spike.)",
+        "judge-bold: not mine (The mechanic drafts and their simulations belong to T3. The report only notes where a story gives T3 a cost to use, such as draft-2's dark road and sillstone.)",
+        "judge-rows: not mine (The mechanic drafts are T3's. The L13-story row only checks that each story leaves the mechanic open.)",
+        "judge-buildable: not mine (The mechanic drafts are T3's. Where a story piece would force one of the bench's costs (draft-2's sillstone wall block), it is costed in the report.)",
+        "synthesis: not mine (The mechanic drafts and their sim belong to T3. The story leaves room for the bench: a vein's noise, the forge ladder, roots-metal as the spike's reason.)",
+        "referee: not mine (Placed at T3. Held as not contradicted, but reading 3 and finding 5 flag that the story's ban on torches and the absent furnace screen touch two of the bench's named structures.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (T1 round 2's confirm unit.)",
+        "draft-1: not mine (It is T1 round 2's plan.)",
+        "draft-2: not mine (A T1 round-2 instruction.)",
+        "draft-4: not mine (It is T1 round 2's confirm unit.)",
+        "draft-3: not mine (It is T1's round-2 plan.)",
+        "judge-bold: not mine (It is T1's round-2 plan.)",
+        "judge-rows: not mine (It is T1's round-2 plan.)",
+        "judge-buildable: not mine (It is T1's round-2 plan.)",
+        "synthesis: not mine (It is T1's round-2 plan.)",
+        "referee: not mine (It is T1's round-2 plan.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief required the hook in one sentence, the title and the villain, judged on stakes and tone, with no identifier carrying title or hook; the draft states all three first.)",
+        "draft-1: taken (The hook, the title and the villain open the draft. The hook is one sentence, its fit to the tone and the whole run is argued, and it comes with three alternatives. Ids name roles, never the title or the hook (§10).)",
+        "draft-2: taken (Draft section 1 opens with the hook in one sentence, the title and the villain, and argues why the stakes fit the tone and carry the run. No identifier carries the title or the hook (role ids, game id stays delve).)",
+        "draft-4: taken (The hook, the title and the villain come first (section 1), with the hook in one sentence. The draft argues that the stakes fit the tone and carry the run (section 1.4). Section 11 gives role ids so no identifier carries the title or the hook.)",
+        "draft-3: taken (The hook, title and villain come first in the draft. The hook is stated in one sentence and judged on its stakes, with three hooks weighed. Keys outside the bible name roles, never the title or the hook.)",
+        "judge-bold: taken (The ranking starts from the hook. Each hook is judged on its stakes and on whether it carries the run, through the bold lens. The report keeps each draft's hook, title and villain at the top of its section.)",
+        "judge-rows: taken (The ranking puts the hook first. Each draft's identifiers were checked: draft-2's fact id 'holing' and draft-3's fact ids 'sun-under' and similar carry the title's or the hook's words, and the report says to rename them.)",
+        "judge-buildable: taken (Every verdict leads with the hook. No draft or encoding uses the title or the hook as an identifier. Draft-3's encoding keys people by name rather than role, which the report notes.)",
+        "synthesis: taken (Hook, title and villain settled and first in synthesis.md; the judging led with the hook. No key carries the title or the hook: role keys, plus test/story.test.ts, which reads the title from the manifest.)",
+        "referee: taken (Held in the table as partly met: the hook, title and villain are decided and no key carries the title or the hook, but the theme stop's page shows none of the three and no ask is open. This is finding 1.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief stated its ten parts plus DESIGN 6.2's defaults; Codex wrote docs/yard/delve/story/draft-codex.md in the lane with all eleven sections, on a frame of its own choice.)",
+        "draft-1: taken (All ten items, in the warm frame, written to docs/yard/delve/story/draft-1.md in the gameplay lane. story.ts is left to the synthesis.)",
+        "draft-2: taken (All ten parts, written to docs/yard/delve/story/draft-2.md in the eerie frame. Three titles checked on the web. Screens marked against both parity tables. Names checked. Section 15 maps the draft to story.ts types.)",
+        "draft-4: taken (All ten items are in docs/yard/delve/story/draft-4.md in the gameplay lane. The comic frame is kept on a stated test for playing it straight enough to carry a last boss.)",
+        "draft-3: taken (The draft covers all ten items in the grand frame, in docs/yard/delve/story/draft-3.md in the gameplay lane, and was checked as a scratch story bible against all 15 lint story rules.)",
+        "judge-bold: taken (The hook was ranked first: would the owner repeat it, do its stakes fit, does it carry the run. All five drafts were judged at the paths LN13 names (docs/yard/delve/story/<seat>.md in the gameplay lane).)",
+        "judge-rows: taken (Ranked on the hook first (repeated, stakes fit the tone, carries the run), with each draft's ten items read. The report lists what the synthesis's story.ts needs.)",
+        "judge-buildable: taken (The ranking leads with the hook, judged through this lens: an object the hook check can trace, stakes on spine lines every run sees, and no mechanism the engine lacks. Repeatability and tone get a one-line read each and do not move the rank. Each draft's data-readiness against the ten items is judged.)",
+        "synthesis: taken (docs/yard/delve/story/synthesis.md holds the ten items. The winner is written as data in yard/games/delve/bible/story.ts in the shape of types.ts, and the story checks run on it.)",
+        "referee: taken (Held in the table as answered: all ten items are present, the bible is written as data and passes the checks, the five frames were taken, and the judges ranked on the hook.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/test/story.test.ts: no key of the bible or the pack carries a word of the manifest's title (LN12). It fails on draft-3's original encoding (sun-under, stowe-holds-sun, sun-alive) and passes on the synthesis."
+  ],
+  "left": [
+    "No judgment of the draft: this seat operates the run and judges nothing.",
+    "yard/games/delve/bible/story.ts is not written: that is the synthesis's job.",
+    "Codex's transcript is not in the repository because it holds machine paths. It stays in Codex's session store under thread 01a25406-aaf2-7ce3-a434-afb8ea7e7d93.",
+    "yard/games/delve/bible/story.ts is not written: LN13 gives it to the synthesis.",
+    "The theme stop's painted panel and ten-line pitch (fork K2) are not made.",
+    "Enemy rosters are named only by kind; A4 writes the enemies, their schedules and the numbers.",
+    "Numbers are left to T3, A4 and A5: heal amounts, noise weight, how many services a morning offers, and what each share piece takes from Reuben.",
+    "The cast and enemy picture list is not written: G1's job.",
+    "yard/games/delve/bible/story.ts is not written: the synthesis writes the winner as data (draft section 15 gives the mapping).",
+    "pnpm yard check --stage T2 --game delve was not run: it reads the bible, which does not exist yet, and cannot read delve's telling until ask T1-story-table closes.",
+    "The material ladder (flint, bronze, halite steel, sillstone) is a proposal for A3.",
+    "Pictures for the Folk Below, the Borer, the Hushed and the cast are T6's and G1's.",
+    "yard/games/delve/bible/story.ts is not written. That is the synthesis's job; section 11 maps every part onto types.ts.",
+    "The seam heal (all on Regular, nine tenths on Hard) is a proposal for T3 and A1 to set.",
+    "How often night comes, how much din wakes him, and what a return to the Damp costs are T3's.",
+    "The parity marks are made by hand. No check reads a game's own parity table until ask T1-parity closes.",
+    "No pictures were made. Silhouettes and palettes go to T6.",
+    "story.ts is not written: the synthesis writes the winning draft as yard/games/delve/bible/story.ts. A scratch encoding of this draft that passes all 15 rules is at /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/draft3/story.ts, and the scratchpad may be cleared.",
+    "pnpm yard check --stage T2 --game delve was not run: it writes the run's verdicts, and delve has no bible for it to read yet.",
+    "No pictures table: rule 9 (one-face-one-person) read nothing and runs again at G1.",
+    "The parity marks are by hand: no check reads a game's own parity table until ask T1-parity is answered.",
+    "The size of the layer grid, the enemy kinds and the material ladder are only proposed. A4, T5 and A3 decide them.",
+    "The draft is not committed: the stage's end or the integrator commits it.",
+    "pnpm yard check --stage T2 --game delve was not run. It writes the run's verdicts, and delve has no bible/story.ts until the synthesis writes one.",
+    "The grafts proposed for the synthesis (draft-4's turn and thin-kit rule, draft-3's villain offer, draft-1's act length) are suggestions only. They are not written into any draft or into story.ts.",
+    "Drafts 1, 2, 4 and codex were not encoded as bibles. Their gate status is judged by reading, except their kits, which were dealt through the real collectible check.",
+    "No synthesis was done. That is the next seat's job.",
+    "Only draft-3 is encoded in full. The other four were checked through their kits (collectible rule) and by reading against types.ts and the rules, not encoded whole.",
+    "pnpm yard check --stage T2 --game delve was not run: delve has no bible/story.ts yet, and the command writes the run's verdicts.",
+    "No run layer was sized in lines. Sizes are engine-costs' (all L), and the comparison is by specification and coupling.",
+    "No asks were filed for the harness gaps (the fixed LAST_DAY, the Pay union). They are listed as open for the synthesis.",
+    "Nothing in the lane is committed: docs/yard/delve/story/ (five drafts and synthesis.md), yard/games/delve/bible/story.ts, yard/games/delve/test/story.test.ts and the title change in yard/games/delve/game.json. The integrator or the stage's end commits them.",
+    "pnpm game --game delve (the whole-game loop) was not run: only the integrator runs it. games/delve/test passes 5 of 5 and tsc -p games/delve is clean.",
+    "The gate's verdict file was written to scratch (--runs). The run's own verdicts/T2.json is left for the stage's end.",
+    "I did not rerun the names test against a key that carries a title word. I read its logic instead, and the synthesis had already run that failing case.",
+    "The Pip share comes from the lint's day-based sampler, not from the dug layer, which is not built yet.",
+    "I filed no asks, because this seat writes only its report and its notes. The fixer files the LN12 stop-page ask."
+  ],
+  "claims": [
+    "Codex wrote only docs/yard/delve/story/draft-codex.md. The lane's git status shows that one new folder and nothing else.",
+    "Codex read no other draft and nothing under run/briefs, run/notes, run/results/T2, run/judged or run/verdicts.",
+    "The brief sent to Codex is kept word for word in run/notes/T2-r1p0-draft-codex.md.",
+    "The harness's collectible check (1,000 routes) on a skeleton of the draft's scenes and kit returns no finding: 3 pieces in 296 routes, 4 in 704, 10 different finales.",
+    "Every cutscene panel is at most 12 words and every cutscene at most 48 with its act card, counted by script.",
+    "The spent colliery nouns (scrip, colliery, flood, union, coal, company, police, divers, diving, lake) appear 65 times in Four Dollars' Act 2 text and 0 times in the draft's story sections.",
+    "No game, film or book titled 'Holing Through' was found by web search on 2026-12-08.",
+    "The draft is at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/story/draft-4.md.",
+    "A script counted every cutscene panel at 12 words or fewer and every cutscene at 48 or fewer. Every case opening is 30 or fewer and every close 45 or fewer.",
+    "No player-facing line uses scrip, colliery, union, flood, company or coal, and none says a thing has no effect.",
+    "The draft is at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/story/draft-3.md, about 12,000 words, and is not committed.",
+    "A scratch encoding of the draft (64 scenes, 10 people, 24 facts) gives 0 findings on all 15 story rules in yard/packages/lint/src/story, including the three T2 gates. A mutated copy with Marl never introduced fails the pieces gate.",
+    "Over 1,000 sampled routes the collectible ends with 3 pieces in 25 and 4 pieces in 975, across 9 different finales.",
+    "Seam cutscenes run 34, 46 with the card, 37 and 44 with the card words, and no line is over 12 words.",
+    "No story line uses any of the 15 Four Dollars Act 2 nouns searched for."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+      "alternative": "gpt-6.2-astra, the codex block's 'strongest'.",
+      "evidence": "The codex block names gpt-6.2-sol as default and worker. The user's pstack-models.md swaps gpt-6.2-astra to gpt-6.2-sol @xhigh under an Opus parent, and the earlier Four Dollars UI Codex run used the same model and effort.",
+      "overrule": "Set MODEL=gpt-6.2-astra in the runner and run one new draft turn."
+    },
+    {
+      "kind": "tools",
+      "what": "Turned on sandbox network so Codex could check titles and names with curl against public search APIs.",
+      "alternative": "No network, so titles are checked from memory only.",
+      "evidence": "Codex 0.170.0 offered no hosted web search here: three config and feature switches were tried and none added the tool. LN13 asks for each title checked against existing games, films and books, and the Claude drafts have web search.",
+      "overrule": "Drop -c sandbox_workspace_write.network_access=true and run again."
+    },
+    {
+      "kind": "path",
+      "what": "Codex wrote the draft to docs/yard/delve/story/draft-codex.md in the gameplay lane.",
+      "alternative": "Write only under run/, as the brief's path rule says.",
+      "evidence": "LN13 names docs/yard/delve/story/<your name>.md, and late notes outrank the brief.",
+      "overrule": "Move the file. The report points to it."
+    },
+    {
+      "kind": "inputs",
+      "what": "Codex read the trunk's run folder for late notes and T1 results, not the lane's copy.",
+      "alternative": "The lane's yard/runs/delve.",
+      "evidence": "The lane's late-notes.md lacks LN12 and LN13.",
+      "overrule": "None needed once the lane is merged up."
+    },
+    {
+      "kind": "process",
+      "what": "Sent no follow-up turn. Codex's single turn is kept as the draft, unedited.",
+      "alternative": "A second turn to deepen parts.",
+      "evidence": "The turn ended on its own with exit 0, all eleven sections present and only its one file written. The seat's role is to judge nothing.",
+      "overrule": "Resume thread 01a25406-aaf2-7ce3-a434-afb8ea7e7d93 with a follow-up prompt."
+    },
+    {
+      "kind": "hook",
+      "what": "Hook: someone in the village has been starving the little folk who hold the mountain up, and the newest miner digs down to set it right before Midwinter Night.",
+      "alternative": "The mountain stopped singing back; a broken bargain coming up to collect; a brother who went down with the bread.",
+      "evidence": "BRIEF 5.14 and 5.17: the owner twice called a money hook weak and asked for stakes that fit the tone. story-sources F10, F47: the deep's bargain broken by one man. The bargain wording uses debt words, and the missing brother retells Dot.",
+      "overrule": "Pick another draft's hook at the theme stop. No identifier carries this one."
+    },
+    {
+      "kind": "title",
+      "what": "Title: The Quiet Seam.",
+      "alternative": "The Keeping Lamp (second) or Midwinter Deep (third).",
+      "evidence": "Exact-phrase web searches on 2026-12-07 found no work with any of the three titles. The Keeping Lamp sits near Keeper (Double Fine, 2025) and Lamplight, a deckbuilding roguelike.",
+      "overrule": "Name another title at stop 1. It lives only in player-facing strings."
+    },
+    {
+      "kind": "villain",
+      "what": "Villain: Reuben Hart, a jolly innkeeper and the share-bearer, grieving the son who stayed below. He fed the share to beasts he whistles, and plans to stop the Midwinter song.",
+      "alternative": "The research frame's Collector, who keeps the offerings for himself.",
+      "evidence": "research.md 4.1 flags that the inn-and-offerings debt echoes the Ragman's book. A grief motive with no money in it avoids that. F5 and F48 give his refrain.",
+      "overrule": "The judges or the owner choose another draft's villain."
+    },
+    {
+      "kind": "run layer",
+      "what": "The run layer is the Cut: each act a dug cross-section 3 wide and 4 deep, with tells instead of icons, nights coming up to the village, and noise that makes later nights heavier.",
+      "alternative": "The lead board renamed (ruled out by LN8), Spire's branching map, or three places.",
+      "evidence": "Research finding 4, fork K1, LN8 and L75. Noise billed later is finding 10's shape that passes L62. Cost L.",
+      "overrule": "T5's K1 measures, or the owner at stop 1."
+    },
+    {
+      "kind": "ending",
+      "what": "The deep is given new terms, not cleared. Reuben is beaten, not killed, and stays below as the Neighbours' doorkeeper. From then on all Kettle carries the share down together.",
+      "alternative": "The deep cleared, or Reuben killed.",
+      "evidence": "Fork K40. story-sources F51 (Xibalba's terms reset) and F5 (the skarbnik's penance) suit the warm frame.",
+      "overrule": "Rewrite §8's ending panels."
+    },
+    {
+      "kind": "method",
+      "what": "All ten defaults of DESIGN 6.2 are taken. The collectible is the share: five kinds, bread fixed, 3 or 4 pieces at the Act 3 boss.",
+      "alternative": "Drop default 6 or default 7, as a second theme may.",
+      "evidence": "BRIEF 5.14 is the owner's own way to make a run read as intended. The cap and floor were read against deal() in collectible.ts.",
+      "overrule": "Mark a default dropped with its reason in story.ts."
+    },
+    {
+      "kind": "genre turn",
+      "what": "The turn is that the Neighbours are real, small and starving. Knap states it in Act 2's closing, after three hints in Act 1 and six in Act 2, each with a folk cover.",
+      "alternative": "Make Reuben's exposure the turn, or have no turn.",
+      "evidence": "Frame A's turn, and the folk covers in story-sources F48.",
+      "overrule": "Move the turn's fact or drop default 2."
+    },
+    {
+      "kind": "world",
+      "what": "The mine is hard rock (slate, tin, copper, quartz, crystal), with no coal and no flame light. The little folk are named 'the Neighbours', not knockers.",
+      "alternative": "Coal and the damps; the folk name 'knockers'.",
+      "evidence": "Research finding 14 and fork K3: the colliery nouns were counted and none appears. 'Knockers' reads as slang in English, and Knockermen and The Tommyknockers are taken.",
+      "overrule": "The naming pass, or the owner."
+    },
+    {
+      "kind": "protagonist",
+      "what": "The protagonist is Bryn, 22, a woman who came over the pass. She narrates the cutscenes in the past tense.",
+      "alternative": "An unnamed miner.",
+      "evidence": "Four Dollars' cutscenes are narrated by a named hero, and every seam needs a voice.",
+      "overrule": "Rename her, or make the hero silent, in the strings."
+    },
+    {
+      "kind": "economy words",
+      "what": "There is no money and no debt: haul is the currency, and the shop is a snowed-in pedlar.",
+      "alternative": "Coin, as the founder's traders use.",
+      "evidence": "BRIEF 5.17 overruled the four dollars, and debt was the first game's frame.",
+      "overrule": "T3 or A3 names a currency."
+    },
+    {
+      "kind": "path",
+      "what": "The draft is written to docs/yard/delve/story/draft-1.md in the gameplay lane, beyond the brief's list of run/ paths.",
+      "alternative": "Put the whole draft in the report under run/.",
+      "evidence": "LN13 names that path, and late notes outrank the brief.",
+      "overrule": "Move the file. Nothing else references it."
+    },
+    {
+      "kind": "hook",
+      "what": "Hook: something under Saltcote digs up toward the town each night; the player digs down to meet it first. The last fight is where the two tunnels hole through, and the top half of that road is the player's own tunnel.",
+      "alternative": "Research frame B as written (a check board of a shift that never came up), or a board that counts one too many each morning (an impostor story).",
+      "evidence": "Research flags frame B's lost shift as Four Dollars' Act 2 again. The impostor form strains 'one face, one person'. The owner called a small-stakes hook weak twice (BRIEF 5.17).",
+      "overrule": "Pick another hook at the theme stop. The title and hook live in no identifier, so the change is text only."
+    },
+    {
+      "kind": "title",
+      "what": "Title: Holing Through.",
+      "alternative": "The Sill, or Inbye.",
+      "evidence": "Web searches on 2026-12-08 (general, extended, Steam/IMDb/Goodreads/BGG/itch) found no existing work by that name. The Sill is a retailer's brand; Inbye is too obscure.",
+      "overrule": "Name another title at stop 1. It is the display name only."
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is a person: Orrin Fell, the town surveyor, who serves the Folk Below. Treen answers to him and Verity serves him.",
+      "alternative": "A force (the deep itself), or frame B's Deputy.",
+      "evidence": "Rule 4's graph needs edges from every boss to the villain. Research fork K4 rules out a bare force.",
+      "overrule": "Replace Fell in sections 1, 4 and 5. The ties are two spine lines."
+    },
+    {
+      "kind": "world",
+      "what": "Salt and chalk, not coal. No flame anywhere: lamps hold daystones (stored sunlight).",
+      "alternative": "A coal mine with lamplight.",
+      "evidence": "Research finding 14 says the colliery is spent: the overlap count gives 65 spent nouns in Four Dollars' Act 2 against 0 here. Finding 7 and LN9 say flame and earth drift to orange on black.",
+      "overrule": "Let T6 or the owner bring flame back; the daystone rule is in section 3.1."
+    },
+    {
+      "kind": "run-layer",
+      "what": "Run layer: one dug cross-section sheet per act, with sounds as marks. The player's tunnel is the night's road. The station is the home at each depth.",
+      "alternative": "The lead board renamed (cheaper), or a branching map.",
+      "evidence": "Finding 4 and D3: the lead board reads as a reskin, and a branching map carries the Spire comparison. Engine size L is per engine-costs.md section 6.",
+      "overrule": "Take the fallback in section 17 (fixed routes on the same sheets)."
+    },
+    {
+      "kind": "collectible",
+      "what": "The stopping kit gives blocks in Act 3 only at the Tenth and the three elites, plus four carried optional steps. Measured split: 296 routes end with 3 pieces, 704 with 4; 10 finales.",
+      "alternative": "A block on every Act 3 pool case.",
+      "evidence": "The harness's collectible check on a skeleton of the draft gave 36 and 964 for that shape, so 'fewer' almost never happened, against B 5.14's 'sometimes more, sometimes fewer'.",
+      "overrule": "Add finds back to the Act 3 pool cases in section 6.3."
+    },
+    {
+      "kind": "ending",
+      "what": "The deep gets new terms and is not cleared. Fell goes down with the Folk Below. The map stays unfinished.",
+      "alternative": "The deep cleared or the gate shut for good.",
+      "evidence": "K40, and the Popol Vuh's ending (research finding 14). The town's broken tenth makes the Folk Below's grievance real.",
+      "overrule": "Rewrite the ending panels in section 8."
+    },
+    {
+      "kind": "method",
+      "what": "All ten method defaults are taken, including a genre turn (the knocking is speech) and one hook object (Fell's survey).",
+      "alternative": "Drop the turn or the hook object, which a second theme may do.",
+      "evidence": "what-binds.md section 5 item 1: B 5.14 binds one villain, a cast, cutscenes and optional steps that pay; the turn gives the eerie frame its spine.",
+      "overrule": "Mark a default as dropped with a reason in section 13."
+    },
+    {
+      "kind": "path",
+      "what": "The draft is written to docs/yard/delve/story/draft-2.md in the gameplay lane, beyond the brief's 'report and notes only'.",
+      "alternative": "Put the whole draft inside the run/results report.",
+      "evidence": "LN13 names that path, and late notes outrank the brief.",
+      "overrule": "Move the file; the report links it."
+    },
+    {
+      "kind": "frame",
+      "what": "Kept the comic frame (an idle maker, made clay workers, noise as the offence), told deadpan, with lethal stakes and Atrahasis' order of remedies.",
+      "alternative": "Switch to the frame judged strongest (warm, eerie or grand), which the brief allows if the comic frame cannot carry a last boss.",
+      "evidence": "Atrahasis itself has a comic cause and an end-of-the-world effect (story-sources F27). The owner said a hook 'would make sense if it were a little bit of a parody' when the telling matches (BRIEF 5.14). The last fight pays the hook off: he made them so he would not have to, and now he has to.",
+      "overrule": "Rank another draft's frame first at the judges or at stop 1."
+    },
+    {
+      "kind": "title",
+      "what": "Title: Dig Quietly.",
+      "alternative": "Keep It Down, Greenware, or Deadwork.",
+      "evidence": "No titled work was found for Dig Quietly. Keep It Down is an itch.io game on the same premise (not waking a sleeper). Greenware and Deadwork are free but opaque.",
+      "overrule": "Pick another title. Only the title string and the tablet's hook words change; no id carries it."
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is a person, Himself, met in the intro as a voice through the floor. Both other bosses are his remedies, tied to him by the Usher's notices on the spine.",
+      "alternative": "A force such as the deep or the night.",
+      "evidence": "K4 and rule 4's graph check need an edge from every boss to the villain. B 5.14 asks for one villain with motive and personality.",
+      "overrule": "Replace Himself in sections 3 and 11. The ties are three facts."
+    },
+    {
+      "kind": "run layer",
+      "what": "One descent through three layers. Each act is a cross-section face opened block by block, with the home (the Damp) at the top and the boss at the bottom.",
+      "alternative": "Four Dollars' lead board under new words (cheapest), a Spire-like map, three places, or a world outward from a centre.",
+      "evidence": "LN8 refuses the lead board. Finding 4 says a branching map carries the Spire comparison. The descent gives 'go deeper' a reason: older worlds, nearer the villain. Its cost is L (research finding 4).",
+      "overrule": "Choose another shape at stop 1. The story's spine is tied to depth bands, not to the face itself."
+    },
+    {
+      "kind": "world",
+      "what": "Three worlds stacked: the Top (new, cobalt on white), the Old Floor (pressed flat, celadon), the Bottom (the first world of mud, and his room, violet and turquoise). The ladder's materials have no metal.",
+      "alternative": "Three unrelated places, or a coal mine.",
+      "evidence": "Finding 7 (orange on black is a named fault) and finding 14 (the colliery is spent). The Popol Vuh's three tries (F24) give the stack its logic.",
+      "overrule": "Change the palettes in section 5.2. T6 may move hues within the wheel."
+    },
+    {
+      "kind": "no flood",
+      "what": "The third remedy is the press, not a flood.",
+      "alternative": "Atrahasis' own third remedy, a flood.",
+      "evidence": "Four Dollars' Act 2 spent the flood (finding 14, LN8).",
+      "overrule": "None advised."
+    },
+    {
+      "kind": "harm",
+      "what": "Hob, the mentor, is taken back to clay by Himself at the Act 2 to 3 seam. This is the felt reason for the last boss.",
+      "alternative": "A lighter harm, such as Himself taking the Damp or Wenna.",
+      "evidence": "Default 3 needs a harm to someone the player cares about, read before the fight. Rule 1 of 1.4 says the stakes are never undercut.",
+      "overrule": "Swap the harm fact hob-taken for another in section 11. Hob's gone scene then moves."
+    },
+    {
+      "kind": "collectible",
+      "what": "Grievances of made things: the made (fixed), tools, lights, beasts, vessels. Cap 3 plus the fixed piece; each read stops one of his things.",
+      "alternative": "Dues, the brass checks of the lost, or strata samples.",
+      "evidence": "The Popol Vuh's tools turn on their makers (F24). The finale names kinds, not sources, so any handful reads as intended.",
+      "overrule": "Swap the kinds in section 7.4; the dealing shape stays."
+    },
+    {
+      "kind": "ending",
+      "what": "New terms, not a clearing: days are the made's, nights are his, nobody starts over. Himself is beaten, not destroyed.",
+      "alternative": "The deep cleared, or Himself destroyed.",
+      "evidence": "K40 and the Popol Vuh's ending (F51). The comic justice is that the idle maker is worn out by one fight.",
+      "overrule": "Rewrite the ending cutscene (section 8)."
+    },
+    {
+      "kind": "night",
+      "what": "Night is Himself asleep. Its tell is the snore stopping; in Act 3 it is his lamps turning. The home is safe because it is muffled, not because it is defended.",
+      "alternative": "A visible day counter, or defending the home at night as in Dome Keeper.",
+      "evidence": "L75 (no countdown; arrivals with a tell, finding 6's hound form). Dome Keeper's defended dome is that game's own.",
+      "overrule": "T3 drafts both night variants as finding 6 asks; the owner picks at stop 1."
+    },
+    {
+      "kind": "words",
+      "what": "The chassis's shield word becomes 'shore', and coin becomes 'sherds'.",
+      "alternative": "Keep 'block', which names the wrong thing in a block world.",
+      "evidence": "research.md's 'Belongs to one game' note on the engine's block word.",
+      "overrule": "X3's word table decides."
+    },
+    {
+      "kind": "hook",
+      "what": "Hook: 'Somebody buried the sun, and the night will not end until you dig it back up.' A grieving old digger caught the sun in a hall across the road it walks under the world each night.",
+      "alternative": "Frame D as written (a judge of worlds clears this age; the 'Warden' opens the gates), or a sun that comes back smaller each night",
+      "evidence": "Section 1 of the draft. The stakes are every morning, made personal by Wren's mother and Stowe's grief. 'Warden' is the founder's deep creature and the last boss of Into the Restless Ruins. A shrinking sun is a countdown on the run (L75) and its villain is a force (K4).",
+      "overrule": "Pick another draft's hook at the judging. The run layer, home and collectible survive most hooks."
+    },
+    {
+      "kind": "title",
+      "what": "Title: The Buried Sun",
+      "alternative": "Undersun, Sunlode",
+      "evidence": "A web search on 2026-12-07 found no game, film or book with any of the three titles. Undersun sits among Undertale, Going Under and UnderMine, a mining roguelike.",
+      "overrule": "Change one string in game.json and the title screen. No identifier carries the title (LN12)."
+    },
+    {
+      "kind": "run layer",
+      "what": "The run layer is tunnels Wren digs down through each act's layer. Only the cells next to her tunnels are lit. Rest, forge and trade are always at the home, never in the ground.",
+      "alternative": "Four Dollars' lead board renamed, or a Spire-style branching map",
+      "evidence": "Research finding 4 and D3: the board reads as a reskin, and the map carries the Spire comparison. The draft's section 6.4 table compares all three.",
+      "overrule": "T5's K1 measures, or the owner at stop 1."
+    },
+    {
+      "kind": "loss",
+      "what": "Nothing carried is lost except health, and the run at zero. The pack of ore and food is never taken.",
+      "alternative": "The pack lost on a fall, or part of it",
+      "evidence": "L62 (a haul is progress), finding 8 (death spiral), finding 10 (partial loss already sits in health)",
+      "overrule": "Fork K19 at T3: add a risk module that bills at a later turn."
+    },
+    {
+      "kind": "ending",
+      "what": "The ending gives the deep its old terms. The sun walks on, night returns to the hall, Stowe is beaten but not killed and sleeps, and the morning on the Fell is built from the run's pieces.",
+      "alternative": "The deep cleared and Stowe killed",
+      "evidence": "Fork K40 and finding 14 (the Popol Vuh's ending). The theme's point is that a night can be survived.",
+      "overrule": "Rewrite panels 4 to 6 of The Morning."
+    },
+    {
+      "kind": "turn",
+      "what": "Defaults 2 and 7 are taken: the sun is alive, a caged traveller and not a lamp. Hints with plain covers rise by act, 2, 3 and 4.",
+      "alternative": "Drop the genre turn, which a second theme may do",
+      "evidence": "It costs no content, deepens the hook's stakes, and its covers (heat, wind, worn stone) come from the subject itself.",
+      "overrule": "Drop defaults 2 and 7 with a reason, and cut the hint lines."
+    },
+    {
+      "kind": "naming",
+      "what": "Names that collided were replaced. The Act 1 boss is the Great Tor, not the Sleeper (a Darkest Dungeon boss). The place is the Fell and Wintergill, not the Hill (Four Dollars' villain district). The frost is the long frost, not the Long Night (Four Dollars' Act 3). Stowe's people carry pails of daylight, not lamps (Four Dollars' lamplighters). The Hale surname was avoided (Four Dollars' mayor).",
+      "alternative": "The frame's own words",
+      "evidence": "research.md 'Belongs to one game', STORY.md sections 2-3, web searches on 2026-12-07",
+      "overrule": "The naming pass at A4."
+    },
+    {
+      "kind": "colour",
+      "what": "The world's light has no flame: moss-lamps (green), moonlight, the sky's green curtains, brine-glow (cyan), daylight in pails, and a white caged sun. The ground runs blue, then cyan, then violet by act.",
+      "alternative": "Torches, lamp flames, a gold sun",
+      "evidence": "Finding 7, LN9, and the owner's remark that the designs are 'primarily orange/black'",
+      "overrule": "T6's hue check, or the owner at stop 1."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-2 is ranked first, above draft-3, even though draft-3's hook sentence ('Somebody buried the sun') is the bigger one.",
+      "alternative": "Rank draft-3 first on the hook sentence alone.",
+      "evidence": "draft-2's hook holds a cost the player pays: the tunnel you dig is the road the threat climbs (l.26-28, l.203, l.426-429). draft-3 charges only health (l.360-364). Its kit is full in 975 of 1,000 routes, rerun from its own encoding. Every one of its losses is undone (l.452-453, l.605-607, l.625-626).",
+      "overrule": "If the owner weighs the hook sentence over cost, swap ranks 1 and 3. The take and drop lists for each draft still hold."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-4's last-boss ending is counted against it as toning down the climax, not accepted as fitting comedy.",
+      "alternative": "Treat 'take the afternoon off' as the comic frame's natural ending.",
+      "evidence": "The draft's own test says the comedy is 'never in a fight's outcome' (l.62-63). The boss close (l.348) and the ending (l.468) make the outcome the joke.",
+      "overrule": "If the owner wants the gag ending, move draft-4 above draft-2 on the strength of its turn (l.306) and Hob's death (l.456-462)."
+    },
+    {
+      "kind": "lens scope",
+      "what": "The harness's collectible floor (every finale holds 3 or 4 pieces, topped up at the boss) is taken as given. Only how often a run ends with fewer pieces was judged.",
+      "alternative": "Count the boss's top-up as toning down in every draft.",
+      "evidence": "The floor and the promised count come from BRIEF 5.14's ritual rule and are enforced by packages/lint/src/story/collectible.ts (cap and floor at l.23-40). A judge cannot drop them.",
+      "overrule": "Count the top-up against every draft. The ranking does not change, because all five drafts use it."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-3 ranks first and draft-2 second.",
+      "alternative": "draft-2 first, because its hook carries the most of the run (run layer, title, last scene and kit) and its turn and kit are better built.",
+      "evidence": "On LN13's three hook questions the two tie. draft-3 is the only draft proven against the gates: I reran its encoding and got 0 findings on 15 rules. draft-2 has ten spine cases without ways in or out, and it is unencoded.",
+      "overrule": "Swap ranks 1 and 2. The graft list in the report works in either direction."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-4 ranks third, above draft-1.",
+      "alternative": "A hook-only order would put draft-1's warmer hook third.",
+      "evidence": "draft-1's hook and intro state what its turn reveals (d1:7, d1:273 against d1:156). Its 54 pool, elite, night and cold-open cases have no ways in or out, and two pieces read wrong alone (d1:220, d1:252). draft-4 writes every way in and out.",
+      "overrule": "Swap ranks 3 and 4."
+    },
+    {
+      "kind": "method",
+      "what": "I dealt the kits of draft-1, draft-4 and draft-codex through the real collectible check on scene skeletons I built (scratchpad/judge-rows/kits.ts). draft-1 gives no days, so I put its pool from day 2 and dealt its optional-step pieces as finds.",
+      "alternative": "Judge the kits by reading alone, as those drafts left them.",
+      "evidence": "draft-2 and draft-3 measured their kits the same way. The owner's B5.14 words are 'sometimes more, sometimes fewer, but 3 or 4'.",
+      "overrule": "Rerun kits.ts with other days, or with draft-1's pieces gated by their optional steps."
+    },
+    {
+      "kind": "ask",
+      "what": "Filed ask T2-chronology to the harness: dates-agree throws on a null chronology.",
+      "alternative": "Mention it only in the report.",
+      "evidence": "scratchpad/judge-rows/nullchron.ts: 'Cannot read properties of null (reading now)'.",
+      "overrule": "Mark the ask declined in run/asks.jsonl."
+    },
+    {
+      "kind": "reading",
+      "what": "I read LN12's 'no identifier in code or content' as covering a bible's fact ids.",
+      "alternative": "draft-3's reading that keys inside the bible are exempt (d3:100-105).",
+      "evidence": "LN12's wording, and draft-2's own rule at d2:47-48, which its fact id `holing` breaks.",
+      "overrule": "Rule that bible keys are exempt, and drop the rename items."
+    },
+    {
+      "kind": "reconcile",
+      "what": "LN13 says judges rank on the hook first, and the brief says to judge through this lens alone. I ranked hook-first, judging the hook by whether the checks can hold it (a traced hook object, stakes on spine lines, no missing engine mechanism). Repeatability and tone each get a one-line read that does not move the rank.",
+      "alternative": "Rank on taste-level hook quality first (repeatability, tone), which would likely put draft-2 or draft-3 first and draft-1 above draft-4.",
+      "evidence": "late-notes.md LN13; brief 'Your lens: whether it can be built in this engine and proved by its checks'.",
+      "overrule": "Re-rank the five on the hook-lens judges' hook order first, and use this report's buildability order only to break ties."
+    },
+    {
+      "kind": "weighting",
+      "what": "I ranked draft-3 first because it is the only draft proved as data: its encoding passes all fifteen rules, rerun here. That encoding lives in a scratchpad, not in the draft document.",
+      "alternative": "Judge only the draft documents. Draft-2 would then rank first, because draft-3's document lacks its pool closes.",
+      "evidence": "node scratchpad/draft3/run.ts: 0 findings on 15 rules; draft-3.md lines 410, 450 and 486 hold only 'Opens'.",
+      "overrule": "Swap ranks 1 and 2 if the encoding is lost or the synthesis may not use it."
+    },
+    {
+      "kind": "method",
+      "what": "I compared run layers by how clearly they are specified and how much they couple to the fight, since engine-costs sizes every run layer behind an interface as L. I did not estimate lines per draft.",
+      "alternative": "Have an engine reader size each layer in lines.",
+      "evidence": "engine-costs.md §6 (T2) and §7 (The run structure).",
+      "overrule": "Ask an engine-reader unit to size each draft's layer and re-rank on those sizes."
+    },
+    {
+      "kind": "ordering",
+      "what": "Draft-4 ranks above draft-1: it is near data-ready (openings and closes everywhere, full §11 mapping, a picture list), while draft-1 would fail the pieces gate on more than 50 cases. This holds even though draft-1's run layer is the clearer specification and its kit spread is the best.",
+      "alternative": "Put draft-1 above draft-4 on the cheaper run layer and the S-level kit effects.",
+      "evidence": "draft-1.md lines 175-191, 209-223 and 241-253 hold no way in or out; draft-4.md §7 and §11.",
+      "overrule": "Swap ranks 3 and 4."
+    },
+    {
+      "kind": "base draft",
+      "what": "Draft-3 (The Buried Sun; hook 'Somebody buried the sun, and you dig it back up'; villain Aldous Stowe) is the base.",
+      "alternative": "Draft-2 (Holing Through; 'Something's digging up to the town. You dig down first.'; Orrin Fell), which judge-bold ranked first.",
+      "evidence": "judge-rows and judge-buildable ranked draft-3 first. Its hook is the easiest to repeat and has the largest stakes, and it was the only draft proven as data. Bold's case against it was that nothing after the first line costs the player, and grafts answer that.",
+      "overrule": "Choose draft-2's hook at the theme stop. The run layer, the kit's shape and the method carry over; the bible's people, facts and scenes would be rewritten from draft-2 section 15."
+    },
+    {
+      "kind": "title",
+      "what": "game.json's title is set to 'The Buried Sun'.",
+      "alternative": "Leave 'Delve' until the theme stop.",
+      "evidence": "LN7: the title is chosen here. LN12: it lives in one string.",
+      "overrule": "Edit the one string in yard/games/delve/game.json. The names test reads it from there."
+    },
+    {
+      "kind": "run-layer cost",
+      "what": "Digging is billed later: every cell opened makes the act's later fights heavier. It is one count an act, resets at each seam and shows no number.",
+      "alternative": "Draft-2's dark road (arrivals come along the tunnel you dug), or no cost but health (draft-3).",
+      "evidence": "judge-bold wanted a cost the player pays; judge-buildable wanted one counter and no geometry. Draft-1's form satisfies both.",
+      "overrule": "T3 ties arrivals to the dug geometry if its sim shows the trade plays."
+    },
+    {
+      "kind": "loss",
+      "what": "Marl stays below at the end, his want met. He is the one loss the morning does not give back.",
+      "alternative": "Everyone comes home (draft-3).",
+      "evidence": "judge-bold: in draft-3 'every loss gets taken back'.",
+      "overrule": "Cut ending panel 7 and 'Marl does not come up', and drop gone on surveyor in the bible."
+    },
+    {
+      "kind": "kit",
+      "what": "Only the Colour Vault, the Aviary (moved one band deeper) and the two elites give pieces. Each kind takes one thing off Stowe's side at the last fight. Measured 272/728 with 10 finales.",
+      "alternative": "Every room gives a piece (25/975), and the pieces shape only the ending.",
+      "evidence": "All three judges said 'fewer' almost never happened. Drafts 1, 2 and 4 and judge-bold asked for a thin kit to make a harder last fight.",
+      "overrule": "Restore the finds on the Dew Room and Warm Room, and drop the when-lines in a3.boss."
+    },
+    {
+      "kind": "turn",
+      "what": "The turn stays 'the sun is alive'. The first unexplained thing moves to Act 1's close (a white blink far below), and the hints run 3/4/5.",
+      "alternative": "The turn only at Act 3's midpoint (draft-3), or draft-4's kind of turn (the ground is people), as bold suggested.",
+      "evidence": "judge-rows: draft-3's turn carried little of Acts 1 and 2. Draft-2's shape was judged the best-built turn. Changing the turn itself would make it a different story.",
+      "overrule": "Set spine.turn.scene back to a3.mid and cut panel 3 of Stone Again."
+    },
+    {
+      "kind": "ids",
+      "what": "Every bible key is a role (player, villain, boss-1, hook.loss, kit.fixed). A test fails on any key carrying a word of the manifest's title.",
+      "alternative": "Keep draft-3's name and story-word keys.",
+      "evidence": "LN12. The test fails on draft-3's original keys sun-under, stowe-holds-sun and sun-alive.",
+      "overrule": "Delete yard/games/delve/test/story.test.ts."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked L139 as read another way by the harness, not as contradicted.",
+      "alternative": "Mark it contradicted, which would fail T2's end. The stage's done-when requires that no row is contradicted.",
+      "evidence": "In harness/brief/cast.ts, STRONGEST is 'fable' and is used only for the premise seat, and this referee runs on Opus 5.5. The ledger's own quote for L139 is about the harness's self-redesign, not a game's stages. The fault is not in the story, and a T2 fixer cannot change it.",
+      "overrule": "The owner says judgment seats run on fable too. Then cast.ts gives the judge, synthesis and referee seats STRONGEST, and T2's judging is rerun."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked LN4 as partly met, not contradicted, because building is missing from the story.",
+      "alternative": "Contradicted, because the owner's row names four verbs and the story serves three.",
+      "evidence": "Nothing in the story forbids building, and LN10's bench at T3 has built structures, so the mechanic can carry it.",
+      "overrule": "The owner says the story itself must hold building. Then it becomes a finding that blocks T2."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked B5.14-pieces as partly met, not contradicted, over Pip's unresolved thread.",
+      "alternative": "Contradicted, because 384 of 1,000 sampled runs drop a spine thread.",
+      "evidence": "The gate passes. The thin-run telling still reads as a whole story, and an open loss can be a run's own story. The fault is that the ending says nothing, which one line with a when condition fixes.",
+      "overrule": "The owner says a spine loss must close on every run. Then the fixer must put Pip's rescue on the spine."
+    }
+  ],
+  "modelRuns": 8,
+  "stopped": []
+}

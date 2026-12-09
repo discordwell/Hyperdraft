@@ -22,7 +22,7 @@ what is open.
 | The text game names payloads from the observation, takes a typed payload key, prints a module's lines and a hidden enemy | `yard/packages/protocol/src/{names,text,narrate}.ts` |
 | The fixture game and its tests | `yard/packages/sim/test/contract/{fixture,contract.test}.ts` |
 | The gate's check and its plant | `yard/harness/checks/mechanic/contract.check.ts`, `yard/harness/plants/mechanic/risk-writes-defining.plant.ts`, `yard/harness/test/mechanic-contract.test.ts` |
-| A game's plan: `yard/games/<id>/bible/plan.ts`, written by T4 (ask T3-plan-path) | `harness/cmd/check.ts` `planFile`, `harness/checks/types.ts` `Plan`, `harness/stages/T4.md`, `harness/scaffold/scaffold.ts`, `harness/graph.ts` |
+| A game's plan: `yard/games/<id>/bible/plan.ts`, written by T4 (ask T3-plan-path) | `harness/cmd/check.ts` `planPath`, `harness/checks/types.ts` `Plan`, `harness/stages/T4.md`, `harness/scaffold/scaffold.ts`, `harness/graph.ts` |
 
 The client compiles against the new action and events with mechanical edits only (an end turn's spend read as
 `parseSpendPayload(action.payload)`, a `mech` row in seven cue tables) and reads a schema-12 save through

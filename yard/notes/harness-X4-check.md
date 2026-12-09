@@ -28,7 +28,10 @@ tests threw), which the builder's record does not say. Two were L62 holes: a ris
 empty payload, so the document's own first deliberate break ("`noise` freezes a block when it bills") passed the
 gate on the delve cut; it fails now.
 
-The first game: RESULT-FIRST-GAME
+The first game is unchanged: its full text digest (with every item's behaviour line) is the same as at the base, its
+trace gate's 101 items replayed in the old shapes equal the record before and after merging the trunk, the old wiring
+is gone, and saves made by the build before X4 load and play on as that build plays them. The trace gate files are
+recorded again in X4's shapes, with that proof.
 
 ## How I checked
 
@@ -178,16 +181,16 @@ records a thrown check as failed.
   text" (1093 s on 3). Each item's line carries its behaviour line (the legal actions offered, the action taken, the
   health and the result), so the behaviour digest is the same too.
 - **The trace gate.** It hashes the state, so X4's shapes (schema 13; `tier` in place of `upgraded`) change every item
-  that ends in a state. I played its 101 items once at the head and hashed each two ways
-  (`notes/x4-check-tools/trace-both.ts`, the builder's mapping back to schema 12's shapes): in the old shapes all 101
-  lines equal the record (`f5d14ff5`'s), so the game and the bots played the same, action for action and event for
-  event; in the new shapes 100 differ (the bench's line hashes no state). I recorded the new shapes as
-  `packages/sim/test/trace/digest.txt` (`b190a953`), after checking seven items (five encounters, two runs) against
-  `packages/sim`'s own `traceLine`. `digest.extra-loose.txt` hashes state too and is not re-recorded here, so
-  `pnpm game:soak --tuning extra-loose` fails its trace gate until it is (`node packages/sim/bin/trace.ts --tuning
-  extra-loose --write`, after the same proof). Whichever of X4 and the one-tuning unit lands second records the trace
-  files again.
-
+  that ends in a state. I played its 101 items once and hashed each two ways (`notes/x4-check-tools/trace-both.ts`,
+  the builder's mapping back to schema 12's shapes, and the gate's own hash): in the old shapes all 101 lines equal
+  the record, so the game and the bots played the same, action for action and event for event; in the new shapes 100
+  differ (the bench's line hashes no state). I did it twice. Before the merge, against `f5d14ff5`'s record. Then the
+  trunk moved (the story rewrite, `b1301c7d`, recorded both trace files again for its new words), so after merging it
+  I did it again on the merged head for both tunings: the default's 101 and extra loose's 101 old-shape lines equal
+  the trunk's records. I recorded the new shapes as `packages/sim/test/trace/digest.txt` (`cc59784b`) and
+  `digest.extra-loose.txt` (`324dff41`), after checking items against `packages/sim`'s own `traceLine` (seven before
+  the merge, three after). Whichever of X4 and the one-tuning unit lands second records the trace files again, with
+  the same proof.
 - **The old wiring is gone.** No `caseTrack`, `CaseTrack`, `DrinkRules` or `rules.drink` in the code; `endTurnSpend`
   is the case module's own. `yard/DESIGN.md` named the slots and is rewritten. The first game's `upgraded` remains
   only where the first game creates cards (`RunSetup.deck`, `addCard`, the examples' deck), as tier 0 or 1.
@@ -207,7 +210,7 @@ After merging `yard-x4` into the trunk:
 ```
 pnpm yard ask --game delve --answer T3-contract --by harness --how "X4 on the trunk at <commit>: core/src/mechanic.ts, docs/yard/harness/X4-contract.md; the eight as built and what delve cannot say yet in yard/notes/harness-X4-check.md"
 pnpm yard ask --game delve --answer T3-contract-r2 --by harness --how "round 2's three grown things: { pass, block } built; the opening is init after the first shuffle; hub not built (harness-X4-check.md item 2)"
-pnpm yard ask --game delve --answer T3-plan-path --by harness --how "yard/games/<id>/bible/plan.ts (harness/cmd/check.ts planFile), written by T4 (harness/stages/T4.md); typechecked with the pack"
+pnpm yard ask --game delve --answer T3-plan-path --by harness --how "yard/games/<id>/bible/plan.ts (harness/cmd/check.ts planPath), written by T4 (harness/stages/T4.md); typechecked with the pack"
 ```
 
 T3's gate: round 1 was judged failed and round 2 (the revise) was launched, so `--regate T3` is refused (a regate
@@ -221,7 +224,8 @@ pnpm yard advance --game delve
 ```
 
 T4's gate then runs `mechanic.contract` on the plan and modules T4 writes (`pnpm yard check --stage T4 --game delve`).
-T4 adds `bible/**/*.ts` and `mechanics/**/*.ts` to delve's `tsconfig.json` (recipe step 1).
+T4 adds `bible/**/*.ts` and `mechanics/**/*.ts` to delve's `tsconfig.json` (recipe step 1). The ledger's L18 and L62,
+pending on X4, are held now (`adbd325f`): L18 by the case module's `secondWay`, L62 by the risk role's comparison.
 
 ## What is left
 

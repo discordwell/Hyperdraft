@@ -9,7 +9,7 @@ import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/ga
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designPoint, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -35,12 +35,13 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
 }
 
-function Counter(props: { readonly glyph: string; readonly n: number; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+/** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
       <Glyph name={props.glyph} size={26} />
-      <span data-value-of={props.valueOf}>{props.n}</span>
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
     </span>
   );
 }
@@ -65,7 +66,9 @@ export function Fight(props: Props) {
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
+  // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
+  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = layoutOf(box, enemies.map((e) => e.uid));
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
@@ -81,13 +84,11 @@ export function Fight(props: Props) {
     else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const p = designPoint(r.left, r.top);
     startDrag({
       uid,
       from: "hand",
       event: e.nativeEvent,
-      card: { x: p.x, y: p.y, w: CARD.w, h: CARD.h },
+      card: designRect(e.currentTarget),
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
         const plays = playsOf(m.legal, card);
@@ -128,7 +129,7 @@ export function Fight(props: Props) {
       })}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
-          <Counter glyph="energy" n={v?.energy ?? enc.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
+          <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>
@@ -175,7 +176,7 @@ export function Fight(props: Props) {
       <DragLayer faceOf={(uid) => {
         const h = held.hand.find((x) => x.uid === uid);
         return h === undefined ? null : faceOf(h);
-      }} w={CARD.w} h={CARD.h} />
+      }} />
     </div>
   );
 }

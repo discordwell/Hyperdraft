@@ -40,7 +40,7 @@ const groupAlive = (pid: number | undefined): boolean => {
  * Runs a command in a process group of its own. At `limitMs` the whole group is killed and the run is `hung`. When
  * the command ends, whatever it left in its group is killed too: a stage's end leaves no process of its own.
  */
-export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env): Promise<Timed> {
+export function runTimed(cmd: string, args: readonly string[], cwd: string, limitMs: number, env: NodeJS.ProcessEnv = process.env, credit?: () => number): Promise<Timed> {
   return new Promise((done) => {
     const started = Date.now();
     const child = spawn(cmd, [...args], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -65,11 +65,21 @@ export function runTimed(cmd: string, args: readonly string[], cwd: string, limi
       };
       settle();
     };
-    const timer = setTimeout(() => {
+    // `credit` is time that does not count against the limit (a loop's wait for the machine's worker lock): at the
+    // limit it is read again, and the run goes on for whatever of it has not been given yet.
+    let given = 0;
+    const atLimit = (): void => {
+      const more = Math.max(0, Math.floor(credit?.() ?? 0)) - given;
+      if (more > 0 && !settled) {
+        given += more;
+        timer = setTimeout(atLimit, more);
+        return;
+      }
       hung = true;
       killGroup(child.pid, "SIGTERM");
       setTimeout(() => killGroup(child.pid, "SIGKILL"), 2000).unref();
-    }, limitMs);
+    };
+    let timer = setTimeout(atLimit, limitMs);
     child.on("error", (e) => {
       err += String(e);
       finish();

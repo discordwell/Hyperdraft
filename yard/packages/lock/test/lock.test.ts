@@ -234,6 +234,22 @@ describe("the worker lock", () => {
     expect(await small.ready()).toBe(1);
   });
 
+  it("starts on half its share or more once its patience has passed, behind a job that never gives back", async () => {
+    // 2026-12-08: a stage's loop held four slots of a share of five behind a long sim that held one above its share,
+    // and waited until its budget ran out. A long sim's worker does not end for hours, so the slot never came.
+    process.env["YARD_LOCK_PATIENCE_MS"] = "300";
+    const sim = take(2);
+    await until(() => sim.held === 2);
+    const loop = take(SLOTS, { min: SLOTS });
+    await until(() => loop.held === 1);
+    let ready = false;
+    const p = loop.ready().then((n) => ((ready = true), n));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(ready).toBe(false);
+    expect(await within(p, 3000)).toBe(1);
+    expect(sim.held).toBe(2);
+  });
+
   it("says who holds the slots while a job waits", async () => {
     const h = holder("3");
     await until(() => h.state().held === SLOTS);

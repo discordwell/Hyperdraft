@@ -189,12 +189,20 @@ describe("where a game keeps its telling and the words a player reads, from its 
     expect([...p.words].sort()).toEqual(["packages/client/src", "packages/protocol/src", "packages/wiki/src"]);
   });
 
-  it("gives the second game, which names no client, no wiki and no telling yet, the text game's words", async () => {
-    expect(placesOf("delve")).toEqual({ telling: null, words: ["packages/protocol/src"] });
-    const delve = ((await import(pathToFileURL(join(YARD, "games/delve/content/index.ts")).href)) as { game: Game }).game;
-    const seen = (await contentOf(delve, "delve", await bibleOf(YARD, "delve"))).story;
+  // On the probe pack, a fixed game: the second game, which this read before, is live and gains its parts as its stages
+  // end (ask T6-pinned-tests).
+  it("gives a game that names no client, no wiki and no telling the text game's words", async () => {
+    expect(placesOf("probe")).toEqual({ telling: null, words: ["packages/protocol/src"] });
+    const probe = ((await import(pathToFileURL(join(YARD, "packages/content-probe/src/index.ts")).href)) as { probe1: Game }).probe1;
+    const seen = (await contentOf(probe, "probe", await bibleOf(YARD, "probe"))).story;
     // Its content's own strings were read before; the text game's words, which its player reads too, were not.
     expect(seen.strings.filter((x) => x.path.startsWith("packages/protocol/src/")).length).toBeGreaterThan(0);
+  });
+
+  // Regression (HB, 2026-12-08): a client the shell draws is a module, and its words were looked for in
+  // `<module>/src`, which is no folder, so a game's client words would have gone unread from its slice on.
+  it("reads the words of a client the shell draws in its module's folder", () => {
+    expect(placesOf("stub")!.words).toEqual(["packages/protocol/src", "harness/scaffold/client"]);
   });
 
   it("knows no places for a game with no manifest", () => {

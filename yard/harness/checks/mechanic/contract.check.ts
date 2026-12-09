@@ -161,8 +161,8 @@ const check: Check = {
   async run(game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { existsSync } = await import("node:fs");
-    const { planFile } = await import("../../cmd/check.ts");
-    if (ctx.plan.mechanics === undefined && !existsSync(planFile(ctx.root, ctx.gameId))) {
+    const { planPath } = await import("../../cmd/check.ts");
+    if (ctx.plan.mechanics === undefined && !existsSync(planPath(ctx.gameId, ctx.root))) {
       return { ...base, state: "blind", examined: 0, evidence: `${ctx.gameId} has not reached T4: it has no plan (yard/games/${ctx.gameId}/bible/plan.ts, which T4 writes before its modules), so there is no module to read against the contract` };
     }
     const { DEFAULT_GAME } = await import("../../../packages/core/src/index.ts");

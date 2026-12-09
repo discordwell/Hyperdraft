@@ -9,6 +9,7 @@
 import type { CSSProperties } from "react";
 import type { FigureId, Intent, IntentChip } from "../../game.ts";
 import { useGlyphTitle } from "../Glyph.tsx";
+import { arrivedStyle, useArrived } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
 import { ChipFace } from "./PlateParts.tsx";
 
@@ -46,9 +47,11 @@ function UnreadStamp(props: { readonly u: number }) {
 /** A figure's intent: its chips in the order they run, or the unread stamp. Nothing for a figure with none. */
 export function IntentRow(props: { readonly figure: FigureId; readonly intent: Intent | null; readonly u: number; readonly style?: CSSProperties }) {
   const i = props.intent;
+  // Its figure first: an intent never stands over an empty spot (ui/presence.ts).
+  const arrived = useArrived(props.figure);
   if (i === null || (!i.unread && i.chips.length === 0)) return null;
   return (
-    <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} style={{ display: "flex", alignItems: "flex-end", gap: 6 * props.u, ...props.style }}>
+    <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} style={{ display: "flex", alignItems: "flex-end", gap: 6 * props.u, ...props.style, ...arrivedStyle(arrived) }}>
       {i.unread ? <UnreadStamp u={props.u} /> : i.chips.map((c, k) => <IntentChipView key={k} chip={c} u={props.u} />)}
     </div>
   );

@@ -2,12 +2,15 @@
 // shell, a game the shell draws by the shell's parts, each game's records in its own folder.
 
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
-import { gfxInputPlan, gfxPlan, graphicsOf, planLines } from "./client.ts";
+import { gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan } from "./client.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -65,6 +68,32 @@ describe("pnpm gfx", () => {
       "node packages/shell/gfx/run.ts --game probe",
       "node loops/facts.ts --game probe",
     ]);
+  });
+});
+
+// Regression (HB, 2026-12-08): the first game's client build rewrote its audio credits and generated manifest in a fresh
+// lane (its audio tool rebuilds the beds git ignores and writes both again), so a stage's end left them changed.
+describe("what a graphics loop leaves", () => {
+  it("names the files the first game's client build rewrites, and the shell's build none", () => {
+    const keeps = [`${YARD}packages/client/public/audio/CREDITS.md`, `${YARD}packages/client/src/audio/manifest.gen.ts`];
+    expect(gfxPlan(firstG, [], () => true).keeps).toEqual(keeps);
+    expect(gfxInputPlan(firstG, [], () => true).keeps).toEqual(keeps);
+    expect(gfxPlan(shellG, [], () => true).keeps).toBeUndefined();
+  });
+
+  it("puts each kept file back as it found it, whether its steps pass or fail", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-keeps-"));
+    try {
+      const kept = join(dir, "CREDITS.md");
+      writeFileSync(kept, "as committed\n");
+      const rewrite = (code: number) => ({ label: "build", cmd: process.execPath, args: ["-e", `require("node:fs").writeFileSync(${JSON.stringify(kept)}, "rewritten\\n"); process.exit(${code})`], quiet: true });
+      expect(await runPlan("test loop", { first: [rewrite(0)], lanes: [], keeps: [kept] })).toBe(true);
+      expect(readFileSync(kept, "utf8")).toBe("as committed\n");
+      expect(await runPlan("test loop", { first: [], lanes: [[rewrite(1)]], keeps: [kept] })).toBe(false);
+      expect(readFileSync(kept, "utf8")).toBe("as committed\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

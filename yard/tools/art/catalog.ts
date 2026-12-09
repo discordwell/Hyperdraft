@@ -10,8 +10,9 @@
 // What it reads, all through `yard/games/<id>/game.json` (no game is named here, and none is a fallback for another):
 //
 //   the content        the manifest's `pack` (its enemies, people, cards, relics and the cases' plates)
-//   the style packet   `<docs>/style/packet-<style>.md`, in the one format (packets.ts); the style is the manifest's
-//                      `art.style` unless one is given
+//   the style packet   `yard/games/<id>/style/packet-<style>.md`, else `<docs>/style/packet-<style>.md`, else
+//                      `<docs>/style/packet.md`, in the one format (packets.ts); the style is the manifest's `art.style`
+//                      unless one is given
 //   the art run        the manifest's `art.run`: raw/<style>, final/<style>, rejected/<style>, style/<style>/locked
 //   the tables         `yard/games/<id>/art/tables.ts`, exporting `art` (the data of `GameArt` below, which this file
 //                      turns into pictures) or `artTables` (a function of `TableCtx`, for a game whose pictures need
@@ -24,19 +25,24 @@
 //   python3 yard/tools/art/codex_image.py batch <art run>/catalog/<style>/jobs.json
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, packUrl, readManifest, withoutGame } from "../../packages/core/node/manifest.ts";
 import { scaffoldIn } from "../../harness/scaffold/mark.ts";
 import { LIMITS } from "../../harness/targets.ts";
+import type { Volume } from "../../harness/run/disk.ts";
+import { measuredInputs, planFits, planFor, planLines, volumeAt } from "../../harness/run/disk.ts";
 import type { Amendment, Amendments, ArtCatalog, ArtPaths, ArtTables, BriefCount, Drawn, Job, Need, Picture, Skip, Status, Subjects } from "./jobs.ts";
 import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, relicPicture, sentence, skipAs } from "./jobs.ts";
+import type { FinalsData } from "./finals.ts";
 import type { Recipe } from "./packets.ts";
 import { readPacket } from "./packets.ts";
 import type { Facing, FigureSpec } from "./people.ts";
-import { describeFigure, enemyPose, figurePose, figureSheet, personBust, personFigure, posesFor } from "./people.ts";
+import { describeFigure, enemyPose, figurePose, figureSheet, personBust, personFigure, poseWords, posesFor } from "./people.ts";
+import type { PosePlan } from "./check/game.ts";
+import { posePlanOf, posesOf } from "./check/game.ts";
 import type { Likeness, PanelCast, Repaint } from "./scenes.ts";
 import { panelPicture, placePicture } from "./scenes.ts";
 
@@ -60,8 +66,21 @@ export function artPaths(m: Manifest, style: string, jobsDir?: string): ArtPaths
   };
 }
 
-/** A style's packet: `<docs>/style/packet-<style>.md`, or null when the game has no documents folder. */
+/** Where the style stage writes a style's packet: `<docs>/style/packet-<style>.md`, or null when the game has no documents folder. */
 export const packetPath = (m: Manifest, style: string): string | null => (m.docs === undefined ? null : join(m.root, m.docs, "style", `packet-${style}.md`));
+
+/**
+ * Where the catalog looks for a style's packet, in order: `yard/games/<id>/style/packet-<style>.md` (the graphics
+ * lane's: an art stage after the theme cannot write the game's documents, so it amends the packet there), the style
+ * stage's (`packetPath`), and a style stage's one packet, `<docs>/style/packet.md`.
+ */
+export function packetPaths(m: Manifest, style: string): readonly string[] {
+  const docs = packetPath(m, style);
+  return [join(m.root, "yard", "games", m.id, "style", `packet-${style}.md`), ...(docs === null ? [] : [docs, join(dirname(docs), "packet.md")])];
+}
+
+/** The packet the catalog reads: the first of `packetPaths` on disk, or null when there is none. */
+export const packetFile = (m: Manifest, style: string): string | null => packetPaths(m, style).find((f) => existsSync(f)) ?? null;
 
 /** One briefs file: a JSON object of content id to brief, or nothing while the file does not exist yet. */
 function readBriefs(path: string): Readonly<Record<string, string>> {
@@ -140,6 +159,10 @@ export type FigureData = {
   readonly poses?: Readonly<Record<string, string>>;
   /** What the body does in a move, by the move's name (the rule's attack poses). */
   readonly strikes?: Readonly<Record<string, string>>;
+  /** Its idle figure's height (its alpha box, props included) as a share of the hero's idle, for the finals; 1 when absent. */
+  readonly height?: number;
+  /** "body": the finals stand it on its body's middle, not under its feet (a beast on all fours). */
+  readonly anchor?: "body";
 };
 
 /** A person: one face, and a full figure where the game stands them in a picture. */
@@ -148,8 +171,8 @@ export type PersonData = {
   readonly who: string;
   readonly look: string;
   readonly act?: number;
-  /** Their full figure, painted from their bust: the pose (facing said in it) and the canvas. */
-  readonly figure?: { readonly pose: string; readonly square?: boolean };
+  /** Their full figure, painted from their bust: the pose (facing said in it), the canvas, and its height as a share of the hero's idle for the finals (1 when absent). */
+  readonly figure?: { readonly pose: string; readonly square?: boolean; readonly height?: number };
 };
 
 /** A place's plate, keyed by the plate's key (a case's `place.plate`). */
@@ -170,6 +193,8 @@ export type GameArt = {
   readonly panels?: Readonly<Record<string, PanelData>>;
   /** What the game draws in code and never generates, by need, with why (L38): those of its content are not wanted as pictures. */
   readonly drawn?: Readonly<Partial<Record<Need, string>>>;
+  /** What the finals take besides the pictures (finals.ts `tableFromArt`): the stage, and per style its drawn scales and stage cuts. */
+  readonly finals?: FinalsData;
 };
 
 /** What a game's `artTables` is given. */
@@ -181,6 +206,11 @@ export type TableCtx = {
   readonly paths: ArtPaths;
   readonly subjects: Subjects;
   readonly amendments: Amendments;
+  /**
+   * The game's pose plan (`yard/games/<id>/style/poses.json`, check/game.ts): the poses every enemy of content is
+   * painted in, as the art check's coverage asks for them. Null for a game with none: the rule's (people.ts posesFor).
+   */
+  readonly poses?: PosePlan | null;
 };
 
 const fileOf = (key: string): string => key.replaceAll("/", ".");
@@ -201,7 +231,8 @@ export function tablesFromData(ctx: TableCtx, art: GameArt): ArtTables {
   for (const id of figureIds) {
     const def = enemies[id];
     const data = cast[id];
-    const rule = def === undefined ? [] : posesFor(def.role);
+    const plan = ctx.poses ?? null;
+    const rule = def === undefined ? [] : plan === null ? posesFor(def.role) : posesOf(plan, id, def.role);
     const poses = [...rule, ...Object.keys(data?.poses ?? {}).filter((p) => !rule.includes(p))];
     if (drawnNeed.figure !== undefined) continue;
     if (data === undefined) {
@@ -222,9 +253,15 @@ export function tablesFromData(ctx: TableCtx, art: GameArt): ArtTables {
       ...(data.bust === undefined ? {} : { bust: data.bust }),
     };
     if (spec.from === "sheet") sheets.push(figureSheet(spec, facing, recipe));
+    const strikes = data.strikes === undefined ? {} : Object.fromEntries(Object.entries(data.strikes).map(([m, w]) => [`${id}/${m}`, w]));
     for (const pose of poses) {
-      const words = data.poses?.[pose] ?? (def === undefined ? undefined : enemyPose(def, pose, recipe.pose(pose), data.strikes === undefined ? {} : Object.fromEntries(Object.entries(data.strikes).map(([m, w]) => [`${id}/${m}`, w]))));
-      if (words === undefined) throw new Error(`art tables: ${id} has no words for pose ${pose}`);
+      // With a pose plan an enemy may be painted in a pose the rule has no words for (a contact frame): it waits for the
+      // tables' words, listed, rather than stopping the whole catalog.
+      const words = data.poses?.[pose] ?? (def === undefined ? null : plan === null ? enemyPose(def, pose, recipe.pose(pose), strikes) : poseWords(def, pose, recipe.pose(pose), strikes));
+      if (words === null) {
+        wait(`char/${id}/${pose}`, "char", "figure", `no words for ${id}'s pose ${pose} in the art tables (cast.${id}.poses)`);
+        continue;
+      }
       pictures.push(figurePose(spec, { key: `char/${id}/${pose}`, pose, file: `char.${id}.${pose}`, words }, recipe));
     }
   }
@@ -338,6 +375,7 @@ export function contextFor(l: Loaded, o: { readonly style: string; readonly reci
     paths: o.paths,
     subjects: existsSync(join(dir, "subjects")) ? readSubjects(join(dir, "subjects")) : NO_SUBJECTS,
     amendments: readAmendments(join(dir, "amendments.json"), o.style),
+    poses: existsSync(join(l.manifest.root, "yard", "games", l.manifest.id, "style", "poses.json")) ? posePlanOf(l.manifest.id, l.manifest.root) : null,
   };
 }
 
@@ -416,12 +454,45 @@ export function formatPlan(p: ArtPlan): string {
 }
 
 // ---------------------------------------------------------------------------
+// The disk plan at the art plan's figure (DESIGN 2.5, 7.2). A run's disk plan was sized when it started, before the
+// game had content (the second game's at 100 pictures, `yard new --pictures`); the art plan counts what the game will
+// make. So the catalog, which every art stage runs before it generates, sizes the plan again at the art plan's figure
+// and refuses to write a batch's jobs when this volume does not hold it with the floor.
+
+/** The figure the disk plan is sized at, and where it comes from. */
+export type DiskFigure = { readonly pictures: number; readonly why: string };
+
+/**
+ * The art plan's budget (its pictures and the redo allowance) once the content counts; while the content is the
+ * scaffold's, the pictures this catalog makes, with the same allowance on them (null when there is no catalog yet).
+ */
+export function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | null {
+  if (plan.scaffold.length === 0) return { pictures: plan.budget, why: `the art plan's budget: ${plan.pictures} pictures and the redo allowance of ${plan.redo.pictures}` };
+  if (making === null) return null;
+  const [rounds, share] = LIMITS["rounds.art-redo"].value;
+  const redo = rounds * Math.ceil((making * share) / 100);
+  return { pictures: making + redo, why: `the content is the scaffold's, so the pictures this catalog makes: ${making}, and the redo allowance of ${redo}` };
+}
+
+/** The disk plan at a figure, and whether the volume holds it with the floor: the lines to print, and the verdict. */
+export function diskAt(m: Manifest, figure: DiskFigure, volume: Volume = volumeAt(m.root)): { readonly ok: boolean; readonly lines: readonly string[] } {
+  const plan = planFor(m.id, measuredInputs(m.root, m.id, { pictures: figure.pictures, artRun: m.art === undefined ? null : join(m.root, m.art.run) }));
+  const fit = planFits(plan, volume);
+  return { ok: fit.ok, lines: [`disk: the plan at ${figure.pictures} pictures (${figure.why})`, ...planLines(plan), ...fit.lines] };
+}
 
 /** Builds a game's catalog for one style: its packet, its tables, its paths. */
 export function catalogFor(l: Loaded, style: string, paths: ArtPaths): { readonly cat: ArtCatalog; readonly tables: ArtTables; readonly recipe: Recipe } {
-  const pp = packetPath(l.manifest, style);
-  if (pp === null || !existsSync(pp)) throw new ManifestError(`${l.manifest.id} has no style packet for ${style}: ${pp ?? `yard/games/${l.manifest.id}/game.json names no docs`} does not exist`);
-  const recipe = l.packet(style, pp);
+  const m = l.manifest;
+  const shown = (f: string): string => relative(m.root, f);
+  const pp = packetFile(m, style);
+  if (pp === null) throw new ManifestError(`${m.id} has no style packet for ${style}: none of ${packetPaths(m, style).map(shown).join(", ")} exists`);
+  let recipe: Recipe;
+  try {
+    recipe = l.packet(style, pp);
+  } catch (e) {
+    throw new ManifestError(`${m.id} has no style packet for ${style} in the one format (tools/art/packets.ts): ${shown(pp)}: ${e instanceof Error ? e.message : String(e)}. An art stage writes the style's packet in that format to ${shown(packetPaths(m, style)[0]!)}`);
+  }
   const ctx = contextFor(l, { style, recipe, paths });
   const tables = l.tables(ctx);
   return { cat: buildArtCatalog({ tables, paths, amendments: ctx.amendments }), tables, recipe };
@@ -439,9 +510,18 @@ async function main(argv: readonly string[]): Promise<number> {
   const style = positional[0] ?? m.art?.style ?? null;
   const l = await loadGame(m);
   if (args.includes("--plan")) {
-    const pp = style === null ? null : packetPath(m, style);
-    const recipe = pp !== null && existsSync(pp) ? l.packet(style!, pp) : null;
-    console.log(formatPlan(artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) })));
+    const pp = style === null ? null : packetFile(m, style);
+    let recipe: Recipe | null = null;
+    try {
+      recipe = pp === null ? null : l.packet(style!, pp);
+    } catch {
+      recipe = null; // a packet not in the one format: the plan is counted without prompts, as with none
+    }
+    const plan = artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) });
+    console.log(formatPlan(plan));
+    const figure = diskFigure(plan, null);
+    if (figure === null) console.log("  disk: the art plan counts no picture yet, so the run's disk plan stands; each art stage's catalog sizes it again");
+    else for (const line of diskAt(m, figure).lines) console.log(`  ${line}`);
     return 0;
   }
   if (style === null) {
@@ -453,6 +533,14 @@ async function main(argv: readonly string[]): Promise<number> {
   const { cat, tables } = catalogFor(l, style, paths);
   const only = flag("--only")?.split(",");
   const jobs = only === undefined ? cat.jobs : cat.jobs.filter((j) => only.includes(j.kind));
+  // Each art stage sizes the disk plan again at the art plan's figure before it generates (2.5): no jobs are written
+  // for a batch this volume cannot hold with the floor.
+  const disk = diskAt(m, diskFigure(artPlan(l, { style, recipe: null, paths }), cat.sheets.length + cat.jobs.length)!);
+  if (!disk.ok) {
+    for (const line of disk.lines) console.error(line);
+    console.error(`${m.id}: no jobs written: this volume does not hold the disk plan at the art plan's figure with the floor (pnpm yard reap disk --game ${m.id}; pnpm yard reap output)`);
+    return 2;
+  }
   mkdirSync(paths.jobsDir, { recursive: true });
   writeFileSync(join(paths.jobsDir, "sheets.json"), `${JSON.stringify(cat.sheets, null, 1)}\n`);
   writeFileSync(join(paths.jobsDir, "jobs.json"), `${JSON.stringify(jobs, null, 1)}\n`);
@@ -475,6 +563,7 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log(briefs("card", cat.briefs.card));
   console.log(briefs("relic", cat.briefs.relic));
   for (const n of cat.notes) console.log(`  note: ${n}`);
+  for (const line of disk.lines) console.log(`  ${line}`);
   console.log(`wrote ${join(paths.jobsDir, "sheets.json")} and jobs.json`);
   return 0;
 }

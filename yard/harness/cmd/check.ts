@@ -31,12 +31,16 @@ export async function loadGame(id: string): Promise<Game> {
   return game;
 }
 
-/** Where a game's plan is: `yard/games/<id>/bible/plan.ts` (ask T3-plan-path), written by T4 (harness/stages/T4.md). */
-export const planFile = (root: string, id: string): string => join(root, "games", id, "bible", "plan.ts");
+/**
+ * Where a game's plan is, from `root` (the yard/ folder): `games/<id>/bible/plan.ts`, its export `plan`. One path, which
+ * the scaffold's brief, the gameplay lane's paths (`bible/**`) and the stage that writes it (T4, from the mechanic's
+ * synthesis) all name (T3-plan-path, 2026-12-08: this read `games/<id>/plan.ts`, outside every lane).
+ */
+export const planPath = (id: string, root = YARD): string => join(root, "games", id, "bible", "plan.ts");
 
-/** The game's plan: its bible's `plan.ts` (export `plan`), or counts derived from the content until it has one. */
-export async function loadPlan(id: string, game: Game): Promise<Plan> {
-  const file = planFile(YARD, id);
+/** The game's plan (`planPath`), or counts derived from the content until it has one. */
+export async function loadPlan(id: string, game: Game, root = YARD): Promise<Plan> {
+  const file = planPath(id, root);
   if (existsSync(file)) {
     const { plan } = (await import(pathToFileURL(file).href)) as { readonly plan?: Plan };
     if (plan !== undefined) return plan;
