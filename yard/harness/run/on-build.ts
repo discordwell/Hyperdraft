@@ -181,7 +181,18 @@ export async function runOnBuild<T extends { readonly file: string }>(o: OnBuild
     if (r.hung || r.code !== 0) return refuseAll(o, `its build, ${o.commit}, could not read it (${r.hung ? "its reader ran past its time" : `its reader exited ${r.code}`}): ${text.split("\n").slice(-2).join(" ")}`, text);
     const read: T[] = reader.collect(out).map((x) => ({ ...x, file: o.shown(named.get(basename(x.file)) ?? x.file) }));
     const readFiles = new Set(read.map((x) => x.file));
-    const refused = o.files.filter((f) => !readFiles.has(o.shown(f))).map((f) => ({ file: o.shown(f), reason: `its build, ${o.commit}, refused it too (its report says why)` }));
+    // That build's report names each run it refused, by its file's name, with why in brackets ("r-x.jsonl (why); ..."):
+    // the why is carried, so the reader's list says it.
+    const why = (f: string): string | null => {
+      const at = text.indexOf(`${basename(f)} (`);
+      if (at < 0) return null;
+      const rest = text.slice(at + basename(f).length + 2);
+      const end = rest.search(/\)(; |\n|$)/);
+      return (end < 0 ? rest : rest.slice(0, end)).trim() || null;
+    };
+    const refused = o.files
+      .filter((f) => !readFiles.has(o.shown(f)))
+      .map((f) => ({ file: o.shown(f), reason: `its build, ${o.commit}, refused it too${why(f) === null ? ", and its report does not say why" : `: ${why(f)}`}` }));
     return { commit: o.commit, read, refused, text };
   } finally {
     rmSync(root, { recursive: true, force: true });
