@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Verdict } from "../checks/types.ts";
-import { type Lane, type Phase, PHASES, PLAYER_CHECKS, type Shape, STAGES, STOP_OF, type StageId, type Work, certificateStageOf, dependentsOf, needsOf, stageOf, stepBackBounds } from "../graph.ts";
+import { type Lane, type Phase, PHASES, PLAYER_CHECKS, ROLE_SHAPE, type Shape, STAGES, STOP_OF, type StageId, type Work, certificateStageOf, dependentsOf, needsOf, stageOf, stepBackBounds } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
@@ -395,8 +395,31 @@ export function workFor(id: StageId, role: string): Work[] {
   if (role === "premise") return ["solo"];
   if (role === "look-fix") return ["look-fix"];
   if (role === "redo") return ["art-batch"];
+  const own = ROLE_SHAPE[role];
+  if (own !== undefined && s.fix.includes(role) && s.work.includes(own)) return [own];
   if (s.fix.includes(role) || role === "band") return [lastShape];
   return [...s.work];
+}
+
+/**
+ * A run started before its graph changed holds the old work for a stage that has not run yet: state.json keeps each
+ * stage's work from the run's start. A stage still at its first round, pending and never started, takes the graph's
+ * work now, so a part added to a stage (the wiring seat before the screens' lookers) reaches a run in progress. A stage
+ * that is ready (its launch line may be printed) or has started keeps the work its round began with. Each change is a
+ * journal row.
+ */
+export function freshWork(s: RunState, tx: Tx): readonly StageId[] {
+  const changed: StageId[] = [];
+  for (const g of STAGES) {
+    const st = s.stages[g.id];
+    if (st === undefined || st.round !== 1 || st.started !== null || st.part !== 0 || st.run !== null || !(st.status === "pending" || st.status === "held")) continue;
+    const work = workFor(g.id, st.role);
+    if (work.length === st.work.length && work.every((w, i) => w === st.work[i])) continue;
+    tx.log("stale", `graph|${g.id}|${work.join(",")}`, { stage: g.id, round: 1, what: `took the stage graph's work for its first round: ${work.join(", ")} (it held ${st.work.join(", ")})` });
+    st.work = work;
+    changed.push(g.id);
+  }
+  return changed;
 }
 
 /** The stage's next round, pending until it can launch. */

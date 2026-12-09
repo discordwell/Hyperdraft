@@ -20,6 +20,9 @@ const FIX =
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
+  wire: {
+    does: "You wire the round's screens before any looker sees them, so the lookers look at what will ship. Wire, record the frames and run the reader stage as your task says. Judge nothing and fix no finding: the fixer takes those after the lookers. List in `left`, by key, each picture still unnamed and each encounter with no frame.",
+  },
   premise: {
     does: "This is a premise attack. Two rounds failed the same gate. Write down what both rounds assumed, then test that assumption directly with a cheap probe before anything else changes. Report the assumption, the probe and what it showed. If the assumption is false, say which earlier stage it sends the work back to in `step_back`.",
     fills: ["step_back"],

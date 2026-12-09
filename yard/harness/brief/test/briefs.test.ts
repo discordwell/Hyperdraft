@@ -85,7 +85,7 @@ describe("every brief of every stage", () => {
       }
     }
     expect(named).toBeGreaterThan(0);
-    const fight = briefs.find((b) => b.where.startsWith("G4 first p0 look-fix looker-screen"))!;
+    const fight = briefs.find((b) => b.where.startsWith("G4 first p1 look-fix looker-screen"))!;
     expect(fight.text).toContain("`screen.words-at-rest-fight` (owner, gate)");
     expect(numbersIn(fight.text)).not.toContain(String(TARGETS["screen.words-at-rest-fight"].value));
   });
@@ -115,6 +115,40 @@ describe("the work of a round", () => {
         nextRound(s, new Tx("2026-12-07T00:00:00.000Z"), g.id, role, "a test");
         expect(workOf(g.id, role), `${g.id} ${role}`).toEqual(s.stages[g.id]!.work);
       }
+  });
+});
+
+// The referee of the stage texts (asks 4 and 10, 2026-12-08). G4's work was the look-fix shape alone: its fixer wired the
+// art after the first look, so a gate passed in that round ended the stage with the wired screens seen by no looker; F1's
+// last part was the same. And A3's fix rounds ran the author shape's fix seat, though the design gives them critics
+// and a revision, whose cast and texts were never launched.
+describe("the seats the graph gives the screens and the pool", () => {
+  it("a wiring seat runs before the lookers of the screens on content and of the later acts", () => {
+    for (const [id, part] of [["G4", 0], ["F1", 2]] as const) {
+      const work = workOf(id, "first");
+      expect(work.slice(part, part + 2), id).toEqual(["solo", "look-fix"]);
+      const seats = seatsOf("solo", castOf(id, "solo", "first"));
+      expect(seats.map((x) => [x.name, x.duty]), id).toEqual([["wire", "wire"]]);
+      const brief = briefText({ game: "four-dollars", dir, id, round: 1, part, role: "first", shape: "solo", index, worker }, castOf(id, "solo", "first"), seats[0]!);
+      expect(brief, id).toContain("You wire the round's screens before any looker sees them");
+      expect(brief, id).toContain(id === "G4" ? "## Screens on content: the wiring" : "**The wiring**: `yard/harness/stages/G4.wire.md`");
+    }
+    // Their look-fix rounds look again at what the last fixer left: no wiring seat.
+    expect(workOf("G4", "look-fix")).toEqual(["look-fix"]);
+    // Any other stage's solo seat is still `solo`.
+    expect(seatsOf("solo", castOf("G5", "solo", "first")).map((x) => x.name)).toEqual(["solo"]);
+  });
+
+  it("the pool's fix rounds are its critics, a revision and the referee", () => {
+    expect(workOf("A3", "critics-revision")).toEqual(["several"]);
+    const cast = castOf("A3", "several", "critics-revision");
+    const seats = seatsOf("several", cast);
+    expect(seats.map((x) => x.name)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee"]);
+    const revise = briefText({ game: "four-dollars", dir, id: "A3", round: 2, part: 0, role: "critics-revision", shape: "several", index, worker }, cast, seats.find((x) => x.name === "revise")!);
+    expect(revise).toContain("## The pool, revised");
+    expect(revise).toContain("No author follows you");
+    // Another stage's fix role still runs its last shape.
+    expect(workOf("A4", "fix")).toEqual(["author"]);
   });
 });
 

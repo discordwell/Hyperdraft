@@ -70,6 +70,7 @@ import {
   afterGate,
   workFor,
   firstRuns,
+  freshWork,
   gradeOf,
   haltRun,
   markSent,
@@ -608,6 +609,12 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     appendDecisions(dir, t.decisions);
     writeState(dir, s);
   };
+
+  // A stage the graph gave new work since the run began takes it before its first round (state.ts freshWork).
+  {
+    const t = tx();
+    if (freshWork(s, t).length > 0) commit(t);
+  }
 
   if ((o.sent ?? []).length > 0) {
     const t = tx();

@@ -90,7 +90,7 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
 ];
 
 /** What DESIGN 2.2 asks of a stage beyond its shape's default. */
-type Over = { drafts?: number; judges?: readonly (readonly [string, string])[]; players?: readonly (readonly [string, string])[]; contract?: boolean; authors?: readonly string[] };
+type Over = { drafts?: number; judges?: readonly (readonly [string, string])[]; players?: readonly (readonly [string, string])[]; contract?: boolean; authors?: readonly string[]; wire?: boolean };
 const STAGE: Readonly<Record<StageId, Over>> = {
   T2: { drafts: 5 },
   // Five, raised from three on 2026-12-08 (the maintainer): the mechanic is the game, and three blind drafts from one
@@ -107,7 +107,10 @@ const STAGE: Readonly<Record<StageId, Over>> = {
     contract: true,
   },
   A4: { authors: ["act-one", "act-two", "act-three"] },
-  F1: { authors: ["act-two", "act-three"] },
+  // The screens on content, and the later acts' screens: a wiring seat before the lookers (graph.ts), so the first look
+  // sees the wired screens.
+  G4: { wire: true },
+  F1: { authors: ["act-two", "act-three"], wire: true },
   T5: { players: PLAYERS },
   A7: {
     players: [
@@ -131,7 +134,7 @@ function full(id: StageId, shape: Shape): Record<string, Seat[]> {
   const o = STAGE[id] ?? {};
   switch (shape) {
     case "solo":
-      return { solo: [seat("solo", "solo")] };
+      return { solo: [o.wire ? seat("solo", "wire", "wire") : seat("solo", "solo")] };
     case "several":
       return { draft: drafts(o.drafts ?? 3), judge: lensed("judge", "judge", o.judges ?? JUDGES), synthesis: [seat("synthesis", "synthesis")], referee: [seat("referee", "referee")] };
     case "build":
