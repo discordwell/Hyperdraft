@@ -55,3 +55,12 @@
   the encounters; the stub (template client, no finals) passes every screen check but first-look and the sweep.
 - Verified on a copy of delve's state.json: freshWork gives G4 [solo, look-fix] and F1 [author, art-batch, solo,
   look-fix]; A3's critics-revision round seats judge x4, revise, referee. No brief of a later round lacks a text.
+
+## The trunk and the reruns
+
+- Merged origin/yard-trunk 0fceded5 at d40c4a4a, no conflict. pnpm typecheck caught my test's `.sort()` on a readonly
+  list: fixed cbff7bea. After the merge: typecheck clean; stage 48, brief 68, job 11 green; pnpm full stub green 87 s;
+  harness tests (inside pnpm game) 165 green; the harness's dry run 28 of 28 (600 s).
+- pnpm game four-dollars --workers 2 waited on the worker lock (8 of 8 held by other runs' sims) for its fast tests.
+- Scratch clones removed; the walk's logs kept in the scratch folder.
+- Report: harness-HC-check.md.
