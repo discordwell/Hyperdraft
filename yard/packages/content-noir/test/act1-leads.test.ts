@@ -587,7 +587,7 @@ describe("engine text", () => {
     expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe("Rewrite step 2 to 5 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
-    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("the shell man flees");
+    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it.
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets* and if the case was passed by fighting, set *ragman_warned*");

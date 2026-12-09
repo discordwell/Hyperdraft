@@ -2607,9 +2607,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.recording-replays"
+      "kind": "check",
+      "id": "screen.recording-replays"
     },
     "proposed": [],
     "otherReading": "A guideline, because \"that would be good to do\" is soft. The second message says what to record."

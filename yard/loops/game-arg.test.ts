@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gameIds, readManifest } from "../packages/core/node/manifest.ts";
+import { gameSteps } from "./game.ts";
 import { forGame, gameTableSteps, loopGame, needClient, tsc } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
@@ -27,6 +28,17 @@ describe("forGame", () => {
   it("typechecks the game's pack where the loop's list does not, so a green loop compiled that game", () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     expect(forGame([tsc("packages/core")], readManifest("anchor")).map((s) => s.args)).toEqual([["-p", "packages/core"], ["-p", "packages/content-anchor"]]);
+  });
+});
+
+describe("pnpm game's steps", () => {
+  it("run the wiki check of a game whose manifest names a wiki, on that game, and list it as not run for one with none", () => {
+    const said: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((s: string) => void said.push(s));
+    const wikiStep = (id: string) => forGame(gameSteps(readManifest(id), 2), readManifest(id)).filter((s) => s.args[0] === "packages/wiki/bin/check.ts");
+    expect(wikiStep("four-dollars").map((s) => [s.name, ...s.args])).toEqual([["wiki check", "packages/wiki/bin/check.ts", "--game", "four-dollars"]]);
+    expect(wikiStep("probe")).toEqual([]);
+    expect(said).toContain("not run wiki check: probe has no wiki (yard/games/probe/game.json names none)");
   });
 });
 

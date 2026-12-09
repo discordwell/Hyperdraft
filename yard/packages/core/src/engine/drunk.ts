@@ -19,6 +19,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { defOf } from "./lookup.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
+import { hasEnergyPool } from "../chassis.ts";
 
 /** 100% in basis points: a roll is an integer in [0, ALWAYS). */
 const ALWAYS = 10000;
@@ -97,6 +98,8 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 
 /** Rule 15 with Iron Liver: the energy playing this hand card costs now. */
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
+  // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
+  if (!hasEnergyPool(es.game)) return 0;
   return face.cost + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
 }
 

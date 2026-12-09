@@ -26,13 +26,18 @@ import { runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
 import { cardText, effectSentences } from "./render.ts";
+import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
 
 /** The card's text, its numbers as playing it now would give them. */
 export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
-  const upgraded = (es.run.deck[uid]?.tier ?? 0) > 0;
+  const tier = es.run.deck[uid]?.tier ?? 0;
+  // A card a module fires has the module's words (X4b): its face's operations are not what it does.
+  const words = mechCardText(es.game, def, tier);
+  if (words !== null) return words;
+  const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return cardText(later, def, upgraded);

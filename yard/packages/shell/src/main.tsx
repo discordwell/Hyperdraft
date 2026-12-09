@@ -26,6 +26,7 @@ if (refused !== null) throw new Error(refused);
 
 const params = new URLSearchParams(location.search);
 const hooks = params.has("hooks");
+const seeded = hooks && /^\d+$/.test(params.get("seed") ?? "") ? Number(params.get("seed")) : null;
 const clock = new BrowserClock();
 // A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
 // every CSS transition and animation at its end (theme/css.ts); the stage holds its idles at rest.
@@ -34,16 +35,17 @@ if (hooks && params.has("frozen")) {
   document.documentElement.dataset["frozen"] = "";
 }
 trackInput();
-const storage = browserStore();
+const storage = browserStore(game.ns);
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
 // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
-// history). A page under test hooks records nothing.
+// history). A page under test hooks records nothing, but with `&record=1`: the whole-game test (loops/whole.ts) plays
+// a run through the hooks and replays what the page recorded.
 const runlogUrl = ((): string | null => {
   const v = import.meta.env["VITE_YARD_RUNLOG"] as string | undefined;
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = hooks
+const runlog = hooks && !params.has("record")
   ? null
   : new RunLogBox({
       ns: game.ns,
@@ -60,7 +62,8 @@ const store: Store<GameShape> = new Store<GameShape>({
   clock,
   storage,
   strict: import.meta.env.DEV,
-  randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
+  // A page under test hooks takes its runs' seed from `&seed=N`, so a whole-game test names the run it plays.
+  randomSeed: () => (seeded ?? crypto.getRandomValues(new Uint32Array(1))[0]!),
   replayer: createReplayer,
   runlog,
   // The variant the page plays (BUILD.md V1; BRIEF 5.11): `?variant=` in the address; a name the game lacks is ignored.

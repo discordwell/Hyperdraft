@@ -385,7 +385,8 @@ export type EncounterSetup = {
   readonly caseId: CaseId;
   readonly difficulty: Difficulty;
   readonly soured: boolean;
-  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** `tier` (X4b), where given, is the card's starting tier in place of `upgraded`'s 0 or 1. */
+  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean; readonly tier?: number }[];
   readonly relics: readonly RelicId[];
   readonly flags: readonly FlagId[];
   readonly hp: number;

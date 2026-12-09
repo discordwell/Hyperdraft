@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.ashworth.defeat.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: coming apart like an old coat, slumped to his knees, his dove-grey coat hanging empty from one shoulder, a pale dust drifting from his cuffs and collar, his homburg fallen beside him, his face a smooth oval of flat pale silver glass reflecting nothing, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it.\nA character from Harrow, a gray port city on a lake, autumn 1931: a rich alderman of a secret society, a lean gentleman. A lean gentleman in his fifties with a long, pale, handsome face and a clipped grey moustache. A grey homburg hat, a dove-grey overcoat to the knee over a dark charcoal suit, a pearl-grey tie, grey gloves, black shoes. A long, narrow sliver of mirror glass held low in his left hand like a knife, its face a flat pale silver.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.ashworth.idle.png",
+   "sha256": "e391169c3c2da8639256dc1e159b0cc3f63bba74b9c880eefd6327dadef5d900"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "45195ef1722a7c7498520f58fe54bfd4a0bf21400ed7d71da5a8a78aac6ed600",
+ "generation_id": "83442e7d-ac75-4a5b-ac5e-027775bbb300",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-19-33-01a2533c-08cb-7b90-bb32-8f42bb88ac00.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2533c-08cb-7b90-bb32-8f42bb88ac00/exec-1ba4de2c-0e0a-4514-ad77-ef55f6c8fbb6.png",
+ "wall_seconds": 57.3,
+ "tool_seconds": 32.7
+}

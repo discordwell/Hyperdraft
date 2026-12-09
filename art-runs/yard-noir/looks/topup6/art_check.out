@@ -1,0 +1,32 @@
+
+> yard@ yard /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-new/yard
+> node harness/bin/yard.ts art check --game four-dollars
+
+art check: B (/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/final/B): PASS
+  the cast: 262 pictures, red plus orange 24.8%, dominant hue orange
+  hue spread: red plus orange 24.8% of the cast's pixels, against the references' 34.2% (40 pulp detective covers, 1928-36): pass
+    dominant hue: orange (17.6%); bands over 1%: red 7.1%, orange 17.6%, azure 3.1%, magenta 1.3%, rose 3.4%
+    every band against the references' mean plus 5 points† (advisory): none over
+    red plus orange 24.8%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 20.5 (references 15.2 to 39.7), strong colour 34.8% (floor 33.1%, style B): pass
+  busyness: the busiest plate's band 6.5% (bg.case.the_hill_account), against the accepted screens' 6.6%; 0 of 51 over: pass
+  coverage: 341 keys (40 enemies, 26 people, 112 cards, 56 relics, 99 places, 8 panels); 0 without a picture of their own: pass
+  consistency: 234 figures, the manifest; 0 faults: pass
+    in several pieces, listed: 19 (char.benny_lusk.hit (2), char.benny.hit (2), char.bookkeeper.hit (5), char.bootlegger.hit (5), char.butler.attack (2), char.coyle.hit (2), ...)
+  weather: rain in 5 of 51 places (9.8%); a census, no share is a target
+  likeness: 111 faces, 6079 pairs of different people; listed for a reader, at least as alike as one person's own two paintings, at the median of 26 (0.647): 8
+    char/benny and char/benny_lusk: 1.000
+    bust/benny and char/benny_lusk: 0.885
+    char/debtor_june and person/june: 0.831
+    bust/june and char/debtor_june: 0.791
+    person/dot and person/dot_league: 0.710
+    bust/ostrow and person/inspector: 0.684
+    bust/leon and char/debtor_leon: 0.679
+    bust/bridget and bust/rosa: 0.670
+
+each style's red plus orange, beside the discarded palettes:
+  B                 24.8%  dominant orange
+  B-orange (discarded)  62.3%  dominant red: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        34.2%  (40 pulp detective covers, 1928-36)
+ok

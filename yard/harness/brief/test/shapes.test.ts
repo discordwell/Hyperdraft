@@ -137,6 +137,9 @@ describe("each shape with stub agents", () => {
     // A stage that is not a judgment stage keeps the session's model at its judges.
     const { ran } = await runShape("several", "A3", stub());
     expect(ran.calls.filter((c) => roleOf(c) === "judge").every((c) => c.opts["model"] === undefined)).toBe(true);
+    // The pool's fix round: its critics, a revision and the referee; no draft (the referee of the stage texts, ask 10).
+    const fix = await runShape("several", "A3", stub(), "critics-revision");
+    expect(fix.ran.labels.map(nameOf)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee"]);
   });
 
   it("build: the architect's split fans out one unit an agent; a clean verifier sends nothing to the fixer", async () => {

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/piece.book.png",
+ "prompt": "One small object on its own for a game screen, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins.\nObject: A thick old ledger bound in faded mauve cloth with worn brass corners, closed, a frayed green ribbon marker hanging from it, its spine and cover plain with no lettering.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1383,
+ "height": 1137,
+ "mode": "RGBA",
+ "sha256": "f6e0fb6bd1ef155c1bc715faf47e2e11f1763c8de45fff5ee7d6990d3e7021dd",
+ "generation_id": "12b7027c-6a1f-42e2-9cd6-10419dfe4663",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-21-37-01a2533d-ed07-71b0-8b11-959e8bfd4417.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2533d-ed07-71b0-8b11-959e8bfd4417/exec-313f28d2-34c2-4f89-876d-acd3aa73b090.png",
+ "wall_seconds": 48.7,
+ "tool_seconds": 29.6
+}

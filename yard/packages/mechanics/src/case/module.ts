@@ -126,7 +126,10 @@ export const caseModule: Mechanic = {
     problem: (es, payload) => {
       const p = spendOf(payload);
       if (p === null) return `"${payload}" is not a spend: card uids joined by commas, ":opt" for the optional step first`;
-      return spendMenu(es).includes(spendPayload(p.spend, p.optionalFirst)) ? null : "that spend is not legal now (rules 9, 22, 23, 42)";
+      // One key for one spend (X4b): a spend is a set (rule 27), written in ascending uids, as the menu lists it.
+      const key = spendPayload(p.spend, p.optionalFirst);
+      if (key !== payload) return `write the spend's cards in ascending order: ${key}`;
+      return spendMenu(es).includes(key) ? null : "that spend is not legal now (rules 9, 22, 23, 42)";
     },
     name: (payload, card) => {
       const p = spendOf(payload);

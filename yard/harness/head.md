@@ -38,7 +38,8 @@ root, and every command runs in its `yard/` folder.
 - **Defects.** Every real defect gets a regression test that fails without its fix; name it in your result's
   `tests`. An owner's detail keeps its dated comment.
 - **Asks.** A need in another lane's paths is an ask, not an edit: one line in `run/asks.jsonl`, as
-  `{"id": "<stage>-<word>", "from": "{{lane}}", "to": "<lane>", "what": "<the field or picture, what it means, where it is needed>", "status": "open"}`.
+  `{"id": "<stage>-<word>", "from": "{{lane}}", "to": "<lane>", "what": "<the field or picture, what it means, where it is needed>", "path": "<the file it is about, when you know it>", "status": "open"}`.
+  The shell (`yard/packages/shell`) draws every game and is the harness's: what it lacks is an ask to `harness`.
 - **Browsers.** Close every browser and server you start. Browser jobs and image jobs at once: `slots.browsers`
   and `slots.image-jobs` in `yard/harness/targets.ts`.
 - **Public.** The repository is public: no hostname, address, key or account name in anything you write.

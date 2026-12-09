@@ -115,6 +115,15 @@ export class Store<G extends GameShape> {
     this.snap = this.build();
   }
 
+  /**
+   * Whether the new-run page says runs are recorded (docs/yard/site/DESIGN.md 4.4): this page records and sends, and
+   * this browser never started a recorded run of this game.
+   */
+  get recordNotice(): boolean {
+    const box = this.deps.runlog ?? null;
+    return box !== null && box.sending && !box.started;
+  }
+
   /** The shell's one clock (SPEC §1 #18): the replay and the stage run on it. */
   get clock(): Clock {
     return this.deps.clock;
@@ -377,7 +386,11 @@ export class Store<G extends GameShape> {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = parseSettings({ ...this.settings, ...patch });
-    if (patch.record !== undefined) this.deps.runlog?.setEnabled(this.settings.record);
+    if (patch.record !== undefined) {
+      this.deps.runlog?.setEnabled(this.settings.record);
+      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
+      if (!this.settings.record) this.session?.stopRecording();
+    }
     this.replayer.setSpeed(this.settings.speed);
     writeSettings(this.deps.storage, this.game.ns, this.settings);
     this.emit();

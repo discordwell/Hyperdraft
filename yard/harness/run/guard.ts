@@ -9,11 +9,14 @@
 //
 // `stage end` adds the late-note rows a result leaves unlisted (1.4), by the timing rule of brief/late-notes.ts.
 //
-// Every fault is collected; nothing stops at the first. The check-files list, the game's extra lane paths and the
-// pin are read at the base commit, so a stage cannot loosen the rules its own diff is read by.
+// Every fault is collected; nothing stops at the first. The check-files list and the pin are read at the base commit, so
+// a stage cannot loosen the rules its own diff is read by. The game's extra lane paths are read at the base and, inside
+// the game's own folder only, at the head too (`lanesAtEnd`), so a stage can end with a part it made.
 
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Lane } from "../graph.ts";
-import { type GameLanes, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
+import { type GameLanes, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 
 export type Fault = { readonly code: string; readonly path: string; readonly message: string };
@@ -56,9 +59,8 @@ export function readCheckFiles(repo: string, rev: string): readonly string[] {
     .map((l) => `yard/${l.replace(/^\/+/, "")}`);
 }
 
-/** The paths a game adds to its lanes, from `games/<id>/game.json`'s `lanes` at `rev`. */
-export function readGameLanes(repo: string, rev: string, game: string): GameLanes {
-  const text = show(repo, rev, `yard/games/${game}/game.json`);
+/** The paths a game adds to its lanes, from the text of its `game.json` (its `lanes`); none when it does not parse. */
+function lanesOfManifest(text: string | null): GameLanes {
   if (text === null) return {};
   try {
     const lanes = (JSON.parse(text) as { lanes?: unknown }).lanes;
@@ -71,10 +73,37 @@ export function readGameLanes(repo: string, rev: string, game: string): GameLane
   }
 }
 
+/** The paths a game adds to its lanes, from `games/<id>/game.json`'s `lanes` at `rev`. */
+export function readGameLanes(repo: string, rev: string, game: string): GameLanes {
+  return lanesOfManifest(show(repo, rev, `yard/games/${game}/game.json`));
+}
+
+/** The same, from the manifest as a worktree holds it now (a checkpoint reads the files it is about to commit). */
+export function gameLanesIn(worktree: string, game: string): GameLanes {
+  const f = join(worktree, "yard", "games", game, "game.json");
+  return lanesOfManifest(existsSync(f) ? readFileSync(f, "utf8") : null);
+}
+
+/**
+ * A game's lanes read where the stage ends as well as at its base: the base's paths whole, and of the end's only those
+ * inside the game's own folder. So a stage can end with a part it made and named in the manifest (the slice stage's
+ * client and the paths it needs), and its own diff cannot widen what it may write outside its game. The release pin
+ * stays F7's (pin.ts reads it apart).
+ */
+export function lanesAtEnd(base: GameLanes, end: GameLanes, game: string): GameLanes {
+  const inGame = (p: string) => p.startsWith(`${gameDir(game)}/`) && !p.split("/").includes("..");
+  const out: Partial<Record<Lane, readonly string[]>> = { ...base };
+  for (const [lane, paths] of Object.entries(end) as [Lane, readonly string[]][]) {
+    const added = paths.filter((p) => inGame(p) && !(base[lane] ?? []).includes(p));
+    if (added.length > 0) out[lane] = [...(base[lane] ?? []), ...added];
+  }
+  return out;
+}
+
 /** Everything a stage may write: its lanes' paths; for a theme stage its game's documents (lanes.ts); for F7 its
- * game's release pin. */
-export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[]): readonly string[] {
-  const extra = readGameLanes(repo, base, game);
+ * game's release pin. `end`: the game's lanes where the stage ends (its head, or its worktree), read by `lanesAtEnd`. */
+export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[], end: GameLanes = {}): readonly string[] {
+  const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);
   const checks = readCheckFiles(repo, base);
   return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : [])];
 }
@@ -198,7 +227,7 @@ export type GuardOut = {
 
 export function guard(i: GuardInput): GuardOut {
   const changes = changesOf(i.repo, i.base, i.head);
-  const declared = declaredPaths(i.repo, i.base, i.stage, i.game, i.lanes);
+  const declared = declaredPaths(i.repo, i.base, i.stage, i.game, i.lanes, readGameLanes(i.repo, i.head, i.game));
   const checks = readCheckFiles(i.repo, i.base);
   const faults: Fault[] = [];
   const touched = [...new Set(changes.flatMap((c) => (c.old !== null && c.old !== c.path ? [c.old, c.path] : [c.path])))];

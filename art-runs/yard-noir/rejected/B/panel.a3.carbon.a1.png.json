@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.carbon.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a young woman's small hand with bitten nails holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "85f24f826961eca60790c8b85571380736a153548d68c6ff352d6392987ba0d8",
+ "generation_id": "0f3a2fad-1527-4aec-8a2f-156c47ed5aba",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-17-18-01a25339-f94f-7c80-bc4e-0361f9fc7d41.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25339-f94f-7c80-bc4e-0361f9fc7d41/exec-fee3b707-c62e-4ec2-bc73-0ec7f1fa8591.png",
+ "wall_seconds": 40.1,
+ "tool_seconds": 23.6
+}

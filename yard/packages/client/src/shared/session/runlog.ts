@@ -8,22 +8,25 @@
 //     (`VITE_YARD_RUNLOG`, default `runlog` beside the page), each kept until the server answers, so a player who is
 //     offline loses nothing and notices nothing; a hidden page beacons what is queued, and a resend changes nothing on
 //     the server (it appends each line it does not hold);
-//   - the switch: Settings' RECORD RUNS; off, nothing is sent: what is queued waits, and the session takes no more
-//     lines out of its record, so when it is on again the run goes on from the last line sent, its start included.
-//     (ux look, 2026-12-06, defect 1: off dropped the queue and the lines taken meanwhile, so a run switched off and
-//     on reached the server without its start, and the reader could not read it.)
+//   - the switch: Settings' RECORD RUNS. Off, nothing of a run is recorded or sent: a run started while it is off is
+//     never recorded, and switching it off mid-run ends that run's record where it stands (session.ts
+//     `stopRecording`), so switching it on again records nothing of that run: the next run is recorded from its start.
+//     A run is recorded whole from its start or not past the moment it was switched off, never with a hole. What was
+//     queued before it was switched off (recorded while it was on) waits, and goes when it is on again.
+//     (ux look, 2026-12-06, defect 1: off dropped the queue, so a run switched off and on reached the server without
+//     its start. site check, 2026-12-08: off kept recording in the browser, and on again sent the part played off.)
 
 import type { Game, GameState } from "@yard/core";
 import { gameForRun } from "@yard/core";
 import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
 import { RunRecorder } from "@yard/protocol";
 import type { KeyValueStore } from "./save.ts";
-import { SAVE_KEY } from "./save.ts";
+import { SAVE_KEY, STORAGE_PREFIX } from "./save.ts";
 
-export const PLAYER_KEY = "yard.noir.player";
-export const HISTORY_KEY = "yard.noir.runs";
-export const RUN_KEY = "yard.noir.run.";
-export const OUTBOX_KEY = "yard.noir.outbox";
+export const PLAYER_KEY = `${STORAGE_PREFIX}player`;
+export const HISTORY_KEY = `${STORAGE_PREFIX}runs`;
+export const RUN_KEY = `${STORAGE_PREFIX}run.`;
+export const OUTBOX_KEY = `${STORAGE_PREFIX}outbox`;
 
 /**
  * Finished and abandoned runs kept in the browser, by count and by the characters their logs take; the oldest go
@@ -114,12 +117,16 @@ export class RunLogBox {
     this.on = init.enabled;
   }
 
-  /** Settings' RECORD RUNS. Off sends nothing and keeps what is queued; on sends it. */
+  /**
+   * Settings' RECORD RUNS. Off sends nothing and keeps what is queued (the session stops its run's record: the store's
+   * `setSettings`); on sends what is queued.
+   */
   setEnabled(on: boolean): void {
     this.on = on;
     if (on) void this.flush();
   }
 
+  /** Whether runs are recorded: a run is recorded only from a start made while this holds, and only while it holds. */
   get enabled(): boolean {
     return this.on;
   }
@@ -143,6 +150,16 @@ export class RunLogBox {
     }
     this.player = id;
     return id;
+  }
+
+  /** Whether this browser ever started a run: its player id is made then (session.ts). */
+  get started(): boolean {
+    if (this.player !== null) return true;
+    try {
+      return this.storage?.getItem(PLAYER_KEY) != null;
+    } catch {
+      return false;
+    }
   }
 
   newRunId(): string {
@@ -290,12 +307,13 @@ export class RunLogBox {
 
   /**
    * A run in the save slot that a new run is about to overwrite: its recorder finishes it as abandoned, and it is kept
-   * and sent. A save from another build is read as plain JSON; when its state cannot be summed up, the run is kept as
+   * and sent. Nothing, while recording is off or for a run that is not recorded. A save from another build is read as plain JSON; when its state cannot be summed up, the run is kept as
    * it stands, unfinished.
    */
   abandonSaved(game: Game): void {
-    const env = readJson<{ readonly state?: GameState; readonly rec?: RecorderState } | null>(this.storage, SAVE_KEY, null);
-    if (env?.rec === undefined || env.state === undefined) return;
+    if (!this.on) return;
+    const env = readJson<{ readonly state?: GameState; readonly rec?: RecorderState | "off" } | null>(this.storage, SAVE_KEY, null);
+    if (env?.rec === undefined || env.rec === "off" || env.state === undefined) return;
     // The saved run's own variant (BUILD.md V1): its summary is read on the game it played.
     let played: Game;
     try {

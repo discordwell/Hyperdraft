@@ -1,0 +1,28 @@
+
+> yard@ art:catalog /Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard
+> node tools/art/catalog.ts B
+
+style B: 535 images to make, 16 model sheets first
+  sheet       16 generated
+  char        185 real
+  person      32 real
+  bust        28 real
+  bgDistrict  5 real
+  bgCase      43 real
+  bgAct       3 real
+  card        118 real
+  relic       56 real
+  panel       29 real
+  duty        1 real
+  fx          1 real
+  scene       1 real
+  map         4 real
+  office      13 real
+  piece       5 real
+  shop        2 real
+  dayoff      1 real
+  part        8 generated
+  not made: 27 (derived from another image, or nothing to draw)
+  card briefs: 118 of 118 written, 0 missing (old wording)
+  relic briefs: 56 of 56 written, 0 missing (old wording)
+wrote /Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/catalog/B/sheets.json and jobs.json

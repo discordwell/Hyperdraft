@@ -50,7 +50,8 @@ export type RunSetup = {
   readonly profile?: Profile;
   readonly forced?: Partial<Record<RngKey, ForcedRoll>>;
   // Overrides for examples and tests. Defaults: the content's starter deck (plus Hangover on Hard), max HP, start gold, nothing else.
-  readonly deck?: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** `tier` (X4b), where given, is the card's starting tier in place of `upgraded`'s 0 or 1. */
+  readonly deck?: readonly { readonly card: CardId; readonly upgraded: boolean; readonly tier?: number }[];
   readonly hp?: number;
   readonly gold?: number;
   readonly relics?: readonly RelicId[];
@@ -95,7 +96,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   const coldOpen = coldOpenFor(game, setup);
   if (!act1.coldOpens.includes(coldOpen)) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
   const deck = setup.deck ?? [
-    ...content.starterDeck.map((card) => ({ card, upgraded: false })),
+    ...content.starterDeck.map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];
@@ -124,7 +125,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     fenceVisits: 0,
     lastEncounter: null,
   };
-  for (const c of deck) createCard(run, c.card, c.upgraded ? 1 : 0, lifetimeOf(cardDef(content, c.card)), "start");
+  for (const c of deck) createCard(run, c.card, c.tier ?? (c.upgraded ? 1 : 0), lifetimeOf(cardDef(content, c.card)), "start");
   // Each module's state in the run (core mechanic.ts, ask T3-contract 4), absent when no module keeps any.
   const mech = initRunMech(game, run);
   if (mech !== undefined) run.mech = mech;

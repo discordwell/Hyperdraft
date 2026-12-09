@@ -775,10 +775,11 @@ export type Limit = {
 
 export const LIMITS = {
   // 2.5: loops and jobs
-  "loop.game": { what: "`pnpm game`", value: 90, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
+  "loop.game": { what: "`pnpm game`", value: 120, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86).", note: "90 s when measured on 2026-12-05. Raised on 2026-12-09: the suite grew by the client shell, the mechanic contract and the harness's own tests (about 3,590 fast tests from about 2,900), and the players' unit measured the loop at about 85 s at ordinary load before those landed." },
   "loop.soak": { what: "`pnpm game:soak`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.gfx": { what: "`pnpm gfx`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.bench-scale": { what: "The most a loop budget is scaled for load from outside the harness's own process tree", value: 2, unit: "times†", from: "proposed", proposed: true, section: "2.5", heldBy: "`yard bench`, read by `stage end` just before each loop (harness/run/bench.ts). A machine the harness itself loaded earns no longer budget." },
+  "job.start-hours": { what: "The wall budget of one start of a measuring job: past it the job stops, and started again continues from its chunks", value: 6, unit: "hours†", from: "proposed", proposed: true, section: "2.1", heldBy: "`yard job` (exit 3: run it again to continue). It bounds a start, not the measurement." },
   "lab.fights-per-arm": { what: "Fights an arm in a lab pass", value: 48, unit: "fights", from: "design", proposed: false, section: "2.5, 4.2", heldBy: "The lab's default. A claim counts at 48 or more held-out fights." },
   "lab.seeds": { what: "Seeds in a lab pass", value: 2, unit: "seeds", from: "design", proposed: false, section: "4.2", heldBy: "The lab's default. One seed prints 'one run, not a finding'." },
   "lab.pass-bill": { what: "A whole lab pass at 48 fights an arm and two seeds", value: 72, unit: "thread-hours", from: "estimate", proposed: false, section: "2.5, 3.6", heldBy: "The job's budget.", note: "Q1 prints the real bill and this entry is set from it." },

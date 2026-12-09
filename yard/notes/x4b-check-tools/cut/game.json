@@ -1,0 +1,5 @@
+{
+  "id": "x4bcut",
+  "title": "The X4b check's cut of delve's course (scratch, never committed as a game)",
+  "pack": { "module": "yard/games/x4bcut/content/index.ts", "export": "game" }
+}

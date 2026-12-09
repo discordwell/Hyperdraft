@@ -69,6 +69,7 @@ export const STAGES: readonly Stage[] = [
   // ---- ACT 1: three lanes side by side -------------------------------------------------------------------------
   stage({ id: "A1", title: "rules and engine", phase: "act1", lanes: GAMEPLAY, needs: ["T8", "T5"], work: ["build"], gate: "the engine and text groups (6.4)", back: { to: "T3", bound: 1 } }),
   stage({ id: "A2", title: "the pilot learns it", phase: "act1", lanes: GAMEPLAY, needs: ["A1"], work: ["job", "solo"], gate: "the pilot uses each mechanic action when it is plainly right; the 'used the wrong way' list is empty", back: { to: "A1", bound: 1 } }),
+  // Its fix rounds are its critics and a revision (ROLE_SHAPE), not the author shape's fix seat.
   stage({ id: "A3", title: "the pool", phase: "act1", lanes: GAMEPLAY, needs: ["A2"], work: ["several", "author"], gate: "checkGame returns no gating fault; the fire census; caps removed by default (5.5)", fix: ["critics-revision", "critics-revision"] }),
   stage({ id: "A4", title: "the acts, rough", phase: "act1", lanes: GAMEPLAY, needs: ["A3"], work: ["author"], gate: "the encounter and story checks (6.2, 6.5); whole runs complete for random and greedy on both difficulties", back: { to: "A3", bound: 1 } }),
   stage({ id: "A5", title: "get good", phase: "act1", lanes: GAMEPLAY, needs: ["A4"], work: ["job", "solo"], gate: "the certificate (4.4); the mechanic ablation", loop: "getting-good", end: "degraded", back: { to: "A3", bound: 1 } }),
@@ -77,14 +78,16 @@ export const STAGES: readonly Stage[] = [
   stage({ id: "G1", title: "cast and pilot", phase: "act1", lanes: GRAPHICS, needs: ["T8"], work: ["art-batch"], gate: "the art checks of 7.3 on the pilot", fix: AMEND }),
   stage({ id: "G2", title: "screens on fixtures", phase: "act1", lanes: GRAPHICS, needs: ["G1", "A1"], work: ["build", "look-fix"], gate: "the screen checks of 7.4 on fixtures", fix: LOOK }),
   stage({ id: "G3", title: "art batch", phase: "act1", lanes: GRAPHICS, needs: ["G1", "A4"], work: ["art-batch"], gate: "every content key has a picture; the art checks of 7.3", fix: AMEND }),
-  stage({ id: "G4", title: "screens on content", phase: "act1", lanes: GRAPHICS, needs: ["G2", "G3"], work: ["look-fix"], gate: "the screen checks of 7.4 over every Act 1 encounter", fix: LOOK }),
+  // A wiring seat (`solo`, cast.ts's `wire`) before the lookers: the first look sees the wired screens, and a gate
+  // passed in that round has been looked at.
+  stage({ id: "G4", title: "screens on content", phase: "act1", lanes: GRAPHICS, needs: ["G2", "G3"], work: ["solo", "look-fix"], gate: "the screen checks of 7.4 over every Act 1 encounter", fix: LOOK }),
   stage({ id: "G5", title: "audio", phase: "act1", lanes: GRAPHICS, needs: ["A1"], work: ["solo"], gate: "the audio checks of 7.6" }),
   stage({ id: "W1", title: "wiki, manual", phase: "act1", lanes: WORDS, needs: ["A4"], work: ["solo", "look-fix"], gate: "the wiki checks of 6.7", fix: LOOK }),
   stage({ id: "J1", title: "join", phase: "act1", lanes: EVERY, needs: ["A7", "G4", "G5", "W1"], work: ["job", "look-fix"], gate: "every loop green at one trunk head; pnpm full; the intro's first-look read; no process left" }),
   stage({ id: "J2", title: "page", phase: "act1", lanes: [], needs: ["J1"], work: ["page"], gate: "the page's links resolve and the play copy serves", stop: 2 }),
 
   // ---- FINISH -----------------------------------------------------------------------------------------------------
-  stage({ id: "F1", title: "Acts 2 and 3 to full", phase: "finish", lanes: ["gameplay", "graphics"], needs: ["J2"], work: ["author", "art-batch", "look-fix"], gate: "A4's and G3's gates over all three acts; the story checks of 6.2", back: { to: "A3", bound: 1 } }),
+  stage({ id: "F1", title: "Acts 2 and 3 to full", phase: "finish", lanes: ["gameplay", "graphics"], needs: ["J2"], work: ["author", "art-batch", "solo", "look-fix"], gate: "A4's and G3's gates over all three acts; the story checks of 6.2", back: { to: "A3", bound: 1 } }),
   stage({ id: "F2", title: "get good again", phase: "finish", lanes: GAMEPLAY, needs: ["F1"], work: ["job", "solo"], gate: "the certificate on the whole run", loop: "getting-good", end: "degraded", back: { to: "A3", bound: 1 } }),
   stage({ id: "F3", title: "tune the run on Hard", phase: "finish", lanes: GAMEPLAY, needs: ["F2"], work: ["tune-round"], gate: "the bands of 5.2; stable on confirm seeds, then one read on the frozen seeds", loop: "tuning" }),
   stage({ id: "F4", title: "variants", phase: "finish", lanes: GAMEPLAY, needs: ["F3"], work: ["solo", "job"], gate: "every loop green on each variant; 5.6", end: "drop" }),
@@ -93,6 +96,13 @@ export const STAGES: readonly Stage[] = [
   stage({ id: "F7", title: "shelf", phase: "finish", lanes: GAMEPLAY, needs: ["F6"], work: ["solo"], gate: "the container serves each variant and loads a save; the release pin waits for the owner's yes" }),
   stage({ id: "F8", title: "page", phase: "finish", lanes: [], needs: ["F7"], work: ["page"], gate: "ledger check; the grade", stop: 3 }),
 ];
+
+/**
+ * Fix roles that run one shape of their stage's work, not its last: a pool stage's critics and a revision run the
+ * `several` shape's critics, a revise seat and the referee (DESIGN 2.2's fail column, "Critics and a revision, twice").
+ * A role whose shape is not in its stage's work runs the last shape, as every other fix role does.
+ */
+export const ROLE_SHAPE: Readonly<Record<string, Shape>> = { "critics-revision": "several" };
 
 /** Every edge as [from, to]: `to` needs `from`. `yard ledger check` reads this list. */
 export const EDGES: readonly (readonly [StageId, StageId])[] = STAGES.flatMap((s) => s.needs.map((n) => [n, s.id] as const));

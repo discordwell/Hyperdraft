@@ -2,20 +2,20 @@
 // running every check; exits 1 if any fails. The output is plain files with
 // relative links: serve the folder from any path, or open index.html. The
 // build's report (checks.html) goes to report/ beside the output, never into it. `--game ID` names the game (default
-// four-dollars); one with no wiki is refused (which-game.ts).
+// four-dollars), whose wiki module its manifest names; one with no wiki is refused (which-game.ts).
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildWiki, report } from "../src/build.ts";
-import { wikiGame } from "./which-game.ts";
+import { wikiOf } from "./which-game.ts";
 
 const args = process.argv.slice(2);
-wikiGame(args, "pnpm wiki:build");
+const { game } = await wikiOf(args, "pnpm wiki:build");
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist", import.meta.url));
 
-const result = buildWiki();
+const result = buildWiki(game);
 rmSync(out, { recursive: true, force: true });
 for (const [path, body] of result.files) {
   const file = join(out, path);

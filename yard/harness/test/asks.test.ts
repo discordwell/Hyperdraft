@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as askMain } from "../cmd/ask.ts";
 import { readJournal } from "../run/journal.ts";
-import { AskError, asksOf, blockingAsks, harnessAsks, parseAsk, readAsks, unownedAsks, updateAsk } from "../run/asks.ts";
+import { AskError, askLine, asksOf, blockingAsks, harnessAsks, parseAsk, readAsks, unownedAsks, updateAsk } from "../run/asks.ts";
 
 const root = mkdtempSync(join(tmpdir(), "yard-asks-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -30,6 +30,17 @@ function runDir(name: string): string {
   writeFileSync(join(dir, "asks.jsonl"), `${LINES.map((l) => JSON.stringify(l)).join("\n")}\n{"torn": \n`);
   return dir;
 }
+
+// The referee of the stage texts (ask 3): the shell is the harness's, so a game's stage that finds it short asks the
+// harness, and names the shell's file the unit that takes the ask starts from.
+describe("an ask that names a file", () => {
+  it("keeps the file it names and prints it with the ask", () => {
+    const a = parseAsk(JSON.stringify({ id: "G2-peek", from: "graphics", to: "harness", what: "the hand has no peek", path: "yard/packages/shell/src/hand.tsx", status: "open" }))!;
+    expect(a.path).toBe("yard/packages/shell/src/hand.tsx");
+    expect(askLine(a)).toBe("G2-peek (to harness, about yard/packages/shell/src/hand.tsx): the hand has no peek");
+    expect(harnessAsks([a]).map((x) => x.id)).toEqual(["G2-peek"]);
+  });
+});
 
 describe("which asks block a stage's end", () => {
   const asks = LINES.map((l) => parseAsk(JSON.stringify(l))!);

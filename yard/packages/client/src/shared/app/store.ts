@@ -322,6 +322,12 @@ export class Store {
   private variantChoice: TuningName | null;
   readonly errors: string[] = [];
 
+  /** Whether the new-run screen says runs are recorded: this page records, and this browser never started a run. */
+  get recordNotice(): boolean {
+    const box = this.deps.runlog ?? null;
+    return box !== null && box.sending && !box.started;
+  }
+
   constructor(deps: StoreDeps) {
     this.deps = deps;
     this.settings = readSettings(deps.storage);
@@ -1148,7 +1154,11 @@ export class Store {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
-    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);
+    if (patch.record !== undefined) {
+      this.deps.runlog?.setEnabled(patch.record);
+      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
+      if (!patch.record) this.session?.stopRecording();
+    }
     this.timeline.speed = this.settings.speed;
     writeSettings(this.deps.storage, this.settings);
     this.emit();

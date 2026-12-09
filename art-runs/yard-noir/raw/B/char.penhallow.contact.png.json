@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.penhallow.contact.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the instant the blow lands, the weapon struck home high and nearly level, not raised overhead and not swung low: the long white quill stabbed home like a dagger, his arm thrust out and up ahead of him toward screen-left with his fist higher than his own head, the quill held point foremost in his fist and its sharp point struck home at someone at screen-left at the height of the other man's face, rising and lunging forward under the weight of the desk on his back, his weight on his front foot, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the city's old recorder of deaths, an old clerk. A very old clerk with long white hair and a long white face, bent double under a tall wooden standing desk of dark walnut brown strapped to his back with leather straps, its slanted top rising above his head, old ledgers in faded mauve and grey bindings spilling from its pigeonholes. A rusty black frock coat, black trousers, black shoes. A long white quill pen raised in his left hand like a dagger.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.penhallow.idle.png",
+   "sha256": "2b098e02dc758b04fbfb6d3b2aeb4d63197bd814fbf0e1638d0f2b579f4092b4"
+  }
+ ],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "0b182157fc8f1f7ba60516d717f5e44c35b82a90250a0914d380d021e9f54020",
+ "generation_id": "17fff792-ac50-491b-be1a-4d04e5eb717e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T21-23-42-01a253ad-b3fd-7d02-9517-5707ecd30c8f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a253ad-b3fd-7d02-9517-5707ecd30c8f/exec-afbee75d-5022-444f-9e71-376ff475e185.png",
+ "wall_seconds": 67.4,
+ "tool_seconds": 40.7
+}

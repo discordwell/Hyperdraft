@@ -16,6 +16,9 @@ import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/them
 import { SHADE } from "../../client/src/stage/figure-shade.ts";
 import type { EnemyLook, GameArt } from "./art.ts";
 import type { AnyExample } from "./examples.ts";
+import type { WikiGame } from "./build.ts";
+import { BASELINE_PATH } from "./checks.ts";
+import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH } from "./rules.ts";
 import { wikiExamples } from "./examples/index.ts";
 
 /** An encounter example or a run example (`kind: "run"`), told apart later by `isRunExample`. */
@@ -153,3 +156,6 @@ export function loadSource(): Source {
   const examples = [...fromContent, ...wikiExamples.filter((e) => !ids.has(e.id))];
   return { game: noirIndex.noir, wiki: noirIndex.wiki, art: noirArt, examples };
 }
+
+/** Her Mark's wiki as the builder takes a game's (build.ts `WikiGame`): the manifest's `wiki` names this module. */
+export const wikiGame: WikiGame = { source: loadSource, rules: RULES_JSON_PATH, bible: BIBLE_PATH, noExample: NO_EXAMPLE_PATH, baseline: BASELINE_PATH };

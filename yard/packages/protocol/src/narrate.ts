@@ -495,8 +495,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.card(e.card)} is upgraded.`);
         break;
       case "mech":
-        // A module's public event (core mechanic.ts emitMech), as the module names it.
-        lines.push(`${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
+        // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`).
+        lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       default:
         break;

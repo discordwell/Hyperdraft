@@ -6,7 +6,7 @@
 // A run log names its game in its header. A shell game's names its manifest id; the first game's names its content
 // (the chassis's reader, packages/sim, reads those). `shellGameOf` tells the two apart from the manifests.
 
-import type { Refusal, RunLog, RunLogAction } from "@yard/protocol";
+import type { Refusal, RunLog, RunLogAction, RunMark } from "@yard/protocol";
 import { stateHash } from "../../protocol/src/runlog/hash.ts";
 import type { ActionKey, Difficulty, Engine, GameShape, ObsOf, StateOf } from "../src/engine.ts";
 
@@ -23,6 +23,8 @@ export type ShellStep<G extends GameShape> = {
   readonly after: ObsOf<G>;
   /** The step told in lines (Engine.narrate). */
   readonly lines: readonly string[];
+  /** What the step means to the reader of people's runs (Engine.marks), or null when the game says none. */
+  readonly marks: readonly RunMark[] | null;
 };
 
 export type ShellRun<G extends GameShape> = {
@@ -30,6 +32,8 @@ export type ShellRun<G extends GameShape> = {
   readonly start: StateOf<G>;
   readonly final: StateOf<G>;
   readonly steps: readonly ShellStep<G>[];
+  /** The fight the run began in (Engine.opening), or null: it began elsewhere, or the game says none. */
+  readonly opening: Extract<RunMark, { readonly t: "fight" }> | null;
   /** How it ended: the footer's, or the engine's for a run that ended with no footer read; "unfinished" else. */
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
 };
@@ -73,13 +77,13 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
     if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);
     const after = e.observe(r.state);
-    steps.push({ entry, before, options, name: e.name(before, entry.key as ActionKey), after, lines: e.narrate(r.log, before, after) });
+    steps.push({ entry, before, options, name: e.name(before, entry.key as ActionKey), after, lines: e.narrate(r.log, before, after), marks: e.marks?.(r.log, before, after) ?? null });
     ended = e.ended(r.log) ?? ended;
     state = r.state;
   }
   if (log.footer !== null && stateHash(state) !== log.footer.hash) return refuse("the final state differs from the one recorded", log.footer.n);
   const result = log.footer !== null ? log.footer.summary.result : (ended ?? "unfinished");
-  return { ok: true, run: { log, start, final: state, steps, result } };
+  return { ok: true, run: { log, start, final: state, steps, opening: e.opening?.(e.observe(start)) ?? null, result } };
 }
 
 /** The ms a step took the player, less the replay it waited for (format.ts RunLogAction.wait), or null unmeasured. */

@@ -6,6 +6,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
+import { headJob } from "../../jobs/head.ts";
+import { simOutOf } from "../../jobs/ladder.ts";
 import { parseResult } from "../../run/state.ts";
 import { YARD, alive, scratch, until } from "./scratch.ts";
 
@@ -95,6 +97,42 @@ describe("a job", () => {
     expect(JSON.stringify(res)).not.toContain(s.root); // no absolute path in a file git tracks
     expect(parseResult(res)).toMatchObject({ halt: null, stopped: [] });
     expect(readdirSync(lock).filter((f) => f.endsWith(".json"))).toEqual([]); // every slot given back
+  });
+
+  // HC check (2026-12-08): a chunk whose result lacks a field the fold reads failed silently into a result with no runs.
+  it("fails by name, and writes no result, when its chunks do not fold", async () => {
+    const log = join(s.dir("nofold"), "ran.log");
+    const out = join(s.root, "nofold", "runs", "toy", "results", "A5", "r1", "p0.json");
+    const lines: string[] = [];
+    const folds = (rs: readonly unknown[]) => rs.map((x, i) => simOutOf(`c${i + 1}`, x));
+    const r = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 10, 2, { combine: folds }), chunks: chunksFor(out), cwd: s.root, print: (l) => lines.push(l) });
+    expect(r).toEqual({ code: 1, done: 2, of: 2 });
+    expect(lines.at(-1)).toBe("job A5: the chunks do not fold: job chunk c1: its result has no 'rows', so it cannot be folded (the sim's whole runs write it: packages/sim/bin/sim-runs.ts)");
+    expect(existsSync(out)).toBe(false);
+    expect(readdirSync(chunksFor(out)).filter((f) => f.endsWith(".json")).sort()).toEqual(["c1.json", "c2.json"]);
+  });
+
+  // The referee of the stage texts (ask 1): a stage's job reads steps at one head (the join, the integration), and a part
+  // no tool makes yet is refused by name in its bill and its result, so the stage's seats know what was not measured.
+  it("of steps at one head records each step's end, the head, and the parts it refused", async () => {
+    const out = join(s.root, "head", "runs", "toy", "results", "J1", "r1", "p0.json");
+    const lines: string[] = [];
+    const steps = [
+      { id: "green", what: "a green step", cmd: [process.execPath, "-e", "console.log('ok')"], seconds: 1 },
+      { id: "red", what: "a red step", cmd: [process.execPath, "-e", "console.log('FAIL the step'); process.exit(4)"], seconds: 1 },
+    ];
+    const lacks = [{ part: "a part no tool makes", tool: "a tool nobody built" }];
+    const sp = parseSpec({ ...headJob({ what: "steps", steps, lacks }), workers: 1 }, "J1");
+    const r = await runJob({ stage: "J1", game: "toy", round: 1, out, spec: sp, chunks: chunksFor(out), cwd: YARD, print: (l) => lines.push(l) });
+    expect(r).toEqual({ code: 0, done: 4, of: 4 });
+    expect(lines.find((l) => l.startsWith("  refused"))).toBe("  refused, not measured here: a part no tool makes: it lacks a tool nobody built");
+    const res = JSON.parse(readFileSync(out, "utf8"));
+    expect(res.job.lacks).toEqual(lacks);
+    expect(res.measured.oneHead).toBe(true);
+    expect(res.measured.head).toMatch(/^[0-9a-f]{40}$/);
+    expect(res.measured.green).toBe(false);
+    expect(res.measured.steps.map((x: { step: string; code: number }) => [x.step, x.code])).toEqual([["green", 0], ["red", 4]]);
+    expect(res.measured.steps[1].failed).toEqual(["FAIL the step"]);
   });
 
   it("continues after a kill: the chunks done are kept, the chunk running is stopped and run again, nothing is left running", async () => {
