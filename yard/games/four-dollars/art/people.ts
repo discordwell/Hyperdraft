@@ -67,7 +67,15 @@ export type Bystander = {
 };
 
 /** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
-export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3 };
+export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3; readonly from?: VoiceFrom };
+
+/**
+ * Words-art (2026-12-09; BUILD-WORDS.md §4, Portraits): a bust painted from a picture of the same person that came
+ * first, so a face beside a line is the face the stage shows. `file` is that picture's raw image, relative to the raw
+ * folder: an enemy's idle figure or a person's figure (`figure`), the person's own earlier portrait (`portrait`: Augie
+ * with Ida's paper, Strand with the statement), or a door-glass visitor's half-length figure (`half`).
+ */
+export type VoiceFrom = { readonly file: string; readonly as: "figure" | "portrait" | "half" };
 
 // The sentence every bystander's figure carries is the art tool's BYSTANDER (tools/art/people.ts).
 
@@ -481,6 +489,161 @@ export const STATION_PEOPLE: Readonly<Record<string, Bystander>> = {
   },
 };
 
+/**
+ * Words-art (2026-12-09; docs/yard/noir/words/BUILD-WORDS.md §4, Portraits): the faces the new words put beside a
+ * line, on a lead card's corner or at a receipt's head, each a bust in the busts' framing and ground. A person the stage
+ * or the office already paints is painted from that picture (`from`), so the face is one; everyone else from words, a
+ * face of their own. Keys are §4's. Nobody here is a child: the road kid and Fulton Street's kid are youths in their
+ * late teens, said so in their words.
+ */
+const WORDS_FACES: Readonly<Record<string, Voice>> = {
+  // Act 1's lines.
+  augie_paper: {
+    name: "Augie Sloane with Ida's paper",
+    who: "the detective, Augie Sloane, 41, at his desk in 1931, a tall, lean man, an adult",
+    look: "He holds Ida's paper up at his chest in both big hands, read close, his eyes down on it, tired and still: a thin lilac-grey carbon copy of a printed form folded in thirds, opened flat between his fingers, with no letters, words or numbers on it. His golden tan overcoat, his hat and his tie are those of his portrait.",
+    from: { file: "bust.augie.png", as: "portrait" },
+  },
+  big_sal: {
+    name: "Big Sal",
+    who: "Big Sal, a huge, heavy loan collector in his fifties, an adult",
+    look: "He is the man of his figure: a broad, jowled, clean-shaven face with small hard eyes and a thin, amused mouth, a grey felt fedora, a wine-red three-piece suit, a dark tie, a pale cream camel-hair overcoat over his shoulders, a gold watch chain across the waistcoat; his thick thumbs hooked in the waistcoat's armholes at his chest.",
+    from: { file: "char.big_sal.idle.png", as: "figure" },
+  },
+  ragman: {
+    name: "The Ragman",
+    who: "Silas Fenn, the Ragman, an old moneylender of the slums, a man in his sixties, an adult",
+    look: "He is the old man of his figure: a narrow, sharp, grey-stubbled face with a long nose and a sly grin, a worn flat cap, a great heap of many old patched coats worn one over another in faded blue, green, wine, ochre and violet. A small black ledger book on a steel chain locked to his wrist, held up at his chest in his thin fingers.",
+    from: { file: "char.ragman.idle.png", as: "figure" },
+  },
+  peacoat: {
+    name: "The Peacoat",
+    who: "the Peacoat, a big brawling sailor in his thirties, an adult",
+    look: "He is the sailor of his figure: a broad, ruddy, heavy-jawed face, a red knitted watch cap, a thick cream cable-knit sweater with a roll neck under a royal-blue double-breasted peacoat with brass buttons. One big hand is pressed to the side of his jaw, holding it, his face screwed up in pain and his laugh gone sour.",
+    from: { file: "char.peacoat.idle.png", as: "figure" },
+  },
+  professor: {
+    name: "The Professor",
+    who: "the Professor, an old master of a pickpockets' school, a thin man in his seventies, an adult",
+    look: "He is the old man of his figure: a thin, clever, lined face with small round spectacles on a long nose and wisps of white hair, a black mortarboard with a yellow tassel, a dusty-violet academic gown worn into holes over a grey waistcoat and a white wing collar; a thin wooden pointer raised in one hand, and a knowing, patient smile.",
+    from: { file: "char.professor.idle.png", as: "figure" },
+  },
+  daly: {
+    name: "Mrs. Daly",
+    who: "Mrs. Daly, the cook of a rich family on Crown Hill, a stout woman in her fifties, an adult",
+    look: "A stout, red-cheeked woman in her fifties with a broad, kind, worried face and grey-streaked auburn hair pinned up under a white cotton cook's cap. A long-sleeved cotton dress of strong deep teal, its sleeves pushed up her floury forearms, a white bib apron dusted with flour. A big wooden ladle held up in one hand at her shoulder, pointing down with it.",
+  },
+  kowalczyk: {
+    name: "Mrs. Kowalczyk",
+    who: "Mrs. Kowalczyk, a mother from the Flats, a stout, upright woman in her fifties, an adult",
+    look: "She is the woman of the reference, in her church hat: a small round black felt hat with a short brim and a little bunch of rose-pink cloth flowers at its side, a dark plum wool coat buttoned to the neck, a green leather handbag held high at her chest in both hands; a broad, proud, anxious face.",
+    from: { file: "parts/office.glass.kowalczyk.png", as: "half" },
+  },
+  neighbor: {
+    name: "The neighbor",
+    who: "a neighbor from Tar Street in the slums, a wiry man of about thirty, an adult",
+    look: "A wiry man of about thirty with a lean, unshaven face smudged with soot and his mouth wide open, shouting up. A collarless shirt of strong cobalt blue with its sleeves rolled to the elbow, black braces, a brown tweed flat cap pushed back on his head. One hand cupped beside his mouth, his eyes turned up toward screen-right, urgent.",
+  },
+  cobbler: {
+    name: "Feld the cobbler",
+    who: "Feld the cobbler, an old shoemaker who keeps the shop under the detective's office, a short, broad man in his sixties, an adult",
+    look: "He is the man of the reference: a short, broad old man with a heavy grey moustache and a kind, shrewd face, a brown flat cap, a blue work shirt with its sleeves rolled up, a stiff brown leather apron over his chest on a strap round his neck. A folded evening newspaper held up in one hand, its front page a plain pale band with no letters, words or numbers.",
+    from: { file: "parts/office.glass.cobbler.png", as: "half" },
+  },
+  road_kid: {
+    name: "The road kid",
+    who: "a road kid who rides the freight trains and sleeps at an old hobo's fire, a lanky youth of eighteen, in his late teens and plainly not a child",
+    look: "A lanky youth of eighteen with a long, thin, freckled face, a sharp chin, a crooked grin and straight black hair hanging over his ears under a battered grey newsboy cap. A too-big jacket of worn brown corduroy over a faded bottle-green shirt. A stub of yellow chalk held up between finger and thumb at his chest, his fingertips dusty yellow.",
+  },
+  fulton_kid: {
+    name: "Fulton Street's kid",
+    who: "one of a crew of young pickpockets in the slums, a slight youth of eighteen, in his late teens and plainly not a child",
+    look: "A slight youth of eighteen with a narrow, pale, sharp face, dark curly hair, a split lip and wary eyes, his chin down, cornered. A worn dark brown wool jacket with patched elbows over a grey jersey, and a girl's long knitted scarf of strong emerald green wound twice round his neck.",
+  },
+  harbor_cop: {
+    name: "The harbor policeman",
+    who: "a harbor policeman of a lake city in 1931, a weathered man in his fifties, an adult",
+    look: "A weathered man in his fifties with wind-burned cheeks, a square grey beard and steady pale eyes. A peaked police cap of navy blue with a small brass anchor badge, a navy-blue police tunic with brass buttons, and over his shoulders a short oilskin cape of deep bottle green, wet and shining with lake water; a coil of wet rope over one shoulder.",
+  },
+  sal_boy: {
+    name: "Sal's boy",
+    who: "one of a loan collector's young toughs, a man of about twenty-two, an adult",
+    look: "A young tough of about twenty-two with a lean, pock-marked face, a broken nose, a cocky half-smile and slicked-back black hair, no hat, a matchstick in the corner of his mouth. A collarless white shirt with its sleeves rolled, wine-red braces, a cheap grey waistcoat left open. One hand held out at his chest, palm up, asking to be paid.",
+  },
+  // Acts 2 and 3's lines.
+  miner: {
+    name: "The old miner",
+    who: "an old coal miner of sixty-five, a man, an adult",
+    look: "He is the old man of his figure: a stooped old miner with a white walrus moustache and a grimed, weathered, honest face under a black cloth cap, a heavy grey wool jacket over a faded blue shirt; a chipped white enamel tin cup of coffee held at his chest in both hands.",
+    act: 2,
+    from: { file: "person.old_miner.png", as: "figure" },
+  },
+  pour_man: {
+    name: "The man in the forms",
+    who: "a working man in his thirties, one of three a crooked contractor meant to bury in concrete, an adult",
+    look: "A working man in his thirties with a gaunt, frightened, grateful face, short dark hair and a grey cloth cap. A white undershirt and black braces, grey wet concrete splashed up his chest and arms; his wrists still tied together with a length of rope, held at his chest.",
+    act: 2,
+  },
+  night_man: {
+    name: "The night man",
+    who: "the night watchman of a savings bank, a big former prizefighter in his fifties, an adult",
+    look: "A big, heavy-shouldered man in his fifties with a flattened boxer's nose, a thick cauliflower ear, a shaved head and a dazed, sheepish face. A grey watchman's uniform jacket with nickel buttons buttoned to the neck. One big hand rubbing the back of his head, as a man does who has just sat up off the floor.",
+    act: 2,
+  },
+  stevedore: {
+    name: "The stevedore",
+    who: "a stevedore on the lake piers, a big dock worker in his forties, an adult",
+    look: "A big, broad dock worker in his forties with a square, scarred, stubbled face and a wary look. A plain brown flat cap, a sleeveless canvas work vest of dark slate blue over a faded red flannel shirt, a cargo hook of grey steel hooked over one shoulder by its wooden handle.",
+    act: 2,
+  },
+  pit_miner: {
+    name: "The miner off the night shift",
+    who: "a coal miner just off the night shift, a man in his thirties, an adult",
+    look: "A coal miner in his thirties with his face black with coal dust but for pale rings round his eyes, white teeth in a tired grin, a dented leather miner's cap with a small brass carbide lamp on its front, unlit. A soaked work shirt of faded blue, a coil of rope over one shoulder.",
+    act: 2,
+  },
+  foreman: {
+    name: "The night foreman",
+    who: "the night foreman of a newspaper's composing room, a man in his fifties, an adult",
+    look: "He is the man of his figure: a stocky, grey-haired man with a tired, ink-smudged face, a green celluloid eyeshade on a band round his head, a white shirt with its sleeves rolled to the elbow and a long apron of dark ink blue-black. A composing stick of grey steel held up in one hand.",
+    act: 3,
+    from: { file: "person.foreman.png", as: "figure" },
+  },
+  graves: {
+    name: "Graves",
+    who: "Graves, the butler of a rich house on Crown Hill, a tall, thin old man, an adult",
+    look: "He is the butler of his figure: a long, pale, severe, clean-shaven face, thin white hair brushed back, a black tailcoat, a white waistcoat, a white wing collar and a white tie; white gloves, one of them holding a small brass service bell at his chest.",
+    act: 3,
+    from: { file: "char.butler.idle.png", as: "figure" },
+  },
+  vail: {
+    name: "Honoria Vail",
+    who: "Honoria Vail, a society choir mistress, a tall, gaunt woman in her fifties, an adult",
+    look: "She is the woman of her figure: a gaunt, pale, haughty face with dark marcelled hair, a long pale lilac gown with a high collar, one hand raised beside her shoulder holding a thin conductor's baton, her mouth open on a held note.",
+    act: 3,
+    from: { file: "char.vail.idle.png", as: "figure" },
+  },
+  yard_man: {
+    name: "The yard man",
+    who: "a railroad yard man, a worker in a railroad freight yard, a man in his forties, an adult",
+    look: "A rangy man in his forties with a long, bony, weathered face and a drooping moustache, his mouth open calling up. A railroad cap in grey-and-white hickory stripes pushed back, a short wool work jacket of strong bottle green over grey-and-white hickory-striped overalls, a red bandanna knotted at his throat. One hand cupped beside his mouth, his eyes turned up toward screen-right.",
+    act: 3,
+  },
+  truck_driver: {
+    name: "The laundry truck's driver",
+    who: "the driver of a laundry truck, a thin man of thirty, an adult",
+    look: "He is the man of his figure: a thin, pale, frightened face, wet dark hair plastered flat, a laundry driver's jacket of a strong lilac-grey drill buttoned to the neck, soaked through and dripping. Both hands held open at his chest with the palms turned toward us, each palm marked with a pale yellow chalked door, a plain rectangle with a small stick figure in it.",
+    act: 3,
+    from: { file: "person.laundry_driver.png", as: "figure" },
+  },
+  strand_statement: {
+    name: "Lieutenant Abel Strand with the statement",
+    who: "Lieutenant Abel Strand of the police, a lean, grey man in his fifties, an adult",
+    look: "He sits at a bare table in a green-walled interrogation room, squaring a typed statement: a thin sheaf of plain white pages held upright in both hands and knocked straight on the table edge, the pages blank, with no letters, words or numbers on them. His eyes are on the pages, his mouth set. His grey suit, his tie and his face are those of his portrait.",
+    from: { file: "bust.strand.png", as: "portrait" },
+  },
+};
+
 /** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
 export const VOICES: Readonly<Record<string, Voice>> = {
   ostrow: {
@@ -495,6 +658,7 @@ export const VOICES: Readonly<Record<string, Voice>> = {
     look: "A hard, weathered foreman in his forties with a square, stubbled face and narrowed eyes. A battered white hard hat streaked with ochre clay, a canvas work jacket of faded dark blue, a grey shirt. He holds a small tin lantern up under his chin in one hand, its flame a flat white shape with no glow, lighting his face from below.",
     act: 2,
   },
+  ...WORDS_FACES,
 };
 
 /** Every bystander: the cases' people, and the district stations' (art-hub). */

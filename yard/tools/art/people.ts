@@ -59,6 +59,14 @@ export const IDLE_REFERENCE =
 export const FIGURE_REFERENCE =
   "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.";
 
+/** A bust painted again from the person's own portrait (2026-12-09): one face, in a new moment the description gives. */
+export const PORTRAIT_REFERENCE =
+  "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the face, hair, hat, build and colours exactly, now as described below. This is a new image, not an edit of the reference.";
+
+/** A bust painted from a half-length figure of the same person seen from the front (2026-12-09), so the face is one. */
+export const HALF_FIGURE_REFERENCE =
+  "The reference image is a half-length figure of this person, seen from the front. Paint the same person, matching the face, hair, hat, clothes and colours exactly, now as a head-and-shoulders portrait turned three-quarters toward screen-right. This is a new image, not an edit of the reference.";
+
 /** The sentence every person's figure carries, so nothing in it reads as a fighter. */
 export const BYSTANDER =
   "This person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in.";

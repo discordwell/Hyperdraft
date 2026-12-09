@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.graves.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.\nA head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nGraves, the butler of a rich house on Crown Hill, a tall, thin old man, an adult.\nHe is the butler of his figure: a long, pale, severe, clean-shaven face, thin white hair brushed back, a black tailcoat, a white waistcoat, a white wing collar and a white tie; white gloves, one of them holding a small brass service bell at his chest.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/char.butler.idle.png",
+   "sha256": "2dc3ddad7acf38c61c0d9399e0105e52b6789d03fce2ef03fb1896f9b69ce1e6"
+  }
+ ],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "8fc39b927cd3233b15aa900e1ac940d26925dbfb17253aff3ac690e2236237f5",
+ "generation_id": "2b834b35-53b7-45c6-939a-9a1d560ac7c6",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-51-06-01a25bb7-41ab-7882-86ec-e582492dc72a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bb7-41ab-7882-86ec-e582492dc72a/exec-71d7b2f4-2ea1-41e2-ac38-7ab2d657e91f.png",
+ "wall_seconds": 61.1,
+ "tool_seconds": 35.9
+}

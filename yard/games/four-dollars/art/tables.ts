@@ -19,7 +19,7 @@ import type { Amendments, ArtPaths, ArtTables, Need, Picture, Skip, Subjects } f
 import { CARD_ACCENT, ICON_ACCENT, NO_SUBJECTS, SIZE, cap, cardPicture, countBriefs, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import type { Layer, Recipe } from "../../../tools/art/packets.ts";
 import type { FigureFrom, FigureSpec } from "../../../tools/art/people.ts";
-import { FIGURE_REFERENCE, enemyPose as poseOfRule, figurePose, figureSheet, personBust, personFigure } from "../../../tools/art/people.ts";
+import { FIGURE_REFERENCE, HALF_FIGURE_REFERENCE, PORTRAIT_REFERENCE, enemyPose as poseOfRule, figurePose, figureSheet, personBust, personFigure } from "../../../tools/art/people.ts";
 import { panelPicture, placePicture } from "../../../tools/art/scenes.ts";
 import type { ActFigure } from "./acts.ts";
 import { ACT_FIGURES, OVERLAYS } from "./acts.ts";
@@ -29,12 +29,14 @@ import type { HubCall, HubKind, HubLayout } from "./hub.ts";
 import { HUB, HUB_PARTS, hubFile } from "./hub.ts";
 import { hubSpec } from "./hubspots.ts";
 import { packet } from "./packets.ts";
+import type { VoiceFrom } from "./people.ts";
 import { PEOPLE, VOICES } from "./people.ts";
 import type { ArtRow } from "./rows.ts";
 import { EXTRA_CARDS, RETIRED, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { OwnSkin } from "./skins.ts";
 import { EXTRA_POSES, OWN_SKINS } from "./skins.ts";
+import { WORDS_DAYOFF, WORDS_PANELS } from "./words.ts";
 import type { Story } from "./story.ts";
 import { readStory } from "./story.ts";
 
@@ -318,6 +320,9 @@ function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string |
   return quote === null ? `"${def.name}": ${scene}` : `"${def.name}", the moment of this line: "${quote}"`;
 }
 
+/** Words-art (2026-12-09): the reference sentence of a bust painted from another picture of the same person (people.ts VoiceFrom). */
+const VOICE_REFERENCE: { readonly [K in VoiceFrom["as"]]: string } = { figure: FIGURE_REFERENCE, portrait: PORTRAIT_REFERENCE, half: HALF_FIGURE_REFERENCE };
+
 /** What a hub picture is for, in the art plan's needs. */
 const HUB_NEED: { readonly [K in HubKind]: Need } = { map: "place", office: "place", shop: "place", dayoff: "place", panel: "panel", piece: "other" };
 
@@ -406,6 +411,13 @@ export function noirTables(o: {
       pictures.push({ key: row.key, kind: row.kind, need: "other", file: row.file, skip: `shows ${row.parent}'s art (story §10, §13)`, as: "shown", parentFile: byKey.get(row.parent)?.file ?? null, standin: row.standin });
       continue;
     }
+    // Words-art (2026-12-09; words.ts): a close, a lead card's picture or a day off's close, painted as a story panel.
+    const words = WORDS_PANELS[row.key] ?? WORDS_DAYOFF[row.key];
+    if (words !== undefined) {
+      if (recipe.cleared === null) skip("the words' pictures are painted in style B only (words.ts)", "none", "panel");
+      else pictures.push({ ...panelPicture({ key: row.key, file: row.file, act: words.act, scene: words.scene, ...(words.cast === undefined ? {} : { cast: words.cast }) }, recipe), standin: row.standin });
+      continue;
+    }
     const hub = HUB[row.key];
     if (hub !== undefined) {
       if (recipe.cleared === null) skip("the screens between cases are painted in style B only (hub.ts)", "none");
@@ -455,12 +467,16 @@ export function noirTables(o: {
       }
       case "bust": {
         const id = row.contentId as PersonId;
-        const ahead = (BUSTS as readonly string[]).includes(id) ? undefined : (PEOPLE[id] ?? VOICES[id]);
+        // Words-art (2026-12-09): a voice comes first, so a bystander who now speaks (the night foreman) has the voice's bust.
+        const ahead = (BUSTS as readonly string[]).includes(id) ? undefined : (VOICES[id] ?? PEOPLE[id]);
         if (ahead !== undefined) {
-          // A bust the art paints ahead of the client (people.ts, and its VOICES): the person in a painter's words, from their figure when it came first.
+          // A bust the art paints ahead of the client (people.ts, and its VOICES): the person in a painter's words, from their figure when it came first,
+          // or (words-art) from the picture a voice names: a figure, their own earlier portrait, or a door-glass visitor's half figure.
           const fromFigure = "bust" in ahead && ahead.bust === "fromFigure";
+          const from = "from" in ahead ? ahead.from : undefined;
+          const ref = from !== undefined ? { sentence: VOICE_REFERENCE[from.as], file: from.file } : fromFigure ? { sentence: FIGURE_REFERENCE, file: `person.${id}.png` } : undefined;
           pictures.push({
-            ...personBust({ key: row.key, file: row.file, lines: [sentence(cap(ahead.who ?? ahead.name)), ahead.look], act: ahead.act ?? 1, accent: "one small detail of their clothes", ...(fromFigure ? { ref: { sentence: FIGURE_REFERENCE, file: `person.${id}.png` } } : {}) }, recipe),
+            ...personBust({ key: row.key, file: row.file, lines: [sentence(cap(ahead.who ?? ahead.name)), ahead.look], act: ahead.act ?? 1, accent: "one small detail of their clothes", ...(ref === undefined ? {} : { ref }) }, recipe),
             standin: row.standin,
           });
           break;

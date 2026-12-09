@@ -34,6 +34,7 @@ import { PEOPLE, VOICES } from "./people.ts";
 import type { HubKind } from "./hub.ts";
 import { HUB, hubFile } from "./hub.ts";
 import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
+import { WORDS_DAYOFF, WORDS_PANELS } from "./words.ts";
 
 /** What an art row draws: a client asset kind, a bystander's figure, or an off-duty tile's picture on the board of leads. */
 export type ArtKind = AssetKind | "person" | "duty" | "fx" | HubKind;
@@ -176,6 +177,9 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
   // The screens between cases (art-hub, 2026-12-06; hub.ts): the map, the office, the shops, the library, the intro panels.
   for (const [key, h] of Object.entries(HUB)) push(ahead(key, h.kind, key, hubFile(key), "right", null, h.act));
+  // Words-art (2026-12-09; words.ts): the closes, the lead cards' pictures and the day-off closes the new words need, each a
+  // full picture finished as a panel is, under BUILD-WORDS.md §4's keys.
+  for (const [key, w] of Object.entries({ ...WORDS_PANELS, ...WORDS_DAYOFF })) push(ahead(key, "panel", key, hubFile(key), "right", null, w.act));
   // Top-up 4 (2026-12-07; skins.ts EXTRA_POSES): the contact frames and the falls the motion study asks for, each a pose of
   // a character already painted, so it faces as that character's other poses do.
   for (const [id, poses] of Object.entries(EXTRA_POSES)) {

@@ -1232,6 +1232,29 @@
     ]
    }
   },
+  "bg/case/a_truck_off_pier_nine_act3": {
+   "raining": true,
+   "ways": {
+    "cab_window": [
+     [
+      0.466,
+      0.619
+     ],
+     [
+      0.522,
+      0.636
+     ],
+     [
+      0.522,
+      0.695
+     ],
+     [
+      0.466,
+      0.684
+     ]
+    ]
+   }
+  },
   "bg/case/ashworth_study": {
    "raining": false,
    "ways": {
@@ -1251,6 +1274,88 @@
      [
       0.399,
       0.377
+     ]
+    ]
+   }
+  },
+  "bg/case/ashworths_mirrors": {
+   "raining": false
+  },
+  "bg/case/bennys_envelope": {
+   "raining": false,
+   "occluders": [
+    [
+     [
+      0.107,
+      0.556
+     ],
+     [
+      0.251,
+      0.556
+     ],
+     [
+      0.251,
+      0.586
+     ],
+     [
+      0.107,
+      0.586
+     ]
+    ],
+    [
+     [
+      0.118,
+      0.612
+     ],
+     [
+      0.243,
+      0.612
+     ],
+     [
+      0.243,
+      0.782
+     ],
+     [
+      0.118,
+      0.782
+     ]
+    ]
+   ],
+   "ways": {
+    "kitchen_door": [
+     [
+      0,
+      0.355
+     ],
+     [
+      0.085,
+      0.36
+     ],
+     [
+      0.085,
+      0.75
+     ],
+     [
+      0,
+      0.755
+     ]
+    ],
+    "front_door": [
+     [
+      0.93,
+      0.36
+     ],
+     [
+      1,
+      0.35
+     ],
+     [
+      1,
+      0.78
+     ],
+     [
+      0.93,
+      0.78
      ]
     ]
    }
@@ -1367,6 +1472,15 @@
   "bg/case/coffee_in_the_jungle_act1": {
    "raining": false
   },
+  "bg/case/coffee_in_the_jungle_act3": {
+   "raining": false
+  },
+  "bg/case/coffee_on_the_picket_line_act2": {
+   "raining": false
+  },
+  "bg/case/crates_off_the_molly_b": {
+   "raining": true
+  },
   "bg/case/dips_on_the_trolley_act1": {
    "raining": false,
    "ways": {
@@ -1390,8 +1504,93 @@
     ]
    }
   },
+  "bg/case/every_death_in_harrow": {
+   "raining": false
+  },
   "bg/case/fulton_street_at_dawn": {
    "raining": false
+  },
+  "bg/case/glass_plates": {
+   "raining": false
+  },
+  "bg/case/last_call_at_the_gilded_bell": {
+   "raining": false,
+   "occluders": [
+    [
+     [
+      0.107,
+      0.556
+     ],
+     [
+      0.251,
+      0.556
+     ],
+     [
+      0.251,
+      0.586
+     ],
+     [
+      0.107,
+      0.586
+     ]
+    ],
+    [
+     [
+      0.118,
+      0.612
+     ],
+     [
+      0.243,
+      0.612
+     ],
+     [
+      0.243,
+      0.782
+     ],
+     [
+      0.118,
+      0.782
+     ]
+    ]
+   ],
+   "ways": {
+    "kitchen_door": [
+     [
+      0,
+      0.355
+     ],
+     [
+      0.085,
+      0.36
+     ],
+     [
+      0.085,
+      0.75
+     ],
+     [
+      0,
+      0.755
+     ]
+    ],
+    "front_door": [
+     [
+      0.93,
+      0.36
+     ],
+     [
+      1,
+      0.35
+     ],
+     [
+      1,
+      0.78
+     ],
+     [
+      0.93,
+      0.78
+     ]
+    ]
+   }
   },
   "bg/case/night_court": {
    "raining": false
@@ -1422,6 +1621,9 @@
      ]
     ]
    ]
+  },
+  "bg/case/pour_night": {
+   "raining": false
   },
   "bg/case/rats_in_the_coal_cellar_act1": {
    "raining": false,
@@ -1520,6 +1722,155 @@
     ]
    }
   },
+  "bg/case/rats_in_the_coal_cellar_act3": {
+   "raining": false,
+   "ways": {
+    "chute": [
+     [
+      0.853,
+      0.638
+     ],
+     [
+      0.92,
+      0.62
+     ],
+     [
+      1,
+      0.606
+     ],
+     [
+      1,
+      0.838
+     ],
+     [
+      0.853,
+      0.838
+     ]
+    ],
+    "coal": [
+     [
+      0.085,
+      0.838
+     ],
+     [
+      0.119,
+      0.787
+     ],
+     [
+      0.156,
+      0.758
+     ],
+     [
+      0.202,
+      0.73
+     ],
+     [
+      0.234,
+      0.705
+     ],
+     [
+      0.28,
+      0.673
+     ],
+     [
+      0.321,
+      0.656
+     ],
+     [
+      0.372,
+      0.648
+     ],
+     [
+      0.418,
+      0.636
+     ],
+     [
+      0.464,
+      0.628
+     ],
+     [
+      0.496,
+      0.622
+     ],
+     [
+      0.538,
+      0.648
+     ],
+     [
+      0.579,
+      0.685
+     ],
+     [
+      0.62,
+      0.726
+     ],
+     [
+      0.657,
+      0.771
+     ],
+     [
+      0.694,
+      0.808
+     ],
+     [
+      0.74,
+      0.838
+     ]
+    ]
+   }
+  },
+  "bg/case/rosa_hears_things": {
+   "raining": false
+  },
+  "bg/case/rye_on_the_trolley_act2": {
+   "raining": false,
+   "ways": {
+    "trolley_door": [
+     [
+      0.838,
+      0.433
+     ],
+     [
+      0.893,
+      0.433
+     ],
+     [
+      0.893,
+      0.7
+     ],
+     [
+      0.838,
+      0.7
+     ]
+    ]
+   }
+  },
+  "bg/case/rye_under_the_bread_act2": {
+   "raining": true,
+   "ways": {
+    "cab_window": [
+     [
+      0.466,
+      0.619
+     ],
+     [
+      0.522,
+      0.636
+     ],
+     [
+      0.522,
+      0.695
+     ],
+     [
+      0.466,
+      0.684
+     ]
+    ]
+   }
+  },
+  "bg/case/section_four": {
+   "raining": false
+  },
   "bg/case/shell_game_act1": {
    "raining": false,
    "occluders": [
@@ -1590,6 +1941,9 @@
      ]
     ]
    ]
+  },
+  "bg/case/sluice_gate_nine": {
+   "raining": false
   },
   "bg/case/smoke_over_tar_street": {
    "raining": false
@@ -1801,6 +2155,74 @@
   "bg/case/sorkins_vault": {
    "raining": false
   },
+  "bg/case/stop_press": {
+   "raining": false
+  },
+  "bg/case/the_athenaeum_choir": {
+   "raining": false
+  },
+  "bg/case/the_bag_man_act2": {
+   "raining": false
+  },
+  "bg/case/the_civic_improvement_ball": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.746,
+      0.79
+     ],
+     [
+      0.746,
+      0.26
+     ],
+     [
+      0.77,
+      0.225
+     ],
+     [
+      0.811,
+      0.205
+     ],
+     [
+      0.852,
+      0.225
+     ],
+     [
+      0.876,
+      0.26
+     ],
+     [
+      0.876,
+      0.79
+     ]
+    ],
+    "service_door": [
+     [
+      0.942,
+      0.34
+     ],
+     [
+      1,
+      0.34
+     ],
+     [
+      1,
+      0.8
+     ],
+     [
+      0.942,
+      0.8
+     ]
+    ]
+   }
+  },
+  "bg/case/the_deacons_furnace": {
+   "raining": false
+  },
+  "bg/case/the_dead_cart_act3": {
+   "raining": false
+  },
   "bg/case/the_gray_homburg": {
    "raining": false,
    "ways": {
@@ -1823,6 +2245,9 @@
      ]
     ]
    }
+  },
+  "bg/case/the_hill_account": {
+   "raining": false
   },
   "bg/case/the_jungle_under_the_viaduct": {
    "raining": false,
@@ -1895,8 +2320,160 @@
     ]
    }
   },
+  "bg/case/the_lamplighters_round": {
+   "raining": false,
+   "ways": {
+    "yard_office": [
+     [
+      0.8,
+      0.343
+     ],
+     [
+      0.822,
+      0.343
+     ],
+     [
+      0.822,
+      0.4
+     ],
+     [
+      0.8,
+      0.4
+     ]
+    ]
+   }
+  },
+  "bg/case/the_last_car_up_the_hill_act3": {
+   "raining": false,
+   "ways": {
+    "trolley_door": [
+     [
+      0.838,
+      0.433
+     ],
+     [
+      0.893,
+      0.433
+     ],
+     [
+      0.893,
+      0.7
+     ],
+     [
+      0.838,
+      0.7
+     ]
+    ]
+   }
+  },
   "bg/case/the_ledger_cage": {
    "raining": false
+  },
+  "bg/case/the_long_stair": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_man_in_the_rain": {
+   "raining": false,
+   "ways": {
+    "arch": [
+     [
+      0.597,
+      0.84
+     ],
+     [
+      0.597,
+      0.38
+     ],
+     [
+      0.605,
+      0.355
+     ],
+     [
+      0.615,
+      0.335
+     ],
+     [
+      0.63,
+      0.31
+     ],
+     [
+      0.65,
+      0.29
+     ],
+     [
+      0.67,
+      0.275
+     ],
+     [
+      0.7,
+      0.25
+     ],
+     [
+      0.75,
+      0.225
+     ],
+     [
+      0.8,
+      0.205
+     ],
+     [
+      0.84,
+      0.2
+     ],
+     [
+      0.88,
+      0.204
+     ],
+     [
+      0.92,
+      0.21
+     ],
+     [
+      0.96,
+      0.222
+     ],
+     [
+      1,
+      0.236
+     ],
+     [
+      1,
+      0.84
+     ]
+    ]
+   }
   },
   "bg/case/the_paddy_wagon_act1": {
    "raining": true,
@@ -1989,7 +2566,195 @@
     ]
    }
   },
+  "bg/case/the_paddy_wagon_act3": {
+   "raining": true,
+   "occluders": [
+    [
+     [
+      0.029,
+      0.02
+     ],
+     [
+      0.04,
+      0.02
+     ],
+     [
+      0.043,
+      0.13
+     ],
+     [
+      0.047,
+      0.16
+     ],
+     [
+      0.043,
+      0.19
+     ],
+     [
+      0.044,
+      0.6
+     ],
+     [
+      0.05,
+      0.625
+     ],
+     [
+      0.048,
+      0.66
+     ],
+     [
+      0.048,
+      0.832
+     ],
+     [
+      0.02,
+      0.832
+     ],
+     [
+      0.021,
+      0.66
+     ],
+     [
+      0.019,
+      0.625
+     ],
+     [
+      0.027,
+      0.6
+     ],
+     [
+      0.028,
+      0.19
+     ],
+     [
+      0.025,
+      0.16
+     ],
+     [
+      0.028,
+      0.13
+     ]
+    ]
+   ],
+   "ways": {
+    "wagon": [
+     [
+      0.728,
+      0.42
+     ],
+     [
+      0.763,
+      0.42
+     ],
+     [
+      0.763,
+      0.75
+     ],
+     [
+      0.728,
+      0.75
+     ]
+    ]
+   }
+  },
+  "bg/case/the_policy_writer_act2": {
+   "raining": false
+  },
   "bg/case/the_ragmans_cart_act1": {
+   "raining": false
+  },
+  "bg/case/the_raid_wagon_act2": {
+   "raining": true,
+   "occluders": [
+    [
+     [
+      0.029,
+      0.02
+     ],
+     [
+      0.04,
+      0.02
+     ],
+     [
+      0.043,
+      0.13
+     ],
+     [
+      0.047,
+      0.16
+     ],
+     [
+      0.043,
+      0.19
+     ],
+     [
+      0.044,
+      0.6
+     ],
+     [
+      0.05,
+      0.625
+     ],
+     [
+      0.048,
+      0.66
+     ],
+     [
+      0.048,
+      0.832
+     ],
+     [
+      0.02,
+      0.832
+     ],
+     [
+      0.021,
+      0.66
+     ],
+     [
+      0.019,
+      0.625
+     ],
+     [
+      0.027,
+      0.6
+     ],
+     [
+      0.028,
+      0.19
+     ],
+     [
+      0.025,
+      0.16
+     ],
+     [
+      0.028,
+      0.13
+     ]
+    ]
+   ],
+   "ways": {
+    "wagon": [
+     [
+      0.728,
+      0.42
+     ],
+     [
+      0.763,
+      0.42
+     ],
+     [
+      0.763,
+      0.75
+     ],
+     [
+      0.728,
+      0.75
+     ]
+    ]
+   }
+  },
+  "bg/case/the_reading_room": {
    "raining": false
   },
   "bg/case/the_roofs": {
@@ -1998,11 +2763,132 @@
   "bg/case/the_school_on_cable_street": {
    "raining": false
   },
+  "bg/case/the_shell_game_act3": {
+   "raining": false,
+   "occluders": [
+    [
+     [
+      0.059,
+      0.02
+     ],
+     [
+      0.072,
+      0.02
+     ],
+     [
+      0.074,
+      0.56
+     ],
+     [
+      0.078,
+      0.575
+     ],
+     [
+      0.075,
+      0.6
+     ],
+     [
+      0.076,
+      0.7
+     ],
+     [
+      0.082,
+      0.715
+     ],
+     [
+      0.087,
+      0.735
+     ],
+     [
+      0.087,
+      0.848
+     ],
+     [
+      0.039,
+      0.848
+     ],
+     [
+      0.039,
+      0.735
+     ],
+     [
+      0.045,
+      0.715
+     ],
+     [
+      0.05,
+      0.7
+     ],
+     [
+      0.059,
+      0.6
+     ],
+     [
+      0.05,
+      0.575
+     ],
+     [
+      0.058,
+      0.56
+     ]
+    ]
+   ]
+  },
+  "bg/case/the_spur": {
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.786,
+      0.74
+     ],
+     [
+      0.786,
+      0.21
+     ],
+     [
+      0.81,
+      0.165
+     ],
+     [
+      0.862,
+      0.139
+     ],
+     [
+      0.914,
+      0.165
+     ],
+     [
+      0.938,
+      0.21
+     ],
+     [
+      0.938,
+      0.74
+     ]
+    ]
+   }
+  },
+  "bg/case/the_steward_in_the_footing": {
+   "raining": false
+  },
+  "bg/case/the_tunnel_mouth_act2": {
+   "raining": false
+  },
+  "bg/case/the_wake_at_the_anchor_act2": {
+   "raining": false
+  },
   "bg/case/twelve_dollars_and_a_watch": {
    "raining": false
   },
   "bg/case/two_drunks_swinging_act1": {
    "raining": true
+  },
+  "bg/case/two_drunks_swinging_act3": {
+   "raining": true
+  },
+  "bg/case/union_hall_thursday_night": {
+   "raining": false
   },
   "bg/case/wine_cellar": {
    "raining": false,
@@ -2083,181 +2969,7 @@
     ]
    }
   },
-  "bg/act/1": {
-   "raining": false
-  },
-  "bg/act/2": {
-   "raining": false
-  },
-  "bg/act/3": {
-   "raining": false
-  },
-  "bg/case/last_call_at_the_gilded_bell": {
-   "raining": false,
-   "occluders": [
-    [
-     [
-      0.107,
-      0.556
-     ],
-     [
-      0.251,
-      0.556
-     ],
-     [
-      0.251,
-      0.586
-     ],
-     [
-      0.107,
-      0.586
-     ]
-    ],
-    [
-     [
-      0.118,
-      0.612
-     ],
-     [
-      0.243,
-      0.612
-     ],
-     [
-      0.243,
-      0.782
-     ],
-     [
-      0.118,
-      0.782
-     ]
-    ]
-   ],
-   "ways": {
-    "kitchen_door": [
-     [
-      0,
-      0.355
-     ],
-     [
-      0.085,
-      0.36
-     ],
-     [
-      0.085,
-      0.75
-     ],
-     [
-      0,
-      0.755
-     ]
-    ],
-    "front_door": [
-     [
-      0.93,
-      0.36
-     ],
-     [
-      1,
-      0.35
-     ],
-     [
-      1,
-      0.78
-     ],
-     [
-      0.93,
-      0.78
-     ]
-    ]
-   }
-  },
-  "bg/case/rosa_hears_things": {
-   "raining": false
-  },
-  "bg/case/union_hall_thursday_night": {
-   "raining": false
-  },
-  "bg/case/sluice_gate_nine": {
-   "raining": false
-  },
-  "bg/case/the_hill_account": {
-   "raining": false
-  },
-  "bg/case/the_deacons_furnace": {
-   "raining": false
-  },
-  "bg/case/pour_night": {
-   "raining": false
-  },
-  "bg/case/glass_plates": {
-   "raining": false
-  },
-  "bg/case/section_four": {
-   "raining": false
-  },
-  "bg/case/the_civic_improvement_ball": {
-   "raining": false,
-   "ways": {
-    "mirror": [
-     [
-      0.746,
-      0.79
-     ],
-     [
-      0.746,
-      0.26
-     ],
-     [
-      0.77,
-      0.225
-     ],
-     [
-      0.811,
-      0.205
-     ],
-     [
-      0.852,
-      0.225
-     ],
-     [
-      0.876,
-      0.26
-     ],
-     [
-      0.876,
-      0.79
-     ]
-    ],
-    "service_door": [
-     [
-      0.942,
-      0.34
-     ],
-     [
-      1,
-      0.34
-     ],
-     [
-      1,
-      0.8
-     ],
-     [
-      0.942,
-      0.8
-     ]
-    ]
-   }
-  },
-  "bg/case/the_reading_room": {
-   "raining": false
-  },
-  "bg/case/stop_press": {
-   "raining": false
-  },
-  "bg/case/the_athenaeum_choir": {
-   "raining": false
-  },
-  "bg/case/every_death_in_harrow": {
+  "bg/case/ashworths_gate": {
    "raining": false
   },
   "bg/case/under_crown_hill": {
@@ -2294,6 +3006,15 @@
      ]
     ]
    }
+  },
+  "bg/act/1": {
+   "raining": false
+  },
+  "bg/act/2": {
+   "raining": false
+  },
+  "bg/act/3": {
+   "raining": false
   },
   "bg/case/down_number_nine": {
    "raining": false

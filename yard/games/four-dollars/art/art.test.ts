@@ -578,10 +578,10 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     // Top-up 2 (2026-12-04): the screen draws a speaker's face from `bust.<id>` (PersonFace); the voices and the landlady and the drifter speak.
     const ahead = Object.entries(PEOPLE).filter(([, p]) => p.bust !== undefined);
     expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "nell", "super", "vendor"]);
-    // The voices with a bust and no figure (art-acts): each painted from its words alone.
+    // The voices with a bust and no figure (art-acts): each painted from its words alone, or (words-art) from the picture of the same person it names.
     for (const [id, v] of Object.entries(VOICES)) {
       const b = job(`bust/${id}`);
-      expect([b.transparent, b.refs], id).toEqual([true, undefined]);
+      expect([b.transparent, b.refs], id).toEqual([true, v.from === undefined ? undefined : [expect.stringMatching(new RegExp(`/raw/${v.from.file.replace(/[.]/g, "\\.")}$`))]]);
       expect(b.prompt, id).toContain(v.look);
     }
     for (const [id, p] of ahead) {
@@ -805,6 +805,40 @@ describe("story v3 (Her Mark, 2026-12-08): the four dollars leave every picture,
     expect(Object.keys(office.hotspots)).not.toContain("four_dollars");
     expect(Object.keys(office.props)).toEqual(["note", "tag", "paper", "chalk", "blotter"]);
     expect(Object.keys(readDesign()["office/base"].hotspots)).toContain("blotter");
+  });
+});
+
+describe("words-art (2026-12-09): the faces the new words put beside a line (BUILD-WORDS.md §4, Portraits)", () => {
+  const PORTRAITS = ["augie_paper", "big_sal", "ragman", "peacoat", "professor", "daly", "kowalczyk", "neighbor", "cobbler", "road_kid", "fulton_kid", "harbor_cop", "sal_boy", "miner", "pour_man", "night_man", "stevedore", "pit_miner", "foreman", "graves", "vail", "yard_man", "truck_driver", "strand_statement"];
+
+  it("paints every portrait §4 lists under its key, in the busts' frame, on a clear ground", () => {
+    for (const id of PORTRAITS) {
+      const b = job(`bust/${id}`);
+      expect([b.file, b.kind, b.transparent, b.size], id).toEqual([`bust.${id}.png`, "bust", true, [1024, 1024]]);
+      expect(b.prompt, id).toContain("A head-and-shoulders portrait of one character, three-quarter view facing screen-right");
+    }
+  });
+
+  it("paints a person the stage or the office already shows from that picture, so the face beside a line is one face", () => {
+    const from: Readonly<Record<string, string>> = {
+      big_sal: "char.big_sal.idle.png", ragman: "char.ragman.idle.png", peacoat: "char.peacoat.idle.png", professor: "char.professor.idle.png",
+      graves: "char.butler.idle.png", vail: "char.vail.idle.png", miner: "person.old_miner.png", foreman: "person.foreman.png", truck_driver: "person.laundry_driver.png",
+      cobbler: "parts/office.glass.cobbler.png", kowalczyk: "parts/office.glass.kowalczyk.png", augie_paper: "bust.augie.png", strand_statement: "bust.strand.png",
+    };
+    for (const id of PORTRAITS) {
+      const b = job(`bust/${id}`);
+      if (from[id] === undefined) expect(b.refs, id).toBeUndefined();
+      else expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/raw/${from[id]!.replace(/[.]/g, "\\.")}$`))]);
+    }
+    // A bystander who now speaks has the voice's bust, not the figure's words.
+    expect(job("bust/foreman").prompt).toContain(VOICES["foreman"]!.look);
+  });
+
+  it("calls the youths youths in their late teens, never children, and paints no words on a paper", () => {
+    for (const id of ["road_kid", "fulton_kid"]) expect(job(`bust/${id}`).prompt, id).toMatch(/in his late teens and plainly not a child/);
+    for (const id of PORTRAITS) expect(job(`bust/${id}`).prompt.replaceAll("plainly not a child", ""), id).not.toMatch(/\b(boy|boys|child|children)\b/i);
+    for (const id of ["augie_paper", "cobbler", "strand_statement"]) expect(job(`bust/${id}`).prompt, id).toMatch(/no letters, words or numbers/);
+    expect(job("bust/augie_paper").prompt).toMatch(/a thin lilac-grey carbon copy of a printed form folded in thirds/);
   });
 });
 
