@@ -43,3 +43,11 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   edge within its own interval's half-width; core bands that decide marked; a reading not on `seeds.frozen` or none
   exits 1. F6's job runs it as a step and no longer refuses it. F6.md names it (my hunk staged alone: the readers
   builder has an uncommitted hunk in the same file).
+- Runs: pnpm full stub green (85 s), bench green (158 s); `yard check --check screen.recording-replays --game stub`
+  pass, its evidence "held act 1 of 1". tsc clean. Stage tests 48, lanes-run 14.
+- The first green dry run failed one test: the trunk was ahead of the remote from G1 on. The stub art batch's
+  pictures made every push need the art store's token, and the scratch config names no `renew`, so each end left the
+  push pending (push.no-renew) and the run went on: designed ("the next stage end pushes it"), but a run with no
+  renew never pushes once pictures enter, and nothing halts. Reported, not changed. The dry run's sparse lanes now
+  name a renew that always succeeds.
+- Dry run green on sparse lanes: 28 of 28 in 503 s.
