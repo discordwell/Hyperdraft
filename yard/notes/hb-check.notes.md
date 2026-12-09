@@ -71,3 +71,14 @@ The independent check of unit HB (runner and tests; art tools). Branch yard-hb. 
 - Dry run again on a fresh clone at 07b5b927 (scratchpad dry2/): phases A to F, 0 FAIL, the 26 run-twice checks hold;
   T2 round 2's trunk row is the merge that brought the fix.
 - pnpm typecheck: exit 0 at 07b5b927.
+- Dry run G (dry2): a trunk commit conflicting with T4's round 1 work while it runs: the gate checkpoints, the merge
+  is undone (gate.log says so), the gate reads the lane as it is, the end refuses merge.conflict and opens round 2
+  (fix 1). Merged by hand in the lane under the subject; `advance --regate T4` reads round 1's gate again: T4 done,
+  passed, round 1, fix 0. So a conflict the trunk caused costs no round when the maintainer regates.
+- Run folder: commitRunFolder on the dry2 clone: a planted cloud-key shape commits nothing and names
+  notes-planted.md:2; a plain note commits; a detached checkout commits nothing and says so.
+- The frames record alone in the clone's graphics lane (`node loops/frames.ts --game four-dollars --workers 2`): about
+  6 min waiting on the worker lock, then about 7 min at 2 slots, not finished; stopped at 12:59 to keep to two workers
+  before pnpm game. No loops/.cache left: nothing of a stopped record is kept.
+- Item 4: merged origin/yard-trunk (b1301c7d, 14 commits, Her Mark stage 1) as 101e717d, no conflict; pushed.
+  pnpm typecheck exit 0 at the merge. pnpm game --workers 2 running.
