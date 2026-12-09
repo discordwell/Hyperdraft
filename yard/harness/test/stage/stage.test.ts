@@ -463,7 +463,7 @@ describe("stage start", () => {
       write(wt, `art-runs/yard-demo/final/print/${stage}.png`, "a new picture\n");
       write(wt, `yard/games/demo/content/${stage}.ts`, "export const later = 1;\n");
       const c = unit(s, stage, "the round", stagePaths(at(s, stage)));
-      expect(c.files.sort()).toEqual([`art-runs/yard-demo/final/print/${stage}.png`, `yard/games/demo/content/${stage}.ts`]);
+      expect([...c.files].sort()).toEqual([`art-runs/yard-demo/final/print/${stage}.png`, `yard/games/demo/content/${stage}.ts`]);
       const r = await end(s, stage);
       expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     }
