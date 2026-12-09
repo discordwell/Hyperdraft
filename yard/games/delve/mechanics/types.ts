@@ -1,0 +1,410 @@
+// Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09). `course` is the defining module and
+// `noise` the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract is
+// docs/yard/harness/X4-contract.md, and `x4b.ts` beside this file for what X4b adds). Section numbers below are the
+// synthesis's.
+//
+// Every state type here is plain JSON: it lives in the save as `enc.mech.course`, `enc.mech.noise`, `run.mech.course`
+// and `run.mech.noise`. Hooks mutate the state they are given, so its fields are not readonly where a hook changes them.
+//
+// Where a rule needs content data, the data is a module's `mech` entry on a content definition (X4b's MechData):
+// `mech.course` on a card, a case and an enemy, `mech.noise` on a case. The module parses it at the boundary
+// (`course/data.ts`, `noise/index.ts`) and its `check` reports what does not parse. The authoring types below allow
+// only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
+// break written as JSON is caught by the check.
+
+import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
+
+// ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
+
+/** The three places, in act order: the Fell (act 1), the Salt (act 2), the Noon Hall (act 3). Index a tuning list by `placeIndex`. */
+export type Place = "fell" | "salt" | "hall";
+export const PLACES: readonly Place[] = ["fell", "salt", "hall"];
+export const placeIndex = (p: Place): number => PLACES.indexOf(p);
+
+/**
+ * A card's material, its instance tier (core `CardInstance.tier`): 0 bare, 1 slate, 2 bluesilver, 3 salt-iron,
+ * 4 roots-metal. Inside one Work a card may fire past 4 ("gains a tier" has no top). The forge raises it to 4 at most.
+ */
+export type Tier = number;
+export const TIER_NAMES = ["bare", "slate", "bluesilver", "salt-iron", "roots-metal"] as const;
+
+// ---- a card's course data: `mech.course` on a card definition (section 3) ---------------------------------------
+
+/** What a card is on the course. `stands` and `spike` are built when the Work reaches them and keep their block. */
+export type CourseKind = "edge" | "move" | "stands" | "spike";
+
+/** The plan's archetypes (section 8). Core's `Archetype` names the first game's, so delve's is course data. */
+export type DelveArchetype = "edge" | "mason" | "lamplight" | "lode";
+
+/** Where a card reaches on the course (2.4): the block after its last block, or every block to its right. Nothing points left. */
+export type Where = "next" | "right";
+
+/** Which foes: the front one, the farthest, every one, every lit one, every night thing (2.11). */
+export type Who = "front" | "farthest" | "every" | "lit" | "night";
+
+/** A number from the card's magnitude M at the tier it fires: `m` times M, plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }). */
+export type Size = { readonly m: number; readonly plus: number };
+
+/** What a count reads: the ore dug this fight (the seam's and the loose), or a spike's own number. */
+export type Count = "oreDug" | "own";
+
+/**
+ * One thing a card does when it fires (6.1's vocabulary). A built thing's ops run at every Work it fires, the Work it
+ * is built in included. A3 writes the pool in these.
+ */
+export type CourseOp =
+  /** Hit foes for a size. */
+  | { readonly op: "hit"; readonly who: Who; readonly size: Size }
+  /** Hit foes for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). */
+  | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number }
+  /** Wren gains Guard. */
+  | { readonly op: "guard"; readonly size: Size }
+  /** Cards there gain `n` tiers this Work (Chisel and Hone: next; Read the Grain: right). */
+  | { readonly op: "tier"; readonly at: Where; readonly n: number }
+  /** The card there fires twice (Swing Through). */
+  | { readonly op: "twice"; readonly at: Where }
+  /** The course gains `n` blocks for this fight, up to the cap; the face moves to the new last block (Set a Prop). */
+  | { readonly op: "widen"; readonly n: number }
+  /** Digs there make no noise this Work, the loose ore of Struck Lode included (Muffle). */
+  | { readonly op: "muffle"; readonly at: Where }
+  /** Throw down every wall to this card's left: hit `who` for their health; they go to the discard pile and free their blocks (Topple: the one card that reads left). */
+  | { readonly op: "topple"; readonly who: Who }
+  /** Each foe it names loses its next move and takes a size (Pail of Daylight: every night thing, 10). */
+  | { readonly op: "stone"; readonly who: Who; readonly size: Size }
+  /** While this stands, every foe is lit (Lampstone, Light the Room). */
+  | { readonly op: "light" }
+  /** Edges there fire the spike's own number times `per` tiers higher (Temper). */
+  | { readonly op: "edgeTier"; readonly at: Where; readonly per: number }
+  /** Every wall mends the spike's own number times `per` more, and hits `who` for what it mends (Raise the Fold). */
+  | { readonly op: "foldMend"; readonly per: number; readonly who: Who }
+  /** `n` ore is shaken loose into the pack: ore dug, not the seam's (Struck Lode). */
+  | { readonly op: "loose"; readonly n: number }
+  /** While this stands, each ore dug from the seam also hits `who` for `per` (Struck Lode). */
+  | { readonly op: "oreHits"; readonly who: Who; readonly per: number };
+
+/** A wall's numbers (2.5): it stands with `health` when it first fires and mends `mend` at each later fire. */
+export type WallData = { readonly health: Size; readonly mend: Size };
+
+/**
+ * A spike (section 8): it stands, fires at every Work with no further act, adds `grows` to its own number with no top,
+ * and rings. Its ring is one noise a Work (`ring`), or the loose ore it shakes loose (`ore`, Struck Lode).
+ */
+export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" };
+
+/** `mech.course` on a card definition. The card's width is its face's `cost` (section 11), the same on both faces. */
+export type CourseCardData = {
+  readonly kind: CourseKind;
+  readonly arch?: DelveArchetype;
+  /** On the seam's face it digs this many times D in place of its ops (Pick 1, Mattock 2). */
+  readonly digs?: number;
+  /** It leaves the fight when it fires (2.6). */
+  readonly usedUp?: true;
+  readonly ops: readonly CourseOp[];
+  /** It is a wall (Drystone Wall, Raise the Fold). */
+  readonly wall?: WallData;
+  /** It is a spike (kind `spike` only). */
+  readonly spike?: SpikeData;
+};
+
+// ---- a case's and an enemy's data ----------------------------------------------------------------------------------
+
+/**
+ * `mech.course` on a case: its place, its seam when the layer's cell sets one longer than the place's plain seam (2.9),
+ * and the flag that lights every foe for the fight (the kit's colour, 12). No block asks for a kind of card (LN3): the
+ * parser refuses any other field, a `blocks` one by name.
+ */
+export type CourseCaseData = {
+  readonly place: Place;
+  readonly seam?: { readonly metal: Tier; readonly ore: number };
+  readonly litWhen?: string;
+};
+
+/** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
+export type NoiseCaseData = { readonly sends: string };
+
+/** `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). Stowe's people are not. */
+export type CourseFoeData = { readonly night: boolean };
+
+/**
+ * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
+ * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
+ * Once X4b lands, rime is its own operation, `{ op: "mech", id: "course", ev: "rime", n }`, and both are read.
+ */
+export type HitFlag = "batter" | "reach" | "rime" | `rime:${number}`;
+
+// ---- the course's state ----------------------------------------------------------------------------------------------
+
+/** A thing that stands on the course for the fight (2.5). Its card left the hand for the exhausted pile while it stands. */
+export type Built = {
+  readonly uid: number;
+  /** Its CardId, to read its course data. */
+  readonly card: string;
+  /** Its instance tier as it was built. */
+  readonly tier: Tier;
+  /** Its first block; -1 once it stands beside the course and holds no block (a Lampstone on the Fell under `lampFree`). */
+  at: number;
+  /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
+  width: number;
+  /** A wall's health; 0 for anything else. */
+  health: number;
+  /** A wall at no health lies flat (2.5); what its block does then is the tuning's `wallFlat`. */
+  flat: boolean;
+  /** A spike's number (Temper, Fold, Shine, Lode); 0 for anything else. */
+  n: number;
+};
+
+/** `enc.mech.course`: the course in one fight. */
+export type CourseState = {
+  /** The place, from the case's data. */
+  readonly place: Place;
+  /** Blocks now: the place's length, widened by props this fight, at most the cap. */
+  len: number;
+  /** What stands, ordered by `at`. */
+  built: Built[];
+  /** The rightmost `n` free blocks are frozen through turn `until` (2.8). */
+  rime: { n: number; until: number };
+  /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
+  seam: { readonly metal: Tier; ore: number; readonly start: number };
+  /** The seam's ore dug this fight: what `progress` reads. */
+  dug: number;
+  /** Ore shaken loose this fight (Struck Lode): ore dug, not the seam's; Burst the Vein counts it, `progress` does not. */
+  loose: number;
+  /** Every foe is lit for the fight whatever stands (the kit's colour). */
+  readonly litAlways: boolean;
+  /** A light has been set down on the course this fight (the Fell's shy reads the first). */
+  lightSet: boolean;
+  /** Foes that have shied, by EnemyUid: each shies once (2.11). */
+  shied: number[];
+};
+
+/** `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2). */
+export type CourseRun = { ore: number };
+
+// ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
+
+/**
+ * A card laid on the course: its uid and its first block, counted from 0. The payload is the row written as
+ * `uid@block` pairs joined by commas, left to right with each card after the last block of the one before; "" lays
+ * nothing. Example: "12@0,15@1" lays card 12 on the first block and card 15 on the second (an example's script writes
+ * "{pick}@0,{hone}@1"). The text game and the screens name the blocks from 1.
+ */
+export type Laid = { readonly uid: number; readonly at: number };
+
+/** A card in the hand as the row sees it. A card with no course data (junk) is not in it. */
+export type HandCard = {
+  readonly uid: number;
+  readonly card: string;
+  readonly width: number;
+  readonly tier: Tier;
+  readonly kind: CourseKind;
+  readonly digs: number;
+};
+
+/** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
+export type RowView = {
+  readonly len: number;
+  /** Per block: a card may be laid there now (nothing built there, unless a flat wall and `wallFlat` is "open"; no rime). */
+  readonly free: readonly boolean[];
+  /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
+  readonly face: number | null;
+  readonly hand: readonly HandCard[];
+};
+
+/** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
+export type LaidCard = Laid & { readonly card: string; readonly width: number; readonly tier: Tier; readonly data: CourseCardData };
+
+// ---- the Work (2.3): one pure function of the course and a row, through a port onto the fight -------------------
+
+/** A foe by its EnemyUid. */
+export type FoeRef = number;
+
+/**
+ * What the Work may read of the fight and do to it. The course module gives the real one over the encounter
+ * (`course/port.ts`, with core's verbs); the work unit's tests give a fake. The Work never reads or writes the
+ * encounter by any other way, so it is one pure function of the course's state, the row and this port.
+ */
+export type WorkPort = {
+  /** The foes standing now, front to back. */
+  readonly foes: () => readonly FoeRef[];
+  /** Whether a foe is a night thing (its `mech.course.night`). */
+  readonly night: (foe: FoeRef) => boolean;
+  /** A card's hit on a foe (core `dealHit`, an attack). */
+  readonly hit: (card: number, foe: FoeRef, amount: number) => void;
+  /** Wren gains Guard (core `addBlock`). */
+  readonly guard: (amount: number) => void;
+  /** The foe loses its next move (X4b's `hesitate`; until it lands, x4b.ts's stand-in). */
+  readonly stone: (foe: FoeRef) => void;
+  /** A card that stands leaves the hand for the fight (core `removeFromHand`, `toExhausted`). */
+  readonly built: (card: number) => void;
+  /** A used-up card leaves the fight (core `removeFromHand`, `toExhausted`). */
+  readonly usedUp: (card: number) => void;
+  /** A toppled wall goes to the discard pile. */
+  readonly toppled: (card: number) => void;
+  /** A public event of the course (core `emitMech(es, "course", ev, n)`). */
+  readonly emit: (ev: CourseEvent, n: number) => void;
+  /**
+   * The Work fired the card `card` (a uid) standing or laid at block `at`, at tier `tier`, for its `times`th time this
+   * Work (from 1). Called once a fire, in block order. The forecast (each block's "what fires here, at which tier",
+   * promise 3) and the text game read it from a dry run; the real port ignores it.
+   */
+  readonly fired: (at: number, card: number, tier: number, times: number) => void;
+  /** The fight has ended (every foe down): the Work stops. */
+  readonly over: () => boolean;
+};
+
+/** What the Work reads besides the state, the row and the port: the place, the tuning and each card's course data. */
+export type WorkRules = {
+  readonly place: Place;
+  readonly t: CourseTuning;
+  readonly data: (card: string) => CourseCardData;
+};
+
+/** The Work: fires the course once, left to right, laid cards and built things alike (2.3). Mutates `c`. */
+export type WorkFn = (c: CourseState, row: readonly LaidCard[], port: WorkPort, r: WorkRules) => void;
+
+// ---- public events ------------------------------------------------------------------------------------------------
+
+/**
+ * The course's public events, `{ e: "mech", by: "course", ev, n }`. The noise hears `dug` and `rang` and nothing
+ * else; the rest are for the screen, the text game and the forks' measures.
+ */
+export const COURSE_EVENTS = {
+  built: "a card stood on the course (n: 1)",
+  dug: "seam ore dug, and heard (n: ore)",
+  quiet: "ore dug or shaken loose with a Muffle to its left, or loose ore while `lodeHeard` is false: no noise (n: ore)",
+  rang: "a spike rang (n: 1). Struck Lode's ring is the ore it shook loose falling: heard as ore is, so a Muffle to its left quiets it",
+  walled: "a wall took a hit (n: what it took)",
+  flat: "a wall lay flat (n: 1)",
+  stood: "a flat wall stood again (n: its health)",
+  mended: "a standing wall mended (n: what it mended)",
+  toppled: "walls were thrown down (n: how many)",
+  widened: "the course gained blocks (n: how many)",
+  rimed: "blocks froze (n: how many)",
+  shied: "a night thing shied from a light (n: 1)",
+  stoned: "a foe turned to stone (n: 1)",
+} as const;
+export type CourseEvent = keyof typeof COURSE_EVENTS;
+
+/** The noise's public events, `{ e: "mech", by: "noise", ev, n }`. */
+export const NOISE_EVENTS = {
+  marked: "the fight's noise passed a mark (n: the noise level now)",
+  told: "a tell showed: something stirs past the light (n: its level)",
+  arrived: "a told arrival came in (n: its level)",
+  neverCame: "the fight was won with this many arrivals told and not come (n: how many)",
+} as const;
+export type NoiseEvent = keyof typeof NOISE_EVENTS;
+
+// ---- the noise's state ------------------------------------------------------------------------------------------------
+
+/**
+ * An arrival the noise has told: the kind, its level, and `due`, the first turn at whose start it may come in. The turn
+ * it comes is a keyed roll drawn then (noise `comesAt`), so the state holds nothing the screen does not show.
+ */
+export type Told = { readonly kind: string; readonly level: number; readonly due: number };
+
+/** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
+export type NoiseState = {
+  /** The kind the place sends, from the case's `mech.noise`. */
+  readonly sends: string;
+  /** The level the fight opened at, from the act's count. */
+  readonly level0: number;
+  /** Noise heard this fight, in units. */
+  heard: number;
+  /** Marks passed this fight: the level is `level0 + marks`. */
+  marks: number;
+  /** A tell owed at the next turn's start, at this level; null for none. */
+  owed: number | null;
+  /** Arrivals told and not yet come. */
+  told: Told[];
+  /** Arrivals that came this fight. */
+  arrived: number;
+};
+
+/** `run.mech.noise`: the act's count (2.10), in units, and the act it counts. It starts again at each seam between acts. */
+export type NoiseRun = { act: number; count: number };
+
+// ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
+//
+// Every value is a number, a word, a yes-or-no or a list of numbers or words, so an override and a variant file reach
+// it by path (core variant.ts). The defaults are in `course/tuning.ts` and `noise/tuning.ts`; the pack states every key,
+// so a path exists to override. A switch names the fork that reads it (bible/forks.json).
+
+export type CourseTuning = {
+  /** M by tier, bare to roots-metal (2.7). */
+  readonly magnitude: readonly number[];
+  /** M gained a tier past roots-metal. */
+  readonly magnitudePast: number;
+  /** D by tier, bare to roots-metal. */
+  readonly dig: readonly number[];
+  /** D gained a tier past roots-metal. */
+  readonly digPast: number;
+  /** Blocks by place (fork F5; LN23 (1) reads the Fell's). */
+  readonly lengths: readonly number[];
+  /** The most blocks a course holds (8.1). */
+  readonly cap: number;
+  /** "over": the draw is the blocks plus `drawOver`; "fixed": `drawFixed` (fork F6). */
+  readonly draw: "over" | "fixed";
+  readonly drawOver: number;
+  readonly drawFixed: number;
+  /** Built things drawn first into a fight's first hand, in the shuffle's order (2.12; LN23 (1), F7). */
+  readonly firstHand: number;
+  /** A flat wall "keeps" its block, "leaves" the course (round 1), or keeps it "open" to be laid over (LN23 (1), F9). */
+  readonly wallFlat: "keeps" | "leaves" | "open";
+  /** Hits on Wren strike walls before Guard; false: Guard first (F2). */
+  readonly wallsFirst: boolean;
+  /** How many times as hard a `batter` hit strikes walls. */
+  readonly batter: number;
+  /** Blocks a spike keeps (LN23 (3): 2 is a cost of another kind than noise). */
+  readonly spikeWidth: number;
+  /** The seam's metal by place, as a tier (2.9). */
+  readonly seamMetal: readonly number[];
+  /** Ore in a plain cell's seam by place. */
+  readonly seamOre: readonly number[];
+  /** A card digs a seam when its tier is no more than this below the seam's metal. */
+  readonly digReach: number;
+  /** "by-ore": the seam pays each ore as dug; "whole": only when dug whole (F4). */
+  readonly seamPays: "by-ore" | "whole";
+  /** Struck Lode's loose ore is heard (its ring); false: truly silent (LN23 (3)'s control). */
+  readonly lodeHeard: boolean;
+  /** On the Fell an unlit foe behind the front "strike"s past Guard (round 2), is "unread" only (round 1), or "none" (LN23 (2), F8). */
+  readonly fellDark: "strike" | "unread" | "none";
+  /** On the Fell a night thing in the dark shies when a set-down light first falls on it (LN23 (2)). */
+  readonly fellShy: boolean;
+  /** On the Fell a built Lampstone frees its block from the next turn: the light costs no course block (LN23 (2), a bolder arm). */
+  readonly lampFree: boolean;
+  /** A hit on a lit foe fires this many tiers higher (LN23 (2), a bolder arm; 0 as decided). */
+  readonly litTier: number;
+  /** Stacks of Ravenous on an unlit night thing in the Salt (2.11). */
+  readonly ravenous: number;
+  /** Ore for one tier at the forge, by place (4.2; fork F10). */
+  readonly forgeOre: readonly number[];
+  /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
+  readonly dead: readonly string[];
+};
+
+export type NoiseTuning = {
+  /** Units to one noise, so a ring can be a part of one (LN23 (3)). */
+  readonly unit: number;
+  /** An ore dug, in units. */
+  readonly ore: number;
+  /** A spike's ring, in units (LN23 (3): one noise a Work as decided; one and a half is the arm between). */
+  readonly ring: number;
+  /** Noise to a mark (2.10). */
+  readonly mark: number;
+  /** Noise of the act's count to a level (fork F10). */
+  readonly actStep: number;
+  /** Turns from a tell to its arrival, the least and the most (2.10: the turn after the tell, or the one after that). */
+  readonly delay: readonly number[];
+  /** Health an arrival gains for each level above the first, in basis points of its own. */
+  readonly hpPerLevel: number;
+  /** Rise an arrival gains for each level above the first: what each hit adds. */
+  readonly hitPerLevel: number;
+};
+
+// ---- the module's ids and the plain-JSON casts ----------------------------------------------------------------------
+
+export const COURSE = "course";
+export const NOISE = "noise";
+
+/** The uid types the state stores as plain numbers. */
+export type { CardUid, EnemyUid };
