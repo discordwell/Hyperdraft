@@ -7,6 +7,9 @@
   },
   "include": [
     "content/**/*.ts",
+    "bible/**/*.ts",
+    "mechanics/**/*.ts",
+    "players/**/*.ts",
     "test/**/*.ts"
   ]
 }

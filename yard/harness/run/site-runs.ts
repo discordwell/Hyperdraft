@@ -12,9 +12,9 @@
 // turns or cards.
 
 import type { Game } from "../../packages/core/src/index.ts";
-import { legalAction } from "../../packages/core/src/index.ts";
+import { legalAction, observe } from "../../packages/core/src/index.ts";
 import type { RunMark } from "../../packages/protocol/src/index.ts";
-import { coreMarks } from "../../packages/protocol/src/index.ts";
+import { coreMarks, coreOpening } from "../../packages/protocol/src/index.ts";
 import type { Bot, ReadRun } from "../../packages/sim/src/index.ts";
 import { publicModel, runAccount, tuningOfLog } from "../../packages/sim/src/index.ts";
 import type { GameShape } from "../../packages/shell/src/engine.ts";
@@ -120,7 +120,7 @@ export function siteDigest(run: ReadRun, reference: Bot | null): SiteDigest {
     }
   }
   const sum = (f: (ms: number, wait: number) => number) => run.steps.reduce((t, st) => t + f(st.entry.ms ?? 0, st.entry.wait ?? 0), 0);
-  const fights = fightsFromMarks(run.steps.map((st) => ({ act: st.before.run.act, marks: coreMarks(g, st.events, st.obs) })), names);
+  const fights = fightsFromMarks(run.steps.map((st) => ({ act: st.before.run.act, marks: coreMarks(g, st.events, st.obs) })), names, { act: run.start.run.act, mark: coreOpening(observe(g, run.start)) });
   return {
     runId: h.runId,
     file: run.file,
@@ -151,11 +151,17 @@ export function siteDigest(run: ReadRun, reference: Bot | null): SiteDigest {
 
 /**
  * The fights of a run from its steps' marks, in order: a fight opens at its `fight` mark and closes at its `fought`;
- * one still open at the end was left. Each card played is named in `names`.
+ * one still open at the end was left. Each card played is named in `names`. `opening` is the fight the run began in
+ * (no step opens that one), or absent when it began elsewhere.
  */
-export function fightsFromMarks(steps: readonly { readonly act: number | null; readonly marks: readonly RunMark[] | null }[], names: Record<string, string>): FightLine[] {
+export function fightsFromMarks(
+  steps: readonly { readonly act: number | null; readonly marks: readonly RunMark[] | null }[],
+  names: Record<string, string>,
+  opening?: { readonly act: number | null; readonly mark: Extract<RunMark, { readonly t: "fight" }> | null },
+): FightLine[] {
   const out: FightLine[] = [];
   let open: { readonly id: string; readonly name: string; readonly act: number | null; readonly hp: number; readonly played: Record<string, number> } | null = null;
+  if (opening !== undefined && opening.mark !== null) open = { id: opening.mark.id, name: opening.mark.name, act: opening.act, hp: opening.mark.hp, played: {} };
   for (const st of steps)
     for (const m of st.marks ?? []) {
       if (m.t === "fight") {
@@ -187,7 +193,7 @@ export function fightsOf(d: SiteDigest): readonly FightLine[] | null {
 export function shellDigest(run: ShellRun<GameShape>, file: string, marked: boolean): SiteDigest {
   const h = run.log.header;
   const names: Record<string, string> = {};
-  const fights = marked ? fightsFromMarks(run.steps.map((st) => ({ act: null, marks: st.marks })), names) : null;
+  const fights = marked ? fightsFromMarks(run.steps.map((st) => ({ act: null, marks: st.marks })), names, { act: null, mark: run.opening ?? null }) : null;
   const measured = h.client !== undefined;
   const sum = (f: (ms: number, wait: number) => number) => run.steps.reduce((t, st) => t + f(st.entry.ms ?? 0, st.entry.wait ?? 0), 0);
   const decisions: Record<string, number[]> = {};

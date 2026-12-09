@@ -6,13 +6,27 @@ import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
-import { loadSource } from "./game.ts";
+import type { Source } from "./game.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
+
+/**
+ * What a game's wiki is built from: the module the manifest's `wiki` names exports one as `wikiGame` (the first game's
+ * is src/game.ts). Its source (the game under its default tuning, its wiki data, its art keys and every example), the
+ * rules as data and the bible they are read from (null when the data is the source), the rules marked as having no
+ * example, and the coverage floor the build may never drop below.
+ */
+export type WikiGame = {
+  source(): Source;
+  readonly rules: string;
+  readonly bible: string | null;
+  readonly noExample: string;
+  readonly baseline: string;
+};
 
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
@@ -33,15 +47,15 @@ export type BuildResult = {
   readonly pages: Readonly<Record<string, number>>;
 };
 
-export function buildWiki(opts: BuildOptions = {}): BuildResult {
+export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult {
   const seeds = opts.seeds ?? SEEDS;
-  const source = loadSource();
-  const book = loadRules();
-  const model = buildModel(source, book, source.examples, loadNoExample());
+  const source = game.source();
+  const book = loadRules(game.rules);
+  const model = buildModel(source, book, source.examples, loadNoExample(game.noExample));
   const cov = coverage(model);
-  const baseline = opts.raiseBaseline === true ? raiseBaseline(cov) : readBaseline();
+  const baseline = opts.raiseBaseline === true ? raiseBaseline(cov, game.baseline) : readBaseline(game.baseline);
 
-  const checks: CheckResult[] = [checkRulesCurrent(book), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
+  const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
   const claims = claimResults(model, simulateFights(source.game, seeds));
   checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model));
 

@@ -200,6 +200,28 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(again.said).toContain("stops: the run's are kept (1, 2, 3); a run's stops are set when it starts");
   });
 
+  // The HD check (2026-12-09): a fixture titled "Fx" started, and the shell's no-game lint then found "fx" in the
+  // shell's own effects, so every game's graphics loop failed on a name no game's lane can take out of the shell.
+  it("refuses, writing nothing, an id or a title the shell or the client template already says", async () => {
+    const t = toyRepo();
+    mkdirSync(join(t.repo, "yard", "packages", "shell", "src"), { recursive: true });
+    writeFileSync(join(t.repo, "yard", "packages", "shell", "src", "beam.ts"), '// The beam turns.\nexport const region = "lighthouse";\n');
+    mkdirSync(join(t.repo, "yard", "packages", "shell", "test"), { recursive: true });
+    writeFileSync(join(t.repo, "yard", "packages", "shell", "test", "beam.test.ts"), "// A test may say Lamp Room.\n");
+    git(t.repo, "add", "-A");
+    git(t.repo, "commit", "-q", "-m", "a shell that says a word");
+    const byId = options(t);
+    expect(await newGame(byId)).toBe(2);
+    expect(byId.said.at(-1)).toMatch(/^yard new: the shell already says the id lighthouse and the title Lighthouse \(packages\/shell\/src\/beam.ts:2: the id lighthouse;/);
+    const byTitle = options(t, { id: "keeper", title: "The Beam" });
+    expect(await newGame(byTitle)).toBe(2);
+    expect(byTitle.said.at(-1)).toMatch(/the title The Beam .*Choose another id or --title/);
+    expect(git(t.repo, "status", "--porcelain")).toBe("");
+    expect(existsSync(join(t.repo, "yard", "runs"))).toBe(false);
+    // A test of the shell may name a game: it is not held.
+    expect(await newGame(options(t, { id: "keeper", title: "Lamp Room" }))).toBe(0);
+  });
+
   it("refuses, writing nothing, when the volume does not hold the disk plan and the floor", async () => {
     const t = toyRepo();
     const o = options(t, { volume: testVolume(t.root, 6 * GiB) });

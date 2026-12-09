@@ -23,7 +23,7 @@ import { loadGame } from "../cmd/check.ts";
 import { buildsFilesBeside, digestsReader, readRuns, servedBuilds } from "../cmd/runs.ts";
 import { runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
-import { corporaOf, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
+import { corporaOf, fightsFromMarks, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
 import { YARD } from "./toy.ts";
 
 const OWNER = join(YARD, "playtests", "runlogs");
@@ -37,8 +37,9 @@ describe("the owner's three recorded runs", () => {
     expect(asked).toEqual([]);
     expect(r.read).toBe(0);
     expect(r.notReplayed.map((x) => x.file).sort()).toEqual(["playtests/runlogs/r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl", "playtests/runlogs/r-c97019de-354e-4aa9-872a-0f90c3580c50.jsonl", "playtests/runlogs/r-ef5d21e2-11f4-4c76-98fa-eb386267a727.jsonl"]);
-    // Refused by content hash or by schema, whichever this tree has moved on: either way no other build is asked.
-    for (const x of r.notReplayed) expect(x).toMatchObject({ game: "noir", reason: expect.stringMatching(/^refused: its (content hash|state schema) .*; no builds\.jsonl names the builds the site served, so no other build is asked/) });
+    // Refused by content hash or by schema, whichever this tree has moved on, or (the run played on extra loose) by its
+    // tuning, which the game no longer names since the one tuning (2026-12-08): either way no other build is asked.
+    for (const x of r.notReplayed) expect(x).toMatchObject({ game: "noir", reason: expect.stringMatching(/^refused: (its (content hash|state schema) |it was played on the tuning "extra-loose", which this build cannot make ).*; no builds\.jsonl names the builds the site served, so no other build is asked/) });
     expect(runsText(r)).toMatch(/Not replayed: 2 runs of noir: refused: its (content hash|state schema) is /);
   }, 120_000);
 
@@ -155,6 +156,16 @@ describe("bot runs played on this build", () => {
     } finally {
       rmSync(gated, { recursive: true, force: true });
     }
+  }, 120_000);
+
+  // Site check 2 (2026-12-08): every run begins in a fight no step opens, and the table left that fight out.
+  it("counts the fight every run begins in", async () => {
+    const game = await loadGame("four-dollars");
+    const first = observe(game, startState(game, { kind: "run", setup: { seed: 1000, difficulty: "hard", coldOpen: "somebodys_been_in_her_room" } }));
+    expect(first.screen.view).toBe("encounter");
+    const opening = first.screen.view === "encounter" ? first.screen.case.id : "";
+    const r = await readRuns({ folders: [dir], root: YARD, least: 10, reference: null, workers: 1, builds: null });
+    for (const c of r.corpora) expect(c.fights.find((f) => f.id === opening)?.met ?? 0, c.difficulty).toBeGreaterThanOrEqual(c.runs);
   }, 120_000);
 
   it("prints every rate with its count, and none from fewer than --least runs", async () => {
@@ -276,6 +287,40 @@ describe("runs of the games the shell draws", () => {
     expect(runsText(r)).toContain('Not replayed: 2 runs of no-such-game: it names the game "no-such-game", which this build does not have');
     expect(runsText(r)).toContain("# stub · hard · 2 runs");
   }, 300_000);
+
+  // Site check 2 (2026-12-08): a run begins in a fight no step opens, so every run's first fight was missing from the
+  // table (a stub run of two fights showed one). The opening comes from the run's first observation.
+  it("count the fight a run begins in", async () => {
+    for (const id of ["stub", "bench"]) {
+      const client = await loadShellClient(readManifest(id));
+      const e = client.engine;
+      const opening = e.opening!(e.observe(e.newRun({ seed: id === "stub" ? 7 : 70, difficulty: "regular", variant: null }, e.profiles.fresh)));
+      expect(opening, id).not.toBeNull();
+      const one = mkdtempSync(join(tmpdir(), "yard-runs-opening-"));
+      try {
+        // The run's header and its first two actions: a run left in the fight it began in, which no step opened.
+        const all = lines(readFileSync(join(dir, `r-${id}-0.jsonl`), "utf8"));
+        writeFileSync(join(one, `r-${id}-0.jsonl`), `${[all[0]!, ...all.filter((l) => l.startsWith('{"t":"act"')).slice(0, 2)].join("\n")}\n`);
+        const r = await readRuns({ folders: [one], root: YARD, least: 1, reference: null, workers: 1, builds: null });
+        expect(r.read, id).toBe(1);
+        const c = r.corpora.find((x) => x.game === id)!;
+        expect(c.fights.map((f) => [f.id, f.met, f.left]), id).toEqual([[opening!.id, 1, 1]]);
+      } finally {
+        rmSync(one, { recursive: true, force: true });
+      }
+    }
+  }, 300_000);
+
+  it("opens a run's first fight from its opening, and closes it at the first step's end", () => {
+    const names: Record<string, string> = {};
+    const steps = [{ act: 1, marks: [{ t: "play", card: "jab", name: "Jab" }, { t: "fought", result: "won", hp: 31, turns: 3 }] as const }, { act: 1, marks: [{ t: "fight", id: "second", name: "Second", hp: 31 }] as const }];
+    expect(fightsFromMarks(steps, names)).toEqual([{ id: "second", name: "Second", act: 1, result: "left", hpLost: null, turns: null, played: {} }]);
+    expect(fightsFromMarks(steps, names, { act: 1, mark: { t: "fight", id: "first", name: "First", hp: 40 } })).toEqual([
+      { id: "first", name: "First", act: 1, result: "won", hpLost: 9, turns: 3, played: { jab: 1 } },
+      { id: "second", name: "Second", act: 1, result: "left", hpLost: null, turns: null, played: {} },
+    ]);
+    expect(names).toEqual({ jab: "Jab" });
+  });
 
   it("say so when a game's engine marks no fights, and count its runs all the same", () => {
     const header = { t: "head", format: 1, game: "plain", build: { commit: "abcdef12", contentHash: "h", schema: 1, tuning: null }, setup: { seed: 1, difficulty: "regular", coldOpen: "" }, runId: "r-plain-000001", playerId: "p-plain-0001", startedAt: null, who: { kind: "human" }, start: "s", source: "live" } as const;

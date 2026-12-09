@@ -39,12 +39,12 @@ function checkAll(s: GameState): number {
 
 describe("a card's upgrade in an encounter reads as the card reads now", () => {
   // Tune-cards (2026-12-06): Theory hits once more for each different symbol among the other cards (boot, lens, key).
-  it("Theory in hand counts the other cards' symbols: its upgrade's before is its own 'Deal 3 damage 4 times.'", () => {
+  it("Theory in hand counts the other cards' symbols: its upgrade's before is its own 'Deal 4 damage 4 times.'", () => {
     const s = start(noir, { case: "ninth_street_shakedown", deck: ["theory", "jab", "snoop", "duck", "jab"] });
     const theory = screen(noir, s).hand.find((h) => h.uid === 1)!;
-    expect(theory.text).toBe("Deal 3 damage 4 times.");
-    expect(theory.upgrade!.from.text).toBe("Deal 3 damage 4 times.");
-    expect(theory.upgrade!.to.text).toBe("Deal 4 damage 4 times.");
+    expect(theory.text).toBe("Deal 4 damage 4 times.");
+    expect(theory.upgrade!.from.text).toBe("Deal 4 damage 4 times.");
+    expect(theory.upgrade!.to.text).toBe("Deal 5 damage 4 times.");
     expect(checkAll(s)).toBeGreaterThan(0);
   });
 

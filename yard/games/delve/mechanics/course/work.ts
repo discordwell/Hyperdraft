@@ -1,0 +1,326 @@
+// The Work (2.3 to 2.10, section 3): the course fires once, left to right, laid cards and built things alike. One pure
+// function of the course's state, a row and a port onto the fight (types.ts `WorkPort`), as section 16.1 asks; it
+// reads the encounter by no other way. `docs/yard/delve/mechanic/synthesis/sim.ts` is the executable reference where
+// the document's words leave a case open. Owned by the T4 unit "work"; the architect wrote the signatures.
+//
+// Where the words leave a case open, this follows sim.ts:
+//   - a prop's new blocks come at the end of the Work, so the face moves for the next one (sim.ts `work`, `grow`);
+//   - Fold's mend is read by every wall as it fires, at the Fold's number then (sim.ts `s.fold`), and Topple throws
+//     down only drystone walls, not the Fold (sim.ts `fire`, "topple");
+//   - the Fell's front foe is lit by the splinter's light, for Dazzle and for `litTier` (sim.ts `lit`);
+//   - a card laid over a flat wall under `wallFlat` "open" sends the wall to the discard pile before the Work fires
+//     (sim.ts `wallOpen`).
+// Where it does not follow sim.ts: Temper raises the edges to its right only (`edgeTier` at "right", kinds.ts; no
+// card changes a card to its left, 2.4), and the Work stops the moment the fight ends (`port.over()`), so nothing to
+// the right of the killing blow fires or digs.
+
+import type { Built, CourseCardData, CourseState, FoeRef, LaidCard, Tier, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import { digAt, reachesSeam, sizeAt } from "./tiers.ts";
+
+/** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
+const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.at + b.width;
+
+/** A flat drystone wall's block may be laid over under `wallFlat` "open" (sim.ts `layOver`); a spike's never is. */
+const open = (b: Built, r: WorkRules): boolean => b.flat && r.t.wallFlat === "open" && r.data(b.card).kind === "stands";
+
+/** The blocks a word names from a card whose last block is `end`, on a course of `len` blocks (2.4). Nothing points left. */
+function reach(at: Where, end: number, len: number): number[] {
+  switch (at) {
+    case "next":
+      return end + 1 < len ? [end + 1] : [];
+    case "right":
+      return Array.from({ length: Math.max(0, len - end - 1) }, (_, i) => end + 1 + i);
+  }
+}
+
+/** Whether every foe is lit now (2.11): a built thing whose ops hold `light` stands, or the fight is lit for the fight. */
+export function lit(c: CourseState, data: (card: string) => CourseCardData): boolean {
+  return c.litAlways || c.built.some((b) => data(b.card).ops.some((op) => op.op === "light"));
+}
+
+/**
+ * Blocks a card may be laid in on turn `turn`, block by block (2.2): nothing built there (a flat wall's block is open
+ * only under `wallFlat` "open"; a thing standing beside the course holds none), and not under rime (the rightmost
+ * `rime.n` blocks otherwise free, through `rime.until`).
+ */
+export function freeBlocks(c: CourseState, turn: number, r: WorkRules): boolean[] {
+  const free = Array.from({ length: c.len }, (_, x) => !c.built.some((b) => holds(b, x) && !open(b, r)));
+  if (turn <= c.rime.until) {
+    let n = c.rime.n;
+    for (let x = c.len - 1; x >= 0 && n > 0; x--) {
+      if (!free[x]) continue;
+      free[x] = false;
+      n--;
+    }
+  }
+  return free;
+}
+
+/** The face's block (2.9): the last block while the seam holds ore and nothing is built on it; null otherwise. */
+export function faceOf(c: CourseState): number | null {
+  const last = c.len - 1;
+  return c.seam.ore > 0 && !c.built.some((b) => holds(b, last)) ? last : null;
+}
+
+/** What fires in one block this Work: a laid card, or a thing already built there. A laid card that stands is `built` once the Work reaches it. */
+type Slot = {
+  readonly uid: number;
+  readonly card: string;
+  readonly tier: Tier;
+  readonly width: number;
+  readonly data: CourseCardData;
+  readonly laid: boolean;
+  built: Built | null;
+};
+
+/**
+ * Fires the course once (2.3). Mutates `c` and acts through `port`. Each laid card and each built thing fires in its
+ * block at its tier (its instance tier, raised by what stands or fired to its left this Work, and by the tuning's
+ * `litTier` against a lit foe); a card that stands is built when the Work reaches it and fires as it is built; a
+ * card on the face digs in place of its ops when its tier reaches the seam; used-up cards leave the fight; the Work
+ * stops when the fight ends.
+ */
+export const work: WorkFn = (c, row, port, r) => {
+  const t = r.t;
+  const len = c.len;
+  const slots = layOut(c, row, port, r);
+  /** By block, this Work: tiers gained from the left (`tier`), extra fires (`twice`), digs made quiet (`muffle`). */
+  const gain = new Array<number>(len).fill(0);
+  const extra = new Array<number>(len).fill(0);
+  const quiet = new Array<boolean>(len).fill(false);
+  let widen = 0;
+  const builtNow: Built[] = [];
+
+  const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
+  const foesOf = (who: Who): FoeRef[] => {
+    const all = port.foes();
+    switch (who) {
+      case "front":
+        return all.slice(0, 1);
+      case "farthest":
+        return all.slice(-1);
+      case "every":
+        return [...all];
+      case "lit":
+        return all.filter((f) => litFoe(f, all));
+      case "night":
+        return all.filter((f) => port.night(f));
+    }
+  };
+  /** Hits each foe that still stands for what `amount` gives it; a hit of nothing is not made. */
+  const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number): void => {
+    for (const f of foes) {
+      if (!port.foes().includes(f)) continue;
+      const n = amount(f);
+      if (n > 0) port.hit(card, f, n);
+    }
+  };
+  /** A sized hit at the card's tier, a tier higher per `litTier` against a lit foe. */
+  const sized = (tier: Tier, size: { readonly m: number; readonly plus: number }) => {
+    const all = port.foes();
+    return (f: FoeRef): number => sizeAt(t, size, tier + (litFoe(f, all) ? t.litTier : 0));
+  };
+
+  /** Tiers an edge in block `b` gains from what stands to its left with `edgeTier` (Temper): its number times `per`. */
+  const edgeTiers = (b: number): number => {
+    let n = 0;
+    for (const s of c.built) {
+      if (s.at < 0) continue;
+      for (const op of r.data(s.card).ops) if (op.op === "edgeTier" && reach(op.at, s.at + s.width - 1, len).includes(b)) n += op.per * s.n;
+    }
+    return n;
+  };
+
+  /** The card on the face digs (2.9): `digs` x D, up to the ore left. While a thing with `oreHits` stands, each ore also hits. */
+  const dig = (s: Slot, b: number, tier: Tier): void => {
+    const got = Math.min((s.data.digs ?? 0) * digAt(t, tier), c.seam.ore);
+    c.seam.ore -= got;
+    c.dug += got;
+    port.emit(quiet[b] ? "quiet" : "dug", got);
+    for (const lode of [...c.built])
+      for (const op of r.data(lode.card).ops) if (op.op === "oreHits") strike(lode.uid, foesOf(op.who), () => op.per * got);
+  };
+
+  /** A card that stands is built when the Work reaches it (2.5): it leaves the hand and keeps its block for the fight. */
+  const build = (s: Slot, b: number): Built => {
+    const built: Built = { uid: s.uid, card: s.card, tier: s.tier, at: b, width: s.width, health: 0, flat: false, n: 0 };
+    const i = c.built.findIndex((x) => x.at > b);
+    c.built.splice(i === -1 ? c.built.length : i, 0, built);
+    s.built = built;
+    builtNow.push(built);
+    port.built(s.uid);
+    port.emit("built", 1);
+    return built;
+  };
+
+  /**
+   * A wall's fire (2.5): it stands with its health the first time; after that, in the same Work or a later one, it
+   * mends, and a flat wall stands again with what it mends (promise 18). While a Fold stands every wall mends its
+   * number times `per` more and hits for what it mends.
+   */
+  const wallFires = (w: Built, wall: NonNullable<CourseCardData["wall"]>, tier: Tier, fresh: boolean): void => {
+    if (fresh) {
+      w.health = sizeAt(t, wall.health, tier);
+      return;
+    }
+    let fold = 0;
+    let foldWho: Who | null = null;
+    for (const s of c.built)
+      for (const op of r.data(s.card).ops)
+        if (op.op === "foldMend" && s.n > 0) {
+          fold += op.per * s.n;
+          foldWho ??= op.who;
+        }
+    const mend = sizeAt(t, wall.mend, tier) + fold;
+    w.health += mend;
+    if (w.flat) {
+      w.flat = false;
+      port.emit("stood", w.health);
+    } else port.emit("mended", mend);
+    if (foldWho !== null) strike(w.uid, foesOf(foldWho), () => mend);
+  };
+
+  /** Topple (2.4): every drystone wall to the card's left is thrown down to the discard pile, and `who` is hit for their health. */
+  const topple = (uid: number, b: number, who: Who): void => {
+    const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && r.data(w.card).kind === "stands" && r.data(w.card).wall !== undefined);
+    if (walls.length === 0) return;
+    let sum = 0;
+    for (const w of walls) {
+      sum += w.health;
+      c.built.splice(c.built.indexOf(w), 1);
+      port.toppled(w.uid);
+    }
+    port.emit("toppled", walls.length);
+    strike(uid, foesOf(who), () => sum);
+  };
+
+  /** One fire of the slot in block `b` at `tier`. */
+  const fire = (s: Slot, b: number, tier: Tier): void => {
+    const end = b + s.width - 1;
+    if ((s.data.digs ?? 0) > 0 && end === faceOf(c) && reachesSeam(t, tier, c.seam.metal)) return dig(s, b, tier);
+    let fresh = false;
+    if ((s.data.kind === "stands" || s.data.kind === "spike") && s.built === null) {
+      build(s, b);
+      fresh = true;
+    }
+    const self = s.built;
+    if (s.data.spike !== undefined && self !== null) {
+      self.n += s.data.spike.grows;
+      if (s.data.spike.ring === "ring") port.emit("rang", 1);
+    }
+    if (s.data.wall !== undefined && self !== null) wallFires(self, s.data.wall, tier, fresh);
+    for (const op of s.data.ops) {
+      if (port.over()) return;
+      switch (op.op) {
+        case "hit":
+          strike(s.uid, foesOf(op.who), sized(tier, op.size));
+          break;
+        case "hitPer": {
+          const count = op.count === "oreDug" ? c.dug + c.loose : (self?.n ?? 0);
+          strike(s.uid, foesOf(op.who), () => count * op.per);
+          break;
+        }
+        case "guard":
+          port.guard(sizeAt(t, op.size, tier));
+          break;
+        case "tier":
+          for (const x of reach(op.at, end, len)) gain[x]! += op.n;
+          break;
+        case "twice":
+          for (const x of reach(op.at, end, len)) extra[x]! += 1;
+          break;
+        case "widen":
+          widen += op.n;
+          break;
+        case "muffle":
+          for (const x of reach(op.at, end, len)) quiet[x] = true;
+          break;
+        case "topple":
+          topple(s.uid, b, op.who);
+          break;
+        case "stone": {
+          const hit = sized(tier, op.size);
+          for (const f of foesOf(op.who)) {
+            if (!port.foes().includes(f)) continue;
+            if (port.stone(f)) port.emit("stoned", 1);
+            strike(s.uid, [f], hit);
+          }
+          break;
+        }
+        case "loose":
+          // The ore it shakes loose is ore dug, not the seam's, and its falling is the card's ring (section 3).
+          c.loose += op.n;
+          if (t.lodeHeard && !quiet[b]) port.emit("rang", 1);
+          else port.emit("quiet", op.n);
+          break;
+        case "light":
+        case "edgeTier":
+        case "foldMend":
+        case "oreHits":
+          // Read while the thing stands: by `lit`, by the edges to its right, by every wall's mend, by every dig.
+          break;
+      }
+    }
+  };
+
+  for (let b = 0; b < len; b++) {
+    const s = slots[b];
+    if (s === null || s === undefined) continue;
+    for (let k = 1; k <= 1 + extra[b]!; k++) {
+      if (port.over()) return;
+      const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0);
+      port.fired(b, s.uid, tier, k);
+      fire(s, b, tier);
+    }
+    if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
+  }
+  if (port.over()) return;
+
+  // After the Work: a prop's blocks join the course up to the cap, and the face moves to the new last block (2.9).
+  const gained = Math.min(widen, Math.max(0, t.cap - c.len));
+  if (gained > 0) {
+    c.len += gained;
+    port.emit("widened", gained);
+  }
+  // On the Fell under `lampFree`, a Lampstone built this Work stands beside the course from the next turn: it still lights.
+  if (r.place === "fell" && t.lampFree) {
+    for (const b of builtNow) {
+      const d = r.data(b.card);
+      if (d.kind === "stands" && d.wall === undefined && d.ops.some((op) => op.op === "light")) {
+        b.at = -1;
+        b.width = 0;
+      }
+    }
+    c.built.sort((x, y) => x.at - y.at);
+  }
+};
+
+/**
+ * What fires in each block this Work, by its first block: what stands, and the row laid into the free blocks. Under
+ * `wallFlat` "open" a card laid over a flat wall sends the wall to the discard pile first (sim.ts `wallOpen`). A row
+ * that runs off the course or onto something standing is the module's fault (`rowProblem` refuses it), and throws.
+ */
+function layOut(c: CourseState, row: readonly LaidCard[], port: WorkPort, r: WorkRules): (Slot | null)[] {
+  const slots: (Slot | null)[] = new Array<Slot | null>(c.len).fill(null);
+  const taken = new Array<boolean>(c.len).fill(false);
+  for (const b of c.built) {
+    if (b.at < 0) continue;
+    slots[b.at] = { uid: b.uid, card: b.card, tier: b.tier, width: b.width, data: r.data(b.card), laid: false, built: b };
+    for (let x = b.at; x < b.at + b.width; x++) taken[x] = true;
+  }
+  for (const l of row) {
+    if (l.at < 0 || l.at + l.width > c.len) throw new Error(`delve's Work: card #${l.uid} on block ${l.at + 1} runs off the course of ${c.len}`);
+    for (const flat of c.built.filter((b) => open(b, r) && b.at >= l.at && b.at < l.at + l.width)) {
+      c.built.splice(c.built.indexOf(flat), 1);
+      slots[flat.at] = null;
+      for (let x = flat.at; x < flat.at + flat.width; x++) taken[x] = false;
+      port.toppled(flat.uid);
+    }
+    for (let x = l.at; x < l.at + l.width; x++) {
+      if (taken[x]) throw new Error(`delve's Work: card #${l.uid} is laid on block ${x + 1}, which is not free`);
+      taken[x] = true;
+    }
+    slots[l.at] = { uid: l.uid, card: l.card, tier: l.tier, width: l.width, data: l.data, laid: true, built: null };
+  }
+  return slots;
+}

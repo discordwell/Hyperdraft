@@ -93,7 +93,8 @@ did not start skips instead.
   `newRun` read, then each action's key with its time, undos and looks, in chunks of lines no undo can take back.
   `pnpm sim:runlog` and `pnpm yard owner-runs` replay a shell game's run through its engine (`packages/shell/node`),
   and so does `pnpm yard runs`, which tables each fight from the engine's optional `marks` (@yard/protocol `RunMark`:
-  a fight begun, a card played, a fight ended; site2, 2026-12-08). RECORD RUNS off ends a run's record where it stands.
+  a fight begun, a card played, a fight ended; site2, 2026-12-08) and, for the fight a run begins in, which no step
+  opens, from its optional `opening`. RECORD RUNS off ends a run's record where it stands.
 - **The stage tells the page who stands in its place** (X5b, `StageProps.onPresent`): a figure's plate, intent and
   statuses wait for it, so nothing pops in at a fight's start, where each fighter walks in. The backdrop is drawn in the
   page from the first frame, and at motion off every figure too.

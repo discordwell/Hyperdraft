@@ -142,7 +142,7 @@ describe("rule 167: a miss", () => {
 
   it("a missed Cheap Shot deals nothing and still applies its Bleeding: the rest of its text happens", () => {
     const s = play(G, marked(["cheap_shot", "duck", "duck", "duck", "duck"], [0]), 6, 1);
-    expect([enc(s).enemies[0]!.hp, enc(s).enemies[0]!.statuses.bleeding]).toEqual([200, 2]);
+    expect([enc(s).enemies[0]!.hp, enc(s).enemies[0]!.statuses.bleeding]).toEqual([200, 3]);
   });
 
   it("a missed Needle Beer still gives its energy and its Drink", () => {

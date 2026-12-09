@@ -6,7 +6,7 @@
 //   node packages/sim/bin/trace.ts [--write] [--workers N] [--game ID] [--tuning NAME]
 //
 // --tuning (or YARD_TUNING) plays the game under a named tuning against that tuning's own record (BRIEF 5.11): the
-// manifest's file with the tuning's name before its extension (digest.extra-loose.txt).
+// manifest's file with the tuning's name before its extension (digest.NAME.txt).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { defaultTuning } from "@yard/core";

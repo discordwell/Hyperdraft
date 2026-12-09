@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Verdict } from "../checks/types.ts";
-import { type Lane, type Phase, PHASES, PLAYER_CHECKS, type Shape, STAGES, STOP_OF, type StageId, type Work, certificateStageOf, dependentsOf, needsOf, stageOf, stepBackBounds } from "../graph.ts";
+import { type Lane, type Phase, PHASES, PLAYER_CHECKS, ROLE_SHAPE, type Shape, STAGES, STOP_OF, type StageId, type Work, certificateStageOf, dependentsOf, needsOf, stageOf, stepBackBounds } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
@@ -107,7 +107,7 @@ export type StageState = {
 
 export type StopState = { reached: string | null; left: string | null; visits: number; page: string | null };
 
-export type HaltReason = "gate-red" | "step-back-bound" | "disk-floor" | "image-failures" | "over-slots" | "api-gone" | "confirmed-action";
+export type HaltReason = "gate-red" | "step-back-bound" | "disk-floor" | "image-failures" | "over-slots" | "api-gone" | "confirmed-action" | "machine";
 
 /** The halts of DESIGN 2.8, and nothing else. */
 export const HALTS: Readonly<Record<HaltReason, string>> = {
@@ -118,6 +118,7 @@ export const HALTS: Readonly<Record<HaltReason, string>> = {
   "over-slots": "the harness's own process tree holding the machine above its slots for 20 minutes†",
   "api-gone": "an API that does not come back after the prefix's probes",
   "confirmed-action": "a deploy or other confirmed action",
+  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap or past the forgiven wait for the worker lock, or a lane whose packages do not install",
 };
 
 export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
@@ -395,8 +396,31 @@ export function workFor(id: StageId, role: string): Work[] {
   if (role === "premise") return ["solo"];
   if (role === "look-fix") return ["look-fix"];
   if (role === "redo") return ["art-batch"];
+  const own = ROLE_SHAPE[role];
+  if (own !== undefined && s.fix.includes(role) && s.work.includes(own)) return [own];
   if (s.fix.includes(role) || role === "band") return [lastShape];
   return [...s.work];
+}
+
+/**
+ * A run started before its graph changed holds the old work for a stage that has not run yet: state.json keeps each
+ * stage's work from the run's start. A stage still at its first round, pending and never started, takes the graph's
+ * work now, so a part added to a stage (the wiring seat before the screens' lookers) reaches a run in progress. A stage
+ * that is ready (its launch line may be printed) or has started keeps the work its round began with. Each change is a
+ * journal row.
+ */
+export function freshWork(s: RunState, tx: Tx): readonly StageId[] {
+  const changed: StageId[] = [];
+  for (const g of STAGES) {
+    const st = s.stages[g.id];
+    if (st === undefined || st.round !== 1 || st.started !== null || st.part !== 0 || st.run !== null || !(st.status === "pending" || st.status === "held")) continue;
+    const work = workFor(g.id, st.role);
+    if (work.length === st.work.length && work.every((w, i) => w === st.work[i])) continue;
+    tx.log("stale", `graph|${g.id}|${work.join(",")}`, { stage: g.id, round: 1, what: `took the stage graph's work for its first round: ${work.join(", ")} (it held ${st.work.join(", ")})` });
+    st.work = work;
+    changed.push(g.id);
+  }
+  return changed;
 }
 
 /** The stage's next round, pending until it can launch. */
@@ -431,11 +455,13 @@ function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
   nextRound(s, tx, id, "premise", `a premise attack: ${cause}`);
 }
 
-export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true): void {
+/** `then`: how the run carries on, when it is not the owner's answer and `--resume` (a machine's halt reads its gate again). */
+export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true, then: string | null = null): void {
   const round = id === null ? 0 : s.stages[id]!.round;
   if (id !== null && failStage) s.stages[id]!.status = "failed";
   const moving = STAGES.filter((x) => ["running", "gating"].includes(s.stages[x.id]!.status)).map((x) => x.id);
-  const message = `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} To carry on, answer this, then the session runs \`pnpm yard advance --game ${s.game} --resume "<what you said>"\`.`;
+  const carry = then ?? `To carry on, answer this, then the session runs \`pnpm yard advance --game ${s.game} --resume "<what you said>"\`.`;
+  const message = `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} ${carry}`;
   s.halt = { reason, stage: id, round, message, at: tx.at };
   const key = `halt|${reason}|${id ?? "-"}|r${round}|${tx.at}`;
   tx.log("halt", key, { stage: id ?? undefined, round, reason, why: HALTS[reason], detail });
@@ -565,7 +591,12 @@ export function resume(s: RunState, tx: Tx, said: string): void {
   tx.log("resume", `resume|${h.reason}|${h.stage ?? "-"}|r${h.round}`, { stage: h.stage ?? undefined, round: h.round, said });
   s.halt = null;
   if (h.stage !== null && s.stages[h.stage]!.status === "failed") nextRound(s, tx, h.stage, "after-halt", `after the halt, the owner said: ${said}`, true);
+  // A machine's halt kept its stage at its gate: the gate is read again on the next pass, with no round spent.
+  if (h.reason === "machine" && h.stage !== null && s.stages[h.stage]!.hold === MACHINE_HOLD) s.stages[h.stage]!.hold = null;
 }
+
+/** The hold of a stage whose end the machine refused (2.8): it stays at its gate, with no fix round opened. */
+export const MACHINE_HOLD = "the machine: its end was refused by the machine, not by its work";
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 

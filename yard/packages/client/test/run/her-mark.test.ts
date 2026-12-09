@@ -121,18 +121,19 @@ describe("Her Mark on the client", () => {
   });
 
   // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
-  // run opens on the epigraph, then the freeze and the black line; the variant the run was played under stays chosen.
-  it("goes AGAIN, FROM THE TOP to the new-run screen, its epigraph and the run's variant", async () => {
+  // run opens on the epigraph, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF 5.19), so
+  // no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
+  it("goes AGAIN, FROM THE TOP to the new-run screen and its epigraph", async () => {
     await assets();
     const { store } = testStore();
-    store.newRun("hard", { seed: 3, tuning: "extra-loose" });
-    expect(store.getSnapshot().obs!.run.tuning?.name).toBe("extra-loose");
-    store.fromTheTop("extra-loose");
+    store.newRun("hard", { seed: 3 });
+    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    store.fromTheTop(null);
     expect(store.getSnapshot().screen).toBe("newRun");
-    expect(store.getSnapshot().variant).toBe("extra-loose");
+    expect(store.getSnapshot().variant).toBeNull();
     expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
     store.newRun("hard");
-    expect(store.getSnapshot().obs!.run.tuning?.name).toBe("extra-loose");
+    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
   });
 

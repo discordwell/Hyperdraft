@@ -2,6 +2,10 @@
 // archetypes, in the section's table order. Brass Knuckles, Pocket Loupe, Rap
 // Sheet, Matchbook and Little Black Book are part 1 section 6.3's samples.
 // Text is rendered from this data (core text/render.ts).
+//
+// Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
+// since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the relics that
+// feed a system feed it more, and the Flashlight's window is 2 (legwork.ts).
 
 import type { Condition, Count, Effect, RelicDef, RelicRarity, StaticMod, Trigger } from "@yard/core";
 import { relicId } from "@yard/core";
@@ -19,7 +23,7 @@ const spendOneMore: Effect = [{ op: "spendLimit", delta: 1, lasts: "turn" }];
 // Bruiser (boot)
 
 export const BRASS_KNUCKLES = relic("brass_knuckles", "Brass Knuckles", "common", [
-  { on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 1 }] },
+  { on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
 
 export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
@@ -31,7 +35,7 @@ export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
 // spikes design measured no fight longer with it uncapped. Prize Belt keeps its cap, which guards a real loop: with
 // Double Shift and kills that refill, the spend limit would climb without end.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
-  { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 1 }] },
+  { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
 
 export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
@@ -43,11 +47,11 @@ export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
 export const POCKET_LOUPE = relic("pocket_loupe", "Pocket Loupe", "common", [], [{ mod: "scryBonus", n: 1 }]);
 
 export const FIELD_GLASSES = relic("field_glasses", "Field Glasses", "common", [
-  { on: "scried", when: null, effect: [{ op: "damage", amount: 2, times: 1, target: allEnemies }] },
+  { on: "scried", when: null, effect: [{ op: "damage", amount: 3, times: 1, target: allEnemies }] },
 ]);
 
 export const FLASHLIGHT = relic("flashlight", "Flashlight", "uncommon", [
-  { on: "turnEnd", when: atLeast({ count: "windowSize" }, 3), effect: nextTurn(gainEnergy(1)) },
+  { on: "turnEnd", when: atLeast({ count: "windowSize" }, 2), effect: nextTurn(gainEnergy(1)) },
 ]);
 
 // tune-fights (2026-12-06): an elite's relic must be worth its fight (the maintainer's ruling 23). Putting the rightmost
@@ -60,11 +64,11 @@ export const BELLBOYS_TIP = relic("bellboys_tip", "Bellboy's Tip", "rare", [
 // Grifter (lips)
 
 export const CALLING_CARD = relic("calling_card", "Calling Card", "common", [
-  { on: "encounterStart", when: null, effect: [{ op: "applyStatus", status: "exposed", stacks: 1, target: allEnemies }] },
+  { on: "encounterStart", when: null, effect: [{ op: "applyStatus", status: "exposed", stacks: 2, target: allEnemies }] },
 ]);
 
 export const SWITCHBLADE = relic("switchblade", "Switchblade", "common", [
-  { on: "statusApplied", to: "enemy", status: "bleeding", when: null, effect: [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }] },
+  { on: "statusApplied", to: "enemy", status: "bleeding", when: null, effect: [{ op: "damage", amount: 3, times: 1, target: { sel: "subject" } }] },
 ]);
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): the two statuses that pay in damage, not all three, the narrowest

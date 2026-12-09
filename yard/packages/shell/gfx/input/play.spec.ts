@@ -11,6 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
+import { perform, still } from "../drive.ts";
 import type { Choice } from "./policy.ts";
 import { Progress, choose } from "./policy.ts";
 
@@ -25,6 +26,20 @@ const BREATH_MS = 4200;
 const MAX_STEPS = 400;
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
+
+/** A panel drawn over the page and pressed to go on (the run's introduction, a card between acts): pressed past. */
+async function pastPanels(page: Page): Promise<void> {
+  for (let i = 0; i < 8; i++) {
+    const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
+    if (over === null || over.startsWith("drawer:")) return;
+    // The panel is drawn after the page it stands over: its own control is the last that moves on.
+    await page.locator("[data-move-on]:not([disabled])").last().click();
+    // A player's page has no hooks to ask whether it is still (the HE check, 2026-12-09: this threw on every game with
+    // an intro): it waits on the page's own marks.
+    if (await page.evaluate(() => "__yard" in window)) await still(page);
+    else await page.waitForFunction((was) => document.body.getAttribute("data-page-over") !== was && document.body.getAttribute("data-busy") === "false", over);
+  }
+}
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
 const probe = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.stage());
 const errors = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.errors());
@@ -35,40 +50,11 @@ async function open(page: Page, url: string): Promise<void> {
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Waits for the page to be still: no replay and no inert moment. */
-async function still(page: Page): Promise<void> {
-  await page.waitForFunction(() => (window as unknown as Win).__yard.idle(), null, { timeout: 30_000 });
-}
-
 /** Picks a setting in the shell's settings drawer by its control (`data-setting`), and closes it. */
 async function setting(page: Page, name: string): Promise<void> {
   await page.locator('[data-control="settings"]').first().click();
   await page.locator(`[data-setting="${name}"]`).click();
   await page.locator('[data-control="drawer-close"]').click();
-}
-
-/** Makes a legal action by its gesture; returns the gesture's kind. */
-async function perform(page: Page, key: string): Promise<Gesture["kind"]> {
-  const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-  if (g === null) throw new Error(`${key} has no gesture: it is not legal`);
-  // Every legal action has its control on the page drawn now.
-  const control = g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
-  if (control !== null && (await page.locator(control).count()) === 0) throw new Error(`${key} is legal and its control ${control} is not on the ${await kind(page)} page`);
-  if (g.kind === "click") await page.locator(g.at).first().click();
-  else if (g.kind === "drag") {
-    // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
-    const a = await page.locator(g.from).first().boundingBox();
-    const b = await page.locator(g.to).first().boundingBox();
-    if (a === null || b === null) throw new Error(`${key}: the drag's card or target is not drawn`);
-    // A drop target is found by its box: one a player cannot aim at takes no card.
-    if (b.width < 8 || b.height < 8) throw new Error(`${key}: the drop target ${g.to} is ${Math.round(b.width)} by ${Math.round(b.height)} px: no one can drop a card on it`);
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
-    await page.mouse.up();
-  }
-  else await page.keyboard.press(g.key);
-  return g.kind;
 }
 
 /** Whether a legal action's control moves the game on (END TURN, SKIP, LEAVE): the policy takes those last. */
@@ -153,6 +139,10 @@ test("a run played from the title by the page's own controls: drag, undo, motion
   await page.locator('[data-setting="difficulty-regular"]').click();
   await page.locator('[data-control="start"]').click();
   await still(page);
+  // A new run opens with the game's introduction, when it has one: read, then pressed past.
+  const intro = await page.evaluate(() => document.body.getAttribute("data-page-over"));
+  if (intro === "intro") await expect(page.locator('[data-region="intro"] [data-words="story"]').first()).toBeVisible();
+  await pastPanels(page);
 
   const seen = new Set<string>();
   const gestures = new Set<Gesture["kind"]>();
@@ -265,6 +255,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   await page.goto("index.html");
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-control="start"]').click();
+  await pastPanels(page);
   // The first fight played to its end by its own controls: the first enabled action, until the page is no longer a fight.
   for (let i = 0; i < 200; i++) {
     await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
@@ -278,6 +269,7 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   await page.reload();
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-control="start"]').click();
+  await pastPanels(page);
   const runs = await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => /^yard\.[a-z0-9-]+\.runs$/.test(x));
     return k === undefined ? [] : (JSON.parse(localStorage.getItem(k)!) as unknown[]);

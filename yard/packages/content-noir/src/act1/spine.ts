@@ -221,12 +221,13 @@ const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
  * The loft's ledger charges interest. teeth (2026-12-06, BRIEF 5.10: "games are meant to feel like you're breaking the
  * game a little bit", and the owner's "you need to both allow for bolder play and plan for bolder play"): a deck that
  * outlasts him for ever is the conservative play winning, so the longer he stands the more he hits. The room counts down
- * five turns from the case's first ("Interest due in 5" to "1", shown by name, rule 49), then gives him 1 Grit every
- * enemy turn (extra loose: 2). It is the room's, so Bluff and Everybody Freeze buy a turn of his swing and none of his
+ * five turns from the case's first ("Interest due in 5" to "1", shown by name, rule 49), then gives him 2 Grit every
+ * enemy turn (extra loose's, the one tuning since 2026-12-08: loose gave 1; his decks kill him in 4.6 to 8 turns, so his
+ * growth, once it starts, comes faster). It is the room's, so Bluff and Everybody Freeze buy a turn of his swing and none of his
  * growth; a deck that kills him by his sixth turn pays none of it. Measured in notes/teeth.notes.md.
  */
 const interestDue = [5, 4, 3, 2, 1].map((n) => action(`interest_due_${n}`, `Interest due in ${n}`, []));
-const interest = action("interest", "Interest", [apply("grit", 1, { sel: "named", enemy: RAGMAN })]);
+const interest = action("interest", "Interest", [apply("grit", 2, { sel: "named", enemy: RAGMAN })]);
 const loft = { name: "The Ragman's Loft", pattern: cycle(interestDue, [interest]) };
 const ragpicker = slot(RAGPICKER);
 /** His pickers: every boss case's last wave, when his room is cleared and again each time after (rules 180, 182). */

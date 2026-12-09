@@ -49,6 +49,11 @@ export type StoreDeps<G extends GameShape> = {
   readonly clientInfo?: () => ClientInfo | null;
   /** The skin the page's address names (`?skin=`), or null: the page draws with it over the saved setting. */
   readonly skinFromAddress?: string | null;
+  /**
+   * The game is still in tuning (its manifest's `inTuning`): the new-run page offers its named tunings. Otherwise it
+   * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
+   */
+  readonly inTuning?: boolean;
 };
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
@@ -60,6 +65,8 @@ export class Store<G extends GameShape> {
   /** The skin the page draws with, chosen at start-up (game.ts `SkinSet.pick`). */
   readonly skin: Skin;
   readonly errors: string[] = [];
+  /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
+  readonly inTuning: boolean;
   private readonly deps: StoreDeps<G>;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
@@ -69,6 +76,8 @@ export class Store<G extends GameShape> {
   private shownObs: ObsOf<G> | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
+  /** The run's introduction drawn over the page (ShellState.intro). */
+  private introOpen = false;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -91,6 +100,7 @@ export class Store<G extends GameShape> {
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    this.inTuning = deps.inTuning === true;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
     this.pageVariant = this.knownVariant(deps.variant ?? null);
@@ -162,6 +172,7 @@ export class Store<G extends GameShape> {
       mode: s?.mode ?? null,
       revision: s?.revision ?? 0,
       session: this.sessions,
+      intro: this.introOpen,
     };
   }
 
@@ -472,6 +483,22 @@ export class Store<G extends GameShape> {
       }
     }
     this.begin(session, this.game.slice.init());
+    // A new run opens with the game's introduction, when it has one (L109).
+    if (run && this.game.words.intro !== undefined) this.openIntro();
+  }
+
+  /** Draws the run's introduction over the page (a new run, or a frame tagged `intro`); nothing for a game with none. */
+  openIntro(): void {
+    if (this.game.words.intro === undefined || this.screen !== "game") return;
+    this.introOpen = true;
+    this.emit();
+  }
+
+  /** Closes the run's introduction: the press that goes on. */
+  closeIntro(): void {
+    if (!this.introOpen) return;
+    this.introOpen = false;
+    this.emit();
   }
 
   continueRun(): boolean {
@@ -512,6 +539,11 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /** The variant the page plays (`?variant=`), or null for the default: the variant its scripted frames are of. */
+  pageVariantName(): string | null {
+    return this.pageVariant;
+  }
+
   openNewRun(): void {
     this.screen = "newRun";
     this.variantChoice = this.firstChoice();
@@ -520,6 +552,7 @@ export class Store<G extends GameShape> {
 
   private clearUi(): void {
     this.drawer = null;
+    this.introOpen = false;
     this.status = null;
     this.announce = [];
     this.inertUntil = 0;

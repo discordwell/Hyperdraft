@@ -96,6 +96,19 @@ export type Gesture =
 export type FrameRecord = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
 
 /**
+ * The tag a frame of an encounter carries: `case:<id>`, the encounter's id in the game's content (the first game's frame
+ * vocabulary, kept). Every encounter of the acts a stage holds built has at least one frame so tagged; the wiring check
+ * (`screen.wired`) reads the tags the facts recorded, on the build the frames were drawn on.
+ */
+export const encounterTag = (id: string): string => `case:${id}`;
+
+/**
+ * The tag of a frame of the run's introduction (game.ts `Intro`): the shell draws the introduction over the page, as a
+ * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
+ */
+export const INTRO_TAG = "intro";
+
+/**
  * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
  * number the screen may show, by field, as the engine says it.
@@ -104,7 +117,14 @@ export type GamePageFacts = {
   readonly budget: number | null;
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
+  /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
+  readonly intro?: { readonly who: string; readonly doing: string };
+  /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
+  readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
 };
+
+/** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
+export const STAGING_TAG = "staging";
 
 /** What the stage shows now, for the motion tests (the stage's own `probe`): figures, poses, where each is drawn. */
 export type StageProbe = {
@@ -163,6 +183,13 @@ export type ShellHooks = {
   ahead(): readonly { readonly key: string; readonly page: PageKind; readonly state: string; readonly commits: boolean; readonly options: number }[];
   /** The fingerprint of what the player sees now (as `ahead`'s `state`), or null with no run. */
   here(): string | null;
+  /**
+   * What the player may see now, the engine's observation as the page holds it, or null with no run: the whole-game
+   * test (loops/whole.ts) holds it equal to a headless copy's after every action.
+   */
+  observation(): unknown;
+  /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
+  revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */

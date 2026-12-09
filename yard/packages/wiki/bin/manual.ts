@@ -1,24 +1,23 @@
 // `pnpm wiki:manual`: writes the manual, one Markdown file, to
 // packages/wiki/dist/manual.md (or --out FILE), from the same model as the
 // site. It runs no checks; `pnpm wiki:build` checks what the manual quotes. `--game ID` names the game (default
-// four-dollars); one with no wiki is refused (which-game.ts).
+// four-dollars), whose wiki module its manifest names; one with no wiki is refused (which-game.ts).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadSource } from "../src/game.ts";
 import { buildManual, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
-import { wikiGame } from "./which-game.ts";
+import { wikiOf } from "./which-game.ts";
 
 const args = process.argv.slice(2);
-wikiGame(args, "pnpm wiki:manual");
+const { game } = await wikiOf(args, "pnpm wiki:manual");
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist/manual.md", import.meta.url));
 
-const source = loadSource();
-const model = buildModel(source, loadRules(), source.examples, loadNoExample());
+const source = game.source();
+const model = buildModel(source, loadRules(game.rules), source.examples, loadNoExample(game.noExample));
 const manual = buildManual(model);
 const md = manualMarkdown(manual);
 mkdirSync(dirname(out), { recursive: true });

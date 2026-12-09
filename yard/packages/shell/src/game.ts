@@ -172,6 +172,8 @@ export type ShellState = {
   readonly revision: number;
   /** Counts the sessions this page has begun: the stage starts afresh with each. */
   readonly session: number;
+  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press closes it. */
+  readonly intro: boolean;
 };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -646,6 +648,12 @@ export type SkinSet = {
 /** Glyphs by name: an SVG body drawn in a 24-unit box in the current colour, and its name for a tooltip and label mode. */
 export type GlyphSet = Readonly<Record<string, { readonly svg: string; readonly title: string }>>;
 
+/**
+ * A game's pictures. A final of the art run is drawn by the call its name gives (art/names.ts `callOf`): `figure("hero",
+ * pose)` or `figure("enemy/<id>", pose)` for `char.<id>.<pose>`, `picture` of the name with each dot a slash for the
+ * rest. The wiring check (`screen.wired`) asks the table for every final of the acts built, and fails one it draws a
+ * stand-in or another picture for.
+ */
 export type ArtTable = {
   /** A picture's URL by key (a card's, a backdrop's), or null when the game has none yet. */
   picture(key: string): string | null;
@@ -653,12 +661,31 @@ export type ArtTable = {
   figure(art: string, pose: string): string | null;
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
+  /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */
+  readonly hero?: string;
 };
 
 // ---------------------------------------------------------------------------
 // Words, gestures, frames, facts, audio and hooks.
 
+/**
+ * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"): one
+ * page the shell draws over the run's first page when a new run starts, pressed to go on. `who` and `doing` are what a
+ * newcomer should be able to say after reading it, in the game's own words: the intro question's right answers
+ * (harness/readers/intro.ts), never shown. A game's story stage writes it from its story's opening.
+ */
+export type Intro = {
+  /** The page's words, a short paragraph each. */
+  readonly lines: readonly string[];
+  /** Who the player is. */
+  readonly who: string;
+  /** What the player is doing, and why. */
+  readonly doing: string;
+};
+
 export type GameWords = {
+  /** The run's introduction, when the game has one. */
+  readonly intro?: Intro;
   readonly title: string;
   /** The hook in one sentence, under the title. */
   readonly hook: string | null;
@@ -671,8 +698,12 @@ export type GameWords = {
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;
 
 export type FrameSource<G extends GameShape> = {
-  /** States built from the game's examples, which need no player: what the graphics loop draws before anyone plays. */
-  scripted(): readonly FrameRecord[];
+  /**
+   * States built from the game's examples, which need no player: what the graphics loop draws before anyone plays.
+   * `variant`: the variant the page plays (`?variant=`, the graphics loop's `--variant`), whose states these are; null
+   * or absent, the default's.
+   */
+  scripted(variant?: string | null): readonly FrameRecord[];
   /** The tags a recorded frame may carry (the mechanic contract's frameTags); empty until a player plays the game. */
   readonly vocabulary: readonly string[];
   /** Moves the page to a frame's moment past its save (a drawer open, a cursor), as its tags say. */
@@ -688,6 +719,23 @@ export type FactsTable<G extends GameShape> = {
   readonly reach: readonly string[];
   /** The pending choice's name, or null: what `body[data-pending]` says. */
   pending(obs: ObsOf<G>): string | null;
+  /**
+   * Who the fight's picture shows doing what (L78, the owner 2026-12-04: "the characters will need to change their
+   * positions relative to what they're doing ... it should still make sense"), from the step's declared cast: who
+   * acts, on whom, who stands by, each by the name the screen gives them. Null off a fight; absent for a game that
+   * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+   */
+  staging?(obs: ObsOf<G>): Staging | null;
+};
+
+/** A fight's cast as the step declares it, by display name. */
+export type Staging = {
+  /** Who acts now: the figure in the light. */
+  readonly actor: string;
+  /** Whom it acts on; empty when it acts on nobody yet. */
+  readonly on: readonly string[];
+  /** Who stands in the picture and not in the fight. */
+  readonly by: readonly string[];
 };
 
 /** Sounds by beat and beds by kind of page. The shell's first build plays none: a game leaves this null. */

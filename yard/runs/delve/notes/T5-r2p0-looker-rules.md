@@ -1,0 +1,24 @@
+# T5 r2 p0 looker-rules: notes
+
+- Started 2026-12-09. Late notes read: LN1..LN30. Round's work per LN27: the Fell's first minute (fixer's), lead text repeating its title (fixer's); routed items go to `left`.
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay
+- My lens: rules and owner's rows. I change no code; I write only this file and results/T5/r2/p0/looker-rules.md.
+- Read: triage + fixer r1, plan.ts, synthesis.md 1-4, course index/work/data/words/row/forge/port, noise index, content index/fights/acts/foes, measures.ts, record.ts.
+- Candidate findings so far:
+  - R1 measure: record.ts courseFacts `standing = built.some(!flat)` counts a lamp-free Lampstone beside the course (at -1) as standing on the course; fell-turn (b) words say "nothing standing on the course". Biases (b) low under lamp-free. To quantify with a scratchpad copy of the runner.
+  - R2 doc: synthesis.md sections "On one page", 2.5, 2.8, 2.11, 3 (starter), 4.2, 6.1 beforeBlock row still state round-2 arms (wall keeps block, walls before Guard, lampstone stands in course, forge = one plain seam). Spec contradicts plan/code.
+  - R3 narration: chassis line "you take 8: 2 taken before Block, 6 into Block" under guard-first (wall took the 2 after Guard). Seen seed 7 turn 1.
+  - R4 rim: noise `next` always shows level+1; a Work passing two marks wakes level+2 (to verify).
+  - R5 Fell dark line omits "hits pass your Guard".
+- Late notes re-read at this append: LN1..LN30, no new rows.
+- MEASURED (scratch copy of record.ts, scratchpad fellturn/, under the worker lock, 1 slot): fell-turn as decided on the lane tree, dev seeds 0-20, 700 fights, 4261 turns: (a) 17.9%, (b) as the runner counts 17.5% (matches triage exactly), (b) by the measure's words (a Lampstone beside the course not "on the course") 22.9%; 9.7% of turns stand only on a beside lamp. Fight 1 (Wolves at the Fold): (b) 5.8% as counted vs 15.3% by words; fight 3 1.6 vs 24.2; fight 5 1.1 vs 16.0. Won 97.9%.
+- Confirmed: port.fired is a no-op and endTurnPlan collects only mech events, so no screen can show a block's tier (promise 3 forecast, 2.3). Tests check fired only on a fake port.
+- Confirmed by play (seed 7): "A wall lies flat." narrated when a drystone wall leaves under wallFlat leaves; "8 taken before Block" under guard-first.
+- Fight 1 x starter (20 dev seeds): 88 turns, (a) 17.0%, (b) 4.5% as counted / 9.1% by words, 1.9 health lost a fight; turn 1: (a) 35%, (b) 0. Fight 1 all decks (a) 24.2, (b) 5.8 / 15.3. Worker lock waited for a slot (8 of 8 held) and ran.
+- Play seed 7: arrival at turn 4 just in, shied ("next turn: intends Hesitate"), hesitated turn 5: promise 8 and 21 hold. Board: "The Ice Cave (elite): The Ice Cave" (LN27 (2), acts.ts leadOf text = f.name).
+- forks.test.ts:52-61 (T4 unit forks, 814200794) pins "a thing beside the course" as standing; sim.ts counts only blocks.
+- T3-course-screen-r2 (to graphics, T7's per LN31) still asks for a flat drystone wall that stands again and does not ask for the Lampstone beside the course: stale after the closed forks.
+- work.test.ts:325 promise 18 test hand-sets a flat drystone wall (state the rule no longer makes).
+- Late notes re-read: LN1..LN31 (LN31 new, T7's).
+- Next: write report.
+- Report written: results/T5/r2/p0/looker-rules.md. Final late-notes read: LN1..LN31. Finishing.

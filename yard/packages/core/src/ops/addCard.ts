@@ -13,14 +13,14 @@ import { article, voiceOf, words } from "../text/grammar.ts";
 export const addCard: OpModule<"addCard"> = {
   execute(op, _ctx, es) {
     const lifetime = op.temporary ? "encounter" : "run";
-    const tier = op.upgraded ? 1 : 0;
+    const tier = op.tier ?? (op.upgraded ? 1 : 0);
     const uid = createCard(es.run, op.card, tier, lifetime, gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: op.card, tier, lifetime });
     toHandOrDiscard(es, uid);
   },
   text(op, tc) {
     const name = cardDef(tc.game.content, op.card).name;
-    const card = article(words(op.temporary ? "temporary" : "", op.upgraded ? "upgraded" : "", name));
+    const card = article(words(op.temporary ? "temporary" : "", (op.tier ?? (op.upgraded ? 1 : 0)) > 0 ? "upgraded" : "", name));
     return `${voiceOf(tc) === "it" ? "adds" : "add"} ${card} to your hand`;
   },
 };

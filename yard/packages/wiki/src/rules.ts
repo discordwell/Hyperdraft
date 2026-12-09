@@ -2,10 +2,15 @@
 // `extractRules` parses its numbered rules into `data/rules.json`
 // (`bin/extract-rules.ts`), and the wiki builds from that file, so the wiki
 // prints each rule as the bible writes it and cannot drift from it: a test and
-// `wiki:check` fail when the JSON no longer matches the bible.
+// `wiki:check` fail when the JSON no longer matches the bible. The paths here are
+// the first game's; a game's wiki module names its own (build.ts `WikiGame`).
 
 import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** The repository's root, which a rule book's source is named from. */
+const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export type Rule = {
   readonly n: number;
@@ -59,7 +64,7 @@ function citations(text: string, self: number): number[] {
 }
 
 /** Parses section 2 ("## 2. The rules") of bible part 1 into rules and sections. */
-export function extractRules(markdown: string): RuleBook {
+export function extractRules(markdown: string, source = "bible part 1 section 2"): RuleBook {
   const lines = markdown.split("\n");
   const start = lines.findIndex((l) => /^## 2\. /.test(l));
   if (start < 0) throw new Error("bible part 1 has no section 2");
@@ -84,16 +89,17 @@ export function extractRules(markdown: string): RuleBook {
     section.rules.push(n);
     rules.push({ n, section: section.id, text, order, terms, cites: citations(text, n) });
   }
-  return { source: "docs/yard/noir/bible/01-mechanics.md section 2", sections, rules: rules.sort((a, b) => a.n - b.n) };
+  return { source, sections, rules: rules.sort((a, b) => a.n - b.n) };
 }
 
-export function extractFromBible(): RuleBook {
-  return extractRules(readFileSync(BIBLE_PATH, "utf8"));
+/** The rules of a bible, as `extractRules` reads them, the book's source named by the bible's path from the repository's root. */
+export function extractFromBible(path = BIBLE_PATH): RuleBook {
+  return extractRules(readFileSync(path, "utf8"), `${relative(REPO, path)} section 2`);
 }
 
-/** The rules the wiki builds from: `data/rules.json`. */
-export function loadRules(): RuleBook {
-  return JSON.parse(readFileSync(RULES_JSON_PATH, "utf8")) as RuleBook;
+/** The rules the wiki builds from: `data/rules.json`, or the file a game's wiki names. */
+export function loadRules(path = RULES_JSON_PATH): RuleBook {
+  return JSON.parse(readFileSync(path, "utf8")) as RuleBook;
 }
 
 /** Problems with a rule book's numbering: gaps, repeats, rules in no section. Empty when complete. */
@@ -115,8 +121,8 @@ export function numberingProblems(book: RuleBook): string[] {
   return problems;
 }
 
-/** The rules marked as having no example (data/no-example.json), by number. */
-export function loadNoExample(): Map<number, NoExample> {
-  const data = JSON.parse(readFileSync(NO_EXAMPLE_PATH, "utf8")) as { readonly rules: Readonly<Record<string, NoExample>> };
+/** The rules marked as having no example (data/no-example.json, or the file a game's wiki names), by number. */
+export function loadNoExample(path = NO_EXAMPLE_PATH): Map<number, NoExample> {
+  const data = JSON.parse(readFileSync(path, "utf8")) as { readonly rules: Readonly<Record<string, NoExample>> };
   return new Map(Object.entries(data.rules).map(([n, v]) => [Number(n), v] as const));
 }

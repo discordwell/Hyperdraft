@@ -8,10 +8,10 @@ enough to run after every change, and neither needs the other.
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
 | `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
-| `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
+| `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s on a quiet machine, many minutes on a loaded one; under a second when the game has not changed. Each round of play is kept as it ends, so a record stopped part way resumes at the next round. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. On a game the shell draws (`--game <id>`): the shell's typecheck and tests, the game's build, the shell's frames pass over the frames its page scripts, and the facts. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
-| `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
+| `pnpm full` | neither | Integration, the whole game in a real browser. The first game: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`), tens of minutes. A game the shell draws: the whole game from its title to an ending by the game's own gestures, the sim's expert choosing, in step with a headless copy, on each difficulty at two window sizes, each run's record replayed, three planted faults caught (`loops/whole.ts`; 1 to 3 minutes on the fixture games). | Once at a join (J1) and once at the integration (F6) |
 
 How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 [the graphics loop](#the-graphics-loop). [What neither loop covers](#what-neither-loop-covers) is `pnpm full`'s.
@@ -108,10 +108,10 @@ neither loop's; change it only when a task says so.
 | `packages/sim` | gameplay |
 | `packages/players` | gameplay |
 | `packages/wiki` | gameplay |
-| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/shared-worker.ts`, `loops/.gitignore` | gameplay |
+| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/frames-rounds.ts`, `loops/steps.ts`, `loops/shared-worker.ts`, `loops/.gitignore` | gameplay |
 | `vitest.config.ts` | gameplay |
 | `packages/client` | graphics |
-| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/facts.ts`, `loops/full.ts` | graphics |
+| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/facts.ts`, `loops/full.ts`, `loops/whole.ts` | graphics |
 
 In `package.json`, each loop's own script lines (`game`, `game:soak`, `game:frames`; `gfx`, `gfx:input`, `full`)
 belong to its owner.
@@ -126,7 +126,10 @@ belong to its owner.
   less the tests tagged `sweep`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p
   harness`, the shapes' and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks'
   and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
-  tools/art/check`). It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
+  tools/art/check`); and, for a game whose manifest names a wiki, that wiki's check (`pnpm wiki:check --game <id>`: the
+  wiki built in memory from the game's wiki module, its `wikiGame`, with every check of its build: every keyword linked,
+  every number on a page the game's data, every rule's text the bible's, every link to a page), listed as not run for a
+  game with none. It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
 - **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
   or thousands of encounters and searches); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
   fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
@@ -166,13 +169,19 @@ belong to its owner.
   tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it. A test that
   plays many runs or fights can run twice in its file, on the whole input tagged `sweep` and on a small one untagged as
   `pnpm game`'s sample, each played in the first test that reads it (L2, 2026-12-08: the census's T2 runs, the behaviour
-  digest's share, sim:spread's three runs, lint 6's model over the whole content, and extra loose's elite takes).
+  digest's share, sim:spread's three runs, lint 6's model over the whole content, and the elites' takes).
 - **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
   once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
   `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`
   or the working folder changed: put it back in `afterEach`, as `loops/steps.test.ts` does.
 - **`pnpm game:frames`** writes `loops/frames.jsonl` (and keeps it in `loops/.cache`, keyed by a hash of the engine,
-  content and bots, so an unchanged game costs nothing; `--force` plays again). Its states are real play by the named
+  content and bots, so an unchanged game costs nothing; `--force` plays again). Each round of play is kept as it ends
+  (`loops/.cache/frames-<hash>.rounds/`), so a record stopped part way resumes at the round after the last one kept and
+  plays what it would have played; the rounds go once the record is whole. When `pnpm gfx` or `pnpm gfx:input` records
+  the frames first, the record has a budget of its own (40 minutes, `YARD_FRAMES_BUDGET_S`) and its time is noted as the
+  loop's waiting, which a stage's end does not count against the loop's budget. A record stopped at its own budget keeps
+  its rounds; the loop then runs every step but those that read the frames (the client's unit tests, the frames pass,
+  the facts, the resize sweep, the input specs), says so, and does not fail for them. Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
   vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3,
   5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
@@ -184,11 +193,11 @@ belong to its owner.
   a case's beat or a whole fight has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one
   whole run instead, every K-th state and the last, to `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or
   `--out PATH`.
-- **Tunings** (BRIEF 5.11): the game has two named tunings, loose (the default) and extra loose. `pnpm game` checks
-  the default; `pnpm game:soak --tuning extra-loose` plays the slow tests under extra loose (YARD_TUNING), the census
-  under it, and the trace gate against `test/trace/digest.extra-loose.txt` (`node packages/sim/bin/trace.ts --tuning
-  extra-loose [--write]`); `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`, so the
-  graphics loop can draw either.
+- **Tunings** (BRIEF 5.11): a game with named tunings is checked on its default by `pnpm game`; `pnpm game:soak
+  --tuning NAME` plays the slow tests under another (YARD_TUNING), the census under it, and the trace gate against
+  `test/trace/digest.NAME.txt` (`node packages/sim/bin/trace.ts --tuning NAME [--write]`); `pnpm game:frames --tuning
+  NAME` writes `loops/frames.NAME.jsonl`, so the graphics loop can draw either. The first game has one tuning since
+  2026-12-08 (BRIEF 5.19: extra loose folded into its content and dialled), so it names none.
 - **After a change**: `pnpm game`; before calling a step done, `pnpm game:soak`, and `pnpm game:frames` when the game
   changed, so the graphics side draws the game as it now is. A change to the game changes which states the frames
   hold and their ids; the graphics side reads the new ones on its next run.
@@ -273,7 +282,42 @@ gameplay loop's to hold (`packages/protocol/test/truth`).
 
 ## What neither loop covers
 
-`pnpm full` runs these once, before a review stop, because each needs a game played through the page:
+`pnpm full` runs the whole game in a real browser once at a join (J1) and once at the integration (F6), never in a
+loop. The play spec of `pnpm gfx:input` stays the short one (a run from the title to the first ending within its step
+limit, its motion, undo and a save continued).
+
+### A game the shell draws (`loops/whole.ts`)
+
+`pnpm full --game <id>` builds the game, then plays it whole:
+
+- **Who plays.** The sim's expert (`--skill expert`: T2's turn search with the fitted run policy), which plays to win
+  and so reaches the last act. It is told the page's state through a headless copy of the game's engine, loaded in Node
+  from the game's own client module, which takes every action the page takes and is held equal to it: it reads the
+  pack's state inside the copy by its observation and a public model, as the sim's players do, so it knows no more than
+  the page shows (`loops/player.ts`). An engine whose keys are not its pack's names how to make a turn of
+  the pack's actions (`Engine.pack`, `packages/shell/src/engine.ts` `PackBridge`; the bench's places each card the pack
+  plays and fires).
+- **What it plays.** Each difficulty at 1440x900 and at 1024x768, from the title (NEW RUN, the difficulty, START) to an
+  ending, every action made by the game's gesture for it (`ShellHooks.gesture`, `packages/shell/gfx/drive.ts`). Each
+  difficulty's seed is the first whose run, played by the copy alone, reaches the last act and ends, a won run first
+  (`--seed N` names one).
+- **In step.** After every action: the page's observation (`__yard.observation()`) equals the copy's, the page offers
+  the copy's legal actions, every number the page marks with `data-value-of` (read by the shell's facts walker) is the
+  engine's, the page said no error, and the page's run moved (`__yard.revision()`), so a gesture the page did not take
+  is told apart. The first difference stops the run and is printed with the action and both values.
+- **Recorded.** The page records the run with the shell's own recorder (`&record=1`) and sends it to its run log; the
+  test takes what it sends, and replays it through the engine (`packages/shell/node/replay.ts`) to the copy's final
+  state hash.
+- **Planted.** Three faults, one run each, must be caught: a view that shows one more than the engine's number, a
+  fight's control that moves the game on taking no press, and a recorder that leaves one action out (`--no-plants`,
+  `--plants-only`).
+- **Its record** is `loops/.cache/<id>/full/record.json`, which the gate check `screen.recording-replays` reads at J1
+  and F6 (B5.13-record): every run in step to an ending in the last act and replayed, every plant caught, of the build
+  under the root.
+
+### The first game (`pnpm client:e2e`)
+
+`pnpm full` runs these, because each needs a game played through the page:
 
 - The client's session over many played actions, with the sim's random or search player
   (`packages/client/test/**/*.soak.test.ts`, run first): a save restored after every step of random runs (`save`), undo

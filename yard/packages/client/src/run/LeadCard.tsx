@@ -17,7 +17,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CaseId, Content, LeadDef, LeadView, Observation, Sym, TakeTier } from "@yard/core";
+import type { CaseId, Content, LeadDef, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { leadHooks } from "@yard/content-noir";
 import { keyOf } from "../shared/app/legal.ts";
 import { plateKeyOf } from "../shared/assets/resolve.ts";
@@ -27,7 +27,6 @@ import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
-import { useStore } from "../shared/app/context.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -168,17 +167,26 @@ function DayPips(props: { readonly left: number; readonly tip: { readonly title:
   );
 }
 
-/** A take's offer in words: rares, or on extra loose one of the decks' Habits first, whatever its rarity, then rares. */
-function takeLine(take: TakeTier, offerSize: number): string {
-  if (take === "rare") return `A choice of ${offerSize} rares when the case closes.`;
-  const rares = offerSize - 1;
-  return `A Habit and ${rares} rare${rares === 1 ? "" : "s"} to choose from when the case closes.`;
+/**
+ * A take's one choice in words, card by card as the engine will draw them with the relics held (LeadView.pays[].takes
+ * [].slots): a Habit first, rares, and on an elite its own card reward's cards at elite odds (rule 100, the one tuning,
+ * 2026-12-08). The count is the run's, so the Retainer's take says 4, not 5 (it said the content's 3 where it gave 2).
+ */
+export function takeLine(slots: readonly OfferSlot[]): string {
+  const n = (s: OfferSlot) => slots.filter((x) => x === s).length;
+  const parts = [
+    ...(n("power") > 0 ? ["a Habit"] : []),
+    ...(n("rare") > 0 ? [n("rare") === 1 ? "a rare" : `${n("rare")} rares`] : []),
+    ...(n("elite") > 0 ? [`${n("elite")} at elite odds`] : []),
+    ...(n("normal") > 0 ? [`${n("normal")} at a case's odds`] : []),
+  ];
+  const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  return `Pick one of ${slots.length} when the case closes: ${list}.`;
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
-  const offerSize = useStore().game.content.economy.offerSize;
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
   const daysTip =
@@ -204,11 +212,11 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
-                gains more power): an elite's take, one more card a choice of rares, with the rare corner the cards carry;
-                on extra loose a Habit first (the maintainer's ruling, 2026-12-07). */}
+                gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
+                the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
             {p.takes.map((take, k) => (
               <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-                <Fact sym="gift" tip={{ title: "Its take", line: takeLine(take, offerSize) }} data={{ "pay-take": take }} />
+                <Fact sym="gift" tip={{ title: "Its take", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
                 <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
               </span>
             ))}

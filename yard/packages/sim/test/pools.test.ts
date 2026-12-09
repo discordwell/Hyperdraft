@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { BotKind, Task, TaskResult } from "../src/index.ts";
 import { NOIR, NO_OVERRIDES, SEED_POOLS, applyOverrides, describeSpec, loadGame, parseFlags, parseOverride, runTaskWith, seedsOf } from "../src/index.ts";
+import type { Game, NamedTuning } from "@yard/core";
 import { applyOverrides as coreApplyOverrides, withNamedTuning } from "@yard/core";
 
 const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: NOIR, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
@@ -26,28 +27,34 @@ describe("seed pools and overrides", () => {
     expect(() => applyOverrides(noir, { tuning: [parseOverride("drawz=6")], content: [] })).toThrow(/does not exist/);
   });
 
+  // The first game has one tuning since 2026-12-08 (BRIEF 5.19), so the named-tuning flags are held on a test game: noir's
+  // content with a test tuning beside it.
+  const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+  const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
+
   it("--tuning NAME plays a named tuning (BRIEF 5.11), under any path override; --tuning path=value stays an override", () => {
-    const c = parseFlags(["--tuning", "extra-loose", "--tuning", "draw=6", "--hard"]);
-    expect(c.overrides.named).toBe("extra-loose");
+    const c = parseFlags(["--tuning", "step", "--tuning", "draw=6", "--hard"]);
+    expect(c.overrides.named).toBe("step");
     expect(c.overrides.tuning).toEqual([parseOverride("draw=6")]);
-    expect(describeSpec(c)).toContain("tuning=extra-loose tuning.draw=6");
-    const xl = withNamedTuning(noir, "extra-loose");
-    const g = applyOverrides(noir, c.overrides);
-    expect(g.tuningName).toBe("extra-loose");
+    expect(describeSpec(c)).toContain("tuning=step tuning.draw=6");
+    const stepped = withNamedTuning(tuned, "step");
+    const g = applyOverrides(tuned, c.overrides);
+    expect(g.tuningName).toBe("step");
     expect(g.content.tuning.draw).toBe(6);
-    expect(g.content.cards).toBe(xl.content.cards);
-    expect(applyOverrides(noir, { named: "extra-loose", tuning: [], content: [] })).toBe(xl);
-    expect(() => applyOverrides(noir, { named: "tight", tuning: [], content: [] })).toThrow(/no tuning "tight"/);
+    expect(g.content.cards).toBe(stepped.content.cards);
+    expect(applyOverrides(tuned, { named: "step", tuning: [], content: [] })).toBe(stepped);
+    expect(() => applyOverrides(tuned, { named: "tight", tuning: [], content: [] })).toThrow(/no tuning "tight"/);
+    expect(() => applyOverrides(noir, { named: "extra-loose", tuning: [], content: [] })).toThrow(/no named tunings/);
   });
 
   it("--variant NAME is --tuning NAME (BUILD.md V1), and the override helpers are core's", () => {
-    expect(parseFlags(["--variant", "extra-loose"]).overrides).toEqual(parseFlags(["--tuning", "extra-loose"]).overrides);
+    expect(parseFlags(["--variant", "step"]).overrides).toEqual(parseFlags(["--tuning", "step"]).overrides);
     expect(applyOverrides).toBe(coreApplyOverrides);
   });
 
-  it("a worker loads the game under its reference's tuning", async () => {
-    expect(await loadGame({ ...NOIR, tuning: "extra-loose" })).toBe(withNamedTuning(noir, "extra-loose"));
+  it("a worker loads the game, and refuses a tuning the game does not have", async () => {
     expect(await loadGame(NOIR)).toBe(noir);
+    await expect(loadGame({ ...NOIR, tuning: "extra-loose" })).rejects.toThrow(/no named tunings/);
   });
 
   it("an override reaches the runs: no draws, no plays", () => {

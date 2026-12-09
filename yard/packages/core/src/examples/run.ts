@@ -14,6 +14,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { finishEndedEncounters, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
+import { statusTableOf } from "../statuses.ts";
 import { observe } from "../observe.ts";
 import type { Check, Example, ExampleAction, ExampleSetup, RunCheck } from "./types.ts";
 import { OBSERVED_CHECKS, examplePayload } from "./types.ts";
@@ -142,7 +143,7 @@ export function runExample(game: Game, example: Example): ExampleReport {
           failures.push({ at, check: null, actual: "afterEnemyTurn needs an action before it" });
           continue;
         }
-        const view = foldEventsUntilLast(projectView(prior), lastEvents, "turnStart");
+        const view = foldEventsUntilLast(projectView(prior), lastEvents, "turnStart", statusTableOf(game));
         for (const check of s.afterEnemyTurn) {
           const actual = failsCheck(check, view, state, labels, null);
           if (actual !== null) failures.push({ at, check, actual });

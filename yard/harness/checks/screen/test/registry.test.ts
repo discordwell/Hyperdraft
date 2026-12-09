@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 afterAll(() => t.remove());
 
-const SCREEN = ["screen.clipping", "screen.covered", "screen.first-look", "screen.glyphs", "screen.pending-choice", "screen.resize-sweep", "screen.words-at-rest", "screen.words-at-rest-fight"];
+const SCREEN = ["screen.clipping", "screen.covered", "screen.first-look", "screen.glyphs", "screen.hand-veiled", "screen.intro-read", "screen.one-tuning", "screen.pending-choice", "screen.recording-replays", "screen.resize-sweep", "screen.staging", "screen.text-size", "screen.wired", "screen.words-at-rest", "screen.words-at-rest-fight"];
 
 describe("the screen checks in the registry", () => {
   it("registers every screen check and refuses none of them", () => {

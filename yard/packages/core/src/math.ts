@@ -27,6 +27,11 @@ export function mulBpsCeil(x: number, bps: Bps): number {
   return idivCeil(x * bps, 10000);
 }
 
+/** A place in a picture (content.ts Mark) from basis points of its width: 2000 is a fifth of the way in. Not game math. */
+export function markAt(bps: Bps): number {
+  return bps / 10000;
+}
+
 export function clamp(x: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, x));
 }

@@ -22,21 +22,26 @@ export const FIRST_LOOK: Question = {
   id: "first-look",
   rows: ["L100"],
   ask:
-    "This is one frame of a deckbuilder's fight, as the player sees it. At first look, before reading anything closely: whose turn is it, what is the screen asking the player to do, can the player see the cards in their hand, and does the screen read at a glance or is it crowded with words? Pick one option for each field.",
+    "This is one frame of a deckbuilder's fight, as the player sees it. At first look, before reading anything closely: whose turn is it, what is the screen asking the player to do, can the player see the cards in their hand, and does the screen read at a glance, or is it crowded with words, or are its words too small to read? Pick one option for each field.",
   fields: {
     turn: { yours: "the player's turn: they can act", theirs: "the enemies are acting", over: "the player's turn looks finished", unclear: "cannot tell" },
     asked: { play: "play cards or end the turn", ...CHOICES, unclear: "cannot tell" },
-    hand: { seen: "the hand's cards are in sight", hidden: "something covers the hand, or it is not drawn" },
-    glance: { clear: "it reads at a glance", crowded: "too many words to take in at a glance" },
+    hand: { seen: "the hand's cards are in sight", hidden: "something covers or darkens the hand so its cards cannot be read, or it is not drawn" },
+    glance: { clear: "it reads at a glance", crowded: "too many words to take in at a glance", small: "the words are too small to read at this size" },
   },
   applies: pendingInFight,
+  // A game whose choice is not among these has no right answer to pick: the stage says so and asks no reader.
+  unaskable(f: FrameFacts): string | null {
+    const pending = screenOf(f).pending;
+    return pending === null || Object.hasOwn(CHOICES, pending) ? null : `the question has no words for the pending choice ${pending}: add them to CHOICES in harness/readers/questions.ts`;
+  },
   grade(a: Answer, f: FrameFacts): Grade {
     const wrong: string[] = [];
     const pending = screenOf(f).pending;
     if (a["turn"] !== "yours") wrong.push(`it reads as "${a["turn"] ?? "no answer"}" for whose turn, during the player's ${pending} choice`);
     if (a["asked"] !== pending) wrong.push(`it reads as asking "${a["asked"] ?? "no answer"}", the engine asks ${pending}`);
     if (a["hand"] !== "seen") wrong.push("the hand reads as hidden");
-    if (a["glance"] !== "clear") wrong.push("it reads as crowded");
+    if (a["glance"] !== "clear") wrong.push(a["glance"] === "small" ? "its words read as too small" : "it reads as crowded");
     return { reads: wrong.length === 0, why: wrong.length === 0 ? "reads" : wrong.join("; ") };
   },
 };

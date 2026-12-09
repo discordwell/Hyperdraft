@@ -2607,9 +2607,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.recording-replays"
+      "kind": "check",
+      "id": "screen.recording-replays"
     },
     "proposed": [],
     "otherReading": "A guideline, because \"that would be good to do\" is soft. The second message says what to record."
@@ -2998,6 +2997,20 @@
       "kind": "pending",
       "unit": "Q6",
       "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.19-one-tuning",
+    "date": "2026-12-08",
+    "quote": "All right we shouldn't have two selectors for \"sort of more powerful\" and \"even more powerful.\" / I like the regular and hard selections",
+    "rule": "A game shows one tuning, with Regular and Hard the only choice; its variants are for the harness's own tests.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.one-tuning"
     },
     "proposed": []
   },

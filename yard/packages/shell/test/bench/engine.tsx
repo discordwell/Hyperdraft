@@ -4,7 +4,7 @@
 
 import type { Action, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../../packages/core/src/index.ts";
-import { actionNames, coreMarks, narrate } from "../../../../packages/protocol/src/index.ts";
+import { actionNames, coreMarks, coreOpening, narrate } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState, Variant } from "../../../../packages/shell/src/game.ts";
 import type { Cell, Dug } from "../../../../harness/scaffold/client/engine.tsx";
 import { game } from "../../../../harness/scaffold/content/index.ts";
@@ -182,6 +182,7 @@ export const engine: Engine<Shape> = {
   closesChunk: (log) => walk(log, (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
   // The chassis's events say each fight and play; FIRE's plays are the chassis's play blocks, the bench's own are skipped.
   marks: (log, before) => coreMarks(game, log as unknown as EventBlock[], before.inner),
+  opening: (first) => coreOpening(first.inner),
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,
@@ -191,5 +192,28 @@ export const engine: Engine<Shape> = {
     },
     started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
     afterRun: (p, s) => profileAfterRun(p, s.inner),
+  },
+  // The pack is the chassis under the bench: a player of the pack reads `inner`. A turn it plays in a fight is made by
+  // placing each card it plays where it fits, left to right, and FIRE; FIRE aims at targets of its own.
+  pack: {
+    state: (s) => s.inner,
+    route: (s, keys) => {
+      const o = observe(played(s.inner), s.inner);
+      if (!inFight(o) || o.screen.view !== "encounter") return keys as ActionKey[];
+      const hand = o.screen.hand;
+      let bench = s.bench;
+      const out: ActionKey[] = [];
+      for (const k of keys) {
+        const uid = Number(/^play:(\d+)/.exec(k)?.[1] ?? Number.NaN);
+        const card = hand.find((h) => h.uid === uid);
+        if (card === undefined || bench.includes(uid) || !o.legal.some((l) => l.action.t === "play" && l.action.card === uid)) continue;
+        const w = widthOf(card.cost);
+        const at = bench.findIndex((_, i) => i + w <= SLOTS && bench.slice(i, i + w).every((x) => x === null));
+        if (at < 0) continue;
+        bench = bench.map((x, i) => (i >= at && i < at + w ? uid : x));
+        out.push(`place:${uid}:${at}` as ActionKey);
+      }
+      return [...out, "fire" as ActionKey];
+    },
   },
 };

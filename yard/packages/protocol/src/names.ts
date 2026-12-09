@@ -93,6 +93,11 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `upgrade ${look.card(a.card)}`;
     case "finishStudy":
       return w.finishUpgrades;
+    case "mech": {
+      // A module's act between fights (X4b), by the name and price the board carries for it.
+      const offer = screen.view === "board" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      return offer === undefined ? legal.key : `${offer.name} (${offer.price})`;
+    }
   }
 }
 

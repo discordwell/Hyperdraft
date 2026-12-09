@@ -32,6 +32,8 @@ export type ShellRun<G extends GameShape> = {
   readonly start: StateOf<G>;
   readonly final: StateOf<G>;
   readonly steps: readonly ShellStep<G>[];
+  /** The fight the run began in (Engine.opening), or null: it began elsewhere, or the game says none. */
+  readonly opening: Extract<RunMark, { readonly t: "fight" }> | null;
   /** How it ended: the footer's, or the engine's for a run that ended with no footer read; "unfinished" else. */
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
 };
@@ -81,7 +83,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   }
   if (log.footer !== null && stateHash(state) !== log.footer.hash) return refuse("the final state differs from the one recorded", log.footer.n);
   const result = log.footer !== null ? log.footer.summary.result : (ended ?? "unfinished");
-  return { ok: true, run: { log, start, final: state, steps, result } };
+  return { ok: true, run: { log, start, final: state, steps, opening: e.opening?.(e.observe(start)) ?? null, result } };
 }
 
 /** The ms a step took the player, less the replay it waited for (format.ts RunLogAction.wait), or null unmeasured. */

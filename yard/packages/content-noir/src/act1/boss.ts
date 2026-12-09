@@ -40,10 +40,12 @@ export const DEBTOR_FACES: CastRef = {
 // calls. The two are his band's job, not safety: two Debtors' shoves and Foreclose counting them are what his first
 // turns show (lint 8, 3, 16, 14). Measured on the expert's Hard every-elite route he never has two he called at once.
 const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
-const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 1, self)]);
+// Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08, BRIEF 5.19): his two Grit gains are 2 (Big Sal's
+// comment, elites.ts), and he is 220 (below).
+const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 2, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
-const countItTwice = action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 1, self)], "hook");
+const countItTwice = action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 2, self)], "hook");
 const foreclose = action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
 
 export const act1Boss: readonly EnemyDef[] = [
@@ -76,7 +78,8 @@ export const act1Boss: readonly EnemyDef[] = [
     // whatever the player does (Hooked Pole, Hooked Pole, Count It Twice). Read the debts still sends the Debtors out
     // and, read inside his first round, ends his hiding there (the swaps below), so reading is a case choice, never a
     // switch on his teeth. The loft charges interest on top (spine.ts). Measured in notes/teeth.notes.md.
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 180,
+    // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): 220, his Grit gains 2 (Call in a Debt's comment).
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 220,
     pattern: cycle([openTheLedger, hookedPole, foreclose, callInADebt], [hookedPole, hookedPole, countItTwice], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },

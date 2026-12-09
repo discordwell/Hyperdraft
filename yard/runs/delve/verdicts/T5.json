@@ -1,0 +1,99 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T5"
+  },
+  "at": "2026-12-09T11:07:50.338Z",
+  "machine": {
+    "mechanicsHash": "d13d6b770bb2fdd0",
+    "contentHash": "99f5eacfa2592d51",
+    "commit": "a56a87e949fa",
+    "load": 12.24
+  },
+  "plan": {
+    "source": "yard/games/delve/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "places": 3,
+      "people": 10,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 25
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left."
+    ]
+  },
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "d13d6b770bb2fdd0",
+        "contentHash": "99f5eacfa2592d51",
+        "commit": "a56a87e949fa",
+        "load": 12.24
+      },
+      "evidence": "judged by the session, by hand: Round 2 read in the lane at a56a87e9: nine forks keep their measure and direction, eight closed, spike-bill open as the variant; variants, forks and first-minute tests pass (51). The Fell's first minute now holds the plan's two lines on the fork's own runner (46.8% and 3.4%, from 17.9% and 22.9%); no closed pick moved past the interval. Round 2's open list goes to round 3 by LN32."
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

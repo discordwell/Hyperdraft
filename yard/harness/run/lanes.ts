@@ -126,6 +126,10 @@ export type GameLanes = Partial<Record<Lane, readonly string[]>>;
  * What each lane may write (DESIGN 2.3's table), as globs from the repository root. `**` is any depth.
  * The harness lane also holds every file on the check-files list (3.7): only a `harness:` stage writes those.
  * A game's `players/` and `variants/` (8.1) are the gameplay lane's: A2 writes the pilot's weights, F4 the variants.
+ * A game's `client/` is the graphics lane's: the slice stage copies the client template there, and the screens
+ * stages draw the game through it. So is its `readers/`, the reader stage's answers (harness/readers/cache.ts): a
+ * screens stage runs the reader stage in the graphics lane, and its gate reads the answers there. The shell (`yard/packages/shell`) draws every game, so it is the harness's: a game's
+ * stage that finds it short writes an ask to the harness naming the shell's file.
  */
 export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, checkFiles: readonly string[] = []): readonly string[] {
   const g = gameDir(game);
@@ -134,12 +138,12 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
       ...["core", "mechanics", "protocol", "sim", "discover", "players", "lint", "lock"].map((p) => `yard/packages/${p}/**`),
       ...["content", "mechanics", "examples", "bible", "players", "variants"].map((p) => `${g}/${p}/**`),
     ],
-    graphics: ["yard/packages/client/**", ...["skin", "art", "style", "audio"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
+    graphics: ["yard/packages/client/**", ...["client", "skin", "art", "style", "audio", "readers"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
     words: ["yard/packages/wiki/**", `${g}/wiki/**`],
     // The loops, the workspace's script lines and its lock: every lane runs them, so only a harness: stage changes
     // them. The workspace's member list and the root configs stay outside every lane: a game's packages are set up
     // once, by the scaffold, in the session's own commit at T0.
-    harness: ["yard/harness/**", "yard/loops/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
+    harness: ["yard/harness/**", "yard/loops/**", "yard/packages/shell/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
   };
   return [...own[lane], ...(extra[lane] ?? [])];
 }
@@ -167,6 +171,14 @@ export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z
 export function lanesOf(stage: string): readonly Lane[] {
   return isHarnessStage(stage) ? ["harness"] : stageOf(stage).lanes;
 }
+
+/**
+ * The lane whose worktree a stage works in. A stage that holds the graphics lane works there: `yard new` makes the
+ * lanes sparse, and only the graphics lane's checkout holds the game's art run (the disk plan counts it in one lane),
+ * while a stage's checkpoints and end take every path it may write, the art run's among them. Any other stage works in
+ * its first lane.
+ */
+export const primaryOf = (lanes: readonly Lane[]): Lane => (lanes.includes("graphics") ? "graphics" : lanes[0]!);
 
 /** The stage's branch. It lives from `stage start` to `stage end`. */
 export const branchOf = (game: string, stage: string): string => `yard/${game}/${stage.replace(":", "-")}`;
@@ -207,6 +219,9 @@ export type LaneConfig = {
   readonly install?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
+  /** The most of a loop's wait for the machine's worker lock its budget forgives, in seconds (stage.ts; an hour when
+   * absent). A test sets it short. */
+  readonly lockWaitCap?: number;
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */
@@ -267,6 +282,16 @@ export function makeLanes(repo: string, folder: string, opts: { readonly trunk?:
     paths[lane] = path;
   }
   const config: LaneConfig = { ...(prior ?? {}), trunk, remote, worktrees: paths };
+  writeJson(configPath(repo), config);
+  return config;
+}
+
+/** Names the command that renews the art store's write token before a push that carries pictures (`renew`). */
+export function setRenew(repo: string, cmd: readonly string[]): LaneConfig {
+  const c = readJson<LaneConfig>(configPath(repo));
+  if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` makes them first`);
+  if (cmd.length === 0) throw new Error("--renew names a command: its words, as one argument");
+  const config: LaneConfig = { ...c, renew: [...cmd] };
   writeJson(configPath(repo), config);
   return config;
 }

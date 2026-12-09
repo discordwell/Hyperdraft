@@ -66,7 +66,8 @@ export type GameEvent =
    */
   | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number }
   /** A module's public event (mechanic.ts emitMech): what it did, and how much. */
-  | { readonly e: "mech"; readonly by: MechanicId; readonly ev: string; readonly n: number }
+  /** A module's public event (mechanic.ts emitMech); `told`: the module's own words for it (Mechanic.tell, X4b), where it has some. */
+  | { readonly e: "mech"; readonly by: MechanicId; readonly ev: string; readonly n: number; readonly told?: string }
   | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }

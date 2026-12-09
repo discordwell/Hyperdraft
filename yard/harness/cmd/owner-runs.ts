@@ -18,7 +18,7 @@
 // What it acts on (DESIGN 4.6):
 //   - a deck that beats the search's best reopens discovery and is saved as a regression case,
 //     `<runs>/<game>/players/cases/<run>.json`;
-//   - a card used, or an upgrade taken, in a way `games/<game>/strategy.json` does not hold is a claim for the lab;
+//   - a card used, or an upgrade taken, in a way `games/<game>/players/strategy.json` does not hold is a claim for the lab;
 //   - under `cert.c0-runs` human runs C0 is "n = k, not a measurement" and moves no flag.
 // All of it is recorded in `<runs>/<game>/players/owner-runs.json`. With no person's run on disk it prints one line and
 // writes nothing.
@@ -33,7 +33,7 @@
 //                 (random, greedy, t2); the first is the reference. Default: expert
 // --lab PATH      the lab report whose best build is the search's best (report.json, or a folder holding one); default:
 //                 the newest under packages/discover/out for this game; `none` reads no lab
-// --strategy F    the strategy file (default games/<game>/strategy.json)
+// --strategy F    the strategy file (default games/<game>/players/strategy.json, in the gameplay lane: `strategyPath`)
 // --workers N     lab threads, 0 on this thread (default 2)
 // --runs DIR      where the record and the regression cases go (default yard/runs)
 
@@ -386,6 +386,12 @@ export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
   return { text: `${head}${sim.humanRunsReport(game, read)}${otherBuildsText(other.builds, here)}\nRecorded: ${shown(o.root, recordFile)}`, n: c0.n + elsewhere.length, read, record: recordFile };
 }
 
+/**
+ * A game's strategy file, from its yard/ folder: in its `players/` folder, which the gameplay lane writes (run/lanes.ts),
+ * so the getting-good stage that writes it can end with it. It was `games/<game>/strategy.json`, outside every lane.
+ */
+export const strategyPath = (yard: string, game: string): string => join(yard, "games", game, "players", "strategy.json");
+
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({
     args: [...argv],
@@ -419,7 +425,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const folders = [...humanRunFolders(YARD), ...values.from.map((d) => resolve(d))];
   const runs = resolve(values.runs ?? join(YARD, "runs"));
-  const r = await ownerRuns({ gameId, root: YARD, folders, players, lab: values.lab ?? null, strategy: resolve(values.strategy ?? join(YARD, "games", gameId, "strategy.json")), workers, runs });
+  const r = await ownerRuns({ gameId, root: YARD, folders, players, lab: values.lab ?? null, strategy: resolve(values.strategy ?? strategyPath(YARD, gameId)), workers, runs });
   console.log(r.text);
   if (values.game === undefined) {
     const others = await shellOwnerRuns({ only: null, root: YARD, folders, runs });

@@ -11,12 +11,12 @@ import { POST } from "../verify/helpers.ts";
 const PAD = Array(14).fill("f_none");
 
 describe("part 4 section 11 pairings", () => {
-  it("1. Flurry + Low Blow: with 2 Grit, Low Blow applies 2 Exposed and Flurry's 3 + 3 + 3 becomes 7 + 7 + 7", () => {
+  it("1. Flurry + Low Blow: with 3 Grit, Low Blow applies 3 Exposed and Flurry's 3 + 3 + 3 + 3 becomes 9 + 9 + 9 + 9", () => {
     let s = play(play(begin("v4_post", ["knuckle_up", "low_blow", "flurry"]), 1), 2, 1);
-    expect(st(s, 1, "exposed")).toBe(2);
+    expect(st(s, 1, "exposed")).toBe(3);
     const before = hp(s, 1)!;
     s = play(s, 3, 1);
-    expect(before - hp(s, 1)!).toBe(21);
+    expect(before - hp(s, 1)!).toBe(36);
   });
 
   it("2. Combination + Needle Beer: free drinks raise the hit count, and every hit takes Grit", () => {
@@ -25,7 +25,7 @@ describe("part 4 section 11 pairings", () => {
     const before = hp(s, 1)!;
     s = play(s, 4, 1);
     expect(energy(s)).toBe(1);
-    expect(before - hp(s, 1)!).toBe(3 * (4 + 2));
+    expect(before - hp(s, 1)!).toBe(3 * (5 + 3));
   });
 
   it("3. Back Alley Rules + Bar Brawl: the row of rats dies and each kill gives 1 energy and 1 card", () => {
@@ -36,28 +36,28 @@ describe("part 4 section 11 pairings", () => {
     expect(hand(s).length).toBe(3 + 3);
   });
 
-  it("4. Telegraphed + Knuckle Up: a window of 4 and 2 Grit is 24 damage", () => {
+  it("4. Telegraphed + Knuckle Up: a window of 4 and 3 Grit is 32 damage", () => {
     let s = play(play(begin("v4_post", ["knuckle_up", "shot_of_rye", "canvass", "telegraphed"], { pad: PAD }), 1), 2);
     s = scryAllBack(play(s, 3));
     expect(windowOf(s).length).toBe(4);
     s = play(s, 4, 1);
-    expect(200 - hp(s, 1)!).toBe(24);
+    expect(200 - hp(s, 1)!).toBe(32);
   });
 
   // Part 4 section 11, Legwork 5 (2026-12-06).
-  it("5. Paper Trail + Canvass: every card Canvass reveals is 1 more on every later Paper Trail", () => {
+  it("5. Paper Trail + Canvass: every card Canvass reveals is 2 more on every later Paper Trail", () => {
     const s = scryAllBack(play(begin("v4_post", ["canvass", "paper_trail", "f_none", "f_none", "f_none"], { pad: PAD }), 1));
-    expect(hp(play(s, 2, 1), 1)).toBe(200 - 3 - 4);
+    expect(hp(play(s, 2, 1), 1)).toBe(200 - 3 - 8);
   });
 
   // Part 4 section 11, Grifter 3 (2026-12-06).
   it("6. The Long Con + Twist the Knife: the stack The Long Con builds is what Twist the Knife cashes, and it stays", () => {
     const first = ["the_long_con", "f_none", "f_none", "f_none", "f_none", "twist_the_knife", "f_none", "f_none", "f_none", "f_none"];
     let s = end(play(begin("v4_post", first, { pad: PAD }), 1));
-    expect(st(s, 1, "bleeding")).toBe(3);
+    expect(st(s, 1, "bleeding")).toBe(4);
     s = play(s, 6, 1);
-    // 2 more Bleeding, then 4 + 2 x 5.
-    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([5, 200 - 14]);
+    // 3 more Bleeding, then 4 + 3 x 7.
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([7, 200 - 25]);
   });
 
   it("7. Master Plan + The Fix Is In: every drawn card is Paired, every unspent card stays, and each turn draws 5 more up to 10", () => {
@@ -82,7 +82,7 @@ describe("part 4 section 11 pairings", () => {
     expect(hand(s).slice(0, 2)).toEqual([1, 6]);
     expect(paired(s)).toContain(6);
     s = play(s, 6, 1);
-    expect(hp(s, 1)).toBe(186);
+    expect(hp(s, 1)).toBe(184);
   });
 
   it("10. Train of Thought + Loose Thread: Loose Thread and a lens card make the Hunch; next turn two cards from Spent:, energy and a card from the Hunch", () => {
@@ -108,9 +108,9 @@ describe("part 4 section 11 pairings", () => {
     expect(placed(s)).toEqual([3]);
   });
 
-  it("(note) Every Angle + Get Under His Skin: 12 before Exposed, 18 with it (the bible now says so)", () => {
+  it("(note) Every Angle + Get Under His Skin: 15 before Exposed, 22 with it", () => {
     const s = play(play(begin("v4_post", ["get_under_his_skin", "every_angle"]), 1, 1), 2, 1);
-    expect(200 - hp(s, 1)!).toBe(18);
+    expect(200 - hp(s, 1)!).toBe(22);
   });
 });
 

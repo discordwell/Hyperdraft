@@ -1,0 +1,472 @@
+[
+ {
+  "id": "jab",
+  "what": "Jab+ 11 back to 12",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 jab",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Jab (upgraded true) deals 11 to the chosen enemy only, costs 1"
+    ],
+    "seconds": 22.975
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "duck",
+  "what": "Duck+ 9 back to 10",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 duck",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Duck (upgraded true) gains 9 Block, costs 1"
+    ],
+    "seconds": 28.408
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "gumshoe",
+  "what": "Gumshoe+ damage 7 back to 8",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 gumshoe",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Gumshoe (upgraded true) deals 7 and gains as much Block"
+    ],
+    "seconds": 28.576
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "snoop",
+  "what": "Snoop+ draws 1 back to 2",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 snoop",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Snoop (upgraded true) scries 5, then draws 1 from the window"
+    ],
+    "seconds": 21.63
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "sweet_talk",
+  "what": "Sweet Talk+ 3 back to 5 Shaken",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 sweet_talk",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Sweet Talk (upgraded true) applies 3 Shaken"
+    ],
+    "seconds": 21.99
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "rough_up",
+  "what": "Rough Up+ Exposed 2 back to 3",
+  "file": "packages/content-noir/src/cards/starter.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/dial.test.ts > the dial 1. no starter's upgrade doubles its base (a 1 steps to 2, the only whole number between)",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 rough_up",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.1 starter cards Rough Up (upgraded true) deals 14 then applies 2 Exposed, costs 2"
+    ],
+    "seconds": 22.36
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "dutch_cost",
+  "what": "Dutch Courage base cost 1 back to 0",
+  "file": "packages/content-noir/src/cards/bruiser.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Dutch Courage: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/content.test.ts > section 6.1 to 6.3 tables dutch_courage: type, cost, symbols, rarity and archetype",
+     "packages/content-noir/test/dial.test.ts > the dial 2. Dutch Courage costs 1 on both faces and gains 1 before it doubles",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 dutch_courage",
+     "packages/content-noir/test/upgrades.test.ts > lint 13: every upgraded face behaves differently from its base in a state a real case reaches Dutch Courage",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.2 reward cards Dutch Courage costs 1, gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy"
+    ],
+    "seconds": 24.288
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "dutch_cost_up",
+  "what": "Dutch Courage+ cost 1 back to 0",
+  "file": "packages/content-noir/src/cards/bruiser.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Dutch Courage: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/dial.test.ts > the dial 2. Dutch Courage costs 1 on both faces and gains 1 before it doubles",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 dutch_courage",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.2 reward cards Dutch Courage costs 1, gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy",
+     "packages/content-noir/test/verify-4a/rares.test.ts > rare cards Dutch Courage at Drunk 0 gives 2 Grit; upgraded it also gives 1 energy, which pays its cost of 1"
+    ],
+    "seconds": 21.477
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "dutch_gain",
+  "what": "Dutch Courage first gain 1 back to 2",
+  "file": "packages/content-noir/src/cards/bruiser.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Dutch Courage: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/dial.test.ts > the dial 2. Dutch Courage costs 1 on both faces and gains 1 before it doubles",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 dutch_courage",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.2 reward cards Dutch Courage costs 1, gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy",
+     "packages/content-noir/test/verify-4a/rares.test.ts > rare cards Dutch Courage after two drinks (Drunk 2) gives (1 + 2) doubled, 6 Grit, and is Exhausted"
+    ],
+    "seconds": 22.95
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "dutch_gain_up",
+  "what": "Dutch Courage+ first gain 1 back to 3",
+  "file": "packages/content-noir/src/cards/bruiser.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Dutch Courage: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/dial.test.ts > the dial 2. Dutch Courage costs 1 on both faces and gains 1 before it doubles",
+     "packages/content-noir/test/text.test.ts > card text matches bible part 1 section 6 dutch_courage",
+     "packages/content-noir/test/verify-4a/rares.test.ts > rare cards Dutch Courage at Drunk 0 gives 2 Grit; upgraded it also gives 1 energy, which pays its cost of 1",
+     "packages/content-noir/test/verify/samples.test.ts > section 6.2 reward cards Dutch Courage costs 1, gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy"
+    ],
+    "seconds": 24.966
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "jimmy",
+  "what": "Jimmy 3 back to 4 a hit",
+  "file": "packages/content-noir/src/cards/fixer.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > bible part 4 sections 2 and 4: text Jimmy prints the bible's text, base and upgraded",
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > Fixer Jimmy (upgraded false) with Paired [] hits [3,3]: its own Pairing does not count",
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > Fixer Jimmy (upgraded false) with Paired [1,3,4] hits [3,3,3,3]: its own Pairing does not count",
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Jimmy: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/dial.test.ts > the dial 3. Jimmy hits 3 a time (4 upgraded)",
+     "packages/content-noir/test/upgrades.test.ts > lint 13: every upgraded face behaves differently from its base in a state a real case reaches Jimmy",
+     "packages/content-noir/test/verify-4a/cards.test.ts > cards with part 4 vocabulary Jimmy first in a hand of four Paired cards: 2 + 4 hits of 3",
+     "packages/content-noir/test/verify-4a/cards.test.ts > cards with part 4 vocabulary Jimmy last, Paired with the key before it: its own pairing does not count, 2 + 1 hits"
+    ],
+    "seconds": 22.834
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "jimmy_up",
+  "what": "Jimmy+ 4 back to 5 a hit",
+  "file": "packages/content-noir/src/cards/fixer.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2156,
+    "failed": [
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > bible part 4 sections 2 and 4: text Jimmy prints the bible's text, base and upgraded",
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > Fixer Jimmy (upgraded true) with Paired [] hits [4,4]: its own Pairing does not count",
+     "packages/content-noir/test/cards-legwork-fixer.test.ts > Fixer Jimmy (upgraded true) with Paired [1,3,4] hits [4,4,4,4]: its own Pairing does not count",
+     "packages/content-noir/test/content-plan.test.ts > reward cards: part 1 section 5's 100, as part 4 prints them Jimmy: group, rarity, cost, type, symbols and text, base and upgraded",
+     "packages/content-noir/test/dial.test.ts > the dial 3. Jimmy hits 3 a time (4 upgraded)"
+    ],
+    "seconds": 21.707
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "elite_two",
+  "what": "an elite's own reward no longer joins its take (two screens again)",
+  "file": "packages/core/src/run/rewards.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/sim/test/elite-take.test.ts packages/content-noir/test packages/core/test packages/protocol/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2469,
+    "failed": [
+     "packages/protocol/test/hand-run.test.ts: take Everybody Freeze: unknown command \"take Everybody Freeze\": type an action's number, its name, or its key",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing big_sals_back_office offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take names the take by who opens the case: Big Sal's"
+    ],
+    "seconds": 32.068
+   },
+   {
+    "scope": "--project sweeps packages/sim/test/elite-take.test.ts",
+    "exit": 1,
+    "total": 12,
+    "failed": [
+     "packages/sim/test/elite-take.test.ts > the elite's take closing big_sals_back_office offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing twelve_dollars_and_a_watch offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing the_school_on_cable_street offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing the_deacons_furnace offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing pour_night offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing bennys_envelope offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing ashworths_mirrors offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing the_athenaeum_choir offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take closing every_death_in_harrow offers its relics, then one choice of five, named by the case: a power, a rare and 3 at elite odds",
+     "packages/sim/test/elite-take.test.ts > the elite's take names the take by who opens the case: Big Sal's"
+    ],
+    "seconds": 15.494
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "elite_odds",
+  "what": "own fault: the joined three drawn at normal odds, not elite",
+  "file": "packages/core/src/run/economy.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/sim/test/elite-take.test.ts packages/content-noir/test packages/core/test packages/protocol/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2469,
+    "failed": [
+     "packages/content-noir/test/board-data.test.ts > a lead's pays say what its words say, for every lead of the content, fresh and soured",
+     "packages/content-noir/test/board-data.test.ts > a lead's pays an elite pays gold, a relic and its take, one choice of a power, a rare and 3 at elite odds; soured, the take alone",
+     "packages/content-noir/test/board-data.test.ts > a lead's pays every elite's take offers a power first, in its data and its words",
+     "packages/protocol/test/hand-run.test.ts: take Everybody Freeze: unknown command \"take Everybody Freeze\": type an action's number, its name, or its key",
+     "packages/protocol/test/screen-economy.test.ts > leads that must be followed names the day and the rule on Hard's first elite and on the midpoint, before the forced morning"
+    ],
+    "seconds": 30.447
+   },
+   {
+    "scope": "--project sweeps packages/sim/test/elite-take.test.ts",
+    "exit": 0,
+    "total": 12,
+    "failed": [],
+    "seconds": 14.802
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "elite_soured",
+  "what": "own fault: a soured elite's take also joins (five cards where it pays the take alone)",
+  "file": "packages/core/src/run/rewards.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/sim/test/elite-take.test.ts packages/content-noir/test packages/core/test packages/protocol/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 2478,
+    "failed": [
+     "packages/sim/test/elite-take.test.ts > the elite's take soured, an elite pays no card of its own, so its take is alone: a power and 2 rares"
+    ],
+    "seconds": 29.723
+   },
+   {
+    "scope": "--project sweeps packages/sim/test/elite-take.test.ts",
+    "exit": 1,
+    "total": 12,
+    "failed": [
+     "packages/sim/test/elite-take.test.ts > the elite's take soured, an elite pays no card of its own, so its take is alone: a power and 2 rares"
+    ],
+    "seconds": 15.531
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "save_drop_xl",
+  "what": "the retired list loses extra loose",
+  "file": "packages/content-noir/src/index.ts",
+  "scopes": [
+   {
+    "scope": "--project client packages/client/test/shared/old-saves.test.ts packages/client/test/run/variants.test.ts",
+    "exit": 1,
+    "total": 22,
+    "failed": [
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning was written under a hash the game lists as retired, and the content as it is has another",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the fight, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the board, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at an elite's reward, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning at an elite's reward keeps that elite's two card screens: its own card, then its take, a power first on extra loose",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning with its run's record loads with the record left behind, and records only what replays on the one tuning"
+    ],
+    "seconds": 2.684
+   },
+   {
+    "scope": "--project game packages/content-noir/test/tunings.test.ts packages/core/test packages/sim/test/runlog-human.test.ts packages/sim/test/runlog-read.test.ts packages/protocol/test packages/players/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 376,
+    "failed": [
+     "packages/content-noir/test/tunings.test.ts > a save of a tuning the game no longer has continues on the one tuning: its hash becomes the game's and the tuning it named goes; the rest of the state is kept"
+    ],
+    "seconds": 21.577
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "save_any_hash",
+  "what": "own fault: continueRetired accepts any hash whose tuning name matches a retired one (another build's save continues)",
+  "file": "packages/core/src/tunings.ts",
+  "scopes": [
+   {
+    "scope": "--project client packages/client/test/shared/old-saves.test.ts packages/client/test/run/variants.test.ts",
+    "exit": 1,
+    "total": 22,
+    "failed": [
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning from another build altogether is still refused as another build's"
+    ],
+    "seconds": 2.195
+   },
+   {
+    "scope": "--project game packages/content-noir/test/tunings.test.ts packages/core/test packages/sim/test/runlog-human.test.ts packages/sim/test/runlog-read.test.ts packages/protocol/test packages/players/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 376,
+    "failed": [
+     "packages/content-noir/test/tunings.test.ts > a save of a tuning the game no longer has is only one of the retired hashes under the tuning that hash was: any other is another build's"
+    ],
+    "seconds": 22.605
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "save_keep_name",
+  "what": "own fault: a moved save keeps the old tuning's name in its state",
+  "file": "packages/core/src/tunings.ts",
+  "scopes": [
+   {
+    "scope": "--project client packages/client/test/shared/old-saves.test.ts packages/client/test/run/variants.test.ts",
+    "exit": 1,
+    "total": 22,
+    "failed": [
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the fight, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the board, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at an elite's reward, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning at an elite's reward keeps that elite's two card screens: its own card, then its take, a power first on extra loose",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning with its run's record loads with the record left behind, and records only what replays on the one tuning"
+    ],
+    "seconds": 2.244
+   },
+   {
+    "scope": "--project game packages/content-noir/test/tunings.test.ts packages/core/test packages/sim/test/runlog-human.test.ts packages/sim/test/runlog-read.test.ts packages/protocol/test packages/players/test --tags-filter !sweep",
+    "exit": 1,
+    "total": 376,
+    "failed": [
+     "packages/content-noir/test/tunings.test.ts > a save of a tuning the game no longer has continues on the one tuning: its hash becomes the game's and the tuning it named goes; the rest of the state is kept"
+    ],
+    "seconds": 23.949
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "sel_tunings_back",
+  "what": "the variants come back on noir (as a trunk merge could bring the folder back)",
+  "file": "packages/content-noir/src/index.ts",
+  "scopes": [
+   {
+    "scope": "--project game packages/content-noir/test/tunings.test.ts --tags-filter !sweep",
+    "exit": 1,
+    "total": 11,
+    "failed": [
+     "packages/content-noir/test/tunings.test.ts > the noir game names no tunings: its content as written is its one tuning, and nothing offers another",
+     "packages/content-noir/test/tunings.test.ts > named tunings, on a test game (the mechanism the harness's other games use) is one game a name: the same tuning twice is the same object, and back to the default is the content as written"
+    ],
+    "seconds": 1.387
+   },
+   {
+    "scope": "--project client packages/client/test",
+    "exit": 1,
+    "total": 584,
+    "failed": [
+     "packages/client/test/run/variants.test.ts > the first game's one tuning offers no variant on the new-run screen and marks none on the run bar, whatever the address names",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of loose, at the fight, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of loose, at the board, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of loose, at an elite's reward, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the fight, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at the board, loads on the one tuning and plays on, and its next save is the one tuning's",
+     "packages/client/test/shared/old-saves.test.ts > a save of an old tuning of extra-loose, at an elite's reward, loads on the one tuning and plays on, and its next save is the one tuning's"
+    ],
+    "seconds": 63.087
+   }
+  ],
+  "restored": true
+ },
+ {
+  "id": "sel_hard_regular",
+  "what": "own fault: the HARD button starts a Regular run",
+  "file": "packages/client/src/run/NewRun.tsx",
+  "scopes": [
+   {
+    "scope": "--project client packages/client/test",
+    "exit": 0,
+    "total": 584,
+    "failed": [],
+    "seconds": 63.167
+   }
+  ],
+  "restored": true
+ }
+]

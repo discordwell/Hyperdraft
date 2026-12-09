@@ -29,6 +29,7 @@ import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAm
 import type { StatusKey } from "../statuses.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
+import { mechCardText } from "../mechanic.ts";
 import { wordsOf } from "./words.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
@@ -63,6 +64,14 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
     case "never":
       return "Can never be removed.";
   }
+}
+
+/**
+ * A card's text at a tier: the words of the module that fires it (mechanic.ts Mechanic.cardText, X4b), or else the
+ * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
+ */
+export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
+  return mechCardText(tc.game, def, tier) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**
@@ -339,10 +348,13 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   };
   switch (mod.field) {
     case "offerSize":
+      // Rule 100 (the one tuning, 2026-12-08): an elite's card choice is its take's two and offerSize more, so a change
+      // of the size is said as the change ("1 fewer card"); "2 cards, not 3" was false for an elite's 4, not 5.
+      if (mod.set !== undefined) return `Card rewards offer ${plural(mod.set, "card", "cards")} at their own odds.`;
+      return `Card rewards offer ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} card`, `${delta < 0 ? "fewer" : "more"} cards`)}.`;
     case "studyUpgrades": {
-      const value = mod.set ?? base[mod.field] + delta;
-      const what = mod.field === "offerSize" ? "Card rewards offer" : `${w.dayOffName.study} upgrades`;
-      return `${what} ${plural(value, "card", "cards")}, not ${base[mod.field]}.`;
+      const value = mod.set ?? base.studyUpgrades + delta;
+      return `${w.dayOffName.study} upgrades ${plural(value, "card", "cards")}, not ${base.studyUpgrades}.`;
     }
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;

@@ -195,10 +195,19 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
   // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
   const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
-  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`, `Spend limit ${v.spendLimit}`];
+  // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
+  const uses = (p: "energy" | "drunk" | "spendLimit") => !(v.unused ?? []).includes(p);
+  const you = [
+    ...(uses("energy") ? [`Energy ${v.energy}/${v.energyPerTurn}`] : []),
+    `Block ${v.block}`,
+    ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`] : []),
+    ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
+  ];
   const st = statusText(v.statuses, names.statuses);
   if (st !== "") you.push(st);
-  const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, `${capital(w.fight)}:`];
+  // A case with no step (X4b) has no track to show.
+  const track = v.beats.length > 0 || v.optional !== null || v.meter !== null;
+  const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, ...(track ? [`${capital(w.fight)}:`] : [])];
   // Rule 183: steps numbered along the case; a beat of several steps says they are open together, its steps set in
   // under the header so that it ends where the beat ends (ruling 15, 2026-12-04).
   let n = 0;
@@ -307,6 +316,8 @@ function board(v: BoardView, w: Words): string[] {
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once (rule 122).`);
   }
+  // The modules' acts between fights (X4b): none ends the day.
+  if (v.hub !== undefined) lines.push("Between fights (does not end the day):", ...v.hub.map((h) => `  ${h.name}: ${h.price}`));
   return lines;
 }
 

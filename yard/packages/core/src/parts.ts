@@ -19,6 +19,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
+import { mechEnemyOpText } from "./mechanic.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
@@ -76,7 +77,9 @@ export type PartView =
   | { readonly part: "flag"; readonly flag: FlagId; readonly meaning: string }
   /** Rule 43: a reward. */
   | { readonly part: "reward"; readonly grant: RewardGrant }
-  | { readonly part: "heal"; readonly amount: number };
+  | { readonly part: "heal"; readonly amount: number }
+  /** An enemy's word to a game's module (X4b; ops.ts MechOp): the module's own, as it words it. */
+  | { readonly part: "mech"; readonly by: string; readonly ev: string; readonly n: number; readonly text: string };
 
 export type PartKind = PartView["part"];
 
@@ -192,6 +195,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       return { part: "reward", grant: op.grant };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
+    case "mech":
+      return { part: "mech", by: op.id, ev: op.ev, n: op.n, text: mechEnemyOpText(es.game, op) };
     default:
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
       return null;

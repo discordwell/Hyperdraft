@@ -1,0 +1,517 @@
+Run 1000038, hard: 129 actions, replayed with every hash checked.
+D1 Wolves at the Fold (cold open) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/16 -> Howl: gains 2 Rise; Starving Wolf 16/16 -> hidden | incoming 0/0
+   hand: Drystone Wall+(- -) Lampstone+(- -) Brace+(- -) Pick+(- -) Swing Through+(- -) Chisel+(- -)
+   did: endTurn:10@0,5@1,2@2,4@3 (15)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 [Ris2] -> Howl: gains 2 Rise; Starving Wolf 11/16 -> Bite 8 | incoming 8/8
+   hand: Rubble(- -) Read the Grain+(- -) Brace+(- -) Pick+(- -) Mattock+(- -) Pick+(- -)
+   did: endTurn:6@1,1@2,7@3 (8)
+   then: nothing placed
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 11/16 -> Howl: gains 2 Rise | incoming 0/0
+   hand: Drystone Wall+(- -) Swing Through+(- -) Chisel+(- -) Brace+(- -) Pick+(- -) Pick+(- -)
+   did: endTurn:4@1,5@2,2@3 (5)
+   then: nothing placed
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 [Ris2] -> Bite 10 | incoming 10/10
+   hand: Mattock+(- -) Brace+(- -) Read the Grain+(- -) Rubble(- -) Pick+(- -) Chisel+(- -)
+   did: Work: Mattock+ on 2 (12)
+   then: nothing placed
+   END: 
+  take Raise the Fold -> Raise the Fold joins your deck. Act 1, day 2.
+  Raise Drystone Wall #9 to bluesilver (4 bluesilver ore) -> Drystone Wall+ is upgraded.
+D2 Three Wolves (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/16 -> Howl: gains 2 Rise; Starving Wolf 16/16 -> hidden; Starving Wolf 16/16 -> hidden | incoming 0/0
+   hand: Drystone Wall+(- -) Raise the Fold(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Rubble(- -)
+   did: endTurn:12@0,9@1,3@2
+   then: nothing placed; Starving Wolf: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/16 [Ris2] -> Bite 8; Starving Wolf 16/16 [Ris2] -> hidden; Starving Wolf 16/16 -> hidden | incoming 0/0
+   hand: Swing Through+(- -) Read the Grain+(- -) Brace+(- -) Chisel+(- -) Lampstone+(- -) Pick+(- -)
+   did: endTurn:4@2,1@3 (40)
+   then: nothing placed; Starving Wolf: you take 10: 10 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 8/16 [Ris2] -> Snap 4x2; Starving Wolf 11/16 [Ris2] -> hidden; Starving Wolf 16/16 -> just in, then hidden | incoming 0/0
+   hand: Pick+(- -) Read the Grain+(- -) Brace+(- -) Lampstone+(- -) Rubble(- -) Pick+(- -)
+   did: endTurn:1@2,2@3 (45)
+   then: nothing placed
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 6/16 -> Howl: gains 2 Rise; Starving Wolf 21/21 [Ris2] -> just in, then hidden | incoming 0/0
+   hand: Swing Through+(- -) Mattock+(- -) Brace+(- -) Chisel+(- -) Pick+(- -) Lampstone+(- -)
+   did: Work an empty course (43)
+   then: nothing placed
+   END: 
+  take Set a Prop -> Set a Prop joins your deck. Act 1, day 3.
+  Raise Raise the Fold #12 to slate (4 bluesilver ore) -> Raise the Fold+ is upgraded.
+D3 The Bread Store (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Noonman 23/23 -> Strike 9; Noonman 23/23 -> hidden | incoming 9/9
+   hand: Drystone Wall+(- -) Raise the Fold+(- -) Brace+(- -) Brace+(- -) Read the Grain+(- -) Chisel+(- -)
+   did: endTurn:12@0,9@1,6@2,4@3 (8)
+   then: nothing placed; Noonman: you take 9: 9 taken before Block, 0 into Block, 0 off your HP. Noonman: you take 9: 9 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Noonman 23/23 -> Two Blows 5x2; Noonman 15/23 -> hidden | incoming 0/0
+   hand: Swing Through+(- -) Pick+(- -) Mattock+(- -) Rubble(- -) Lampstone+(- -) Pick+(- -)
+   did: Work: Mattock+ on 3 (29)
+   then: nothing placed; Noonman: you take 5: 5 taken before Block, 0 into Block, 0 off your HP. Noonman: you take 5: 5 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Noonman 15/23 -> Stand Firm: gains 6 Block and 1 Rise; Starving Wolf 16/16 -> just in, then hidden | incoming 0/0
+   hand: Set a Prop(- -) Read the Grain+(- -) Mattock+(- -) Chisel+(- -) Swing Through+(- -) Pick+(- -)
+   did: Work an empty course (37)
+   then: nothing placed
+   END: 
+  skip the card -> Act 1, day 4.
+  Raise Raise the Fold #12 to bluesilver (4 bluesilver ore) -> Raise the Fold+ is upgraded.
+D4 The Ice Cave (elite) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 86/86 -> Crush 20 | incoming 20/20
+   hand: Drystone Wall+(- -) Lampstone+(- -) Chisel+(- -) Raise the Fold+(- -) Mattock+(- -) Pick+(- -)
+   did: endTurn:12@0,9@1,3@2
+   then: nothing placed; Ice-Cave Thing: you take 20: 20 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 86/86 -> Crush 20; Starving Wolf 16/16 -> just in, then hidden | incoming 20/0
+   hand: Pick+(- -) Set a Prop(- -) Rubble(- -) Swing Through+(- -) Brace+(- -) Read the Grain+(- -)
+   did: endTurn:5@2,13@3 (32)
+   then: nothing placed; Ice-Cave Thing: you take 20: 20 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Ice-Cave Thing 54/86 -> Shards 6x3; Starving Wolf 16/16 -> hidden | incoming 18/0
+   hand: Brace+(- -) Swing Through+(- -) Rubble(- -) Brace+(- -) Mattock+(- -) Pick+(- -) Lampstone+(- -) Read the Grain+(- -)
+   did: endTurn:6@2,5@3,3@4 (76)
+   then: nothing placed
+   END: A flat wall stands again with health 20.
+  take Topple -> Topple joins your deck. Act 1, day 5.
+D5 The Woken Bear (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 47/47 -> Maul 15 | incoming 15/15
+   hand: Drystone Wall+(- -) Lampstone+(- -) Topple(- -) Mattock+(- -) Pick+(- -) Set a Prop(- -)
+   did: endTurn:9@0,3@1,2@3 (12)
+   then: nothing placed; Woken Bear: you take 15: 15 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 35/47 -> Swipe 8x2 | incoming 16/7
+   hand: Swing Through+(- -) Brace+(- -) Read the Grain+(- -) Raise the Fold+(- -) Rubble(- -) Pick+(- -)
+   did: endTurn:5@1,12@2,1@3 (16)
+   then: nothing placed; Woken Bear: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Woken Bear: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Woken Bear 19/47 -> Roar: gains 3 Rise; Starving Wolf 21/21 [Ris2] -> just in, then hidden | incoming 0/0
+   hand: Brace+(- -) Chisel+(- -) Rubble(- -) Brace+(- -) Pick+(- -) Pick+(- -)
+   did: endTurn:1@1,2@3 (46)
+   then: nothing placed
+   END: 
+D6 The Great Tor (boss) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: The Great Tor 143/143 -> Slam 18 | incoming 18/18
+   hand: Drystone Wall+(- -) Lampstone+(- -) Set a Prop(- -) Mattock+(- -) Chisel+(- -) Pick+(- -)
+   did: endTurn:9@0,13@1,4@2,10@3 (5)
+   then: nothing placed; The Great Tor: you take 18: 16 taken before Block, 0 into Block, 2 off your HP.
+T2 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 138/143 -> Gather: gains 10 Block and 2 Rise | incoming 0/0
+   hand: Brace+(- -) Rubble(- -) Pick+(- -) Read the Grain+(- -) Brace+(- -) Swing Through+(- -) Topple(- -)
+   did: endTurn:5@1,1@2 (10)
+   then: nothing placed
+T3 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 128/143 +10b [Ris2] -> Batter 13; Starving Wolf 21/21 [Ris2] -> just in, then Hesitate | incoming 13/5
+   hand: Raise the Fold+(- -) Brace+(- -) Brace+(- -) Chisel+(- -) Pick+(- -) Rubble(- -) Read the Grain+(- -)
+   did: endTurn:12@1,4@2,1@4 (5)
+   then: nothing placed; The Great Tor: you take 13: 13 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 128/143 [Ris2] -> Hail 11x2; Starving Wolf 16/21 [Ris2] -> Hesitate | incoming 22/0
+   hand: Mattock+(- -) Pick+(- -) Topple(- -) Swing Through+(- -) Brace+(- -) Read the Grain+(- -) Rubble(- -)
+   did: endTurn:2@2,7@4 (33)
+   then: nothing placed; The Great Tor: you take 11: 11 taken before Block, 0 into Block, 0 off your HP. The Great Tor: you take 11: 11 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 95/143 [Ris2] -> Slam 20; Starving Wolf 16/21 [Ris2] -> Bite 10 | incoming 30/0
+   hand: Brace+(- -) Pick+(- -) Chisel+(- -) Topple(- -) Brace+(- -) Rubble(- -) Swing Through+(- -)
+   did: endTurn:4@2,8@4 (41)
+   then: nothing placed; The Great Tor: you take 20: 20 taken before Block, 0 into Block, 0 off your HP. Starving Wolf: you take 10: 10 taken before Block, 0 into Block, 0 off your HP.
+T6 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 59/143 [Ris2] -> Gather: gains 10 Block and 2 Rise; Starving Wolf 11/21 [Ris2] -> Howl: gains 2 Rise; Starving Wolf 26/26 [Ris4] -> just in, then Hesitate | incoming 0/0
+   hand: Read the Grain+(- -) Pick+(- -) Mattock+(- -) Swing Through+(- -) Pick+(- -) Brace+(- -) Topple(- -)
+   did: endTurn:2@2,1@4 (49)
+   then: nothing placed
+T7 HP 68 B0 E0/0 D0 | case: -
+   foes: The Great Tor 10/143 +10b [Ris4] -> Batter 11; Starving Wolf 11/21 [Ris4] -> Bite 8; Starving Wolf 26/26 [Ris4] -> Hesitate | incoming 0/0
+   hand: Rubble(- -) Brace+(- -) Chisel+(- -) Pick+(- -) Brace+(- -) Read the Grain+(- -) Mattock+(- -)
+   did: endTurn:4@2,1@4 (62)
+   then: nothing placed
+T8 HP 68 B0 E0/0 D0 | case: -
+   foes: Starving Wolf 16/26 [Ris4] -> Bite 8; Starving Wolf 30/30 [Ris6] -> just in, then Hesitate | incoming 0/0
+   hand: Pick+(- -) Topple(- -) Swing Through+(- -) Chisel+(- -) Pick+(- -) Mattock+(- -) Rubble(- -)
+   did: Work an empty course (60)
+   then: nothing placed
+   END: You heal 2, to 70.
+D1 Salt-Eels (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 50/50 [Rav3] -> Coil: gains 10 Block and 2 Rise; Salt-Eel 50/50 [Rav3] -> Bite 15 | incoming 15/15
+   hand: Raise the Fold+(- -) Lampstone+(- -) Topple(- -) Pick+(- -) Read the Grain+(- -) Chisel+(- -) Brace+(- -)
+   did: endTurn:12@0,10@1,6@2,4@3,7@4 (8)
+   then: nothing placed; Salt-Eel: you take 12: 12 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 50/50 +10b [Ris2] -> Lash 8x2; Salt-Eel 42/50 -> Lash 6x2 | incoming 28/8
+   hand: Pick+(- -) Mattock+(- -) Brace+(- -) Set a Prop(- -) Rubble(- -) Swing Through+(- -) Drystone Wall+(- -)
+   did: endTurn:5@2,9@3,13@4 (32)
+   then: nothing placed; Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 6: 6 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 6: 6 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 28/50 [Ris2] -> Coil: gains 10 Block and 2 Rise; Salt-Eel 42/50 -> Coil: gains 10 Block and 2 Rise | incoming 0/0
+   hand: Swing Through+(- -) Chisel+(- -) Pick+(- -) Read the Grain+(- -) Mattock+(- -) Rubble(- -) Brace+(- -) Topple(- -)
+   did: endTurn:5@2,4@4,1@5 (65)
+   then: nothing placed
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 17/50 +10b [Ris2] -> Bite 12 | incoming 0/0
+   hand: Brace+(- -) Pick+(- -) Swing Through+(- -) Topple(- -) Rubble(- -) Read the Grain+(- -) Pick+(- -) Mattock+(- -)
+   did: endTurn:5@2,14@4 (164)
+   then: nothing placed
+   END: 
+  skip the card -> Act 2, day 2.
+  Raise Mattock #3 to bluesilver (4 bluesilver ore) -> Mattock+ is upgraded.
+  Raise Pick #1 to bluesilver (4 bluesilver ore) -> Pick+ is upgraded.
+  Raise Chisel #4 to bluesilver (4 bluesilver ore) -> Chisel+ is upgraded.
+D2 Shell and Eel (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 100/100 [Rav3] -> Close Up: gains 16 Block; Salt-Eel 50/50 [Rav3] -> Lash 9x2 | incoming 18/18
+   hand: Raise the Fold+(- -) Drystone Wall+(- -) Chisel+(- -) Mattock+(- -) Pick+(- -) Pick+(- -) Brace+(- -)
+   did: endTurn:12@0,9@1,4@2,1@3,2@4 (25)
+   then: nothing placed; Salt-Eel: you take 9: 9 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 9: 9 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 83/100 +16b [Rav3] -> Snap 23; Salt-Eel 42/50 [Rav3] -> Bite 15 | incoming 38/0
+   hand: Rubble(- -) Brace+(- -) Set a Prop(- -) Lampstone+(- -) Swing Through+(- -) Read the Grain+(- -) Topple(- -)
+   did: endTurn:10@2,5@3,13@4 (16)
+   then: nothing placed; Coiled Shell-Beast: you take 20: 20 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 12: 12 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 67/100 -> Spines 7x3; Salt-Eel 42/50 -> Lash 6x2 | incoming 33/0
+   hand: Chisel+(- -) Topple(- -) Swing Through+(- -) Brace+(- -) Read the Grain+(- -) Pick+(- -) Pick+(- -) Rubble(- -) Mattock+(- -)
+   did: endTurn:5@3,3@4,4@6 (84)
+   then: nothing placed; Salt-Eel: you take 6: 6 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 6: 6 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 34/50 -> Bite 12 | incoming 0/0
+   hand: Brace+(- -) Pick+(- -) Topple(- -) Rubble(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -)
+   did: Work an empty course (48)
+   then: nothing placed
+   END: 
+  skip the card -> Act 2, day 3.
+D3 The Shell-Beast (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 100/100 [Rav3] -> Close Up: gains 16 Block | incoming 0/0
+   hand: Lampstone+(- -) Drystone Wall+(- -) Mattock+(- -) Topple(- -) Pick+(- -) Read the Grain+(- -) Brace+(- -)
+   did: endTurn:9@0,6@1,2@2,3@3 (8)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 92/100 +16b [Rav3] -> Snap 23 | incoming 23/0
+   hand: Chisel+(- -) Rubble(- -) Set a Prop(- -) Swing Through+(- -) Brace+(- -) Pick+(- -) Raise the Fold+(- -)
+   did: endTurn:5@1,12@2,13@3,4@4 (8)
+   then: nothing placed; Coiled Shell-Beast: you take 23: 23 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Coiled Shell-Beast 84/100 [Rav3] -> Spines 10x3 | incoming 30/0
+   hand: Pick+(- -) Rubble(- -) Swing Through+(- -) Brace+(- -) Mattock+(- -) Pick+(- -) Chisel+(- -) Topple(- -)
+   did: endTurn:5@1,4@3,3@4 (94)
+   then: nothing placed
+   END: 
+  skip the card -> Act 2, day 4.
+  Raise Raise the Fold #12 to salt-iron (6 salt-iron ore) -> Raise the Fold+ is upgraded.
+D4 The Sea Serpent (elite) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 248/248 [Rav3] -> Coil: gains 12 Block and 3 Rise | incoming 0/0
+   hand: Raise the Fold+(- -) Drystone Wall+(- -) Brace+(- -) Set a Prop(- -) Brace+(- -) Mattock+(- -) Topple(- -)
+   did: endTurn:12@0,9@1,3@2,13@4 (18)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 230/248 +12b [Ris3 Rav3] -> Strike 35 | incoming 35/0
+   hand: Read the Grain+(- -) Pick+(- -) Chisel+(- -) Lampstone+(- -) Pick+(- -) Swing Through+(- -) Rubble(- -) Brace+(- -)
+   did: endTurn:6@2,5@3,4@4,10@5 (60)
+   then: nothing placed; Sea Serpent: you take 32: 32 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 182/248 [Ris3] -> Thrash 15x2; Salt-Eel 50/50 -> just in, then Bite 12 | incoming 30/0
+   hand: Mattock+(- -) Brace+(- -) Topple(- -) Pick+(- -) Rubble(- -) Pick+(- -) Brace+(- -) Chisel+(- -)
+   did: endTurn:4@2,3@3 (78)
+   then: nothing placed; Sea Serpent: you take 15: 15 taken before Block, 0 into Block, 0 off your HP. Sea Serpent: you take 15: 15 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 112/248 [Ris3] -> Lunge 19; Salt-Eel 42/50 -> Bite 12 | incoming 31/19
+   hand: Swing Through+(- -) Read the Grain+(- -) Rubble(- -) Pick+(- -) Topple(- -) Pick+(- -) Chisel+(- -) Brace+(- -)
+   did: endTurn:6@2,4@3,8@4 (64)
+   then: nothing placed; Sea Serpent: you take 19: 13 into Block, 6 off your HP. Salt-Eel: you take 12: 12 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 64 B0 E0/0 D0 | case: -
+   foes: Sea Serpent 60/248 [Ris3] -> Coil: gains 12 Block and 3 Rise; Salt-Eel 30/50 -> Bite 12 | incoming 12/0
+   hand: Brace+(- -) Mattock+(- -) Read the Grain+(- -) Rubble(- -) Topple(- -) Chisel+(- -) Brace+(- -) Pick+(- -)
+   did: endTurn:6@2,4@3,1@4 (96)
+   then: nothing placed
+   END: You heal 6, to 70.
+  skip the card -> Act 2, day 5.
+D5 Watch on the Shelf (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Stair Watch 65/65 -> Strike 14; Stair Watch 65/65 -> Strike 14 | incoming 28/28
+   hand: Drystone Wall+(- -) Lampstone+(- -) Chisel+(- -) Rubble(- -) Pick+(- -) Brace+(- -) Swing Through+(- -)
+   did: endTurn:5@0,9@1,4@2,1@3,10@4 (20)
+   then: nothing placed; Stair Watch: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Stair Watch: you take 14: 10 taken before Block, 0 into Block, 4 off your HP.
+T2 HP 66 B0 E0/0 D0 | case: -
+   foes: Stair Watch 53/65 -> Thrust 8x2; Stair Watch 57/65 -> Thrust 8x2 | incoming 32/32
+   hand: Topple(- -) Set a Prop(- -) Read the Grain+(- -) Raise the Fold+(- -) Mattock+(- -) Brace+(- -) Pick+(- -)
+   did: endTurn:6@0,12@2,7@3
+   then: nothing placed; Stair Watch: you take 8: 1 into Block, 7 off your HP. Stair Watch: you take 8. Stair Watch: you take 8.
+T3 HP 43 B0 E0/0 D0 | case: -
+   foes: Stair Watch 53/65 -> Hold the Stair: gains 12 Block; Stair Watch 57/65 -> Hold the Stair: gains 12 Block; Salt-Eel 65/65 [Ris2] -> just in, then Lash 8x2 | incoming 0/0
+   hand: Brace+(- -) Read the Grain+(- -) Set a Prop(- -) Swing Through+(- -) Brace+(- -) Chisel+(- -) Pick+(- -)
+   did: endTurn:6@0,4@3 (60)
+   then: nothing placed
+T4 HP 43 B0 E0/0 D0 | case: -
+   foes: Stair Watch 5/65 +12b -> Strike 14; Stair Watch 57/65 +12b -> Strike 14; Salt-Eel 53/65 [Ris2] -> Lash 8x2 | incoming 30/0
+   hand: Rubble(- -) Topple(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Read the Grain+(- -) Brace+(- -)
+   did: endTurn:6@0,14@3 (104)
+   then: nothing placed; Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 43 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 53/65 [Ris2] -> Coil: gains 10 Block and 2 Rise | incoming 0/0
+   hand: Swing Through+(- -) Pick+(- -) Set a Prop(- -) Chisel+(- -) Drystone Wall+(- -) Mattock+(- -) Rubble(- -)
+   did: Work: Swing Through+ on 2 (60)
+   then: nothing placed
+   END: You heal 12, to 55.
+D6 Maren on the Salt Stair (boss) HP 55, relics none
+T1 HP 55 B0 E0/0 D0 | case: -
+   foes: Maren 413/413 -> Spear 14x2 | incoming 28/28
+   hand: Raise the Fold+(- -) Lampstone+(- -) Set a Prop(- -) Pick+(- -) Pick+(- -) Swing Through+(- -) Read the Grain+(- -)
+   did: endTurn:6@0,5@1,12@2,10@3,13@4 (32)
+   then: nothing placed; Maren: you take 14. Maren: you take 14.
+T2 HP 27 B0 E0/0 D0 | case: -
+   foes: Maren 381/413 -> Call the Watch: 1 Stair Watch arrives | incoming 0/0
+   hand: Brace+(- -) Brace+(- -) Chisel+(- -) Mattock+(- -) Topple(- -) Rubble(- -) Drystone Wall+(- -) Swing Through+(- -)
+   did: endTurn:9@0,5@1,4@4 (60)
+   then: nothing placed
+T3 HP 27 B0 E0/0 D0 | case: -
+   foes: Maren 321/413 -> Stand: gains 24 Block and 3 Rise; Stair Watch 65/65 -> Strike 14; Salt-Eel 65/65 [Ris2] -> just in, then Lash 8x2 | incoming 14/0
+   hand: Pick+(- -) Pick+(- -) Read the Grain+(- -) Mattock+(- -) Swing Through+(- -) Topple(- -) Rubble(- -) Brace+(- -)
+   did: endTurn:5@1,1@4,7@5 (100)
+   then: nothing placed; Stair Watch: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 27 B0 E0/0 D0 | case: -
+   foes: Maren 221/413 +24b [Ris3] -> Break 34; Stair Watch 65/65 -> Thrust 8x2; Salt-Eel 65/65 [Ris2] -> Lash 8x2; Salt-Eel 80/80 [Ris4] -> just in, then Bite 16 | incoming 66/16
+   hand: Brace+(- -) Chisel+(- -) Topple(- -) Read the Grain+(- -) Pick+(- -) Brace+(- -) Mattock+(- -) Swing Through+(- -)
+   did: endTurn:5@1,14@4,7@5 (188)
+   then: nothing placed; Maren: you take 34: 34 taken before Block, 0 into Block, 0 off your HP. Stair Watch: you take 8: 6 into Block, 2 off your HP. Stair Watch: you take 8. Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 17 B0 E0/0 D0 | case: -
+   foes: Maren 57/413 [Ris3] -> Spear 17x2; Stair Watch 65/65 -> Hold the Stair: gains 12 Block; Salt-Eel 65/65 [Ris2] -> Bite 14; Salt-Eel 80/80 [Ris4] -> Bite 16; Salt-Eel 95/95 [Ris6] -> just in, then Coil: gains 10 Block and 2 Rise | incoming 64/34
+   hand: Pick+(- -) Rubble(- -) Swing Through+(- -) Pick+(- -) Drystone Wall+(- -) Chisel+(- -) Mattock+(- -) Read the Grain+(- -)
+   did: endTurn:6@0,5@1,2@4,4@5 (144)
+   then: nothing placed; Salt-Eel: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Salt-Eel: you take 16: 16 taken before Block, 0 into Block, 0 off your HP.
+T6 HP 17 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 65/65 [Ris2] -> Coil: gains 10 Block and 2 Rise; Salt-Eel 80/80 [Ris4] -> Bite 16; Salt-Eel 83/95 [Ris6] -> Coil: gains 10 Block and 2 Rise | incoming 16/0
+   hand: Topple(- -) Brace+(- -) Brace+(- -) Rubble(- -) Swing Through+(- -) Drystone Wall+(- -) Chisel+(- -) Pick+(- -)
+   did: endTurn:9@0,5@1,4@4,7@5 (124)
+   then: nothing placed; Salt-Eel: you take 16: 16 taken before Block, 0 into Block, 0 off your HP.
+T7 HP 17 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 80/80 [Ris4] -> Bite 12; Salt-Eel 75/95 +10b [Ris8] -> Bite 20; Salt-Eel 110/110 [Ris8] -> just in, then Coil: gains 10 Block and 2 Rise | incoming 20/0
+   hand: Pick+(- -) Read the Grain+(- -) Mattock+(- -) Brace+(- -) Chisel+(- -) Pick+(- -) Rubble(- -) Swing Through+(- -)
+   did: endTurn:5@1,4@4,7@5 (196)
+   then: nothing placed; Salt-Eel: you take 20: 20 taken before Block, 0 into Block, 0 off your HP.
+T8 HP 17 B0 E0/0 D0 | case: -
+   foes: Salt-Eel 17/95 [Ris8] -> Coil: gains 10 Block and 2 Rise; Salt-Eel 102/110 [Ris8] -> Coil: gains 10 Block and 2 Rise; Salt-Eel 125/125 [Ris10] -> just in, then Bite 22 | incoming 0/0
+   hand: Brace+(- -) Topple(- -) Rubble(- -) Read the Grain+(- -) Brace+(- -) Pick+(- -) Mattock+(- -) Swing Through+(- -)
+   did: endTurn:5@1,14@4 (348)
+   then: nothing placed
+   END: You heal 12, to 29. You heal 30, to 59.
+D1 The Household (normal) HP 59, relics none
+T1 HP 59 B0 E0/0 D0 | case: -
+   foes: Household 94/94 -> hidden; Household 94/94 -> hidden; Household 94/94 -> hidden | incoming 0/0
+   hand: Lampstone+(- -) Raise the Fold+(- -) Mattock+(- -) Read the Grain+(- -) Pick+(- -) Set a Prop(- -) Swing Through+(- -) Brace+(- -)
+   did: endTurn:6@0,5@1,12@2,10@3,13@4,2@5 (40)
+   then: nothing placed; Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 59 B0 E0/0 D0 | case: -
+   foes: Household 54/94 -> Two Blows 8x2; Household 94/94 -> Two Blows 8x2; Household 94/94 -> Two Blows 8x2 | incoming 48/0
+   hand: Pick+(- -) Rubble(- -) Chisel+(- -) Brace+(- -) Topple(- -) Drystone Wall+(- -) Brace+(- -) Read the Grain+(- -) Pick+(- -)
+   did: endTurn:6@0,9@1,4@4,1@5,2@6 (80)
+   then: nothing placed; Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 59 B0 E0/0 D0 | case: -
+   foes: Household 86/94 -> Close Ranks: gains 12 Block; Household 82/94 -> Close Ranks: gains 12 Block | incoming 0/0
+   hand: Mattock+(- -) Swing Through+(- -) Chisel+(- -) Read the Grain+(- -) Topple(- -) Brace+(- -) Pick+(- -) Rubble(- -) Pick+(- -)
+   did: endTurn:6@0,3@4,4@6 (102)
+   then: nothing placed
+T4 HP 59 B0 E0/0 D0 | case: -
+   foes: Household 70/94 +12b -> Strike 14; Household 94/94 -> just in, then Strike 14 | incoming 14/0
+   hand: Brace+(- -) Rubble(- -) Pick+(- -) Read the Grain+(- -) Mattock+(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -) Topple(- -)
+   did: endTurn:6@0,1@4,4@5,14@6 (172)
+   then: nothing placed
+T5 HP 59 B0 E0/0 D0 | case: -
+   foes: Household 6/94 -> Strike 14 | incoming 0/0
+   hand: Pick+(- -) Topple(- -) Pick+(- -) Read the Grain+(- -) Drystone Wall+(- -) Brace+(- -) Swing Through+(- -) Rubble(- -) Brace+(- -)
+   did: Work an empty course (36)
+   then: nothing placed
+   END: You heal 11, to 70.
+  skip the card -> Act 3, day 2.
+D2 The Kept Rooms (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 250/250 -> hidden; Household 94/94 -> hidden; Household 94/94 -> hidden | incoming 0/0
+   hand: Drystone Wall+(- -) Raise the Fold+(- -) Pick+(- -) Swing Through+(- -) Chisel+(- -) Read the Grain+(- -) Topple(- -) Pick+(- -)
+   did: endTurn:6@0,5@1,12@2,9@3,1@4,4@5 (56)
+   then: nothing placed; Cage-Tender: you take 19: 19 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 206/250 -> hidden; Household 94/94 -> hidden; Household 82/94 -> hidden | incoming 0/0
+   hand: Brace+(- -) Rubble(- -) Mattock+(- -) Set a Prop(- -) Brace+(- -) Lampstone+(- -) Chisel+(- -) Swing Through+(- -)
+   did: endTurn:13@0,5@1,3@4 (94)
+   then: nothing placed; Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 112/250 +20b [Ris3] -> hidden; Household 94/94 -> hidden; Household 82/94 -> hidden | incoming 0/0
+   hand: Pick+(- -) Read the Grain+(- -) Pick+(- -) Topple(- -) Brace+(- -) Lampstone+(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -)
+   did: endTurn:6@0,5@1,1@4,4@5,10@6 (152)
+   then: nothing placed
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Household 94/94 +12b -> Strike 14; Household 70/94 +12b -> Strike 14 | incoming 28/0
+   hand: Rubble(- -) Mattock+(- -) Swing Through+(- -) Topple(- -) Pick+(- -) Brace+(- -) Pick+(- -) Chisel+(- -) Read the Grain+(- -)
+   did: endTurn:6@0,5@1,4@4,14@5 (244)
+   then: nothing placed
+   END: 
+  skip the card -> “The Household” is gone: its case is already closed. Act 3, day 3.
+D3 The Heat-Hungry (normal) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Heat-Hungry 138/138 -> hidden; Heat-Hungry 138/138 -> hidden | incoming 0/0
+   hand: Raise the Fold+(- -) Drystone Wall+(- -) Mattock+(- -) Pick+(- -) Pick+(- -) Set a Prop(- -) Topple(- -) Lampstone+(- -)
+   did: endTurn:12@0,9@1,3@2,1@4,2@5 (31)
+   then: nothing placed; Heat-Hungry: you take 10. Heat-Hungry: you take 10.
+T2 HP 50 B0 E0/0 D0 | case: -
+   foes: Heat-Hungry 107/138 -> hidden; Heat-Hungry 138/138 [Ris4] -> hidden | incoming 0/0
+   hand: Swing Through+(- -) Read the Grain+(- -) Brace+(- -) Brace+(- -) Chisel+(- -) Rubble(- -) Lampstone+(- -) Mattock+(- -)
+   did: endTurn:5@2,3@3,8@5 (72)
+   then: nothing placed; Heat-Hungry: you take 20: 6 into Block, 14 off your HP.
+T3 HP 36 B0 E0/0 D0 | case: -
+   foes: Heat-Hungry 35/138 -> hidden; Heat-Hungry 138/138 [Ris8] -> hidden; Household 94/94 -> just in, then hidden | incoming 0/0
+   hand: Topple(- -) Pick+(- -) Pick+(- -) Set a Prop(- -) Brace+(- -) Rubble(- -) Mattock+(- -) Read the Grain+(- -)
+   did: endTurn:6@2,3@3,7@5 (70)
+   then: nothing placed
+T4 HP 36 B0 E0/0 D0 | case: -
+   foes: Heat-Hungry 112/138 [Ris12] -> hidden; Household 94/94 -> hidden | incoming 0/0
+   hand: Chisel+(- -) Lampstone+(- -) Swing Through+(- -) Brace+(- -) Pick+(- -) Topple(- -) Rubble(- -) Mattock+(- -)
+   did: endTurn:14@2,5@3,3@4 (164)
+   then: nothing placed; Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 58/94 -> hidden | incoming 0/0
+   hand: Pick+(- -) Read the Grain+(- -) Brace+(- -) Set a Prop(- -) Swing Through+(- -) Rubble(- -) Topple(- -) Drystone Wall+(- -)
+   did: endTurn:5@1,9@2 (60)
+   then: nothing placed
+   END: You heal 12, to 48.
+  skip the card -> “The Household” is gone: its case is already closed. Act 3, day 4.
+D4 A Cage-Tender (normal) HP 48, relics none
+T1 HP 48 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 250/250 -> hidden | incoming 0/0
+   hand: Drystone Wall+(- -) Raise the Fold+(- -) Topple(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Pick+(- -) Lampstone+(- -)
+   did: endTurn:12@0,9@1,3@2,1@4,8@5 (26)
+   then: nothing placed; Cage-Tender: you take 19: 19 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 48 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 224/250 -> hidden | incoming 0/0
+   hand: Read the Grain+(- -) Rubble(- -) Swing Through+(- -) Chisel+(- -) Set a Prop(- -) Brace+(- -) Lampstone+(- -) Pick+(- -)
+   did: endTurn:6@2,5@3,4@4,13@5 (60)
+   then: nothing placed
+T3 HP 48 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 164/250 +20b [Ris3] -> hidden; Household 94/94 -> just in, then hidden | incoming 0/0
+   hand: Brace+(- -) Topple(- -) Pick+(- -) Mattock+(- -) Brace+(- -) Swing Through+(- -) Lampstone+(- -) Read the Grain+(- -) Pick+(- -)
+   did: endTurn:6@2,5@3,3@4,8@6 (96)
+   then: nothing placed; Cage-Tender: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Cage-Tender: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Cage-Tender: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 48 B0 E0/0 D0 | case: -
+   foes: Cage-Tender 88/250 [Ris3] -> hidden; Household 94/94 -> hidden | incoming 0/0
+   hand: Chisel+(- -) Rubble(- -) Pick+(- -) Brace+(- -) Brace+(- -) Pick+(- -) Lampstone+(- -) Read the Grain+(- -) Swing Through+(- -)
+   did: endTurn:5@2,6@3,1@4,2@5,4@6 (112)
+   then: nothing placed; Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 48 B0 E0/0 D0 | case: -
+   foes: Household 70/94 -> hidden | incoming 0/0
+   hand: Topple(- -) Mattock+(- -) Swing Through+(- -) Pick+(- -) Brace+(- -) Lampstone+(- -) Read the Grain+(- -) Chisel+(- -) Pick+(- -)
+   did: endTurn:6@3,5@4,3@5 (86)
+   then: nothing placed
+   END: You heal 12, to 60.
+  skip the card -> Act 3, day 5.
+  Raise Raise the Fold #12 to roots-metal (8 roots-metal ore) -> Raise the Fold+ is upgraded.
+D5 The Household (normal) HP 60, relics none
+T1 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 94/94 -> hidden; Household 94/94 -> hidden; Household 94/94 -> hidden | incoming 0/0
+   hand: Lampstone+(- -) Raise the Fold+(- -) Mattock+(- -) Read the Grain+(- -) Pick+(- -) Set a Prop(- -) Swing Through+(- -) Brace+(- -)
+   did: endTurn:6@0,5@1,12@2,3@3,10@5 (68)
+   then: nothing placed; Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP.
+T2 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 26/94 -> Two Blows 8x2; Household 94/94 -> Two Blows 8x2; Household 94/94 -> Two Blows 8x2 | incoming 32/0
+   hand: Pick+(- -) Rubble(- -) Chisel+(- -) Brace+(- -) Topple(- -) Drystone Wall+(- -) Brace+(- -) Read the Grain+(- -)
+   did: endTurn:9@0,6@1,4@3,1@4 (82)
+   then: nothing placed; Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP. Household: you take 8: 8 taken before Block, 0 into Block, 0 off your HP.
+T3 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 70/94 -> Close Ranks: gains 12 Block; Household 82/94 -> Close Ranks: gains 12 Block; Household 122/122 [Ris2] -> just in, then Strike 16 | incoming 0/0
+   hand: Pick+(- -) Mattock+(- -) Set a Prop(- -) Swing Through+(- -) Chisel+(- -) Read the Grain+(- -) Topple(- -) Brace+(- -)
+   did: endTurn:5@1,3@3 (122)
+   then: nothing placed
+T4 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 64/94 +12b -> Strike 14; Household 122/122 [Ris2] -> Strike 16; Household 150/150 [Ris4] -> just in, then Strike 18 | incoming 16/0
+   hand: Pick+(- -) Rubble(- -) Brace+(- -) Read the Grain+(- -) Set a Prop(- -) Mattock+(- -) Brace+(- -) Chisel+(- -)
+   did: endTurn:6@1,3@3 (112)
+   then: nothing placed; Household: you take 16: 16 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 96/122 [Ris2] -> Two Blows 10x2; Household 150/150 [Ris4] -> Strike 18 | incoming 38/0
+   hand: Swing Through+(- -) Topple(- -) Pick+(- -) Pick+(- -) Set a Prop(- -) Read the Grain+(- -) Brace+(- -) Rubble(- -)
+   did: endTurn:5@1,6@3,1@4 (152)
+   then: nothing placed; Household: you take 18: 18 taken before Block, 0 into Block, 0 off your HP.
+T6 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 138/150 [Ris4] -> Two Blows 12x2; Household 179/179 [Ris6] -> just in, then Strike 20 | incoming 24/0
+   hand: Brace+(- -) Chisel+(- -) Mattock+(- -) Swing Through+(- -) Read the Grain+(- -) Pick+(- -) Topple(- -) Rubble(- -)
+   did: endTurn:5@1,4@3,14@4 (308)
+   then: nothing placed
+T7 HP 60 B0 E0/0 D0 | case: -
+   foes: Household 35/179 [Ris6] -> Strike 14 | incoming 0/0
+   hand: Set a Prop(- -) Pick+(- -) Brace+(- -) Chisel+(- -) Brace+(- -) Drystone Wall+(- -) Topple(- -) Read the Grain+(- -)
+   did: Work an empty course (68)
+   then: nothing placed
+   END: You heal 10, to 70.
+D6 Aldous Stowe (boss) HP 70, relics none
+T1 HP 70 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 825/825 -> Blow: if the kit holds warmth: Stowe's first blow does nothing, ; otherwise, 19 damage twice | incoming 0/0
+   hand: Raise the Fold+(- -) Lampstone+(- -) Topple(- -) Swing Through+(- -) Pick+(- -) Rubble(- -) Chisel+(- -) Set a Prop(- -)
+   did: endTurn:5@0,12@1,13@2,4@3,1@4 (52)
+   then: nothing placed
+T2 HP 70 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 773/825 -> Call the Household: if the kit holds song: Stowe's call brings no one, ; otherwise, 1 Household arrives; Household 150/150 [Ris4] -> just in, then Strike 18 | incoming 0/0
+   hand: Pick+(- -) Brace+(- -) Read the Grain+(- -) Drystone Wall+(- -) Mattock+(- -) Brace+(- -) Topple(- -) Chisel+(- -) Rubble(- -)
+   did: endTurn:6@0,9@2,4@3,3@4,7@6 (108)
+   then: nothing placed
+T3 HP 70 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 677/825 -> Stand in the Glare: gains 35 Block and 4 Rise; Household 138/150 [Ris4] -> Strike 18 | incoming 18/0
+   hand: Lampstone+(- -) Swing Through+(- -) Pick+(- -) Topple(- -) Brace+(- -) Mattock+(- -) Chisel+(- -) Brace+(- -) Rubble(- -)
+   did: endTurn:5@0,3@3,4@5,7@6 (138)
+   then: nothing placed; Household: you take 18: 18 taken before Block, 0 into Block, 0 off your HP.
+T4 HP 70 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 547/825 +35b [Ris4] -> The Great Blow 52; Household 130/150 [Ris4] -> Two Blows 12x2 | incoming 76/52
+   hand: Read the Grain+(- -) Pick+(- -) Brace+(- -) Brace+(- -) Swing Through+(- -) Topple(- -) Lampstone+(- -) Mattock+(- -) Rubble(- -)
+   did: endTurn:5@0,6@3,7@4,8@5,2@6 (144)
+   then: nothing placed; Aldous Stowe: you take 52: 18 into Block, 34 off your HP. Household: you take 12: 12 taken before Block, 0 into Block, 0 off your HP. Household: you take 12: 12 taken before Block, 0 into Block, 0 off your HP.
+T5 HP 36 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 438/825 [Ris4] -> Blow 23x2; Household 130/150 [Ris4] -> Close Ranks: gains 12 Block; Household 179/179 [Ris6] -> just in, then Strike 20 | incoming 46/0
+   hand: Pick+(- -) Chisel+(- -) Brace+(- -) Topple(- -) Lampstone+(- -) Pick+(- -) Rubble(- -) Mattock+(- -) Read the Grain+(- -)
+   did: endTurn:6@0,4@3,3@4,2@6 (180)
+   then: nothing placed; Aldous Stowe: you take 23: 23 taken before Block, 0 into Block, 0 off your HP. Aldous Stowe: you take 23: 23 taken before Block, 0 into Block, 0 off your HP.
+T6 HP 36 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 270/825 [Ris4] -> Call the Household: if the kit holds song: Stowe's call brings no one, ; otherwise, 1 Household arrives; Household 130/150 +12b [Ris4] -> Strike 18; Household 167/179 [Ris6] -> Strike 20; Household 207/207 [Ris8] -> just in, then Strike 22 | incoming 38/0
+   hand: Brace+(- -) Swing Through+(- -) Pick+(- -) Lampstone+(- -) Pick+(- -) Read the Grain+(- -) Rubble(- -) Chisel+(- -) Brace+(- -)
+   did: endTurn:5@0,6@3,4@4,1@5,2@6 (216)
+   then: nothing placed; Household: you take 18: 18 taken before Block, 0 into Block, 0 off your HP. Household: you take 20: 20 taken before Block, 0 into Block, 0 off your HP.
+T7 HP 36 B0 E0/0 D0 | case: -
+   foes: Aldous Stowe 66/825 [Ris4] -> Stand in the Glare: gains 35 Block and 4 Rise; Household 130/150 [Ris4] -> Two Blows 12x2; Household 167/179 [Ris6] -> Two Blows 14x2; Household 195/207 [Ris8] -> Strike 22 | incoming 74/0
+   hand: Topple(- -) Mattock+(- -) Brace+(- -) Lampstone+(- -) Pick+(- -) Read the Grain+(- -) Brace+(- -) Chisel+(- -) Rubble(- -)
+   did: endTurn:6@0,4@3,3@4,7@6 (196)
+   then: nothing placed; Household: you take 12: 12 taken before Block, 0 into Block, 0 off your HP. Household: you take 12: 12 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 14: 14 taken before Block, 0 into Block, 0 off your HP. Household: you take 22: 22 taken before Block, 0 into Block, 0 off your HP.
+T8 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 24/150 [Ris4] -> Close Ranks: gains 12 Block; Household 167/179 [Ris6] -> Close Ranks: gains 12 Block; Household 183/207 [Ris8] -> Two Blows 16x2 | incoming 32/0
+   hand: Swing Through+(- -) Pick+(- -) Rubble(- -) Lampstone+(- -) Brace+(- -) Chisel+(- -) Topple(- -) Pick+(- -) Brace+(- -)
+   did: endTurn:5@0,4@3,14@4,1@5,2@6 (325)
+   then: nothing placed; Household: you take 16: 16 taken before Block, 0 into Block, 0 off your HP. Household: you take 16: 16 taken before Block, 0 into Block, 0 off your HP.
+T9 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 162/207 [Ris8] -> Close Ranks: gains 12 Block; Household 235/235 [Ris10] -> just in, then Strike 24 | incoming 0/0
+   hand: Read the Grain+(- -) Mattock+(- -) Lampstone+(- -) Pick+(- -) Brace+(- -) Pick+(- -) Chisel+(- -) Topple(- -) Brace+(- -)
+   did: endTurn:6@0,4@2,3@3,1@5,2@6 (172)
+   then: nothing placed
+T10 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 2/207 +12b [Ris8] -> Strike 14; Household 223/235 [Ris10] -> Strike 24; Household 263/263 [Ris12] -> just in, then Strike 26 | incoming 24/0
+   hand: Swing Through+(- -) Rubble(- -) Drystone Wall+(- -) Brace+(- -) Topple(- -) Brace+(- -) Read the Grain+(- -) Pick+(- -) Lampstone+(- -)
+   did: endTurn:5@0,9@2,6@3,1@4 (184)
+   then: nothing placed; Household: you take 24: 24 taken before Block, 0 into Block, 0 off your HP.
+T11 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 123/235 [Ris10] -> Two Blows 8x2; Household 263/263 [Ris12] -> Strike 26 | incoming 26/0
+   hand: Chisel+(- -) Mattock+(- -) Pick+(- -) Topple(- -) Rubble(- -) Lampstone+(- -) Swing Through+(- -) Brace+(- -) Brace+(- -)
+   did: endTurn:5@0,4@3,3@4,2@6 (307)
+   then: nothing placed; Household: you take 26: 26 taken before Block, 0 into Block, 0 off your HP.
+T12 HP 36 B0 E0/0 D0 | case: -
+   foes: Household 144/263 [Ris12] -> Two Blows 8x2 | incoming 0/0
+   hand: Pick+(- -) Read the Grain+(- -) Rubble(- -) Mattock+(- -) Brace+(- -) Chisel+(- -) Swing Through+(- -) Brace+(- -) Lampstone+(- -)
+   did: Work an empty course (184)
+   then: nothing placed
+   END: 

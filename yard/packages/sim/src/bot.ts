@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, step } from "@yard/core";
+import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import type { EventLog } from "@yard/core";
@@ -347,7 +347,7 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   const lost = census(next);
   if (lost !== null) throw new InvariantError(lost);
   if (deep) {
-    const folded = JSON.stringify(foldEvents(projectView(state), result.events));
+    const folded = JSON.stringify(foldEvents(projectView(state), result.events, statusTableOf(game)));
     const projected = JSON.stringify(projectView(next));
     if (folded !== projected) throw new InvariantError(`events do not add up after ${chosen.key}`);
     if (JSON.stringify(JSON.parse(JSON.stringify(next))) !== JSON.stringify(next)) throw new InvariantError("state does not survive a JSON round trip");
@@ -385,7 +385,8 @@ export type EncounterSetup = {
   readonly caseId: CaseId;
   readonly difficulty: Difficulty;
   readonly soured: boolean;
-  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** `tier` (X4b), where given, is the card's starting tier in place of `upgraded`'s 0 or 1. */
+  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean; readonly tier?: number }[];
   readonly relics: readonly RelicId[];
   readonly flags: readonly FlagId[];
   readonly hp: number;
