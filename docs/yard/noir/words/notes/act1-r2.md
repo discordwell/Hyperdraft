@@ -10,7 +10,7 @@ Revising sections/act1.* (words.json, read.md, pictures.md, facts.md) against th
 - [x] Edit words.json, read.md, pictures.md, facts.md (82 rows changed, 1 added: new:sal-close:ledger-head; every key kept)
 - [x] Read the read-through aloud; fixes from it: the boss close names "Ida Pruitt's paper" ("her mother's" had no her in the built Roofs), and the Roofs step is The book's last page (one name for his book)
 - [x] Checks: every shown row is a quoted or painted line of act1.read.md, no quoted line lacks a row, no cut row's text is still quoted
-- [ ] Commit and push
+- [x] Commit and push (a867fb29d)
 
 ## Decisions
 
