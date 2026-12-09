@@ -38,3 +38,8 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   job's lack now says that.
 - Fixed in passing: the shell's no-game lint matched the first game's new title inside "other mark" (base failure);
   titles now match as words, with a regression line.
+- Item 5a done: `pnpm yard status --for final --game <id> [--runs] [--json]` (run/scorecard.ts): the grade
+  (state.ts gradeOf) first, then every band of F3's last verdicts, value, interval, seeds, player, difficulty, near an
+  edge within its own interval's half-width; core bands that decide marked; a reading not on `seeds.frozen` or none
+  exits 1. F6's job runs it as a step and no longer refuses it. F6.md names it (my hunk staged alone: the readers
+  builder has an uncommitted hunk in the same file).

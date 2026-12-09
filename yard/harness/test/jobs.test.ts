@@ -205,7 +205,9 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     const f6 = parseSpec(integrationJob(game(true), "/runs"), "F6");
     expect(f6.chunks.find((c) => c.id === "checks")!.cmd!.join(" ")).toContain("harness/bin/yard.ts check --all --game toy --runs /runs");
     expect(f6.chunks.find((c) => c.id === "full")!.cmd!.slice(-2)).toEqual(["--stage", "F6"]);
-    expect(f6.lacks!.map((l) => l.tool)).toEqual([expect.stringContaining("yard status --for final"), expect.stringContaining("model players")]);
+    // The scorecard is built (yard status --for final): it runs as a step, and only the model players are refused.
+    expect(f6.chunks.find((c) => c.id === "scorecard")!.cmd!.join(" ")).toContain("harness/bin/yard.ts status --for final --game toy --runs /runs");
+    expect(f6.lacks!.map((l) => l.tool)).toEqual([expect.stringContaining("model players")]);
   });
 
   it("the variants' job plays every variant the pack lists, and refuses a pack with none", () => {
