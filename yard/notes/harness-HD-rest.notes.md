@@ -51,3 +51,5 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   renew never pushes once pictures enter, and nothing halts. Reported, not changed. The dry run's sparse lanes now
   name a renew that always succeeds.
 - Dry run green on sparse lanes: 28 of 28 in 503 s.
+- `pnpm gfx --game stub` green (21 frames, 105 facts files). On those facts: `screen.wired` pass, 3 of 3 encounters
+  framed, no art run named; `screen.one-tuning` pass, 5 pages of the new-run page, no tuning offered.
