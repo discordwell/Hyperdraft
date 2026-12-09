@@ -30,8 +30,10 @@
 // (4831), as the frames pass does, so the two run one after the other. Output, not in git: loops/.cache/<id>/facts/
 // (or --out): <key>@<w>x<h>.json, index.json (which file holds which frame at which size) and report.json.
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIMITS, SIZE_GRID, TARGETS } from "../harness/targets.ts";
@@ -49,6 +51,7 @@ import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { lookOf } from "../harness/readers/look.ts";
+import { REFERENCE } from "../harness/readers/pictures.ts";
 import { screenOf } from "../harness/checks/screen/screen.ts";
 import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
@@ -218,7 +221,17 @@ async function openPage(browser: Browser, url: string): Promise<Page> {
 // ---------------------------------------------------------------------------
 // The two planted faults.
 
-export type PlantResult = { readonly plant: string; readonly frame: string; readonly size: string; readonly shown: boolean; readonly saw: readonly string[]; readonly mismatches: readonly Mismatch[] };
+export type PlantResult = {
+  readonly plant: string;
+  readonly frame: string;
+  readonly size: string;
+  readonly shown: boolean;
+  readonly saw: readonly string[];
+  readonly mismatches: readonly Mismatch[];
+  /** The game whose frame it was laid on: a shell game's own, or the fixture's (`carried`, with why). */
+  readonly on?: string;
+  readonly carried?: string;
+};
 
 /**
  * A control that moves the game on, pushed so half of it stands past the window's right edge (the owner, 2026-12-06,
@@ -509,20 +522,107 @@ async function plantWallV2(page: Page, f: Frame, size: Size): Promise<PlantResul
   return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw: words.map((p) => p.slice(0, 120)), mismatches: [] };
 }
 
-/** A shell game's frames the plants use, read from their facts at 1440 by 900: a fight at rest with a move-on control, a choice with cards in reach. */
-function plantFramesV2(read: ReadonlyMap<string, v2.PageRead>, frames: readonly Frame[]): { readonly clipped: Frame | undefined; readonly overlay: Frame | undefined } {
-  const at = (f: Frame) => read.get(f.id);
-  return {
-    clipped: frames.find((f) => {
-      const r = at(f);
-      return r !== undefined && v2.fightAtRest(r) && r.page.pending === null && r.controls.some((c) => c.moveOn !== null && !c.disabled && c.shown);
-    }),
-    overlay: frames.find((f) => {
-      const r = at(f);
-      return r !== undefined && v2.fightAtRest(r) && r.page.pending !== null && v2.reachCards(r).length > 0;
-    }),
-  };
+/**
+ * The kind of page a shell game's plant is laid on: a play turn (a fight at rest, no choice pending, an enabled control
+ * that moves the game on), or a choice (a fight at rest with a pending choice and cards in reach).
+ */
+export type PlantNeed = "play" | "choice";
+export const NEED_WORDS: Readonly<Record<PlantNeed, string>> = {
+  play: "a fight at rest with no choice pending and an enabled control that moves the game on",
+  choice: "a fight at rest with a pending choice and cards in reach",
+};
+
+/** Whether a page read at 1440 by 900 is of the kind a plant needs. */
+export function fits(need: PlantNeed, r: v2.PageRead): boolean {
+  if (!v2.fightAtRest(r)) return false;
+  return need === "play" ? r.page.pending === null && r.controls.some((c) => c.moveOn !== null && !c.disabled && c.shown) : r.page.pending !== null && v2.reachCards(r).length > 0;
 }
+
+/**
+ * Where each kind of plant is proved (the T7 slice of the second game, 2026-12-09: a game that has no pending choice
+ * could never pass the drawing loop, its choice plants having no frame). On the game's own frame of the kind when it
+ * has one; else on the fixture's (`reference`, the harness's own game, which shows every kind), named and said why:
+ * the walker and the plants are the shell's, so the fixture's page proves that the walker reads the fault, and the
+ * check it holds never examines a page of that kind on this game. The fixture itself carries nothing: a kind it lacks
+ * fails its plants.
+ */
+export type PlantPlace = { readonly on: "own" } | { readonly on: "reference"; readonly why: string } | { readonly on: "none"; readonly why: string };
+
+export function plantPlaces(game: string, reference: string, has: Readonly<Record<PlantNeed, boolean>>): Readonly<Record<PlantNeed, PlantPlace>> {
+  const place = (need: PlantNeed): PlantPlace => {
+    if (has[need]) return { on: "own" };
+    const why = `no frame of ${game} is ${NEED_WORDS[need]}`;
+    return game === reference ? { on: "none", why: `${why}, and ${game} is the fixture that must show every kind` } : { on: "reference", why };
+  };
+  return { play: place("play"), choice: place("choice") };
+}
+
+/** A shell game's frames the plants use, read from their facts at 1440 by 900: the first of each kind. */
+function plantFramesV2(read: ReadonlyMap<string, v2.PageRead>, frames: readonly Frame[]): Record<PlantNeed, Frame | undefined> {
+  const first = (need: PlantNeed) =>
+    frames.find((f) => {
+      const r = read.get(f.id);
+      return r !== undefined && fits(need, r);
+    });
+  return { play: first("play"), choice: first("choice") };
+}
+
+/** A free port on this machine, asked of the system: the fixture's page is served beside the game's. */
+function freePort(): Promise<number> {
+  return new Promise((done, fail) => {
+    const s = createServer();
+    s.once("error", fail);
+    s.listen(0, "127.0.0.1", () => {
+      const a = s.address();
+      s.close(() => (typeof a === "object" && a !== null ? done(a.port) : fail(new Error("no port"))));
+    });
+  });
+}
+
+/**
+ * The fixture's page, for the plants a game carries there: built from this tree (as the readers build it,
+ * harness/readers/pictures.ts), served on a free port, its frames read, and the first frame of each kind found by
+ * reading each frame live at 1440 by 900 until one fits.
+ */
+async function openReference(browser: Browser, reference: string): Promise<{ readonly url: string; readonly frames: Record<PlantNeed, Frame | undefined>; close(): void }> {
+  const b = spawnSync(process.execPath, [`${YARD}packages/shell/bin/build.ts`, "--game", reference], { cwd: YARD, encoding: "utf8" });
+  if (b.status !== 0) throw new Error(`facts: the fixture ${reference} did not build: ${(b.stderr || b.stdout).trim().split("\n").slice(-3).join(" ")}`);
+  const m = readManifest(reference);
+  const g = graphicsOf(m, needClient(m, "the facts step's fixture"));
+  const server = await serveShell(await freePort(), g.dist);
+  try {
+    const page = await openPage(browser, server.url);
+    try {
+      const all = await pageFrames(page);
+      const found: Record<PlantNeed, Frame | undefined> = { play: undefined, choice: undefined };
+      for (const f of all) {
+        if (found.play !== undefined && found.choice !== undefined) break;
+        await loadFrame(page, f, GRID[2]!);
+        const r = await factsV2(page);
+        for (const need of ["play", "choice"] as const) if (found[need] === undefined && fits(need, r)) found[need] = f;
+      }
+      return { url: server.url, frames: found, close: () => server.close() };
+    } finally {
+      await page.context().close();
+    }
+  } catch (e) {
+    server.close();
+    throw e;
+  }
+}
+
+type V2Plant = { readonly name: string; readonly need: PlantNeed; lay(page: Page, f: Frame, size: Size): Promise<PlantResult> };
+
+/** The shell's plants, each with the kind of page it is laid on. */
+const V2_PLANTS: readonly V2Plant[] = [
+  { name: "clipped control", need: "play", lay: plantClippedV2 },
+  { name: "overlay over the cards in reach", need: "choice", lay: plantOverlayV2 },
+  { name: "wall of words", need: "play", lay: plantWallV2 },
+  { name: "label cut", need: "play", lay: plantLabelCutV2 },
+  ...(Object.keys(VEILS) as VeilKind[]).map((k): V2Plant => ({ name: VEILS[k], need: "choice", lay: (page, f, s) => plantVeil(page, f, s, k) })),
+  { name: PLAY_VEIL, need: "play", lay: (page, f, s) => plantVeil(page, f, s, "veil", PLAY_VEIL) },
+  ...(Object.keys(FAINT_PLANTS) as FaintPlace[]).map((place): V2Plant => ({ name: "faint words", need: "play", lay: (page, f, s) => plantFaint(page, f, s, 2, place) })),
+];
 
 // ---------------------------------------------------------------------------
 
@@ -623,6 +723,8 @@ export async function run(argv: readonly string[]): Promise<boolean> {
 
   // The server and the browser, started once when first needed: a shell game's frames come from its page.
   let opened: { readonly server: { readonly url: string; close(): void }; readonly browser: Browser } | null = null;
+  /** The fixture's page, opened when a plant is carried there. */
+  let reference: Awaited<ReturnType<typeof openReference>> | null = null;
   const open = async () => {
     if (opened === null) {
       const server = t.version === 1 ? await serveClient(PORT, undefined, t.dist) : await serveShell(PORT, t.dist);
@@ -730,21 +832,10 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     }
     if (a.plants || a.plantsOnly) {
       const { server, browser } = await open();
-      let p: ReturnType<typeof plantFrames>;
-      if (t.version === 1) p = plantFrames(all);
-      else {
-        const full = GRID[2]!;
-        const read = new Map<string, v2.PageRead>();
-        for (const j of jobs) {
-          const file = `${t.dir}${fileOf(j.key, full)}`;
-          if (existsSync(file)) read.set(j.f.id, JSON.parse(readFileSync(file, "utf8")) as v2.PageRead);
-        }
-        p = plantFramesV2(read, frames);
-      }
       // Each plant on a page of its own: what one lays (a node the app does not own, a style) stays until the page goes.
-      const fresh = async (plant: string, f: Frame | undefined, lay: (page: Page, f: Frame) => Promise<PlantResult>): Promise<PlantResult> => {
+      const fresh = async (plant: string, url: string, f: Frame | undefined, lay: (page: Page, f: Frame) => Promise<PlantResult>): Promise<PlantResult> => {
         if (f === undefined) return { plant, frame: "-", size: "-", shown: false, saw: ["no frame of the kind it needs"], mismatches: [] };
-        const page = await openPage(browser, server.url);
+        const page = await openPage(browser, url);
         try {
           return await lay(page, f);
         } finally {
@@ -752,27 +843,44 @@ export async function run(argv: readonly string[]): Promise<boolean> {
         }
       };
       plants = [];
-      for (const s of [GRID[2]!, GRID[0]!]) {
-        if (t.version === 1) {
-          plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, live)));
-          plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
-          plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
-          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
-          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
-          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 1, place)));
-        } else {
-          plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
-          plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
-          plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
-          plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
-          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
-          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
-          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 2, place)));
+      if (t.version === 1) {
+        const p = plantFrames(all);
+        for (const s of [GRID[2]!, GRID[0]!]) {
+          plants.push(await fresh("clipped control", server.url, p.clipped, (page, f) => plantClipped(page, f, s, live)));
+          plants.push(await fresh("overlay over the hand", server.url, p.overlay, (page, f) => plantOverlay(page, f, s, live)));
+          plants.push(await fresh("wall of words", server.url, p.clipped, (page, f) => plantWall(page, f, s, live)));
+          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], server.url, p.overlay, (page, f) => plantVeil(page, f, s, k)));
+          plants.push(await fresh(PLAY_VEIL, server.url, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
+          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", server.url, p.clipped, (page, f) => plantFaint(page, f, s, 1, place)));
         }
+      } else {
+        const full = GRID[2]!;
+        const read = new Map<string, v2.PageRead>();
+        for (const j of jobs) {
+          const file = `${t.dir}${fileOf(j.key, full)}`;
+          if (existsSync(file)) read.set(j.f.id, JSON.parse(readFileSync(file, "utf8")) as v2.PageRead);
+        }
+        const own = plantFramesV2(read, frames);
+        const places = plantPlaces(t.id, REFERENCE, { play: own.play !== undefined, choice: own.choice !== undefined });
+        const needed = V2_PLANTS.some((p) => places[p.need].on === "reference");
+        reference = needed ? await openReference(browser, REFERENCE) : null;
+        for (const s of [GRID[2]!, GRID[0]!])
+          for (const p of V2_PLANTS) {
+            const place = places[p.need];
+            if (place.on === "own") plants.push({ ...(await fresh(p.name, server.url, own[p.need], (page, f) => p.lay(page, f, s))), on: t.id });
+            else if (place.on === "none") plants.push({ plant: p.name, frame: "-", size: sizeName(s), shown: false, saw: [place.why], mismatches: [], on: t.id });
+            else {
+              const r = reference!;
+              const f = r.frames[p.need];
+              const got = f === undefined ? { plant: p.name, frame: "-", size: sizeName(s), shown: false, saw: [`${place.why}, and no frame of the fixture ${REFERENCE} is either`], mismatches: [] } : await fresh(p.name, r.url, f, (page, x) => p.lay(page, x, s));
+              plants.push({ ...got, on: REFERENCE, carried: place.why });
+            }
+          }
       }
     }
     ms = performance.now() - t1;
   } finally {
+    (reference as { close(): void } | null)?.close();
     const o = opened as { readonly server: { close(): void }; readonly browser: Browser } | null;
     if (o !== null) {
       await o.browser.close();
@@ -803,7 +911,10 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     for (const p of m.onlyLive.slice(0, 3)) console.log(`  live only:  ${p.slice(0, 200)}`);
   }
   for (const f of failed.slice(0, 10)) console.log(`FAIL ${f}`);
-  for (const p of plants) console.log(`plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}): ${p.saw.join("; ")}`);
+  for (const p of plants) console.log(`plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}${p.carried === undefined ? "" : ` on the fixture ${p.on}`}): ${p.saw.join("; ")}`);
+  // Per game, which plants its own frames proved and which the fixture carried, and why (a plant is never skipped).
+  const carried = [...new Set(plants.filter((p) => p.carried !== undefined).map((p) => `${p.plant} (${p.carried})`))];
+  if (t.version === 2 && plants.length > 0) console.log(`facts: plants on ${t.id}'s own frames: ${plants.filter((p) => p.carried === undefined && p.shown).length} of ${plants.filter((p) => p.carried === undefined).length} shown; carried by the fixture ${REFERENCE}: ${plants.filter((p) => p.carried !== undefined && p.shown).length} of ${plants.filter((p) => p.carried !== undefined).length} shown${carried.length === 0 ? "" : `: ${carried.join("; ")}`}`);
   const checks = Object.values(compared).reduce((x, y) => x + y, 0);
   const noFrames = frames.length === 0 ? [`${t.id} gives no frame to read`] : [];
   for (const n of noFrames) console.log(`FAIL ${n}`);
