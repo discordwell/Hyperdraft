@@ -49,7 +49,7 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
   const tip = useTip(props.tip);
   const s = 28 * props.u;
   return (
-    <span {...tip} role="img" aria-label={`${props.tip.title} ${props.n}`} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)" }}>
+    <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)" }}>
       <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>

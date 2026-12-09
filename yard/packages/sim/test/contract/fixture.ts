@@ -21,7 +21,7 @@
 // hits: STONE_WORTH), and the cairn's height is paid in gold (a dollar at a tenth of an HP, as the first game's leaf
 // reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
-import type { CardDef, CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, IncomingHit, Json, Mechanic, RunState } from "@yard/core";
+import type { CardDef, CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, IncomingHit, Json, Mechanic, PayloadFire, RunState } from "@yard/core";
 import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, topTier } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
@@ -64,6 +64,27 @@ const climbs = (es: EncSim, source: IncomingHit["source"]): boolean =>
   source.src === "enemy" && (es.game.content.enemies[es.enc.enemies.find((e) => e.uid === source.enemy)?.enemy ?? ("" as never)]?.mech?.["cairn"] as { climbs?: boolean } | undefined)?.climbs === true;
 
 const cairnState = (s: Json): CairnState => s as unknown as CairnState;
+
+/**
+ * The stack worked once, bottom first, until the fight ends: each stone's event says what it is about (HG: its card, its
+ * place from 0, the enemy a strike hits). `fired`, the forecast's ear, hears each stone as it is worked.
+ */
+function workStack(es: EncSim, c: CairnState, stack: readonly CardUid[], fired?: (fire: PayloadFire) => void): void {
+  stack.forEach((uid, i) => {
+    if (es.enc.outcome !== null) return;
+    fired?.({ at: i, card: uid, tier: es.run.deck[uid]?.tier ?? 0, times: 1 });
+    const weight = weightOf(es, uid, i + 1);
+    if (defOf(es.game, es.run, uid).type === "attack") {
+      const front = es.enc.enemies[0];
+      emitMech(es, "cairn", "struck", weight, undefined, front === undefined ? { card: uid, block: i } : { card: uid, block: i, foe: front.uid });
+      if (front !== undefined) dealHit(es, { src: "card", card: uid, attack: true }, { unit: "player" }, { unit: "enemy", uid: front.uid }, 3 * weight, true);
+    } else {
+      c.height += weight;
+      c.stacked += weight;
+      emitMech(es, "cairn", "stacked", weight, undefined, { card: uid, block: i });
+    }
+  });
+}
 
 /** A stone carried out, in HP: ten start a later fight's cairn 2 tall, which takes 2 HP of that fight's hits. */
 export const STONE_WORTH = 2 / 10;
@@ -125,23 +146,7 @@ export const cairn: Mechanic = {
   },
   hooks: {
     turnStart: (es, s) => emitMech(es, "cairn", "stands", cairnState(s).height),
-    turnEnd: (es, s, end) => {
-      const c = cairnState(s);
-      const stack = stackOf(end.payload) ?? [];
-      stack.forEach((uid, i) => {
-        if (es.enc.outcome !== null) return;
-        const weight = weightOf(es, uid, i + 1);
-        if (defOf(es.game, es.run, uid).type === "attack") {
-          emitMech(es, "cairn", "struck", weight);
-          const front = es.enc.enemies[0];
-          if (front !== undefined) dealHit(es, { src: "card", card: uid, attack: true }, { unit: "player" }, { unit: "enemy", uid: front.uid }, 3 * weight, true);
-        } else {
-          c.height += weight;
-          c.stacked += weight;
-          emitMech(es, "cairn", "stacked", weight);
-        }
-      });
-    },
+    turnEnd: (es, s, end) => workStack(es, cairnState(s), stackOf(end.payload) ?? []),
   },
   canPlay: () => "a card is stacked on the cairn as the turn ends, not played",
   // The cairn fires every card that is not Junk, so it words them (X4b): a face's own operations are not what it does here.
@@ -167,6 +172,21 @@ export const cairn: Mechanic = {
       return stack.length === 0 ? "end turn" : `stack ${stack.map(card).join(", then ")}`;
     },
     cards: (payload) => stackOf(payload) ?? [],
+    // A stack typed in `name`'s words, read back (T5's member): "stack A #1, then B #2".
+    read: (typed, card) => {
+      const t = typed.trim();
+      if (t.toLowerCase() === "end turn") return "";
+      const m = /^stack (.+)$/i.exec(t);
+      if (m === null) return null;
+      const uids = m[1]!.split(/, then /i).map((n) => card(n.trim()));
+      return uids.some((u) => u === null) ? { refused: "a stone named is not in your hand" } : uids.join(",");
+    },
+    // HG: the stack worked on the copy the runner gives, each stone heard as it is worked.
+    forecast: (es, payload) => {
+      const fires: PayloadFire[] = [];
+      workStack(es, cairnState(es.enc.mech?.["cairn"] ?? null), stackOf(payload) ?? [], (f) => void fires.push(f));
+      return fires;
+    },
     search: {
       seeds: (es) => ["", ...stackable(es).map(String)],
       grow: (es, payload) => {
@@ -288,6 +308,8 @@ export const echo: Mechanic = {
   value: (es, s) => (es.enc.outcome === "victory" ? 0 : -echoState(s).owed * arrivalCost(es)),
   observe: (_es, s) => ({ owed: echoState(s).owed }),
   narrate: (view) => ((view as { owed: number }).owed > 0 ? ["Something answers the echo."] : []),
+  // HG: what it told and has not brought in.
+  coming: (_es, s) => echoState(s).owed,
 };
 
 // ---------------------------------------------------------------------------

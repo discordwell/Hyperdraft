@@ -82,7 +82,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     play(replay) {
       if (playing !== null) end();
       const n = ++replays;
-      const obsAt = { view: view!, obs: deps.obs() };
+      const obsAt = { view: view!, obs: deps.obs(), before: replay.before ?? null };
       let at = 0;
       const cues = cuesOf(replay.shown).map((cue) => {
         const beats = deps.cues.beats(cue, obsAt);

@@ -6,6 +6,7 @@
 import type { OpModule } from "../rules.ts";
 import { healEnemy } from "../engine/damage.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
+import { enemyByUid } from "../engine/lookup.ts";
 import { quantity, words } from "../text/grammar.ts";
 
 export const mend: OpModule<"mend"> = {
@@ -16,6 +17,12 @@ export const mend: OpModule<"mend"> = {
   },
   text(op, tc) {
     const who = op.target.sel === "self" ? "" : (tc.game.content.enemies[op.target.enemy]?.name ?? op.target.enemy);
-    return words("mends", who, quantity(tc, op.amount, () => ""));
+    // What lands, as the intent's part says it (the X4c check's nit): in a fight with one enemy to mend, capped by the HP
+    // it is short at the state the text reads (an intent's, as its actor comes to act).
+    const c = tc.combat;
+    const one = c === null || c.countsUnknown === true ? [] : selectEnemies(c.es, op.target, c.ctx);
+    const e = one.length === 1 && c !== null ? enemyByUid(c.es, one[0]!) : null;
+    const short = e === null ? null : Math.max(0, e.maxHp - e.hp);
+    return words("mends", who, quantity(tc, op.amount, () => "", short === null ? {} : { fix: (n) => Math.min(n, short) }));
   },
 };

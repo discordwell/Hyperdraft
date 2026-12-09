@@ -7,7 +7,7 @@ import type { Game } from "./rules.ts";
 import { modulesOf } from "./mechanic.ts";
 import { opsIn } from "./query.ts";
 
-export type ChassisPart = "energy" | "drunk" | "spendLimit" | "window";
+export type ChassisPart = "energy" | "drunk" | "spendLimit" | "window" | "scene";
 
 /** Rule 13: whether the game has an energy pool to pay for cards with: its economy gives energy each turn. */
 export function hasEnergyPool(game: Game): boolean {
@@ -37,5 +37,7 @@ export function unusedParts(game: Game): ChassisPart[] {
   if (!modulesOf(game).some((m) => m.writes.includes("drunk"))) out.push("drunk");
   if (game.content.tuning.spendLimit <= 0) out.push("spendLimit");
   if (!hasWindow(game.content)) out.push("window");
+  // HG (ask T5-chassis-text 3): no case's Scene acts, so a fight's Scene "does nothing" every turn.
+  if (Object.values(game.content.cases).every((c) => c.scene.pattern === null)) out.push("scene");
   return out;
 }

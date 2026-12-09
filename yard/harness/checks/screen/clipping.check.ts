@@ -13,6 +13,10 @@
 //   scroller, or another control in a scroller on the page shows the edge on the same side.
 //
 // Everything else that stands past the window's edge, or is cut by a frame outside a scroller, fails.
+//
+// Words are read too, where the facts carry their ink (the shell's, version 2): a run whose letters' ink stands past a
+// box that clips it, above or below its lines, fails. A line box can cut the tops of capitals with nothing overflowing
+// it by its own measure (scrollHeight); the walker reads the font's outlines (HG; ask T7-card-name-ink).
 
 import type { Box, ControlFact } from "./screen.ts";
 import type { Check, Fault } from "../types.ts";
@@ -81,6 +85,8 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
   const scrollEdge = new Set<Side>();
   for (const c of shown) if (c.scroller && cutByFrame(c)) for (const side of SIDES) if (frameEdgeInside(c, side, w, h)) scrollEdge.add(side);
 
+  // Ink cut (TextRun.inkCut, version 2 facts): the words, where they stand.
+  for (const t of s.text) if ((t as { readonly inkCut?: true }).inkCut === true) faults.push({ control: `text:${t.text.slice(0, 30)}`, message: `the words "${t.text.replace(/\s+/g, " ").slice(0, 40)}" have their letters' ink cut by a box around them (${at(t.box)})` });
   for (const c of shown) {
     // Words cut inside the control: whole on the screen, and still not readable (the X5 check, 2026-12-08).
     if (c.labelCut === true) faults.push({ control: c.id, message: `"${nameOf(c)}" has its words cut inside it (${at(c.box)})` });
@@ -118,7 +124,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on", "screen.v2-label-cut"],
+  plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on", "screen.v2-label-cut", "screen.v2-ink-cut"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

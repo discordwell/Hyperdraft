@@ -1,7 +1,12 @@
 // What each cue of the chassis's log means on the screen, in the shell's words (packages/shell/src/game.ts `Beat`):
-// a play is the hero's pose and a blow at its target; an enemy's act moves the light to it and its blows land on the
+// a play is the hero's pose and a blow at its targets; an enemy's act moves the light to it and its blows land on the
 // hero; Block, statuses, healing, arrivals and falls are the shell's beats; the page cuts where the fight starts or
 // ends, the day turns or the run ends. The stage and the replay read these, never the engine's events.
+//
+// An attack is set on the cue of the block it is made in (the play, the enemy's act), before its hits: the replay holds
+// that cue until the first hit lands, so the figure winds up and strikes. Set on the hit's own cue it never wound up
+// (ask T7-template-beats). A hit pops what reached health, and is `blocked` when Block and a module took all of it. A
+// figure's weight is read from the step's first observation where the step felled it.
 
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId } from "../../../packages/shell/src/game.ts";
@@ -22,28 +27,41 @@ function actorOf(block: Block<GameEvent>, within: readonly Block<GameEvent>[], a
   return e === undefined ? null : enemyId(e.uid);
 }
 
-/** The enemy whose act a cue is inside, or null. */
-function actingIn(cue: Cue<GameEvent>, at: At): FigureId | null {
-  const within = cue.t === "panel" ? [] : cue.within;
-  const i = within.findIndex((b) => b.block === "enemyAct");
-  return i < 0 ? null : actorOf(within[i]!, within.slice(0, i), at);
-}
-
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? HERO : enemyId(u.uid));
 
+/**
+ * A figure's weight, read where it stands: the step's first observation, then its last. A foe the step felled is gone
+ * from the last (a boss felled by the blow that ends its fight would fall as a man, and the page cut to the reward
+ * mid-fall).
+ */
 function weightAt(who: FigureId, at: At) {
   if (who === HERO) return "medium" as const;
-  const e = at.obs?.screen.view === "encounter" ? at.obs.screen.enemies.find((x) => enemyId(x.uid) === who) : undefined;
-  return e === undefined ? ("medium" as const) : weightOf(e.enemy);
+  for (const o of [at.before, at.obs]) {
+    const e = o?.screen.view === "encounter" ? o.screen.enemies.find((x) => enemyId(x.uid) === who) : undefined;
+    if (e !== undefined) return weightOf(e.enemy);
+  }
+  return "medium" as const;
+}
+
+/** Every event of a block, depth first. */
+const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
+
+/** The attack hits made in a block, as the figures they land on, in order. */
+const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
+
+/** The attack a block makes, set on its start: at whom, how many hits. Null for a block that lands none. */
+function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null {
+  if (hits.length === 0) return null;
+  return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: weightAt(who, at) };
 }
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
-      const who = whoOf(e.target);
-      const by = actingIn(cue, at) ?? (who === HERO ? null : HERO);
-      const hit: Beat = { beat: "hit", who, amount: e.amount, blocked: e.amount === 0 && e.absorbed > 0, by: by === null ? null : weightAt(by, at) };
-      return e.attack && by !== null ? [{ beat: "attack", who: by, at: [who], hits: 1, swing: "blow", weight: weightAt(by, at) }, hit] : [hit];
+      // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
+      // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
+      const through = e.amount - (e.taken ?? 0) - e.absorbed;
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -77,10 +95,15 @@ export const cues: CueTable<Shape> = {
     if (cue.t === "event") return eventBeats(cue.event, cue, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
-    if (b.block === "play") return [{ beat: "pose", who: HERO, pose: "play" }];
+    if (b.block === "play") {
+      const blow = attackOf(HERO, struck(b).filter((w) => w !== HERO), at);
+      return [{ beat: "pose", who: HERO, pose: "play" }, ...(blow === null ? [] : [blow])];
+    }
     if (b.block === "enemyAct") {
       const who = actorOf(cue.block, cue.within, at);
-      return who === null ? [] : [{ beat: "turn", who }];
+      if (who === null) return [];
+      const blow = attackOf(who, struck(b).filter((w) => w === HERO), at);
+      return [{ beat: "turn", who }, ...(blow === null ? [] : [blow])];
     }
     return [];
   },

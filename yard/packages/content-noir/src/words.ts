@@ -62,4 +62,7 @@ export const noirWords: Words = {
   passDay: "walk the beat",
   power: "Habit",
   powers: "Habits",
+  // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, totals in brackets.
+  actorLead: "kind",
+  totals: "brackets",
 };
