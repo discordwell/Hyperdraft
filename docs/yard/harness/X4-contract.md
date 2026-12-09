@@ -168,7 +168,8 @@ L62 comparison. It may bring in what it told (`addEnemy`, as at a turn's start);
 is not cleared and the fight goes on. `heard` is the defining module's public events of the turn end that cleared the
 room, as far as it went (what the risk module's `turnEnd` hears after it, so a module that bills them here marks them
 billed), empty when no turn end cleared it: so the winning Work's own noise can be billed. The screen's "Clear the room"
-line, read by the engine's own kill path on a copy, says who comes. A module holds a room open at most `most` times in
+line, read by the engine's own kill path on a copy, says who comes, and while a say would bring someone the screen does
+not say that beating those standing wins the fight (the X4c check). A module holds a room open at most `most` times in
 one fight (the engine counts it in `EncounterState.held`), and `most` is a whole number from 1 to `CLEARED_MOST` (3). A
 say that brings no one is not counted. Delve's fork `won-fight` has its second arm in it: the noise's say bringing in
 what it told and what the winning Work woke, under a switch of the noise's tuning, which delve's next stage adds.
@@ -183,7 +184,8 @@ what it told and what the winning Work woke, under a switch of the noise's tunin
   such a card by the module's words (`cardFaces`).
 - **A Study of no upgrades** ends the day as it opens, and a Study lists no upgrade once its count is spent.
 - **The room's words are the game's** (`Words.pass`, `Words.passed`: the chassis's "win" and "won", the first game's
-  "pass" and "passed"), and its lines name a rule only where `Words.ruleNumbers` says so (the first game's).
+  "pass" and "passed"), and its lines name a rule only where `Words.ruleNumbers` says so (the first game's). The X4c
+  check put every other citation of the text game and the chassis's refusals behind the same word (core `ruleCited`).
 - **The window** is a part a game does not use when no card of it scries (`unusedParts` names `window`); the text game
   then prints no window.
 

@@ -41,7 +41,7 @@ PLANTS = [
     ("row names count + from 0", "packages/core/src/observe.ts", "return `${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })} #${uid}`;", 'return `${def.name}${"+".repeat(Math.max(0, tier))} #${uid}`;', [fast(CONTRACT, PROTOCOL, DELVE)]),
     ("players' hand line by upgraded", "packages/players/src/turns.ts", "${cardLabel(h)}(${h.cost", '${h.name}${h.upgraded ? "+" : ""}(${h.cost', [fast("packages/players/test", CONTRACT)]),
     ("players' screen card by upgraded", "packages/players/src/screen.ts", "`  ${cardLabel(c)} #${c.uid}", '`  ${c.name}${c.upgraded ? "+" : ""} #${c.uid}', [fast("packages/players/test", CONTRACT)]),
-    ("template card title by name", "harness/scaffold/client/table.tsx", 'title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,', "title: c.name,", [("--config", "packages/shell/vitest.config.ts"), ("--config", "harness/test/vitest.config.ts")]),
+    ("template card title by name", "harness/scaffold/client/table.tsx", 'title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,', "title: c.name,", [("--config", "packages/shell/vitest.config.ts", "parts", "template", "drag", "tier-face")]),
     # 2. an enemy's mend (T4-mend-enemy)
     ("mend heals the player", "packages/core/src/ops/mend.ts", "for (const uid of selectEnemies(es, op.target, ctx)) healEnemy(es, uid, n);", "void healEnemy; void selectEnemies; es.run.hp = Math.min(es.run.maxHp, es.run.hp + n);", [fast(CONTRACT, DELVE)]),
     ("mend past max HP", "packages/core/src/engine/damage.ts", "const mended = Math.min(n, Math.max(0, e.maxHp - e.hp));", "const mended = n;", [fast(CONTRACT, DELVE)]),
@@ -72,7 +72,8 @@ PLANTS = [
     ("Study of 0 opens", "packages/core/src/run/off-duty.ts", "  if (left <= 0) return endDay(sim);\n", "", [fast(OFFDUTY)]),
     ("Study lists upgrades once spent", "packages/core/src/run/off-duty.ts", "const out: Action[] = state.screen.left > 0 ? upgradable(game, state.run).map((c) => ({ t: \"upgrade\", card: c.uid })) : [];", "const out: Action[] = upgradable(game, state.run).map((c) => ({ t: \"upgrade\", card: c.uid }));", [fast(OFFDUTY)]),
     # 7. the nits
-    ("room lines cite rules on every game", "packages/protocol/src/text.ts", "return w.ruleNumbers ? ` (rule ${n})` : \"\";", "return ` (rule ${n})`;", [fast(CONTRACT, PROTOCOL)]),
+    ("text lines cite rules on every game", "packages/core/src/text/words.ts", "return w.ruleNumbers ? ` (${rules})` : \"\";", "return ` (${rules})`;", [fast(CONTRACT, PROTOCOL)]),
+    ("the fight-through line beside a say that brings someone (the check's fix)", "packages/core/src/observe.ts", "fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),", "fightThrough: fightThroughView(es),", [fast(CONTRACT)]),
     ("window shown with no scry", "packages/protocol/src/text.ts", 'if (uses("window")) lines.push(...cardList("Window", v.window, card));', 'lines.push(...cardList("Window", v.window, card));', [fast(CONTRACT, PROTOCOL)]),
     ("window never unused", "packages/core/src/chassis.ts", '  if (!hasWindow(game.content)) out.push("window");\n', "", [fast(CONTRACT, DELVE)]),
     ("cleared room in the first game's verb", "packages/core/src/observe.ts", "text: `the ${w.fight} is ${w.passed}` }", "text: `the ${w.fight} is passed` }", [fast(CONTRACT)]),
