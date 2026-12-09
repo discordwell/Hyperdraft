@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-09T17:57:16.958Z",
+  "at": "2026-12-09T19:21:53.030Z",
   "machine": {
     "mechanicsHash": "2735d4949c0c0675",
     "contentHash": "bcb6d3d98d2a7de2",
-    "commit": "8bdc8dd32964",
-    "load": 12.41
+    "commit": "bee566043130",
+    "load": 11.81
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -100,14 +100,14 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
       "faults": [
         {
           "code": "art.screens",
           "path": "hall-6-1024x768.png",
-          "message": "figure band 14.2% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 14.3% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
@@ -182,12 +182,12 @@
           "fix": null
         }
       ],
-      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 11 of 20 out: fail\n  fell-1024x768.png: 4.26 hues, figure band 12.0% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.37 hues, figure band 10.6% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.39 hues, figure band 9.7% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.51 hues, figure band 9.1% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.50 hues, figure band 9.3% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.03 hues, figure band 14.2% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.01 hues, figure band 12.2% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.24 hues, figure band 11.0% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.24 hues, figure band 10.1% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.24 hues, figure band 10.0% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 3.73 hues, figure band 7.6% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 3.56 hues, figure band 7.2% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 3.66 hues, figure band 6.5% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 3.67 hues, figure band 5.9% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 3.66 hues, figure band 5.9% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 4.95 hues, figure band 14.3% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 4.91 hues, figure band 12.8% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.05 hues, figure band 11.5% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.10 hues, figure band 10.7% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.08 hues, figure band 10.7% at 2560 wide (line 10.7%)"
+      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 11 of 20 out: fail\n  fell-1024x768.png: 4.26 hues, figure band 12.0% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.37 hues, figure band 10.7% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.39 hues, figure band 9.7% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.51 hues, figure band 9.1% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.50 hues, figure band 9.3% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.03 hues, figure band 14.3% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.00 hues, figure band 12.2% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.24 hues, figure band 11.0% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.24 hues, figure band 10.1% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.24 hues, figure band 10.0% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 3.73 hues, figure band 7.6% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 3.56 hues, figure band 7.2% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 3.66 hues, figure band 6.5% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 3.67 hues, figure band 5.9% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 3.66 hues, figure band 5.9% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 4.95 hues, figure band 14.3% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 4.91 hues, figure band 12.8% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.05 hues, figure band 11.5% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.10 hues, figure band 10.7% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.08 hues, figure band 10.7% at 2560 wide (line 10.7%)"
     },
     {
       "check": "screen.clipping",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -195,24 +195,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Cairn # +# →→ (5), text:Drive Home # # +#← (5), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
     },
     {
       "check": "screen.covered",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -220,24 +212,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "entries": [],
+      "evidence": "245 pages, client build 1f3da04e02cc, walker 57cd2312ceba; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.glyphs",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -245,24 +229,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; 385 intent chips and 60 status chips read"
     },
     {
       "check": "screen.hand-veiled",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -270,24 +246,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; 0 cards in reach read under a pending choice; 1155 cards in reach read on a play turn, the least shown 1"
     },
     {
       "check": "screen.pending-choice",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -295,19 +263,11 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (200)"
     },
     {
       "check": "screen.resize-sweep",
@@ -320,16 +280,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
       "faults": [],
-      "evidence": "6 screens, 2709 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-09T17:53:22.621Z, client build 873edbf290c8; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "6 screens, 2719 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-09T19:18:32.158Z, client build 1f3da04e02cc; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.text-contrast",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -337,24 +297,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; the faintest text 7.47:1 (\"NEW RUN\", title @1024x768) against a floor of 2.5:1; 227 of 8663 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -362,24 +314,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; the smallest text by size: 1024x768 10.07 px (floor 8), 1280x720 10.31 px (floor 7.5), 1440x900 11 px (floor 8), 1920x1080 13.2 px (floor 9.5), 2560x1440 17.6 px (floor 13)"
     },
     {
       "check": "screen.words-at-rest",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -387,24 +331,16 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "entries": [],
+      "evidence": "245 pages, client build 1f3da04e02cc, walker 57cd2312ceba; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
-      "state": "fail",
-      "examined": 0,
+      "state": "pass",
+      "examined": 245,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -412,29 +348,13 @@
         "seeds": "none",
         "mechanicsHash": "2735d4949c0c0675",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "8bdc8dd32964",
-        "load": 12.41
+        "commit": "bee566043130",
+        "load": 11.81
       },
-      "evidence": "the facts were read by walker 518ca3d30f9b, the facts module is now 57cd2312ceba: run `pnpm gfx`",
-      "faults": [
-        {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
-        }
-      ]
+      "faults": [],
+      "evidence": "245 pages (49 frames at 5 sizes), client build 1f3da04e02cc, walker 57cd2312ceba; no fault; 190 fight pages, the most words at rest 20 against 30"
     }
   ],
   "refused": [],
-  "blocking": [
-    "screen.clipping",
-    "screen.glyphs",
-    "screen.hand-veiled",
-    "screen.pending-choice",
-    "screen.text-contrast",
-    "screen.text-size",
-    "screen.words-at-rest-fight"
-  ]
+  "blocking": []
 }
