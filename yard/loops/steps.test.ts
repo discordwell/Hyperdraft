@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
-import { runStep } from "./steps.ts";
+import { rerunTimeouts, runStep, timedOutOnly } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 let dir = "";
@@ -51,5 +51,39 @@ describe("a loop's step", () => {
       other.release();
     }
     expect(readdirSync(dir).filter((n) => n.endsWith(".json"))).toEqual([]);
+  });
+});
+
+// Regression (the second game's T5 stage end, 2026-12-09): a sample that took 126 s under load, past vitest's 60 s,
+// failed the stage, though it passes alone in about 30 s. A timed-out test is run again alone before the loop fails.
+describe("a test that times out under load", () => {
+  const timedOut = (file: string) => ` FAIL  |game| ${file} > digests a sample\nError: Test timed out in 60000ms.\nIf this is a long-running test, pass a timeout value.\n`;
+  const failed = (file: string) => ` FAIL  ${file} > adds\nAssertionError: expected 3 to be 4\n`;
+
+  it("names the files whose every failure is a timeout, and nothing when any failure is another", () => {
+    expect(timedOutOnly(`${timedOut("packages/sim/test/a.test.ts")}${timedOut("packages/sim/test/b.test.ts")}`)).toEqual(["packages/sim/test/a.test.ts", "packages/sim/test/b.test.ts"]);
+    expect(timedOutOnly(`${timedOut("packages/sim/test/a.test.ts")}${failed("packages/sim/test/c.test.ts")}`)).toBeNull();
+    expect(timedOutOnly("Error: something else\n")).toBeNull();
+    expect(timedOutOnly(` FAIL  test/x.test.tsx > h\nError: Hook timed out in 10000ms.\n`)).toEqual(["test/x.test.tsx"]);
+  });
+
+  it("runs those files again alone on one worker, and passes the step when they pass", async () => {
+    const step: Step = { name: "fast tests", cmd: "node_modules/.bin/vitest", args: ["run", "--project", "game*", "--maxWorkers=4"] };
+    const ran: Step[] = [];
+    const run = async (s: Step) => {
+      ran.push(s);
+      return { step: s, ok: true, seconds: 1, output: "" };
+    };
+    const [d] = await rerunTimeouts([{ step, ok: false, seconds: 130, output: timedOut("packages/sim/test/a.test.ts") }], run);
+    expect(d!.ok).toBe(true);
+    expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", "packages/sim/test/a.test.ts"]]);
+    // A real failure beside it, or a step that is not vitest's, is left failed and not run again.
+    ran.length = 0;
+    const mixed = await rerunTimeouts([{ step, ok: false, seconds: 1, output: `${timedOut("a.test.ts")}${failed("c.test.ts")}` }, { step: { ...step, cmd: "node" }, ok: false, seconds: 1, output: timedOut("a.test.ts") }], run);
+    expect(mixed.map((x) => x.ok)).toEqual([false, false]);
+    expect(ran).toEqual([]);
+    // Failing alone too, the step stays failed.
+    const [alone] = await rerunTimeouts([{ step, ok: false, seconds: 1, output: timedOut("a.test.ts") }], async (s) => ({ step: s, ok: false, seconds: 1, output: timedOut("a.test.ts") }));
+    expect(alone!.ok).toBe(false);
   });
 });

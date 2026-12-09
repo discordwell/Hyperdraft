@@ -70,6 +70,51 @@ function spawnStep(step: Step): Promise<Done> {
   });
 }
 
+/**
+ * The test files of a vitest run whose every failure is a timeout (a test's or a hook's), or null when any failure is
+ * something else, or none is named. What a loop runs again alone before it calls the step failed.
+ */
+export function timedOutOnly(output: string): string[] | null {
+  const text = output.replace(/\x1b\[[0-9;]*m/g, "");
+  if (/Unhandled (?:Error|Rejection)/.test(text)) return null;
+  const blocks = text.split(/^ FAIL /m).slice(1);
+  if (blocks.length === 0) return null;
+  const files = new Set<string>();
+  for (const b of blocks) {
+    const file = /^\s*(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)\b/.exec(b.split("\n")[0]!)?.[1];
+    if (file === undefined || !/(?:Test|Hook) timed out in \d+ ?ms/.test(b)) return null;
+    files.add(file);
+  }
+  return [...files];
+}
+
+/** Whether a step runs vitest. */
+export const isVitest = (cmd: string): boolean => /(?:^|\/)vitest$/.test(cmd);
+
+/** A vitest step's arguments to run `files` alone: on one worker, filtered to them. */
+export const aloneArgs = (args: readonly string[], files: readonly string[]): string[] => [...args.filter((a) => !a.startsWith("--maxWorkers=")), "--maxWorkers=1", ...files];
+
+/**
+ * A test that times out inside a loop under load is run again alone before the loop calls it failed (BRIEF: a timeout
+ * under load is run again alone before it is called a failure; the second game's T5 stage end, 2026-12-09, failed on a
+ * sample that took 126 s under load and passes alone in 28 to 36 s). After every step has run, each failed vitest step
+ * whose every failure is a timeout has those files run again, one step at a time, on one worker; it passes when they do,
+ * and says so.
+ */
+export async function rerunTimeouts(done: readonly Done[], run: (s: Step) => Promise<Done> = runStep): Promise<Done[]> {
+  const out: Done[] = [];
+  for (const d of done) {
+    const files = d.ok || !isVitest(d.step.cmd) ? null : timedOutOnly(d.output);
+    if (files === null) {
+      out.push(d);
+      continue;
+    }
+    const again = await run({ ...d.step, name: `${d.step.name}: ${files.join(", ")} timed out under load, run again alone`, args: aloneArgs(d.step.args, files), slots: { hold: 1 } });
+    out.push(again.ok ? { ...d, ok: true, output: `${d.output}\n${again.step.name}: passed alone in ${again.seconds.toFixed(1)} s\n` } : { ...d, output: `${d.output}\n${again.step.name}: failed alone too\n${again.output}` });
+  }
+  return out;
+}
+
 /** Vitest's counts, or a command's last line, after a step's name. */
 function summary(d: Done): string {
   const lines = d.output.replace(/\x1b\[[0-9;]*m/g, "").split("\n").map((l) => l.trim()).filter((l) => l.length > 0);

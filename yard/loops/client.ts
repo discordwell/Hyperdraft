@@ -16,7 +16,7 @@ import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
 import type { ClientPart, Manifest } from "../packages/core/node/manifest.ts";
 import { noteWait } from "../packages/lock/src/waits.ts";
-import { needClient } from "./steps.ts";
+import { aloneArgs, isVitest, needClient, timedOutOnly } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 
@@ -74,6 +74,8 @@ export type LoopStep = {
   readonly gate?: boolean;
   readonly own?: { readonly budgetMs: number };
   readonly needsFrames?: boolean;
+  /** A vitest step's files that timed out, run again alone: never run again a second time. */
+  readonly alone?: boolean;
 };
 
 /**
@@ -251,6 +253,13 @@ export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
       if (timer !== null) clearTimeout(timer);
       if (s.own !== undefined) noteWait("-");
       const end: StepEnd = over ? "stopped" : code === 0 ? "passed" : "failed";
+      // A test that timed out is run again alone before the step is called failed (steps.ts rerunTimeouts).
+      const late = end === "failed" && s.quiet === true && s.alone !== true && isVitest(s.cmd) ? timedOutOnly(out) : null;
+      if (late !== null) {
+        console.log(`${loop}: ${s.label}: ${late.join(", ")} timed out after ${((performance.now() - t0) / 1000).toFixed(1)} s; run again alone`);
+        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late), alone: true }));
+        return;
+      }
       if (end === "failed" && s.quiet === true) process.stderr.write(out);
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       console.log(`${loop}: ${s.label} ${end === "passed" ? "" : end === "failed" ? "FAILED " : `stopped at its own budget of ${Math.round(s.own!.budgetMs / 1000)} s after `}${secs} s`);
