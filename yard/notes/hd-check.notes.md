@@ -74,3 +74,37 @@ Independent check of harness unit HD (readers + the HC-check list). Progress app
   the A2 job exports its one (CHOICE_LOG_LACK). A card drawn 99 times in 100 runs and never played passes (designed
   threshold: once a run).
 - one-tuning on v1 facts: blind (designed).
+- Real path, one-tuning: the scaffold given two tunings in the lane, the stub built in tuning: the new-run page's
+  facts hold variant-standard and variant-cheap; check passes; manifest flipped out of tuning (build unchanged):
+  fails "offers a choice of tuning (standard, cheap)"; rebuilt out of tuning: passes. Restored.
+- Real path, wired: the lane's client dropped scaffold_last's frames; gfx green; yard check --stage G4 and J1 both
+  fail screen.wired "the encounter scaffold_last (act 1) has no recorded frame". first-look then examined 0: a new
+  client build needs calibration again; the reader stage then ran 15 calibration calls, 0 page calls, 21.6 s.
+
+## 2. The walk (scratch hdc/walk, from the HC check's drive.ts and setup.sh, adapted)
+- setup at yard-hd e.g. a0004456: bare remote + sparse trunk checkout, fixture fx by yard new: lanes sparse as yard new
+  makes them (graphics: art-runs/yard-fx docs/yard yard; others docs/yard yard). fx: one act, 3 cases, 1 enemy.
+- Driver changes: finals named as the catalog names them (char.scaffold_dummy.idle, card.*, bg.case.scaffold_last);
+  G4's and F1's wiring seat names them in FINALS and runs, in the graphics lane, pnpm install --offline, gfx,
+  gfx:input, the reader stage; J1's and F6's job part runs gfx, gfx:input, pnpm full --stage <S>, the reader stage
+  (F6 also yard status --for final). Real gates: DRY_REAL_GATES=1 (yard check --stage S in the lane).
+- Walk, first run: at G4 the wiring seat's `pnpm gfx --game fx` failed: the shell's no-game lint found the fixture's
+  id "fx" (data-region="fx") and title "Fx" (case-insensitive word) in the shell's own effects code, 56 lines. Every
+  game's graphics loop runs the shell's tests, so a new game whose id or title the shell already says fails every
+  game's graphics loop, and no game's lane can mend the shell. Ids like deck, hand, stage, map would do the same.
+  Fixed 9886cd0c: the lint's names in packages/shell/node/game-names.ts; yard new refuses such an id or title,
+  writing nothing (test fails on the old new.ts). The walk keeps going (its loops are stubs); facts were written.
+- Harness unit tests 187 green at eb017e72 (before this fix).
+- Walk done (step 26, finished): every stage after stop 1 launched and ended; stops 2 and 3 left. Real gates:
+  G4 10/10 pass (first-look on 5 pages, wired 3/3 encounters and 9/9 finals, resize-sweep, one-tuning);
+  J1 11/13 (art.coverage threw on the stub poses.json, audio.report on the stub audio table; recording-replays pass,
+  held act 1 of 1); F1 15/33 (art.* and story.* on stub files; every screen check passes); F6 11/11 pass.
+  A2/A5/F2: no job result (the jobs' chunks take 4 worker slots; bills printed: A5/F2 3.4 h wall). G1/G3 art on 1x1
+  pictures; G2 screen checks examined 0 (the stub G2 ran no gfx); G5 audio stub; A4 story undecided on the scaffold.
+  No registered check: A1 A3 A6 A7 W1 F3 F4 F5 F7. F4's bill refused by name: no variants (stub).
+  Real steps in the graphics lane: gfx:input green ~195 s each; pnpm full --stage J1 and F6 green 84 s; reader stage
+  ok each time (49 s cold at G4; calibration only, 24-30 s, at J1/F1/F6 builds).
+- Gap: no registered check reads the one-head jobs' results (J1, F4, F6: head.ts foldHead `green`, `oneHead`,
+  `steps`). F6's real gate passed while its job's `yard check --all` was never run (stub job): "every gating check at
+  one head" and J1's "every loop green at one head" are the seat's reading alone. Reported, not built.
+- Trunk moved: 14 commits (delve T4). Merging next.
