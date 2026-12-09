@@ -4,6 +4,7 @@
 // before the case. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { ActNo, GameState, Observation } from "@yard/core";
 import { contentHash, migrateSave } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
@@ -164,9 +165,23 @@ test("by touch the office marks every control at rest, and the cot asks before i
  * office is what it checks, not the frame's play.
  */
 function officeWithDaysOff(act: ActNo): GameState {
-  const s = migrateSave(frameObs(["screen:office", `act:${act}`], () => true).save);
+  const s = migrateSave(frameObs(["screen:office", `act:${act}`], (o) => o.screen.view === "board").save);
   const run = { ...s.run, day: Math.min(s.run.day, 10), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
   return { ...s, contentHash: contentHash(noir.content), run };
+}
+
+/**
+ * Act 1's office on day 9, the morning after a day off, made as `officeWithDaysOff` is: whatever the record keeps, its
+ * first passage is the day's own (R8, Tuesday's chalk), so a spec needs no frame of one day.
+ */
+function act1OfficeOnDay9(): GameState {
+  const s = migrateSave(frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board").save);
+  return { ...s, contentHash: contentHash(noir.content), run: { ...s.run, day: 9, actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 8 } } };
+}
+
+/** Opens a state made for a test in the page, as a frame's save is opened. */
+async function loadState(page: Page, state: GameState): Promise<void> {
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), state as unknown);
 }
 
 // R3 (story v3 10.1): Rest is the cot and Study the desk lamp in the office in every act; the map shows the act's Fence
@@ -177,8 +192,7 @@ for (const act of [1, 2, 3] as const) {
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await hooks(page, (y) => y.setSpeed("instant"));
-    const save = officeWithDaysOff(act);
-    await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), save as unknown);
+    await loadState(page, officeWithDaysOff(act));
     expect((await hooks(page, (y) => y.observation())).run.act).toBe(act);
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-region=office]")).toBeVisible();
@@ -273,14 +287,18 @@ test("the map's pins carry their hooks in a tooltip, by hover and by long-press 
   }
 });
 
-test("the notebook keeps the day's passages to read again (look defect 4)", async ({ page }) => {
+// Seam's ask 5: the record of 2026-12-09 kept no Act 1 office on day 2, so the state is made (act1OfficeOnDay9), and
+// its first page is the day's own passage (R8) in the office.
+test("the notebook keeps the day's passages to read again, the day's own first (look defect 4, R8)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, [frameObs(["screen:office"], (o) => o.run.day === 2 && o.run.act === 1).id]);
+  await loadState(page, act1OfficeOnDay9());
   const page1 = page.locator("[data-region=passage] [data-words=story]");
   await expect(page1).toBeVisible();
+  await expect(page.locator("[data-region=passage]")).toHaveAttribute("data-speaker", "chalk");
+  await expect(page1).toContainText("Chalk on my door at dawn, in Tuesday's hand: a cage.");
   const said = (await page1.innerText()).trim().slice(0, 40);
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-region=passage]")).toHaveCount(0);
