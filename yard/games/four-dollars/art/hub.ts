@@ -237,7 +237,8 @@ const GLASS: Readonly<Record<string, { readonly who: string; readonly ref?: stri
   cobbler: { who: "Feld the cobbler, a short, broad, bald old man with a heavy grey moustache, his shirt sleeves rolled up, a stiff brown leather apron over his chest on a strap round his neck." },
   kowalczyk: { who: "Mrs. Kowalczyk, a stout, upright woman in her fifties in her church hat, a small round black felt hat with a short brim and a little bunch of cloth flowers at its side, a dark plum coat buttoned to the neck, her handbag held high at her chest." },
   // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Act 1's day 9, the road kid at the glass, his own face (bust.road_kid).
-  road_kid: { who: "A lanky youth of eighteen, in his late teens and plainly not a child, with a long, thin, freckled face and straight black hair under a battered grey newsboy cap, a too-big brown corduroy jacket over a faded bottle-green shirt.", ref: "bust.road_kid.png" },
+  // Words-art 2 (2026-12-09): the boy from Tuesday's fire, bare-headed and straw-blond, so his shape at the glass is never the jungle's road kid's cap.
+  road_kid: { who: "A lanky youth of eighteen, in his late teens and plainly not a child, with a long, thin, freckled face, bare-headed with shaggy straw-blond hair and no cap or hat, a too-big brown corduroy jacket over a faded bottle-green shirt.", ref: "bust.road_kid.png" },
   // Act 3's arrivals at the glass (BUILD-WORDS §4 The seams): the super and the motorman, from their portraits.
   super: { who: "A stocky, balding man in his fifties with a fleshy, unshaven face, a white sleeveless undershirt and black braces.", ref: "bust.super.png" },
   motorman: { who: "A stout, ruddy man in his forties with a clipped brown moustache, a peaked grey motorman's cap with a small nickel badge and a buttoned grey jacket.", ref: "bust.motorman.png" },

@@ -9,10 +9,14 @@
 // plain, flat, empty band where the words go, wide enough for the string words.json gives it: the client sets them
 // in code (W11). No child is on screen anywhere: the youths are in their late teens and said so.
 
-import type { PanelCast } from "../../../tools/art/scenes.ts";
+import type { PanelCast, Repaint } from "../../../tools/art/scenes.ts";
 
-/** One picture of the words: the act whose core paints it, its scene, the people and places passed by path. */
-export type WordsPanel = { readonly act: 1 | 2 | 3; readonly scene: string; readonly cast?: readonly PanelCast[]; readonly asks: string };
+/**
+ * One picture of the words: the act whose core paints it, its scene, the people and places passed by path, and (words-art
+ * 2, 2026-12-09) the earlier picture it is painted again from, set aside in the style's rejected images, so a repaint
+ * keeps its layout and changes only what the check sent it back for (yard/notes/words-art-check.md).
+ */
+export type WordsPanel = { readonly act: 1 | 2 | 3; readonly scene: string; readonly cast?: readonly PanelCast[]; readonly repaint?: Repaint; readonly asks: string };
 
 const AUGIE: PanelCast = { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" };
 const AUGIE_HAND: PanelCast = { file: "sheet.augie.png", who: "the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show" };
@@ -31,7 +35,13 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   "close/dots_room": {
     act: 1,
     cast: [AUGIE_HAND, place("somebodys_been_in_her_room", "the girl's rented room")],
-    scene: `Scene: close on a railroad timetable held open in a man's big hand, its knuckles taped, in a small rented room in the slums at night in 1931; the timetable is the focal point. It is a folded paper card of four narrow columns printed in soft grey bars, with no letters, words or numbers anywhere, and one row across it is underlined twice in black pencil. Behind it, out of focus, a narrow iron bed and a floorboard pried up beside it. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.`,
+    scene: `Scene: close on a railroad timetable held open in a man's big hand, its knuckles taped, in a small rented room in the slums at night in 1931; the timetable is the focal point. It is a folded paper card of four narrow columns printed in soft grey bars, with no letters, words or numbers anywhere; under one single row of one column, and nowhere else, a short double underline in black pencil no longer than that row, with a small pencil tick at its end. Behind it, out of focus, a narrow iron bed and a floorboard pried up beside it. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the double line ran across all four columns, a fold or a crossing-out.
+    repaint: {
+      from: "close.dots_room.a1.png",
+      change:
+        "the long double pencil line across all four columns is gone, and the timetable's grey bars are untouched everywhere; instead, under one single row of the second column only, a short double underline in black pencil, no longer than that one row, with a small pencil tick at its right end",
+    },
     asks: "close.dots_room: Dot's train schedule in Augie's hand, one westbound line underlined",
   },
   "close/dots_room.fought": {
@@ -62,7 +72,14 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   "close/sal": {
     act: 1,
     cast: [AUGIE_HAND, place("big_sals_back_office", "a loan collector's back office")],
-    scene: `Scene: close on a big ledger lying open on a desk in a loan collector's back office at night in 1931, seen from above, and a man's big taped hand tearing one page out along the spine, the torn edge lifting; the page is the focal point. ${BLANK("The top of the page")}, wide enough for a heading of six words. Below it the page is ruled in pale blue lines, each row holding a few soft grey pen strokes that are not letters, and one row across the middle of the page is wider than the others and left clean and empty, a plain band with nothing in it. A green-shaded desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the wallpaper, a strong plum; the desk a dark walnut going to deep teal in the shade.`,
+    scene: `Scene: close on a big ledger lying open on a desk in a loan collector's back office at night in 1931, seen from above, and a man's big taped hand tearing one page out along the spine, the torn edge lifting; the page is the focal point. ${BLANK("The top of the page")}, wide enough for a heading of six words. Below it the page is ruled in pale blue lines, each row holding a few soft grey pen strokes that are not letters, and across the middle of the page one clean, empty band about twice as tall as a ruled row runs the page's full width from edge to edge, with nothing in it; the page lies flat where the band crosses it, and the hand holds only the page's top corner, well above the band. A green-shaded desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the wallpaper, a strong plum; the desk a dark walnut going to deep teal in the shade.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the clean row was about 690 x 55 px, 11 px type at 1024 wide for Act 1's
+    // key fact; twice a ruled row's height across the page's full width holds it in two lines at about 20 px.
+    repaint: {
+      from: "close.sal.a1.png",
+      change:
+        "one row across the middle of the torn page becomes a clean, empty band about twice as tall as a ruled row, about an eighth of the picture's height, running the page's full width from edge to edge with nothing in it, the pen strokes above and below it as before; the page lies flat where the band crosses it, and the hand holds only the page's top corner, so no finger or thumb is over the band",
+    },
     asks: "close.sal: the ledger open, Augie's hand tearing the page; set in code new:sal-close:ledger-head and :ledger-row",
   },
   "close/wine_cellar": {
@@ -98,7 +115,13 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   "close/anchor": {
     act: 1,
     cast: [face("haller", "the dockside tough in the flat cap and red braces"), place("closing_time_at_the_anchor", "a dockside bar at closing time")],
-    scene: `Scene: a dockside bar at closing time in 1931. In front, on the bar's wet wood, a letter on heavy cream notepaper lies unfolded beside a man's grey felt hat turned upside down, its band torn open, and ${BLANK("the letter's writing area")}, room for five short lines; the letter is the focal point. Behind it a broad dockside tough in a flat cap, a white shirt and red braces stands at the bar with his hands flat on it, sullen and caught. A hanging lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.`,
+    scene: `Scene: a dockside bar at closing time in 1931. In front, on the bar's wet wood, a letter on heavy cream notepaper lies unfolded beside a working man's battered dark brown felt hat turned upside down, its crown crushed and dented, its sweat-stained brown band torn open, nothing on it grey and no black ribbon, and ${BLANK("the letter's writing area")}, room for five short lines; the letter is the focal point. Behind it a broad dockside tough in a flat cap, a white shirt and red braces stands at the bar with his hands flat on it, sullen and caught. A hanging lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): a grey felt hat with a black band read as the gentleman's homburg.
+    repaint: {
+      from: "close.anchor.a1.png",
+      change:
+        "the hat on the bar becomes a working man's battered dark brown felt hat, turned upside down as before, its crown crushed and dented and its sweat-stained brown band torn open; nothing on it is grey, it has no black ribbon and no curled brim",
+    },
     asks: "close.anchor: Haller's hat on the bar, the letter out of its band (the study's letter, set in code)",
   },
   "close/school": {
@@ -245,7 +268,13 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   },
   "close/last_call": {
     act: 2,
-    scene: `Scene: close on a leather briefcase lying open on a wooden crate in the alley behind a speakeasy at night in 1931; it is the focal point. Inside it lies a single typed sheet with a round embossed seal at its top, the seal's ring plain; ${BLANK("the top third of the sheet")}, room for two lines; below it the sheet's rows are soft grey bars with no letters. Beside the briefcase, a bundle of banknotes tied with string. A bare bulb over the alley door at the upper left is the one light source, a clear cream, never orange or amber. The ground is the alley's brick wall, a strong jade green; the shadows a deep wine red.`,
+    scene: `Scene: close on a leather briefcase lying open on a wooden crate in the alley behind a speakeasy at night in 1931; it is the focal point. Inside it lies a single typed sheet with a round embossed seal at its top, a plain raised ring with only a small street lamp inside it, no eagle and no emblem; ${BLANK("the top third of the sheet")}, room for two lines; below it the sheet's rows are soft grey bars with no letters. Beside the briefcase, a bundle of banknotes tied with string. A bare bulb over the alley door at the upper left is the one light source, a clear cream, never orange or amber. The ground is the alley's brick wall, a strong jade green; the shadows a deep wine red.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the seal was the national eagle on a sheet the words call the mayor's.
+    repaint: {
+      from: "close.last_call.a1.png",
+      change:
+        "the seal at the sheet's top becomes a plain round embossed ring, raised white on white, with only a small plain street lamp inside it; no eagle, no bird, no shield, no stars and no national emblem",
+    },
     asks: "Last Call's close: the briefcase, its pay list set in code (new:close:last_call:painted)",
   },
   "close/down_number_nine": {
@@ -298,7 +327,14 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   "close/hill_account": {
     act: 2,
     cast: [face("night_man", "the big shaved-headed watchman in the grey uniform")],
-    scene: `Scene: a savings bank's marble hall at night in 1931. In front, a bank's deposit book lies open on the marble floor, its ruled rows filled with soft grey pen strokes that are not letters, and one row across the middle of the right page left clean and wider than the others, a plain empty band; the book is the focal point. Behind it a big shaved-headed night watchman in a grey uniform jacket sits up on the marble, rubbing the back of his head, dazed. A brass lamp at the teller's cage at the upper left is the one light source, a clear cream, never orange or amber. The ground is the marble walls, a pale cream like fresh paper, cool in the shade, never peach or apricot; the shadows a deep sea green.`,
+    scene: `Scene: a savings bank's marble hall at night in 1931. In front, a bank's deposit book lies open on the marble floor near us, large, filling most of the bottom half of the picture, its ruled rows filled with soft grey pen strokes that are not letters, and across the middle of the right page one clean, empty band about four ruled rows tall runs the page's full width from the gutter to its outer edge, flat, with no lines or marks in it; the book is the focal point. Behind it a big shaved-headed night watchman in a grey uniform jacket sits up on the marble, rubbing the back of his head, dazed. A brass lamp at the teller's cage at the upper left is the one light source, a clear cream, never orange or amber. The ground is the marble walls, a pale cream like fresh paper, cool in the shade, never peach or apricot; the shadows a deep sea green.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the clean row was about 380 x 55 px for a 66-character line. Try 1 of this
+    // pass, three ruled rows on a page 400 px wide, held it at 14 px at 1024 wide: the book comes nearer, the band four rows tall.
+    repaint: {
+      from: "close.hill_account.a1.png",
+      change:
+        "the deposit book lies nearer to us and larger, filling most of the bottom half of the picture, each of its pages about a third of the picture's width; across the middle of its right page one clean, empty band about four ruled rows tall runs the page's full width from the gutter to its outer edge, lying flat, with no lines or marks in it; the pen strokes above and below the band stay; the watchman stays behind the book as he is",
+    },
     asks: "The Hill Account's close: the deposit book (new:close:the_hill_account:painted), the night man sitting up on the marble",
   },
   "close/molly_b": {
@@ -308,13 +344,25 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   },
   "close/stewards_report": {
     act: 2,
-    scene: `Scene: close on a drafting table in a mine's site office at night in 1931, seen from above. A typed report of four pages lies over a large survey map of a coal mine's workings: the lake's shore inked as a long blue curve, the survey's limit a dotted line, and a pencil line running out past both under the lake; ${BLANK("the report's top half")}, room for four lines; a small receipt is pinned to its corner, ${BLANK("its face")}; the report and the pencil line are the focal point. A green-shaded lamp at the upper left is the one light source, a clear white, never orange or amber. The ground is the drafting table's board, a strong cerulean blue; the shadows a deep indigo.`,
+    scene: `Scene: close on a drafting table in a mine's site office at night in 1931, seen from above. A typed report of four pages lies over a large survey map of a coal mine's workings: the lake's shore inked as a long blue curve, the survey's limit a dotted line, and a pencil line running out past both under the lake; ${BLANK("the report's top half")}, room for four lines; a receipt is pinned at the report's lower left corner, half over the map, about a quarter of the picture's width and a quarter of its height, lying flat and square to us, untilted, and ${BLANK("its face")}; the report and the pencil line are the focal point. A green-shaded lamp at the upper left is the one light source, a clear white, never orange or amber. The ground is the drafting table's board, a strong cerulean blue; the shadows a deep indigo.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the receipt was about 180 x 130 px and tilted, for an 84-character line.
+    repaint: {
+      from: "close.stewards_report.a1.png",
+      change:
+        "the small tilted receipt pinned at the report's upper corner is gone; instead a much larger receipt, about a quarter of the picture's width and a quarter of its height, is pinned with the same brass pin at the report's lower left corner, half over the survey map, lying flat and square to us, untilted, its face a plain clean blank with nothing on it; the report's own blank top half stays clear and empty",
+    },
     asks: "The Steward's report and survey (new:close:the_steward_s_report:painted) and Ostrow's receipt (:receipt)",
   },
   "close/numbers_man": {
     act: 2,
     cast: [face("big_sal", "the huge man in the camel overcoat and grey fedora")],
-    scene: `Scene: a barbershop's doorway on a slum street at night in 1931. In front, a man's battered hat lies upturned on the pavement and a scatter of small white paper betting slips has spilled from it, each slip a plain blank white face with nothing written on it, room for three figures; behind them, in the barbershop's lit doorway beside its striped pole, a huge man in a pale camel overcoat over a wine-red suit and a grey fedora stands with his thumbs in his waistcoat, amused; the slips are the focal point. The lit doorway at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the shadows a deep wine red.`,
+    scene: `Scene: a barbershop's doorway on a slum street at night in 1931. In front, a man's battered hat lies upturned on the pavement and about eight white paper betting slips have spilled from it, each the size of a playing card and a plain blank white face with nothing written on it, room for three figures, one of them lying flat and square to us at the front; nobody stoops or crouches over them; behind them, in the barbershop's lit doorway beside its striped pole, a huge man in a pale camel overcoat over a wine-red suit and a grey fedora stands with his thumbs in his waistcoat, amused; the slips are the focal point. The lit doorway at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the shadows a deep wine red.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): two crouching men nobody asked for (one read as a second detective) and small slips.
+    repaint: {
+      from: "close.numbers_man.a1.png",
+      change:
+        "the two crouching men in suits are gone and the pavement where they were is empty; the spilled betting slips are fewer, about eight, and each one larger, about the size of a playing card, plain blank white with nothing written on it, one of them lying flat and square to us at the front of the picture; the huge man in the camel overcoat stays in the lit doorway exactly as he is",
+    },
     asks: "The Numbers Man's close: the slips «417» set in code (new:close:the_numbers_man:painted), Big Sal at the barbershop door",
   },
   "close/pit_mouth": {
@@ -366,7 +414,13 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   // Act 2's lead cards with no line: the picture says it.
   "lead/fish_trucks": {
     act: 2,
-    scene: `Scene: a dirt road along a coal mine's fence at night in 1931. Three boxy delivery trucks drive in a line toward the pithead with their headlamps on, each truck's side panel painted a plain flat cream with no letters on it; the first truck is the focal point. Their headlamps are the light, a clear cream, never orange or amber. The ground is the night sky, a strong pale green going to a deep indigo over the hills.`,
+    scene: `Scene: a dirt road along a coal mine's fence at night in 1931. Three boxy delivery trucks drive in a line toward the pithead with their headlamps on, each truck's side panel painted a plain flat cream with no letters on it, every cab dark with nobody seen at the wheel; the first truck is the focal point. Their headlamps are the light, a clear cream, never orange or amber. The ground is the night sky, a strong pale green going to a deep indigo over the hills.`,
+    // Words-art 2 (2026-12-09; words-art-check.md): the driver wore the detective's brown fedora, brown coat and red tie.
+    repaint: {
+      from: "lead.fish_trucks.a1.png",
+      change:
+        "the first truck's cab is dark: its windscreen shows only a faint reflection of the night and nobody is seen inside it, no driver, no hat, no coat and no tie",
+    },
     asks: "Act 2's card: the Fish Trucks (its lettering COYLE BROS. FRESH FISH set in code if wanted)",
   },
   "lead/numbers_man": {

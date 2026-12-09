@@ -25,18 +25,19 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath as packetOf, readAmendments, readSubjects } from "../../../tools/art/catalog.ts";
 import type { Amendments, ArtPaths, Job, Subjects } from "../../../tools/art/jobs.ts";
 import { buildArtCatalog } from "../../../tools/art/jobs.ts";
-import { BYSTANDER } from "../../../tools/art/people.ts";
+import { BYSTANDER, THING, THING_FRAME } from "../../../tools/art/people.ts";
 import { DEBTOR_FACES } from "../../../packages/content-noir/src/act1/boss.ts";
 import { DUTY_BACKGROUND, enemyPose, noirTables, storyPath } from "./tables.ts";
 import { DEBTOR_FIGURES, DEBTOR_LINE } from "./debtors.ts";
 import type { StyleId as SkinId } from "./packets.ts";
 import { STYLES as SKINS, packet as readPacket } from "./packets.ts";
 import { ACT_CASES, ACT_FIGURES, ACT_PLATES, ACT_REUSED_PLATES, OVERLAYS, posesOf } from "./acts.ts";
-import { PEOPLE, VOICES } from "./people.ts";
+import { PEOPLE, PLATE_FACES, VOICES } from "./people.ts";
 import { ACT_PANELS, EXTRA_CARDS, RETIRED, STORY_PANELS, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
 import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
+import { WORDS } from "./words.ts";
 import { COMPOSED, HUB, HUB_PARTS, MAP_CLOSING, ROOM_CLOSING, TILES, hubFile } from "./hub.ts";
 import { HUB_SPOTS, hubSpec, readDesign } from "./hubspots.ts";
 
@@ -482,7 +483,7 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     // Top-up 4 (2026-12-07; notes/art-hub-asks.md §1): the five districts painted to the bottom edge; the Flats and the Cut from their second pictures.
     // Top-up 4's independent look (2026-12-07): Down Number Nine painted again with its chalked doors large enough to see.
     // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): the Anchor's hat on the bar, Sorkin's silver with its tickets, the school's empty coats.
-    const words: Readonly<Record<string, number>> = { "bg/case/closing_time_at_the_anchor": 1, "bg/case/sorkin_writes_everything_down": 2, "bg/case/the_school_on_cable_street": 3, "bg/case/chalk_on_the_water_tower": 1 };
+    const words: Readonly<Record<string, number>> = { "bg/case/closing_time_at_the_anchor": 2, "bg/case/sorkin_writes_everything_down": 2, "bg/case/the_school_on_cable_street": 3, "bg/case/chalk_on_the_water_tower": 1 };
     expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/down_number_nine", "bg/case/somebodys_been_in_her_room", "bg/district/crown_hill", "bg/district/cut", "bg/district/flats", "bg/district/lantern_row", "bg/district/narrows", ...Object.keys(words)].sort());
     for (const [key, s] of again) {
       const j = job(key);
@@ -529,6 +530,16 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
       if (p.repaint !== undefined) {
         expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${bust}\\.png$`)), expect.stringMatching(new RegExp(`/rejected/${p.repaint.replace(/\./g, "\\.")}$`))]);
         expect(j.prompt.startsWith("The reference images are two. The first is a head-and-shoulders portrait of this person"), id).toBe(true);
+        continue;
+      }
+      // Words-art 2 (2026-12-09): or a thing staged as a bystander (people.ts `thing`), painted from its words with no person
+      // in it, and a sitter's portrait passed only for the likeness a thing shows (Hale's on its easel).
+      if (p.thing !== undefined) {
+        expect(j.refs ?? [], id).toEqual(p.thing.ref === undefined ? [] : [expect.stringMatching(new RegExp(`/${p.thing.ref.file.replace(/\./g, "\\.")}$`))]);
+        expect(j.prompt, id).toContain(THING_FRAME);
+        expect(j.prompt, id).toContain(THING);
+        expect(j.prompt, id).not.toContain(BYSTANDER);
+        expect(j.prompt, id).toContain(p.look);
         continue;
       }
       // Or from a full-length figure of the same person (people.ts `figure`: Hale at the ball from his boss idle).
@@ -843,6 +854,51 @@ describe("words-art (2026-12-09): the faces the new words put beside a line (BUI
     for (const id of PORTRAITS) expect(job(`bust/${id}`).prompt.replaceAll("plainly not a child", ""), id).not.toMatch(/\b(boy|boys|child|children)\b/i);
     for (const id of ["augie_paper", "cobbler", "strand_statement"]) expect(job(`bust/${id}`).prompt, id).toMatch(/no letters, words or numbers/);
     expect(job("bust/augie_paper").prompt).toMatch(/a thin lilac-grey carbon copy of a printed form folded in thirds/);
+  });
+});
+
+describe("words-art 2 (2026-12-09): what the W13 check sent back and the painter's not-reached list (yard/notes/words-art-2.md)", () => {
+  it("paints each close the check sent back again from its earlier picture, set aside, changing only what it named", () => {
+    const again: Readonly<Record<string, RegExp>> = {
+      "close/dots_room": /under one single row of the second column only/,
+      "close/sal": /about twice as tall as a ruled row.*the page's full width.*no finger or thumb is over the band/,
+      "close/anchor": /battered dark brown felt hat.*nothing on it is grey, it has no black ribbon/,
+      "close/numbers_man": /the two crouching men in suits are gone/,
+      "close/last_call": /a small plain street lamp inside it; no eagle/,
+      "close/hill_account": /about four ruled rows tall/,
+      "close/stewards_report": /about a quarter of the picture's width and a quarter of its height, .*untilted/,
+      "lead/fish_trucks": /nobody is seen inside it, no driver, no hat, no coat and no tie/,
+    };
+    for (const [key, change] of Object.entries(again)) {
+      const j = job(key);
+      const w = WORDS[key]!;
+      expect(w.repaint, key).toBeDefined();
+      expect(j.refs!.at(-1), key).toMatch(new RegExp(`/rejected/${w.repaint!.from.replace(/\./g, "\\.")}$`));
+      expect(j.prompt, key).toMatch(change);
+      expect(j.prompt, key).toContain("is an earlier painting of this same picture");
+    }
+    expect(Object.entries(WORDS).filter(([, w]) => w.repaint !== undefined).map(([k]) => k).sort()).toEqual(Object.keys(again).sort());
+    // Cheap Wine (Sneaky Pete) lies on its side inside the card's band; the Anchor's plate keeps a working man's hat.
+    expect(job("card/sneaky_pete").prompt).toMatch(/lying on its side along a wet stone ledge/);
+    expect(job("bg/case/closing_time_at_the_anchor").prompt).not.toMatch(/grey felt hat/);
+  });
+
+  it("gives the chalk boy a head no one could take for the jungle's road kid, and paints the jungle's kinds what their names mean", () => {
+    const boy = job("bust/road_kid").prompt;
+    expect(boy).toMatch(/bare-headed with no cap or hat/);
+    expect(boy).not.toMatch(/newsboy cap|grey cap/);
+    expect(job("office/glass/road_kid").prompt).not.toMatch(/newsboy cap/);
+    const named: Readonly<Record<string, RegExp>> = {
+      jungle_buzzard: /bottle/, mack: /straight razor/, yard_bull: /railroad lantern.*badge|badge.*railroad lantern/, nightbird: /whistling.*street lamp/,
+      torpedo: /gun/, flatfoot: /banknote.*breast pocket/, precinct_dick: /shield badge/, sandhog: /lamp on its front/,
+    };
+    expect(Object.keys(PLATE_FACES).sort()).toEqual(Object.keys(named).sort());
+    for (const [id, what] of Object.entries(named)) {
+      const b = job(`bust/${id}`);
+      expect(content.enemies[id as keyof typeof content.enemies], id).toBeDefined();
+      expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/raw/char\\.${id}\\.idle\\.png$`))]);
+      expect(b.prompt, id).toMatch(what);
+    }
   });
 });
 

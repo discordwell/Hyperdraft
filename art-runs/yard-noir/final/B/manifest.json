@@ -421,8 +421,8 @@
   "gus": {
    "height": 0.3864,
    "canvas": [
-    859,
-    825
+    765,
+    844
    ],
    "baseline": 821,
    "anchor": 384,
@@ -593,11 +593,11 @@
   "peacoat": {
    "height": 0.63,
    "canvas": [
-    969,
-    1194
+    1052,
+    1197
    ],
    "baseline": 1190,
-   "anchor": 412,
+   "anchor": 495,
    "facing": "left",
    "poses": [
     "idle",
@@ -626,11 +626,11 @@
   "picket_captain": {
    "height": 0.525,
    "canvas": [
-    750,
-    996
+    857,
+    1092
    ],
    "baseline": 992,
-   "anchor": 356,
+   "anchor": 463,
    "facing": "left",
    "poses": [
     "idle",
@@ -738,7 +738,7 @@
    "height": 0.441,
    "canvas": [
     603,
-    838
+    905
    ],
    "baseline": 834,
    "anchor": 301,
@@ -839,6 +839,26 @@
    "anchor": 112,
    "facing": "left"
   },
+  "ashworth_lectern": {
+   "height": 0.4326,
+   "canvas": [
+    311,
+    822
+   ],
+   "baseline": 818,
+   "anchor": 155,
+   "facing": "left"
+  },
+  "black_candle": {
+   "height": 0.294,
+   "canvas": [
+    160,
+    561
+   ],
+   "baseline": 557,
+   "anchor": 76,
+   "facing": "left"
+  },
   "brakeman": {
    "height": 0.378,
    "canvas": [
@@ -878,6 +898,36 @@
    "baseline": 755,
    "anchor": 164,
    "facing": "left"
+  },
+  "chairman_seated": {
+   "height": 0.3276,
+   "canvas": [
+    381,
+    625
+   ],
+   "baseline": 621,
+   "anchor": 213,
+   "facing": "right"
+  },
+  "coffee_wagon": {
+   "height": 0.378,
+   "canvas": [
+    715,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 405,
+   "facing": "left"
+  },
+  "company_guard": {
+   "height": 0.42,
+   "canvas": [
+    310,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 175,
+   "facing": "right"
   },
   "daly": {
    "height": 0.378,
@@ -939,6 +989,16 @@
    "anchor": 123,
    "facing": "left"
   },
+  "dot_clerk": {
+   "height": 0.315,
+   "canvas": [
+    360,
+    601
+   ],
+   "baseline": 597,
+   "anchor": 141,
+   "facing": "right"
+  },
   "dot_league": {
    "height": 0.357,
    "canvas": [
@@ -948,6 +1008,16 @@
    "baseline": 676,
    "anchor": 119,
    "facing": "left"
+  },
+  "dot_ledgers": {
+   "height": 0.315,
+   "canvas": [
+    445,
+    601
+   ],
+   "baseline": 597,
+   "anchor": 246,
+   "facing": "right"
   },
   "dot_loft": {
    "height": 0.357,
@@ -1009,6 +1079,16 @@
    "anchor": 203,
    "facing": "right"
   },
+  "forty_first": {
+   "height": 0.42,
+   "canvas": [
+    301,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 145,
+   "facing": "left"
+  },
   "hale": {
    "height": 0.42,
    "canvas": [
@@ -1017,6 +1097,16 @@
    ],
    "baseline": 794,
    "anchor": 169,
+   "facing": "left"
+  },
+  "hale_crepe": {
+   "height": 0.42,
+   "canvas": [
+    414,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 198,
    "facing": "left"
   },
   "housekeeper": {
@@ -1069,6 +1159,16 @@
    "anchor": 138,
    "facing": "right"
   },
+  "landlady_word": {
+   "height": 0.3906,
+   "canvas": [
+    313,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 154,
+   "facing": "right"
+  },
   "laundry_driver": {
    "height": 0.4074,
    "canvas": [
@@ -1087,6 +1187,16 @@
    ],
    "baseline": 755,
    "anchor": 179,
+   "facing": "left"
+  },
+  "marked_man": {
+   "height": 0.4074,
+   "canvas": [
+    234,
+    775
+   ],
+   "baseline": 771,
+   "anchor": 101,
    "facing": "left"
   },
   "men_in_the_forms": {
@@ -1158,6 +1268,16 @@
    "baseline": 715,
    "anchor": 199,
    "facing": "left"
+  },
+  "strand": {
+   "height": 0.42,
+   "canvas": [
+    299,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 147,
+   "facing": "right"
   },
   "strikers": {
    "height": 0.399,

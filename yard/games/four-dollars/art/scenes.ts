@@ -348,15 +348,17 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The long bar counter runs low across the back of the band, dark wood in shadow, its top below the characters' waists.",
       "A ship's wheel hangs high on the left wall, above the band.",
       "Chairs stand upside down on two round tables at the far right, low and dark.",
-      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Haller's hat on the bar, the one his close finds the letter in.
-      "On the bar counter, a little right of the middle, a man's grey felt hat with a dark band lies crown down, low and in the band's shadow.",
+      // Words-art (2026-12-09; BUILD-WORDS §4 Act 1): Haller's hat on the bar, the one his close finds the letter in. Words-art 2
+      // (2026-12-09; words-art-check.md): a working man's brown hat, since a grey felt hat with a black band read as the gentleman's homburg.
+      "On the bar counter, a little right of the middle, a working man's battered dark brown felt hat with a crushed crown and a sweat-stained band lies crown down, low and in the band's shadow.",
     ],
     ground: chromeYellow("the bar's upper walls are a flat, clear chrome yellow"),
     band: bottle,
     floor: boards(bottle),
     repaint: {
-      from: "bg.case.closing_time_at_the_anchor.a1.png",
-      change: "on the bar counter, a little right of the middle, a man's grey felt hat with a dark band now lies crown down, small, low and in the band's shadow; everything else stays exactly where and as it is",
+      from: "bg.case.closing_time_at_the_anchor.a2.png",
+      change:
+        "the small hat lying crown down on the bar counter, a little right of the middle, becomes a working man's battered dark brown felt hat with a crushed crown and a sweat-stained band, nothing on it grey and no black ribbon; it stays small, low, in the same place and in the band's shadow; everything else stays exactly where and as it is",
     },
   },
   "bg/case/ashworth_study": {

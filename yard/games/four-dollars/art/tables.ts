@@ -415,7 +415,7 @@ export function noirTables(o: {
     const words = WORDS[row.key];
     if (words !== undefined) {
       if (recipe.cleared === null) skip("the words' pictures are painted in style B only (words.ts)", "none", "panel");
-      else pictures.push({ ...panelPicture({ key: row.key, file: row.file, act: words.act, scene: words.scene, ...(words.cast === undefined ? {} : { cast: words.cast }) }, recipe), standin: row.standin });
+      else pictures.push({ ...panelPicture({ key: row.key, file: row.file, act: words.act, scene: words.scene, ...(words.cast === undefined ? {} : { cast: words.cast }), ...(words.repaint === undefined ? {} : { repaint: words.repaint }) }, recipe), standin: row.standin });
       continue;
     }
     const hub = HUB[row.key];
@@ -461,8 +461,9 @@ export function noirTables(o: {
         // Story v2: a figure painted again passes its earlier picture after the face's portrait, from the rejected images.
         if (p.repaint !== undefined && (p.figure !== undefined || face === undefined)) throw new Error(`people.ts ${row.contentId}: a figure painted again needs a portrait for its face`);
         const from: FigureFrom =
-          p.repaint !== undefined ? { repaint: { face: face!, earlier: p.repaint } } : p.figure !== undefined ? { figure: p.figure } : p.face !== undefined ? { face: p.face } : bust ? { bust: row.contentId } : null;
-        pictures.push({ ...personFigure({ key: row.key, file: row.file, who, look: p.look, pose: p.pose, act: p.act ?? 1, square: p.canvas === "square", from }, recipe), standin: row.standin });
+          p.thing !== undefined ? null : p.repaint !== undefined ? { repaint: { face: face!, earlier: p.repaint } } : p.figure !== undefined ? { figure: p.figure } : p.face !== undefined ? { face: p.face } : bust ? { bust: row.contentId } : null;
+        // Words-art 2 (2026-12-09): a thing staged as a bystander (people.ts `thing`) is painted from its words, with no person in it.
+        pictures.push({ ...personFigure({ key: row.key, file: row.file, who, look: p.look, pose: p.pose, act: p.act ?? 1, square: p.canvas === "square", from, ...(p.thing === undefined ? {} : { thing: p.thing }) }, recipe), standin: row.standin });
         break;
       }
       case "bust": {
