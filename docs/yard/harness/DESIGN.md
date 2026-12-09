@@ -449,7 +449,15 @@ bill (3.6), runs under a wall budget, writes seeds in chunks with one result
 file a chunk, and continues from what is there when started again. A stage's
 job is `harness/jobs/<stage>.job.ts`, which reads what it measures from the
 game's manifest. A job that measures a fixed set (T6: the kept style's
-pictures) says so and claims no seeds and no interval.
+pictures) says so and claims no seeds and no interval. Every stage whose work
+holds a job has its file: T5 the forks, T6 the style, A2 the pilot as it stands,
+A5 and F2 the ladder on confirm seeds on the hard setting, J1, F4 and F6 their
+steps at one head (each lane's loop, the checks, the build, the browser run,
+each variant), every step run once and recorded, never judged. A part of a
+stage's measurement that no tool makes yet is refused by name, in the bill and
+the result, and the rest runs: the run is not held for a tool nobody built.
+One start of a job runs at most `job.start-hours`†, then stops and continues
+when started again.
 
 ### 2.2 The stage graph
 

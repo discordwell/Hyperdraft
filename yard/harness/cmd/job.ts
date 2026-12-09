@@ -7,7 +7,8 @@
 //
 // The job's definition: `--spec <file.json>`, or the stage's file found by name, `harness/jobs/<stage>.job.ts`, whose
 // `job(ctx)` returns a JobSpec (written by the unit that owns the measurement). A chunk runs its `cmd` with {from},
-// {to}, {chunk}, {workers} and {out} filled in; it writes JSON to {out}, or prints it.
+// {to}, {chunk}, {workers} and {out} filled in; it writes JSON to {out}, or prints it. A part of the measurement no
+// tool makes yet is named in the spec's `lacks`: the bill and the result say it was refused, and the rest runs.
 //
 // What it writes:
 //   <chunks>/<chunk>.json   one a chunk, renamed into place when the chunk is done; a chunk killed half way leaves none
@@ -74,9 +75,26 @@ export type JobSpec = JobSample & {
   readonly cwd?: string;
   /** Folds the chunks' results into the stage's result (a job file in TypeScript only). */
   readonly combine?: (results: readonly unknown[]) => unknown;
+  /**
+   * The parts of the stage's measurement no tool can make yet, each with the tool it lacks. The job runs every other
+   * part; these it refuses by name, in its bill before it runs and in its result, so the stage's seats know what was
+   * not measured and the run is not held for a tool nobody has built.
+   */
+  readonly lacks?: readonly Lack[];
 };
 
-export type JobCtx = { readonly game: string; readonly stage: string; readonly round: number; readonly yard: string };
+/** A part of a stage's measurement that no tool makes yet, and the tool it lacks. */
+export type Lack = { readonly part: string; readonly tool: string };
+
+export type JobCtx = {
+  readonly game: string;
+  readonly stage: string;
+  readonly round: number;
+  readonly yard: string;
+  /** The runs folder the result is written into (`<runs>/<game>/results/...`), when --out is there; a job that runs
+   * checks writes their verdicts beside the run's own. */
+  readonly runs?: string;
+};
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
 
@@ -120,7 +138,17 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
     ...(o["outputBytes"] === undefined ? {} : { outputBytes: num("outputBytes", 0) }),
     ...(typeof o["cwd"] === "string" ? { cwd: o["cwd"] } : {}),
     ...(typeof o["combine"] === "function" ? { combine: o["combine"] as (results: readonly unknown[]) => unknown } : {}),
+    ...(o["lacks"] === undefined ? {} : { lacks: lacksOf(o["lacks"], fail) }),
   };
+}
+
+function lacksOf(v: unknown, fail: (why: string) => never): readonly Lack[] {
+  if (!Array.isArray(v)) return fail("'lacks' lists the parts no tool makes yet, each { part, tool }");
+  return v.map((x, i) => {
+    const o = (typeof x === "object" && x !== null ? x : {}) as Record<string, unknown>;
+    const text = (k: string) => (typeof o[k] === "string" && (o[k] as string).trim() !== "" ? (o[k] as string) : fail(`lacks ${i + 1}: '${k}' says ${k === "part" ? "what is not measured" : "the tool it needs"}`));
+    return { part: text("part"), tool: text("tool") };
+  });
 }
 
 /** The stage's job: --spec, else `harness/jobs/<stage>.job.ts`. Null when neither exists. */
@@ -147,6 +175,7 @@ export function billLines(stage: string, round: number, spec: JobSpec, done: rea
     `job ${stage}, round ${round}: ${spec.what}`,
     `  the bill: ${spec.arms} arm${spec.arms === 1 ? "" : "s"} x ${"fixed" in spec ? `${spec.fixed} ${spec.of}, a fixed set measured whole: no sample, no interval` : `${spec.seeds} seeds, expected interval ${spec.interval}`}; ${n} chunk${n === 1 ? "" : "s"} on ${spec.workers} worker${spec.workers === 1 ? "" : "s"} each`,
     `  estimate: ${hours(est)} thread-hours (${Math.round(spec.chunkThreadSeconds)} thread-seconds a chunk), about ${hours(est / spec.workers)} h of wall time; wall budget ${hours(spec.wallBudget)} h a start`,
+    ...(spec.lacks ?? []).map((l) => `  refused, not measured here: ${l.part}: it lacks ${l.tool}`),
   ];
   if (done.length > 0) {
     const measured = done.reduce((a, c) => a + (c.ms / 1000) * c.slots, 0) / done.length;
@@ -352,6 +381,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
         complete: true,
         chunks: n,
         bill: { arms: spec.arms, ...("fixed" in spec ? { fixed: spec.fixed, of: spec.of } : { seeds: spec.seeds, interval: spec.interval }), estimateThreadHours: (spec.chunkThreadSeconds * n) / 3600, measuredThreadHours: threadSeconds / 3600, wallHours: wall / 3600 },
+        ...(spec.lacks && spec.lacks.length > 0 ? { lacks: spec.lacks } : {}),
       },
       // Each chunk's file, from the result's own folder: no absolute path enters the run folder git tracks.
       chunks: ordered.map((c) => ({ id: c.id, file: relative(dirname(o.out), join(o.chunks, `${c.id}.json`)) })),
@@ -364,6 +394,12 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     if (watch !== null) clearInterval(watch);
     rmSync(lock, { force: true });
   }
+}
+
+/** The runs folder of a result file at <runs>/<game>/results/<stage>/r<n>/p<k>.json, or null. */
+export function runsOf(out: string): string | null {
+  const m = /^(.*)[/\\][^/\\]+[/\\]results[/\\][^/\\]+[/\\]r\d+[/\\]p\d+\.json$/.exec(resolve(out));
+  return m === null ? null : m[1]!;
 }
 
 /** The chunks' folder for a result file at runs/<game>/results/<stage>/r<n>/p<k>.json: runs/<game>/jobs/<stage>/r<n>/p<k>. */
@@ -388,7 +424,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(usage);
     return 2;
   }
-  const ctx: JobCtx = { game: values.game, stage, round, yard: YARD };
+  const runs = runsOf(values.out);
+  const ctx: JobCtx = { game: values.game, stage, round, yard: YARD, ...(runs === null ? {} : { runs }) };
   let spec: JobSpec | null;
   try {
     spec = await loadSpec(ctx, values.spec === undefined ? null : resolve(values.spec));
