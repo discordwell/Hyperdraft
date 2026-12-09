@@ -282,3 +282,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - quote: my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well. Excess "unmeasured" a whole selection screen at the beginning
 - mark: instruction, kept
 - placed: T7, A1, A4, F1, W1
+
+## LN35
+
+- at: 2026-12-09T12:19:39.104Z
+- by: maintainer
+- rule: T5's last look round (round 4) ends the stage, so it leaves nothing in open that this lane cannot fix: (1) lookers read every string the text game shows in the first act against docs/yard/harness/WORDS.md (LN34) as a newcomer would: the foes' and cards' names and words, the leads' text, the forecast's lines, the reward and forge lines: a line nobody would say, a term used before it is shown, a rule number or id, or a line the screen does not need is a finding with the words a person would use; the first-timer plays Wolves at the Fold through the Great Tor on Hard using the forecast and says whether the sized Fell is a fight worth playing or a chore; (2) the fixer fixes what is this lane's (delve's content, its modules, its words), and round 3's three open items are routed now: the stage line that says the last of them are in while an arrival is told, the status line that names a foe twice, and the first game's furniture on the text screen are the chassis's text, shared with the first game's pinned record: file one ask to the harness lane for the three with pnpm yard ask and list them in left; (3) open holds only a defect in this lane's own paths that the round did not fix, and a defect in another lane's paths is always an ask and goes in left.
+- mark: instruction, kept
+- placed: T5

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T12:19:24.456Z",
+  "at": "2026-12-09T12:19:41.051Z",
   "machine": {
     "mechanicsHash": "cad76e5ababe3aac",
     "contentHash": "39a8297afd155954",
     "commit": "9ff3c5d77fa8",
-    "load": 10.68
+    "load": 9.72
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -74,8 +74,27 @@
       "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "cad76e5ababe3aac",
+        "contentHash": "39a8297afd155954",
+        "commit": "9ff3c5d77fa8",
+        "load": 9.72
+      },
+      "evidence": "judged by the session, by hand: Round 3 read in the lane at 9ff3c5d7: nine forks keep measure and direction, one open (spike-bill, the variant); variants, first-minute and probes-r3 tests pass (32). The Fell is sized (first minute 50.2% and 2.2% at Regular, 47.9% and 2.7% at Hard; no first fight won on turn 1; a careless row loses the boss), a full course can be laid over, the forecast shows a row before it is paid for. Three small open items are the chassis's text and go to round 4 by LN35 as an ask."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
