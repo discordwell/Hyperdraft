@@ -4,38 +4,42 @@ For the art list and the builders, one line each, beside `voice-decision.md`'s l
 
 ## The interface
 
-- Every lead card carries a small portrait of who brought it: the channel's person when the lead came to the office, the close's speaker when it was handed on. Doc Hennessy's name shows under his face the first time, as Old Tuesday's does.
+- Every lead card carries a small portrait of who brought it: the channel's person when the lead came to the office, the close's speaker when it was handed on, or the one face in the close's picture when the close has no words (Bridget in the study; the man from the crowd at the shell game; the super; the truck's driver; the big dockworker; the widow; Tuesday at the coffee; the motorman). Doc Hennessy's name shows under his face the first time, as Old Tuesday's does.
+- A close may have no words: the study, and the street's Shell Game, Coal Cellar, Truck, Two Drunks, Cart, Coffee and Trolley. Its picture shows how it came out, and no portrait stands beside an empty line.
 - A lead card has one line and no back. The Casebook shows that same line, never a longer one.
 - The landlady's "Here's one for nothing." (row 9) and Sal's boy's "Want a tip? Costs a dollar." (row 60) show before a lead's line only on a card that person brought, with their face in its corner.
 - The road kid's "Old Tuesday sent me." (row 94) shows only on a card that came by chalk, and never on Old Tuesday's own card (the midpoint).
+- The boy who brings chalk leads has a face of his own and no plate. The jungle's enemy, plated the young tramp (rows 44 and 377), never wears that face.
 - The Fire Bell always arrives by its own bringer, the neighbor at the window, and is never handed on at a close: its line is a shout, and it reads wrong after another person's words.
 - The log and the Casebook name a case by the lead the run followed (The Fire Bell, The Cook Won't Go Down, The Brakeman's Tab, The Cigar Box, A Wedding Band), so a run sees one name for one case.
-- A room with no chip shows its name under the pointer, as its Inspect title (The Study, The Back Room, The Morgue and the rest).
+- A room with no chip shows its name under the pointer, as its Inspect title (The Study, The Back Room, Sal's Office, The Morgue and the rest).
 - A soured elite's card draws its harder state: its pay with no card, and on Sal's card in the door, two boys' shadows behind the glass.
 - Day 9 in the plan's Act 1: one spoken line in the office, the road kid's (row 476), beside his face at the door's glass, the morning the calendar reaches 9. It is the only line the office speaks in Act 1.
-- A close may have two speakers' lines: the school (Augie's, then Stanley's) and the Ragman's two lines in the built boss.
+- A close may have two speakers' lines: the school (Augie's, then Stanley's).
 
 ## The pictures
 
 - Night Court: June Lacey on the bench, her name on her plate, and the desk sergeant at his desk. Its close by fighting: the courthouse steps at night, June already turning to go.
 - Fulton Street at Dawn: one of Dot's crew in a girl's green scarf. Its close: that kid's own portrait, cornered against the shutters, or alone in the gutter when the crew has run.
 - Somebody's Been in Her Room, closed by fighting: the landlady with a broom, glass on the floor, and no schedule in front.
-- The wine cellar's telephone lead: the Ashworths' housekeeper on its card, the same face she has in the study.
-- Her Employer's Letter: Bridget in its corner, and each route's name on its FOLLOW.
-- The Ashworth letter, legible in front of the Anchor's close and the study's: «Friday's silver to be brought up as usual. Renew the Ragman's stake. Burn this. C. A.», in a gentleman's hand.
-- The study: the butler's face on the rival's track, the letter burning at its end; with *cufflink*, a cufflink made like a little brass lamp in Augie's palm in front of the close; with *letter_burned*, the grate in front, a scrap of the same hand in the ash.
-- The Anchor's close: Fritz Haller's portrait, his hat in his hand and the letter out of its band.
-- The water tower with *mark_copied*: Augie's notebook open in front, the chalk door copied in pencil. Closed by fighting: the yard office's lanterns broken behind the brakeman.
-- The Gray Homburg's close: a harbor policeman's portrait (new); in front, the crates open on silver plate and hand mirrors, each stencilled «C.I.L. · BY HAND»; below, the harbor police lifting a drowned man out of the lake, no shoes, chalk ground into both palms.
-- A Clean Pair of Hands: the dead man's hands, clean, on the lead's card; Doc's close with a harmonica reed in his fingers and the toe tag on the slab.
+- The wine cellar's telephone lead: the Ashworths' housekeeper on its card. She is not seen again: nobody but Bridget is in the study.
+- The wine cellar: the door shut at the top of the stairs behind Augie.
+- Mr. Ashworth's Letter: Bridget in its corner, and each route's name on its FOLLOW.
+- The Ashworth letter, legible in front of the Anchor's close and the study's: «Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.», in a gentleman's hand.
+- The study: Bridget at the kitchen door at the left, holding it for Augie, in place of the housekeeper; the butler's face on the rival's track, the letter burning at its end; a cufflink made like a little brass lamp on the desk under the lamp, in the first frame, so the optional step names a thing the player has seen. Its close, with no words: the letter in front and the cufflink in Augie's palm (with *cufflink*), Bridget at the door behind; by fighting, the butler at a cold grate; with *letter_burned*, the grate in front, a scrap of the same hand in the ash.
+- The Anchor: Haller's hat on the bar beside him. Its close: Haller's portrait, his hat in his hand and the letter out of its band.
+- Sal's close: the ledger page headed «TAR STREET · COLLECTED FOR THE RAGMAN» over the row (new:sal-close:ledger-head), so the page says whose debts Sal keeps.
+- Sorkin's back room: shelves of pawned silver plate behind the curtain, a ticket tied to each, so the step Who buys the silver names a thing the player has seen. Closed by fighting: the room in splinters and Sorkin under his desk.
+- The water tower: a pair of boots standing empty under it, in the first frame. With *mark_copied*: Augie's notebook open in front of the close, the chalk door copied in pencil. Closed by fighting: the railroad cops' lanterns broken behind the brakeman.
+- The Packard on Pier Nine's close: a harbor policeman's portrait (new); in front, the crates open on silver plate and hand mirrors, each stencilled «CIVIC IMPROVEMENT LEAGUE · CROWN HILL»; below, the harbor police lifting a drowned man out of the lake, no shoes, chalk ground into both palms; by fighting, the Packard's driver swimming off behind.
+- No Name on the Tag: on the lead's card, a bare foot on a slab with a blank toe tag. The morgue: Doc at the left with his back turned, the coal door open. Doc's close: a dented harmonica from the coat lining in his fingers and the toe tag on the slab.
 - The Jungle with *tuesday_taught*: Tuesday at his pillar behind the bedroll, chalk in hand, showing Augie the marks.
 - Ninth Street: the newsstand man's portrait, counting his week's money twice. Sal's boy's face, a Goon's, for the tip he sells.
 - Smoke Over Tar Street: Ida's face on the card when she brought it; Lottie's plate upstairs in the fire.
-- Sorkin's back room, closed by fighting: the room in splinters and Sorkin under his desk.
-- The street closes, each a portrait beside its line: a man from the shell game's crowd, his money back in his fist (new); the driver on the pier, blue, in Augie's coat; the big stevedore with an arm round the little one (new); the widow with the good coat over her arm (new); Tuesday pouring Augie coffee, the new man at the fire with the others.
+- The street closes, each with no words: a man from the shell game's crowd with his money back in his fist, the shell man's table empty; the super at the lit furnace, counting out a dollar; the truck's driver on the pier, blue, in Augie's coat, loaves floating below; the big dockworker with an arm round the little one; the widow with the good coat over her arm; Tuesday pouring Augie coffee, the new man at the fire with the others; the motorman at the car barn, the two pickpockets put off.
 - Pickpockets on the Trolley: the lead and the case carry this name now.
 - The Ragman's Cart and every form of the boss: Debtors with strangers' faces, plated Debtor.
-- The boss forms: The Roofs' chip names the roofs; the cage form is called The Ragman's Loft, over its first frame.
+- The boss forms: The Roofs' chip names the roofs; the cage form is called The Ragman's Loft, over its first frame. The close in every form: the Ragman on the boards in his coat of coats, dying and laughing, and his black book on its chain, off his wrist, in Augie's hand.
 - The Fence's close with *sorkin_tickets*: the curtain to Sorkin's back room nailed shut with a board.
 
 ## The plan's Act 1 (Dot in the cage)
