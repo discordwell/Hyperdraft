@@ -42,3 +42,25 @@ Progress log, appended as work goes. Continue from the last entry.
 - First game: no trunk move since the builder's merge (origin/yard-trunk 230e96c71 in HEAD). Own trunk worktree at
   scratchpad x4bc/trunk (pnpm install --offline). Schema-12 saves: the X4 check's saves12.json (base 8e0fca85) copied
   to x4bc/; notes/x4b-check-tools/saves-play.ts plays them at a root and writes the trail (trunk vs head).
+- Committed 3565668f (gate: leafFault at each probed end turn, hubFault on every board taking each listed act then the
+  first until none, a greedy walk; opening compares uid:card:tier; 5 engine tests; 3 gate tests; X4-contract.md's gate
+  text). revert.py: each fix fails a test without it. Cut's gate plants: all caught but "forge forgets its price"
+  (a content bug only the game's promise 23 test can see). Builder's plants.py at the head: "gate: value unread" and
+  "gate: hub untaken" now pass alone because the new lines overlap them; both lines planted together fail. Opening
+  plant (moved text) re-planted: caught. My 38 plants: 4 missed (underTheWin target, hub before walkBeat, wiki text
+  check, hesitate event: the last caught by the first game's Bluff tests in the wide set).
+- Schema-12 saves (X4 check's saves12.json from 8e0fca85): trunk and head both play 71/71/55/66 steps the same as the
+  build before X4; head trails == trunk trails.
+- Scratch game moved out of yard/games (scratchpad x4bc/x4bcut-live) before the first game's runs. Text digest at the
+  trunk worktree running (x4bc/text-trunk.txt, 2 workers).
+- Trunk text digest (x4bc/text-trunk.txt at 230e96c7, 101 items, 1123.9 s on 2): equals the builder's base f163c010.
+- The trunk moved (0fceded5: main's line joined, the site unit, run reader). Its changes since 230e96c7 touch no file
+  the text digest or the play reads (core manifest.ts, protocol runlog, shell, client, wiki site pages, harness runs).
+  Merged clean at e62cf127, pnpm install --offline, pnpm typecheck green, pushed. Head digest --against the trunk's
+  running (x4bc/text-head.log), then the trace gate, then pnpm game at 2 workers.
+- Head text digest (e62cf127, merged) --against the trunk's: "the same text", 101 items in 980.6 s on 2. Trace gate at
+  the head running (x4bc/trace-head.log, 2 workers, takes the worker lock).
+- Trace gate (bin/trace.ts --workers 2) waited ~25 min on the worker lock (8 of 8 held by sims running 3 to 6 hours);
+  stopped it (only my process: the other agent's `trace.ts --write --workers 3` untouched) and played the items by
+  notes/x4b-check-tools/trace-shard.ts in two shards (the sim's own traceLine against digest.txt). Shard 1: 50 items,
+  0 differ.

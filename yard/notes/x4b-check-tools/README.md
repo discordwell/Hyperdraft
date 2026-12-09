@@ -19,3 +19,6 @@ Run from `yard/`. None writes the repository but `plants.py` and `revert.py`, wh
 - `revert.py`: undoes each of the check's fixes in turn; each has a test that fails without it.
 - `saves-play.ts <yard> <saves.json> <out.json>`: real schema-12 saves (made by the build before X4 with
   `notes/x4-check-tools/saves.ts make`) loaded and played on by a build; run at the trunk and at the head and compare.
+- `trace-shard.ts <yard> <shard> <shards>`: the trace gate's items by the sim's own `traceLine`, one shard in one
+  process, each line compared with the game's record. It needs no worker pool, so it runs while long sims hold the
+  machine's worker lock; two shards at once are the gate's work on two workers.
