@@ -39,17 +39,31 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "hero", t)).toBe(HERO.x);
   });
 
-  it("keeps a figure present once it stood in its place, through a walk to a new one, and drops it once it is gone", () => {
+  // Regression (ask T7-presence-walk, the second game's slice, 2026-12-09): a figure stayed present through a walk to a
+  // new place, so its plate, intent and statuses jumped there at once while it walked for 0.35 to 0.9 s.
+  it("keeps a figure present through what it does in its place, leaves it out on its way to a new one, and drops it once it is gone", () => {
     const d = staged();
     for (let t = 0; t < 5000; t += 16) d.present(t);
     expect(d.present(5000)).toEqual(["e1", "e2", "hero"]);
+    // e2 falls and e1 closes up to a new place.
     d.place(scene([{ id: "e1", x: 1100 }]), 5000);
-    expect(d.present(5100)).toContain("e1");
-    for (let t = 5100; t < 9000; t += 16) {
+    let back = -1;
+    for (let t = 5016; t < 9000; t += 16) {
       d.prune(t);
-      d.present(t);
+      const p = d.present(t);
+      const walking = !d.rigs.get("e1")!.slot.still(t);
+      if (walking) expect(p, `at ${t} ms, on its way`).not.toContain("e1");
+      if (back < 0 && p.includes("e1")) back = t;
+      // Counted again only where it stands now.
+      if (p.includes("e1")) expect(Math.abs(xAt(d, "e1", t) - d.rigs.get("e1")!.slot.final())).toBeLessThan(0.5);
     }
+    expect(back).toBeGreaterThan(5016);
+    expect(d.present(9000)).toContain("e1");
     expect(d.present(9000)).not.toContain("e2");
+    // A blow struck from its place leaves it counted: the hero steps out and home again.
+    d.beat({ beat: "attack", who: "hero", at: ["e1"], hits: 1, swing: "blow", weight: "medium" }, 9000, 300);
+    d.beat({ beat: "hit", who: "e1", amount: 5, blocked: false, by: "medium" }, 9300, 300);
+    for (let t = 9000; t < 11000; t += 16) expect(d.present(t), `at ${t} ms`).toContain("hero");
   });
 
   it("at motion off stands every figure there at once", () => {
