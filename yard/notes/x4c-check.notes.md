@@ -44,3 +44,19 @@ Checker's notes, appended as the check goes. Branch yard-x4c.
 - delve's tests: 13 files, 246 pass. yard check T4 delve (scratch runs): pass, examined 7.
 - Trunk text digest (01e7301f, 101 items) recorded: $SCRATCH/text-trunk.txt, 1186.9 s on 2 workers.
 - Saves: notes/x4-check-tools/saves.ts at the trunk made only reward and fence (71 steps each); played at the head: same.
+- Plants (notes/x4c-check-tools/plants.py, 48 + 2 for the check's fixes): first pass 34 caught, 13 green, 1 stale.
+  Green: the label in the deck lookup, buy name, whyNot hand name, brief key, scry window line, players' deck and hand
+  lines, template card title; the risk say after the defining one brought someone; the manual's cost column; the
+  gate's notFunctions for tierWord and cleared.say; "mend not allowed in intents" (OPS_ALLOWED_IN is read only by the
+  first game's lints: green for a good reason). Tests added (f4197b9b3): protocol/test/tier-labels.test.ts,
+  players/test/tier-labels.test.ts, shell/test/tier-face.test.ts, cases in contract, module-words, mechanic-contract.
+  Second pass: all caught but the OPS_ALLOWED_IN one.
+- Forge offer on an Act 2 board (forge-offer.ts): "Raise Mattock #3 to salt-iron: 6 salt-iron ore" for a bluesilver
+  Mattock: the card is named bare (delve's forge.ts), the target by its word; narration "Mattock (salt-iron) is upgraded."
+- Saves from the trunk (8: reward, fence, Study, a board with an upgraded card, a fight with one in hand, a fight with a
+  choice waiting, a boss fight) load, observe and play 4 to 163 greedy steps at the head the same as at the trunk.
+- Pushed 891901f54. Head text digest --against the trunk's running (2 workers).
+- Head text digest (891901f54, code as f4197b9b3) --against the trunk's: the same text, 101 items, 976.5 s on 2.
+- Client tests (vitest --project client, 1 worker, frames from the builder's game:frames at fb4ffc5a7): 90 files, 605 pass, 1 skipped. Trace shard 1: 50 items, 0 differ; shard 0 running.
+- Trace by two lock-free shards (x4b-check-tools/trace-shard.ts) at 891901f54: 101 items, 0 differ (51 + 50), 1012 s wall.
+- Merged origin/yard-trunk 10c7c49d at 4749c49e (no conflict; no engine/protocol/sim/content/delve file). typecheck clean; pnpm game --workers 2 ok 241.8 s (fast 3905, harness 212, wiki check, ledger); shell tests 230 pass; fold check pass; delve T4 gate pass. Report written: notes/harness-X4c-check.md.
