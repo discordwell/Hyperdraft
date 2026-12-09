@@ -93,6 +93,9 @@ Every new member and verb has a test on the fixture game (`packages/sim/test/con
      told is not won until it has come and fallen.
   4. In `forks.json` `won-fight`: an arm `{ "name": "told-comes", "sets": { "tuning.mech.noise.wonFight": "comes" } }`
      beside `as-decided`, and drop the `waits` line; in `test/noise.test.ts`, promise 10's examples under each arm.
+     (The X4c check: also add its chunk to `job.chunks`, `won-fight-told-comes`, a copy of `won-fight-as-decided` with
+     `--arm told-comes`, and raise `job.arms` to 27; without them `test/forks.test.ts` fails "runs each arm of each fork
+     once". These steps played in a scratch copy are `notes/x4c-check-tools/x4cwon-arm.patch`.)
 
 ### 4. The game's status table in every fold (T4-fold-scaffold, T4-fold-client)
 
