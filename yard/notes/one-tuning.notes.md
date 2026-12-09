@@ -253,3 +253,6 @@ Progress:
   three-enemy fight at 1024 (a note over the screen's things in the first turn-start frame with three enemies),
   paintings.spec's pickpocket recover (no hit painting seen on the frame aimedAt now finds), peek.spec's Study scroll
   (10 px where 2 is allowed, on the first office frame with Study).
+- Started: the expert on Regular, dev[0..100), 3 workers (out/build/expert-regular-dev100.*).
+- The trace re-recorded at 50a4cb62's content (`node packages/sim/bin/trace.ts --write --workers 3`: 101 items, every
+  line moved, 4,216 s under the lock). The story and players runs re-record it too; whoever merges last records it again.
