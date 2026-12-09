@@ -124,6 +124,43 @@ describe("a claude reader", () => {
   });
 });
 
+// The HE check, 2026-12-09: a reader put the question it was built on, whatever it was handed, so the intro's
+// calibration asked the reference's intro the judged game's question. The careful readers answered "unclear", were
+// replaced, and the stage seated the readers that guessed.
+const OTHER = { id: "other", ask: "Another game's question.", fields: { who: { hero: "the hero", unclear: "the page does not say" } } };
+
+describe("a reader handed another question than its own", () => {
+  it("puts that question, and reads the answer by it (claude)", async () => {
+    const t = tool("claude", claudeSays(result({ who: "hero" })));
+    const r = claudeReader("c", "claude-test", "plain", FIRST_LOOK, { bin: t.bin });
+    const got = await r.read(OTHER, picture());
+    expect(got.answer).toEqual({ who: "hero" });
+    const [seen] = t.log();
+    expect(seen!.argv.at(-1)).toBe(JSON.stringify(schemaOf(OTHER)));
+    expect(seen!.stdin).toContain("Another game's question.");
+    expect(seen!.stdin).not.toContain(FIRST_LOOK.ask);
+    // Its version is still its own question's: the answers on file stay keyed as they were.
+    expect(r.version).toBe(claudeReader("c", "claude-test", "plain", FIRST_LOOK, { bin: t.bin }).version);
+  });
+
+  it("puts that question, and reads the answer by it (codex)", async () => {
+    const t = tool(
+      "codex",
+      `const o = process.argv[process.argv.indexOf("-o") + 1];
+const schema = fs.readFileSync(process.argv[process.argv.indexOf("--output-schema") + 1], "utf8");
+fs.appendFileSync(${JSON.stringify(join("<dir>", "codex.schema"))}.replace("<dir>", require("path").dirname(process.argv[1])), schema);
+fs.writeFileSync(o, JSON.stringify({ who: "hero" }));
+console.log(JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "{}" } }));
+console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 10, output_tokens: 2 } }));`,
+    );
+    const r = codexReader("x", "codex-test", "plain", FIRST_LOOK, { bin: t.bin });
+    const got = await r.read(OTHER, picture());
+    expect(got.answer).toEqual({ who: "hero" });
+    expect(t.log()[0]!.argv.at(-1)).toContain("Another game's question.");
+    expect(readFileSync(join(dir, "codex.schema"), "utf8")).toBe(JSON.stringify(schemaOf(OTHER)));
+  });
+});
+
 describe("a codex reader", () => {
 
 

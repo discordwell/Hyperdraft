@@ -142,10 +142,8 @@ type Reply = { readonly reply: unknown; readonly spend: Spend };
 /** A reader on the claude CLI: `claude -p` with the model named, no tools, no settings, the picture in the message. */
 export function claudeReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "claude";
-  const schema = JSON.stringify(schemaOf(q));
-  const text = promptOf(q, style);
   const image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(p.file).toString("base64") } });
-  const run = async (content: readonly object[], cwd: string): Promise<Reply> => {
+  const run = async (content: readonly object[], cwd: string, schema: string): Promise<Reply> => {
     const msg = { type: "user", message: { role: "user", content } };
     const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", SYSTEM, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
     const limitMs = opts.limitMs ?? callLimitMs();
@@ -175,10 +173,13 @@ export function claudeReader(id: string, model: string, style: Style, q: Words, 
     id,
     tool: "the claude CLI",
     model,
-    version: versionOf("claude", model, SYSTEM, text, schema),
-    async read(_q, picture) {
-      const r = await run([image(picture), { type: "text", text }], dirOf(picture));
-      return { answer: parseAnswer(q, r.reply), spend: r.spend };
+    version: versionOf("claude", model, SYSTEM, promptOf(q, style), JSON.stringify(schemaOf(q))),
+    // The question asked is the one handed in: the calibration asks a reference's page its own question (the HE check,
+    // 2026-12-09: a reader that put the judged game's intro question to the reference's intro was replaced for answering
+    // it right, and the stage seated the readers that guessed).
+    async read(asked, picture) {
+      const r = await run([image(picture), { type: "text", text: promptOf(asked, style) }], dirOf(picture), JSON.stringify(schemaOf(asked)));
+      return { answer: parseAnswer(asked, r.reply), spend: r.spend };
     },
   };
 }
@@ -217,9 +218,8 @@ export const CODEX_PINNED: readonly string[] = [
 /** A reader on the codex CLI: `codex exec`, read only, ephemeral, in the picture's folder, the picture attached. */
 export function codexReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "codex";
-  const schema = JSON.stringify(schemaOf(q));
-  const text = `${SYSTEM} Do not run any command or open any file.\n\n${promptOf(q, style)}`;
-  const run = async (picture: Picture, dir: string): Promise<Reply> => {
+  const textOf = (asked: Words): string => `${SYSTEM} Do not run any command or open any file.\n\n${promptOf(asked, style)}`;
+  const run = async (picture: Picture, dir: string, schema: string, text: string): Promise<Reply> => {
     const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
     try {
       writeFileSync(join(side, "schema.json"), schema);
@@ -257,10 +257,11 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     id,
     tool: "the codex CLI",
     model,
-    version: versionOf("codex", model, ...CODEX_PINNED, text, schema),
-    async read(_q, picture) {
-      const r = await run(picture, dirOf(picture));
-      return { answer: parseAnswer(q, r.reply), spend: r.spend };
+    version: versionOf("codex", model, ...CODEX_PINNED, textOf(q), JSON.stringify(schemaOf(q))),
+    // The question handed in, as for the claude reader.
+    async read(asked, picture) {
+      const r = await run(picture, dirOf(picture), JSON.stringify(schemaOf(asked)), textOf(asked));
+      return { answer: parseAnswer(asked, r.reply), spend: r.spend };
     },
   };
 }
