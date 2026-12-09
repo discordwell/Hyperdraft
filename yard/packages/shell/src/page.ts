@@ -96,6 +96,13 @@ export type Gesture =
 export type FrameRecord = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
 
 /**
+ * The tag a frame of an encounter carries: `case:<id>`, the encounter's id in the game's content (the first game's frame
+ * vocabulary, kept). Every encounter of the acts a stage holds built has at least one frame so tagged; the wiring check
+ * (`screen.wired`) reads the tags the facts recorded, on the build the frames were drawn on.
+ */
+export const encounterTag = (id: string): string => `case:${id}`;
+
+/**
  * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
  * number the screen may show, by field, as the engine says it.

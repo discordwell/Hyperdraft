@@ -12,3 +12,8 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
   fewer acts than its stage; loops/whole.ts `--stage`, pickSeed against the bound; J1/F6 jobs pass `--stage`;
   plant `screen.whole-held-short`; J1.md and F6.md say it. At every act a run must now win in the last act (a death
   there stops inside a held act); before, a loss in the last act passed.
+- Item 1 done: `screen.wired` (G4, J1, F1, F6) over the held acts: a frame tagged `case:<id>` for every encounter
+  (from the frame facts' index, so of the build drawn), and every kept final (`<art run>/final/<style>/`) of those
+  acts asked of the art table by the shell's rule (`packages/shell/src/art/names.ts` `callOf`) and loaded from its own
+  file. Shell: `encounterTag` (page.ts), `ArtTable.hero`. Scaffold: frames tagged by case + one frame per case;
+  `FINALS`/`HERO_ART` in art.tsx. Plants: `screen.wired-no-finals`, `screen.wired-no-frame`. G4.wire.md says it.

@@ -1,7 +1,8 @@
 // The template's art table (packages/shell/src/game.ts `ArtTable`): a game with no pictures yet draws a stand-in for
 // every key, made in code, the same for a key every time: a figure for the hero and each enemy, a ground and a wall for
-// a fight's backdrop, a motif for a card. Its inks are the skin's (skin.tsx `DRAW`). A game's T7 names its pictures in
-// `picture` and `figure`; a key with none keeps its stand-in.
+// a fight's backdrop, a motif for a card. Its inks are the skin's (skin.tsx `DRAW`). A game names its finals in `FINALS`
+// and its hero's id in `HERO_ART`; `picture` and `figure` draw them by the shell's rule (packages/shell/src/art/names.ts
+// `callOf`), which the wiring check asks the table by. A key with no final keeps its stand-in.
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
@@ -44,9 +45,23 @@ function motif(key: string): Drawn {
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
+/**
+ * The finals this client draws, by their name in the art run (`char.<id>.<pose>`, `card.<id>`, `bg.<place>.<name>`), each
+ * the URL of that file as the build serves it: `"char.eel.idle": new URL("<the art run>/final/<style>/char.eel.idle.png",
+ * import.meta.url).href`. The wiring seat names every final (G4.wire.md).
+ */
+const FINALS: Readonly<Record<string, string>> = {};
+
+/** The art run's id of the hero's figure: its finals are `char.<HERO_ART>.<pose>`. */
+const HERO_ART: string | null = null;
+
 export const art: ArtTable = {
-  picture: () => null,
-  figure: () => null,
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  figure: (key, pose) => {
+    const id = key === "hero" ? HERO_ART : key.startsWith("enemy/") ? key.slice("enemy/".length) : null;
+    return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
+  },
+  ...(HERO_ART === null ? {} : { hero: HERO_ART }),
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : box),
 };
 
