@@ -104,7 +104,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     set = got.set;
   }
   const run = set.index.build;
-  const cache = openCache(opts.root, opts.gameId);
+  const cache = openCache(opts.root, opts.gameId, { sign: true });
   const q = opts.question;
   const picked = pagesOf(set, q, opts.sample);
   const all = picked.all;
@@ -248,7 +248,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
 /** The scripted readers on their facts-only calibration, every run: the machinery's proof. */
 async function scriptedStage(opts: StageOpts, set: FactsSet, run: string, panel: number, frames: number, pages: readonly Page[]): Promise<StageResult> {
   const q = opts.question;
-  const cache = openCache(opts.root, opts.gameId);
+  const cache = openCache(opts.root, opts.gameId, { sign: true });
   const cal = calibrationFrames(q);
   const trusted: Calibration[] = [];
   const seated: ScriptedReader[] = [];

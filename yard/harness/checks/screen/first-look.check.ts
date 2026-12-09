@@ -23,7 +23,7 @@ const check: Check = {
   level: "reader",
   cls: "gate",
   stages: ["G4", "J1", "F1", "F6"],
-  plants: ["screen.first-look-tray", "screen.first-look-unread"],
+  plants: ["screen.first-look-tray", "screen.first-look-unread", "screen.first-look-forged"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);
@@ -32,6 +32,8 @@ const check: Check = {
     const q = FIRST_LOOK;
     const cache = openCache(ctx.root, ctx.gameId);
     const run = set.index.build;
+    // Only what the reader stage signed is counted (readers/sign.ts): a line typed into the folder is no answer.
+    const unsigned = cache.keyless !== null ? `; ${cache.keyless}` : cache.unsigned > 0 ? `; ${cache.unsigned} lines on file not signed by this machine's reader stage, not counted` : "";
     const passed = cache.calibrations(q.id, run).filter((c) => c.trusted);
     const trusted = passed.filter((c) => c.kind === "model" || ctx.plant !== null);
     const panel = new Set(trusted.map((c) => `${c.reader}@${c.version}`));
@@ -41,7 +43,7 @@ const check: Check = {
         state: "untrusted",
         examined: 0,
         stamp: ctx.stamp,
-        evidence: `${trusted.length} model readers passed calibration for client build ${run}${passed.length > trusted.length ? ` (and ${passed.length - trusted.length} scripted, which judge no game)` : ""}; ${DECIDE} must decide. Run the reader stage (node harness/readers/stage.ts --game ${ctx.gameId}).`,
+        evidence: `${trusted.length} model readers passed calibration for client build ${run}${passed.length > trusted.length ? ` (and ${passed.length - trusted.length} scripted, which judge no game)` : ""}; ${DECIDE} must decide${unsigned}. Run the reader stage (node harness/readers/stage.ts --game ${ctx.gameId}).`,
       };
     const faults: Fault[] = [];
     let asked = 0;
@@ -59,7 +61,7 @@ const check: Check = {
       else if (no.length >= DECIDE && no.length > yes.length) faults.push(pageFault("screen.first-look", page, `the first look does not read (${no.length} of ${grades.length} trusted readers): ${no[0]!.why}`, "L100", "draw whose turn it is and what the choice asks where the eye lands, beside the hand"));
       else faults.push(pageFault("screen.no-verdict", page, grades.length < DECIDE ? `no verdict: ${grades.length} trusted readers answered this frame as drawn` : `no verdict: the trusted readers split ${yes.length} to ${no.length}`, "L100", "run the reader stage (node harness/readers/stage.ts)"));
     }
-    return gateVerdict(check.id, ctx, set, faults, [`${asked} pages with a pending choice; ${reads} read by ${DECIDE} or more of ${trusted.length} trusted readers (${[...panel].join(", ")})`]);
+    return gateVerdict(check.id, ctx, set, faults, [`${asked} pages with a pending choice; ${reads} read by ${DECIDE} or more of ${trusted.length} trusted readers (${[...panel].join(", ")})${unsigned}`]);
   },
 };
 

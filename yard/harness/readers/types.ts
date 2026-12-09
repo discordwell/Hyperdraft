@@ -89,6 +89,8 @@ export type CacheEntry = {
   readonly version: string;
   readonly answer: Answer;
   readonly at: string;
+  /** The reader stage's signature (sign.ts): an entry without one that verifies is not counted. */
+  readonly sig?: string;
 };
 
 /** One calibration frame: what it was, what was expected, what the reader's answer came to. */
@@ -108,4 +110,6 @@ export type Calibration = {
   /** A model reader's calls on the calibration frames: how many, and the mean time and tokens of one. */
   readonly spend?: { readonly calls: number } & Spend;
   readonly at: string;
+  /** The reader stage's signature (sign.ts). */
+  readonly sig?: string;
 };
