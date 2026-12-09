@@ -98,6 +98,31 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
   this worktree), `harness tests` art-disk (passes alone; it failed while the art tables crashed), the text digest
   (pays records).
 
+- **The trace at R1** (pays recorded it at 192a6eed + D, in 11d96f26): 10 items' play moved against the record at
+  886c1922 (and `run expert regular 1063010`, which stalled, now wins: D's). Each moved by R1's seam, read on this
+  engine with two labs in the scratchpad (`seam-lab/seams.ts`, `choices.ts`):
+  - **The Float at a boss**, 4 items: `run expert`, `mid` and `greedy regular 1063003` take The Float at Act 1's boss
+    and hold it at Act 2's (reward HP 21, 7 and 11 of 70). Before, The Float stopped that boss's heal of missing HP,
+    so they began Act 3 at 21, 7 and 11; now the heal between acts gives all 70. expert lost act 3 day 9 (390 actions)
+    -> lost act 3 day 12 (449); mid act 3 day 6 -> day 11; greedy act 3 day 1 -> day 9. `bench expert-build 1063003`
+    (the build expert 1063003 leaves) lost 37 -> 9 with it.
+  - **The rare card chosen at the HP the fight left**, 6 items: `newcomer 1063017`, `1063024`, `1063038`, `careless
+    1063017`, `1063031`, `1063038` hold no Float. Before, Regular's heal of all missing HP came as the boss case closed,
+    so the boss relic and the rare card were chosen at full HP; now they are chosen at the fight's HP and the heal comes
+    after (rule 186's order). The bots' card choice reads HP (the lookahead scores each option by the HP its rollout
+    ends with). Asked of a fresh bot on the same reward state at the fight's HP and healed in full, each of the six
+    picks a different rare at one boss at least (e.g. newcomer 1063017: master_plan at 38 HP, back_alley_rules at
+    70; careless 1063038 at Act 2: back_alley_rules at 16, con_artist at 70); the relic choices never differed.
+    (careless 1063031's differing pick is at Act 2's boss, read on R7's content; its Act 2 differs from 192a6eed's only
+    by Rosa's tip.)
+  No other item moved. The rule moves no number; the order the documents give (rewards, then the heal) is what moves
+  the six: listed for the tuning wave as a question, not a number (below).
+
+- **pnpm game --workers 2 at 406ae456 (pays' R7 records)**, 338 s: 35 of 38 green, the trace and the text digest
+  among them. Three fail: the fast tests' one, `content-anchor/test/anchor.test.ts` "the-boss passes" (R1's, in a
+  guarded file: the integrator's line, Ask 4); `story check tests` (rule 10's plant, R7's; pays'); `art check tests`
+  (this worktree's art-runs hold Git LFS pointers for `review/b-quiet/img/*.jpg`; the environment's).
+
 ## Asks
 
 1. **To pays: the rule texts (after R1).** As the split's R1 section writes them, the seam's rule numbered **186**

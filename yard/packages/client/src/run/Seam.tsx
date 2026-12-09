@@ -10,7 +10,7 @@ import type { Cutscene } from "../shared/app/seam.ts";
 import { wordsIn } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
-import { ACT_CARD_MS, PANEL_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
+import { ACT_CARD_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import { useHold } from "./hub/parts.tsx";
@@ -19,7 +19,7 @@ import { SetWords } from "./SetWords.tsx";
 
 /** How long a panel holds: the intro's 3 s, or as long as its words take to read at the intro's pace. */
 export const CUTSCENE_PANEL_MS = 3000;
-export const panelHold = (p: EndingPanel): number => Math.max(CUTSCENE_PANEL_MS, PANEL_MS, wordsIn(p.lines.map((l) => l.says)) * READ_MS_PER_WORD);
+export const panelHold = (p: EndingPanel): number => Math.max(CUTSCENE_PANEL_MS, wordsIn(p.lines.map((l) => l.says)) * READ_MS_PER_WORD);
 
 /** Room under the painting for its lines: two lines of two rows each, with a speaker's name. */
 const LINES_H = 190;
