@@ -4,12 +4,15 @@
 // state.
 //
 // Every accepted step and every undo writes the save synchronously (§3.5), except in a fixture (a frame, a test),
-// which never touches the slot. A run is recorded as it is played (BRIEF 5.13) through the engine's recorder and the
-// browser's run log box (runlog.ts).
+// which never touches the slot. A run is recorded as it is played (BRIEF 5.13): the shell's own record of any game
+// (record.ts), sent through the browser's run log box (runlog.ts).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, Committed, Engine, Envelope, EnvelopeExpect, GameShape, Legal, Namespace, ObsOf, ProfileOf, Recorder, RunSetup, StateOf, Stepped, ViewOf } from "../game.ts";
+import type { ActionKey, Committed, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
+import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { ENVELOPE_VERSION } from "../game.ts";
+import type { RecordLine } from "./record.ts";
+import { RunRecord } from "./record.ts";
 import type { RunLogBox } from "./runlog.ts";
 import type { KeyValueStore } from "./save.ts";
 import { readSlot, writeSlot } from "./save.ts";
@@ -20,8 +23,8 @@ export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 /** "run" writes the save and records; "fixture" is a frame or a test, and writes nothing. */
 export type SessionMode = "run" | "fixture";
 
-/** What a session needs of the game: its engine and its storage namespace. */
-export type SessionGame<G extends GameShape> = { readonly engine: Engine<G>; readonly ns: Namespace };
+/** What a session needs of the game: its manifest id (what its record names), its engine and its storage namespace. */
+export type SessionGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G>; readonly ns: Namespace };
 
 export type SessionInit<G extends GameShape> = {
   readonly mode: SessionMode;
@@ -29,7 +32,7 @@ export type SessionInit<G extends GameShape> = {
   readonly profile: ProfileOf<G>;
   /** Where a run's record goes (runlog.ts); a run with none is not recorded. Only "run" sessions record. */
   readonly runlog?: RunLogBox | null;
-  /** The recorder saved with the run (Envelope.rec). */
+  /** The record saved with the run (Envelope.rec). */
   readonly rec?: unknown;
   /** The client the run is played on, named in a new run's record (@yard/protocol ClientInfo). */
   readonly client?: ClientInfo | null;
@@ -48,7 +51,8 @@ export type Accepted<G extends GameShape> = {
 
 export type Refusal = { readonly ok: false; readonly reason: string };
 
-type UndoFrame<G extends GameShape> = { readonly state: StateOf<G>; readonly obs: ObsOf<G> };
+/** A step UNDO can take back: the state and observation before it, and its key (a reload steps the keys again). */
+type UndoFrame<G extends GameShape> = { readonly state: StateOf<G>; readonly obs: ObsOf<G>; readonly key: ActionKey };
 
 export class Session<G extends GameShape> {
   readonly mode: SessionMode;
@@ -62,7 +66,7 @@ export class Session<G extends GameShape> {
   private readonly kept: () => unknown;
   /** The run's record and where it goes; null when this session records nothing. */
   private readonly box: RunLogBox | null;
-  private recorder: Recorder<G> | null = null;
+  private recorder: RunRecord<G> | null = null;
   revision = 0;
   profile: ProfileOf<G>;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
@@ -78,7 +82,7 @@ export class Session<G extends GameShape> {
     this.kept = init.kept ?? (() => null);
     this.observation = this.engine.observe(state);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
-    if (this.box !== null && init.rec !== undefined && init.rec !== null) this.recorder = this.engine.record.resume(init.rec, state, this.box.now);
+    if (this.box !== null && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
   }
 
   /** A new run (§3.3). The run in the slot it overwrites is abandoned, and its record kept (BRIEF 5.13). */
@@ -88,15 +92,18 @@ export class Session<G extends GameShape> {
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const s = new Session(game, state, { ...init, profile, rec: null });
+    // The profile newRun read, not the one it returns: a replay starts the run from the same one.
     if (s.box !== null)
-      s.recorder = game.engine.record.start({ runId: s.box.newRunId(), playerId: s.box.playerId(), commit: s.box.commit, startedAt: s.box.iso(), setup, client: init.client ?? null }, state, s.box.now);
+      s.recorder = RunRecord.start(game, { runId: s.box.newRunId(), playerId: s.box.playerId(), commit: s.box.commit, startedAt: s.box.iso(), setup, client: init.client ?? null }, state, init.profile, s.box.now);
     s.save();
     return s;
   }
 
   /** A run continued from its save; a save whose record cannot be read is played on unrecorded. */
   static resume<G extends GameShape>(game: SessionGame<G>, env: Envelope<G>, init: Omit<SessionInit<G>, "mode" | "profile" | "rec">): Session<G> {
-    return new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec });
+    const s = new Session(game, env.state, { ...init, mode: "run", profile: env.profile, rec: env.rec });
+    if (env.undo !== null) s.undoStack.push(...rebuildUndo(game.engine, env.undo, env.state));
+    return s;
   }
 
   /** A state opened as a fixture (a frame's save, a test): it writes nothing and records nothing. */
@@ -137,15 +144,34 @@ export class Session<G extends GameShape> {
     const lines = this.engine.narrate(r.log, before, after);
     const ended = this.engine.ended(r.log);
     const undoable = this.engine.undoable(r.action, r.log);
-    if (undoable) this.undoStack.push({ state: this.state, obs: before });
+    if (undoable) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey });
     else this.undoStack.length = 0;
     if (ended !== null && this.mode === "run") this.profile = this.engine.profiles.afterRun(this.profile, r.state, ended);
     this.state = r.state;
     this.commit(after);
-    this.record(key as ActionKey, r, undoable, ended !== null);
+    this.record(key as ActionKey, r.state, r.log, undoable, ended);
     this.save();
     const committed: Committed<G> = { key: key as ActionKey, action: r.action, before, after, shown, lines, ended };
     return { ok: true, committed, expected: this.engine.present(r.state), kind: this.engine.own(r.action) ? "own" : "other" };
+  }
+
+  /**
+   * Each legal action taken from here without taking it (the test hooks' `ahead`): the observation after it, and
+   * whether it commits (no legal action from there leads back to what is seen now). The state is untouched.
+   */
+  ahead(): { readonly key: ActionKey; readonly after: ObsOf<G>; readonly view: ViewOf<G>; readonly legal: readonly Legal<G>[]; readonly commits: boolean }[] {
+    const here = stateHash(this.observation);
+    return this.legal().flatMap((l) => {
+      const r = this.engine.step(this.state, l.key);
+      if (!r.ok) return [];
+      const after = this.engine.observe(r.state);
+      const legal = this.engine.legal(after);
+      const back = legal.some((m) => {
+        const b = this.engine.step(r.state, m.key);
+        return b.ok && stateHash(this.engine.observe(b.state)) === here;
+      });
+      return [{ key: l.key, after, view: this.engine.present(r.state), legal, commits: !back }];
+    });
   }
 
   /** How many steps UNDO can take back (§6.9). */
@@ -187,6 +213,7 @@ export class Session<G extends GameShape> {
       profile: this.profile,
       kept: this.kept(),
       rec: this.recorder?.snapshot() ?? null,
+      undo: this.undoStack.length === 0 ? null : { base: this.undoStack[0]!.state, keys: this.undoStack.map((f) => f.key) },
     };
     this.saveError = writeSlot(this.store, env);
   }
@@ -194,16 +221,16 @@ export class Session<G extends GameShape> {
   // -------------------------------------------------------------------------
   // The record (BRIEF 5.13; runlog.ts)
 
-  private record(key: ActionKey, step: Stepped<G>, undoable: boolean, ended: boolean): void {
+  private record(key: ActionKey, after: StateOf<G>, log: Log<EventOf<G>>, undoable: boolean, ended: "won" | "lost" | null): void {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
-    rec.commit(key, step, undoable);
-    if (ended) {
-      rec.finish(step.state, box.iso());
+    rec.commit(key, after, undoable);
+    if (ended !== null) {
+      rec.finish(after, ended, box.iso());
       box.keep(rec.allLines());
     }
-    if (ended || this.engine.closesChunk(step.log)) this.sendChunk();
+    if (ended !== null || this.engine.closesChunk(log)) this.sendChunk();
   }
 
   /** The record's settled lines not sent yet go as one chunk; none are taken while the box is not sending (runlog.ts). */
@@ -228,7 +255,7 @@ export class Session<G extends GameShape> {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null || rec.finished) return;
-    rec.finish(this.state, box.iso());
+    rec.finish(this.state, "abandoned", box.iso());
     box.keep(rec.allLines());
     this.sendChunk();
     this.save();
@@ -243,7 +270,7 @@ export class Session<G extends GameShape> {
   }
 
   /** The record so far, for a test or an export: every line, actions an undo could take back included. */
-  recordLines(): ReturnType<Recorder<G>["allLines"]> | null {
+  recordLines(): RecordLine[] | null {
     return this.recorder?.allLines() ?? null;
   }
 
@@ -255,18 +282,35 @@ export class Session<G extends GameShape> {
 }
 
 /**
- * A run in the slot that a new run is about to overwrite: its recorder finishes it as abandoned, and it is kept and
- * sent. A save of another game or build cannot be read by this engine, so its run is not summed up.
+ * A run in the slot that a new run is about to overwrite: its record finishes it as abandoned, and it is kept and
+ * sent. A save of another game or build is not this game's run, so it is not summed up.
  */
 function abandonSaved<G extends GameShape>(game: SessionGame<G>, store: KeyValueStore, box: RunLogBox): void {
   const slot = readSlot<G>(store, expectOf(game));
   if (slot.kind !== "ok" || slot.envelope.rec === null) return;
-  const rec = game.engine.record.resume(slot.envelope.rec, slot.envelope.state, box.now);
+  const rec = RunRecord.resume<G>(slot.envelope.rec, box.now);
   if (rec === null || rec.finished) return;
-  rec.finish(slot.envelope.state, box.iso());
+  rec.finish(slot.envelope.state, "abandoned", box.iso());
   box.keep(rec.allLines());
   const chunk = box.sending ? rec.takeChunk() : null;
   if (chunk !== null) box.send(chunk);
+}
+
+/**
+ * The undo stack a save's history stands for: the keys stepped again from its base, each frame the state before its
+ * key. None when a key is refused or the steps do not end on the saved state (the record says what was played; the
+ * history is only a convenience, so it is dropped rather than trusted).
+ */
+function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G>, now: StateOf<G>): UndoFrame<G>[] {
+  const frames: UndoFrame<G>[] = [];
+  let s = undo.base;
+  for (const k of undo.keys) {
+    const r = engine.step(s, k as ActionKey);
+    if (!r.ok) return [];
+    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey });
+    s = r.state;
+  }
+  return stateHash(s) === stateHash(now) ? frames : [];
 }
 
 /** What a page expects of a save of this game. */

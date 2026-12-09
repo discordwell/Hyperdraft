@@ -6,6 +6,8 @@
 import type { GameShape, TestClock } from "../game.ts";
 import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
 import { ATTR, isPageKind } from "../page.ts";
+import { pageKindOf } from "../app/App.tsx";
+import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import type { Store } from "../app/store.ts";
 import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
@@ -96,6 +98,20 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const obs = store.obs();
       const l = store.getSnapshot().legal.find((x) => (x.key as string) === key);
       return obs === null || l === undefined ? null : game.gestures(l, obs);
+    },
+    ahead: () => {
+      const session = store.currentSession();
+      if (session === null) return [];
+      const shell = store.getSnapshot().shell;
+      return session.ahead().map((a) => {
+        // The page it leads to, as the game routes a model of that moment.
+        const model = game.slice.model({ obs: a.after, shown: a.after, view: a.view, legal: a.legal, local: game.slice.init(), shell });
+        return { key: a.key as string, page: pageKindOf(shell, game.views.route(model, shell)), state: stateHash(a.after), commits: a.commits, options: a.legal.length };
+      });
+    },
+    here: () => {
+      const obs = store.obs();
+      return obs === null ? null : stateHash(obs);
     },
     act,
     idle,

@@ -34,9 +34,9 @@ A game's client is one module that default-exports `defineGame<Shape>({ ... })`.
 | Member | What it is | The stub fills it with |
 |---|---|---|
 | `id`, `ns` | The manifest's id; the storage namespace | `stub`, `stub` |
-| `engine` | The rules as the browser sees them: `newRun`, `observe`, `legal`, `step(state, key)`, `present`, `fold`, `differ`, `shown`, `name`, `narrate`, `own`, `undoable`, `ended`, `closesChunk`, `profiles`, `record` | core's functions over the scaffold's pack |
+| `engine` | The rules as the browser sees them: `newRun`, `observe`, `legal`, `step(state, key)`, `present`, `fold`, `differ`, `shown`, `name`, `narrate`, `own`, `undoable`, `ended`, `closesChunk`, `profiles` (no recorder: the shell records every run, X5b) | core's functions over the scaffold's pack |
 | `slice` | The game's part of the store: `init`, a pure `model`, `update` for local messages, `onStep`, `onCue`, `onSettle`, `kept` | the stub's pick of a card and its target |
-| `views` | `run`, `fight`, `reward`, `rest`, `services`, `ending`, `drawers`, `route`, `over`, `stage`, `keys`; `title` and `newRun` are the shell's unless given | plain pages, a fight on a row |
+| `views` | `run` and `layer` (the run layer's state as its view reads it, X5b), `fight`, `reward`, `rest`, `services`, `ending`, `drawers`, `route`, `over`, `stage`, `keys`; `title` and `newRun` are the shell's unless given | plain pages, a fight on a row |
 | `cues` | `beats(cue)`: what each cue of the game's log means on the screen, in the shell's words; `panels(step)` | core's events to beats |
 | `stage` | Per art key: poses and how it takes a hit and falls; the backdrop, a picture or a drawing made in code; the light under whoever acts | a backdrop drawn in code |
 | `skin`, `glyphs`, `art`, `words` | Shell tokens and the game's own; glyphs as SVG bodies; pictures, figures and drawn stand-ins; the title, hook, drawer names and keywords | one neutral skin, stand-ins for every key |
@@ -87,6 +87,13 @@ did not start skips instead.
 - **The title and new-run pages are the shell's** unless a game gives its own: the title and hook, CONTINUE, NEW RUN,
   SETTINGS; Regular or Hard, and a variant for a game with named tunings.
 - **Day one plays no sound.** `audio` is null; sounds by beat and beds by page kind come later.
+- **The run's record is the shell's** (X5b, 2026-12-08). The engine is deterministic, so the shell records any game's
+  run as @yard/protocol's run log, format 1: a header naming the game by its manifest id with the setup and the profile
+  `newRun` read, then each action's key with its time, undos and looks, in chunks of lines no undo can take back.
+  `pnpm sim:runlog` and `pnpm yard owner-runs` replay a shell game's run through its engine (`packages/shell/node`).
+- **The stage tells the page who stands in its place** (X5b, `StageProps.onPresent`): a figure's plate, intent and
+  statuses wait for it, so nothing pops in at a fight's start, where each fighter walks in. The backdrop is drawn in the
+  page from the first frame, and at motion off every figure too.
 
 ## 3. What T7 of a game does
 
@@ -106,11 +113,13 @@ The recipe a game's graphics stage follows once X5 has landed:
 
 The commands and what each proves, as built: `yard/notes/harness-X5.md`.
 
-## 4. The proof: the stub
+## 4. The proof: the stub, and the bench
 
 `games/stub/game.json` names the scaffold's pack (`harness/scaffold/content/index.ts`) and the client template
 (`harness/scaffold/client/index.tsx`). It stays what `yard new` and the recipe above make, and proves the shell the way
-the rehearsal proves the engine. No run's folder is written.
+the rehearsal proves the engine. No run's folder is written. `games/bench/game.json` (X5b) is the second proof, in the
+second game's shape: its client (`packages/shell/test/bench/`) is the template with its own engine and fight, a row of
+three slots and no pool to spend, whose place and lift undo each other.
 
 The check of this unit:
 

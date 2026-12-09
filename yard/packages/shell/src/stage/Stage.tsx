@@ -2,11 +2,15 @@
 // they land (`StageProps`, the one contract between the shell's core and its stage). Without WebGL (or with
 // `?nowebgl`), the DOM fallback draws the same scene. A game never touches Pixi: it describes the scene and the stage
 // table, and this draws them.
+//
+// Nothing pops in (BRIEF 5.13). The canvas draws a frame or more after the page does (WebGL starts, pictures load), so
+// under it the backdrop is drawn in the page from the first frame, and at motion off, where nothing walks in, so are
+// the figures, until the canvas has drawn them. The stage tells the page who stands in their place (`onPresent`).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StageProps } from "../game.ts";
 import { StageApp } from "./app.ts";
-import { StageFallback } from "./fallback.tsx";
+import { StageFallback, StageUnder } from "./fallback.tsx";
 import { levelOf } from "./level.ts";
 import { stageResolution } from "./resolution.ts";
 
@@ -14,6 +18,8 @@ export function Stage(props: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
+  // Whether the canvas has drawn the scene, its pictures landed: the page's own drawing under it goes then.
+  const [drawn, setDrawn] = useState(false);
   const { rect } = props.scene;
   // Capped (resolution.ts): a bigger buffer made a drag of a big window slow.
   const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale);
@@ -32,7 +38,7 @@ export function Stage(props: StageProps) {
     const p = latest.current;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, level: () => levelOf(latest.current.motion()) }).then((a) => {
+    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -48,6 +54,9 @@ export function Stage(props: StageProps) {
       a.layout(l.scene.rect.w, l.scene.rect.h, sized.current.resolution, l.scene);
       unsubscribe = p.replay.subscribe((d) => a.onCue(d));
       l.onApi({ ready: () => a.ready(), probe: () => a.probe(), draw: () => a.draw1() });
+      void a.ready().then(() => {
+        if (!cancelled) setDrawn(true);
+      });
     });
     return () => {
       cancelled = true;
@@ -65,9 +74,24 @@ export function Stage(props: StageProps) {
     app.current?.layout(rect.w, rect.h, resolution, props.scene);
   }, [rect.w, rect.h, resolution, props.scene]);
 
+  // The fallback stands every figure in its place at once.
+  useLayoutEffect(() => {
+    if (failed) latest.current.onPresent(props.scene.figures.map((f) => f.id));
+  }, [failed, props.scene]);
+
+  // At motion off nothing walks in: until the canvas has drawn them, the figures stand in the page's drawing.
+  const still = levelOf(props.motion()) === "off";
+
   return (
     <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
-      {failed ? <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} /> : <canvas ref={canvas} style={{ width: rect.w, height: rect.h, display: "block" }} />}
+      {failed ? (
+        <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} />
+      ) : (
+        <>
+          {!drawn && <StageUnder scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} figures={still} />}
+          <canvas ref={canvas} style={{ position: "absolute", inset: 0, width: rect.w, height: rect.h, display: "block" }} />
+        </>
+      )}
     </div>
   );
 }

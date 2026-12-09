@@ -206,6 +206,7 @@ export const tiny: GameClient<TinyShape> = defineGame<TinyShape>({
   glyphs: GLYPHS,
   views: {
     run: () => <div data-region="run" />,
+    layer: () => ({ passed: [], open: [] }),
     fight: Fight,
     reward: Reward,
     rest: null,

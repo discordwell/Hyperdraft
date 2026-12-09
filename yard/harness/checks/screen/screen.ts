@@ -53,6 +53,8 @@ export type Screen = {
   readonly window: { readonly w: number; readonly h: number };
   /** The fight's page at rest: nothing pressed anywhere laid over it. */
   readonly fight: boolean;
+  /** A panel or a drawer laid over the page: what it covers is covered on purpose. */
+  readonly over: boolean;
   /** The pending choice, or null. */
   readonly pending: string | null;
   /** The cards a pending choice must leave drawn and uncovered, in reach whatever the moment. */
@@ -89,6 +91,7 @@ function fromV1(f: FrameFactsV1): Screen {
     version: 1,
     window: f.page.window,
     fight: f.engine.view === "encounter" && f.page.screen === "encounter" && f.page.over === null,
+    over: f.page.over !== null,
     pending: f.engine.pending,
     reach,
     reachProblems: handProblems(f),
@@ -113,6 +116,7 @@ function fromV2(f: FrameFactsV2): Screen {
     version: 2,
     window: f.page.window,
     fight,
+    over: f.page.over !== null,
     pending: f.page.pending,
     reach,
     reachProblems: reachProblems(f),

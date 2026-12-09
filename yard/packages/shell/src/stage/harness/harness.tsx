@@ -116,6 +116,7 @@ function App() {
         labels={false}
         scale={1}
         frozen={false}
+        onPresent={() => {}}
         onApi={(api) => {
           hooks.api = api;
         }}

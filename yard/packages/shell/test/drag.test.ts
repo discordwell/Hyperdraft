@@ -2,9 +2,13 @@
 // top), else the nearest within the slop, else nowhere; the view says what a drop means, and one nothing takes
 // springs back.
 
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
+import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder } from "../src/ui/drag.ts";
+import { DragLayer } from "../src/ui/DragLayer.tsx";
+import { render, tagsWith, testStore } from "./helpers.ts";
 
 const T: readonly DropTarget[] = [
   { name: "bench:0", rect: { x: 100, y: 500, w: 120, h: 160 } },
@@ -31,9 +35,24 @@ describe("a drop", () => {
 
   it("springs a card back from where it was let go, and is gone once it lands", async () => {
     const d = new DragStore();
-    d.springBack({ uid: 3, from: "hand", x: 400, y: 300, grab: { x: 20, y: 30 }, over: null });
-    expect(d.getBack()).toMatchObject({ uid: 3, from: "hand", x: 380, y: 270 });
+    d.springBack({ uid: 3, from: "hand", x: 400, y: 300, grab: { x: 20, y: 30 }, w: 120, h: 170, over: null });
+    expect(d.getBack()).toMatchObject({ uid: 3, from: "hand", x: 380, y: 270, w: 120, h: 170 });
     await new Promise((r) => setTimeout(r, 260));
     expect(d.getBack()).toBeNull();
+  });
+
+  // Regression (the X5 check, 2026-12-08): the drag layer took one size for every card, so a bench card two slots wide
+  // was ghosted at a hand card's size. The ghost is the size of the card lifted.
+  it("draws the ghost at the size of the card it lifts", () => {
+    const d = new DragStore();
+    const face: CardFace = { uid: 5, title: "Wide", text: "", kind: "block", rarity: "common", art: null, glyph: null, cost: null, upgraded: false };
+    const ghostAt = (w: number, h: number) => {
+      d.set({ uid: 5, from: "bench:0", x: 500, y: 400, grab: { x: 10, y: 10 }, w, h, over: null });
+      const markup = render(testStore().store, createElement(DragLayer, { faceOf: () => face, store: d }));
+      expect(tagsWith(markup, { "data-drag-ghost": "5" })).toHaveLength(1);
+      return [...markup.matchAll(/data-card-uid="5"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    };
+    expect(ghostAt(250, 170)).toEqual([[250, 170]]);
+    expect(ghostAt(120, 170)).toEqual([[120, 170]]);
   });
 });
