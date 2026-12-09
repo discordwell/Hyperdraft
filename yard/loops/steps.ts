@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { ClientPart, Manifest, Part } from "../packages/core/node/manifest.ts";
 import { ManifestError, clientOf, gameArg, gameIds, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
 import { withSlots } from "../packages/lock/src/index.ts";
-import { noteWait } from "../packages/lock/src/waits.ts";
+import { noteGrant, noteWait } from "../packages/lock/src/waits.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
 export const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -43,6 +43,7 @@ export function runStep(step: Step): Promise<Done> {
     s.hold,
     ({ slots, env }) => {
       granted();
+      noteGrant(s.hold - (s.inner ?? 0), slots - (s.inner ?? 0));
       return spawnStep({
         ...step,
         args: step.args.map((a) => (a.startsWith("--maxWorkers=") ? `--maxWorkers=${Math.max(1, slots - (s.inner ?? 0))}` : a)),

@@ -325,6 +325,26 @@ describe("the bench before the loop", () => {
     expect(processesUnder([t.lanes["gameplay"]!], [])).toEqual([]);
   });
 
+  // 2026-12-09: the lock's patience started a loop's tests on two workers where it asked for six; they took 113 s
+  // against 119 s of budget and the stage's end failed for the machine's sharing.
+  it("a loop whose step ran on fewer workers than it asked for has its budget stretched by that much, and no more", async () => {
+    const s = fresh();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    s.loop("thin 6 2 4000");
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, the budget stretched 3 times for a step that ran on that many times fewer workers/);
+
+    const t = fresh();
+    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    t.loop("thin 6 3 6000");
+    slowStage(t);
+    const slow = await end(t, "A3");
+    expect(slow.state).toBe("failed");
+    expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
+  });
+
   it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
     const s = fresh();
     s.config({ play: [process.execPath, "-e", "process.exit(0)"] });
