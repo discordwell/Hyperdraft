@@ -8,12 +8,24 @@
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
+import { useTip } from "../ui/Tip.tsx";
 import { useSnap, useStore } from "./context.tsx";
 
-const DIFFICULTIES: readonly { readonly v: Difficulty; readonly label: string; readonly line: string }[] = [
-  { v: "regular", label: "REGULAR", line: "Play at normal difficulty." },
-  { v: "hard", label: "HARD", line: "Harder fights and less healing." },
+const DIFFICULTIES: readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] = [
+  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+  { v: "hard", label: "HARD", title: "Hard", line: "Harder fights and less healing." },
 ];
+
+/** A difficulty's button, its words a tooltip like every other control (ask T7-title-pages). */
+function DifficultyButton(props: { readonly d: (typeof DIFFICULTIES)[number]; readonly on: boolean; readonly onPick: () => void }) {
+  const d = props.d;
+  const tip = useTip({ title: d.title, line: d.line });
+  return (
+    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${d.label}: ${d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${d.v}`} onClick={props.onPick}>
+      {d.label}
+    </button>
+  );
+}
 
 export function NewRun() {
   const store = useStore();
@@ -26,9 +38,7 @@ export function NewRun() {
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
         {DIFFICULTIES.map((d) => (
-          <button key={d.v} type="button" role="radio" aria-checked={difficulty === d.v} aria-label={`${d.label}: ${d.line}`} data-selected={difficulty === d.v ? "true" : undefined} data-setting={`difficulty-${d.v}`} onClick={() => setDifficulty(d.v)}>
-            {d.label}
-          </button>
+          <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>
       {store.inTuning && variants.length > 1 && (
@@ -44,6 +54,12 @@ export function NewRun() {
       {store.recordNotice && (
         <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
           {RECORD_NOTICE}
+        </p>
+      )}
+      {/* A new run takes the saved run's place (ask T7-title-pages): said before START, not after. */}
+      {snap.shell.save.kind === "ok" && (
+        <p className="small" data-region="replaces-save" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
+          Starting a new run gives up the run you have saved.
         </p>
       )}
       <div className="row" style={{ gap: 10 }}>
