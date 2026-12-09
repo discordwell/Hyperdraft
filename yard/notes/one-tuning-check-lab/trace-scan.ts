@@ -1,3 +1,4 @@
+// The one-tuning check (2026-12-08).
 // Runs every trace item in its own process, three at a time, each killed after a time limit; prints each item's time.
 //   node trace-scan.ts <yard dir> <seconds> <out.txt>
 import { spawn } from "node:child_process";

@@ -1,3 +1,4 @@
+// The one-tuning check (2026-12-08).
 // Times one trace item at a yard tree: node trace-item.ts <yard dir> "<label>"
 import { join } from "node:path";
 const [dir, label] = process.argv.slice(2) as [string, string];
