@@ -5,8 +5,9 @@ import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/in
 import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { SNAP, isNight, snapsOf } from "./data.ts";
-import { fireText, tellAbout } from "./words.ts";
+import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
+import { courseTuning } from "./tuning.ts";
+import { fireText, tellAbout, tiered } from "./words.ts";
 
 /** A card by its name, as the Work's lines say it ("Drive Home"). */
 export function cardName(es: EncSim, card: number): string {
@@ -68,7 +69,12 @@ export function coursePort(es: EncSim): WorkPort {
     toppled: (card) => toDiscard(es, card as CardUid),
     emit: (ev, n, about) => emitAbout(es, ev, n, about),
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it.
-    fired: (at, card, tier, times) => emitMech(es, COURSE, "fired", tier, () => fireText(cardName(es, card), at, tier, times)),
+    fired: (at, card, tier, times) =>
+      emitMech(es, COURSE, "fired", tier, () => {
+        const inst = es.run.deck[card as CardUid];
+        const data = inst === undefined ? null : cardData(es.game, inst.card);
+        return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
+      }),
     over: () => es.enc.outcome !== null,
   };
 }

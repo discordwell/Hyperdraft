@@ -12,7 +12,11 @@ import type { CourseCardData } from "../types.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 
-/** A card kind: its name, its width, how the chassis lists it, and its course data. */
+/**
+ * A card kind: its name, its width, how the chassis lists it, and its course data. Every kind has a rarity the rewards
+ * offer: the starter's kinds were "starter", which no reward offers, so a run could take no second wall, Swing Through
+ * or Read the Grain, and no Brace at all, and the plan's mason and edge decks could not be built (T5 r4 looker-rules R1).
+ */
 export type Kind = {
   readonly name: string;
   readonly width: 1 | 2 | 3;
@@ -22,18 +26,18 @@ export type Kind = {
 };
 
 export const KINDS = {
-  pick: { name: "Pick", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }] } },
-  mattock: { name: "Mattock", width: 2, type: "attack", rarity: "starter", course: { kind: "edge", digs: 2, ops: [{ op: "hit", who: "front", size: s(2, 2) }] } },
+  pick: { name: "Pick", width: 1, type: "attack", rarity: "common", course: { kind: "edge", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }] } },
+  mattock: { name: "Mattock", width: 2, type: "attack", rarity: "common", course: { kind: "edge", digs: 2, ops: [{ op: "hit", who: "front", size: s(2, 2) }] } },
   sledge: { name: "Sledge", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "every", size: s(2, 2) }] } },
-  chisel: { name: "Chisel", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
-  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", ops: [{ op: "follow", who: "front", size: s(1) }] } },
-  brace: { name: "Brace", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
-  swing: { name: "Swing Through", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "twice", at: "next" }] } },
-  grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
+  chisel: { name: "Chisel", width: 1, type: "attack", rarity: "common", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
+  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "uncommon", course: { kind: "edge", ops: [{ op: "follow", who: "front", size: s(1) }] } },
+  brace: { name: "Brace", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
+  swing: { name: "Swing Through", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "twice", at: "next" }] } },
+  grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
   prop: { name: "Set a Prop", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "widen", n: 1 }] } },
-  wall: { name: "Drystone Wall", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "mason", ops: [], wall: { health: s(2), mend: s(1) } } },
-  lamp: { name: "Lampstone", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }] } },
-  cairn: { name: "Cairn", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", ops: [{ op: "tier", at: "right", n: 1 }] } },
+  wall: { name: "Drystone Wall", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [], wall: { health: s(2), mend: s(1) } } },
+  lamp: { name: "Lampstone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }] } },
+  cairn: { name: "Cairn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", ops: [{ op: "tier", at: "right", n: 1 }] } },
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "edge", ops: [{ op: "tier", at: "next", n: 1 }] } },
   topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front" }] } },
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1) }] } },
@@ -73,7 +77,7 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     id: kindId(key),
     name: k.name,
     rarity: k.rarity,
-    archetype: k.rarity === "starter" ? "starter" : "neutral",
+    archetype: STARTER.includes(key) ? "starter" : "neutral",
     type: k.type,
     symbols: [],
     base: face,

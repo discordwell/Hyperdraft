@@ -18,12 +18,13 @@ import { story } from "./story.ts";
  * forge-cheaper). Fork spike-bill stays open as the variant ring-and-a-half (variants/). T5 r2 (LN27, the Fell's first
  * minute) added 24 and 25 with the starter's Drive Home and the Fell's snapping wolves (the run's results/T5/r2/p0/fixer.md).
  * T5 r3 (LN32) changed 5 and 24 and added 26: a full course leaves a way to clear a block, and a snap meets Guard
- * (the run's results/T5/r3/p0/fixer.md).
+ * (the run's results/T5/r3/p0/fixer.md). T5 r4 widened 3: a word for every block to the right with nothing there says so
+ * too (the run's results/T5/r4/p0/fixer.md).
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
-  "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+  "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
   "\"Gains a tier\" lasts this Work, stacks, and has no top.",
   "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",

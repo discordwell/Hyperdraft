@@ -28,27 +28,46 @@ export function payloadOf(row: readonly Laid[]): string {
 }
 
 /**
+ * The words a refusal names things by (T5 r4 looker-screen S26, looker-rules R3, looker-first-timer F7: "card #8 is 1
+ * wide: block 2 is not free" named neither the card nor what held the block). The course gives the names from the
+ * fight; the search, which never shows a refusal, keeps the plain ones.
+ */
+export type RowWords = {
+  /** A card by its name as a player says it ("Drive Home"). */
+  readonly name: (uid: number) => string;
+  /** Why a card in the hand is never laid ("Rubble is never laid"), or null for a card the view's hand holds or none. */
+  readonly never: (uid: number) => string | null;
+  /** What keeps a block from a card: what stands there, or the frost. */
+  readonly holds: (block: number) => string;
+};
+
+const PLAIN: RowWords = { name: (uid) => `card #${uid}`, never: () => null, holds: (b) => `block ${b + 1} is not free` };
+
+const blocks = (n: number): string => (n === 1 ? "1 block" : `${n} blocks`);
+
+/**
  * Why the row cannot be worked now, or null (2.2): each card is in the hand and laid once; the row runs left to right,
  * each card after the last block of the one before; each card takes as many touching free blocks as its width, inside
  * the course; no block is taken twice; a card the tuning's `dead` names is not laid (the module leaves it out of the
- * view's hand). The words say which card and which block, as the text game prints them (blocks from 1).
+ * view's hand). The words name the card and what is in its way, blocks counted from 1.
  */
-export function rowProblem(v: RowView, row: readonly Laid[]): string | null {
+export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN): string | null {
   const seen = new Set<number>();
   let after = 0;
   let prev: Laid | null = null;
   for (const l of row) {
     const card = v.hand.find((h) => h.uid === l.uid);
-    if (card === undefined) return `card #${l.uid} is not in your hand`;
-    if (seen.has(l.uid)) return `card #${l.uid} is laid twice`;
+    // A card in the hand the course never lays says why; it read "not in your hand" (T5 r4 looker-screen S25).
+    if (card === undefined) return w.never(l.uid) ?? `${w.name(l.uid)} is not in your hand`;
+    if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
-    if (l.at < 0) return `card #${l.uid} is laid off the course, before block 1`;
+    if (l.at < 0) return `${w.name(l.uid)} is laid before block 1, off the course`;
     // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15).
-    if (l.at < after && prev !== null && l.at >= prev.at) return `card #${l.uid} on block ${l.at + 1}: block ${l.at + 1} is taken by card #${prev.uid}`;
-    if (l.at < after) return `card #${l.uid} on block ${l.at + 1} is not to the right of the card before it, which ends on block ${after}`;
+    if (l.at < after && prev !== null && l.at >= prev.at) return `${w.name(prev.uid)} is already on block ${l.at + 1}`;
+    if (l.at < after) return `${w.name(l.uid)} on block ${l.at + 1} is left of ${w.name(prev!.uid)}, which ends on block ${after}: a row is laid left to right`;
     const end = l.at + card.width - 1;
-    if (end >= v.len) return `card #${l.uid} is ${card.width} wide: from block ${l.at + 1} it runs past the course's ${v.len} blocks`;
-    for (let b = l.at; b <= end; b++) if (!v.free[b]) return `card #${l.uid} is ${card.width} wide: block ${b + 1} is not free`;
+    if (end >= v.len) return card.width === 1 ? `the course has ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the course's ${blocks(v.len)}`;
+    for (let b = l.at; b <= end; b++) if (!v.free[b]) return card.width === 1 ? w.holds(b) : `${w.name(l.uid)} is ${card.width} blocks wide, and ${w.holds(b)}`;
     after = end + 1;
     prev = l;
   }

@@ -70,7 +70,8 @@ const FOES = {
   stone: { name: "Risen Stone", place: "fell", hp: 28, night: true, role: "regular", moves: [move("Crush", "earth", hit(11)), move("Frost Grind", "earth", rimed(6, 1)), move("Settle", null, guard(8), rise(2))], weights: [9, 6, 5] },
   noonman: { name: "Noonman", place: "fell", hp: 18, night: false, role: "regular", moves: [move("Strike", "fist", hit(7)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6), rise(1))] },
   bear: { name: "Woken Bear", place: "fell", hp: 36, night: true, role: "regular", moves: [move("Maul", "bite", hit(12)), move("Swipe", "bite", hit(6, 2)), move("Roar", null, rise(3))] },
-  thaw: { name: "Ice-Cave Thing", place: "fell", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
+  // Its name read as a stand-in ("Ice-Cave Thing"; T5 r4 looker-first-timer); the story says only that it thaws.
+  thaw: { name: "The Thaw", place: "fell", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
   // T5 r3 (LN32 (1)): the Fell's boss snaps too, so it asks for the first fight's order again and a careless row loses it.
   tor: { name: "The Great Tor", place: "fell", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
   // The Salt

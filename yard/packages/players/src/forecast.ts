@@ -3,7 +3,7 @@
 // what the typed end of the turn would do, said as the step would say it, and changes nothing.
 
 import type { EventBlock, Game, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { observe, step } from "@yard/core";
 import { actionNames, nameActions, narrate, parseCommand } from "@yard/protocol";
 
 /** A pack's forecast: the turn end `payload` on a copy of the fight, its events and the state after, or null when refused. */
@@ -22,11 +22,18 @@ export function forecastText(game: Game, state: GameState, typed: string, foreca
   const action = parsed.legal.action;
   if (action.t !== "endTurn") return [`No forecast: "${typed}" does not end the turn.`];
   const r = forecast(game, state, action.payload);
-  if (r === null) return [`No forecast: "${typed}" cannot be done now.`];
+  if (r === null) {
+    // The reason `act` gives for the same row, from the same step (T5 r4 looker-screen S24, looker-rules R4,
+    // looker-first-timer F5: the forecast said only "cannot be done now").
+    const refused = step(game, state, action, { events: false });
+    const why = refused.ok ? null : refused.rejected.reason === "illegal" ? (refused.rejected.why ?? null) : refused.rejected.reason;
+    return [`No forecast: "${typed}" cannot be done now${why === null ? "." : `: ${why}.`}`];
+  }
   // The row by the module's own name for it, as the action list would name it, though a typed row is not listed.
   const name = nameActions(game, state, [parsed.legal])[0]?.name ?? typed;
   const after = observe(game, r.after);
-  const lines = [`Forecast: ${name}. Nothing is changed; the foes' turn is not in it.`, ...narrate(r.events, obs, after).map((l) => `  > ${l}`)];
+  // In a person's words (T5 r4 looker-rules R8, looker-screen S33): "the foes' turn is not in it" read as a rule.
+  const lines = [`Forecast: ${name}. This changes nothing, and it does not show the foes' turn.`, ...narrate(r.events, obs, after).map((l) => `  > ${l}`)];
   if (after.screen.view === "encounter") {
     const foes = after.screen.enemies.map((e) => `${e.cast ?? e.name} ${e.uid} ${e.hp}/${e.maxHp}`);
     lines.push(`  After it: HP ${after.run.hp}/${after.run.maxHp}; ${foes.length === 0 ? "no foe stands" : `foes ${foes.join(", ")}`}.`);

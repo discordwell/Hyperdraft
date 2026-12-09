@@ -313,9 +313,13 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
 };
 
 /** The modules' acts between fights, each by its action's own name, so the line can be typed as it reads (X4b). */
-function hubLines(hub: BoardView["hub"], takes: string): string[] {
+/**
+ * The modules' acts between fights. Only a game with a hub shows them (delve's forge), so the first game's text is
+ * unchanged. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33, looker-rules R8).
+ */
+function hubLines(hub: BoardView["hub"], before: string): string[] {
   if (hub === undefined) return [];
-  return [`Between fights (${takes}):`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+  return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
 }
 
 function board(v: BoardView, w: Words): string[] {
@@ -346,7 +350,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once (rule 122).`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "does not end the day"));
+  lines.push(...hubLines(v.hub, "Before the next fight"));
   return lines;
 }
 
@@ -365,7 +369,7 @@ function reward(v: RewardView): string[] {
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
       : ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
-  return [...choice, ...hubLines(v.hub, "the choice stays open")];
+  return [...choice, ...hubLines(v.hub, "Before you choose")];
 }
 
 function fence(v: FenceView, w: Words): string[] {

@@ -7,12 +7,12 @@
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import { cardOnScreen, changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, snapsOf, workRules } from "./data.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { forge, forgePrice, oreOf } from "./forge.ts";
-import { coursePort, emitAbout } from "./port.ts";
+import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -82,7 +82,10 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     w.health -= took;
     pass -= Math.ceil(took / times);
     const about = { card: w.uid, block: w.at };
-    emitAbout(es, "walled", took, about);
+    // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
+    // beside "12 taken by your walls").
+    if (times > 1) emitMech(es, COURSE, "walled", took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${took}: a battering hit of ${Math.ceil(took / times)} strikes a wall ${times === 2 ? "twice" : `${times} times`} as hard.`);
+    else emitAbout(es, "walled", took, about);
     if (w.health > 0) continue;
     w.flat = true;
     if (t.wallFlat === "leaves" && cardData(es.game, w.card)?.kind !== "spike") {
@@ -95,7 +98,8 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
   return Math.max(0, pass);
 }
 
-const rimeText = (n: number): string => `rimes ${n === 1 ? "the rightmost free block" : `the ${n} rightmost free blocks`} of the course through your next turn`;
+/** Frost, in the one word the course line and the Work use (T5 r4 looker-first-timer F4, looker-screen S32). */
+const rimeText = (n: number): string => `freezes ${n === 1 ? "the rightmost block of the course with nothing built on it" : `the ${n} rightmost blocks of the course with nothing built on them`} for your next turn`;
 
 /** The words of an enemy's hit words (types.ts HitFlag), shown with its intent: what each does to the course (rule course.guard-first, 2.8). */
 function hitWords(game: Game, flag: string): string | null {
@@ -164,6 +168,22 @@ function paid(c: CourseState, t: CourseTuning): number {
   return seam + c.loose;
 }
 
+/**
+ * A row of this hand as the text game types it, up to two cards, each named as the action list names it: the first
+ * legal one-card row and the first card that can follow it. Null when no card can be laid.
+ */
+function example(es: EncSim, c: CourseState): string | null {
+  const v = rowView(es, c);
+  const one = grown(v, [])[0];
+  if (one === undefined) return null;
+  const row = grown(v, one)[0] ?? one;
+  const named = (uid: number) => {
+    const inst = es.run.deck[uid as CardUid]!;
+    return cardOnScreen(es.game.content.cards[inst.card]?.name ?? inst.card, inst.tier, uid as CardUid);
+  };
+  return rowName(row, named);
+}
+
 /** What the module shows of its state (6.1's `observe`): never a foe's intent, which the chassis shows or hides. */
 function observe(es: EncSim, s: Json): Json {
   const c = st(s);
@@ -189,8 +209,15 @@ function observe(es: EncSim, s: Json): Json {
     dug: c.dug,
     loose: c.loose,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
-    // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8).
-    reach: face === null || free[face] !== true ? [] : handOf(es, r.t).filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal)).map((h) => h.uid),
+    // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
+    // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
+    reach:
+      face === null || free[face] !== true
+        ? []
+        : handOf(es, r.t)
+            .filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal))
+            .map((h) => ({ uid: h.uid, name: name(h.card), at: face - h.width + 1 }))
+            .filter((h) => h.at >= 0 && free.slice(h.at, face + 1).every((f) => f)),
     diggers: handOf(es, r.t).filter((h) => h.digs > 0).length,
     lit: lit(c, r.data),
     foes: es.enc.enemies.map((e) => ({
@@ -201,6 +228,7 @@ function observe(es: EncSim, s: Json): Json {
       night: isNight(es.game, e.enemy),
       snaps: snapsOf(es.game, e.enemy),
     })),
+    example: example(es, c),
   };
   return view as unknown as Json;
 }
@@ -287,7 +315,8 @@ export const course: Mechanic = {
     problem: (es, payload) => {
       const row = rowOf(payload);
       if (row === null) return `"${payload}" is not a row: card@block pairs, left to right, blocks from 0 (for example 12@0,15@1)`;
-      return rowProblem(rowView(es, courseOf(es)), row);
+      const c = courseOf(es);
+      return rowProblem(rowView(es, c), row, rowWords(es, c));
     },
     name: (payload, card) => rowName(rowOf(payload) ?? [], (uid) => card(uid as CardUid)),
     read: (typed, card) => {

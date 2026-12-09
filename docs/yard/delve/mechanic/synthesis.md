@@ -273,32 +273,33 @@ health reaches nothing. The course never ends a fight by itself (`secondWay` is 
 ## 3. The cards
 
 The pool's kinds, at the card's tier (M and D from 2.7). The simulation plays these twenty. A3 writes the pool;
-these are its seeds.
+these are its seeds. The text is the meaning; the words a player reads are the module's (`course/words.ts`), rewritten
+in T5 round 4 to `docs/yard/harness/WORDS.md` (LN34, LN35).
 
 | Card | Width | Kind | Text |
 |---|---|---|---|
-| Pick | 1 | edge, digs | Hit M. On the seam's face, dig D. |
-| Mattock | 2 | edge, digs | Hit 2M+2. On the seam's face, dig 2D. |
+| Pick | 1 | edge, digs | Hit M. Laid on the seam's face, it digs D ore instead. |
+| Mattock | 2 | edge, digs | Hit 2M+2. Laid on the seam's face, it digs 2D ore instead. |
 | Sledge | 3 | edge | Hit every foe 2M+2. |
 | Chisel | 1 | edge | Hit the farthest foe M. The next card gains a tier. |
 | Brace | 1 | move | Guard M+1. |
 | Swing Through | 1 | move | The next card fires twice. |
 | Read the Grain | 1 | move | Every card to the right gains a tier. |
-| Set a Prop | 1 | move, used up | The course gains a block for this fight. |
-| Drystone Wall | 1 | stands | When it first fires it stands with health 2M. Each time it fires after that, in the same Work or a later one, it mends M. Hits on Wren meet her Guard first, then walls. At no health it goes to the discard pile. |
-| Lampstone | 1 | stands | Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. On the Fell it keeps its block only for the Work it is laid, then stands beside the course. |
+| Set a Prop | 1 | move, used up | After this Work the course gains a block for the rest of the fight, and Wren draws a card more each turn (2.12). |
+| Drystone Wall | 1 | stands | When it first fires it stands with health 2M. Each time it fires after that, in the same Work or a later one, it gains M health, with no top. Hits on Wren meet her Guard first, then walls. At no health it goes to the discard pile. |
+| Lampstone | 1 | stands | Every foe is lit. On the Fell a night thing in the dark loses its next move when this light first reaches it, and after this Work the Lampstone moves off the course and keeps shining beside it. |
 | Cairn | 1 | stands | Every card to its right gains a tier. (T5 r2, the starter's.) |
-| Drive Home | 1 | edge | Hit M, and M more for each fire before it this Work, things that stand and second fires included. (T5 r2, the starter's; its words counted cards until T5 r3.) |
+| Drive Home | 1 | edge | Hit M, plus M for each card or built thing that fired before it this Work (a card that fires twice counts twice). (T5 r2, the starter's; its words counted cards until T5 r3.) |
 | Hone | 1 | stands | The next card gains a tier. |
 | Topple | 1 | move | Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free. |
 | Dazzle | 1 | move | Hit every lit foe M+1. |
 | Pail of Daylight | 1 | move, used up | Every night thing turns to stone for a turn (it loses its next move) and takes 10. |
 | Muffle | 1 | move | Digs to the right make no noise this Work. |
-| Burst the Vein | 1 | move | Hit every foe for the ore dug this fight. |
-| Temper | 1 | spike, stands | At each Work: Temper +1. Every edge fires that many tiers higher. Rings. |
+| Burst the Vein | 1 | move | Hit every foe 1 for each ore dug this fight. |
+| Temper | 1 | spike, stands | At each Work: Temper +1. Every edge to its right (a Pick, Mattock, Sledge, Chisel or Drive Home, named so on the card) fires that many tiers higher. Rings. |
 | Raise the Fold | 1 | spike, stands | Stands as a wall with health 2M. At each Work: Fold +1; every wall mends 4 more for each point of Fold and hits the front foe for what it mends. Rings. |
 | Light the Room | 1 | spike, stands | Every foe is lit. At each Work: Shine +1, and every foe takes 5 for each point of Shine. Rings. |
-| Struck Lode | 1 | spike, stands | At each Work: Lode +1; every foe takes 3 for each point of Lode, and one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling. |
+| Struck Lode | 1 | spike, stands | At each Work: Lode +1; every foe takes 3 for each point of Lode, and it shakes one ore loose, Wren's when the fight is won. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling. |
 
 Three rules the first round's text left open, now written (the referee's finding 4):
 
@@ -322,9 +323,16 @@ Braces were (LN27). Wren's defence on the Fell is now built, not played: a wall,
 what she hits with. The Fell's wolves snap back when struck in the open (promise 24), so the first fight asks for the
 wall before the hits. The drafts round 2 measured and their numbers are in the run's `results/T5/r2/p0/fixer.md`.
 
+**The pool, and the tier a found card comes at (T5 r4).** Every kind can be offered as a reward. The starter's kinds
+were rarity "starter", which no reward offers, so a run could take no second wall, Swing Through or Read the Grain and
+no Brace, and the mason and edge plans of section 8 could not be built (looker-rules R1). They are now common (Pick,
+Mattock, Chisel, Brace, Drystone Wall, Lampstone) or uncommon (Drive Home, Swing Through, Read the Grain, Cairn). A
+found card comes at the starter's tier, slate, and one tier more when the act's chance upgrades it: offers were bare,
+a tier below the same card in the starter, and nothing said so (R2; core `foundTier`).
+
 **The Fell's foes, sized (T5 r3, LN32 (1)).** With the new starter the Fell was a walkover: every fight won, 8.2 health
 a fight, the first fight won on turn 1 in 27 of 100. Now every Fell foe but the boss has 1.3 of its health; the
-risen stone, the Noonmen, the bear and the ice-cave thing strike 1.2 as hard (a wolf's bite stays a first fight's);
+risen stone, the Noonmen, the bear and the ice-cave thing (named the Thaw in T5 r4) strike 1.2 as hard (a wolf's bite stays a first fight's);
 Wolves at the Fold has a third wolf, which comes in on turn 2 or at once when the first two fall; and the Great Tor
 strikes 1.5 as hard and snaps for 6, so the boss asks for the first fight's order again. The drafts and their numbers
 are in the run's `results/T5/r3/p0/fixer.md`.
@@ -1348,13 +1356,13 @@ holds that every promise from 1 to 26 is named by a test or an `it.todo`. An exa
 thing it tests (for example `promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted
 copy and expects it to fail (16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
 `PROMISES` in `bible/plan.ts`, in this order. Promises 18 to 23 are round 2's, and 13, 14 and 15 changed in it. T5
-round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26.
+round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26; T5 round 4 widened 3's words.
 
 | # | Promise | Its proof | Its test, and what waits |
 |---|---|---|---|
 | 1 | The course fires from left to right, laid cards and built things alike. | The same two cards in the two orders give different numbers; the events come in block order. | `work.test`; `course.test`, the order of a turn end's events through the engine |
 | 2 | A card's width is its only cost; there is no energy. | A Mattock is refused without two touching free blocks; `canPlay` is false for every card; the observation has no energy. | `row.test`, the Mattock; `course.test`, `canPlay` and the fight's screen (`unused`: energy, Drunk, the spend limit) |
-| 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. | `work.test` |
+| 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. So does a word for every block to the right with nothing there (Temper: no edge there), and so do the cards a fight's end leaves unfired (T5 r4). | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. A Read the Grain and a Temper on the last block say so. | `work.test`; `probes-r4.test` |
 | 4 | "Gains a tier" lasts this Work, stacks, and has no top. | Read the Grain, then Swing Through before a Chisel (or a Hone), then a roots-metal Pick: it fires three tiers past the top; at the next Work it fires at its own tier. A `stacks` entry. | `work.test` |
 | 5 | A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights. | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. | `work.test` |
 | 6 | Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them. | Three hits, one of each kind, against two walls and Guard, with the forecast matching each. | `course.test` |

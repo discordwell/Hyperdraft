@@ -215,7 +215,9 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
   const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
   const card = (named: string): CardUid | null => {
     const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
-    const is = (h: (typeof v.hand)[number], name: string) => same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, h.name);
+    // As the hand names it ("Drive Home+"), as the action list names it, a "+" a tier ("Drive Home++"; core
+    // `cardOnScreen`), or bare: after a forge the list's own name was refused (T5 r4 looker-first-timer F1).
+    const is = (h: (typeof v.hand)[number], name: string) => same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, `${h.name}${"+".repeat(h.tier)}`) || same(name, h.name);
     // A name with its number must be that card's name: "Pick #9" read Drystone Wall #9 (T5 r3, the fixer's forecast).
     const hit =
       number !== null
@@ -229,6 +231,27 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
   if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };
+}
+
+/**
+ * A module's act between fights typed short, as the start of its name with no "+" or number ("Forge Drive Home", "forge
+ * pick"): the one act it begins, or the first of several that differ only in which copy they name. A command that
+ * starts with a hub act's verb and begins none of them is answered with what is offered. Only a game with a hub (delve's
+ * forge) lists such acts, so the first game reads no command differently. T5 r4 looker-screen S34: a forge took only
+ * its full name or its number, and "Forge Cairn" read "unknown command".
+ */
+function hubShort(s: string, named: readonly NamedAction[]): ParseResult | null {
+  const acts = named.filter((n) => n.legal.action.t === "mech");
+  if (acts.length === 0) return null;
+  const plain = (x: string) => x.toLowerCase().replace(/\+/g, "").replace(/\s*#\d+/g, "").replace(/\s+/g, " ").trim();
+  const typed = plain(s);
+  const hits = acts.filter((n) => plain(n.name) === typed || plain(n.name).startsWith(`${typed} `));
+  const same = (n: NamedAction) => plain(n.name) === plain(hits[0]!.name);
+  if (hits.length > 0 && hits.every(same)) return { ok: true, legal: hits[0]!.legal };
+  if (hits.length > 1) return { ok: false, error: `"${s}" names more than one: ${hits.map((n) => n.name).join("; ")}` };
+  const verb = typed.split(" ")[0];
+  if (acts.some((n) => plain(n.name).split(" ")[0] === verb)) return { ok: false, error: `"${s}" is not offered now. Offered: ${acts.map((n) => n.name).join("; ")}` };
+  return null;
 }
 
 /**
@@ -269,6 +292,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const want = canon(s);
   const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  const hub = hubShort(s, named);
+  if (hub !== null) return hub;
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
   // says why in the module's words.
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);

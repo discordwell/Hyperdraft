@@ -133,8 +133,9 @@ describe("F7: the seam's line lists no card for a covered face", () => {
     const s = fightOf("wolf", ["pick", "wall", ...BRACES]);
     const s0 = edit(s, (es, c) => raise(es, c, deckOf(s, "wall")[0]!, 3, { health: 10 }));
     const text = renderObservation(observe(fixture, s0));
-    expect(text).toMatch(/Seam: 4 ore of bluesilver left/);
-    expect(text).not.toMatch(/Seam: [^\n]*#\d+(, #\d+)* reach it/);
+    expect(text).toMatch(/Seam: 4 bluesilver ore left/);
+    expect(text).not.toMatch(/Seam: [^\n]*dig it with/);
+    expect(text).toMatch(/Seam: [^\n]*Drystone Wall on the last block covers the face, so nothing can dig/);
   });
 });
 

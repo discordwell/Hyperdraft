@@ -51,7 +51,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
     expect(rowProblem(v, [{ uid: pick, at: 1 }])).toBeNull();
     const text = renderObservation(observe(fixture, s));
     expect(text).toMatch(/The course is full\. You may lay a card over a thing that stands/);
-    expect(text).toMatch(/1 Cairn, may be laid over \| 2 Hone, may be laid over \| 3 rime \| 4 rime/);
+    expect(text).toMatch(/1 Cairn, may be laid over \| 2 Hone, may be laid over \| 3 frozen \| 4 frozen/);
   });
 
   it("S1: a course with a block free lays nothing over what stands, and the empty row is not called empty while things stand", () => {
@@ -127,9 +127,10 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
     const s = fightOf("pack", ["cairn", "pick", "pick", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "cairn")[0]}@0,${inHand(s, "pick")[0]}@1`);
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
-    expect(lines).toContain("Block 1: Cairn fires at slate.");
+    // A Cairn's numbers have no tier, so its line names none; the Pick's says the tier it gained (T5 r4 looker-rules R6).
+    expect(lines).toContain("Block 1: Cairn fires.");
     expect(lines).toContain("Cairn stands on block 1.");
-    expect(lines).toContain("Block 2: Pick fires at bluesilver.");
+    expect(lines).toContain("Block 2: Pick fires a tier up, at bluesilver.");
     expect(lines.some((l) => l.startsWith("A card stands on the course"))).toBe(false);
   });
 
@@ -198,7 +199,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
     const text = renderObservation(observe(game, hardStart()));
     expect(text).toMatch(/^Hand \(each card is laid on the course, and fires when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/Rubble #\d+: Hard puts it in your deck\. It takes a place in your hand and is never laid\. It is never removed\. \[cannot play: Rubble is never laid\]/);
+    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes up a place in your hand, and nothing removes it\. \[cannot play: Rubble is never laid\]/);
   });
 
   it("Guard is the one word for Block on delve's screens, and Incoming names the walls; the first game's word is unchanged", () => {
@@ -218,7 +219,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
   it("S21: a foe in the Noon Hall's glare is not said to stand in the dark", () => {
     const s = fightOf("hall", ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]);
     const text = renderObservation(observe(fixture, s));
-    expect(text).toMatch(/Foes, front first: Noonman \(front, in the glare\)/);
+    expect(text).toMatch(/Foes, front first: Noonman \d+ \(front, in the glare\)/);
     expect(text).not.toMatch(/in the dark/);
   });
 });

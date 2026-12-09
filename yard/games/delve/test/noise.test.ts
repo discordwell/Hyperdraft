@@ -330,7 +330,7 @@ describe("promise 8: noise bills at a later turn's start", () => {
     const v = observe(fixture, s).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
     expect(JSON.stringify(v.mech?.["noise"])).not.toMatch(/due|turn/);
-    expect(v.mechLines).toContain("Something stirs past the light: Stirrer at noise level 1 (20 health), in a turn or two after its tell.");
+    expect(v.mechLines).toContain("A Stirrer (20 health) is coming. It gets here next turn or the one after.");
   });
 
   it("break: an arrival brought in by the Work that made its noise, caught by promise 8", () => {
@@ -361,7 +361,7 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0 }]);
     const two = observe(fixture, work(fight("first"), "dug:5").state).screen;
     if (two.view !== "encounter") throw new Error("not a fight");
-    expect(two.mechLines?.[0]).toBe("Noise: oo.; the next mark wakes Stirrer at noise level 2 (26 health, 2 more a hit).");
+    expect(two.mechLines?.[0]).toBe("Noise: 2 of 3. At 3 the dark hears you, and a Stirrer (26 health, each hit 2 harder) wakes.");
   });
 
   it("an arrival's weight: three tenths of its health and two on each hit for each level above the first", () => {
@@ -590,12 +590,12 @@ describe("the noise's words", () => {
   const tell = (ev: string, n: number, by = "noise") => noise.tell!({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
 
   it("tells its events in the story's words, and leaves the course's to the course", () => {
-    expect(tell("told", 2)).toBe("Something stirs past the light.");
+    expect(tell("told", 2)).toBe("Something stirs out in the dark, and it is coming.");
     expect([tell("marked", 1), tell("arrived", 1), tell("arrived", 3), tell("neverCame", 1)]).toEqual([
-      "The dark has heard: noise level 1.",
+      "The dark heard you.",
       "Something comes in out of the dark.",
-      "Something comes in out of the dark, heavier for the noise (level 3).",
-      "What stirred past the light never came.",
+      "Something comes in out of the dark, heavier for all the noise.",
+      "What stirred in the dark never came.",
     ]);
     expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
   });
@@ -604,14 +604,14 @@ describe("the noise's words", () => {
     const s0 = fight("first");
     const { state, events } = work(s0, "dug:3");
     const lines = narrate(events, observe(fixture, s0), observe(fixture, state));
-    expect(lines).toEqual(expect.arrayContaining(["The dark has heard: noise level 1.", "Something stirs past the light."]));
+    expect(lines).toEqual(expect.arrayContaining(["The dark heard you.", "Something stirs out in the dark, and it is coming."]));
     expect(lines.some((l) => l.startsWith("noise:"))).toBe(false);
   });
 
   it("the text game shows the rings, the tell owed, and what is told", () => {
     const owed = renderObservation(observe(fixture, edit(fight("first"), (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 1))));
-    expect(owed).toContain("Noise: ...; the next mark wakes Stirrer at noise level 1 (20 health).");
-    expect(owed).toContain("The dark has heard: a tell shows as the next turn starts, Stirrer at noise level 1 (20 health).");
+    expect(owed).toContain("Noise: 0 of 3. At 3 the dark hears you, and a Stirrer (20 health) wakes.");
+    expect(owed).toContain("Next turn a Stirrer (20 health) starts toward you.");
   });
 
   it("states one rule a part, each with its text", () => {

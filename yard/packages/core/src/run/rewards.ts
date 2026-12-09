@@ -60,6 +60,13 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
 // ---------------------------------------------------------------------------
 // Pools and rolls
 
+/**
+ * The tier a card found in a run starts at: the starter's (`Tuning.starterTier`), so no card found is weaker than the
+ * same card in the starter deck. delve's starter is slate and its offers were bare, a tier below it (T5 r4 looker-rules
+ * R2). The first game states no starter tier: 0.
+ */
+export const foundTier = (game: Game): number => game.content.tuning.starterTier ?? 0;
+
 /** The reward pool: playable cards that are common, uncommon or rare. */
 export function rewardCards(game: Game): RewardCard[] {
   const out: RewardCard[] = [];
@@ -107,7 +114,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
-    out.push({ card: card.id, tier: chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance ? 1 : 0 });
+    out.push({ card: card.id, tier: foundTier(game) + (chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance ? 1 : 0) });
   });
   return out;
 }

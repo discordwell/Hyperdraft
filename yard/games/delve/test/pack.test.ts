@@ -171,7 +171,9 @@ describe("the probe pack", () => {
     const t = courseTuning(game);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t)}`]);
+      // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
+      const edges = "Pick, Mattock, Sledge, Chisel or Drive Home";
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}`]);
     }
   });
 

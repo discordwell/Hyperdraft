@@ -239,7 +239,7 @@ describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wre
   it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
     const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
     expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("rimes the 2 rightmost free blocks of the course through your next turn");
+    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -601,8 +601,8 @@ describe("the turn's end as the course lists and names it", () => {
   it("the text game prints the course, the seam, the dark and how to Work", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", ["pick", ...BRACES])));
     expect(text).toContain("Course (the Fell, 4 blocks): 1 free | 2 free | 3 free | 4 free (the face)");
-    expect(text).toMatch(/Seam: 4 ore of bluesilver left; 0 ore dug this fight; #\d+ reach it/);
-    expect(text).toContain("Dark: the foes behind the front stand in the dark");
+    expect(text).toMatch(/Seam: 4 bluesilver ore left; 0 dug this fight; dig it with Pick on block 4\./);
+    expect(text).toContain("The foes behind the front are in the dark.");
   });
 });
 
@@ -614,7 +614,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   it("promise 23: three bluesilver ore offer one tier on each card under bluesilver whose words change, best first, one offer a card and tier", () => {
     const offers = forgeMenu(fixture, run(), { ore: { 2: 3 } });
     expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6"]);
-    expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick #1 to bluesilver", price: "3 bluesilver ore", gives: "Width 1. Hit 8. On the seam's face, dig 3 in place of the rest." });
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick #1 to bluesilver", price: "3 bluesilver ore", gives: "Width 1. Hit 8. Laid on the seam's face, it digs 3 ore instead." });
   });
 
   it("promise 23: a bluesilver Pick is at bluesilver ore's metal and is not offered, and two bluesilver ore buy nothing", () => {
@@ -783,50 +783,51 @@ describe("the course's words: a card's text from its course data, and the course
   });
 
   it("the words follow section 3 at the card's tier", () => {
-    expect(courseText(KINDS.pick.course, 1, t)).toBe("Hit 5. On the seam's face, dig 2 in place of the rest.");
-    expect(courseText(KINDS.pick.course, 0, t)).toBe("Hit 3. On the seam's face, dig 1 in place of the rest.");
-    expect(courseText(KINDS.mattock.course, 1, t)).toBe("Hit 12. On the seam's face, dig 4 in place of the rest.");
+    expect(courseText(KINDS.pick.course, 1, t)).toBe("Hit 5. Laid on the seam's face, it digs 2 ore instead.");
+    expect(courseText(KINDS.pick.course, 0, t)).toBe("Hit 3. Laid on the seam's face, it digs 1 ore instead.");
+    expect(courseText(KINDS.mattock.course, 1, t)).toBe("Hit 12. Laid on the seam's face, it digs 4 ore instead.");
     expect(courseText(KINDS.chisel.course, 2, t)).toBe("Hit the farthest foe 8. The next card gains a tier.");
-    expect(courseText(KINDS.wall.course, 1, t)).toBe("Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it goes to the discard pile.");
-    expect(courseText(KINDS.temper.course, 1, t)).toBe("Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings: one noise at every Work, which the dark hears.");
-    expect(courseText(KINDS.prop.course, 1, t)).toBe("The course gains a block for this fight. Used up.");
-    expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Width 1. Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.");
+    expect(courseText(KINDS.wall.course, 1, t)).toBe("Stays on its block as a wall with 10 health. At each later Work it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
+    // Temper's edges are named by the game's cards (cardText); courseText alone says what they do.
+    expect(courseText(KINDS.temper.course, 1, t)).toBe("Stays on its block and fires at every Work. Its number goes up by 1 each time it fires, with no limit; every card that hits to its right fires that many tiers higher. It makes 1 noise at every Work.");
+    expect(courseText(KINDS.prop.course, 1, t)).toBe("After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Once it fires, it is gone for the rest of the fight.");
+    expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Width 1. Every night thing turns to stone for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight.");
   });
 
   // Regression (T5 r1 finding F9): a card's width, its only cost, was on no screen; every face reads the card's words.
   it("a card's words open with its width, and a spike's follow the tuning's spikeWidth", () => {
-    expect(course.cardText!(fixture, fixture.content.cards[kindId("mattock")]!, 1)).toBe("Width 2. Hit 12. On the seam's face, dig 4 in place of the rest.");
+    expect(course.cardText!(fixture, fixture.content.cards[kindId("mattock")]!, 1)).toBe("Width 2. Hit 12. Laid on the seam's face, it digs 4 ore instead.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("sledge")]!, 1)).toMatch(/^Width 3\. /);
     const two = withTuning({ spikeWidth: 2 });
-    expect(course.cardText!(two, two.content.cards[kindId("temper")]!, 1)).toMatch(/^Width 2\. Stands\. /);
+    expect(course.cardText!(two, two.content.cards[kindId("temper")]!, 1)).toMatch(/^Width 2\. Stays on its block /);
   });
 
   // Regression (T4 r2 verifier, breaks W1 to W6, W11): twelve kinds' words were held by nothing, and the pack's test
   // compares the words with the same function that writes them.
   it("every kind's words at slate say what section 3 says, at the draft numbers (M 5, D 2)", () => {
     const SECTION_3: Readonly<Record<KindKey, string>> = {
-      pick: "Hit 5. On the seam's face, dig 2 in place of the rest.",
-      mattock: "Hit 12. On the seam's face, dig 4 in place of the rest.",
+      pick: "Hit 5. Laid on the seam's face, it digs 2 ore instead.",
+      mattock: "Hit 12. Laid on the seam's face, it digs 4 ore instead.",
       sledge: "Hit every foe 12.",
       chisel: "Hit the farthest foe 5. The next card gains a tier.",
       brace: "Guard 6.",
       swing: "The next card fires twice.",
       grain: "Every card to the right gains a tier.",
-      prop: "The course gains a block for this fight. Used up.",
-      wall: "Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it goes to the discard pile.",
-      lamp: "Stands. Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. On the Fell it keeps its block only for the Work it is laid, then stands beside the course.",
-      hone: "Stands. The next card gains a tier.",
-      cairn: "Stands. Every card to the right gains a tier.",
-      drive: "Hit 5, and 5 more for each fire before it this Work, things that stand and second fires included.",
+      prop: "After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Once it fires, it is gone for the rest of the fight.",
+      wall: "Stays on its block as a wall with 10 health. At each later Work it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.",
+      lamp: "Stays on its block and fires at every Work. Every foe is lit. On the Fell, a night thing in the dark loses its next move when this light first reaches it. There, after this Work, it moves off the course and keeps shining beside it.",
+      hone: "Stays on its block and fires at every Work. The next card gains a tier.",
+      cairn: "Stays on its block and fires at every Work. Every card to the right gains a tier.",
+      drive: "Hit 5, plus 5 for each card or built thing that fired before it this Work (a card that fires twice counts twice).",
       topple: "Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free.",
       dazzle: "Hit every lit foe 6.",
-      pail: "Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.",
+      pail: "Every night thing turns to stone for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight.",
       muffle: "Digs to the right make no noise this Work.",
-      burst: "Hit every foe for the ore dug this fight.",
-      temper: "Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings: one noise at every Work, which the dark hears.",
-      fold: "Stands. At each Work its number grows by 1, with no top; every wall mends 4 more for each point of its number and hits the front foe for what it mends. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it lies flat and keeps its block. Rings: one noise at every Work, which the dark hears.",
-      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. On the Fell a night thing in the dark that this light first falls on loses its next move. Rings: one noise at every Work, which the dark hears.",
-      lode: "Stands. At each Work its number grows by 1, with no top; every foe takes 3 for each point of its number; one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling: one noise, heard as ore is.",
+      burst: "Hit every foe 1 for each ore dug this fight.",
+      temper: "Stays on its block and fires at every Work. Its number goes up by 1 each time it fires, with no limit; every Pick, Mattock, Sledge, Chisel or Drive Home to its right fires that many tiers higher. It makes 1 noise at every Work.",
+      fold: "Stays on its block as a wall with 10 health. At each later Work it gains 5 health, even past 10. At 0 health it lies flat and keeps its block. Its number goes up by 1 each time it fires, with no limit; each time a wall gains health, it gains 4 more for each point of this number and hits the front foe for all it gained. It makes 1 noise at every Work.",
+      lightroom: "Stays on its block and fires at every Work. Its number goes up by 1 each time it fires, with no limit; every foe takes 5 for each point of its number. Every foe is lit. On the Fell, a night thing in the dark loses its next move when this light first reaches it. It makes 1 noise at every Work.",
+      lode: "Stays on its block and fires at every Work. Its number goes up by 1 each time it fires, with no limit; every foe takes 3 for each point of its number; it shakes 1 ore loose, yours when the fight is won. While it stands, every ore dug from the seam also hits every foe for 3. That ore makes 1 noise, as dug ore does.",
     };
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `Width ${KINDS[k].width}. ${SECTION_3[k]}`]);
   });
@@ -834,12 +835,12 @@ describe("the course's words: a card's text from its course data, and the course
   // Regression (T4 r2 verifier, break W15): a card's words must read the game's tuning, so a variant's numbers reach them.
   it("a card's words read the game's own tuning: a variant's magnitude reaches them", () => {
     const g = withTuning({ magnitude: [3, 6, 9, 12, 24] });
-    expect(course.cardText!(g, g.content.cards[kindId("pick")]!, 1)).toBe("Width 1. Hit 6. On the seam's face, dig 2 in place of the rest.");
+    expect(course.cardText!(g, g.content.cards[kindId("pick")]!, 1)).toBe("Width 1. Hit 6. Laid on the seam's face, it digs 2 ore instead.");
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
     const words = fixture.words as never;
-    expect(course.tell!({ by: COURSE, ev: "dug", n: 3 }, words)).toBe("Dug 3 ore from the seam; the dark heard it.");
+    expect(course.tell!({ by: COURSE, ev: "dug", n: 3 }, words)).toBe("Dug 3 ore from the seam.");
     expect(course.tell!({ by: COURSE, ev: "flat", n: 1 }, words)).toBe("A wall lies flat.");
     expect(course.tell!({ by: "noise", ev: "told", n: 1 }, words)).toBeNull();
   });
@@ -869,7 +870,7 @@ describe("the course's words: a card's text from its course data, and the course
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     // The Work's lines name the card and its block (T5 r3 looker-screen S17).
     expect(lines).toContain("Block 4: Pick fires at slate.");
-    expect(lines).toContain("Pick digs 2 ore from the seam; the dark heard it.");
+    expect(lines).toContain("Pick digs 2 ore from the seam.");
     expect(lines.some((l) => l.startsWith("course:"))).toBe(false);
   });
 });

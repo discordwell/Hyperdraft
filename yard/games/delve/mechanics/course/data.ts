@@ -5,9 +5,10 @@
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
-import { faceOf as cardFaceOf, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { faceOf as cardFaceOf, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
 import { COURSE, PLACES } from "../types.ts";
+import type { RowWords } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
 
@@ -239,6 +240,34 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
   return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
+}
+
+/**
+ * The names a refused row is said in (row.ts `RowWords`): a card in the hand by its name, any other by its name and
+ * number; a card in the hand the course never lays with why (Hard's Rubble, as the game's words say it); and what keeps
+ * a block from a card, the thing that stands there or the frost (T5 r4 looker-screen S25, S26; looker-rules R3).
+ */
+export function rowWords(es: EncSim, c: CourseState): RowWords {
+  const t = courseTuning(es.game);
+  const held = (uid: number) => es.enc.piles.hand.some((h) => h.uid === uid);
+  const named = (uid: number): string => {
+    const id = es.run.deck[uid as CardUid]?.card;
+    return id === undefined ? `card #${uid}` : (es.game.content.cards[id]?.name ?? id);
+  };
+  return {
+    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? named(uid) : `${named(uid)} #${uid}`),
+    never: (uid) => {
+      const id = es.run.deck[uid as CardUid]?.card;
+      if (id === undefined || !held(uid)) return null;
+      const def = es.game.content.cards[id];
+      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${named(uid)} is never laid`;
+      return t.dead.includes(id) || cardData(es.game, id) === null ? `${named(uid)} is never laid` : null;
+    },
+    holds: (b) => {
+      const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      return s === undefined ? `block ${b + 1} is frozen` : `${named(s.uid)} stands on block ${b + 1}`;
+    },
+  };
 }
 
 /** The row's cards as the Work fires them. The row has passed `problem`, so each is a hand card with course data. */

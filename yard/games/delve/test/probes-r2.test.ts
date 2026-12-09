@@ -21,8 +21,8 @@ describe("looker-screen S8: a rimed face is not reached", () => {
   it("S8: with rime on the face, no card in hand is listed as reaching it, and the line says why", () => {
     const s = edit(fightOf("wolf", ["pick", "mattock", ...BRACES]), (_es, c) => void (c.rime = { n: 1, until: 99 }));
     const text = renderObservation(observe(fixture, s));
-    expect(text).not.toMatch(/Seam: [^\n]*#\d+(, #\d+)* reach it/);
-    expect(text).toMatch(/Seam: [^\n]*the face is under rime this turn/);
+    expect(text).not.toMatch(/Seam: [^\n]*dig it with/);
+    expect(text).toMatch(/Seam: [^\n]*the face is frozen this turn/);
   });
 });
 
@@ -44,7 +44,7 @@ describe("looker-rules F5: the narration says what the rule does", () => {
 
   it("F5 (3): the Fell's dark line says the hits from the dark pass Guard", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", [...BRACES])));
-    expect(text).toMatch(/Dark: [^\n]*pass your Guard/);
+    expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*their hits get past your Guard, though walls still stop them/);
   });
 
   it("F5 (4): the noise's bill says an arrival shows its intent unless the place's dark hides it", () => {
@@ -56,12 +56,12 @@ describe("looker-rules F5: the narration says what the rule does", () => {
 describe("looker-screen S12: each foe is marked front, lit or in the dark, and by its snap", () => {
   it("S12: the course's lines name the front foe and which foes are lit", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", [...BRACES])));
-    expect(text).toMatch(/Foes, front first: Starving Wolf \(front, lit, night thing\); Starving Wolf \(in the dark, night thing\)/);
+    expect(text).toMatch(/Foes, front first: Starving Wolf \d+ \(front, lit, night thing\); Starving Wolf \d+ \(in the dark, night thing\)/);
   });
 
   it("S12: the pack's wolves say they snap back while no wall stands", () => {
     const text = renderObservation(observe(pack, encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck: BRACES.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, 1)));
-    expect(text).toMatch(/Starving Wolf \(front, lit, night thing, snaps back 6 when a card you lay hits it and no wall stands\)/);
+    expect(text).toMatch(/Each Starving Wolf snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or turns it to stone\./);
   });
 });
 
@@ -75,10 +75,10 @@ describe("looker-screen S7: a status note names its status", () => {
 describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what they do", () => {
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/Rings: one noise at every Work, which the dark hears/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise at every Work\./);
   });
   it("F9: rime says which blocks and for how long", () => {
-    expect(course.enemyOp!.text("rime", 2)).toBe("rimes the 2 rightmost free blocks of the course through your next turn");
+    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -109,9 +109,9 @@ describe("looker-screen S2: a fight whose every intent is hidden shows no Incomi
 describe("looker-screen S15: a refused row gives its own reason", () => {
   it("S15: two cards on one block read as a block taken, and a card laid left of the one before as out of order", () => {
     const v = { len: 4, free: [true, true, true, true], face: 3, hand: [{ uid: 1, card: "delve_pick", width: 1, tier: 1, kind: "edge" as const, digs: 1 }, { uid: 2, card: "delve_mattock", width: 2, tier: 1, kind: "edge" as const, digs: 2 }] };
-    expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 0 }])).toBe("card #2 on block 1: block 1 is taken by card #1");
-    expect(rowProblem(v, [{ uid: 2, at: 1 }, { uid: 1, at: 2 }])).toBe("card #1 on block 3: block 3 is taken by card #2");
-    expect(rowProblem(v, [{ uid: 2, at: 2 }, { uid: 1, at: 0 }])).toMatch(/is not to the right of the card before it/);
+    expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 0 }])).toBe("card #1 is already on block 1");
+    expect(rowProblem(v, [{ uid: 2, at: 1 }, { uid: 1, at: 2 }])).toBe("card #2 is already on block 3");
+    expect(rowProblem(v, [{ uid: 2, at: 2 }, { uid: 1, at: 0 }])).toMatch(/is left of card #2, which ends on block 4: a row is laid left to right/);
   });
 });
 

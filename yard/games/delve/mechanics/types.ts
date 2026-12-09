@@ -312,6 +312,8 @@ export const COURSE_EVENTS = {
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
   nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
+  alone: "a card's word for every block to its right found nothing there, so it did nothing (n: 1)",
+  unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;

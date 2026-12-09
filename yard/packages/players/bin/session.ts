@@ -186,7 +186,6 @@ function cmdNew(a: Args, p: Played): void {
   createStore(a.dir, meta, state);
   const game = gameOf(p, meta);
   out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
-  if (p.story === null) out(`(No story between cases: yard/games/${p.id}/game.json names none.)`);
   out("");
   printScreen(game, a.dir, state, 0, false, p.forecast !== null);
 }

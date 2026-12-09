@@ -28,25 +28,25 @@ describe("what makes a row legal (2.2)", () => {
     // A wall stands in the second block: the Mattock fits in the third and fourth, and nowhere it would cross the wall.
     const v = viewOf([true, false, true, true], 3, hand);
     expect(rowProblem(v, [{ uid: 2, at: 2 }])).toBeNull();
-    expect(rowProblem(v, [{ uid: 2, at: 0 }])).toBe("card #2 is 2 wide: block 2 is not free");
-    expect(rowProblem(viewOf([true, true, false, true], 3, hand), [{ uid: 2, at: 3 }])).toBe("card #2 is 2 wide: from block 4 it runs past the course's 4 blocks");
+    expect(rowProblem(v, [{ uid: 2, at: 0 }])).toBe("card #2 is 2 blocks wide, and block 2 is not free");
+    expect(rowProblem(viewOf([true, true, false, true], 3, hand), [{ uid: 2, at: 3 }])).toBe("card #2 is 2 blocks wide, so from block 4 it runs past the course's 4 blocks");
     expect(grown(v, []).filter((r) => r[0]!.uid === 2)).toEqual([[{ uid: 2, at: 2 }]]);
   });
 
   it("refuses a card not in the hand, a card laid twice, a row not left to right, and blocks taken twice", () => {
     const v = viewOf(FREE4, 3, hand);
     expect(rowProblem(v, [{ uid: 9, at: 0 }])).toBe("card #9 is not in your hand");
-    expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 1, at: 1 }])).toBe("card #1 is laid twice");
-    expect(rowProblem(v, [{ uid: 1, at: 2 }, { uid: 3, at: 0 }])).toBe("card #3 on block 1 is not to the right of the card before it, which ends on block 3");
-    expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 1 }])).toBe("card #3 on block 2: block 2 is taken by card #2");
-    expect(rowProblem(v, [{ uid: 1, at: 4 }])).toBe("card #1 is 1 wide: from block 5 it runs past the course's 4 blocks");
+    expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 1, at: 1 }])).toBe("card #1 is in the row twice");
+    expect(rowProblem(v, [{ uid: 1, at: 2 }, { uid: 3, at: 0 }])).toBe("card #3 on block 1 is left of card #1, which ends on block 3: a row is laid left to right");
+    expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 1 }])).toBe("card #2 is already on block 2");
+    expect(rowProblem(v, [{ uid: 1, at: 4 }])).toBe("the course has 4 blocks, so there is no block 5 for card #1");
     expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 3 }])).toBeNull();
   });
 
   it("refuses blocks under rime, the rightmost free ones through their turn", () => {
     const c = courseOf("fell", { rime: { n: 1, until: 2 } });
     const r = rulesOf("fell");
-    expect(rowProblem(viewOf(freeBlocks(c, 2, r), faceOf(c), hand), [{ uid: 1, at: 3 }])).toBe("card #1 is 1 wide: block 4 is not free");
+    expect(rowProblem(viewOf(freeBlocks(c, 2, r), faceOf(c), hand), [{ uid: 1, at: 3 }])).toBe("block 4 is not free");
     expect(rowProblem(viewOf(freeBlocks(c, 3, r), faceOf(c), hand), [{ uid: 1, at: 3 }])).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe("what makes a row legal (2.2)", () => {
     work(c, [lay(5, "wall", 3)], fakeFight().port, r);
     const v = viewOf(freeBlocks(c, 2, r), faceOf(c), [inHand(1, "pick")]);
     expect(v.face).toBeNull();
-    expect(rowProblem(v, [{ uid: 1, at: 3 }])).toBe("card #1 is 1 wide: block 4 is not free");
+    expect(rowProblem(v, [{ uid: 1, at: 3 }])).toBe("block 4 is not free");
     expect(grown(v, []).map((row) => row[0]!.at)).toEqual([0, 1, 2]);
   });
 });

@@ -233,6 +233,11 @@ export const work: WorkFn = (c, row, port, r) => {
    */
   const nextEmpty = (s: Slot, b: number, end: number): void => {
     if (s.data.ops.some((op) => (op.op === "tier" || op.op === "twice" || op.op === "muffle") && op.at === "next") && (slots[end + 1] ?? null) === null) port.emit("nothing", 1, { card: s.uid, block: b });
+    // The same for a word that reaches every block to its right, with nothing there; Temper's is the edges to its right
+    // (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no line said so).
+    const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
+    const rightOps = s.data.ops.filter((op) => (op.op === "tier" || op.op === "twice" || op.op === "muffle" || op.op === "edgeTier") && op.at === "right");
+    if (rightOps.length > 0 && rightOps.every((op) => (op.op === "edgeTier" ? !right.some((x) => x.data.kind === "edge") : right.length === 0))) port.emit("alone", 1, { card: s.uid, block: b });
   };
 
   /** One fire of the slot in block `b` at `tier`. */
@@ -311,11 +316,20 @@ export const work: WorkFn = (c, row, port, r) => {
     }
   };
 
+  /**
+   * The Work stops the moment the fight ends: the laid cards from block `from` on do not fire, and the Work says so (T5
+   * r4 looker-first-timer F9 (c): a Pick right of the killing blow never dug, and no line said why).
+   */
+  const unfired = (from: number): void => {
+    const left = slots.slice(from).filter((x) => x?.laid === true).length;
+    if (left > 0) port.emit("unfired", left);
+  };
+
   for (let b = 0; b < len; b++) {
     const s = slots[b];
     if (s === null || s === undefined) continue;
     for (let k = 1; k <= 1 + extra[b]!; k++) {
-      if (port.over()) return;
+      if (port.over()) return unfired(k === 1 ? b : b + 1);
       const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0);
       port.fired(b, s.uid, tier, k);
       fire(s, b, tier);
