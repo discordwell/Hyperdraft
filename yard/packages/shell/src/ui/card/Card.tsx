@@ -15,8 +15,8 @@ import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
 import { useTip } from "../Tip.tsx";
-import type { Keyword } from "./keywords.ts";
-import { textParts } from "./keywords.ts";
+import type { Keyword, TextPart } from "./keywords.ts";
+import { glyphGroups, textParts } from "./keywords.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 import { nameBox, nameSteps } from "./name.ts";
 import { installCardCss } from "./style.ts";
@@ -71,8 +71,17 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
 /** Rules text with each keyword in small caps and each glyph drawn. */
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean }) {
   const store = useStore();
-  const out: ReactNode[] = textParts(props.text, store.game.words.keywords).map((p, i) =>
-    p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <Glyph key={i} name={p.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em" }} />,
+  const part = (p: TextPart, i: number | string): ReactNode =>
+    p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <Glyph key={i} name={p.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em" }} />;
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
+  const out: ReactNode[] = glyphGroups(textParts(props.text, store.game.words.keywords)).map((p, i) =>
+    p.t === "group" ? (
+      <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
+        {p.parts.map((q, j) => part(q, `${i}.${j}`))}
+      </span>
+    ) : (
+      part(p, i)
+    ),
   );
   return <>{out}</>;
 }

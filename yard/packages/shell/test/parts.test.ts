@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace, Skin } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
-import { textParts } from "../src/ui/card/keywords.ts";
+import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
 import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
@@ -56,6 +56,25 @@ describe("a card", () => {
       { t: "text", text: ". " },
       { t: "keyword", text: "block", keyword: { name: "Block", meaning: "Off a hit." } },
     ]);
+  });
+
+  // Ask T7-glyph-break (the second game's slice, 2026-12-09): on a 96 px card a dig glyph ended one line and its "4"
+  // began the next. A glyph and the text touching it with no breaking space (a no-break space does not break) are one
+  // run; a line breaks only at a space.
+  it("gathers a glyph and the text touching it into one run a line does not break inside", () => {
+    const g = (text: string) => glyphGroups(textParts(text, { Rise: "More." }));
+    expect(g("Dig {glyph:dig}4, then {glyph:hit}\u00a05 and +1{glyph:tier}. Rise")).toEqual([
+      { t: "text", text: "Dig " },
+      { t: "group", parts: [{ t: "glyph", name: "dig" }, { t: "text", text: "4," }] },
+      { t: "text", text: " then " },
+      { t: "group", parts: [{ t: "glyph", name: "hit" }, { t: "text", text: "\u00a05" }] },
+      { t: "text", text: " and " },
+      { t: "group", parts: [{ t: "text", text: "+1" }, { t: "glyph", name: "tier" }, { t: "text", text: "." }] },
+      { t: "text", text: " " },
+      { t: "keyword", text: "Rise", keyword: { name: "Rise", meaning: "More." } },
+    ]);
+    const m = render(testStore().store, createElement(Card, { face: face({ text: "Dig {glyph:hit}4 twice." }), w: 96, h: 140 }));
+    expect(m).toMatch(/<span data-glyph-group="" style="white-space:nowrap">.*?<svg[^]*?<\/svg>4<\/span>/);
   });
 });
 
