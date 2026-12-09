@@ -160,6 +160,12 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
    comes after its rewards, not as its case closes"`. Without it `pnpm game` fails one test ("the-boss passes"); with it
    the test holds that the example still fails, as the list requires.
 
+5. **To office: `client/gfx/input/hub.spec.ts:281`** ("the notebook keeps the day's passages") reads an Act 1 office
+   on day 2 from the frame record, and the record of 2026-12-09 (at the wave's content) kept none, so it fails "no
+   frame tagged screen:office like that". `loops/frames.ts` now targets that board (`screen:office act:1 day:2`, not
+   needed) for the next record; or the spec can make its state from a frame as `gfx/input/frames.ts`
+   `closedDayOffice` does for notes.spec and run-screens.spec.
+
 ## Asks to seam (from the other parts)
 
 - office 1 (frame targets for `screen:study` and `screen:rest` in each act, and the README row): done b246d062.

@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import type { BoardView } from "@yard/core";
 import { lookOffDuty, observe, relicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { frameObs, frameWhere, loadFrame } from "./frames.ts";
+import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
 import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 
@@ -185,12 +185,15 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await expect(tip).toContainText(/You need \d+ more/);
   // A closed day off at 1024, with a finger: why it is closed, pinned until the next tap.
   await page.setViewportSize({ width: 1024, height: 768 });
-  const closed = frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.offDutyNot !== null);
-  await onMap(closed.id);
+  const closed = closedDayOffice(["screen:office"]);
+  await loadState(page, closed);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("m");
+  await expect(page.locator("[data-region=map]")).toBeVisible();
   // A closed Study or Fence is a button that opens its look; its words ride the button (dayoff.tsx DayOffSign).
   await press("[data-dayoff][data-closed=true] button[data-ask-off]");
   await expect(tip).toHaveAttribute("data-pinned", "true");
-  await expect(tip).toContainText((observe(noir, closed.save).screen as BoardView).offDutyNot!);
+  await expect(tip).toContainText((observe(noir, closed).screen as BoardView).offDutyNot!);
   await press("[data-off-duty-left]");
   await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
   expect(errors).toEqual([]);
