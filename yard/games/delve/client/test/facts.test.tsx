@@ -1,0 +1,198 @@
+// The frames unit's tests: the scripted frames reach every moment they name, each through the client's engine; every
+// save loads as the graphics loop loads it (written out as JSON and read back); and the facts give the screen's every
+// number. Run from yard/: node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/facts.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { Observation } from "../../../../packages/core/src/index.ts";
+import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
+import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { game } from "../../content/index.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { engine } from "../engine.tsx";
+import { facts, frames, script } from "../facts.tsx";
+import type { DelveObs, DelveState, Msg } from "../shape.tsx";
+import { COMPOSED, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+
+const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
+const scripts = new Map(variants.map((v) => [v, script(v)]));
+const all = scripts.get(null)!.frames;
+
+const byId = (id: string): FrameRecord => {
+  const f = all.find((x) => x.id === id);
+  if (f === undefined) throw new Error(`no frame ${id}`);
+  return f;
+};
+const stateOf = (id: string): DelveState => byId(id).save as DelveState;
+const obsOf = (id: string): DelveObs => engine.observe(stateOf(id));
+const screenOf = (id: string): Observation["screen"] => obsOf(id).inner.screen;
+const fightFrames = all.filter((f) => f.save !== null && (f.save as DelveState).inner.screen.screen === "encounter");
+
+describe("the scripted frames", () => {
+  it.each(variants.map((v) => [v ?? "the default"] as const))("reach every moment they name, under %s", (name) => {
+    const s = scripts.get(name === "the default" ? null : name)!;
+    expect(s.missed).toEqual([]);
+  });
+
+  it("give each frame its own id", () => {
+    const ids = all.map((f) => f.id);
+    expect(ids.length).toBe(new Set(ids).size);
+  });
+
+  it("give every fight of the pack a first turn, tagged with its id, its act and the staging question", () => {
+    for (const c of Object.values(game.content.cases)) {
+      const f = all.find((x) => x.tags.includes(encounterTag(c.id)) && x.tags.includes(STAGING_TAG));
+      expect(f, c.id).toBeDefined();
+      expect(f!.tags).toContain(`act:${c.act}`);
+    }
+  });
+
+  it("tag each composed screen on exactly one frame", () => {
+    for (const name of COMPOSED) expect(all.filter((f) => f.tags.includes(composeTag(name))).map((f) => f.id), name).toHaveLength(1);
+  });
+
+  it("open the run on its introduction, over the first fight", () => {
+    const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
+    expect(intro.map((f) => f.id)).toEqual(["intro"]);
+    expect(intro[0]!.tags).toContain("page:fight");
+  });
+
+  // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`).
+  it("draw first the fullest page of each kind: the fight bare of the intro, the reward with the forge", () => {
+    expect(all.find((f) => f.tags.includes("page:fight"))?.id).toBe("fight");
+    expect(all.find((f) => f.tags.includes("page:reward"))?.id).toBe("reward");
+  });
+
+  it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {
+    for (const v of variants)
+      for (const f of scripts.get(v)!.frames) {
+        if (f.save === null) continue;
+        const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
+        expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as DelveState));
+        expect(engine.variantOf(back), f.id).toBe(v);
+        engine.present(back);
+        const over = back.inner.screen.screen === "over";
+        expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
+      }
+  });
+
+  it("show each moment its name says", () => {
+    const course = (id: string) => obsOf(id).turn!.course;
+    const fightOf = (id: string) => {
+      const s = screenOf(id);
+      if (s.view !== "encounter") throw new Error(`${id} is no fight`);
+      return s;
+    };
+    // The opening: the front wolf read, the one behind it in the dark.
+    expect(fightOf("fight").enemies.map((e) => e.intentHidden === true)).toEqual([false, true]);
+    // Hard's Rubble in the hand, where the player first meets it.
+    expect(fightOf("fight-hard").hand.some((c) => c.card === game.content.hardJunk)).toBe(true);
+    // The wall broken: no drystone wall stands; and the told wolf came in under the light and shied: it hesitates.
+    expect(course("fell-broken").blocks.some((b) => b.stands?.wall === true)).toBe(false);
+    expect(fightOf("fell-broken").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
+    expect(obsOf("fell-row").row.map((l) => l.at)).toEqual([0, 1, 2, 3]);
+    expect(obsOf("fell-told").turn!.noise!.told.length).toBeGreaterThan(0);
+    expect(course("fell-lit").lit || course("fell-lit").beside.length > 0).toBe(true);
+    expect(course("fell-rime").blocks.some((b) => b.rime)).toBe(true);
+    expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
+    expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
+    // The widest course: the cap's blocks and the hand's cap of cards.
+    expect(course("hall-8").len).toBe(courseTuning(game).cap);
+    expect(fightOf("hall-8").hand.length).toBe(game.content.economy.handCap);
+    expect(obsOf("hall-8-row").row.length).toBeGreaterThan(4);
+    expect(course("hall-row").place).toBe("hall");
+    expect(course("salt-row").place).toBe("salt");
+    // The reward offers the forge; a raise taken leaves the card choice open.
+    const reward = screenOf("reward");
+    expect(reward.view === "reward" && (reward.hub?.length ?? 0) > 0).toBe(true);
+    expect(screenOf("reward-raised").view).toBe("reward");
+    // The run layer keeps the ore the fight dug, and the forge is open on it.
+    const board = screenOf("run");
+    expect(board.view === "board" && (board.hub?.length ?? 0) > 0).toBe(true);
+    expect([screenOf("ending-won"), screenOf("ending-lost")].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
+  });
+});
+
+describe("synthesis 9.1, the first fight on the real module, as the frames show it", () => {
+  // "The Cairn stands; every card to its right gains a tier. The wall stands at bluesilver with health 16 ... Drive Home
+  // fires at bluesilver after two fires: 24, and the front wolf falls."
+  it("turn 1: Drive Home fires once at bluesilver, and the front wolf falls in the Work", () => {
+    const t = facts.truth(obsOf("example-1"));
+    expect([t[VALUE.fireTier(2)], t[VALUE.fireTimes(2)]]).toEqual([2, 1]);
+    const front = obsOf("example-1").turn!.course.foes.find((f) => f.front)!;
+    expect(t[VALUE.afterHp(foeFigure(front.uid))]).toBe(0);
+  });
+
+  // "The second wolf bites for 8; the wall takes it."
+  it("turn 2 opens with the wall on block 2 at 16 less the bite", () => {
+    expect(facts.truth(obsOf("example-2-start"))[VALUE.wall(1)]).toBe(8);
+  });
+
+  // "Swing Through makes Drive Home fire twice at bluesilver ... Both wolves fall."
+  it("turn 2: Drive Home fires twice, and both wolves fall", () => {
+    const o = obsOf("example-2");
+    const t = facts.truth(o);
+    expect([t[VALUE.fireTier(3)], t[VALUE.fireTimes(3)]]).toEqual([2, 2]);
+    expect(o.turn!.after.won).toBe(true);
+  });
+});
+
+describe("the facts", () => {
+  it("give a number for every field a fight's turn has: piles, plates, the course, each fire and what the Work leaves", () => {
+    expect(fightFrames.length).toBeGreaterThan(20);
+    for (const f of fightFrames) {
+      const o = engine.observe(f.save as DelveState);
+      const t = facts.truth(o);
+      const want = [valueField.hp(HERO), valueField.maxHp(HERO), valueField.block(HERO), VALUE.gold, VALUE.deck, VALUE.draw, VALUE.discard, VALUE.seam];
+      const e = o.inner.screen;
+      if (e.view === "encounter") for (const x of e.enemies) want.push(valueField.hp(foeFigure(x.uid)), valueField.maxHp(foeFigure(x.uid)), valueField.block(foeFigure(x.uid)));
+      const turn = o.turn;
+      expect(turn, `${f.id} waits on the row`).not.toBeNull();
+      for (const b of turn!.course.blocks) {
+        if (b.stands?.wall === true) want.push(VALUE.wall(b.at));
+        if (b.stands?.spike === true) want.push(VALUE.spike(b.at));
+      }
+      for (const x of turn!.fires) want.push(VALUE.fireTier(x.at), VALUE.fireTimes(x.at));
+      want.push(VALUE.afterHp(HERO), VALUE.afterBlock(HERO));
+      for (const x of turn!.after.foes) want.push(VALUE.afterHp(foeFigure(x.uid)), VALUE.afterBlock(foeFigure(x.uid)));
+      for (const m of courseTuning(game).seamMetal) want.push(VALUE.ore(m));
+      expect(want.filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
+    }
+  });
+
+  it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {
+    for (const id of ["reward", "run", "ending-won"]) {
+      const o = obsOf(id);
+      const t = facts.truth(o);
+      expect([t[valueField.hp(HERO)], t[VALUE.gold], t[VALUE.deck]], id).toEqual([o.inner.run.hp, o.inner.run.gold, o.inner.run.deck.length]);
+    }
+    // The ore the full row dug, kept in its metal.
+    const t = facts.truth(obsOf("run"));
+    expect(Object.entries(obsOf("run").ore).every(([m, n]) => t[VALUE.ore(Number(m))] === n)).toBe(true);
+  });
+
+  it("name no pending choice on any frame", () => {
+    for (const f of all) if (f.save !== null) expect(facts.pending(engine.observe(f.save as DelveState)), f.id).toBeNull();
+  });
+
+  it("stage Wren acting on the foes by their names, on every first turn", () => {
+    for (const f of all.filter((x) => x.tags.includes(STAGING_TAG))) {
+      const o = engine.observe(f.save as DelveState);
+      const e = o.inner.screen;
+      if (e.view !== "encounter") throw new Error(`${f.id} is no fight`);
+      expect(facts.staging!(o), f.id).toEqual({ actor: "Wren", on: [...new Set(e.enemies.map((x) => x.name))], by: [] });
+    }
+    expect(facts.staging!(obsOf("run"))).toBeNull();
+  });
+
+  it("pick up the card a frame's aim names, as a click on it does", () => {
+    const f = byId("fight-aim");
+    const aim = f.tags.find((t) => t.startsWith("aim:"))!;
+    const uid = Number(aim.slice(4));
+    const s = screenOf("fight-aim");
+    expect(s.view === "encounter" && s.hand.find((h) => h.uid === uid)?.name).toBe("Mattock");
+    const sent: unknown[] = [];
+    frames.place(f.tags, (x) => void sent.push(x));
+    expect(sent).toEqual([{ kind: "local", msg: { t: "aim", card: uid } satisfies Msg }]);
+  });
+});
