@@ -16,7 +16,7 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | T2 | done, passed | 2 | revise |  |  | - Report written: results/T2/r2/p0/revise.md. Final late-notes read: LN1..LN14. Finishing. |
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
-| T4 | running | 1 | first |  |  |  |
+| T4 | running | 1 | first | 2 h |  | - Report written: run/results/T4/r1/p0/unit-6-docs.md. Late notes at last read: LN1-LN24. |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
