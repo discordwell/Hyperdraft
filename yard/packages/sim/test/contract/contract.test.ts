@@ -1023,6 +1023,17 @@ describe("X4c 3: a module's say as a cleared room would end", () => {
     expect(alone.run.lastEncounter?.result).toBe("victory");
   });
 
+  // The X4c check: with the runner's guard "no enemy stands" taken out, every test above still passed.
+  it("once the defining module's say has brought someone in, the risk module's does not speak", () => {
+    const bringing: Mechanic = { ...cairn, cleared: { most: 1, say: (es) => void addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null }) } };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: bringing, risk: answering(1, true) } } };
+    // The echo owes nothing, so the only arrivals are the says'.
+    const { s0, key } = felling(game, 0);
+    const { state, events } = act(s0, key, game);
+    expect(flat(events).filter((e) => e.e === "arrived")).toHaveLength(1);
+    expect(read(state, game).enc.held).toEqual({ cairn: 1 });
+  });
+
   it("L62: a risk module's say that writes the defining module's state stops the step", () => {
     const sly: Mechanic = { ...echo, cleared: { most: 1, say: (es) => void (stateOf<CairnState>(es, cairn).height = 9) } };
     const game = withEcho(sly);

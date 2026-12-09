@@ -240,6 +240,12 @@ describe("the mechanic contract's check, X4c's members", async () => {
     expect(await codes(withModules(cairn, sly))).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
+  // The X4c check: with these two lines of `notFunctions` taken out, every test above still passed.
+  it("fails a word for a tier, or a cleared-room say, given and not a function", async () => {
+    expect(await codes(withModules({ ...cairn, tierWord: "rough" as never }, echo))).toEqual([["mechanic.type", null]]);
+    expect(await codes(withModules(cairn, { ...echo, cleared: { most: 1, say: 3 as never } }))).toEqual([["mechanic.type", null]]);
+  });
+
   it("fails an enemy's mend that names no one: an enemy the game lacks, or no target", async () => {
     const tender = fixture.content.enemies[TENDER]!;
     for (const target of [{ sel: "named", enemy: "scaffold_nobody" }, undefined]) {

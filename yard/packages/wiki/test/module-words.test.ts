@@ -9,10 +9,13 @@ import { TIER_WORDS, cairn, echo, fixture } from "../../sim/test/contract/fixtur
 import type { GameArt } from "../src/art.ts";
 import { cardFaces } from "../src/checks.ts";
 import type { Model } from "../src/model.ts";
-import { cardFacts } from "../src/model.ts";
+import { buildModel, cardFacts } from "../src/model.ts";
+import { buildManual } from "../src/manual.ts";
+import { noir } from "@yard/content-noir";
 import { cardPage } from "../src/site/pages.ts";
 
 const art = { card: () => "" } as unknown as GameArt;
+const blankArt = { glyphs: {}, partGlyph: () => "", glyphWords: () => null, card: () => "", relic: () => "", enemy: () => ({ art: "", figures: [], sharesWith: null, shade: null }), place: () => "", person: () => null, paintedIn: {}, castBust: () => null } as unknown as GameArt;
 const STRIKE = "scaffold_strike" as CardId;
 const strikeOf = (game: Game) => cardFacts(game, art, [], game.content.cards[STRIKE]!);
 const words = (tier: number) => cairn.cardText!(fixture, fixture.content.cards[STRIKE]!, tier);
@@ -43,6 +46,17 @@ describe("the wiki's card page of a card a module words", () => {
     const facts = strikeOf(slate);
     expect([facts.name, facts.upgradedName, facts.text]).toEqual(["Scaffold Strike", "Scaffold Strike+", words(1)]);
     expect(facts.tiers!.map((t) => t.name)).toEqual(["Scaffold Strike", "Scaffold Strike", "Scaffold Strike+"]);
+  });
+
+  // The X4c check: with the manual's cost column put back, every wiki test still passed.
+  it("the manual's card tables have no cost column on a game with no energy pool; the first game's keep it", () => {
+    const heads = (game: Game) =>
+      buildManual(buildModel({ game, wiki: { title: "", tagline: "", terms: [], rules: {}, sectionTitles: {}, people: [], differ: { lede: "", standard: [], different: [] } }, art: blankArt }, { source: "", sections: [], rules: [] }, []))
+        .sections.flatMap((s) => s.blocks)
+        .flatMap((b) => (b.kind === "table" && b.head.includes("Card") ? [b.head] : []));
+    expect(heads(fixture).length).toBeGreaterThan(0);
+    for (const h of heads(fixture)) expect(h).not.toContain("Cost");
+    expect(heads(noir).every((h) => h.includes("Cost"))).toBe(true);
   });
 
   it("the text check reads a module's card by the module's words at every tier, not by its face", () => {
