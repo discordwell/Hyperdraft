@@ -1,0 +1,202 @@
+[
+ {
+  "name": "mech-about-dropped",
+  "file": "packages/core/src/mechanic.ts",
+  "old": "...(about === undefined ? {} : { about })",
+  "new": "",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "forecast-on-real-state",
+  "file": "packages/core/src/engine/forecast.ts",
+  "old": "  return p.forecast(copy, payload);",
+  "new": "  return p.forecast(es, payload);",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "forecast-no-problem-check",
+  "file": "packages/core/src/engine/forecast.ts",
+  "old": "  if (p.problem(copy, payload) !== null) return null;\n",
+  "new": "",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "gate-hitwords-type",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "\"tierWord\", \"hitWords\", \"observe\"",
+  "new": "\"tierWord\", \"observe\"",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-carried-type",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "[\"init\", \"close\", \"carried\"]",
+  "new": "[\"init\", \"close\"]",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-read-forecast-type",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "\"cards\", \"read\", \"forecast\"]",
+  "new": "\"cards\"]",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-hit-words",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "      if (w === null || (typeof w === \"string\" && w.trim() !== \"\")) continue;",
+  "new": "      continue;",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-elite-lead",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "  if (lead !== undefined && (typeof lead !== \"string\" || lead.trim() === \"\")) out.push(",
+  "new": "  if (lead === Symbol()) out.push(",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-hub-offer",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "      if (!words(offer.name) || !words(offer.price) || (offer.gives !== undefined && !words(offer.gives)))",
+  "new": "      if (!words(offer.name) && false)",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-carried",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "    const valued = valueFault(s) ?? clearedFault(s) ?? carriedFault(s);",
+  "new": "    const valued = valueFault(s) ?? clearedFault(s);",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-payload",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "          const leaf = leafFault(s, action.payload) ?? payloadFault(s, action.payload);",
+  "new": "          const leaf = leafFault(s, action.payload);",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-forecast-twice",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "      if (JSON.stringify(core.payloadForecast(es, payload)) !== JSON.stringify(fires))",
+  "new": "      if (false)",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-reach-leaf-cleared",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "    return valueFault(leaf) ?? clearedFault(leaf);",
+  "new": "    return valueFault(leaf);",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "gate-reach-loud-walk",
+  "file": "harness/checks/mechanic/contract.check.ts",
+  "old": "    { runSeed: 2, steps: 80, choose: loudly },\n",
+  "new": "",
+  "suite": "harness",
+  "tests": [
+   "mechanic-contract"
+  ]
+ },
+ {
+  "name": "run-hub-not-on-forced-day",
+  "file": "packages/core/src/run/days.ts",
+  "old": "  for (const h of hubOffers(game, run)) out.push(h.action);\n  return out;",
+  "new": "  if (mustFollow(game, state) === null) for (const h of hubOffers(game, run)) out.push(h.action);\n  return out;",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "run-hub-not-on-reward",
+  "file": "packages/core/src/run/rewards.ts",
+  "old": "  for (const h of hubOffers(game, state.run)) out.push(h.action);\n  return out;",
+  "new": "  return out;",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "run-elite-days-fixed-window",
+  "file": "packages/core/src/run/leads.ts",
+  "old": "  const free = joinDays(game).filter((d) => d !== MIDPOINT_DAY);",
+  "new": "  const free = [2, 3, 5, 6, 7, 8, 9];",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "run-first-elite-by-economy",
+  "file": "packages/core/src/run/leads.ts",
+  "old": "  return Math.min(eco.hard.firstEliteBy, eco.daysPerAct - 2);",
+  "new": "  return eco.hard.firstEliteBy;",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "run-found-tier-zero",
+  "file": "packages/core/src/run/rewards.ts",
+  "old": "export const foundTier = (game: Game): number => game.content.tuning.starterTier ?? 0;",
+  "new": "export const foundTier = (game: Game): number => 0 * (game.content.tuning.starterTier ?? 0);",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ },
+ {
+  "name": "step-why-dropped",
+  "file": "packages/core/src/engine/step.ts",
+  "old": "    return { ok: false, rejected: { reason: \"illegal\", key, ...(why === null ? {} : { why }) }, legal };",
+  "new": "    return { ok: false, rejected: { reason: \"illegal\", key }, legal };",
+  "suite": "root",
+  "tests": [
+   "packages/sim/test/contract/contract.test.ts"
+  ]
+ }
+]

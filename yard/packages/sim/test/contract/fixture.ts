@@ -172,6 +172,15 @@ export const cairn: Mechanic = {
       return stack.length === 0 ? "end turn" : `stack ${stack.map(card).join(", then ")}`;
     },
     cards: (payload) => stackOf(payload) ?? [],
+    // A stack typed in `name`'s words, read back (T5's member): "stack A #1, then B #2".
+    read: (typed, card) => {
+      const t = typed.trim();
+      if (t.toLowerCase() === "end turn") return "";
+      const m = /^stack (.+)$/i.exec(t);
+      if (m === null) return null;
+      const uids = m[1]!.split(/, then /i).map((n) => card(n.trim()));
+      return uids.some((u) => u === null) ? { refused: "a stone named is not in your hand" } : uids.join(",");
+    },
     // HG: the stack worked on the copy the runner gives, each stone heard as it is worked.
     forecast: (es, payload) => {
       const fires: PayloadFire[] = [];

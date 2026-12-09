@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, payloadForecast, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -1157,5 +1157,69 @@ describe("HG 2: the forecast of a turn's end", () => {
     expect(payloadForecast(read(s0), "not a stack")).toBeNull();
     expect(noir.rules.mechanics.defining.endTurn?.forecast).toBeUndefined();
     expect(payloadForecast(read(s0, noir), "")).toBeUndefined();
+  });
+});
+
+// HG (asks T5-contract-members, T5-found-tier): what the second game's T5 changed in the run layer a module relies on,
+// held on the fixture so it holds for any game (docs/yard/harness/X4-contract.md, "What HG added").
+describe("HG 3: the run layer a module relies on", () => {
+  const ACT = fixture.content.acts[0]!;
+  /** The fixture's board on `day` of Hard, with `leads` on it and the mason paid. */
+  const boardOn = (day: number, leads: readonly string[]): GameState => {
+    const s = cloneState(newRun(fixture, { seed: seed(11), difficulty: "hard" }));
+    s.screen = { screen: "board" };
+    s.run.day = day;
+    s.run.leads = leads.map((lead) => ({ lead: lead as never, lastDay: day, soured: false }));
+    s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones: MASON } };
+    return s;
+  };
+  const mason = (s: GameState) => legalActions(fixture, s).filter((l) => l.action.t === "mech");
+
+  it("a module's acts between fights are listed on a day a lead must be followed, and on the reward screen", () => {
+    const forced = boardOn(fixture.content.economy.daysPerAct - 1, [ACT.midpoint]);
+    expect(legalActions(fixture, forced).some((l) => l.action.t === "follow")).toBe(true);
+    expect(mason(forced).length).toBeGreaterThan(0);
+    const reward: GameState = { ...boardOn(2, []), screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: GUARD as never, tier: 0 }] }], later: [], followUps: [], bossClosed: false } };
+    const raise = mason(reward)[0];
+    expect(raise).toBeDefined();
+    const r = step(fixture, reward, raise!.action);
+    if (!r.ok) throw new Error("the raise was refused on the reward screen");
+    expect(r.state.screen).toEqual(reward.screen);
+  });
+
+  it("every day the act's elites are rolled for is a day a lead arrives, and not the midpoint's (rule 121)", () => {
+    const last = fixture.content.economy.daysPerAct;
+    const arrives = (d: number) => d === 2 || (d >= 3 && d <= last - 2 && d !== MIDPOINT_DAY);
+    for (let i = 0; i < 40; i++) {
+      const days = eliteDays(fixture, newRun(fixture, { seed: seed(1000 + i), difficulty: "hard" }).run);
+      expect(days.filter((d) => !arrives(d)), `seed ${1000 + i}`).toEqual([]);
+    }
+  });
+
+  it("Hard's first elite is due no later than the day before the midpoint must be, whatever the economy says (rule 132)", () => {
+    const eco = fixture.content.economy;
+    expect(eco.hard.firstEliteBy).toBeGreaterThan(eco.daysPerAct - 2);
+    expect(firstEliteBy(fixture)).toBe(eco.daysPerAct - 2);
+    const s = boardOn(eco.daysPerAct - 2, [ACT.midpoint, ACT.elites[0]!]);
+    expect(mustFollow(fixture, s)).toEqual({ lead: ACT.elites[0], rule: 132 });
+  });
+
+  it("a card found in a run starts at the starter's tier, one up where the act's chance upgrades it", () => {
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } } };
+    expect([foundTier(fixture), foundTier(slate)]).toEqual([0, 1]);
+    for (let i = 0; i < 20; i++) {
+      const run = cloneState(newRun(slate, { seed: seed(2000 + i), difficulty: "regular" })).run;
+      const offer = rollCardOffer(slate, run, rngKeys.offer(`hg/${i}` as never), "normal");
+      for (const o of offer) expect([1, 2], `seed ${2000 + i}`).toContain(o.tier);
+    }
+  });
+
+  it("an end of the turn the module refuses is refused with the module's words for why", () => {
+    const s0 = fight("first");
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const r = step(fixture, s0, { t: "endTurn", payload: `${strike},${strike}` });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.rejected).toEqual({ reason: "illegal", key: `endTurn:${strike},${strike}`, why: "a card is stacked once" });
   });
 });

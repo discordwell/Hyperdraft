@@ -20,10 +20,13 @@
 // module sells between fights where random turns earn nothing. X4c: a module's word for a tier names every tier to the
 // top; a cleared-room say states a bound from 1 to CLEARED_MOST, and on a copy of every fight state the probe reaches the
 // room is felled until it ends, under the same guard, so a say that never lets it end, or a risk module's that writes
-// the defining module's state, fails; an enemy's mend names whom it mends.
+// the defining module's state, fails; an enemy's mend names whom it mends. HG: the members the second game's T5 added
+// (an offer's words, the run line, hit words, a typed turn read back, the elite lead's word) and the forecast hold where
+// a break would be silent; a fifth walk ends each turn on its loudest payload, and the room is felled at each leaf too,
+// so the risk module's say is heard with something told or owed.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { Action, GameState, Op } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -35,14 +38,14 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "tierWord", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "value", "cardText", "tierWord", "hitWords", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
-  if (m.run !== undefined) for (const k of ["init", "close"] as const) fn(m.run[k], `run.${k}`);
+  if (m.run !== undefined) for (const k of ["init", "close", "carried"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
   if (m.cleared !== undefined) fn(m.cleared.say, "cleared.say");
   if (m.endTurn !== undefined) {
-    for (const k of ["none", "menu", "problem", "name", "cards"] as const) fn(m.endTurn[k], `endTurn.${k}`);
+    for (const k of ["none", "menu", "problem", "name", "cards", "read", "forecast"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");
     fn(m.endTurn.search?.grow, "endTurn.search.grow");
   }
@@ -123,6 +126,22 @@ async function newMemberFaults(game: Game): Promise<Fault[]> {
   };
   for (const e of Object.values(game.content.enemies)) for (const a of e.pattern.actions) mends(`${e.name}'s ${a.name}`, `enemies.${e.id}.${a.id}`, a.effect, false);
   for (const c of Object.values(game.content.cases)) for (const a of c.scene.pattern?.actions ?? []) mends(`${c.name}'s Scene's ${a.name}`, `cases.${c.id}.scene.${a.id}`, a.effect, true);
+  // HG (ask T5-contract-members): a module's words for an attack's hit word, for every hit word the game's enemies use,
+  // are a clause or nothing (an empty one prints "hits 8, ,"); the game's word for an elite's lead is a word.
+  const flags = new Set<string>();
+  for (const e of Object.values(game.content.enemies))
+    for (const a of e.pattern.actions)
+      for (const op of core.opsIn(a.effect)) for (const f of (op as { readonly flags?: readonly string[] }).flags ?? []) flags.add(f);
+  for (const m of core.modulesOf(game)) {
+    if (m.hitWords === undefined) continue;
+    for (const flag of flags) {
+      const w = m.hitWords(game, flag);
+      if (w === null || (typeof w === "string" && w.trim() !== "")) continue;
+      out.push(fault("mechanic.hit-words", `rules.mechanics.${m.role}.hitWords`, `the module ${m.id} words the hit word ${flag} as ${JSON.stringify(w)}: a clause, or null for a word it does not read`));
+    }
+  }
+  const lead: unknown = (game.words as { readonly eliteLead?: unknown } | undefined)?.eliteLead;
+  if (lead !== undefined && (typeof lead !== "string" || lead.trim() === "")) out.push(fault("mechanic.words", "words.eliteLead", `the game's word for an elite's lead is ${JSON.stringify(lead)}: a word, or none for the chassis's`));
   return out;
 }
 
@@ -161,6 +180,11 @@ function plainJson(v: unknown): boolean {
   if (typeof v !== "object") return false;
   const proto = Object.getPrototypeOf(v) as unknown;
   return (proto === Object.prototype || proto === null) && Object.values(v).every(plainJson);
+}
+
+/** The modules' public events of a log, in order. */
+function flatMech(entries: readonly LogEntry[]): Extract<GameEvent, { readonly e: "mech" }>[] {
+  return entries.flatMap((x) => ("block" in x ? flatMech(x.children) : x.e === "mech" ? [x] : []));
 }
 
 /** A small seeded generator, so the probe plays the same turns each time. */
@@ -210,7 +234,9 @@ async function probe(game: Game): Promise<Fault[]> {
     if (s.screen.screen !== "encounter") return null;
     const leaf = core.cloneState(s);
     core.endTurnThroughEnemyTurn(core.encSim({ game, state: leaf, log: core.createLog(false) }), payload);
-    return valueFault(leaf);
+    // HG (the X4c check's open 1): the room is felled at the leaf too, where what the turn's end told or owed still
+    // waits (the next turn's start brings it), so a say that writes only when it has something to bring is heard.
+    return valueFault(leaf) ?? clearedFault(leaf);
   };
   /**
    * The modules' acts between fights on a board of this run (X4b `hub`), under the engine's L62 guard: from the board,
@@ -220,6 +246,12 @@ async function probe(game: Game): Promise<Fault[]> {
    */
   const hubFault = (from: GameState): Fault | null => {
     const board: GameState = { ...core.cloneState(from), screen: { screen: "board" } };
+    // HG (ask T5-contract-members): an offer's name and price are words, and what it gives is a sentence or nothing.
+    for (const { offer } of core.hubOffers(game, board.run)) {
+      const words = (v: unknown) => typeof v === "string" && v.trim() !== "";
+      if (!words(offer.name) || !words(offer.price) || (offer.gives !== undefined && !words(offer.gives)))
+        return fault("mechanic.hub-offer", "rules.mechanics", `an offer between fights is named ${JSON.stringify(offer.name)} at ${JSON.stringify(offer.price)}${offer.gives === undefined ? "" : `, giving ${JSON.stringify(offer.gives)}`}: its name and price are words, and what it gives a sentence or nothing`);
+    }
     const listed = core.legalActions(game, board).filter((l) => l.action.t === "mech");
     for (const first of listed) {
       let s = board;
@@ -257,6 +289,54 @@ async function probe(game: Game): Promise<Fault[]> {
     }
     return fault("mechanic.cleared", "rules.mechanics", `a cleared room was held open ${rounds} times in one fight: a module's say never let it end`);
   };
+  /**
+   * HG (ask T5-contract-members): what the run line says a module's run state carries (`run.carried`) is words or
+   * nothing, read without changing the run.
+   */
+  const carriedFault = (s: GameState): Fault | null => {
+    for (const m of core.modulesOf(game)) {
+      const carried = m.run?.carried;
+      if (carried === undefined) continue;
+      const before = JSON.stringify(s.run);
+      const w: unknown = carried(game, core.mechRunState(s.run, m));
+      if (JSON.stringify(s.run) !== before) return fault("mechanic.carried", `rules.mechanics.${m.role}.run.carried`, `the module ${m.id}'s run line changed the run it read`);
+      if (w !== null && typeof w !== "string") return fault("mechanic.carried", `rules.mechanics.${m.role}.run.carried`, `the module ${m.id}'s run line is ${JSON.stringify(w)}: words, or null for nothing`);
+    }
+    return null;
+  };
+  const protocol = await import("../../../packages/protocol/src/index.ts");
+  const topTier = core.topTier(game);
+  /**
+   * HG (asks T5-contract-members, T5-forecast-member), for an end of the turn the probe takes: its forecast (where the
+   * module states one) is a list of fires, each at a place, of a card of the run, at a tier of the game, counted from 1,
+   * the same when read twice; and a turn the module takes and does not list, typed in its own name's words, reads back as
+   * the same cards (`read`, where the module states one: the text game takes it so).
+   */
+  const payloadFault = (s: GameState, payload: string): Fault | null => {
+    if (s.screen.screen !== "encounter") return null;
+    const es = core.encSim({ game, state: s, log: core.createLog(false) });
+    if (payloads.forecast !== undefined) {
+      const fires = core.payloadForecast(es, payload);
+      const where = "rules.mechanics.defining.endTurn.forecast";
+      if (!Array.isArray(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}", a turn the module takes, is ${JSON.stringify(fires)}: a list of what it fires`);
+      const odd = fires.find((f) => !(Number.isInteger(f.at) && f.at >= 0 && s.run.deck[f.card] !== undefined && Number.isInteger(f.tier) && f.tier >= 0 && f.tier <= topTier && Number.isInteger(f.times) && f.times >= 1));
+      if (odd !== undefined) return fault("mechanic.forecast", where, `the forecast of "${payload}" holds the fire ${JSON.stringify(odd)}: a place from 0, a card of the run, a tier from 0 to ${topTier}, and a count from 1`);
+      if (JSON.stringify(core.payloadForecast(es, payload)) !== JSON.stringify(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}" differs when read twice on one state: what is shown would not be what happens`);
+    }
+    if (payloads.read !== undefined && !payloads.menu(es).includes(payload)) {
+      const card = (uid: CardUid): string => {
+        const inst = s.run.deck[uid];
+        return inst === undefined ? `card #${uid}` : core.cardOnScreen(game, core.defOf(game, s.run, uid), inst.tier, uid);
+      };
+      const name = payloads.name(payload, card);
+      const obs = core.observe(game, s);
+      const r = protocol.parseCommand(name, protocol.actionNames(obs), obs, game);
+      const got = r.ok && r.legal.action.t === "endTurn" ? r.legal.action.payload : null;
+      if (got === null || payloads.problem(es, got) !== null || JSON.stringify(payloads.cards(got)) !== JSON.stringify(payloads.cards(payload)))
+        return fault("mechanic.read", "rules.mechanics.defining.endTurn.read", `the turn "${name}", which the module takes and does not list, typed as it names it, reads ${r.ok ? r.legal.key : `as nothing (${r.error})`}`);
+    }
+    return null;
+  };
   /** A random action of the probe: a listed act between fights or card half the time, else a listed payload grown at random. */
   const randomly = (next: () => number) => (s: GameState): Action | undefined => {
     const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
@@ -290,9 +370,42 @@ async function probe(game: Game): Promise<Fault[]> {
     bot.reset();
     return (s) => core.legalAction(game, s, bot.decide(core.observe(game, s), sim.publicModel(game, s)).key)?.action;
   };
+  /**
+   * HG (the X4c check's open 1: on the second game the probe's walks never passed a mark of its risk module, so its say
+   * never had anything told or owed to bring): a walk that ends each turn on the payload, of the module's seeds and the
+   * first growths of the two best, whose leaf leaves the risk module the least value (the most told or owed against the
+   * player), and of those the one whose turn end makes the defining module's loudest public events (what the risk
+   * module hears), so it reaches what the risk module bills.
+   */
+  const { risk } = game.rules.mechanics;
+  const loudness = (s: GameState, payload: string): readonly [number, number] => {
+    const leaf = core.cloneState(s);
+    const log = core.createLog(true);
+    const es = core.encSim({ game, state: leaf, log });
+    core.endTurnThroughEnemyTurn(es, payload);
+    const heard = flatMech(log.take()).filter((e) => e.by === defining.id).reduce((n, e) => n + Math.abs(e.n), 0);
+    const owed = risk?.value === undefined || leaf.screen.screen !== "encounter" ? 0 : risk.value(core.encSim({ game, state: leaf, log: core.createLog(false) }), core.mechState(core.encSim({ game, state: leaf, log: core.createLog(false) }), risk));
+    return [owed, -heard];
+  };
+  const loudly = (s: GameState): Action | undefined => {
+    const legal = core.legalActions(game, s);
+    if (!legal.some((l) => l.action.t === "endTurn")) return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+    const es = core.encSim({ game, state: s, log: core.createLog(false) });
+    const ok = (p: string) => payloads.problem(es, p) === null;
+    const rank = (ps: readonly string[]) =>
+      [...new Set(ps)]
+        .filter(ok)
+        .map((p) => ({ p, k: loudness(s, p) }))
+        .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1]);
+    const seeds = rank(payloads.search.seeds(es, false).slice(0, 16));
+    const grown = payloads.search.grow === undefined ? [] : rank(seeds.slice(0, 2).flatMap((x) => payloads.search.grow!(es, x.p).slice(0, 8)));
+    const best = [...seeds, ...grown].sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1])[0];
+    return { t: "endTurn", payload: best?.p ?? payloads.none(es) };
+  };
   const walks = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
+    { runSeed: 2, steps: 80, choose: loudly },
   ];
   try {
     for (const { runSeed, steps, choose } of walks) {
@@ -306,12 +419,12 @@ async function probe(game: Game): Promise<Fault[]> {
           if (h !== null) return [h];
         }
         const before = progressOf(s);
-        const valued = valueFault(s) ?? clearedFault(s);
+        const valued = valueFault(s) ?? clearedFault(s) ?? carriedFault(s);
         if (valued !== null) return [valued];
         const action = choose(s);
         if (action === undefined) break;
         if (action.t === "endTurn") {
-          const leaf = leafFault(s, action.payload);
+          const leaf = leafFault(s, action.payload) ?? payloadFault(s, action.payload);
           if (leaf !== null) return [leaf];
         }
         const r = core.step(game, s, action);
