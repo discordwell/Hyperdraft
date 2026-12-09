@@ -242,8 +242,8 @@
  {
   "name": "text-totals-brackets",
   "file": "packages/protocol/src/narrate.ts",
-  "old": "(w.totals === \"to\" ? `, to ${after}` : ` (${after})`)",
-  "new": "` (${after})`",
+  "old": "(w.totals === \"to\" ? `, to ${n}` : ` (${n})`)",
+  "new": "` (${n})`",
   "suite": "root",
   "tests": [
    "packages/sim/test/contract/contract.test.ts"

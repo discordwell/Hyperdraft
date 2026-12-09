@@ -282,7 +282,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const arrivedNow = new Set<number>();
   const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after, w.actorLead === "name"));
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
-  const total = (after: number): string => (w.totals === "to" ? `, to ${after}` : ` (${after})`);
+  const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
   let grouped: { at: number; head: string; cards: string[] } | null = null;
   const group = (head: string, card: string): void => {
