@@ -81,7 +81,7 @@
   "key": "noirStory.leads[a1_9_big_sal].arrives[0]",
   "old": "A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys.",
   "new": null,
-  "why": "first-run.new.md screen 16, as written; Sal's card in the door frame, painted (new:office:sal-card:printed, new:office:sal-card:pencilled)"
+  "why": "first-run.new.md screen 16, as written; Sal's card in the door frame, painted (new:office-arrival-sal:card-printed, new:office-arrival-sal:card-pencilled)"
  },
  {
   "key": "noirStory.channels[phone].joint[1]",
@@ -297,7 +297,7 @@
   "key": "noirStory.leads[a1_10_twelve_dollars_and_a_watch].arrives[0]",
   "old": "The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a peacoat laughed the whole time.",
   "new": null,
-  "why": "first-run.new.md screen 52, as written; the cobbler behind the glass holding up the paper, its masthead painted (new:office:paper:masthead)"
+  "why": "first-run.new.md screen 52, as written; the cobbler behind the glass holding up the paper, its masthead painted (new:office-arrival-paper:masthead)"
  },
  {
   "key": "content.leads[a1_9_big_sal].title",
@@ -357,7 +357,7 @@
   "key": "noirStory.cases[big_sals_back_office].cracked[0]",
   "old": "Sal's ledger had every name on Tar Street. Ida Pruitt's page said one girl, on account, 1921, and the witness was me. I tore it out, and Sal watched me do it.",
   "new": "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.",
-  "why": "first-run.new.md screen 61, as written; Big Sal speaks over the ledger page, whose row is painted (new:close:big-sal:ledger-row)"
+  "why": "first-run.new.md screen 61, as written; Big Sal speaks over the ledger page, whose row is painted (new:sal-close:ledger-row)"
  },
  {
   "key": "noirStory.cases[big_sals_back_office].hands",
@@ -561,7 +561,7 @@
   "key": "noirStory.cases[the_school_on_cable_street].cracked[0]",
   "old": "Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop.",
   "new": "He didn't say a word until his mother's stop.",
-  "why": "first-run.new.md screen 92, as written; one of Augie's two lines in Act 1, beside his portrait; Stanley's question follows (new:close:the_school_on_cable_street:stanley)"
+  "why": "first-run.new.md screen 92, as written; one of Augie's two lines in Act 1, beside his portrait; Stanley's question follows (new:school-close:stanley)"
  },
  {
   "key": "noirStory.channels[chalk].joint[1]",
@@ -711,7 +711,7 @@
   "key": "noirStory.cases[the_roofs].cracked[0]",
   "old": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
   "new": "The Pruitt girl traded me a little black book for a ticket west. I sold it on to Dunne's people out at the Cut, and told them where she sleeps.",
-  "why": "first-run.new.md screen 113, as written; the Ragman on the boards, dying and laughing; his second line is new:close:the-ragmans-loft:second. The three built forms close alike"
+  "why": "first-run.new.md screen 113, as written; the Ragman on the boards, dying and laughing; his second line is new:loft-close:second. The three built forms close alike"
  },
  {
   "key": "content.cases[night_court].name",
@@ -963,7 +963,7 @@
   "key": "noirStory.cases[closing_time_at_the_anchor].cracked[0]",
   "old": "Haller had the letter already, folded small in his hatband. He couldn't read it. I could. Ashworth's hand, about silver going up the Hill every Friday.",
   "new": "Here, take it. I can't read it anyhow, and Bridget can keep her eleven.",
-  "why": "Haller speaks the close (he cannot read, so the letter itself is painted in front: new:close:ashworth-letter); he lets Bridget's debt go"
+  "why": "Haller speaks the close (he cannot read, so the letter itself is painted in front: new:letter-close:letter); he lets Bridget's debt go"
  },
  {
   "key": "noirStory.cases[closing_time_at_the_anchor].passed[0]",
@@ -1041,7 +1041,7 @@
   "key": "noirStory.cases[ashworth_study].cracked[0]",
   "old": "The letter was in the cabinet, in Ashworth's own hand, about silver going up the Hill. The housekeeper let me out the way I came. 'You were never here,' she said again.",
   "new": "Out the way you came, please, and quickly. Mr. Ashworth's car will be back by eleven.",
-  "why": "the housekeeper speaks the close; she said \"You were never here\" as it opened (rule 6). The letter in front is painted (new:close:ashworth-letter)"
+  "why": "the housekeeper speaks the close; she said \"You were never here\" as it opened (rule 6). The letter in front is painted (new:letter-close:letter)"
  },
  {
   "key": "noirStory.cases[ashworth_study].passed[0]",
@@ -1179,7 +1179,7 @@
   "key": "noirStory.cases[the_gray_homburg].cracked[0]",
   "old": "The crates held silver: plate, hand mirrors, a candlestick with the parish filed off. The bill of lading said C.I.L., by hand. Under the pier, the harbor police were hauling out a man with no shoes and chalk in his palms.",
   "new": "That's three this month out of the lake with no shoes on.",
-  "why": "a harbor policeman hauling the man out speaks the close (no portrait before); the crates of silver mirrors and the label «C.I.L. · BY HAND» (new:close:gray-homburg:label), and the chalk in the dead man's palms, are the picture"
+  "why": "a harbor policeman hauling the man out speaks the close (no portrait before); the crates of silver mirrors and the label «C.I.L. · BY HAND» (new:pier-close:crate-stencil), and the chalk in the dead man's palms, are the picture"
  },
  {
   "key": "noirStory.cases[the_gray_homburg].passed[0]",
@@ -1196,7 +1196,7 @@
  {
   "key": "leadHooks[a1_5_clean_pair_of_hands]",
   "old": "Doc has a nameless floater with chalk ground into both palms.",
-  "new": "I've got your man from under the pier, Augie. No name, and chalk ground into both palms. The Ragman's people keep asking for his coat.",
+  "new": "I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat.",
   "why": "Doc brings it, his face in the corner and his name under it the first time; only Doc calls him Augie (VOICE.md, the people)"
  },
  {
@@ -1244,7 +1244,7 @@
  {
   "key": "noirStory.cases[a_clean_pair_of_hands].cracked[0]",
   "old": "The coat lining held a harmonica reed and nothing else. Doc knew the reed. Whistling Joe Mercer, who played for nickels under the Viaduct. Doc wrote the name on the tag and drank to it.",
-  "new": "That reed's Whistling Joe Mercer's. He played for nickels under the Viaduct. I'll put his name on the tag.",
+  "new": "That's Whistling Joe Mercer's reed. He played for nickels under the Viaduct. I'll put his name on the tag.",
   "why": "Doc speaks the close, holding the reed from the coat lining; he wants a name for every body (rule 2)"
  },
  {
@@ -1550,8 +1550,8 @@
  {
   "key": "noirStory.cases[the_jungle_under_the_viaduct].passed[0]",
   "old": "The bulls carried their own out. Tuesday found her bedroll himself: lockpicks in a cigarette tin, a train ticket west, never used. He didn't thank me. He poured me coffee.",
-  "new": "Bulls are gone. She had a ticket west, see, and never used it. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "Tuesday, closed by fighting; the same as his close by steps (first-run.new.md 50) with the bulls gone"
+  "new": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
+  "why": "Tuesday, closed by fighting: the same close as by steps (first-run.new.md 50); the fight's end is the picture"
  },
  {
   "key": "noirStory.cases[the_jungle_under_the_viaduct].add[0].then",
@@ -1659,7 +1659,7 @@
   "key": "noirStory.cases[the_school_on_cable_street].hands",
   "old": "At the door Stanley found his voice.",
   "new": null,
-  "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it; Stanley's own question closes the case (new:close:the_school_on_cable_street:stanley)"
+  "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it; Stanley's own question closes the case (new:school-close:stanley)"
  },
  {
   "key": "noirStory.leads[street_shell_game_act1].what[0]",
@@ -2703,7 +2703,7 @@
   "key": "noirStory.cases[sorkins_vault].cracked[0]",
   "old": "Fenn died laughing in his rags. Dot had traded him the black book for a train ticket west. He'd sold the book to the Dunne people from the Cut, and told them where she slept.",
   "new": "The Pruitt girl traded me a little black book for a ticket west. I sold it on to Dunne's people out at the Cut, and told them where she sleeps.",
-  "why": "first-run.new.md screen 113, as written; the same close in every built form (rows 118, 471), with new:close:the-ragmans-loft:second"
+  "why": "first-run.new.md screen 113, as written; the same close in every built form (rows 118, 471), with new:loft-close:second"
  },
  {
   "key": "content.cases[the_ledger_cage].name",
@@ -2865,12 +2865,12 @@
   "key": "plan:STORY.md §5.1 [Cracked]",
   "old": "Under Dot's lockpicks, a clipping: my picture, from the captain's trial. \"Ragman's kid,\" Tuesday said. \"Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her.\"",
   "new": "Them picks? The Ragman teaches the lucky ones pockets, and the rest go up the Hill. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "the plan's Jungle close as Tuesday would say it, looking at the tin in front; the clipping of Augie's trial under the picks is painted (new:close:jungle:clipping); \"Ma couldn't pay\" went, since Ida says it in the intro (rule 6)"
+  "why": "the plan's Jungle close as Tuesday would say it, looking at the tin in front; the clipping of Augie's trial under the picks is painted (new:jungle-close:clipping); \"Ma couldn't pay\" went, since Ida says it in the intro (rule 6)"
  },
  {
   "key": "plan:STORY.md §5.1 [Passed]",
   "old": "The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. \"Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill.\"",
-  "new": "Bulls are gone. Them picks? The Ragman teaches the lucky ones pockets, and the rest go up the Hill.",
+  "new": "Them picks? The Ragman teaches the lucky ones pockets, and the rest go up the Hill.",
   "why": "the plan's Jungle close by fighting, as Tuesday would say it; the clipping is painted"
  },
  {
@@ -2889,7 +2889,7 @@
   "key": "plan:STORY.md §5.1 [The close, for all three (41 words)]",
   "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
   "new": "You've only killed the clerk, Mr. Sloane. It was always the Hill's money I lent. Her note went up there ten years ago.",
-  "why": "the plan's close, the Ragman dying and laughing, with Dot listening (\"her\"); Dot stepping out of the cage, her tin held out to her, her hands at her sides, and the book off his wrist are the picture; Augie's narration went (rule 3: Act 1 has two)"
+  "why": "the plan's close, the Ragman dying and laughing, with Dot listening (\"her\"); Dot out of the cage on her own feet with her tin back, not taking the hand Augie holds out, and the book off his wrist in his other hand are the picture; Augie's narration went (rule 3: Act 1 has two)"
  },
  {
   "key": "plan:STORY.md §6.1 [Down in the Wine Cellar (A1-1, 1B), what it reveals]",
@@ -3234,55 +3234,55 @@
   "why": "kept: plain, and it reads as a condition where a case's form depends on it"
  },
  {
-  "key": "new:close:the_school_on_cable_street:stanley",
+  "key": "new:school-close:stanley",
   "old": null,
   "new": "You won't tell my ma about the wallets, will you?",
   "why": "first-run.new.md screen 92, as written: Stanley's question after Augie's line, every close of the school"
  },
  {
-  "key": "new:close:the-ragmans-loft:second",
+  "key": "new:loft-close:second",
   "old": null,
   "new": "They paid too much. Somebody up the Hill wants that book back bad.",
   "why": "first-run.new.md screen 113, as written: the Ragman's second line, after rows 118, 450 and 471, in every built form"
  },
  {
-  "key": "new:office:sal-card:printed",
+  "key": "new:office-arrival-sal:card-printed",
   "old": null,
   "new": "BIG SAL · LOANS · TAR STREET",
   "why": "first-run.new.md screen 16: printed on the card in Augie's door frame, the day Sal's lead arrives; it says who Sal is"
  },
  {
-  "key": "new:office:sal-card:pencilled",
+  "key": "new:office-arrival-sal:card-pencilled",
   "old": null,
   "new": "SEE SAL",
   "why": "first-run.new.md screen 16: pencilled across the same card"
  },
  {
-  "key": "new:close:big-sal:ledger-row",
+  "key": "new:sal-close:ledger-row",
   "old": null,
   "new": "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE",
   "why": "first-run.new.md screen 61: the row painted on Sal's ledger page in front of his close; it teaches \"on account\" (VOICE.md, terms)"
  },
  {
-  "key": "new:office:paper:masthead",
+  "key": "new:office-arrival-paper:masthead",
   "old": null,
   "new": "THE LEDGER",
   "why": "first-run.new.md screen 52: the masthead of the paper the cobbler holds up at the door's glass; it teaches the Ledger before the cobbler names it"
  },
  {
-  "key": "new:close:ashworth-letter",
+  "key": "new:letter-close:letter",
   "old": null,
   "new": "Friday's silver to be brought up as usual. Renew the Ragman's stake. Burn this. C. A.",
   "why": "painted on the letter in front of the Anchor's and the study's closes (STORY.md 6.1: silver up the Hill every Friday, the Ragman staked); the note a gentleman on the Hill would leave his butler, and the study's picture is on the Hill, so no speaker has to read it out (rule 2); \"C. A.\" is how he signs, unnamed until Act 3"
  },
  {
-  "key": "new:close:gray-homburg:label",
+  "key": "new:pier-close:crate-stencil",
   "old": null,
   "new": "C.I.L. · BY HAND",
   "why": "stencilled on the crates of silver mirrors in front of the Gray Homburg's close (STORY.md 6.1: consigned C.I.L., by hand)"
  },
  {
-  "key": "new:close:jungle:clipping",
+  "key": "new:jungle-close:clipping",
   "old": null,
   "new": "SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN",
   "why": "the plan's Jungle close (rows 477, 478): the headline of the clipping painted under Dot's lockpicks, beside Augie's photograph; it says she has known who he is"
