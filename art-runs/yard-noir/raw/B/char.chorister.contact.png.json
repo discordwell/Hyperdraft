@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.chorister.contact.png",
+ "prompt": "The reference image is a character model sheet showing one choir singer from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the instant the blow lands, the weapon struck home high and nearly level, not raised overhead and not swung low: the heavy hymnal brought down hard in both hands like a club and stopped where it struck, his arms out straight ahead of him toward screen-left at the height of his own shoulders, the closed book level at the end of the swing and its edge striking someone at screen-left at the height of the other man's head, his body bent forward behind the blow and his weight on his front foot, his mouth still open, singing, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister, a choir singer of a secret society of rich men. White surplice, open mouth, hymnal high: a pale column. An adult man, a choir singer of a secret society. A long bone-white surplice over a floor-length cassock of seafoam green whose hem hides his feet. Corpse-pink skin, his mouth open in song. A hymnal bound in mauve leather with sick-ochre edges, held high in both hands.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.chorister.png",
+   "sha256": "46179b7f5929387202b0b0b7414d6b0051bb562519a7c285b2ffdc5305ae615c"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "c2c2cb04b141ce9d264c93742ae19f30a6a4bb94888644b389c1708f15ad05bf",
+ "generation_id": "fa4717d6-14c3-411b-ba43-5077c9a56e72",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T21-10-00-01a253a1-29b8-7bc0-b9f7-863e0b53038f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a253a1-29b8-7bc0-b9f7-863e0b53038f/exec-81db15d0-e283-494d-9c15-db071357a568.png",
+ "wall_seconds": 60.7,
+ "tool_seconds": 34.4
+}

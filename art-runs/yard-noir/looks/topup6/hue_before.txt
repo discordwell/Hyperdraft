@@ -1,0 +1,9 @@
+panel.intro.four_dollars.png             red+orange  33.8  anyL  34.1  black  20.0  bands red 3 orange 31 yellow 3 lime 0 green 7 emerald 15 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.a1.pages.a1.png                    red+orange  23.8  anyL  24.7  black  29.9  bands red 6 orange 17 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.a1.hill.a2.png                     red+orange   1.3  anyL   1.3  black  22.9  bands red 0 orange 1 yellow 14 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 21 rose 16
+panel.a3.clerk.a2.png                    red+orange  30.5  anyL  30.5  black   0.0  bands red 14 orange 17 yellow 1 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 18
+office.prop.dollars.png                  red+orange  40.2  anyL  40.2  black   0.0  bands red 0 orange 40 yellow 25 lime 12 green 3 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+relic.four_dollars.png                   red+orange   4.6  anyL   4.6  black   9.4  bands red 0 orange 5 yellow 32 lime 0 green 0 emerald 0 cyan 0 azure 11 blue 0 violet 0 magenta 0 rose 0
+panel.a2.home.a3.png                     red+orange  29.1  anyL  29.9  black  17.9  bands red 5 orange 24 yellow 0 lime 0 green 0 emerald 0 cyan 2 azure 17 blue 0 violet 0 magenta 0 rose 0
+panel.end.court.a1.png                   red+orange  25.5  anyL  26.6  black  41.7  bands red 4 orange 22 yellow 1 lime 1 green 1 emerald 3 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.doorstep_home.a3.png               red+orange  30.0  anyL  30.2  black  17.2  bands red 3 orange 27 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 21 blue 0 violet 0 magenta 0 rose 0

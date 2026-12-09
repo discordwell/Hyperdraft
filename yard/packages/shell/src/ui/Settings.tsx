@@ -3,6 +3,7 @@
 // Settings are the game's (`yard.<ns>.settings`).
 
 import type { ReactNode } from "react";
+import { RECORD_NOTE } from "../../../protocol/src/runlog/words.ts";
 import type { Settings as SettingsT } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Drawer } from "./Drawer.tsx";
@@ -20,9 +21,6 @@ const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: strin
   { v: "full", label: "LIGHT" },
   { v: "lively", label: "LIVELY" },
 ];
-
-/** What a run's record holds and does not (BRIEF 5.13): the player is told, and can turn it off. */
-export const RECORD_NOTE = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Off: nothing is sent.";
 
 function Group(props: { readonly title: string; readonly note?: string | undefined; readonly children: ReactNode }) {
   return (

@@ -4,7 +4,7 @@
 
 import type { Action, EventBlock, GameEvent, GameState, Observation, Profile, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../../packages/core/src/index.ts";
-import { actionNames, narrate } from "../../../../packages/protocol/src/index.ts";
+import { actionNames, coreMarks, narrate } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState, Variant } from "../../../../packages/shell/src/game.ts";
 import type { Cell, Dug } from "../../../../harness/scaffold/client/engine.tsx";
 import { game } from "../../../../harness/scaffold/content/index.ts";
@@ -180,6 +180,8 @@ export const engine: Engine<Shape> = {
     return out;
   },
   closesChunk: (log) => walk(log, (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
+  // The chassis's events say each fight and play; FIRE's plays are the chassis's play blocks, the bench's own are skipped.
+  marks: (log, before) => coreMarks(game, log as unknown as EventBlock[], before.inner),
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

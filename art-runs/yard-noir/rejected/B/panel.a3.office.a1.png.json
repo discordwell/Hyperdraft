@@ -1,0 +1,28 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.office.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this room, the office: its door, desk, lamp and window, the second shows the tall stooped man in the tan overcoat, as a model sheet, the third shows the young woman with the red hair, in the grey tweed coat of her portrait. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the one-room office of a private detective above a shoe repair, at night in 1931. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, sits on the near corner of a scarred oak desk with a fat law book open on her knee, one finger on its page, talking; she is the focal point. In the chair behind the desk a tall, stooped man of forty-one in shirtsleeves and his tie a lamp gold listens, his fedora on the desk. Through the tall window behind them, a single gas lamp on an iron post burns in the street. The one light is low at the left, the pale cold glow of the desk lamp from below the desk's edge, raking up across her face and the open book, never orange or amber. The ground is the office wallpaper, a strong pallid lilac, going to bruised plum in the shade; the lamp's glass shade is a sickly bile chartreuse.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/office.base.png",
+   "sha256": "c0e892027a5b664a6e7d4393709f3be0dc3b515e153dc55a3233be8f42ee6294"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "5fe4946308f7bc4ad831b6ba281e59b2e6c15852d0aa019f91ef8c1f23df86e1",
+ "generation_id": "3dd0bff1-e904-4f07-a01e-d3a1544a3df2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-16-40-01a25339-6558-7383-a5bd-187528a38fd1.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25339-6558-7383-a5bd-187528a38fd1/exec-ff844783-c9f8-49e3-8a8e-ecff18acccfa.png",
+ "wall_seconds": 58.5,
+ "tool_seconds": 36.2
+}

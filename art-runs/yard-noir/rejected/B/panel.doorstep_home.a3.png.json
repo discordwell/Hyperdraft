@@ -1,0 +1,32 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.doorstep_home.png",
+ "prompt": "The reference images show the people in this picture: the first shows the tall stooped man in the tan overcoat, as a model sheet, the second shows the young woman with the red hair, in the grey tweed coat of her portrait, the third shows her mother. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the young woman's coat is now a boy's grey tweed coat too big at the shoulders, in place of the lilac one. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.ida.png",
+   "sha256": "b66acd032b2e2a0dfb34c1e5a42e3b0df2e1ca538c96921ea0bcf663c900de2d"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/rejected/B/panel.doorstep_home.a2.png",
+   "sha256": "95240d6488133c44769729fe788941d6df60b35ffdb1e2eb8cf93ae05d70e0ef"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "50ca9c8c827d238b8fecd78ddb25c88d5ddb0b3f66648a9b4298e8c2d583d5b9",
+ "generation_id": "7a722330-98c6-4448-8b4d-131602b55ab4",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-14-07-01a25337-1069-7e13-939f-49610761c921.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25337-1069-7e13-939f-49610761c921/exec-8f1463cf-6f86-497d-b924-4a27ac31ee49.png",
+ "wall_seconds": 53.9,
+ "tool_seconds": 21.4
+}

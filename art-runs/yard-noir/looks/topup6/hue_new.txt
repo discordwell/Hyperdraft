@@ -1,0 +1,10 @@
+panel.intro.stove.png                    red+orange   9.9  anyL  10.0  black  35.1  bands red 8 orange 2 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 4 blue 6 violet 2 magenta 4 rose 0
+panel.intro.desk.png                     red+orange  29.2  anyL  29.5  black  14.6  bands red 3 orange 26 yellow 1 lime 0 green 7 emerald 19 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.a1.pages.png                       red+orange  31.3  anyL  32.1  black  29.5  bands red 8 orange 23 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.a1.hill.png                        red+orange   1.0  anyL   1.0  black  15.2  bands red 0 orange 1 yellow 13 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 18 rose 23
+panel.a3.clerk.png                       red+orange  30.7  anyL  30.7  black   0.0  bands red 15 orange 16 yellow 3 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 20
+office.prop.blotter.png                  red+orange   0.6  anyL   0.6  black   0.0  bands red 0 orange 1 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 1 rose 0
+relic.float.png                          red+orange  13.5  anyL  13.6  black   3.7  bands red 8 orange 6 yellow 70 lime 8 green 0 emerald 0 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.a2.home.png                        red+orange  28.9  anyL  29.6  black  17.6  bands red 6 orange 23 yellow 0 lime 0 green 0 emerald 0 cyan 3 azure 17 blue 0 violet 0 magenta 0 rose 0
+panel.end.court.png                      red+orange  27.1  anyL  28.0  black  37.1  bands red 4 orange 23 yellow 1 lime 0 green 1 emerald 8 cyan 0 azure 0 blue 0 violet 0 magenta 0 rose 0
+panel.doorstep_home.png                  red+orange  29.8  anyL  30.0  black  16.3  bands red 3 orange 26 yellow 0 lime 0 green 0 emerald 0 cyan 0 azure 21 blue 0 violet 0 magenta 0 rose 0

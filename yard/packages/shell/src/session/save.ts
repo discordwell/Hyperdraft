@@ -4,7 +4,7 @@
 // read, so a new build keeps the player's history. Settings are a game's too, under `yard.<ns>.settings`.
 //
 // localStorage belongs to the site's origin, and every game of the site shares it: nothing here writes a key that is
-// not under the game's namespace, but the anonymous player id (runlog.ts), which is the site's.
+// not under the game's namespace.
 
 import type { Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, openEnvelope, storageKey } from "../game.ts";
@@ -36,11 +36,11 @@ export function writeSlot<G extends GameShape>(store: KeyValueStore, env: Envelo
   }
 }
 
-/** The browser's localStorage, or null when the browser blocks it. */
-export function browserStore(): KeyValueStore | null {
+/** The browser's localStorage, or null when the browser blocks it; tried under the game's own namespace. */
+export function browserStore(ns: Namespace): KeyValueStore | null {
   try {
     const s = globalThis.localStorage;
-    const probe = "yard.probe";
+    const probe = storageKey(ns, KEY.tried);
     s.setItem(probe, "1");
     s.removeItem(probe);
     return s;

@@ -5,7 +5,8 @@
 //
 // Every accepted step and every undo writes the save synchronously (§3.5), except in a fixture (a frame, a test),
 // which never touches the slot. A run is recorded as it is played (BRIEF 5.13): the shell's own record of any game
-// (record.ts), sent through the browser's run log box (runlog.ts).
+// (record.ts), sent through the browser's run log box (runlog.ts). Only a run started while RECORD RUNS is on is
+// recorded, and only until it is switched off (`stopRecording`): a run's record is whole from its start, or stops.
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, Committed, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
@@ -82,7 +83,8 @@ export class Session<G extends GameShape> {
     this.kept = init.kept ?? (() => null);
     this.observation = this.engine.observe(state);
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
-    if (this.box !== null && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
+    // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
+    if (this.box?.enabled === true && init.rec !== undefined && init.rec !== null) this.recorder = RunRecord.resume<G>(init.rec, this.box.now);
   }
 
   /** A new run (§3.3). The run in the slot it overwrites is abandoned, and its record kept (BRIEF 5.13). */
@@ -92,8 +94,9 @@ export class Session<G extends GameShape> {
     const state = game.engine.newRun(setup, init.profile);
     const profile = init.mode === "run" ? game.engine.profiles.started(init.profile, state) : init.profile;
     const s = new Session(game, state, { ...init, profile, rec: null });
-    // The profile newRun read, not the one it returns: a replay starts the run from the same one.
-    if (s.box !== null)
+    // The profile newRun read, not the one it returns: a replay starts the run from the same one. A run started while
+    // RECORD RUNS is off is never recorded, though it be switched on later.
+    if (s.box?.enabled === true)
       s.recorder = RunRecord.start(game, { runId: s.box.newRunId(), playerId: s.box.playerId(), commit: s.box.commit, startedAt: s.box.iso(), setup, client: init.client ?? null }, state, init.profile, s.box.now);
     s.save();
     return s;
@@ -225,6 +228,10 @@ export class Session<G extends GameShape> {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
+    if (!box.enabled) {
+      this.stopRecording();
+      return;
+    }
     rec.commit(key, after, undoable);
     if (ended !== null) {
       rec.finish(after, ended, box.iso());
@@ -250,6 +257,22 @@ export class Session<G extends GameShape> {
     this.recorder?.look(what);
   }
 
+  /**
+   * RECORD RUNS was switched off: this run's record stops where it stands and goes from the save, so nothing more of
+   * the run is recorded, kept or sent, though recording be switched on again. What it handed out before waits in the
+   * outbox (runlog.ts), recorded while recording was on.
+   */
+  stopRecording(): void {
+    if (this.recorder === null) return;
+    this.recorder = null;
+    this.save();
+  }
+
+  /** Whether this run is being recorded. */
+  get recording(): boolean {
+    return this.recorder !== null;
+  }
+
   /** A new run is about to take this one's place: the record ends as abandoned, is kept, and goes. */
   abandon(): void {
     const rec = this.recorder;
@@ -263,9 +286,11 @@ export class Session<G extends GameShape> {
 
   /** The page is being hidden: what is settled goes now, by beacon. */
   pageHidden(): void {
-    if (this.recorder === null || this.box === null) return;
-    this.sendChunk();
-    this.save();
+    if (this.box === null) return;
+    if (this.recorder !== null) {
+      this.sendChunk();
+      this.save();
+    }
     this.box.beacon();
   }
 
@@ -286,6 +311,7 @@ export class Session<G extends GameShape> {
  * sent. A save of another game or build is not this game's run, so it is not summed up.
  */
 function abandonSaved<G extends GameShape>(game: SessionGame<G>, store: KeyValueStore, box: RunLogBox): void {
+  if (!box.enabled) return;
   const slot = readSlot<G>(store, expectOf(game));
   if (slot.kind !== "ok" || slot.envelope.rec === null) return;
   const rec = RunRecord.resume<G>(slot.envelope.rec, box.now);

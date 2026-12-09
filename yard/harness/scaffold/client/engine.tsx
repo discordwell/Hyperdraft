@@ -9,7 +9,7 @@
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../packages/core/src/index.ts";
-import { actionNames, narrate } from "../../../packages/protocol/src/index.ts";
+import { actionNames, coreMarks, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
@@ -139,6 +139,9 @@ export const engine: Engine<Shape> = {
     return out;
   },
   closesChunk: (log) => walk(asBlocks(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
+  // Each fight, each card played in it and the hero's health, for `pnpm yard runs`: the chassis's events say them. A game
+  // with its own fight says them from its own events.
+  marks: (log, before) => coreMarks(game, asBlocks(log), before),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

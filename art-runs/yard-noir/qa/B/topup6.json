@@ -1,0 +1,92 @@
+[
+ {
+  "key": "panel/intro/stove",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.stove.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. Close on a pot-bellied stove's top: a printed form on a board, a lilac carbon edge showing under it, its middle plain cream; from the right a gentleman's hand in a dove-grey kid glove holds out a black fountain pen, nib to the left, his other gloved hand holding a grey homburg's brim at the top right edge; from the left a bare, untaped man's hand in a dark blue tunic cuff with one brass button reaches for it. No face. Cream window light from the upper left, a plum plank wall, a Prussian-blue stove; red+orange 9.9%. Weakest: the cuff lies at the left edge against the plum wall and the stove's blue edge, not across the cream form as the brief asked; it still reads as a uniform cuff by its lit blue edge and brass button at 820 px. The form's clean middle (0.431, 0.515, 0.173, 0.223 of the picture) holds an X and WITNESS at 820 and 1100 px (art-runs/yard-noir/looks/topup6/in_place/panel.intro.stove_words_820.png). Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/intro/desk",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.desk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from panel.intro.four_dollars (raw/B, retired key). The four bills are gone; a lilac-grey carbon folded in thirds lies opened flat in the handkerchief, no marks on it; the chapped hands with no cuts, the grey cardigan cuffs, the knot, the brass lamp and the green blotter are as painted. The carbon's middle third (0.389, 0.616, 0.254, 0.128) holds IDA PRUITT, HER X MARK / WITNESS A. SLOANE in two lines that read at 820 px (art-runs/yard-noir/looks/topup6/in_place/panel.intro.desk_words_820.png). Red+orange 29.2% (33.8 before: the bills' green-gold gone). Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/a1.pages",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.pages.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a1 (rejected/B/panel.a1.pages.a1.png). Each row of names keeps one stroke group at the left; a straight ruled pencil line runs down each page right of its middle, a blank column beside every row; the rows are even; the hand, the book, the light and the curling marks are as painted. A. Sloane set in every row (17 on the left page, 8 on the right) reads at 820 px (art-runs/yard-noir/looks/topup6/in_place/a1_pages_witness_820.png). Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/a1.hill",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.hill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a2 (rejected/B/panel.a1.hill.a2.png). His right arm reaches out and his hand in a pale dove-grey kid glove rests on the right side of the gilt frame at shoulder height, fingers spread, plainly a glove (no nails, one colour, a cuff); the room, the candle, the mirror holding no man and the small burning book are as painted. Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/a3.clerk",
+  "file": "art-runs/yard-noir/raw/B/panel.a3.clerk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a2 (rejected/B/panel.a3.clerk.a2.png). The bills are gone and the lilac carbon folded in thirds lies in the open handkerchief; the young woman's small hand keeps its place and its sleeve is grey herringbone tweed, not plum; the bars, the marble, the taped hand and the clerk's gartered arm are as painted; hands and forearms only. Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "office/prop/blotter",
+  "file": "art-runs/yard-noir/raw/B/office.prop.blotter.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. A white handkerchief open with its four corners knotted and half undone, a lilac carbon folded in thirds in it with one fold lifted; no marks. Matte: real alpha, 1 component, edge_px 1. On the office at its spot (at 0.393, 0.705) it reads at height 0.06, a third taller than the bills were drawn (0.045), the lilac paper plain on the green blotter at 1440 x 900 (art-runs/yard-noir/looks/topup6/in_place/office_blotter_heights.png); the final is 773 x 512 (aspect 1.51). Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "relic/float",
+  "file": "art-runs/yard-noir/raw/B/relic.float.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. A thick roll of worn sage-green bills, faded print, ragged edges, a red rubber band; no handkerchief, nothing of relic.four_dollars. Matte: real alpha, 1 component, edge_px 1. At 64 and 128 px it reads as a roll of money beside the Retainer's envelope (art-runs/yard-noir/looks/topup6/in_place/relics_row.png). Weakest: the roll's open end is a loose coil rather than a tight wad. Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/a2.home",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.home.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a3 (rejected/B/panel.a2.home.a3.png). The coin-sized knot is gone: a white handkerchief lies open across his palm with the lilac carbon folded in thirds on it, longer than his palm is wide; Dot at the left of the doorway looking back down at him, Ida behind her, the bare-headed man with his one fedora are as painted. Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/end.court",
+  "file": "art-runs/yard-noir/raw/B/panel.end.court.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a1 (rejected/B/panel.end.court.a1.png). The clerk holds out across the rail a white handkerchief hanging open with the lilac carbon on it, and Dot's hand comes up for it: the paper returned. The courtroom, the two women, the ledgers and the clerk are as painted. Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ },
+ {
+  "key": "panel/doorstep_home",
+  "file": "art-runs/yard-noir/raw/B/panel.doorstep_home.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting, from a3 (rejected/B/panel.doorstep_home.a3.png). Dot's hands press the carbon folded in thirds, on an open white handkerchief, into Ida's hands; Dot keeps her grey tweed coat; the man a step below with his hat, the door and the stoop are as painted. Weakest: the carbon is small (about a tenth of the width) and half under Dot's fingers, a cooler lilac-grey in the morning light, but it reads as a folded paper (art-runs/yard-noir/looks/topup6/alone/doorstep_paper_crop.png). Looked at alone and in place at the client's sizes (art-runs/yard-noir/looks/topup6).",
+  "amend": "",
+  "judged_by": "top-up 6"
+ }
+]
