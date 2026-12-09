@@ -5,7 +5,7 @@
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Place, Size, Who } from "../types.ts";
 import { COURSE, TIER_NAMES } from "../types.ts";
-import { cardData } from "./data.ts";
+import { cardData, cardWidth } from "./data.ts";
 import { courseTuning } from "./tuning.ts";
 import { digAt, sizeAt } from "./tiers.ts";
 
@@ -59,6 +59,15 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
   }
 }
 
+/** Which takes a hit on Wren first, as the tuning's `wallsFirst` sets it (fork walls). */
+const wallOrder = (t: CourseTuning): string => (t.wallsFirst ? "Hits on you strike walls first" : "Hits on you meet your Guard first, then walls");
+
+/** A wall at no health, as the tuning's `wallFlat` sets it (fork fell-turn); a spike that is a wall always keeps its block. */
+function wallFlat(t: CourseTuning, spike: boolean): string {
+  if (spike || t.wallFlat === "keeps") return "At no health it lies flat and keeps its block";
+  return t.wallFlat === "leaves" ? "At no health it goes to the discard pile" : "At no health it lies flat, and a card laid over it sends it to the discard pile";
+}
+
 /** A card's words at a tier (6.4's `cardText`), from its course data and the tuning's ladder. */
 export function courseText(data: CourseCardData, tier: number, t: CourseTuning): string {
   const parts: string[] = [];
@@ -68,19 +77,26 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning):
   const steady = data.ops.filter((o) => o.op === "light" || o.op === "oreHits");
   if (data.kind === "stands") parts.push("Stands");
   if (spike && data.spike !== undefined) parts.push(`Stands. ${cap([`at each Work its number grows by ${data.spike.grows}, with no top`, ...ops.map((o) => opText(o, tier, t, true))].join("; "))}`);
-  if (data.wall !== undefined) parts.push(`When it first fires it stands as a wall with health ${sizeAt(t, data.wall.health, tier)}; each time it fires after that it mends ${sizeAt(t, data.wall.mend, tier)}. Hits on you strike walls first. At no health it lies flat and keeps its block`);
+  if (data.wall !== undefined) parts.push(`When it first fires it stands as a wall with health ${sizeAt(t, data.wall.health, tier)}; each time it fires after that it mends ${sizeAt(t, data.wall.mend, tier)}. ${wallOrder(t)}. ${wallFlat(t, spike)}`);
   if (!spike) for (const o of ops) parts.push(cap(opText(o, tier, t, false)));
   for (const o of steady) parts.push(cap(opText(o, tier, t, spike)));
+  // Fork fell-light's lamp-free (T5 r1): a set-down light that is not a spike leaves its block on the Fell.
+  if (t.lampFree && data.kind === "stands" && data.wall === undefined && steady.some((o) => o.op === "light")) parts.push("On the Fell it keeps its block only for the Work it is laid, then stands beside the course");
   if (data.digs !== undefined) parts.push(`On the seam's face, dig ${data.digs * digAt(t, tier)} in place of the rest`);
   if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "Its ring is that ore falling" : "Rings");
   if (data.usedUp === true) parts.push("Used up");
   return `${parts.join(". ")}.`;
 }
 
-/** X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. */
+/**
+ * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open with its
+ * width, its only cost (rule course.width): no screen showed it (T5 r1 finding F9).
+ */
 export function cardText(game: Game, card: CardDef, tier: number): string | null {
   const data = cardData(game, card.id);
-  return data === null ? null : courseText(data, tier, courseTuning(game));
+  if (data === null) return null;
+  const t = courseTuning(game);
+  return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t)}`;
 }
 
 /** X4b's `tell`: the narration's words for one of the course's events, or null for another module's. */
@@ -117,6 +133,15 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     default:
       return null;
   }
+}
+
+/** The pack's ore by metal, as the run line says it beside the gold ("ore: 5 bluesilver, 2 salt-iron"), or null with none. */
+export function oreText(ore: Readonly<Record<number, number>>): string | null {
+  const held = Object.entries(ore)
+    .map(([m, n]) => [Number(m), n] as const)
+    .filter(([, n]) => n > 0)
+    .sort(([a], [b]) => a - b);
+  return held.length === 0 ? null : `ore: ${held.map(([m, n]) => `${n} ${tierName(m)}`).join(", ")}`;
 }
 
 // ---- the text game's lines for the course's view ---------------------------------------------------------------
@@ -171,6 +196,7 @@ export function courseLines(view: Json): string[] {
   const reach = v.reach.length === 0 ? "no card in hand reaches it" : `${v.reach.map((u) => `#${u}`).join(", ")} reach it`;
   lines.push(`  Seam: ${seam}; ${v.dug + v.loose} ore dug this fight; ${v.seam.ore > 0 ? reach : "nothing left to take"}`);
   lines.push(`  ${v.lit ? "Every foe is lit" : `Dark: ${DARK[v.place]}`}`);
-  lines.push("  Work: endTurn:<card>@<block>,... left to right, blocks counted from 0 (endTurn: works an empty course)");
+  // Typed as the actions name a row, several cards joined (T5 r1 finding F6: only the key form, from block 0, was read).
+  lines.push('  Work: type a row as the actions name one, its cards joined by commas, blocks from 1 ("Work: Pick #1 on 1, Chisel #4 on 2")');
   return lines;
 }

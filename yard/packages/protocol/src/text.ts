@@ -3,7 +3,7 @@
 
 import type { BoardView, CardFaceView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { midSentence, statusNameIn } from "@yard/core";
-import { actionNames, vocabularyOf } from "./names.ts";
+import { actionNames, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -287,37 +287,50 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   return lines;
 }
 
-/** Rules 120 and 132, said where the board offers only one lead (tier 2 pilot 1, missing information 11). */
-const MUST_FOLLOW: Readonly<Record<120 | 132, string>> = {
-  120: "the act's midpoint lead must be followed on day 11 if it is still open (rule 120)",
-  132: "on Hard the act's first elite lead must be followed by day 10 (rule 132)",
+/**
+ * Rules 120 and 132, said where the board offers only one lead (tier 2 pilot 1, missing information 11), on the day the
+ * lead must be followed by, as the game's calendar sets it (a twelve-day act's 11 and 10 were printed in a six-day act).
+ */
+const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
+  120: (day) => `the act's midpoint lead must be followed on day ${day} if it is still open (rule 120)`,
+  132: (day) => `on Hard the act's first elite lead must be followed by day ${day} (rule 132)`,
 };
 
+/** The modules' acts between fights, each by its action's own name, so the line can be typed as it reads (X4b). */
+function hubLines(hub: BoardView["hub"], takes: string): string[] {
+  if (hub === undefined) return [];
+  return [`Between fights (${takes}):`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+}
+
 function board(v: BoardView, w: Words): string[] {
-  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer.
+  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
+  // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [`Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot} (rule 109).`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} HP (rule 110).`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
-  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);
+  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}.`);
   for (const l of v.leads) {
-    const tags = [l.redPencil ? "red pencil" : "", l.soured ? "soured" : ""].filter((t) => t !== "");
+    // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite").
+    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : ""].filter((t) => t !== "");
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
     const pushed = l.pushedOutNext ? " Tomorrow's new lead pushes it off the board if the board is still full then (rule 116)." : "";
     // Rules 120 and 132 (act1-tuned, 2026-12-07; break-bleed met them only on the forced morning): the board says from the
     // first day that a lead that never goes cold must be followed on its last day, as the client's lead card does.
     const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed (rule ${l.redPencil ? 132 : 120}).` : ` Cold: ${sentence(l.cold)}`;
-    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
+    // A case that names no symbol has no hint (T5 r1: "Hints: boot." on every lead of a game with no steps).
+    const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
+    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once (rule 122).`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  if (v.hub !== undefined) lines.push("Between fights (does not end the day):", ...v.hub.map((h) => `  ${h.name}: ${h.price}`));
+  lines.push(...hubLines(v.hub, "does not end the day"));
   return lines;
 }
 
@@ -331,8 +344,12 @@ function rarityOf(c: CardFaceView): string {
 
 function reward(v: RewardView): string[] {
   // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:".
-  if (v.choice.choice === "card") return [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)];
-  return ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+  const choice =
+    v.choice.choice === "card"
+      ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
+      : ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+  // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
+  return [...choice, ...hubLines(v.hub, "the choice stays open")];
 }
 
 function fence(v: FenceView, w: Words): string[] {
@@ -356,7 +373,9 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const w = names.words;
   const relics = r.relics.length === 0 ? "" : `, relics: ${r.relics.map((x) => x.name).join(", ")}`;
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
+  // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
+  const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
   switch (s.view) {
     case "encounter":

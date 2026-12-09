@@ -1,5 +1,5 @@
 {
-  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts). With X4b wired (T4 r2) the reference player's leaf prices ore and a told arrival: at dev seed 0 it touched the seam in 52.5% of seam-pay's 80 fights (23.75% in part, 28.75% whole), against 12.5% at one seed before.",
+  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts). With X4b wired (T4 r2) the reference player's leaf prices ore and a told arrival: at dev seed 0 it touched the seam in 52.5% of seam-pay's 80 fights (23.75% in part, 28.75% whole), against 12.5% at one seed before. T5 r1 settled them (each fork's `settled`): eight closed, spike-bill open as the variant ring-and-a-half. A closed fork's picked arm is now the pack's own, so its arms are measured from it: the arm that sets round 2's value back takes the picked arm's place.",
   "forks": [
     {
       "id": "fell-turn",
@@ -36,9 +36,9 @@
           }
         },
         {
-          "name": "flat-wall-leaves",
+          "name": "flat-wall-keeps",
           "sets": {
-            "tuning.mech.course.wallFlat": "leaves"
+            "tuning.mech.course.wallFlat": "keeps"
           }
         },
         {
@@ -47,7 +47,14 @@
             "tuning.mech.course.wallFlat": "open"
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "flat-wall-leaves",
+        "by": "T5 r1 triage",
+        "why": "No arm meets either line (a) >= 44.8%, (b) < 8%. flat-wall-leaves is best on both: (a) 16.3% against 13.6% as decided (13.4 to 14.7 in the other arms), (b) 24.6% against 38.0% (37.5 to 41.5), free blocks 3.44 against 2.54, over 700 fights a arm at 20 dev seeds. With the other closed picks on, (a) 17.9% and (b) 17.5% against 11.3% and 28.2% keeping the wall (the triage's probe, 20 dev seeds). Round 2 kept the wall because, in the simulation, a leaving wall left nothing built in about 12% of the Fell's turns; on the real module keeping it leaves 38%. The lines stay unmet: a broken promise of the plan (LN20 (1), LN23 (1)).",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "fell-light",
@@ -62,9 +69,9 @@
           "sets": {}
         },
         {
-          "name": "lamp-free",
+          "name": "lamp-keeps-its-block",
           "sets": {
-            "tuning.mech.course.lampFree": true
+            "tuning.mech.course.lampFree": false
           }
         },
         {
@@ -73,7 +80,14 @@
             "tuning.mech.course.litTier": 1
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "lamp-free",
+        "by": "T5 r1 triage",
+        "why": "The one arm whose light lowers health lost against both controls: 11.86 against 13.05 never laid and 12.78 with a Brace (-1.19, -0.92), the light laid in 64.7% of fights, 600 fights a control at 40 dev seeds. As decided the light cost 4.19 and 4.46; lit-takes-a-tier cost 0.39 and 0.69. All six players favour it.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "spike-bill",
@@ -99,7 +113,15 @@
             "tuning.mech.course.spikeWidth": 2
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "open",
+        "variant": "ring-and-a-half",
+        "by": "T5 r1 triage",
+        "why": "No arm holds for all four spikes: Raise the Fold's and Light the Room's bills are below zero in every arm (-2.85 and -3.25 as decided), because on the Fell their walls and their light answer their own arrivals, and the Pick's deck clears no Fell act (0 of 20) for the spikes' acts to fall below. Players found the bill where this population does not look: in the Salt and the Hall, through the act's count, and in Works rather than health.",
+        "settles": "The run in order over all three acts (the forge between fights, health and the act's count carried) for the reference player, each spike against a Pick in its place: health lost to arrivals and Works added by arrivals a run, and acts cleared. Above zero for every spike, with acts cleared not below the Pick's, settles it toward the larger bill; ring-and-a-half if it holds there.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "walls",
@@ -114,12 +136,19 @@
           "sets": {}
         },
         {
-          "name": "guard-first",
+          "name": "walls-first",
           "sets": {
-            "tuning.mech.course.wallsFirst": false
+            "tuning.mech.course.wallsFirst": true
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "guard-first",
+        "by": "T5 r1 triage",
+        "why": "The direction is flat between the arms: walls are built in 89.5%, 100%, 91.25% and 99.25% of the edge, mason, lamplight and lode decks' fights in both, and the mason's fights last 7.66 turns against 7.61. Taken for the larger swing in what a turn can do: a Brace and a wall both count in one turn, and a wall stands in 47.0% of turns against 37.0%, taller for Topple and the Fold.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "won-fight",
@@ -134,7 +163,14 @@
           "sets": {}
         }
       ],
-      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight)."
+      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight).",
+      "settled": {
+        "state": "closed",
+        "arm": "as-decided",
+        "by": "T5 r1 triage",
+        "why": "Its one arm: 9.2% of the 1,019 dig turns are on the winning turn, 0.36 health to arrivals an ore. Its other arm has no switch (ask T4-won-fight), so it cannot be kept as a variant. Players found the measure undercounts the free dig: a dig the turn before the win is free too, as the win cancels what was told (model-a 39 told arrivals cancelled over two runs, model-d 29). A core path for ask T4-won-fight reopens it with that count as its measure.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "seam-pay",
@@ -154,7 +190,14 @@
             "tuning.mech.course.seamPays": "whole"
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "as-decided",
+        "by": "T5 r1 triage",
+        "why": "Nearer the middle on every share: in part 28.0%, whole 25.75%, not at all 46.25%, against 21.6%, 26.5% and 51.9% paying only a whole seam, over 1,600 fights an arm.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "course-length",
@@ -214,7 +257,14 @@
           }
         }
       ],
-      "note": "Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five)."
+      "note": "Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five).",
+      "settled": {
+        "state": "closed",
+        "arm": "as-decided",
+        "by": "T5 r1 triage",
+        "why": "Lower budget share (Salt 1.7% against 2.0%, Hall 2.35% against 3.2%) and higher order share (14.6% against 9.7%, 29.2% against 24.1%), with 7 and 8 cards drawn a turn against 6 and 7. The beam's share falls (86.7% against 95.1%, 63.5% against 77.4%): the reference player's search reaches less of a longer course, which the tuning stages' player must answer, not the rules.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "draw",
@@ -234,7 +284,14 @@
             "tuning.mech.course.draw": "fixed"
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "as-decided",
+        "by": "T5 r1 triage",
+        "why": "The blocks bind more at every length: 73.1%, 49.8% and 37.5% at four, five and six blocks against 65.7%, 34.3% and 18.4% at a fixed five, and the hand never runs short. Neither arm binds in most turns at five and six for the reference player; the model players' blocks bound in 79% to 100% of their turns, so the gap is the reference player's search on long rows.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     },
     {
       "id": "dig-price",
@@ -259,12 +316,12 @@
           }
         },
         {
-          "name": "forge-cheaper",
+          "name": "forge-at-a-seam",
           "sets": {
             "tuning.mech.course.forgeOre": [
-              3,
               4,
-              6
+              6,
+              8
             ]
           }
         },
@@ -280,7 +337,14 @@
             "tuning.mech.noise.actStep": 16
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "forge-cheaper",
+        "by": "T5 r1 triage",
+        "why": "Every arm but act-step-eight keeps the best policy's share strictly between none and all in every act. forge-cheaper is the one where the dig is sometimes right past the Fell: the Salt's best policy takes 44.4% of its ore (ore-twice; about 6% in every other arm), the Fell's best 48.3% with 0.29 more acts cleared than ore-none, and the forge raises the most tiers (3.3 an act on the Fell as priced). The Hall's best stays at ore-none (4.3%) in every arm: its ore comes too late in the run to pay.",
+        "report": "results/T5/r1/p1/triage.md in the run"
+      }
     }
   ],
   "job": {
@@ -382,14 +446,14 @@
         "to": 20
       },
       {
-        "id": "fell-turn-flat-wall-leaves",
+        "id": "fell-turn-flat-wall-keeps",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "fell-turn",
           "--arm",
-          "flat-wall-leaves",
+          "flat-wall-keeps",
           "--pool",
           "dev",
           "--from",
@@ -451,14 +515,14 @@
         "to": 40
       },
       {
-        "id": "fell-light-lamp-free",
+        "id": "fell-light-lamp-keeps-its-block",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "fell-light",
           "--arm",
-          "lamp-free",
+          "lamp-keeps-its-block",
           "--pool",
           "dev",
           "--from",
@@ -589,14 +653,14 @@
         "to": 20
       },
       {
-        "id": "walls-guard-first",
+        "id": "walls-walls-first",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "walls",
           "--arm",
-          "guard-first",
+          "walls-first",
           "--pool",
           "dev",
           "--from",
@@ -819,14 +883,14 @@
         "to": 20
       },
       {
-        "id": "dig-price-forge-cheaper",
+        "id": "dig-price-forge-at-a-seam",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "dig-price",
           "--arm",
-          "forge-cheaper",
+          "forge-at-a-seam",
           "--pool",
           "dev",
           "--from",

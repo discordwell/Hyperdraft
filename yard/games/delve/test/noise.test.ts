@@ -361,7 +361,7 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     expect([view.rings, view.of, view.level, view.next]).toEqual([0, NOISE_TUNING.mark, 0, { kind: STIRRER, name: "Stirrer", level: 1, hp: 20, rise: 0 }]);
     const two = observe(fixture, work(fight("first"), "dug:5").state).screen;
     if (two.view !== "encounter") throw new Error("not a fight");
-    expect(two.mechLines?.[0]).toBe("Noise: oo. on the face; the next mark wakes Stirrer at noise level 2 (26 health, 2 more a hit).");
+    expect(two.mechLines?.[0]).toBe("Noise: oo.; the next mark wakes Stirrer at noise level 2 (26 health, 2 more a hit).");
   });
 
   it("an arrival's weight: three tenths of its health and two on each hit for each level above the first", () => {
@@ -608,7 +608,7 @@ describe("the noise's words", () => {
 
   it("the text game shows the rings, the tell owed, and what is told", () => {
     const owed = renderObservation(observe(fixture, edit(fight("first"), (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 1))));
-    expect(owed).toContain("Noise: ... on the face; the next mark wakes Stirrer at noise level 1 (20 health).");
+    expect(owed).toContain("Noise: ...; the next mark wakes Stirrer at noise level 1 (20 health).");
     expect(owed).toContain("The dark has heard: a tell shows as the next turn starts, Stirrer at noise level 1 (20 health).");
   });
 

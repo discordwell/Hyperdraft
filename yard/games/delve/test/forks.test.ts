@@ -408,24 +408,27 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
   });
 
   // Regression (T4 r2 verifier, break F6): the sim's run policy takes the forge's first offer, the card that does the most with a tier.
-  it("between fights the forge's first offer goes first: four bluesilver ore raise the starter's Mattock", () => {
+  // The Fell's price of a tier, in bluesilver ore (the course's tuning; T5 r1 closed fork dig-price on forge-cheaper).
+  const FELL_PRICE = COURSE_TUNING.forgeOre[0]!;
+
+  it("between fights the forge's first offer goes first: one tier's bluesilver ore raises the starter's Mattock", () => {
     const end = cloneState(newRun(pack, { seed: seed(5), difficulty: "regular" }));
-    end.run.mech = { ...end.run.mech, course: { ore: { 2: 4 } } };
+    end.run.mech = { ...end.run.mech, course: { ore: { 2: FELL_PRICE } } };
     const after = forged(pack, end);
     expect(after.deck.filter((c) => c.tier === 2).map((c) => c.card)).toEqual([kindId("mattock")]);
-    expect(after.forge).toEqual({ tiers: 1, ore: 4 });
+    expect(after.forge).toEqual({ tiers: 1, ore: FELL_PRICE });
   });
 
-  it("between fights the forge's first offer is taken until none is left: twelve ore raise three slate cards to bluesilver on the Fell", () => {
+  it("between fights the forge's first offer is taken until none is left: three tiers' ore raise three slate cards to bluesilver on the Fell", () => {
     const end = cloneState(newRun(pack, { seed: seed(5), difficulty: "regular" }));
-    end.run.mech = { ...end.run.mech, course: { ore: { 2: 12 } } };
+    end.run.mech = { ...end.run.mech, course: { ore: { 2: 3 * FELL_PRICE } } };
     const after = forged(pack, end);
     const before = Object.values(end.run.deck).sort((a, b) => a.uid - b.uid);
     expect(after.deck.map((c) => c.card)).toEqual(before.map((c) => c.card));
     expect(after.deck.filter((c) => c.tier === 2)).toHaveLength(3);
     expect(after.mech?.["course"]).toEqual({ ore: { 2: 0 } });
-    expect(end.run.mech?.["course"]).toEqual({ ore: { 2: 12 } });
-    expect(after.forge).toEqual({ tiers: 3, ore: 12 });
+    expect(end.run.mech?.["course"]).toEqual({ ore: { 2: 3 * FELL_PRICE } });
+    expect(after.forge).toEqual({ tiers: 3, ore: 3 * FELL_PRICE });
   });
 
   const pop = POPULATIONS["dig-price"]!;

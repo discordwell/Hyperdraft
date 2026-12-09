@@ -37,6 +37,12 @@ export type Words = {
   /** A card that stays in play once played, one and several. */
   readonly power: string;
   readonly powers: string;
+  /**
+   * How the board tags a lead to an elite, in brackets after its title: the first game's red pencil ring, the chassis's
+   * word so that game's text is unchanged; delve says "elite" (T5 r1, ask T5-board-words). Optional, so a game that
+   * states every other word need not state it.
+   */
+  readonly eliteLead?: string;
 };
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
@@ -60,6 +66,7 @@ export const CHASSIS_WORDS: Words = {
   passDay: "let the day pass",
   power: "Power",
   powers: "Powers",
+  eliteLead: "red pencil",
 };
 
 const resolved = new WeakMap<Partial<Words>, Words>();

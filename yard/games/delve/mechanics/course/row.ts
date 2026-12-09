@@ -90,3 +90,23 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
 export function rowName(row: readonly Laid[], card: (uid: number) => string): string {
   return row.length === 0 ? "Work an empty course" : `Work: ${row.map((l) => `${card(l.uid)} on ${l.at + 1}`).join(", ")}`;
 }
+
+/**
+ * The row a typed name names (`rowName`'s words, blocks from 1, in any order; the contract's `read`), or null when the
+ * text is not in them or names a card `card` cannot read. A player typed two one-card Works from the list as one row and
+ * was refused (T5 r1 finding F6). `rowProblem` still judges the row.
+ */
+export function rowRead(typed: string, card: (named: string) => number | null): Laid[] | null {
+  const t = typed.replace(/\s+/g, " ").trim();
+  if (/^work an empty course$/i.test(t)) return [];
+  const m = /^work:\s*(.+)$/i.exec(t);
+  if (m === null) return null;
+  const row: Laid[] = [];
+  for (const part of m[1]!.split(",")) {
+    const p = /^(.+?) on ([1-9][0-9]{0,2})$/i.exec(part.trim());
+    const uid = p === null ? null : card(p[1]!);
+    if (p === null || uid === null) return null;
+    row.push({ uid, at: Number(p[2]) - 1 });
+  }
+  return row.sort((a, b) => a.at - b.at);
+}

@@ -23,6 +23,7 @@ import { addFollowUps, dropClosedLeads, shiftOpenLeads } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
+import { applyHub, hubOffers } from "../mechanic.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -306,15 +307,19 @@ export function endingLines(says: EndingSays): readonly Line[] {
   return says === null ? [] : "who" in says ? [says] : says;
 }
 
-/** takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue. */
+/**
+ * takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue; then the
+ * modules' acts between fights (mechanic.ts HubActs), which answer no choice. The reward screen follows every fight won,
+ * so what a fight paid can be spent before the next fight: the day-before-the-boss fight's before the boss, and the boss's
+ * before the next act's first fight, where no board comes between (T5 r1 finding F2).
+ */
 export function rewardActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "reward") return [];
   const head = screen.queue[0];
   if (head === undefined) return [];
-  if (head.choice !== "card") return head.options.map((relic) => ({ t: "takeRelic", relic }));
-  const out: Action[] = head.options.map((o) => ({ t: "takeCard", card: o.card }));
-  out.push({ t: "skipCard" });
+  const out: Action[] = head.choice !== "card" ? head.options.map((relic) => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
+  for (const h of hubOffers(game, state.run)) out.push(h.action);
   return out;
 }
 
@@ -322,6 +327,8 @@ export function rewardActions(game: Game, state: GameState): Action[] {
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
+  // A module's act between fights answers no choice: the same choice stays open.
+  if (action.t === "mech") return applyHub(sim, action.id, action.payload);
   const head = screen.queue[0];
   if (head === undefined) throw new Error("no reward choice is open");
   if (head.choice === "card" && action.t === "takeCard") {

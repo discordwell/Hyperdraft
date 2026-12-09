@@ -284,7 +284,8 @@ export const noise: Mechanic = {
   },
   narrate: (view) => {
     const v = view as unknown as NoiseView;
-    const lines = [`Noise: ${"o".repeat(v.rings)}${".".repeat(Math.max(0, v.of - v.rings))} on the face; the next mark wakes ${weightText(v.next)}.`];
+    // The rings are drawn on the seam's face; the text says none, for a face can be covered or dug out (T5 r1 finding F7).
+    const lines = [`Noise: ${"o".repeat(v.rings)}${".".repeat(Math.max(0, v.of - v.rings))}; the next mark wakes ${weightText(v.next)}.`];
     if (v.owed !== null) lines.push(`The dark has heard: a tell shows as the next turn starts, ${weightText(v.owed)}.`);
     for (const a of v.told) lines.push(`Something stirs past the light: ${weightText(a)}, in a turn or two after its tell.`);
     return lines;

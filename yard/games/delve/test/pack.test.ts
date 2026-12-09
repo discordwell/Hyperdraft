@@ -169,7 +169,7 @@ describe("the probe pack", () => {
     const t = courseTuning(game);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, courseText(KINDS[k].course, tier, t)]);
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t)}`]);
     }
   });
 

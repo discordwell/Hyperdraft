@@ -22,7 +22,18 @@ export const ifOp: OpModule<"if"> = {
     if (op.cond.cond === "paired") {
       return otherwise === "" ? `Paired: ${then}` : `${otherwise}. Paired: ${then} instead`;
     }
-    const lead = `${conditionText(tc, op.cond)}, ${then}`;
+    const cond = conditionText(tc, op.cond);
+    // Nothing when it holds: the effect, then the condition turned round ("19 damage twice, unless the kit holds warmth").
+    // It read "if X, ; otherwise, 19 damage twice" (T5 r1, ask T5-if-text: delve writes each kit piece so).
+    if (then === "") return otherwise === "" ? "" : `${otherwise}, ${turned(cond)}`;
+    const lead = `${cond}, ${then}`;
     return otherwise === "" ? lead : `${lead}; otherwise, ${otherwise}`;
   },
 };
+
+/** A condition's words for its other side: "if X" reads "unless X", and "unless X" reads "if X". */
+function turned(cond: string): string {
+  if (cond.startsWith("if ")) return `unless ${cond.slice(3)}`;
+  if (cond.startsWith("unless ")) return `if ${cond.slice(7)}`;
+  return `unless ${cond}`;
+}

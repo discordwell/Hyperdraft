@@ -4,7 +4,7 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
 import { COURSE, PLACES } from "../types.ts";
@@ -205,6 +205,11 @@ export function courseOf(es: EncSim): CourseState {
 /** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
 function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
   return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
+}
+
+/** A card's width as its words say it: the same rule as `widthOf`, read from its definition (both faces cost the same). */
+export function cardWidth(def: CardDef, data: CourseCardData, t: CourseTuning): number {
+  return data.kind === "spike" ? t.spikeWidth : def.type === "junk" ? 1 : def.base.cost;
 }
 
 /** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */

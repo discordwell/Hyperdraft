@@ -61,7 +61,10 @@ export type ActionKey = Brand<string, "ActionKey">;
 export type LegalAction = { readonly key: ActionKey; readonly action: Action };
 
 export type RejectReason =
-  /** The action is not legal in this state; `legal` lists what is. */
-  | { readonly reason: "illegal"; readonly key: ActionKey }
+  /**
+   * The action is not legal in this state; `legal` lists what is. `why`: the defining module's words for an end of the
+   * turn it does not take (mechanic.ts EndTurnPayloads.problem: "card #9 is not in your hand"), absent otherwise.
+   */
+  | { readonly reason: "illegal"; readonly key: ActionKey; readonly why?: string }
   /** The run is over. */
   | { readonly reason: "over" };

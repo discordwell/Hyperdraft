@@ -4,7 +4,7 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
+import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
 import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
@@ -94,11 +94,16 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "finishStudy":
       return w.finishUpgrades;
     case "mech": {
-      // A module's act between fights (X4b), by the name and price the board carries for it.
-      const offer = screen.view === "board" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
-      return offer === undefined ? legal.key : `${offer.name} (${offer.price})`;
+      // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
+      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      return offer === undefined ? legal.key : hubName(offer);
     }
   }
+}
+
+/** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
+export function hubName(h: Pick<HubView, "name" | "price">): string {
+  return `${h.name} (${h.price})`;
 }
 
 /** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
@@ -198,12 +203,40 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
 }
 
 /**
+ * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
+ * the screen shows, or null when the module does not read it. A card is named as the screen names it ("Mattock+ #3"),
+ * by its number ("#3") or by its name alone, the first copy not yet named.
+ */
+function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | null {
+  const read = game.rules.mechanics.defining.endTurn?.read;
+  const v = obs.screen;
+  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+  const used = new Set<number>();
+  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
+  const card = (named: string): CardUid | null => {
+    const number = /#(\d+)\s*$/.exec(named);
+    const hit =
+      number !== null
+        ? v.hand.find((h) => h.uid === Number(number[1]))
+        : v.hand.find((h) => !used.has(h.uid) && (same(named, `${h.name}${h.upgraded ? "+" : ""}`) || same(named, h.name)));
+    if (hit === undefined) return null;
+    used.add(hit.uid);
+    return cardUid(hit.uid);
+  };
+  const payload = read(s, card);
+  if (payload === null) return null;
+  const action: Action = { t: "endTurn", payload };
+  return { key: actionKey(action), action };
+}
+
+/**
  * Accepts the action's number in the list (from 1, as the screen shows it),
  * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
  * ..."). With the screen it was typed on, a play or spend that is not legal
- * says why.
+ * says why; with the game too, an end of the turn typed in its module's words
+ * though the list does not name it ("Work: Pick #1 on 1, Chisel #4 on 2").
  */
-export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation): ParseResult {
+export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation, game?: Game): ParseResult {
   const s = input.trim();
   if (s === "") return { ok: false, error: "empty command" };
   if (/^\d+$/.test(s)) {
@@ -234,6 +267,10 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const want = canon(s);
   const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
+  // says why in the module's words.
+  const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
+  if (typed !== null) return { ok: true, legal: typed };
   const why = obs === undefined ? null : whyNot(s, obs);
   if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };
