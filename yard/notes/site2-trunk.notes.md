@@ -63,3 +63,31 @@
   (now four lines at 1440: "...Off: nothing is recorded or sent.") and the LOOK and ELSEWHERE groups below it, one
   line lower. No frozen-page frame opens Settings; the one-time notice never shows under ?hooks (the page records
   nothing there). game:frames' frames (loops/frames.jsonl) still being recorded for the full frame set.
+- game:frames stopped after two rounds (~70 min, most of it waiting on the machine's lock; drunk:10 still missing) so
+  that pnpm game could run within two workers. loops/frames.jsonl was never written here: the client project's 8 tests
+  that read it stay ENOENT, as in the first unit's check, and the picture check covers the client's 38 frames and the
+  drawn screens, not game:frames' frames (none of which opens Settings).
+- pnpm game --workers 2 at 77083722: ok, 1,185 s (fast 197 files / 3,550; harness 124; play-server 26).
+- Joined origin/yard-trunk 059b597d (43 commits, X4's engine contract: schema 12 -> 13), clean. After it: typecheck
+  clean; shell 216, play-server 26, client runlog + save-format 19, harness runs + shelf-build 23. pnpm game caught one
+  test of mine: the owner's runs are now refused by schema, not content; loosened, then pnpm game again.
+
+## For main's side
+
+- yard-site2 started from your 7c4601dd (fast-forward), so merging origin/yard-site2 brings only trunk-side commits:
+  yard/ and docs/yard/harness/X5-shell.md, plus the trunk's own (059b597d). You edited yard/games/four-dollars/
+  {game.json,cover.webp}; I did not.
+- scripts/roguelike/games-json.mjs must compare storage prefixes (patch above, proved in the scratchpad): entry.json
+  now has `storage`; an older pin's entry (d15f1c0a) has none, so fall back to its save key's prefix. A test in
+  tests/test_build_yard.py: two entries with one storage prefix and different save keys are refused.
+- A shell game's build writes save-format.json: {key, storage, v: 2, game, schema, contentHash, variants}. visit.ts
+  can also hold env.game === format.game for v2; its "over" test reads state.screen, which only chassis-shaped states
+  have (stub, bench; delve's may not).
+- shelf:build builds a game the shell draws (stub and bench proved). A pin for delve must name a commit at or after
+  2c91f86b. runlog:bundle must be bundled from this head: the service now refuses a header with a key no browser sends
+  (400) and a chunk past a run's footer (409). check-shelf.py's check chunk passes both.
+- yard runs finds builds.jsonl in or beside each --from folder (fetch-runs.sh's DIR/builds.jsonl); with it, a run
+  naming any other build is refused and nothing is handed to it. It never reads builds.jsonl as a run.
+- brand.md's Settings line already says "Off: nothing is recorded or sent." (your 0084689e); the code now makes it
+  true. The words live in yard/packages/protocol/src/runlog/words.ts with the dated comment.
+- The four route-path cases of attack.mjs are the Python route's: against the bare service they are 200.
