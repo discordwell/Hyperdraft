@@ -193,17 +193,17 @@
       }
     },
     "T4": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: mechanic.contract (fail: Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText))",
       "work": [
         "build"
       ],
-      "run": "wf_7587f059-f56",
-      "started": "2026-12-09T02:52:37.148Z",
-      "progress": "2026-12-09T02:52:37.148Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-09T06:52:36.793Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -211,7 +211,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -220,7 +220,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-09T02:52:37.148Z",
         "cost": null
       },
       "listed": {

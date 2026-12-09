@@ -255,3 +255,14 @@
 {"at":"2026-12-09T04:59:30.766Z","key":"note|LN25","event":"note","row":"LN25","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-09T05:34:16.494Z","key":"graph|G4|solo,look-fix","event":"stale","stage":"G4","round":1,"what":"took the stage graph's work for its first round: solo, look-fix (it held look-fix)"}
 {"at":"2026-12-09T05:34:16.494Z","key":"graph|F1|author,art-batch,solo,look-fix","event":"stale","stage":"F1","round":1,"what":"took the stage graph's work for its first round: author, art-batch, solo, look-fix (it held author, art-batch, look-fix)"}
+{"at":"2026-12-09T06:35:20.906Z","key":"note|LN26","event":"note","row":"LN26","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-09T06:52:36.793Z","key":"result|T4|r1|p0","event":"result","stage":"T4","round":1,"part":0,"work":"build","result":"results/T4/r1/p0.json"}
+{"at":"2026-12-09T06:52:36.793Z","key":"hours|T4|r1|p0","event":"agent-hours","stage":"T4","round":1,"hours":3.9992358333333335,"from":"the workflow's wall time"}
+{"at":"2026-12-09T06:52:36.793Z","key":"trunk|T4|r1|gate","event":"trunk","stage":"T4","round":1,"when":"gate","from":"965c279937a0ca00994c4101930b9d7745ac4ea1","to":"dc99cb5f994927ee7559f57e366d508497685681"}
+{"at":"2026-12-09T06:52:36.793Z","key":"load|T4|r1","event":"load","stage":"T4","round":1,"load":32.22}
+{"at":"2026-12-09T06:52:36.793Z","key":"cell|T4|r1|mechanic.contract","event":"cell","stage":"T4","round":1,"check":"mechanic.contract","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-09T06:52:36.793Z","key":"gate|T4|r1","event":"gate","stage":"T4","round":1,"blocking":["mechanic.contract"],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-09T06:52:36.793Z","key":"round|T4|r2","event":"round","stage":"T4","round":2,"role":"fix","why":"the gate failed: mechanic.contract (fail: Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText))"}
+{"at":"2026-12-09T06:52:36.793Z","key":"note-taken|LN23","event":"note","row":"LN23","state":"taken","by":["T4 r1 p0"]}
+{"at":"2026-12-09T06:52:36.793Z","key":"note-taken|LN24","event":"note","row":"LN24","state":"taken","by":["T4 r1 p0"]}
+{"at":"2026-12-09T06:52:36.793Z","key":"ready|T4|r2|p0","event":"ready","stage":"T4","round":2,"part":0,"work":"build","role":"fix"}

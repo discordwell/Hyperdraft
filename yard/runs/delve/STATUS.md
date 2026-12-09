@@ -1,12 +1,12 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 11.4 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
+Bill: 15.4 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.7 of 8.9, T4 4 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T2 1.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 25 rows; 21 taken, 4 placed, 0 open, 0 red.
+Late notes: 26 rows; 23 taken, 3 placed, 0 open, 0 red.
 Lanes: gameplay held by T4, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -16,7 +16,7 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | T2 | done, passed | 2 | revise |  |  | - Report written: results/T2/r2/p0/revise.md. Final late-notes read: LN1..LN14. Finishing. |
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
-| T4 | running | 1 | first | 2.7 h |  | - Report written: run/results/T4/r1/p0/unit-6-docs.md. Late notes at last read: LN1-LN24. |
+| T4 | ready | 2 | fix |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Late notes still LN1..LN25 at last read. Lane  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
