@@ -39,9 +39,11 @@ case "${MODE}" in
     ;;
 esac
 
-# Every entry must be one of the service's own files, a regular file (or the runlogs folder itself).
+# Every entry must be one of the service's own files, a regular file (or the runlogs folder itself). A run file is named
+# by any id the service takes (@yard/protocol ID_PATTERN: 8 to 64 letters, digits or dashes), not only a browser's
+# r-<uuid>: one forged chunk under another id once made every fetch refuse the whole archive (site2 check, 2026-12-08).
 BAD="$(tar -tvzf "${ARCHIVE}" | awk '{ type = substr($1, 1, 1); name = $NF; print type " " name }' \
-  | grep -vE '^d runlogs/?$|^- runlogs/r-[A-Za-z0-9-]{6,62}\.jsonl$|^- builds\.jsonl$|^- today\.json$' || true)"
+  | grep -vE '^d runlogs/?$|^- runlogs/[A-Za-z0-9-]{8,64}\.jsonl$|^- builds\.jsonl$|^- today\.json$' || true)"
 if [ -n "${BAD}" ]; then
   echo "ERROR: the archive holds something other than the run store's files; nothing was copied:" >&2
   printf '  %s\n' "${BAD}" >&2
@@ -74,7 +76,7 @@ for f in builds.jsonl today.json; do
   [ -f "${WORK}/x/${f}" ] && cp "${WORK}/x/${f}" "${DIR}/${f}"
 done
 
-TOTAL="$(find "${DIR}/runlogs" -name 'r-*.jsonl' | wc -l | tr -d ' ')"
+TOTAL="$(find "${DIR}/runlogs" -name '*.jsonl' | wc -l | tr -d ' ')"
 echo "fetched ${FETCHED} runs: ${NEW} new, ${GREW} grown, ${SAME} unchanged; ${TOTAL} runs in ${DIR}/runlogs"
 if [ -n "${DIFFER}" ]; then
   echo "WARN: the host's copy differs from the one here, kept beside as <run>.jsonl.host:${DIFFER}"
