@@ -2,6 +2,7 @@
 // the game's engine writes it and its session loads it, null for the title as the page opens). A game gives scripted
 // frames, which need no player (game.ts `FrameSource.scripted`); the page hands them over (`__yard.frames()`), so no
 // game module runs in Node. The loops keep them as JSON lines in `loops/.cache/<id>/frames.jsonl` (loops/client.ts).
+// A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`), so a reader and the wiring check find it.
 // Copied from the first game's client (packages/client/gfx/frames.ts), whose frames are recorded play in its own file.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

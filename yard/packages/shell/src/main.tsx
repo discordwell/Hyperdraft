@@ -78,6 +78,8 @@ const store: Store<GameShape> = new Store<GameShape>({
     return { speed: store.getSnapshot().shell.settings.speed, input: coarse ? "touch" : "mouse", width: innerWidth, height: innerHeight, dpr: devicePixelRatio };
   },
   skinFromAddress: params.get("skin"),
+  // One tuning on screen unless the game's manifest says it is still in tuning (vite.config.ts from `inTuning`).
+  inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
 });
 installSkin(store.skin);
 document.title = game.words.title;

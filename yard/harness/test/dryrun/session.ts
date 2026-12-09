@@ -72,7 +72,8 @@ export class DryRun {
   readonly claude = join(this.root, "claude");
   readonly harness: ReturnType<typeof scriptedHarness>;
   /** The repository the stages run in: its trunk, its four lanes, its bare remote. */
-  readonly lanes: LaneRepo = laneRepo();
+  /** Sparse, as `yard new` makes lanes: the yard in each, the game's art run in the graphics lane alone. */
+  readonly lanes: LaneRepo = laneRepo({ sparse: "probe" });
   readonly game = "probe";
   readonly dir = join(this.runs, this.game);
   readonly scriptFile = join(this.root, "script.json");
@@ -214,7 +215,9 @@ const runId = (run: DryRun, l: { stage: StageId; round: number; part: number }):
 
 /** What the stub's agents do in the stage's lane: their own file, and the files the script gives them. */
 function workOf(run: DryRun, l: Launch, spec: WorkSpec): void {
-  workInLane(run.lanes.repo, run.game, l.stage, l.round, l.part);
+  // An art batch paints into the game's art run: once the trunk holds it, every later stage of the graphics lane, and
+  // of several lanes, commits under it, which only the graphics lane's sparse checkout holds.
+  workInLane(run.lanes.repo, run.game, l.stage, l.round, l.part, undefined, l.work === "art-batch");
   if (spec.lane === undefined) return;
   const folder = whereStage({ repo: run.lanes.repo, game: run.game, stage: l.stage });
   for (const [path, text] of Object.entries(spec.lane)) {

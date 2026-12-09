@@ -10,7 +10,11 @@
 // takes every action the page takes: the player reads the pack's state inside the copy as the sim's players read a
 // state, by its observation and a public model (loops/player.ts), and an engine whose keys are not the
 // pack's makes the player's turn by its bridge (engine.ts `PackBridge`). The seed of each difficulty is the first whose
-// run, played by the copy alone, reaches the last act and ends, a won run first.
+// run, played by the copy alone, wins; else the first that finishes the acts the stage holds built.
+//
+// The acts held: `--stage <id>` holds the record to the acts the stage holds built (harness/graph.ts `heldActs`, the
+// game's plan's `built`: the join the first act, the integration every act); with no stage, every act. Each run must
+// finish them; one that dies in a later act has only played it through, and the report says so.
 //
 // In step: after every action the page's observation equals the copy's, the page offers the copy's legal actions,
 // every number the page shows by `data-value-of` (read by the shell's facts walker) is the engine's, the page said no
@@ -24,15 +28,17 @@
 // that moves the game on swallows its presses), and a recorder that drops an action (one action left out of the lines
 // the page sends, the later ones numbered on, as a recorder that skipped it would number them).
 //
-//   node loops/whole.ts --game ID [--seed N] [--no-plants] [--plants-only] [--dist DIR]
+//   node loops/whole.ts --game ID [--stage ID] [--seed N] [--no-plants] [--plants-only] [--dist DIR]
 //
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
 // Output, not in git: loops/.cache/<id>/full/record.json, which the check `screen.recording-replays` reads (J1, F6).
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { DiffKind, Divergence, PlantId, Replay, WholePlant, WholeRecord, WholeRun } from "../harness/checks/screen/whole.ts";
-import { PLANTS, WHOLE_DIFFICULTIES, WHOLE_SIZES, WHOLE_VERSION, divergenceText, firstDifference, missingRuns, plantCaught, runFaults, wholeSubpath } from "../harness/checks/screen/whole.ts";
+import type { DiffKind, Divergence, Held, PlantId, Replay, WholePlant, WholeRecord, WholeRun } from "../harness/checks/screen/whole.ts";
+import { PLANTS, WHOLE_DIFFICULTIES, WHOLE_SIZES, WHOLE_VERSION, divergenceText, firstDifference, heldText, missingRuns, plantCaught, runFaults, wholeSubpath } from "../harness/checks/screen/whole.ts";
+import { heldActs, stageOf } from "../harness/graph.ts";
+import { loadPlan } from "../harness/cmd/check.ts";
 import type { Game } from "../packages/core/src/index.ts";
 import { ManifestError } from "../packages/core/node/manifest.ts";
 import { linesToAppend, readRunLog } from "../packages/protocol/src/index.ts";
@@ -279,19 +285,22 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
 
 // ---------------------------------------------------------------------------
 
-/** The seed of each difficulty's run: `--seed`, else the first whose run on the engine alone reaches the last act and ends, a won run first. */
-function pickSeed(e: Engine<GameShape>, newPlayer: () => EnginePlayer<GameShape>, acts: number, difficulty: Difficulty, given: number | null): { readonly seed: number; readonly said: string } {
+/**
+ * The seed of each difficulty's run: `--seed`, else the first whose run on the engine alone wins in the last act; else
+ * the first that finishes the `held` acts (it dies in a later one); else the furthest.
+ */
+function pickSeed(e: Engine<GameShape>, newPlayer: () => EnginePlayer<GameShape>, acts: number, held: number, difficulty: Difficulty, given: number | null): { readonly seed: number; readonly said: string } {
   if (given !== null) return { seed: given, said: `seed ${given} (given)` };
-  let ended: { seed: number; result: string } | null = null;
+  let past: { seed: number; result: string; act: number } | null = null;
   let best: { seed: number; act: number } | null = null;
   for (let seed = 1; seed <= SEEDS; seed++) {
     const p = playOut(e, newPlayer(), e.newRun({ seed, difficulty, variant: null }, e.profiles.fresh), CAP);
     if (p.result === "won" && p.act >= acts) return { seed, said: `seed ${seed}: won in ${p.actions} actions, played on the engine alone` };
-    if (p.result !== null && p.act >= acts) ended ??= { seed, result: p.result };
+    if (p.result !== null && p.act > held) past ??= { seed, result: p.result, act: p.act };
     if (best === null || p.act > best.act) best = { seed, act: p.act };
   }
-  if (ended !== null) return { seed: ended.seed, said: `seed ${ended.seed}: ${ended.result} in the last act (no seed of ${SEEDS} won)` };
-  return { seed: best!.seed, said: `seed ${best!.seed}: no seed of ${SEEDS} reached act ${acts}; the furthest reached act ${best!.act}` };
+  if (past !== null) return { seed: past.seed, said: `seed ${past.seed}: ${past.result} in act ${past.act}, past the ${held} held (no seed of ${SEEDS} won)` };
+  return { seed: best!.seed, said: `seed ${best!.seed}: no seed of ${SEEDS} won or finished the ${held} held acts; the furthest reached act ${best!.act}` };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -306,6 +315,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const dist = flag("--dist") === undefined ? g.dist : `${resolve(flag("--dist")!)}/`;
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const given = flag("--seed") === undefined ? null : Number(flag("--seed"));
+  const stage = flag("--stage") ?? null;
+  if (stage !== null) stageOf(stage);
   const plantsOnly = argv.includes("--plants-only");
   const plants = argv.includes("--no-plants") ? [] : PLANTS;
 
@@ -315,9 +326,12 @@ async function main(argv: readonly string[]): Promise<number> {
   const spec = parseFlags(["--skill", "expert", "--game", m.id]).spec;
   const newPlayer = (): EnginePlayer<GameShape> => enginePlayer(client.engine, pack, makeBot(pack, spec));
   const acts = pack.content.acts.length;
+  const bound = heldActs(stage, acts, (await loadPlan(m.id, pack)).built);
+  const held: Held = { stage, acts: bound.held, why: bound.why };
+  console.log(`pnpm full: ${m.id}: held to ${bound.held} of ${acts} acts (${bound.why})`);
   const seeds = new Map<Difficulty, number>();
   for (const d of WHOLE_DIFFICULTIES) {
-    const p = pickSeed(client.engine, newPlayer, acts, d, given);
+    const p = pickSeed(client.engine, newPlayer, acts, held.acts, d, given);
     seeds.set(d, p.seed);
     console.log(`pnpm full: ${m.id} ${d}: ${p.said}`);
   }
@@ -332,8 +346,8 @@ async function main(argv: readonly string[]): Promise<number> {
         for (const size of WHOLE_SIZES) {
           const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty, size, seed: seeds.get(difficulty)!, plant: null });
           runs.push(r);
-          const faults = runFaults(r).map((f) => f.text);
-          console.log(`pnpm full: ${difficulty} at ${size}: ${r.result ?? "no ending"} in ${r.actions} actions (${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}), act ${r.acts.reached} of ${r.acts.of}, pages ${r.pages.join(" ")}, ${r.replay === null ? "not replayed" : r.replay.refused === null && r.replay.hash === r.replay.want ? `its record (${r.replay.lines} lines) replays to its final state` : "its record does not replay"} (${(r.ms / 1000).toFixed(1)} s)${faults.length === 0 ? "" : `\n  ${faults.join("\n  ")}`}`);
+          const faults = runFaults(r, held.acts).map((f) => f.text);
+          console.log(`pnpm full: ${difficulty} at ${size}: ${r.result ?? "no ending"} in ${r.actions} actions (${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}), act ${r.acts.reached} of ${r.acts.of} (${heldText(r, held.acts)}), pages ${r.pages.join(" ")}, ${r.replay === null ? "not replayed" : r.replay.refused === null && r.replay.hash === r.replay.want ? `its record (${r.replay.lines} lines) replays to its final state` : "its record does not replay"} (${(r.ms / 1000).toFixed(1)} s)${faults.length === 0 ? "" : `\n  ${faults.join("\n  ")}`}`);
         }
     for (const plant of plants) {
       const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty: "regular", size: WHOLE_SIZES[0], seed: seeds.get("regular")!, plant });
@@ -347,11 +361,11 @@ async function main(argv: readonly string[]): Promise<number> {
     server.close();
   }
 
-  const record: WholeRecord = { game: m.id, version: WHOLE_VERSION, build: buildId(dist), at: new Date().toISOString(), player: PLAYER, runs, plants: planted };
+  const record: WholeRecord = { game: m.id, version: WHOLE_VERSION, build: buildId(dist), at: new Date().toISOString(), player: PLAYER, held, runs, plants: planted };
   const out = join(dirname(new URL(import.meta.url).pathname), "..", wholeSubpath(m.id));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(record, null, 1)}\n`);
-  const faults = [...runs.flatMap((r) => runFaults(r).map((f) => f.text)), ...(plantsOnly ? [] : missingRuns(record).map((x) => `no run ${x}`)), ...planted.filter((p) => !plantCaught(p)).map((p) => `the planted fault "${p.what}" was not caught`)];
+  const faults = [...runs.flatMap((r) => runFaults(r, held.acts).map((f) => f.text)), ...(plantsOnly ? [] : missingRuns(record).map((x) => `no run ${x}`)), ...planted.filter((p) => !plantCaught(p)).map((p) => `the planted fault "${p.what}" was not caught`)];
   console.log(`pnpm full: ${m.id}: ${runs.length} runs, ${planted.length} plants in ${((performance.now() - t0) / 1000).toFixed(1)} s; record ${wholeSubpath(m.id)}`);
   for (const f of faults) console.log(`  FAIL ${f}`);
   console.log(`pnpm full: ${faults.length === 0 ? "green" : `${faults.length} faults`}`);

@@ -1,12 +1,15 @@
-// The reader cache: `runs/<game>/readers/answers.jsonl` (one answer a line, appended) and `calibration.json` (each
-// reader's calibration, by question). Run state, tracked in git with the rest of `runs/` (DESIGN 2.1): an answer costs
-// a model call, so it is kept until the frame it answers changes. A loop reads this file and never calls a reader.
+// The reader cache: `games/<game>/readers/answers.jsonl` (one answer a line, appended) and `calibration.json` (each
+// reader's calibration, by question and run). In the game's folder, in the graphics lane (harness/run/lanes.ts), so a
+// screens stage that runs the reader stage in its lane commits what it paid for and its gate reads it there; tracked in
+// git, because an answer costs a model call and is kept until the frame it answers changes. A loop reads these files
+// and never calls a reader.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Answer, CacheEntry, Calibration } from "./types.ts";
 
-export const readersDir = (root: string, gameId: string): string => join(root, "runs", gameId, "readers");
+/** The cache's folder under `root` (the yard/ folder): the game's own. */
+export const readersDir = (root: string, gameId: string): string => join(root, "games", gameId, "readers");
 
 const slot = (question: string, key: string, reader: string, version: string) => `${question}\0${key}\0${reader}@${version}`;
 
@@ -19,6 +22,8 @@ export type Cache = {
   put(e: CacheEntry): void;
   /** The latest calibration of each reader@version for a question and run. */
   calibrations(question: string, run: string): readonly Calibration[];
+  /** Every calibration on file for a question, of any run: what a call cost before. */
+  history(question: string): readonly Calibration[];
   putCalibration(c: Calibration): void;
   readonly size: number;
 };
@@ -34,7 +39,8 @@ export function openCache(root: string, gameId: string): Cache {
       const e = JSON.parse(line) as CacheEntry;
       byslot.set(slot(e.question, e.key, e.reader, e.version), e);
     }
-  let cals: Calibration[] = existsSync(calFile) ? (JSON.parse(readFileSync(calFile, "utf8")) as Calibration[]) : [];
+  // A calibration written before readers had kinds was a scripted reader's: the stage wrote no other.
+  let cals: Calibration[] = existsSync(calFile) ? (JSON.parse(readFileSync(calFile, "utf8")) as Calibration[]).map((c) => ({ ...c, kind: c.kind ?? "scripted" })) : [];
   return {
     dir,
     answer: (q, key, reader, version) => byslot.get(slot(q, key, reader, version))?.answer,
@@ -49,6 +55,7 @@ export function openCache(root: string, gameId: string): Cache {
       byslot.set(slot(e.question, e.key, e.reader, e.version), e);
     },
     calibrations: (q, run) => cals.filter((c) => c.question === q && c.run === run),
+    history: (q) => cals.filter((c) => c.question === q),
     putCalibration(c) {
       cals = [...cals.filter((x) => !(x.question === c.question && x.run === c.run && x.reader === c.reader && x.version === c.version)), c];
       mkdirSync(dir, { recursive: true });

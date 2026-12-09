@@ -41,6 +41,8 @@ export default defineConfig({
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
     "import.meta.env.VITE_YARD_HOOK": JSON.stringify(manifest.hook ?? null),
+    // The new-run page offers the game's named tunings only while its manifest says it is in tuning (`inTuning`).
+    "import.meta.env.VITE_YARD_IN_TUNING": JSON.stringify(manifest.inTuning === true),
   },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
   resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
