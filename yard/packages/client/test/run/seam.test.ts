@@ -246,6 +246,31 @@ describe("the notebook's Scenes and a save on day 1", () => {
     expect(store.getSnapshot().told?.office.map((p) => [p.speaker, p.leads])).toEqual([["phone", []]]);
   });
 
+  // Regression (Her Mark 4a, the integrator): the act card a seam's act beat put up stood over every save loaded after it
+  // (the frames pass loads frame after frame in one page: 28 frames drew ACT TWO · BLACK WATER over their own state).
+  it("leaves no act card over the next save loaded, or over a run continued from the title on the act card", () => {
+    const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
+    store.load(saveSession(noir, actTwo()));
+    store.showSeam({ phase: "act" });
+    expect(store.getSnapshot().actCard).toEqual({ act: 2, name: "Black Water" });
+    store.load(saveSession(noir, bossReward()));
+    expect(store.getSnapshot().actCard).toBeNull();
+    expect(store.getSnapshot().seam).toBeNull();
+
+    const { store: played } = storeAt(bossReward());
+    answerReward(played);
+    const slot = memoryStore();
+    writeSave(slot, envelopeOf(noir, actTwo(), played.currentSession()!.journal, NEW_CLIENT_PROFILE, null));
+    const resumed = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
+    expect(resumed.continueRun()).toBe(true);
+    resumed.showSeam({ phase: "act" });
+    expect(resumed.getSnapshot().actCard).not.toBeNull();
+    resumed.toTitle();
+    expect(resumed.continueRun()).toBe(true);
+    expect(resumed.getSnapshot().seam?.phase).toBe("office");
+    expect(resumed.getSnapshot().actCard).toBeNull();
+  });
+
   it("derives the Scenes from the run: none in Act 1, two in Act 2, four in Act 3", () => {
     const run = (act: 1 | 2 | 3) => ({ ...bossReward().run, act });
     expect([1, 2, 3].map((a) => scenesOf(noir, run(a as 1 | 2 | 3)).map((c) => c.id))).toEqual([[], ["1-closing", "2-opening"], ["1-closing", "2-opening", "2-closing", "3-opening"]]);

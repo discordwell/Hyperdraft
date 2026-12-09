@@ -562,6 +562,11 @@ export class Store {
     this.prologue = null;
     this.seam = null;
     this.cutscene = null;
+    // What the last session's events or seam laid over the stage goes with it: an act card from a seam's act beat stood
+    // over every save loaded after it (Her Mark 4a, the integrator: 28 frames under ACT TWO · BLACK WATER).
+    this.actCard = null;
+    this.beatPanel = null;
+    this.closing = false;
     // Rule 186: a run saved on a later act's day 1 before its first action there opens on that act's office again, the
     // cold open behind it (the cutscenes played when the act began; the notebook plays them again).
     if (session.mode === "run" && session.onActsFirstDay()) {
