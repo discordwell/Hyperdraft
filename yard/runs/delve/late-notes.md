@@ -209,3 +209,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The game's client keeps the template's two reader hooks: Engine.marks (each fight, each card played, each fight's end) and Engine.opening (the fight a run begins in, which no step opens). pnpm yard runs tables the game's fights from them; a client that drops either has its runs counted with fights missing. If the game's fight says its plays through events the chassis does not write (a module's own), the client's marks names those plays too.
 - mark: instruction, kept
 - placed: T7
+
+## LN26
+
+- at: 2026-12-09T06:35:20.906Z
+- by: maintainer
+- rule: X4b is on the trunk since 2408503d (Mechanic.value, hub, cardText, enemyOp, hesitate, Arrival.hp, starterTier, tell, unused screen parts): T4 is not done while mechanics/x4b.ts holds a stand-in, so each stand-in is wired to the contract's real member as docs/yard/harness/X4-contract.md and 'A game's T4' in yard/notes/harness-X4.md say, each example that WAITS names becomes a real example, fork dig-price's waiting chunk files are deleted, and the forks' waits lines are read again; yard/notes/x4b-check-tools/cut is a worked port to read, never to copy as the game.
+- mark: instruction, kept
+- placed: T4

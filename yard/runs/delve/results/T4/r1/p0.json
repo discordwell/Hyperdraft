@@ -1,0 +1,3397 @@
+{
+  "shape": "build",
+  "game": "delve",
+  "stage": "T4",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "architect",
+      "name": "architect",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/architect.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three places and three acts in the plan and the probe pack."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The course's turn; fork fell-turn measures the Fell against a sequenced budget turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No block asks for a kind: the course's parser refuses a case's `blocks` by name."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The four verbs are in the modules: the dig on the face, the forge (hub), built things, and the dark by place."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every unit checks each new player-visible name against the 'Belongs to one game' list; the probe's names come from the story and the simulation."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer; not built in T4, listed as open."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Its rule that a card's cost is its width picks spike-bill's cost of another kind (spikeWidth 2)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The modules are `course` and `noise`; no key carries a title word (test/story.test.ts holds it)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(3) built things, (4) the forge making from what was dug, (5) each place's dark and light: all in the course module's contract."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing is worked round by hand: X4b's gaps wait by name (x4b.ts WAITS)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The course with its run layer's bill (noise carried to the act's count), measured by T5 on the real module."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Its lines are the directions of forks fell-turn and spike-bill."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waits on the owner; every decision says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1) to (3) are forks fell-turn, fell-light and spike-bill in bible/forks.json, built as tuning switches, each with its measure and direction; (4) and (5) are unit 6 (docs)."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The modules are on the contract as it stands, with X4b's exact shapes mirrored in mechanics/x4b.ts; waiting examples are it.todo named by WAITS; each dig fork in forks.json says it reads nothing until the value lands."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "X4b is not on the trunk. Until it lands: the reference player never digs (no value), so the dig forks read nothing; the forge (promise 23) is not wired; shying and a pail's stone do nothing (no hesitate); an arrival's weight in health is missing; cards show no words (no cardText); the fight screen shows energy, Drunk, spend limit and steps (promise 2's 'no energy'); runs start bare (no starterTier).",
+          "worst": 6
+        },
+        {
+          "what": "The run layer (dig cells, the house, bread) is not built: the probe pack rides the chassis's board.",
+          "worst": 4
+        },
+        {
+          "what": "Core's Tuning has no `mech` field; delve types its module switches by intersection (x4b.ts DelveTuning).",
+          "worst": 3
+        },
+        {
+          "what": "Fork won-fight has no alternative arm: the cleared room (rule 180) gives the risk module no say; that needs a core path.",
+          "worst": 3
+        },
+        {
+          "what": "The course is not drawn on a screen (asks T3-course-screen and T3-course-screen-r2 to graphics, open).",
+          "worst": 3
+        },
+        {
+          "what": "Promise 17's kit may need a chassis operation the pack cannot say (an enemy's mend); if so the pack marks it waiting.",
+          "worst": 3
+        },
+        {
+          "what": "Core's Archetype names only the first game's; delve's archetype is course data (mech.course.arch).",
+          "worst": 2
+        },
+        {
+          "what": "forks.json's chunkThreadSeconds (1800) is an estimate until unit 5 times a chunk.",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "Units 1 to 6 build to the contract (the stubs' bodies, the modules, the probe pack, the forks runner, the document).",
+        "The integrator joins the units, runs pnpm game --game delve and pnpm yard check --stage T4 --game delve; mechanic.contract fails now only because the pack is still the scaffold's.",
+        "X4b's wiring (five steps at the top of mechanics/x4b.ts) once the trunk with X4b is merged into the lane.",
+        "Nothing is committed: the contract files are uncommitted in the gameplay lane."
+      ],
+      "units": [
+        {
+          "name": "work",
+          "paths": [
+            "yard/games/delve/mechanics/course/tiers.ts",
+            "yard/games/delve/mechanics/course/row.ts",
+            "yard/games/delve/mechanics/course/work.ts",
+            "yard/games/delve/test/work.test.ts",
+            "yard/games/delve/test/row.test.ts",
+            "yard/games/delve/test/helpers/fake-port.ts"
+          ]
+        },
+        {
+          "name": "course",
+          "paths": [
+            "yard/games/delve/mechanics/course/index.ts",
+            "yard/games/delve/mechanics/course/port.ts",
+            "yard/games/delve/mechanics/course/data.ts",
+            "yard/games/delve/mechanics/course/words.ts",
+            "yard/games/delve/mechanics/course/forge.ts",
+            "yard/games/delve/mechanics/course/value.ts",
+            "yard/games/delve/test/course.test.ts",
+            "yard/games/delve/test/course-check.test.ts",
+            "yard/games/delve/test/helpers/course-fixture.ts"
+          ]
+        },
+        {
+          "name": "noise",
+          "paths": [
+            "yard/games/delve/mechanics/noise/index.ts",
+            "yard/games/delve/test/noise.test.ts",
+            "yard/games/delve/test/helpers/noise-fixture.ts"
+          ]
+        },
+        {
+          "name": "pack",
+          "paths": [
+            "yard/games/delve/content/index.ts",
+            "yard/games/delve/content/foes.ts",
+            "yard/games/delve/content/fights.ts",
+            "yard/games/delve/content/acts.ts",
+            "yard/games/delve/content/statuses.ts",
+            "yard/games/delve/content/kit.ts",
+            "yard/games/delve/test/pack.test.ts",
+            "yard/games/delve/test/game.test.ts",
+            "yard/games/delve/test/pair.test.ts",
+            "yard/games/delve/test/kit.test.ts",
+            "yard/games/delve/test/promises.test.ts",
+            "yard/games/delve/test/game.soak.test.ts"
+          ]
+        },
+        {
+          "name": "forks",
+          "paths": [
+            "yard/games/delve/players/forks.ts",
+            "yard/games/delve/players/measures.ts",
+            "yard/games/delve/players/decks.ts",
+            "yard/games/delve/players/record.ts",
+            "yard/games/delve/bible/forks.json",
+            "yard/games/delve/test/forks.test.ts"
+          ]
+        },
+        {
+          "name": "docs",
+          "paths": [
+            "docs/yard/delve/mechanic/synthesis.md",
+            "docs/yard/delve/mechanic/synthesis/sim.ts"
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "A module's numbers and switches live in content.tuning.mech.<id>, typed by an intersection in mechanics/x4b.ts; core is not touched.",
+          "alternative": "A `mech` field on core's Tuning now; or switches only in Mechanic.tuning with arms applied by delve's own runner.",
+          "evidence": "Overrides and variant files reach content paths only (core variant.ts, tunings.ts setContentPath); X4b is editing core/src/content.ts now; T5 keeps an open fork as a named variant.",
+          "overrule": "Add Tuning.mech to core after X4b lands and drop the intersection."
+        },
+        {
+          "kind": "design",
+          "what": "X4b's members (value, hub, cardText, tell, enemyOp) are written now as a separate `x4b` export per module; examples that need them are it.todo named by WAITS.",
+          "alternative": "Wait for X4b before building; or reach around it as the X4 check's cut did.",
+          "evidence": "LN24.",
+          "overrule": "Merge X4b into the lane and wire it by the five steps in x4b.ts's header."
+        },
+        {
+          "kind": "design",
+          "what": "A card's material is its instance tier, 0 bare to 4 roots-metal (topTier 4), and the starter is slate through X4b's starterTier 1.",
+          "alternative": "The X4 cut's tier + 1, with no bare card.",
+          "evidence": "Section 2.7 has a bare tier; X4b adds starterTier. Until it lands, runs from newRun start bare.",
+          "overrule": "Read material as tier + 1 in tiers.ts and data.ts."
+        },
+        {
+          "kind": "design",
+          "what": "Width is the face's cost, the same on both faces; a spike's width on the course is the tuning's spikeWidth.",
+          "alternative": "Width as a field of mech.course.",
+          "evidence": "Synthesis section 11.",
+          "overrule": "Add `width` to CourseCardData in types.ts."
+        },
+        {
+          "kind": "design",
+          "what": "Words that point left cannot be written in the authoring type (Where = next | right); the parser refuses them in JSON, so course.check catches a planted one.",
+          "alternative": "A Where that allows left, caught only by the check.",
+          "evidence": "Illegal states unrepresentable; 16.3's breaks are still made as JSON plants and planted Work functions.",
+          "overrule": "Widen Where in types.ts."
+        },
+        {
+          "kind": "design",
+          "what": "Fork spike-bill's 'cost of another kind' (LN23 (3)) is a spike keeping two blocks (spikeWidth 2).",
+          "alternative": "Health lost each Work; one card fewer drawn.",
+          "evidence": "LN10: a card's cost is its width; it is the course's own scarce thing, it lasts, and it leaves the spike's upside untouched.",
+          "overrule": "Change that arm's sets in bible/forks.json; the course unit adds the switch."
+        },
+        {
+          "kind": "design",
+          "what": "Fork fell-light's two bolder arms: on the Fell a built Lampstone frees its block from the next turn (lampFree); a hit on a lit foe fires a tier higher (litTier 1).",
+          "alternative": "Lit foes Exposed (chassis status); a light that strikes night things.",
+          "evidence": "LN23 (2) names these two to try.",
+          "overrule": "Change fell-light's arms in bible/forks.json."
+        },
+        {
+          "kind": "scope",
+          "what": "Fork won-fight has one arm, and the noise has no wonCancels switch.",
+          "alternative": "A switch for 'a cleared room brings in what was told' that does nothing.",
+          "evidence": "The chassis ends a cleared room (rule 180) before any module can bring an arrival in; the contract gives the risk module no say there.",
+          "overrule": "Build a core path where the cleared room asks the risk module, then add the arm."
+        },
+        {
+          "kind": "scope",
+          "what": "Fork fell-turn changes one switch at a time from the decided rule: 6 arms.",
+          "alternative": "All 18 combinations of LN23 (1)'s three switches.",
+          "evidence": "The bill: 6 arms x 5 decks x 7 fights x 20 seeds already.",
+          "overrule": "Add combination arms to bible/forks.json."
+        },
+        {
+          "kind": "scope",
+          "what": "The probe pack holds the twenty kinds of section 3 and all twenty fights of the simulation.",
+          "alternative": "DESIGN 2.2's 25 cards; synthesis 16.1's three fights.",
+          "evidence": "LN23's forks read the Fell's seven fights; F5 and F10 read the Salt and the Hall.",
+          "overrule": "Cut content/fights.ts to the Fell."
+        },
+        {
+          "kind": "scope",
+          "what": "The probe pack is not marked as a stand-in, so the art catalog counts its cards and foes.",
+          "alternative": "A probe mark in harness/scaffold/mark.ts (the harness's).",
+          "evidence": "Its names are the story's and the simulation's (story section 10); A3 extends or replaces it.",
+          "overrule": "Ask the harness for a probe mark."
+        },
+        {
+          "kind": "design",
+          "what": "A promise's example is a vitest test named by its number ('promise N: ...'), each break 'break: ... caught by ...'.",
+          "alternative": "Core Example data in examples/.",
+          "evidence": "Core's Example checks read the first game's parts; A1 writes rules.json and its examples.",
+          "overrule": "A1 moves them to examples/."
+        },
+        {
+          "kind": "design",
+          "what": "Delve's archetype tag is mech.course.arch.",
+          "alternative": "Core's Archetype field.",
+          "evidence": "Core's Archetype names only the first game's archetypes.",
+          "overrule": "Widen core's Archetype (gameplay lane, after X4b)."
+        },
+        {
+          "kind": "design",
+          "what": "The contract files (types.ts, x4b.ts, kinds.ts, both tuning.ts, plan.ts, screens.json, tsconfig.json) belong to no unit; a needed change is reported and made by the integrator.",
+          "alternative": "Assign each to the unit most likely to change it.",
+          "evidence": "Units run side by side; a contract changed mid-build by one unit breaks the others silently.",
+          "overrule": "Assign a file to a unit in a fix round."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-6-docs",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-6-docs.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "The plan's and the pack's three acts. The document's three places are unchanged."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "16.4 states fork fell-turn's measure of the Fell against a sequenced budget turn. Section 10's copy check is unchanged."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "6.1 and 16.3: course.check refuses a case's `blocks` by name."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Section 5, the four verbs, is unchanged."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I wrote no new player-visible name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "16.4 states spike-bill's other-kind arm: a spike keeps two blocks, LN10's cost as width."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "I added no identifier. The modules are course and noise."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "6.1 states the forge as the course's hub, the built things as the course's state, and each place's dark as the course's hooks."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing is worked round by hand. 16.1 names each X4b gap the examples wait on."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts. The course and its run layer are unchanged."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Its lines stand in 16.4's directions: the budget-turn share under 8%; a spike's bill without lowering its upside."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(4): sections 6.1, 6.2, 6.4, 16.1 and 16.2 are read against the contract and use its names. Nothing needed an ask. (5): finding 5's words are corrected in 2.7, 2.10, 2.12, 8, 13.3 and the two sim.ts comments. (1) to (3) are 16.4's fell-turn, fell-light and spike-bill."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The document is the specification on the contract as it stands. Section 6 marks each X4b member, 16.1 and 16.2 name what waits by its WAITS entry, and 16.4 says which forks read nothing until value lands."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "X4b is not on the trunk. Sections 6 and 16.1 describe its members as delve uses them, and 16.1's waits hold until it is merged into the lane.",
+          "worst": 5
+        },
+        {
+          "what": "Promise 18's hit part has no example in the architect's split. A wall hit to no health lies flat and the rest meets Guard: that is the course's beforeBlock. Unit 1 holds the Work's part, and unit 2's list skips 18. course.test owes the example.",
+          "worst": 3
+        },
+        {
+          "what": "Fork course-length's budget-turn share counts 'no dig on the face', as fell-turn's (b) does, but bible/forks.json gives it no `waits` (LN24). It is a contract file, so the integrator fixes it.",
+          "worst": 2
+        },
+        {
+          "what": "Promise 11's 'charges once' has no example that replays a turn. Structure holds it: `heard` carries one turn end's events, heard once.",
+          "worst": 2
+        },
+        {
+          "what": "16.1 to 16.3 name test files that units write in parallel. At the join, check that the names match.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Nothing committed: the integrator commits docs/yard/delve/mechanic/synthesis.md and synthesis/sim.ts.",
+        "16.1 to 16.3 are written to the architect's split, not read from landed tests. The integrator checks the file names at the join."
+      ],
+      "decisions": [
+        {
+          "kind": "docs",
+          "what": "16.4 keeps round 2's F-numbers beside the forks.json ids, and references elsewhere still say F1 to F10",
+          "alternative": "Rename every reference in sections 13, 15, 18 and 19",
+          "evidence": "Sections 13 and 18 are round 2's record, and the referee's report and the asks cite F-numbers. 16.4 maps each one.",
+          "overrule": "Replace the F-numbers with the forks.json ids throughout"
+        },
+        {
+          "kind": "docs",
+          "what": "6.4 gives the eight things of T3-contract as built and drops round 2's proposed signatures",
+          "alternative": "Keep the asked signatures beside the built names",
+          "evidence": "LN23 (4) asks for the contract's names. Asks T3-contract and T3-contract-r2 are closed. The old text is at f9e5e76e.",
+          "overrule": "Restore the old 6.4 from git beside the new one"
+        },
+        {
+          "kind": "docs",
+          "what": "16.1 to 16.3 follow the architect's split (test files per unit, WAITS marks), written before the units land",
+          "alternative": "Wait for the units and write what landed",
+          "evidence": "The units run in parallel, and nothing of theirs had landed when I read. The architect lets docs join at any point.",
+          "overrule": "The integrator corrects any file name that differs at the join"
+        },
+        {
+          "kind": "docs",
+          "what": "features' first reader is A2 (the pilot fitted to the game), then A5's drafter; frameTags' is T7; won has none for delve",
+          "alternative": "Name other stages",
+          "evidence": "design-generic A.2 ('the leaf and the drafter', 'the frames recorder'); DESIGN 4.2 item 9 and the stage table",
+          "overrule": "Edit the end of section 6.1"
+        },
+        {
+          "kind": "docs",
+          "what": "16.3 no longer names course.check as catching a wall that leaves the course",
+          "alternative": "Keep course.check in that row",
+          "evidence": "wallFlat 'leaves' is fork fell-turn's arm flat-wall-leaves, so the check must not refuse it. The architect's data.ts fault list does not hold it.",
+          "overrule": "Give the check that fault and drop the arm"
+        },
+        {
+          "kind": "docs",
+          "what": "Section 17 says where each part of the plan lives and points to bible/plan.ts, with no values table",
+          "alternative": "Keep the values table",
+          "evidence": "The brief says section 17 points to bible/plan.ts, which is the source",
+          "overrule": "Restore the table"
+        },
+        {
+          "kind": "asks",
+          "what": "No ask filed to the harness",
+          "alternative": "File asks for bread gating a rest (4.3) or a block-by-block forecast of a staged row",
+          "evidence": "Neither blocks a T4 promise. Bread belongs to the run layer, which T4 does not build. The game's panel can run the pure Work, and promise 3 is shown on the Work's fired callback. The architect also found none.",
+          "overrule": "Add a line to run/asks.jsonl to the harness"
+        }
+      ],
+      "claims": [
+        "The document's tables all have consistent cell counts, and no old contract name is left in it",
+        "sim.ts still parses (node --check), and only comments changed",
+        "No code or test reads the document's text; kit.test.ts cites 16.2 in a comment, and 16.2 still holds promise 17"
+      ],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-3-noise",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-3-noise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The act's count starts again at each of the three acts."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn's shape is the course's (defining module)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It binds the defining mechanic; the noise has no list to fill."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Digging is heard and billed by a thing of the place."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The fixture's names (Stirrer, Bite) checked against 'Belongs to one game'."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "A dig's noise brings an arrival around a turn later, with a tell first."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No key or identifier carries the title."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The story's round-2 rulings (T2)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing worked round by hand: arrival health, value's reader and the narration's words wait on X4b by WAITS name."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Noise billed later, on the real module."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(3) rings carried to the act's count, shown by promise 15 and its break."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(3) the ring is counted in units, so fork spike-bill's 1.5 arm works; a test shows two rings at 15 make a mark."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands; X4b members in the separate x4b export; waiting examples are it.todo named by WAITS."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "An arrival's weight in health waits on X4b's Arrival.hp (WAITS.arrivalHp): it comes in at content health, while the rim and value read the rule's (26 at level 2 for a 20-health kind).",
+          "worst": 2
+        },
+        {
+          "what": "x4b.value is written but not read until X4b is wired, so the searching player never weighs the noise.",
+          "worst": 2
+        },
+        {
+          "what": "2.10's 'each cell opened in the layer adds to the act's count' has no reader: the run layer is not built.",
+          "worst": 1
+        },
+        {
+          "what": "6.2's check 'a kind with no picture of its own' is not built (art is the G stages').",
+          "worst": 1
+        },
+        {
+          "what": "neverCame is emitted on a winning turn end only; a fight won in the foes' turn (Bleeding) would not emit it. No delve card applies Bleeding now.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Contract change for the integrator: mechanics/types.ts Told.due comment should read 'the first turn at whose start it may come in; the turn it comes is a keyed roll drawn then (noise comesAt)'.",
+        "Contract change for the integrator, optional: core rngKeys has no builder for a module's own roll; noise's tellKey casts 'noise/<encounter>/<turn>' to RngKey. A rngKeys.mech(enc, module, n) would close the list.",
+        "The real pair (course + noise) is not run here: the course is still the architect's stub in the lane. noise.check reads unit 4's current pack clean."
+      ],
+      "tests": [
+        "yard/games/delve/test/noise.test.ts (30 pass, 3 todo): promises 8, 9, 10, 11 (module level), 15, L117, noise.check, value, words",
+        "breaks: hasty arrival (promise 8), eager arrival (L117), crowd (promise 9), ring not carried (promise 15), freezer (L62 on step, contractFaults, the gate's probe), rime kind (noise.check)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "An arrival's turn is rolled when it may first come in, from the run seed, keyed by the fight and the tell's turn. The state keeps only the first turn it may come.",
+          "alternative": "Roll the delay at the tell and store the exact turn, as the architect worded it",
+          "evidence": "core engine/public-sample.ts: every state field outside the seed counts as on screen, and searching players plan on public samples. 2.10 tells the player 'the turn after the tell, or the one after that', as rule 178's coin does for waves",
+          "overrule": "Roll in turnStart at the tell and store the exact due turn. The observation must then hide it."
+        },
+        {
+          "kind": "design",
+          "what": "value prices a told or owed arrival as the leaf prices the same enemy standing: enemyHp x health + enemyAlive + Grit's price x Rise. It is 0 once the fight is won.",
+          "alternative": "Price it as its hits over the turns it stands, as X4b's dig check did (claw x 2)",
+          "evidence": "sim eval.ts wavesToCome prices waves still to come this way, so an arrival coming in changes nothing at the leaf. The turns it stands depend on the deck's damage, which belongs to the course",
+          "overrule": "Change arrivalCost in mechanics/noise/index.ts"
+        },
+        {
+          "kind": "layering",
+          "what": "The leaf's three prices are written out in the module as LEAF_PRICES, and a test holds them equal to EVAL_WEIGHTS",
+          "alternative": "Import EVAL_WEIGHTS from the sim package",
+          "evidence": "The client loads the pack, so the module should not pull in the sim",
+          "overrule": "Import EVAL_WEIGHTS directly"
+        },
+        {
+          "kind": "design",
+          "what": "The rim and value show the rule's weighted health for an arrival",
+          "alternative": "Show the health it actually comes in with (the content's) until X4b lands",
+          "evidence": "X4b's Arrival.hp is the only gap, and the rule is the design",
+          "overrule": "Make weightOf return enemyMaxHp until X4b is wired"
+        },
+        {
+          "kind": "design",
+          "what": "marked is emitted once per Work, with n = the level reached",
+          "alternative": "Emit one event per mark passed",
+          "evidence": "One Work wakes one arrival, and the forecast needs the level it reaches",
+          "overrule": "Emit marked once per mark in turnEnd"
+        },
+        {
+          "kind": "scope",
+          "what": "A case without mech.noise is a check fault, and init refuses it",
+          "alternative": "Such a case sends nothing",
+          "evidence": "6.2: every fight's place sends a kind",
+          "overrule": "Let caseNoise default to no kind"
+        },
+        {
+          "kind": "scope",
+          "what": "Added a sixth break, a crowd (one arrival per mark), caught by promise 9",
+          "alternative": "Make only 16.3's breaks",
+          "evidence": "'One Work wakes one arrival' is a promise that has no break",
+          "overrule": "Delete that test"
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-1-work",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-1-work.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "The run's three-act shape; the Work holds no act structure."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The turn is one row fired left to right, where order changes the numbers (promise 1); there is no budget."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No block asks for a kind: rowProblem reads only width, free blocks and order."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig (the face), build (built things keep their block), craft (the tier ladder) and the dark (lit foes) are all in the Work."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures and animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no player-visible name; the row's words are Work, card #N and block N."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer, not built in T4."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Width is the only cost; built things keep their blocks; tiers from the left multiply."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(3) built things keep their blocks; (5) light is spent as a block, and lampFree is the arm that frees it."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing is worked round by hand; the Work talks to the fight only through the port."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The course's rules as the base."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(7) the ladder's last step is a jump: tested as a steeper ratio than every step before it."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each decision in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G1 and G3's painting."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The Work reads the fork switches and tests each: wallFlat keeps, leaves and open; lampFree; litTier; spikeWidth; lodeHeard. (4) and (5) are unit 6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands; none of my examples waits on X4b; a pail's stone goes through port.stone."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Fork won-fight reads digs on the winning turn. The module stops the Work at the win (port.over), and sim.ts worked the whole row, so the fork's first reading will differ from section 13's for that reason alone.",
+          "worst": 2
+        },
+        {
+          "what": "Temper raises only the edges to its right (edgeTier at right, 2.4), where sim.ts raised every edge, including those to its left at its last Work's number. The Edge deck's spike readings may move.",
+          "worst": 2
+        },
+        {
+          "what": "The proofs of promises 4 and 19 in synthesis 16.2 cannot be laid as written: a Hone and a Chisel both raise only the next block, and Topple cannot reach a wall on the last block. New words are suggested in the report; the document is unit 6's path.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Promises 6, 13, 14, 16, 20, 21 and 23 are not named in test/ yet. They are unit 2's course.test.ts, so promises.test.ts fails until it lands.",
+        "The Work through the real engine (the course module's turn end and port) is unit 2's to test. Its index.ts did not call work() yet when I finished."
+      ],
+      "decisions": [
+        {
+          "kind": "test design",
+          "what": "Each deliberate break is a planted copy of work.ts: the real file with one line changed, loaded from a scratch folder; an unchanged copy passes every example",
+          "alternative": "Plant switches inside work.ts, or wrapper Work functions in the test",
+          "evidence": "Keeps plant code out of the module, and each break is the real code with one defect. A wrapper cannot express a next that reaches left. Each of the four failure messages was checked.",
+          "overrule": "Replace planted() in games/delve/test/work.test.ts"
+        },
+        {
+          "kind": "rule reading",
+          "what": "The Work stops the moment port.over() is true; nothing right of the killing blow fires or digs",
+          "alternative": "Work the whole row after a win, as sim.ts did",
+          "evidence": "The architect's brief: Stop when port.over()",
+          "overrule": "Drop the port.over() checks in work.ts"
+        },
+        {
+          "kind": "rule reading",
+          "what": "litTier and Dazzle count the Fell's front foe as lit (the splinter's light)",
+          "alternative": "litTier counts only a light set down (lit(c))",
+          "evidence": "Synthesis 2.11; sim.ts lit(s, f)",
+          "overrule": "Make sized() in work.ts read lit(c, r.data) only"
+        },
+        {
+          "kind": "rule reading",
+          "what": "A prop's blocks join at the end of its Work, so the face moves for the next Work",
+          "alternative": "Join at once, so the face moves inside the Work",
+          "evidence": "sim.ts work() applies grow after the loop",
+          "overrule": "Apply widen inside the op in work.ts"
+        },
+        {
+          "kind": "rule reading",
+          "what": "Every wall reads the Fold's number as it fires, the walls to its left included; Topple throws down drystone walls only",
+          "alternative": "Fold only to its right; Topple also throws down the Fold",
+          "evidence": "foldMend has no at; section 3 says every wall; sim.ts s.fold and its topple case",
+          "overrule": "Add at to foldMend in types.ts; widen topple's filter in work.ts"
+        }
+      ],
+      "tests": [
+        "games/delve/test/work.test.ts: promise 1, 3, 4, 5, 7, 12, 18, 19, 22 examples; the ladder; eleven rules beside them (wall fired twice, Temper, Fold, Light the Room and Pail, Fell lit, litTier, stop at the win, rime, wallFlat open, lampFree, spikeWidth 2, the cap)",
+        "games/delve/test/work.test.ts: break: a card whose next reaches left, caught by promise 1",
+        "games/delve/test/work.test.ts: break: a flat wall that leaves the course, caught by promise 18",
+        "games/delve/test/work.test.ts: break: a dig through a wall on the face, caught by promise 19",
+        "games/delve/test/work.test.ts: break: Temper stopping at three, caught by promise 12",
+        "games/delve/test/row.test.ts: promise 2 (width), promise 19 (laying), the payload's grammar, grown over the whole row space, rowName"
+      ],
+      "claims": [
+        "The Work, the ladder and the row are built in games/delve/mechanics/course/{work,tiers,row}.ts; tsc -p games/delve is clean; work.test.ts and row.test.ts pass 41 tests in about half a second.",
+        "All four breaks the architect named are planted and caught; each failure message was checked to be the planted defect, not an unrelated error.",
+        "tiers.ts gains one export, sizeAt; every stub signature is kept."
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-4-pack",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-4-pack.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three acts on the board: the Fell, the Salt, the Noon Hall (content/acts.ts)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The pack plays the course's turn with no energy (economy.energy 0)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No case asks for a kind of card; cases carry only place and litWhen."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The pack holds the dig (seams by place), the built things, and each place's dark (foes' night, Ravenous)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every name comes from the story or the sim, both already checked against the list; the new names (Rubble, the move names, The Kept Rooms, Two Cage-Tenders) are not on it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer; the board stands in for it, listed as open."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "A card's width is its face's cost on both faces (cardDefOf); the pack has no energy."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No key carries a word of the title; test/story.test.ts passes on the pack."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(3) the built things are in the pack; (5) each place's dark is in its foes' night and in Ravenous."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing worked round: dew waits by name, and the core fold defect is reported, not worked round."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The pack fights by the course with the noise billed later; its run layer is the board."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "The starter, the fights and the place resizes are the sim's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waits on the owner; each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Every course and noise switch is stated under content.tuning.mech, so each fork's arms reach it by path."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands; X4b's gaps wait by name, and dew's chassis gap is named in its todo."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Core's event fold (packages/core/src/view.ts foldEvents) gives Wren and every arriving foe the classic four statuses (noStatuses() with no table), where the engine gives them the game's table. On delve, Tier 0's deep check fails at every fight start after the first and at every arrival: 4 fast tests in game.test and the 2 t2 soak tests fail until core is fixed. Fix: foldEvents/foldEventsUntilLast take the game's table (noStatuses(table) at encounterStarted and arrived), and tier0Step passes statusTableOf(game). Checked under a mock: with that fix, Tier 0 deep passes on all 20 fights and on 16 whole t2 runs.",
+          "worst": 1
+        },
+        {
+          "what": "No run clears the Fell: runs start bare until X4b's starterTier lands, and the reference player has no leaf value. t2 plays 1 to 6 fights a run.",
+          "worst": 2
+        },
+        {
+          "what": "Dew waits: no chassis operation mends an enemy, so Stowe holds no mend for dew to take off (kit.test it.todo).",
+          "worst": 3
+        },
+        {
+          "what": "Core off-duty.ts: a Study of 0 upgrades still opens, and its upgrades go through with left below 0. The pack avoids this by having no day off.",
+          "worst": 4
+        },
+        {
+          "what": "A call (summon) comes in during the foes' turn and acts one turn earlier than the sim's call, which comes in at the next turn's start.",
+          "worst": 5
+        },
+        {
+          "what": "The chassis's board stands in for the run layer. On a board day with no lead to follow, it replays the act's cold open (rule 111).",
+          "worst": 6
+        }
+      ],
+      "left": [
+        "The core fold fix (packages/core/src/view.ts, packages/sim/src/bot.ts tier0Step, and the playerView fold callers) is the integrator's: core is not in this unit's paths. Until it lands, game.test's two Tier 0 deep tests and its two fold regressions fail, and so do the soak's two t2 tests.",
+        "Dew's example is an it.todo until core has an operation that mends an enemy.",
+        "pnpm game and pnpm yard check --stage T4 --game delve were not run: they are the integrator's. game.test runs mechanic.contract's check.run on the pack, and it passes."
+      ],
+      "decisions": [
+        {
+          "kind": "content",
+          "what": "The status table is Rise and Ravenous, then the classic four, which delve's content does not use",
+          "alternative": "Rise and Ravenous only",
+          "evidence": "sim eval.ts statusValue reads grit/exposed/shaken/bleeding by key, so without them every leaf value is NaN",
+          "overrule": "Drop the four from content/statuses.ts once the leaf reads the game's table"
+        },
+        {
+          "kind": "economy",
+          "what": "No day off (offDutyPerAct 0, studyUpgrades 0)",
+          "alternative": "Keep rest, Study and the shop, or Study with 0 upgrades",
+          "evidence": "The forge is the only raise (4.2). Core's Study with 0 upgrades still raises without limit (off-duty.ts). Rest waits on bread",
+          "overrule": "economy.offDutyPerAct in content/index.ts"
+        },
+        {
+          "kind": "economy",
+          "what": "17 health healed after a fight (Hard 12); a boss heals all that is missing (Hard 75%)",
+          "alternative": "The scaffold's 6/3 and 0",
+          "evidence": "The sim's acts heal a quarter of 70 between fights, and each act opens at full health",
+          "overrule": "economy.healAfterCase and bossHealMissing"
+        },
+        {
+          "kind": "economy",
+          "what": "daysPerAct 6: the cold open, four board days, the boss",
+          "alternative": "7, to play all of the Fell's and the Salt's fights",
+          "evidence": "The Hall has only four fights besides its cold open and its boss",
+          "overrule": "economy.daysPerAct"
+        },
+        {
+          "kind": "content",
+          "what": "Fight 8 carries the written wave: a third eel when the room is cleared",
+          "alternative": "Another fight, or a 21st fight",
+          "evidence": "The Salt's noise sends an eel too, so promise 10's two halves are one kind reached two ways. The Fell's fights, which the forks read, are unchanged",
+          "overrule": "fights.ts wave"
+        },
+        {
+          "kind": "content",
+          "what": "The kit: warmth is Stowe's opener blow, song wraps his call, colour is fight 20's litWhen, and dew waits. Hall fights 16 (warmth), 17 (song), 18 (colour) and 19 (dew) give the pieces as they close",
+          "alternative": "A mend written as Block; pieces set only by tests",
+          "evidence": "No chassis op mends an enemy (LN24: do not work round a gap). The run layer is not built",
+          "overrule": "foes.ts stowe and fights.ts gives"
+        },
+        {
+          "kind": "economy",
+          "what": "Rares (the spikes) are offered at 5% after a normal fight and 15% after an elite; Hard gives elites and bosses 10% more health and forces the elite by day 5",
+          "alternative": "The scaffold's 0% rare, 100% health and day 6",
+          "evidence": "The sim's Salt and Hall decks carry their spike, and day 6 is the boss",
+          "overrule": "economy.offerOdds and economy.hard"
+        },
+        {
+          "kind": "test",
+          "what": "pack.test's typist types the searching player's row on a fight",
+          "alternative": "A random grown row",
+          "evidence": "A random row loses the first fight in nearly every seed, so the board and rewards are never reached",
+          "overrule": "pack.test.ts rowTyped"
+        }
+      ],
+      "tests": [
+        "yard/games/delve/test/game.test.ts > the event fold, on a game with statuses of its own > folds Wren's and the foes' statuses as a fight starts from the board (regression for the core fold defect; fails until the fix)",
+        "yard/games/delve/test/game.test.ts > the event fold, on a game with statuses of its own > folds a foe's statuses as it comes in: Stowe's call brings a household (regression; fails until the fix)",
+        "yard/games/delve/test/game.test.ts > Tier 0 on the probe pack (random and greedy, deep)",
+        "yard/games/delve/test/game.test.ts > the sim's players on the probe pack (greedy, t2)",
+        "yard/games/delve/test/game.test.ts > promise 10 (two)",
+        "yard/games/delve/test/game.test.ts > the gate's check, mechanic.contract (pass, and two breaks caught)",
+        "yard/games/delve/test/pair.test.ts (promise 11, three, and a planted L62 break)",
+        "yard/games/delve/test/kit.test.ts (promise 17: song, colour, warmth; dew todo; the kit in a run)",
+        "yard/games/delve/test/pack.test.ts (three)",
+        "yard/games/delve/test/promises.test.ts (two)",
+        "yard/games/delve/test/game.soak.test.ts (t2 and greedy whole runs, both difficulties, deep)"
+      ],
+      "claims": [
+        "tsc -p games/delve is green",
+        "The pack passes mechanic.contract's check.run with no faults, and its probe runs clean",
+        "Every delve test passes except the 4 fold regressions that wait on the core fix: 126 passed, 4 todo",
+        "Of 571 steps (20 fights, 2 policies, 3 seeds), 18 fold mismatches, all only in status keys. With the fold given the game's table (under a throwaway mock), Tier 0 deep passes on every fight and on 16 t2 runs"
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-2-course",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-2-course.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The course's three places (the Fell, the Salt, the Noon Hall) are read from each fight's mech.course.place."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The turn is a row worked once. canPlay refuses every card; there is no energy."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "course.check refuses `blocks` by name, on a card and on a fight. Tested in course-check.test.ts."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig on the face, things that stand, the forge as craft, and each place's dark with its light."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Visible words are the document's; the fixture's foe names are sim.ts's. Checked against the 'Belongs to one game' list."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer, not built in T4."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "A card's width is its cost (RowView width from its face). The forge raises a card to the place's metal."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The ids are `course`; fixture keys are fx_. No title word."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(3) Things that stand; (4) the forge as hub; (5) each place's dark, which a light answers."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing worked round by hand: each X4b part waits as an it.todo named by WAITS."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The course emits dug and rang for the noise, its bill landing later."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(1) The first hand, promise 20. (5) The Fell's dark costs Guard and a light answers it, promise 21. (3) spikeWidth reaches the row's view."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "No stop. Every choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G1 and G3's painting ahead."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Its switches are read in the module (fellDark, fellShy, wallFlat, wallsFirst, firstHand, spikeWidth, seamPays, draw), and the contract's names are used."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands. X4b's members are written to its shapes in the `x4b` export; their examples are it.todo by WAITS name."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "X4b not in the lane: a shy or stoned foe still acts (hesitate stand-in); the forge's apply throws (raiseTier); the leaf never reads value, so the reference player does not dig; no card words on the chassis; the screen shows energy. Each waits as an it.todo.",
+          "worst": 2
+        },
+        {
+          "what": "Unit 4's game.test.ts fails 4 tests on core's event fold, which gives an arriving foe the classic four statuses, not the game's table (fight 20). Traced: not the course's. Fights 1, 8 and 15 fold clean.",
+          "worst": 2
+        },
+        {
+          "what": "value.ts sizes come from the rules but are not yet checked against the searching player's dig share (forks F4, F10). That waits on X4b's leaf.",
+          "worst": 3
+        },
+        {
+          "what": "Rime from a multi-hit attack adds once for each hit that lands; no foe in sim.ts has one.",
+          "worst": 4
+        }
+      ],
+      "left": [
+        "The forge's apply is not tested: it calls X4b's raiseTier, a stand-in that throws (it.todo, WAITS.hub).",
+        "The searching player digging once the leaf reads value: it.todo (WAITS.value).",
+        "A night thing that shies loses its move: it.todo (WAITS.hesitate). Today the tests record which foes the course asks to shy.",
+        "Card words on the chassis and event words in the narration: it.todo (WAITS.cardText, WAITS.tell).",
+        "The observation has no energy: it.todo (WAITS.unusedParts)."
+      ],
+      "decisions": [
+        {
+          "kind": "rule reading",
+          "what": "`shied` holds every foe a set-down light has fallen on, as sim.ts `shy` does. Any foe not yet marked under a standing light counts at a turn's start, a summoned one included.",
+          "alternative": "Only a justIn night thing at a turn's start, and `shied` holding only the foes that shied",
+          "evidence": "sim.ts shy() marks f.shied on every live foe. A foe called in during the foes' turn is not justIn, yet it comes in to a standing light (2.11).",
+          "overrule": "Filter on e.justIn in `shy` (mechanics/course/index.ts)"
+        },
+        {
+          "kind": "event",
+          "what": "The `shied` event is emitted only when hesitate returns true, so until X4b there are none",
+          "alternative": "Emit on every shy decision",
+          "evidence": "types.ts says the event means the foe lost its next move; the stand-in changes nothing",
+          "overrule": "Edit `shy` in course/index.ts"
+        },
+        {
+          "kind": "rule reading",
+          "what": "Rime adds up across the hits of one foes' turn",
+          "alternative": "Take the largest",
+          "evidence": "sim.ts nextFrozen += p.n",
+          "overrule": "`rime` in course/index.ts"
+        },
+        {
+          "kind": "rule reading",
+          "what": "Walls take only hits whose source is a foe",
+          "alternative": "Every hit on Wren",
+          "evidence": "2.8 speaks of the foes' hits",
+          "overrule": "beforeBlock in course/index.ts"
+        },
+        {
+          "kind": "search",
+          "what": "grow(\"\") returns nothing",
+          "alternative": "grown(view, []), which repeats the seeds",
+          "evidence": "The leaf dedupes them, and the empty row's growth is the seeds",
+          "overrule": "endTurn.search.grow"
+        },
+        {
+          "kind": "robustness",
+          "what": "A fight with no course data is fought in its act's place, and check names the fault",
+          "alternative": "Throw at the fight's start",
+          "evidence": "Keeps a broken pack playable while the gate fails it",
+          "overrule": "placeOf in course/data.ts"
+        },
+        {
+          "kind": "menu",
+          "what": "The forge lists one offer for each card id and tier, best first by sim.ts FORGE_ORDER, then the rest by uid, capped at the place's metal and topTier",
+          "alternative": "One offer for each card",
+          "evidence": "A short board menu; the sim's run policy takes the first listed",
+          "overrule": "forgeMenu in course/forge.ts"
+        },
+        {
+          "kind": "sizing",
+          "what": "value prices ore at the forge step x draws over half an act x 0.6 / forgeOre (Fell 3.8 HP). A standing thing's ops are priced over up to 6 Works, less 0.6 x M for each block it holds. A part-dug seam under \"whole\" is priced at dug squared over start.",
+          "alternative": "X4b's dig tool's flat 5.4 HP an ore, with no price for what stands",
+          "evidence": "X4-contract.md on X4b: price by what the rules turn it into. EVAL_WEIGHTS.enemyHp is 0.6. sim.ts's leaf has a horizon of 6. Checked by behaviour, never by win rate.",
+          "overrule": "The constants in course/value.ts"
+        },
+        {
+          "kind": "test method",
+          "what": "The shy examples replace X4b's stand-in hesitate with a recorder (vi.mock; the file runs isolated)",
+          "alternative": "Mark the whole shy part waiting",
+          "evidence": "It shows now which foes the course asks to shy; the effect waits on WAITS.hesitate",
+          "overrule": "Drop the mock when X4b lands and turn the todo into the effect's test"
+        },
+        {
+          "kind": "fixture",
+          "what": "The course fixture is self-contained and does not import the harness scaffold",
+          "alternative": "Build it on harness/scaffold",
+          "evidence": "A game's test that leans on harness paths breaks when the harness moves",
+          "overrule": "test/helpers/course-fixture.ts"
+        }
+      ],
+      "tests": [
+        "yard/games/delve/test/course.test.ts (42 pass, 6 todo; breaks: observe showing an unlit foe's intent, progress counting built things, first hand of three, dark hit passing a wall, a Noonman that shies)",
+        "yard/games/delve/test/course-check.test.ts (15 pass: course.check clean on the fixture, every 16.3 JSON plant caught, the TypeScript breaks do not compile)"
+      ],
+      "claims": [
+        "The gate mechanic.contract passes on the joined lane (pnpm yard check --stage T4 --game delve); the lane's verdicts/T4.json was deleted afterwards.",
+        "course.check finds 0 faults on unit 4's pack, and contractFaults finds 0.",
+        "A scratch Tier 0 deep run on the fixture's fights held every invariant; the scratch file was removed."
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-5-forks",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/unit-5-forks.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "The three acts are the pack's and the plan's."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn's design; the runner only measures it (fell-turn's budget turn)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The course's parser refuses blocks; nothing in the runner asks for a kind."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The verbs are the modules'."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No player-visible name added; the runner's words are ids and measure names."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "decks.ts ports the bench's starter and archetype decks as sim.ts specs them; a card's width is its face's cost (record.ts widthOn)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No key or identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The story's built things are the modules'."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing played by hand: the job runs through the harness's yard job and T5's forksJob, and forks.ts reads forks.json through forksJob."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Measured on the real module for the searching player, with the noise billed in the act in order (spike-bill)."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "fell-turn's budget-turn count and spike-bill's bill are ported as sim.ts counts them."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waits on the owner; each decision says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1)-(3) are forks fell-turn, fell-light and spike-bill, built with their measures as written; (4) and (5) are unit 6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "dig-price waits on X4b's value and hub by WAITS's words (its POPULATIONS line names them, so it stops compiling when x4b.ts step 5 deletes them); the other dig-reading forks run and read a non-digging player."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "fork dig-price waits on X4b's Mechanic.value and hub. Its five chunks write {n: 0, measures: null, waits}, and the job keeps any chunk file that parses. A T5 round started before X4b lands would therefore keep them as done. Run dig-price in a later round once X4b lands, or delete those five chunk files first.",
+          "worst": 3
+        },
+        {
+          "what": "Until X4b's value lands, the reference player gives no worth to ore or to standing things past the turn. Every dig reading is a non-digging player's: at one seed, 87.5% of fights left the seam alone. On the Fell it lays a light almost only beside a wall: 12 of 13 light turns on 4 seeds; held back from those rows, 2 turns in 60 fights.",
+          "worst": 3
+        },
+        {
+          "what": "course-length's arm three-four-five reads the same as four-four-five. They differ only on the Fell, which that fork does not play, so the Fell at three blocks is measured nowhere. Integrator: add a lengths [3,4,5] arm to fell-turn, or drop three-four-five.",
+          "worst": 2
+        },
+        {
+          "what": "forks.json's words differ from the runner, which follows sim.ts in both. spike-bill's 'a quarter of what she lost healed': the runner heals a quarter of full health. spike-bill's '9 decks': the runner plays 6 populations. Integrator: reword forks.json or overrule.",
+          "worst": 2
+        },
+        {
+          "what": "The engine's leaf (EVAL_WEIGHTS: a foe's HP at 0.6 of Wren's, no race term) values a tier at about 2 HP. At one seed, fell-turn's order-beats-random reads 7.8% against the sim's 44.8% line, and its budget turn reads 48%. These are readings for T5, not runner defects.",
+          "worst": 2
+        },
+        {
+          "what": "Arrivals rarely land a hit: one is just in when it comes, and the next Work usually kills it. spike-bill's bill read 0 for every deck at one seed.",
+          "worst": 1
+        },
+        {
+          "what": "chunkThreadSeconds (15) comes from one seed an arm, measured with the machine's 8 worker slots all held. The whole job is about 6 thread-minutes, so T5 could raise seeds well past 20.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "fork dig-price's policies (an ore priced at a share of the course's value at the leaf) and the forge between an act's fights: not buildable until X4b's value and hub land.",
+        "The full T5 job was not run; that is T5's job. Each arm was run once at one seed for timing.",
+        "Contract change for the integrator: forks.json's course-length arm three-four-five is redundant on its population (see open)."
+      ],
+      "decisions": [
+        {
+          "kind": "population",
+          "what": "Between an act's fights, heal a quarter of full health: min(max, end + round(max/4)).",
+          "alternative": "forks.json's spike-bill words: 'a quarter of what she lost healed'.",
+          "evidence": "sim.ts playAct; synthesis 13.4 ('a quarter of it healed').",
+          "overrule": "Change the heal line in players/forks.ts playUnit, or the words in forks.json."
+        },
+        {
+          "kind": "population",
+          "what": "Seeds are paired across arms and controls: run seed = mix(seed, case, pair). spike-bill's six decks share the pair 'starter+one'.",
+          "alternative": "sim.ts keyed seeds by deck name, so its with-spike and with-Pick decks met different shuffles.",
+          "evidence": "The decks differ only in their last card, so pairing lowers noise.",
+          "overrule": "Set pair: deck in POPULATIONS['spike-bill']."
+        },
+        {
+          "kind": "population",
+          "what": "Salt and Hall fights alone start at 80 and 90 health (decks.ts PLACE_HP).",
+          "alternative": "The pack's maxHp 70 everywhere.",
+          "evidence": "sim.ts PLACES; the run layer's growth is not built in T4.",
+          "overrule": "Edit PLACE_HP."
+        },
+        {
+          "kind": "population",
+          "what": "Regular difficulty, and a fight not won by turn 30 counts as a lost stall.",
+          "alternative": "Hard; no turn cap.",
+          "evidence": "sim.ts has no difficulty and uses TURN_CAP 30.",
+          "overrule": "fightStart's difficulty; TURN_CAP in record.ts."
+        },
+        {
+          "kind": "population",
+          "what": "spike-bill plays 6 populations: the starter plus each spike, plus a Pick, and plus Struck Lode with lodeHeard false. No forge.",
+          "alternative": "forks.json's '9 decks'; sim's bill mode forged.",
+          "evidence": "These are every deck its measure reads; the forge waits on X4b's hub.",
+          "overrule": "Add decks to POPULATIONS['spike-bill']."
+        },
+        {
+          "kind": "measure",
+          "what": "won-fight's 'ore dug' is the seam's ore only, not Struck Lode's loose ore.",
+          "alternative": "Seam plus loose ore.",
+          "evidence": "Fork F3 is about a dig's noise on the winning turn.",
+          "overrule": "measures.ts seamDug."
+        },
+        {
+          "kind": "runner",
+          "what": "A dig-price chunk writes a waiting result and exits 0.",
+          "alternative": "Exit non-zero.",
+          "evidence": "A failure would stop T5's job at its 23rd chunk.",
+          "overrule": "Make runChunk throw when the population waits."
+        },
+        {
+          "kind": "job",
+          "what": "job.chunkThreadSeconds 1800 -> 15.",
+          "alternative": "Keep the architect's estimate.",
+          "evidence": "27 arms at one seed under one lock slot: 350 thread-seconds over 27 chunks once scaled to their seeds, plus 0.35 s to start a process. The largest, course-length as-decided, is about 56 s.",
+          "overrule": "Edit job.chunkThreadSeconds in bible/forks.json."
+        }
+      ],
+      "tests": [
+        "yard/games/delve/test/forks.test.ts (30 tests): the counts of a turn (budget turn, a flat wall not standing, the 5 HP order line, blocks bind against hand short); each fork's measure on made-up records; the order probe's rows; arrivals only from turnStart blocks; the decks; forks.json against the runner and parseSpec/forksJob; arms and controls applied, a missing path and a wrong kind refused; fell-light's wrapper; the place's fights in order; one pack fight recorded end to end"
+      ],
+      "claims": [
+        "I wrote yard/games/delve/players/{forks,record,measures,decks}.ts and yard/games/delve/test/forks.test.ts, and changed only job.chunkThreadSeconds in yard/games/delve/bible/forks.json (lane yard-trunk-lanes/gameplay).",
+        "tsc -p games/delve is clean. forks.test.ts passes 30/30. The other delve failures at my end are in game.test.ts, which is unit 4's and still in progress.",
+        "All 27 arms ran once at one dev seed under the worker lock with no error."
+      ]
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three acts and three places in the plan and the probe pack, joined."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The joined turn is the course: a row fired left to right, width as the only cost, no energy."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No block asks for a kind; course.check refuses `blocks` by name, and its break test passes on the joined lane."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig, build, craft (the forge's menu) and each place's dark are in the joined modules."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no player-visible name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer is not built in T4; the board stands in (open)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Width is the face's cost; built things keep their blocks; the forks measure the bench's lines."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook; story.test.ts passes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(3) built things, (4) the forge, (5) each place's dark are all in the joined modules."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Core's event-fold defect was fixed in core, not worked round in delve; X4b's gaps wait by name."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The course with the noise billed later, measured on the real module by the forks job."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Its lines are fell-turn's and spike-bill's directions in forks.json."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waits on the owner; each decision says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "(1) to (3) are forks fell-turn, fell-light and spike-bill. (4) and (5) are in the synthesis, with 16.2 and 16.4 corrected at the join."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands; X4b members in `x4b`; waiting examples are todos named by WAITS; every fork that reads digs says so, course-length's wait added at the join."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks (Engine.marks, Engine.opening) are T7's."
+        }
+      ],
+      "found": [
+        {
+          "what": "Pre-existing, the base has it: core packages/core/src/run/off-duty.ts lets a Study open with studyUpgrades 0. Its first upgrade takes `left` below 0, so `left === 0` never ends the day and cards are raised without limit. Delve avoids it (no day off).",
+          "worst": 1
+        },
+        {
+          "what": "Fork dig-price writes waiting chunk files ({n:0, measures:null, waits}). T5's job keeps any chunk file that parses as done. A T5 round started before X4b lands would never play dig-price. Run it only after X4b, or delete its five chunk files first.",
+          "worst": 2
+        },
+        {
+          "what": "The engine's leaf values a tier at about 2 HP (EVAL_WEIGHTS enemyHp 0.6, no race term). fell-turn's (a) read 7.8% at one seed, against round 1's 44.8% line under the simulation's leaf. This is for T5 to judge, not a runner defect.",
+          "worst": 2
+        },
+        {
+          "what": "A summon (Maren's watch, Stowe's household) comes in during the foes' turn. sim.ts brings a call in at the next turn's start.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "X4b is not on the trunk or in the lane. Until it lands: no value (the reference player never digs); hub/raiseTier (forge apply throws); hesitate (shy and stoned foes still act); Arrival.hp; cardText and tell; energy on the fight screen; starterTier (runs start bare). Each waits by its WAITS-named todo. Wire it by the five steps in mechanics/x4b.ts.",
+          "worst": 3
+        },
+        {
+          "what": "No run clears the Fell while runs start bare and the player never digs.",
+          "worst": 2
+        },
+        {
+          "what": "Asks T4-fold-client (graphics) and T4-fold-scaffold (harness): the client timeline, the scaffold client template and the shell bench fold events without the game's status table.",
+          "worst": 2
+        },
+        {
+          "what": "Promise 17's dew waits: no chassis operation mends an enemy.",
+          "worst": 1
+        },
+        {
+          "what": "The Work stops at the killing blow, and Temper raises only edges to its right, where sim.ts did otherwise. won-fight and edge-deck readings will differ from section 13 for that reason alone.",
+          "worst": 1
+        },
+        {
+          "what": "The run layer (dig cells, the house, bread) is not built. The probe pack rides the chassis's board.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "X4b wiring (mechanics/x4b.ts's five steps) and the todos it turns into tests: it waits on X4b being merged into the lane.",
+        "rngKeys.mech(enc, module, n) in core (unit noise's ask 2): not done. The noise's cast key is stable and tested.",
+        "The fold's table argument stays optional until the client and scaffold asks close.",
+        "pnpm game ran on 2 workers because the machine's lock was full, so this run says nothing about the 120 s budget. The stage end runs the budgeted loop."
+      ],
+      "decisions": [
+        {
+          "kind": "core change",
+          "what": "foldEvents/foldEventsUntilLast take the game's StatusTable as an optional third argument (default the classic four). The sim's tier0Step and core's example runners pass statusTableOf(game).",
+          "alternative": "Events carry the table's ids (encounterStarted/arrived), or a required argument",
+          "evidence": "Changing an event's shape changes the first game's traces. A required argument breaks the client and the scaffold, which are other lanes' paths, so their fix was asked for. The first game's table is the classic four in the same order, so its play does not move. Five regression tests fail without the fix.",
+          "overrule": "Make the argument required once T4-fold-client and T4-fold-scaffold close"
+        },
+        {
+          "kind": "fork design",
+          "what": "Dropped course-length's arm three-four-five (26 arms now) and added its value wait",
+          "alternative": "Add a Fell-at-three arm to fell-turn",
+          "evidence": "On its population (the Salt and the Hall) the arm is identical to four-four-five. LN23 (1) asks the Fell at four or five blocks.",
+          "overrule": "Add \"tuning.mech.course.lengths\": [3, 5, 6] as a fell-turn arm in bible/forks.json"
+        },
+        {
+          "kind": "wording",
+          "what": "spike-bill's words in forks.json now match the runner: a quarter of full health healed between fights, and six decks",
+          "alternative": "Change the runner to heal a quarter of what was lost",
+          "evidence": "sim.ts playAct and synthesis 13.4 heal a quarter of full health. The six decks are every deck the measure reads.",
+          "overrule": "Change playUnit in players/forks.ts and the words back"
+        },
+        {
+          "kind": "scope",
+          "what": "Did not fix core's Study-of-0 defect",
+          "alternative": "Fix off-duty.ts here with a regression test",
+          "evidence": "The base already has it, delve avoids it, and the first game never reaches it. worker.md: report a problem the base already has in one line.",
+          "overrule": "Make off-duty.ts end the day at left <= 0 and refuse a Study of 0"
+        }
+      ],
+      "tests": [
+        "yard/packages/protocol/test/view.test.ts: foldEvents > a game's own statuses: a fight's start and an arrival hold every status of the table it is given (regression for the core fold defect)",
+        "yard/games/delve/test/game.test.ts: the event fold, on a game with statuses of its own (both tests now pass the table; regression)",
+        "yard/games/delve/test/game.test.ts: Tier 0 on the probe pack, random and greedy, deep (failed before the fix)",
+        "yard/games/delve/test/course.test.ts: promise 18: a wall hit to no health lies flat and keeps its block, takes no hit while flat, and what is left meets Guard"
+      ],
+      "claims": [
+        "The gate passes: pnpm yard check --stage T4 --game delve at ac68d8bcb, mechanic.contract pass (gate), 7 examined.",
+        "pnpm game --game delve --workers 2 passed every step. Fast tests: 209 files, 3770 passed, 22 skipped, 10 todo.",
+        "Delve's soak file: 4 of 4 passed under one lock slot.",
+        "The lane yard/delve/T4 is clean at ac68d8bcb with eight checkpoint commits: core fold fix, contract, work, course, noise, pack, forks, docs."
+      ],
+      "asks": [
+        "T4-fold-client (to graphics): pass statusTableOf(game) to foldEvents in packages/client/src/shared/timeline/timeline.ts",
+        "T4-fold-scaffold (to harness): pass statusTableOf(game) in harness/scaffold/client/engine.tsx and packages/shell/test/bench/engine.tsx before delve's T7"
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Checked three acts and three places in plan.ts and the probe pack."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Checked energy 0, canPlay refuses every card, the turn is one row; fork fell-turn measures the budget turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked course.check refuses `blocks` on a card and a case; the never-filling step is X4's stand-in waiting on X4b."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Checked dig on the face, built things, the forge menu and each place's dark in the modules."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked the pack's card, foe and fight names against the Belongs-to-one-game list: none on it; I added no name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer, not built in T4."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Checked width is the face's cost on both faces and built things keep their blocks."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier read carries the title or hook; story.test.ts passes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Checked (3) built things, (4) the forge, (5) each place's dark in the modules."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing worked round by hand: X4b parts wait by WAITS name; my findings ask for tests, not workarounds."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Checked the noise billed later on the real module through the forks job's populations."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Checked its lines in fell-turn's and spike-bill's directions; finding N4 bears on (3)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Stopped for nothing; each decision in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Checked (1)-(3) as forks with the named arms, measures and directions, (4)-(5) in the synthesis; findings D1, D2, N4 bear on (2) and (3)."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked modules on the contract as it stands, X4b mirrored in x4b.ts, todos named by WAITS, waits lines on dig-reading forks (finding 5 on their wording)."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks are T7's."
+        }
+      ],
+      "found": [
+        {
+          "what": "D1: fork spike-bill's spikeWidth switch has no test through the module. course/data.ts widthOf can stop reading it (arm spike-two-blocks then plays as-decided) and every delve test passes; work.test only tests it on the fake port, which sets the width itself. Example in the report's appendix.",
+          "worst": 3
+        },
+        {
+          "what": "D2: fork fell-light's `dead` control (Lampstone never laid) has no test through the module. course/data.ts handOf can ignore it and every test passes, so the control silently equals as-is. Example in the appendix.",
+          "worst": 3
+        },
+        {
+          "what": "N4: no test of an arrival's level in a fight that opens above level 0 and then passes a mark (2.10: level0 + marks). noise/index.ts turnEnd can use marks alone and every test passes; this is the act count's weight that spike-bill's bill reads. Example in the appendix.",
+          "worst": 3
+        },
+        {
+          "what": "Fork course-length's arm four-four-five changes two things: the pack bakes the Salt/Hall foe resize (1.25 hp, 1.2 hits) into the foes, while sim.ts foeScale drops the resize at 4 and 5 blocks. On the module the shorter course plays foes sized for the longer one, so T5 would read the resize as the length's effect. Needs the resize as an arm content path, or the measure must say it is held.",
+          "worst": 3
+        },
+        {
+          "what": "C3: promise 6's example does not show its reach part. Both walls are flat before the Stair Watch's reach hits, so a reach that met the walls (course/index.ts beforeBlock) gives the same numbers and passes. Example with a standing wall in the appendix.",
+          "worst": 2
+        },
+        {
+          "what": "C16: promise 22's proof says progress does not move for Struck Lode's loose ore; no test reads course.progress there (work.test checks c.dug only). progress counting loose ore passes every test. Example in the appendix.",
+          "worst": 2
+        },
+        {
+          "what": "W25: Temper raising edges to its LEFT in a later Work passes every test (work.ts edgeTiers reach check removable). It is 16.3's 'a card that changes the card to its left' by a third route that no break test covers. Example in the appendix.",
+          "worst": 2
+        },
+        {
+          "what": "W8: a Muffle to the left of a seam dig not quieting it (work.ts dig emits dug) passes every test; only Struck Lode's loose ore is tested under a Muffle. 2.10 noise.heard. Example in the appendix.",
+          "worst": 2
+        },
+        {
+          "what": "P2: a used-up card going to the discard pile instead of leaving the fight (course/port.ts usedUp) passes every test; 2.6 is tested only on the fake port. Example through the engine in the appendix.",
+          "worst": 2
+        },
+        {
+          "what": "Pack data unpinned: a wolf not a night thing, a Noonman a night thing (2.11), the Fell sending a bear (6.2), fight 5 in the Salt, energy 3 (promise 2), top tier 3 (2.7/4.2), no fight giving warmth all pass every test. One pack test against 2.11's night list, 6.2's sends, the fights' places, energy 0 and topTier 4 would hold them.",
+          "worst": 2
+        },
+        {
+          "what": "Smaller uncaught breaks, each right in the code and unpinned: W7 dig past the seam's ore (promise 7), W12 Topple throwing down walls to its right, W13 Topple throwing down Raise the Fold, W47 Chisel hitting the nearest foe, W48 Brace's Guard ignoring its tier, C10 chassis extra draw dropped (6.1), C23 shy outside the Fell, C33 a case's own longer seam ignored (fixture 'vein' exists but is unused), P3 a toppled wall to the exhausted pile. Examples for W7 W12 W13 W47 W48 C23 P3 in the appendix.",
+          "worst": 1
+        },
+        {
+          "what": "Ravenous is 2 in COURSE_TUNING; sim.ts foesTurn adds 3 (`hungry`). The probe pack is said to be at the simulation's draft numbers, so every Salt reading plays a lighter dark than the simulation it is compared with.",
+          "worst": 1
+        },
+        {
+          "what": "CourseState.lightSet is written by the Work and never read by production code (shy reads lightStands). Dead field.",
+          "worst": 1
+        },
+        {
+          "what": "work.ts emits `stoned` after port.stone even though the stand-in hesitate does nothing, while the course module emits `shied` only when hesitate returns true. Narration and event counts will show stones that never happened until X4b lands.",
+          "worst": 1
+        },
+        {
+          "what": "forks.json waits lines say the reference player 'never digs' until value lands; unit forks' own one-seed reading had the seam touched in 12.5% of fights. Wording should say rarely, with the reading.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The test gaps above for a fixer: the 15 appendix examples (or equivalents) into delve's tests, plus one pack-data test.",
+          "worst": 3
+        },
+        {
+          "what": "Fork course-length's resize confound (arm four-four-five).",
+          "worst": 3
+        },
+        {
+          "what": "LN23 (1)'s 44.8% line was read under sim.ts's leaf; the engine leaf prices a tier near 2 HP (unit forks read 7.8% at one seed), so T5 may find no fell-turn arm meets (a) for that reason alone.",
+          "worst": 2
+        },
+        {
+          "what": "X4b not in the lane: value, hub, hesitate, Arrival.hp, cardText/tell, stepless case, starterTier all wait by WAITS name.",
+          "worst": 2
+        },
+        {
+          "what": "Promise 3's 'the forecast says so' is shown only on the fake port's fired calls; the real port ignores fired and no production path shows a block's forecast yet (T7's client).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No fix made: the verifier fixes nothing; the 15 regression examples live only in the report's appendix and the verifier's scratch copy.",
+        "Did not run pnpm game --game delve (the integrator's whole-game loop).",
+        "No pack-data test written for night things, sends, fight places, energy and top tier; described only."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Made all 149 breaks in a scratch copy of the lane's yard/ and docs/, restored after each, lane untouched",
+          "alternative": "Planted copies loaded from a temp folder as work.test.ts does, or edits in the lane",
+          "evidence": "The brief bars code changes; diff -r of the copy against the lane after the run shows no difference and lane git status is clean",
+          "overrule": "Rerun the breaks in the lane with the harness's plant mechanism"
+        },
+        {
+          "kind": "counting",
+          "what": "A failure only in work.test.ts's planted-copy block does not count as catching a break",
+          "alternative": "Count those failures",
+          "evidence": "Those tests fail when a break touches the line they plant, regardless of behaviour",
+          "overrule": "Count them; no verdict changes (none of the 30 passed breaks had plant-only failures)"
+        },
+        {
+          "kind": "classification",
+          "what": "An untested rule whose code is right is reported as a finding (test gap), not a defect",
+          "alternative": "Leave correct-but-untested rules out",
+          "evidence": "The brief: report every break that still passes as a finding; all 15 appendix examples pass on the real code",
+          "overrule": "Drop the test-gap rows from found"
+        },
+        {
+          "kind": "severity",
+          "what": "3 for a gap that lets a T5 reading go wrong silently (D1, D2, N4, resize confound), 2 for a promise whose example does not show it, 1 for the rest",
+          "alternative": "One level for all",
+          "evidence": "forks.json's measures read spikeWidth, dead, the act count's level and the Salt/Hall foes",
+          "overrule": "Re-rank in the report"
+        }
+      ],
+      "tests": [
+        "Proposed regression examples (report appendix; run in the verifier's copy as games/delve/test/zz-verifier.test.ts): W7 dig capped at the seam's ore; W8 Muffle quiets a seam dig; W12 Topple leaves a wall to its right; W13 Topple leaves Raise the Fold; W25 Temper raises no edge to its left; W47 Chisel hits the farthest foe; W48 Brace Guard M+1 at its tier; C3 reach passes a standing wall; C16 progress ignores loose ore; C23 no shy outside the Fell; D1 spikeWidth reaches handOf; D2 dead control keeps the Lampstone out; P2 used-up Prop exhausted; P3 toppled wall to discard; N4 arrival at level0 + marks. All 15 pass at ac68d8bc and each fails on its break."
+      ],
+      "claims": [
+        "Gate mechanic.contract passes (7 examined) at ac68d8bc in a copy of the lane.",
+        "Delve fast tests: 13 files, 188 passed, 10 todo; soak 4/4; tsc -p games/delve clean.",
+        "screens.json: 32 marks, no unmarked line, no stray mark.",
+        "149 deliberate breaks: 119 caught, 30 not (28 real gaps; PL1 legal, starterTier waits).",
+        "The code as built is right on each of the 15 rules the appendix examples pin."
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T4/r1/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The pack's three places and twenty fights are now pinned to the simulation's in pack.test."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The course's turn as built; no energy is pinned in pack.test."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Unchanged: course.check refuses blocks; nothing added asks for a kind of card."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The dig, walls, Topple and each place's dark now have examples for the rules the verifier found unheld."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No player-visible name added; the fixture's new fight is keyed eels."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's run layer, not built in T4."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Width as cost is pinned on both faces for every kind; spikeWidth is held through the module's rows."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier added carries the title or hook; story.test passes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "A story draft's shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "(5) each place's dark: the Salt's Ravenous set to the simulation's 3, and no shy outside the Fell, each with a test."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A style draft's shape."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Nothing worked round by hand: stoned now waits on X4b's hesitate the same way shied does."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Forks measure the real module; fork course-length's arm now plays the foes the simulation played."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(3) spike bill: the act count's level (N4) and spikeWidth through the rows (D1) are now held by tests."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Stopped for nothing; each choice in the report says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Fork course-length's confound is fixed. The fell-light dead control and the spike-bill two-block arm are held through the module. The waits lines give the reading, and the synthesis's words are corrected where the fixes touched them."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Built on the contract as it stands; stoned waits on hesitate; each dig-reading fork says how little the player digs until value lands."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks are T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "It came at 06:35Z, after every fix here was done. X4b's commit 2408503d is on the trunk but not in the lane (HEAD ac68d8bc). Wiring it first needs the trunk merged into the lane, a commit this seat may not make. Handed to the next round: merge, follow the five steps in mechanics/x4b.ts, and turn each WAITS todo into its example. stoned already reads hesitate's answer. No dig-price chunk files exist yet, so there is nothing to delete."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "X4b is on the trunk (2408503d, LN26) but not in the lane, so T4 is not done. value, hub/raiseTier, hesitate, Arrival.hp, cardText/tell, starterTier and the unused screen parts are still stand-ins, and 10 todos wait by WAITS name. The next round merges the trunk and wires it.",
+          "worst": 3
+        },
+        {
+          "what": "The engine's leaf values a tier at about 2 HP, so fell-turn (a) read 7.8% at one seed against LN23's 44.8% line, which was read under the simulation's leaf. T5 judges it.",
+          "worst": 2
+        },
+        {
+          "what": "Fork dig-price returns a waiting result until it is built on the landed value and hub. No chunk files exist yet.",
+          "worst": 2
+        },
+        {
+          "what": "The Work stops at the killing blow, and Temper raises only edges to its right; sim.ts did otherwise. Both are deliberate, but won-fight and edge-deck readings differ from section 13 for it.",
+          "worst": 1
+        },
+        {
+          "what": "Promise 3's forecast is shown only on the fake port's fired calls; the on-screen block forecast is T7's.",
+          "worst": 1
+        },
+        {
+          "what": "The run layer is not built; the probe pack rides the chassis's board.",
+          "worst": 1
+        },
+        {
+          "what": "The fold asks T4-fold-client and T4-fold-scaffold are still open.",
+          "worst": 1
+        },
+        {
+          "what": "Pre-existing in core: a Study with studyUpgrades 0 never ends the day (packages/core/src/run/off-duty.ts).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "LN26: merge the trunk (2408503d) into the lane and wire X4b by the five steps in mechanics/x4b.ts; turn each WAITS todo into its example; build dig-price's policies on the landed value and hub.",
+        "Nothing is committed: the stage's end commits the 17 changed files in the lane (yard/games/delve/** and docs/yard/delve/mechanic/synthesis.md).",
+        "pnpm game --game delve was not run here: only an integrator runs the whole-game loop."
+      ],
+      "tests": [
+        "yard/games/delve/test/game.test.ts: 'a Pail of Daylight on the Fell's wolves hits them and says no foe turned to stone while none can lose its move' (verifier finding 4; fails with stoned emitted unconditionally)",
+        "yard/games/delve/test/work.test.ts: 'a Pail says a foe turned to stone only when the fight turned it: where nothing can lose its move, it hits and says nothing' (finding 4 at the Work)",
+        "yard/games/delve/test/game.test.ts: 'the Salt's dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous' (finding 2; fails at ravenous 2)",
+        "yard/games/delve/test/forks.test.ts: 'every arm's foes are sized for its courses as sim.ts foeScale sizes them: an arm that changes the lengths sets the sizes beside them' (finding 1; fails with the arm's lengths alone)",
+        "yard/games/delve/test/pack.test.ts: 'no energy, roots-metal the top tier, a quarter of Wren's health healed between fights, and the kit's four pieces given' (heal 17 vs the simulation's 18; fails at 17)",
+        "Test gaps closed, each shown failing on the verifier's break: work.test promise 7 (W7), '2.10: a Muffle to its left quiets a seam dig' (W8), '2.4 and section 3: Topple throws down the drystone walls to its left...' (W12, W13), '2.4: a Temper right of an edge never raises it...' plus its planted break (W25), 'section 3: Chisel hits the farthest foe...' (W47), 'section 3 and 2.7: Brace's Guard is M + 1...' (W48); course.test reach past a standing wall (C3), the chassis's extra draw (C10), loose ore and progress (C16), no shy outside the Fell (C23), a case's longer seam (C33), spikeWidth and dead through the rows (D1, D2), Prop to exhausted (P2), toppled wall to discard (P3); noise.test opened-and-marked plus its planted break (N4); pack.test 'the probe pack ports the simulation' (F1, F2, FI2, FI3, FI4, I1, I2, K3, F4, F5, I4)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Foe size follows the course lengths by sim.ts foeScale's rule: content/foes.ts sizedFor and sizeSets. Fork course-length's four-four-five arm sets the 35 enemy content paths beside its lengths.",
+          "alternative": "Say in the measure that the resize is held, or have the course module scale foes at fight start",
+          "evidence": "sim.ts foeScale resizes only past draft-1's 3/4/5 blocks. The arm then stays a complete variant, and content stays content. ENEMIES JSON is unchanged at the decided lengths.",
+          "overrule": "Drop the enemies.* paths from the arm and the size test, and word the measure as resize held"
+        },
+        {
+          "kind": "number",
+          "what": "COURSE_TUNING.ravenous 2 -> 3",
+          "alternative": "Keep 2 and say the pack's dark is lighter than the simulation's",
+          "evidence": "sim.ts foesTurn adds 3; the tuning claims the simulation's draft numbers",
+          "overrule": "Set tuning.mech.course.ravenous"
+        },
+        {
+          "kind": "number",
+          "what": "Pack healAfterCase.regular 17 -> Math.round(MAX_HP / 4) = 18",
+          "alternative": "Keep 17",
+          "evidence": "sim.ts playAct and players/forks.ts both heal Math.round(70/4)",
+          "overrule": "Set economy.healAfterCase.regular"
+        },
+        {
+          "kind": "contract",
+          "what": "WorkPort.stone returns whether the foe lost its move; the Work emits stoned only then",
+          "alternative": "Keep it void and drop the stoned event until X4b",
+          "evidence": "shied already follows hesitate's answer, so stoned turns on with no change once hesitate is wired",
+          "overrule": "Revert stone to void"
+        },
+        {
+          "kind": "scope",
+          "what": "LN26 goes to the next round; this seat did not merge the trunk into the lane",
+          "alternative": "git merge --no-commit of the trunk, then wire X4b here",
+          "evidence": "The brief forbids commits, and a merge left in progress hands the stage's end a merge it did not plan. LN26 arrived after all fixes were done and tested.",
+          "overrule": "Merge the trunk into the lane and run a fixer or a unit on LN26"
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "architect: taken (Three places and three acts in the plan and the probe pack.)",
+        "unit-6-docs: not mine (The plan's and the pack's three acts. The document's three places are unchanged.)",
+        "unit-3-noise: taken (The act's count starts again at each of the three acts.)",
+        "unit-1-work: not mine (The run's three-act shape; the Work holds no act structure.)",
+        "unit-4-pack: taken (Three acts on the board: the Fell, the Salt, the Noon Hall (content/acts.ts).)",
+        "unit-2-course: taken (The course's three places (the Fell, the Salt, the Noon Hall) are read from each fight's mech.course.place.)",
+        "unit-5-forks: not mine (The three acts are the pack's and the plan's.)",
+        "integrator: taken (Three acts and three places in the plan and the probe pack, joined.)",
+        "verifier: taken (Checked three acts and three places in plan.ts and the probe pack.)",
+        "fixer: taken (The pack's three places and twenty fights are now pinned to the simulation's in pack.test.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "architect: taken (The course's turn; fork fell-turn measures the Fell against a sequenced budget turn.)",
+        "unit-6-docs: taken (16.4 states fork fell-turn's measure of the Fell against a sequenced budget turn. Section 10's copy check is unchanged.)",
+        "unit-3-noise: not mine (The turn's shape is the course's (defining module).)",
+        "unit-1-work: taken (The turn is one row fired left to right, where order changes the numbers (promise 1); there is no budget.)",
+        "unit-4-pack: taken (The pack plays the course's turn with no energy (economy.energy 0).)",
+        "unit-2-course: taken (The turn is a row worked once. canPlay refuses every card; there is no energy.)",
+        "unit-5-forks: not mine (The turn's design; the runner only measures it (fell-turn's budget turn).)",
+        "integrator: taken (The joined turn is the course: a row fired left to right, width as the only cost, no energy.)",
+        "verifier: taken (Checked energy 0, canPlay refuses every card, the turn is one row; fork fell-turn measures the budget turn.)",
+        "fixer: taken (The course's turn as built; no energy is pinned in pack.test.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "architect: taken (No block asks for a kind: the course's parser refuses a case's `blocks` by name.)",
+        "unit-6-docs: taken (6.1 and 16.3: course.check refuses a case's `blocks` by name.)",
+        "unit-3-noise: not mine (It binds the defining mechanic; the noise has no list to fill.)",
+        "unit-1-work: taken (No block asks for a kind: rowProblem reads only width, free blocks and order.)",
+        "unit-4-pack: taken (No case asks for a kind of card; cases carry only place and litWhen.)",
+        "unit-2-course: taken (course.check refuses `blocks` by name, on a card and on a fight. Tested in course-check.test.ts.)",
+        "unit-5-forks: not mine (The course's parser refuses blocks; nothing in the runner asks for a kind.)",
+        "integrator: taken (No block asks for a kind; course.check refuses `blocks` by name, and its break test passes on the joined lane.)",
+        "verifier: taken (Checked course.check refuses `blocks` on a card and a case; the never-filling step is X4's stand-in waiting on X4b.)",
+        "fixer: taken (Unchanged: course.check refuses blocks; nothing added asks for a kind of card.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "architect: taken (The four verbs are in the modules: the dig on the face, the forge (hub), built things, and the dark by place.)",
+        "unit-6-docs: not mine (Section 5, the four verbs, is unchanged.)",
+        "unit-3-noise: taken (Digging is heard and billed by a thing of the place.)",
+        "unit-1-work: taken (Dig (the face), build (built things keep their block), craft (the tier ladder) and the dark (lit foes) are all in the Work.)",
+        "unit-4-pack: taken (The pack holds the dig (seams by place), the built things, and each place's dark (foes' night, Ravenous).)",
+        "unit-2-course: taken (Dig on the face, things that stand, the forge as craft, and each place's dark with its light.)",
+        "unit-5-forks: not mine (The verbs are the modules'.)",
+        "integrator: taken (Dig, build, craft (the forge's menu) and each place's dark are in the joined modules.)",
+        "verifier: taken (Checked dig on the face, built things, the forge menu and each place's dark in the modules.)",
+        "fixer: taken (The dig, walls, Topple and each place's dark now have examples for the rules the verifier found unheld.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (Four Dollars' figures.)",
+        "unit-6-docs: not mine (Four Dollars' figures.)",
+        "unit-3-noise: not mine (Four Dollars' figures.)",
+        "unit-1-work: not mine (Four Dollars' figures and animation.)",
+        "unit-4-pack: not mine (Four Dollars' figures.)",
+        "unit-2-course: not mine (Four Dollars' animations.)",
+        "unit-5-forks: not mine (Four Dollars' figures.)",
+        "integrator: not mine (Four Dollars' figures.)",
+        "verifier: not mine (Four Dollars' figures.)",
+        "fixer: not mine (Four Dollars' figures.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (T1's research.)",
+        "unit-6-docs: not mine (T1's research.)",
+        "unit-3-noise: not mine (T1's research.)",
+        "unit-1-work: not mine (T1's research.)",
+        "unit-4-pack: not mine (T1's research.)",
+        "unit-2-course: not mine (T1's research.)",
+        "unit-5-forks: not mine (T1's research.)",
+        "integrator: not mine (T1's research.)",
+        "verifier: not mine (T1's research.)",
+        "fixer: not mine (T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "architect: taken (Every unit checks each new player-visible name against the 'Belongs to one game' list; the probe's names come from the story and the simulation.)",
+        "unit-6-docs: taken (I wrote no new player-visible name.)",
+        "unit-3-noise: taken (The fixture's names (Stirrer, Bite) checked against 'Belongs to one game'.)",
+        "unit-1-work: taken (I added no player-visible name; the row's words are Work, card #N and block N.)",
+        "unit-4-pack: taken (Every name comes from the story or the sim, both already checked against the list; the new names (Rubble, the move names, The Kept Rooms, Two Cage-Tenders) are not on it.)",
+        "unit-2-course: taken (Visible words are the document's; the fixture's foe names are sim.ts's. Checked against the 'Belongs to one game' list.)",
+        "unit-5-forks: taken (No player-visible name added; the runner's words are ids and measure names.)",
+        "integrator: taken (I added no player-visible name.)",
+        "verifier: taken (Checked the pack's card, foe and fight names against the Belongs-to-one-game list: none on it; I added no name.)",
+        "fixer: taken (No player-visible name added; the fixture's new fight is keyed eels.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (The story's run layer; not built in T4, listed as open.)",
+        "unit-6-docs: not mine (The story's run layer.)",
+        "unit-3-noise: not mine (The story's run layer.)",
+        "unit-1-work: not mine (The story's run layer, not built in T4.)",
+        "unit-4-pack: not mine (The story's run layer; the board stands in for it, listed as open.)",
+        "unit-2-course: not mine (The story's run layer, not built in T4.)",
+        "unit-5-forks: not mine (The story's run layer.)",
+        "integrator: not mine (The story's run layer is not built in T4; the board stands in (open).)",
+        "verifier: not mine (The story's run layer, not built in T4.)",
+        "fixer: not mine (The story's run layer, not built in T4.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (T6's look.)",
+        "unit-6-docs: not mine (T6's look.)",
+        "unit-3-noise: not mine (T6's look.)",
+        "unit-1-work: not mine (T6's look.)",
+        "unit-4-pack: not mine (T6's look.)",
+        "unit-2-course: not mine (T6's look.)",
+        "unit-5-forks: not mine (T6's look.)",
+        "integrator: not mine (T6's look.)",
+        "verifier: not mine (T6's look.)",
+        "fixer: not mine (T6's look.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "architect: taken (Its rule that a card's cost is its width picks spike-bill's cost of another kind (spikeWidth 2).)",
+        "unit-6-docs: taken (16.4 states spike-bill's other-kind arm: a spike keeps two blocks, LN10's cost as width.)",
+        "unit-3-noise: taken (A dig's noise brings an arrival around a turn later, with a tell first.)",
+        "unit-1-work: taken (Width is the only cost; built things keep their blocks; tiers from the left multiply.)",
+        "unit-4-pack: taken (A card's width is its face's cost on both faces (cardDefOf); the pack has no energy.)",
+        "unit-2-course: taken (A card's width is its cost (RowView width from its face). The forge raises a card to the place's metal.)",
+        "unit-5-forks: taken (decks.ts ports the bench's starter and archetype decks as sim.ts specs them; a card's width is its face's cost (record.ts widthOn).)",
+        "integrator: taken (Width is the face's cost; built things keep their blocks; the forks measure the bench's lines.)",
+        "verifier: taken (Checked width is the face's cost on both faces and built things keep their blocks.)",
+        "fixer: taken (Width as cost is pinned on both faces for every kind; spikeWidth is held through the module's rows.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (T1's second round.)",
+        "unit-6-docs: not mine (T1's second round.)",
+        "unit-3-noise: not mine (T1's second round.)",
+        "unit-1-work: not mine (T1's second round.)",
+        "unit-4-pack: not mine (T1's second round.)",
+        "unit-2-course: not mine (T1's second round.)",
+        "unit-5-forks: not mine (T1's second round.)",
+        "integrator: not mine (T1's second round.)",
+        "verifier: not mine (T1's second round.)",
+        "fixer: not mine (T1's second round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "architect: taken (The modules are `course` and `noise`; no key carries a title word (test/story.test.ts holds it).)",
+        "unit-6-docs: taken (I added no identifier. The modules are course and noise.)",
+        "unit-3-noise: taken (No key or identifier carries the title.)",
+        "unit-1-work: taken (No identifier carries the title or the hook.)",
+        "unit-4-pack: taken (No key carries a word of the title; test/story.test.ts passes on the pack.)",
+        "unit-2-course: taken (The ids are `course`; fixture keys are fx_. No title word.)",
+        "unit-5-forks: taken (No key or identifier carries the title or the hook.)",
+        "integrator: taken (No identifier carries the title or the hook; story.test.ts passes.)",
+        "verifier: taken (No identifier read carries the title or hook; story.test.ts passes.)",
+        "fixer: taken (No identifier added carries the title or hook; story.test passes.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (A story draft's shape.)",
+        "unit-6-docs: not mine (A story draft's shape.)",
+        "unit-3-noise: not mine (A story draft's shape.)",
+        "unit-1-work: not mine (A story draft's shape.)",
+        "unit-4-pack: not mine (A story draft's shape.)",
+        "unit-2-course: not mine (A story draft's shape.)",
+        "unit-5-forks: not mine (A story draft's shape.)",
+        "integrator: not mine (A story draft's shape.)",
+        "verifier: not mine (A story draft's shape.)",
+        "fixer: not mine (A story draft's shape.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "architect: taken ((3) built things, (4) the forge making from what was dug, (5) each place's dark and light: all in the course module's contract.)",
+        "unit-6-docs: taken (6.1 states the forge as the course's hub, the built things as the course's state, and each place's dark as the course's hooks.)",
+        "unit-3-noise: not mine (The story's round-2 rulings (T2).)",
+        "unit-1-work: taken ((3) built things keep their blocks; (5) light is spent as a block, and lampFree is the arm that frees it.)",
+        "unit-4-pack: taken ((3) the built things are in the pack; (5) each place's dark is in its foes' night and in Ravenous.)",
+        "unit-2-course: taken ((3) Things that stand; (4) the forge as hub; (5) each place's dark, which a light answers.)",
+        "unit-5-forks: not mine (The story's built things are the modules'.)",
+        "integrator: taken ((3) built things, (4) the forge, (5) each place's dark are all in the joined modules.)",
+        "verifier: taken (Checked (3) built things, (4) the forge, (5) each place's dark in the modules.)",
+        "fixer: taken ((5) each place's dark: the Salt's Ravenous set to the simulation's 3, and no shy outside the Fell, each with a test.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (A style draft's shape.)",
+        "unit-6-docs: not mine (A style draft's shape.)",
+        "unit-3-noise: not mine (A style draft's shape.)",
+        "unit-1-work: not mine (A style draft's shape.)",
+        "unit-4-pack: not mine (A style draft's shape.)",
+        "unit-2-course: not mine (A style draft's shape.)",
+        "unit-5-forks: not mine (A style draft's shape.)",
+        "integrator: not mine (A style draft's shape.)",
+        "verifier: not mine (A style draft's shape.)",
+        "fixer: not mine (A style draft's shape.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (T6's rulings.)",
+        "unit-6-docs: not mine (T6's rulings.)",
+        "unit-3-noise: not mine (T6's rulings.)",
+        "unit-1-work: not mine (T6's rulings.)",
+        "unit-4-pack: not mine (T6's rulings.)",
+        "unit-2-course: not mine (T6's rulings.)",
+        "unit-5-forks: not mine (T6's rulings.)",
+        "integrator: not mine (T6's rulings.)",
+        "verifier: not mine (T6's rulings.)",
+        "fixer: not mine (T6's rulings.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "architect: taken (Nothing is worked round by hand: X4b's gaps wait by name (x4b.ts WAITS).)",
+        "unit-6-docs: taken (Nothing is worked round by hand. 16.1 names each X4b gap the examples wait on.)",
+        "unit-3-noise: taken (Nothing worked round by hand: arrival health, value's reader and the narration's words wait on X4b by WAITS name.)",
+        "unit-1-work: taken (Nothing is worked round by hand; the Work talks to the fight only through the port.)",
+        "unit-4-pack: taken (Nothing worked round: dew waits by name, and the core fold defect is reported, not worked round.)",
+        "unit-2-course: taken (Nothing worked round by hand: each X4b part waits as an it.todo named by WAITS.)",
+        "unit-5-forks: taken (Nothing played by hand: the job runs through the harness's yard job and T5's forksJob, and forks.ts reads forks.json through forksJob.)",
+        "integrator: taken (Core's event-fold defect was fixed in core, not worked round in delve; X4b's gaps wait by name.)",
+        "verifier: taken (Nothing worked round by hand: X4b parts wait by WAITS name; my findings ask for tests, not workarounds.)",
+        "fixer: taken (Nothing worked round by hand: stoned now waits on X4b's hesitate the same way shied does.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (T6.)",
+        "unit-6-docs: not mine (T6.)",
+        "unit-3-noise: not mine (T6.)",
+        "unit-1-work: not mine (T6.)",
+        "unit-4-pack: not mine (T6.)",
+        "unit-2-course: not mine (T6.)",
+        "unit-5-forks: not mine (T6.)",
+        "integrator: not mine (T6.)",
+        "verifier: not mine (T6.)",
+        "fixer: not mine (T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "architect: taken (The course with its run layer's bill (noise carried to the act's count), measured by T5 on the real module.)",
+        "unit-6-docs: not mine (T3's drafts. The course and its run layer are unchanged.)",
+        "unit-3-noise: taken (Noise billed later, on the real module.)",
+        "unit-1-work: taken (The course's rules as the base.)",
+        "unit-4-pack: taken (The pack fights by the course with the noise billed later; its run layer is the board.)",
+        "unit-2-course: taken (The course emits dug and rang for the noise, its bill landing later.)",
+        "unit-5-forks: taken (Measured on the real module for the searching player, with the noise billed in the act in order (spike-bill).)",
+        "integrator: taken (The course with the noise billed later, measured on the real module by the forks job.)",
+        "verifier: taken (Checked the noise billed later on the real module through the forks job's populations.)",
+        "fixer: taken (Forks measure the real module; fork course-length's arm now plays the foes the simulation played.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "architect: taken (Its lines are the directions of forks fell-turn and spike-bill.)",
+        "unit-6-docs: taken (Its lines stand in 16.4's directions: the budget-turn share under 8%; a spike's bill without lowering its upside.)",
+        "unit-3-noise: taken ((3) rings carried to the act's count, shown by promise 15 and its break.)",
+        "unit-1-work: taken ((7) the ladder's last step is a jump: tested as a steeper ratio than every step before it.)",
+        "unit-4-pack: taken (The starter, the fights and the place resizes are the sim's.)",
+        "unit-2-course: taken ((1) The first hand, promise 20. (5) The Fell's dark costs Guard and a light answers it, promise 21. (3) spikeWidth reaches the row's view.)",
+        "unit-5-forks: taken (fell-turn's budget-turn count and spike-bill's bill are ported as sim.ts counts them.)",
+        "integrator: taken (Its lines are fell-turn's and spike-bill's directions in forks.json.)",
+        "verifier: taken (Checked its lines in fell-turn's and spike-bill's directions; finding N4 bears on (3).)",
+        "fixer: taken ((3) spike bill: the act count's level (N4) and spikeWidth through the rows (D1) are now held by tests.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "architect: taken (Nothing waits on the owner; every decision says how to overrule it.)",
+        "unit-6-docs: taken (I stopped for nothing. Each choice in the report says how to overrule it.)",
+        "unit-3-noise: taken (Each choice in the report says how to overrule it.)",
+        "unit-1-work: taken (Each decision in the report says how to overrule it.)",
+        "unit-4-pack: taken (Nothing waits on the owner; each choice in the report says how to overrule it.)",
+        "unit-2-course: taken (No stop. Every choice in the report says how to overrule it.)",
+        "unit-5-forks: taken (Nothing waits on the owner; each decision says how to overrule it.)",
+        "integrator: taken (Nothing waits on the owner; each decision says how to overrule it.)",
+        "verifier: taken (Stopped for nothing; each decision in the report says how to overrule it.)",
+        "fixer: taken (Stopped for nothing; each choice in the report says how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "architect: not mine (Painting ahead is G1's and G3's.)",
+        "unit-6-docs: not mine (Painting ahead is G1's and G3's.)",
+        "unit-3-noise: not mine (Painting ahead is G1's and G3's.)",
+        "unit-1-work: not mine (G1 and G3's painting.)",
+        "unit-4-pack: not mine (Painting is G1's and G3's.)",
+        "unit-2-course: not mine (G1 and G3's painting ahead.)",
+        "unit-5-forks: not mine (Painting ahead.)",
+        "integrator: not mine (Painting ahead is G1's and G3's.)",
+        "verifier: not mine (Painting ahead is G1's and G3's.)",
+        "fixer: not mine (Painting ahead is G1's and G3's.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "architect: taken ((1) to (3) are forks fell-turn, fell-light and spike-bill in bible/forks.json, built as tuning switches, each with its measure and direction; (4) and (5) are unit 6 (docs).)",
+        "unit-6-docs: taken ((4): sections 6.1, 6.2, 6.4, 16.1 and 16.2 are read against the contract and use its names. Nothing needed an ask. (5): finding 5's words are corrected in 2.7, 2.10, 2.12, 8, 13.3 and the two sim.ts comments. (1) to (3) are 16.4's fell-turn, fell-light and spike-bill.)",
+        "unit-3-noise: taken ((3) the ring is counted in units, so fork spike-bill's 1.5 arm works; a test shows two rings at 15 make a mark.)",
+        "unit-1-work: taken (The Work reads the fork switches and tests each: wallFlat keeps, leaves and open; lampFree; litTier; spikeWidth; lodeHeard. (4) and (5) are unit 6's.)",
+        "unit-4-pack: taken (Every course and noise switch is stated under content.tuning.mech, so each fork's arms reach it by path.)",
+        "unit-2-course: taken (Its switches are read in the module (fellDark, fellShy, wallFlat, wallsFirst, firstHand, spikeWidth, seamPays, draw), and the contract's names are used.)",
+        "unit-5-forks: taken ((1)-(3) are forks fell-turn, fell-light and spike-bill, built with their measures as written; (4) and (5) are unit 6's.)",
+        "integrator: taken ((1) to (3) are forks fell-turn, fell-light and spike-bill. (4) and (5) are in the synthesis, with 16.2 and 16.4 corrected at the join.)",
+        "verifier: taken (Checked (1)-(3) as forks with the named arms, measures and directions, (4)-(5) in the synthesis; findings D1, D2, N4 bear on (2) and (3).)",
+        "fixer: taken (Fork course-length's confound is fixed. The fell-light dead control and the spike-bill two-block arm are held through the module. The waits lines give the reading, and the synthesis's words are corrected where the fixes touched them.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "architect: taken (The modules are on the contract as it stands, with X4b's exact shapes mirrored in mechanics/x4b.ts; waiting examples are it.todo named by WAITS; each dig fork in forks.json says it reads nothing until the value lands.)",
+        "unit-6-docs: taken (The document is the specification on the contract as it stands. Section 6 marks each X4b member, 16.1 and 16.2 name what waits by its WAITS entry, and 16.4 says which forks read nothing until value lands.)",
+        "unit-3-noise: taken (Built on the contract as it stands; X4b members in the separate x4b export; waiting examples are it.todo named by WAITS.)",
+        "unit-1-work: taken (Built on the contract as it stands; none of my examples waits on X4b; a pail's stone goes through port.stone.)",
+        "unit-4-pack: taken (Built on the contract as it stands; X4b's gaps wait by name, and dew's chassis gap is named in its todo.)",
+        "unit-2-course: taken (Built on the contract as it stands. X4b's members are written to its shapes in the `x4b` export; their examples are it.todo by WAITS name.)",
+        "unit-5-forks: taken (dig-price waits on X4b's value and hub by WAITS's words (its POPULATIONS line names them, so it stops compiling when x4b.ts step 5 deletes them); the other dig-reading forks run and read a non-digging player.)",
+        "integrator: taken (Built on the contract as it stands; X4b members in `x4b`; waiting examples are todos named by WAITS; every fork that reads digs says so, course-length's wait added at the join.)",
+        "verifier: taken (Checked modules on the contract as it stands, X4b mirrored in x4b.ts, todos named by WAITS, waits lines on dig-reading forks (finding 5 on their wording).)",
+        "fixer: taken (Built on the contract as it stands; stoned waits on hesitate; each dig-reading fork says how little the player digs until value lands.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "integrator: not mine (The client's reader hooks (Engine.marks, Engine.opening) are T7's.)",
+        "verifier: not mine (The client's reader hooks are T7's.)",
+        "fixer: not mine (The client's reader hooks are T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "fixer: not mine (It came at 06:35Z, after every fix here was done. X4b's commit 2408503d is on the trunk but not in the lane (HEAD ac68d8bc). Wiring it first needs the trunk merged into the lane, a commit this seat may not make. Handed to the next round: merge, follow the five steps in mechanics/x4b.ts, and turn each WAITS todo into its example. stoned already reads hesitate's answer. No dig-price chunk files exist yet, so there is nothing to delete.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/test/noise.test.ts (30 pass, 3 todo): promises 8, 9, 10, 11 (module level), 15, L117, noise.check, value, words",
+    "breaks: hasty arrival (promise 8), eager arrival (L117), crowd (promise 9), ring not carried (promise 15), freezer (L62 on step, contractFaults, the gate's probe), rime kind (noise.check)",
+    "games/delve/test/work.test.ts: promise 1, 3, 4, 5, 7, 12, 18, 19, 22 examples; the ladder; eleven rules beside them (wall fired twice, Temper, Fold, Light the Room and Pail, Fell lit, litTier, stop at the win, rime, wallFlat open, lampFree, spikeWidth 2, the cap)",
+    "games/delve/test/work.test.ts: break: a card whose next reaches left, caught by promise 1",
+    "games/delve/test/work.test.ts: break: a flat wall that leaves the course, caught by promise 18",
+    "games/delve/test/work.test.ts: break: a dig through a wall on the face, caught by promise 19",
+    "games/delve/test/work.test.ts: break: Temper stopping at three, caught by promise 12",
+    "games/delve/test/row.test.ts: promise 2 (width), promise 19 (laying), the payload's grammar, grown over the whole row space, rowName",
+    "yard/games/delve/test/game.test.ts > the event fold, on a game with statuses of its own > folds Wren's and the foes' statuses as a fight starts from the board (regression for the core fold defect; fails until the fix)",
+    "yard/games/delve/test/game.test.ts > the event fold, on a game with statuses of its own > folds a foe's statuses as it comes in: Stowe's call brings a household (regression; fails until the fix)",
+    "yard/games/delve/test/game.test.ts > Tier 0 on the probe pack (random and greedy, deep)",
+    "yard/games/delve/test/game.test.ts > the sim's players on the probe pack (greedy, t2)",
+    "yard/games/delve/test/game.test.ts > promise 10 (two)",
+    "yard/games/delve/test/game.test.ts > the gate's check, mechanic.contract (pass, and two breaks caught)",
+    "yard/games/delve/test/pair.test.ts (promise 11, three, and a planted L62 break)",
+    "yard/games/delve/test/kit.test.ts (promise 17: song, colour, warmth; dew todo; the kit in a run)",
+    "yard/games/delve/test/pack.test.ts (three)",
+    "yard/games/delve/test/promises.test.ts (two)",
+    "yard/games/delve/test/game.soak.test.ts (t2 and greedy whole runs, both difficulties, deep)",
+    "yard/games/delve/test/course.test.ts (42 pass, 6 todo; breaks: observe showing an unlit foe's intent, progress counting built things, first hand of three, dark hit passing a wall, a Noonman that shies)",
+    "yard/games/delve/test/course-check.test.ts (15 pass: course.check clean on the fixture, every 16.3 JSON plant caught, the TypeScript breaks do not compile)",
+    "yard/games/delve/test/forks.test.ts (30 tests): the counts of a turn (budget turn, a flat wall not standing, the 5 HP order line, blocks bind against hand short); each fork's measure on made-up records; the order probe's rows; arrivals only from turnStart blocks; the decks; forks.json against the runner and parseSpec/forksJob; arms and controls applied, a missing path and a wrong kind refused; fell-light's wrapper; the place's fights in order; one pack fight recorded end to end",
+    "yard/packages/protocol/test/view.test.ts: foldEvents > a game's own statuses: a fight's start and an arrival hold every status of the table it is given (regression for the core fold defect)",
+    "yard/games/delve/test/game.test.ts: the event fold, on a game with statuses of its own (both tests now pass the table; regression)",
+    "yard/games/delve/test/game.test.ts: Tier 0 on the probe pack, random and greedy, deep (failed before the fix)",
+    "yard/games/delve/test/course.test.ts: promise 18: a wall hit to no health lies flat and keeps its block, takes no hit while flat, and what is left meets Guard",
+    "Proposed regression examples (report appendix; run in the verifier's copy as games/delve/test/zz-verifier.test.ts): W7 dig capped at the seam's ore; W8 Muffle quiets a seam dig; W12 Topple leaves a wall to its right; W13 Topple leaves Raise the Fold; W25 Temper raises no edge to its left; W47 Chisel hits the farthest foe; W48 Brace Guard M+1 at its tier; C3 reach passes a standing wall; C16 progress ignores loose ore; C23 no shy outside the Fell; D1 spikeWidth reaches handOf; D2 dead control keeps the Lampstone out; P2 used-up Prop exhausted; P3 toppled wall to discard; N4 arrival at level0 + marks. All 15 pass at ac68d8bc and each fails on its break.",
+    "yard/games/delve/test/game.test.ts: 'a Pail of Daylight on the Fell's wolves hits them and says no foe turned to stone while none can lose its move' (verifier finding 4; fails with stoned emitted unconditionally)",
+    "yard/games/delve/test/work.test.ts: 'a Pail says a foe turned to stone only when the fight turned it: where nothing can lose its move, it hits and says nothing' (finding 4 at the Work)",
+    "yard/games/delve/test/game.test.ts: 'the Salt's dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous' (finding 2; fails at ravenous 2)",
+    "yard/games/delve/test/forks.test.ts: 'every arm's foes are sized for its courses as sim.ts foeScale sizes them: an arm that changes the lengths sets the sizes beside them' (finding 1; fails with the arm's lengths alone)",
+    "yard/games/delve/test/pack.test.ts: 'no energy, roots-metal the top tier, a quarter of Wren's health healed between fights, and the kit's four pieces given' (heal 17 vs the simulation's 18; fails at 17)",
+    "Test gaps closed, each shown failing on the verifier's break: work.test promise 7 (W7), '2.10: a Muffle to its left quiets a seam dig' (W8), '2.4 and section 3: Topple throws down the drystone walls to its left...' (W12, W13), '2.4: a Temper right of an edge never raises it...' plus its planted break (W25), 'section 3: Chisel hits the farthest foe...' (W47), 'section 3 and 2.7: Brace's Guard is M + 1...' (W48); course.test reach past a standing wall (C3), the chassis's extra draw (C10), loose ore and progress (C16), no shy outside the Fell (C23), a case's longer seam (C33), spikeWidth and dead through the rows (D1, D2), Prop to exhausted (P2), toppled wall to discard (P3); noise.test opened-and-marked plus its planted break (N4); pack.test 'the probe pack ports the simulation' (F1, F2, FI2, FI3, FI4, I1, I2, K3, F4, F5, I4)"
+  ],
+  "left": [
+    "Units 1 to 6 build to the contract (the stubs' bodies, the modules, the probe pack, the forks runner, the document).",
+    "The integrator joins the units, runs pnpm game --game delve and pnpm yard check --stage T4 --game delve; mechanic.contract fails now only because the pack is still the scaffold's.",
+    "X4b's wiring (five steps at the top of mechanics/x4b.ts) once the trunk with X4b is merged into the lane.",
+    "Nothing is committed: the contract files are uncommitted in the gameplay lane.",
+    "Nothing committed: the integrator commits docs/yard/delve/mechanic/synthesis.md and synthesis/sim.ts.",
+    "16.1 to 16.3 are written to the architect's split, not read from landed tests. The integrator checks the file names at the join.",
+    "Contract change for the integrator: mechanics/types.ts Told.due comment should read 'the first turn at whose start it may come in; the turn it comes is a keyed roll drawn then (noise comesAt)'.",
+    "Contract change for the integrator, optional: core rngKeys has no builder for a module's own roll; noise's tellKey casts 'noise/<encounter>/<turn>' to RngKey. A rngKeys.mech(enc, module, n) would close the list.",
+    "The real pair (course + noise) is not run here: the course is still the architect's stub in the lane. noise.check reads unit 4's current pack clean.",
+    "Promises 6, 13, 14, 16, 20, 21 and 23 are not named in test/ yet. They are unit 2's course.test.ts, so promises.test.ts fails until it lands.",
+    "The Work through the real engine (the course module's turn end and port) is unit 2's to test. Its index.ts did not call work() yet when I finished.",
+    "The core fold fix (packages/core/src/view.ts, packages/sim/src/bot.ts tier0Step, and the playerView fold callers) is the integrator's: core is not in this unit's paths. Until it lands, game.test's two Tier 0 deep tests and its two fold regressions fail, and so do the soak's two t2 tests.",
+    "Dew's example is an it.todo until core has an operation that mends an enemy.",
+    "pnpm game and pnpm yard check --stage T4 --game delve were not run: they are the integrator's. game.test runs mechanic.contract's check.run on the pack, and it passes.",
+    "The forge's apply is not tested: it calls X4b's raiseTier, a stand-in that throws (it.todo, WAITS.hub).",
+    "The searching player digging once the leaf reads value: it.todo (WAITS.value).",
+    "A night thing that shies loses its move: it.todo (WAITS.hesitate). Today the tests record which foes the course asks to shy.",
+    "Card words on the chassis and event words in the narration: it.todo (WAITS.cardText, WAITS.tell).",
+    "The observation has no energy: it.todo (WAITS.unusedParts).",
+    "fork dig-price's policies (an ore priced at a share of the course's value at the leaf) and the forge between an act's fights: not buildable until X4b's value and hub land.",
+    "The full T5 job was not run; that is T5's job. Each arm was run once at one seed for timing.",
+    "Contract change for the integrator: forks.json's course-length arm three-four-five is redundant on its population (see open).",
+    "X4b wiring (mechanics/x4b.ts's five steps) and the todos it turns into tests: it waits on X4b being merged into the lane.",
+    "rngKeys.mech(enc, module, n) in core (unit noise's ask 2): not done. The noise's cast key is stable and tested.",
+    "The fold's table argument stays optional until the client and scaffold asks close.",
+    "pnpm game ran on 2 workers because the machine's lock was full, so this run says nothing about the 120 s budget. The stage end runs the budgeted loop.",
+    "No fix made: the verifier fixes nothing; the 15 regression examples live only in the report's appendix and the verifier's scratch copy.",
+    "Did not run pnpm game --game delve (the integrator's whole-game loop).",
+    "No pack-data test written for night things, sends, fight places, energy and top tier; described only.",
+    "LN26: merge the trunk (2408503d) into the lane and wire X4b by the five steps in mechanics/x4b.ts; turn each WAITS todo into its example; build dig-price's policies on the landed value and hub.",
+    "Nothing is committed: the stage's end commits the 17 changed files in the lane (yard/games/delve/** and docs/yard/delve/mechanic/synthesis.md).",
+    "pnpm game --game delve was not run here: only an integrator runs the whole-game loop."
+  ],
+  "claims": [
+    "The document's tables all have consistent cell counts, and no old contract name is left in it",
+    "sim.ts still parses (node --check), and only comments changed",
+    "No code or test reads the document's text; kit.test.ts cites 16.2 in a comment, and 16.2 still holds promise 17",
+    "The Work, the ladder and the row are built in games/delve/mechanics/course/{work,tiers,row}.ts; tsc -p games/delve is clean; work.test.ts and row.test.ts pass 41 tests in about half a second.",
+    "All four breaks the architect named are planted and caught; each failure message was checked to be the planted defect, not an unrelated error.",
+    "tiers.ts gains one export, sizeAt; every stub signature is kept.",
+    "tsc -p games/delve is green",
+    "The pack passes mechanic.contract's check.run with no faults, and its probe runs clean",
+    "Every delve test passes except the 4 fold regressions that wait on the core fix: 126 passed, 4 todo",
+    "Of 571 steps (20 fights, 2 policies, 3 seeds), 18 fold mismatches, all only in status keys. With the fold given the game's table (under a throwaway mock), Tier 0 deep passes on every fight and on 16 t2 runs",
+    "The gate mechanic.contract passes on the joined lane (pnpm yard check --stage T4 --game delve); the lane's verdicts/T4.json was deleted afterwards.",
+    "course.check finds 0 faults on unit 4's pack, and contractFaults finds 0.",
+    "A scratch Tier 0 deep run on the fixture's fights held every invariant; the scratch file was removed.",
+    "I wrote yard/games/delve/players/{forks,record,measures,decks}.ts and yard/games/delve/test/forks.test.ts, and changed only job.chunkThreadSeconds in yard/games/delve/bible/forks.json (lane yard-trunk-lanes/gameplay).",
+    "tsc -p games/delve is clean. forks.test.ts passes 30/30. The other delve failures at my end are in game.test.ts, which is unit 4's and still in progress.",
+    "All 27 arms ran once at one dev seed under the worker lock with no error.",
+    "The gate passes: pnpm yard check --stage T4 --game delve at ac68d8bcb, mechanic.contract pass (gate), 7 examined.",
+    "pnpm game --game delve --workers 2 passed every step. Fast tests: 209 files, 3770 passed, 22 skipped, 10 todo.",
+    "Delve's soak file: 4 of 4 passed under one lock slot.",
+    "The lane yard/delve/T4 is clean at ac68d8bcb with eight checkpoint commits: core fold fix, contract, work, course, noise, pack, forks, docs.",
+    "Gate mechanic.contract passes (7 examined) at ac68d8bc in a copy of the lane.",
+    "Delve fast tests: 13 files, 188 passed, 10 todo; soak 4/4; tsc -p games/delve clean.",
+    "screens.json: 32 marks, no unmarked line, no stray mark.",
+    "149 deliberate breaks: 119 caught, 30 not (28 real gaps; PL1 legal, starterTier waits).",
+    "The code as built is right on each of the 15 rules the appendix examples pin."
+  ],
+  "asks": [
+    "T4-fold-client (to graphics): pass statusTableOf(game) to foldEvents in packages/client/src/shared/timeline/timeline.ts",
+    "T4-fold-scaffold (to harness): pass statusTableOf(game) in harness/scaffold/client/engine.tsx and packages/shell/test/bench/engine.tsx before delve's T7"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "A module's numbers and switches live in content.tuning.mech.<id>, typed by an intersection in mechanics/x4b.ts; core is not touched.",
+      "alternative": "A `mech` field on core's Tuning now; or switches only in Mechanic.tuning with arms applied by delve's own runner.",
+      "evidence": "Overrides and variant files reach content paths only (core variant.ts, tunings.ts setContentPath); X4b is editing core/src/content.ts now; T5 keeps an open fork as a named variant.",
+      "overrule": "Add Tuning.mech to core after X4b lands and drop the intersection."
+    },
+    {
+      "kind": "design",
+      "what": "X4b's members (value, hub, cardText, tell, enemyOp) are written now as a separate `x4b` export per module; examples that need them are it.todo named by WAITS.",
+      "alternative": "Wait for X4b before building; or reach around it as the X4 check's cut did.",
+      "evidence": "LN24.",
+      "overrule": "Merge X4b into the lane and wire it by the five steps in x4b.ts's header."
+    },
+    {
+      "kind": "design",
+      "what": "A card's material is its instance tier, 0 bare to 4 roots-metal (topTier 4), and the starter is slate through X4b's starterTier 1.",
+      "alternative": "The X4 cut's tier + 1, with no bare card.",
+      "evidence": "Section 2.7 has a bare tier; X4b adds starterTier. Until it lands, runs from newRun start bare.",
+      "overrule": "Read material as tier + 1 in tiers.ts and data.ts."
+    },
+    {
+      "kind": "design",
+      "what": "Width is the face's cost, the same on both faces; a spike's width on the course is the tuning's spikeWidth.",
+      "alternative": "Width as a field of mech.course.",
+      "evidence": "Synthesis section 11.",
+      "overrule": "Add `width` to CourseCardData in types.ts."
+    },
+    {
+      "kind": "design",
+      "what": "Words that point left cannot be written in the authoring type (Where = next | right); the parser refuses them in JSON, so course.check catches a planted one.",
+      "alternative": "A Where that allows left, caught only by the check.",
+      "evidence": "Illegal states unrepresentable; 16.3's breaks are still made as JSON plants and planted Work functions.",
+      "overrule": "Widen Where in types.ts."
+    },
+    {
+      "kind": "design",
+      "what": "Fork spike-bill's 'cost of another kind' (LN23 (3)) is a spike keeping two blocks (spikeWidth 2).",
+      "alternative": "Health lost each Work; one card fewer drawn.",
+      "evidence": "LN10: a card's cost is its width; it is the course's own scarce thing, it lasts, and it leaves the spike's upside untouched.",
+      "overrule": "Change that arm's sets in bible/forks.json; the course unit adds the switch."
+    },
+    {
+      "kind": "design",
+      "what": "Fork fell-light's two bolder arms: on the Fell a built Lampstone frees its block from the next turn (lampFree); a hit on a lit foe fires a tier higher (litTier 1).",
+      "alternative": "Lit foes Exposed (chassis status); a light that strikes night things.",
+      "evidence": "LN23 (2) names these two to try.",
+      "overrule": "Change fell-light's arms in bible/forks.json."
+    },
+    {
+      "kind": "scope",
+      "what": "Fork won-fight has one arm, and the noise has no wonCancels switch.",
+      "alternative": "A switch for 'a cleared room brings in what was told' that does nothing.",
+      "evidence": "The chassis ends a cleared room (rule 180) before any module can bring an arrival in; the contract gives the risk module no say there.",
+      "overrule": "Build a core path where the cleared room asks the risk module, then add the arm."
+    },
+    {
+      "kind": "scope",
+      "what": "Fork fell-turn changes one switch at a time from the decided rule: 6 arms.",
+      "alternative": "All 18 combinations of LN23 (1)'s three switches.",
+      "evidence": "The bill: 6 arms x 5 decks x 7 fights x 20 seeds already.",
+      "overrule": "Add combination arms to bible/forks.json."
+    },
+    {
+      "kind": "scope",
+      "what": "The probe pack holds the twenty kinds of section 3 and all twenty fights of the simulation.",
+      "alternative": "DESIGN 2.2's 25 cards; synthesis 16.1's three fights.",
+      "evidence": "LN23's forks read the Fell's seven fights; F5 and F10 read the Salt and the Hall.",
+      "overrule": "Cut content/fights.ts to the Fell."
+    },
+    {
+      "kind": "scope",
+      "what": "The probe pack is not marked as a stand-in, so the art catalog counts its cards and foes.",
+      "alternative": "A probe mark in harness/scaffold/mark.ts (the harness's).",
+      "evidence": "Its names are the story's and the simulation's (story section 10); A3 extends or replaces it.",
+      "overrule": "Ask the harness for a probe mark."
+    },
+    {
+      "kind": "design",
+      "what": "A promise's example is a vitest test named by its number ('promise N: ...'), each break 'break: ... caught by ...'.",
+      "alternative": "Core Example data in examples/.",
+      "evidence": "Core's Example checks read the first game's parts; A1 writes rules.json and its examples.",
+      "overrule": "A1 moves them to examples/."
+    },
+    {
+      "kind": "design",
+      "what": "Delve's archetype tag is mech.course.arch.",
+      "alternative": "Core's Archetype field.",
+      "evidence": "Core's Archetype names only the first game's archetypes.",
+      "overrule": "Widen core's Archetype (gameplay lane, after X4b)."
+    },
+    {
+      "kind": "design",
+      "what": "The contract files (types.ts, x4b.ts, kinds.ts, both tuning.ts, plan.ts, screens.json, tsconfig.json) belong to no unit; a needed change is reported and made by the integrator.",
+      "alternative": "Assign each to the unit most likely to change it.",
+      "evidence": "Units run side by side; a contract changed mid-build by one unit breaks the others silently.",
+      "overrule": "Assign a file to a unit in a fix round."
+    },
+    {
+      "kind": "docs",
+      "what": "16.4 keeps round 2's F-numbers beside the forks.json ids, and references elsewhere still say F1 to F10",
+      "alternative": "Rename every reference in sections 13, 15, 18 and 19",
+      "evidence": "Sections 13 and 18 are round 2's record, and the referee's report and the asks cite F-numbers. 16.4 maps each one.",
+      "overrule": "Replace the F-numbers with the forks.json ids throughout"
+    },
+    {
+      "kind": "docs",
+      "what": "6.4 gives the eight things of T3-contract as built and drops round 2's proposed signatures",
+      "alternative": "Keep the asked signatures beside the built names",
+      "evidence": "LN23 (4) asks for the contract's names. Asks T3-contract and T3-contract-r2 are closed. The old text is at f9e5e76e.",
+      "overrule": "Restore the old 6.4 from git beside the new one"
+    },
+    {
+      "kind": "docs",
+      "what": "16.1 to 16.3 follow the architect's split (test files per unit, WAITS marks), written before the units land",
+      "alternative": "Wait for the units and write what landed",
+      "evidence": "The units run in parallel, and nothing of theirs had landed when I read. The architect lets docs join at any point.",
+      "overrule": "The integrator corrects any file name that differs at the join"
+    },
+    {
+      "kind": "docs",
+      "what": "features' first reader is A2 (the pilot fitted to the game), then A5's drafter; frameTags' is T7; won has none for delve",
+      "alternative": "Name other stages",
+      "evidence": "design-generic A.2 ('the leaf and the drafter', 'the frames recorder'); DESIGN 4.2 item 9 and the stage table",
+      "overrule": "Edit the end of section 6.1"
+    },
+    {
+      "kind": "docs",
+      "what": "16.3 no longer names course.check as catching a wall that leaves the course",
+      "alternative": "Keep course.check in that row",
+      "evidence": "wallFlat 'leaves' is fork fell-turn's arm flat-wall-leaves, so the check must not refuse it. The architect's data.ts fault list does not hold it.",
+      "overrule": "Give the check that fault and drop the arm"
+    },
+    {
+      "kind": "docs",
+      "what": "Section 17 says where each part of the plan lives and points to bible/plan.ts, with no values table",
+      "alternative": "Keep the values table",
+      "evidence": "The brief says section 17 points to bible/plan.ts, which is the source",
+      "overrule": "Restore the table"
+    },
+    {
+      "kind": "asks",
+      "what": "No ask filed to the harness",
+      "alternative": "File asks for bread gating a rest (4.3) or a block-by-block forecast of a staged row",
+      "evidence": "Neither blocks a T4 promise. Bread belongs to the run layer, which T4 does not build. The game's panel can run the pure Work, and promise 3 is shown on the Work's fired callback. The architect also found none.",
+      "overrule": "Add a line to run/asks.jsonl to the harness"
+    },
+    {
+      "kind": "design",
+      "what": "An arrival's turn is rolled when it may first come in, from the run seed, keyed by the fight and the tell's turn. The state keeps only the first turn it may come.",
+      "alternative": "Roll the delay at the tell and store the exact turn, as the architect worded it",
+      "evidence": "core engine/public-sample.ts: every state field outside the seed counts as on screen, and searching players plan on public samples. 2.10 tells the player 'the turn after the tell, or the one after that', as rule 178's coin does for waves",
+      "overrule": "Roll in turnStart at the tell and store the exact due turn. The observation must then hide it."
+    },
+    {
+      "kind": "design",
+      "what": "value prices a told or owed arrival as the leaf prices the same enemy standing: enemyHp x health + enemyAlive + Grit's price x Rise. It is 0 once the fight is won.",
+      "alternative": "Price it as its hits over the turns it stands, as X4b's dig check did (claw x 2)",
+      "evidence": "sim eval.ts wavesToCome prices waves still to come this way, so an arrival coming in changes nothing at the leaf. The turns it stands depend on the deck's damage, which belongs to the course",
+      "overrule": "Change arrivalCost in mechanics/noise/index.ts"
+    },
+    {
+      "kind": "layering",
+      "what": "The leaf's three prices are written out in the module as LEAF_PRICES, and a test holds them equal to EVAL_WEIGHTS",
+      "alternative": "Import EVAL_WEIGHTS from the sim package",
+      "evidence": "The client loads the pack, so the module should not pull in the sim",
+      "overrule": "Import EVAL_WEIGHTS directly"
+    },
+    {
+      "kind": "design",
+      "what": "The rim and value show the rule's weighted health for an arrival",
+      "alternative": "Show the health it actually comes in with (the content's) until X4b lands",
+      "evidence": "X4b's Arrival.hp is the only gap, and the rule is the design",
+      "overrule": "Make weightOf return enemyMaxHp until X4b is wired"
+    },
+    {
+      "kind": "design",
+      "what": "marked is emitted once per Work, with n = the level reached",
+      "alternative": "Emit one event per mark passed",
+      "evidence": "One Work wakes one arrival, and the forecast needs the level it reaches",
+      "overrule": "Emit marked once per mark in turnEnd"
+    },
+    {
+      "kind": "scope",
+      "what": "A case without mech.noise is a check fault, and init refuses it",
+      "alternative": "Such a case sends nothing",
+      "evidence": "6.2: every fight's place sends a kind",
+      "overrule": "Let caseNoise default to no kind"
+    },
+    {
+      "kind": "scope",
+      "what": "Added a sixth break, a crowd (one arrival per mark), caught by promise 9",
+      "alternative": "Make only 16.3's breaks",
+      "evidence": "'One Work wakes one arrival' is a promise that has no break",
+      "overrule": "Delete that test"
+    },
+    {
+      "kind": "test design",
+      "what": "Each deliberate break is a planted copy of work.ts: the real file with one line changed, loaded from a scratch folder; an unchanged copy passes every example",
+      "alternative": "Plant switches inside work.ts, or wrapper Work functions in the test",
+      "evidence": "Keeps plant code out of the module, and each break is the real code with one defect. A wrapper cannot express a next that reaches left. Each of the four failure messages was checked.",
+      "overrule": "Replace planted() in games/delve/test/work.test.ts"
+    },
+    {
+      "kind": "rule reading",
+      "what": "The Work stops the moment port.over() is true; nothing right of the killing blow fires or digs",
+      "alternative": "Work the whole row after a win, as sim.ts did",
+      "evidence": "The architect's brief: Stop when port.over()",
+      "overrule": "Drop the port.over() checks in work.ts"
+    },
+    {
+      "kind": "rule reading",
+      "what": "litTier and Dazzle count the Fell's front foe as lit (the splinter's light)",
+      "alternative": "litTier counts only a light set down (lit(c))",
+      "evidence": "Synthesis 2.11; sim.ts lit(s, f)",
+      "overrule": "Make sized() in work.ts read lit(c, r.data) only"
+    },
+    {
+      "kind": "rule reading",
+      "what": "A prop's blocks join at the end of its Work, so the face moves for the next Work",
+      "alternative": "Join at once, so the face moves inside the Work",
+      "evidence": "sim.ts work() applies grow after the loop",
+      "overrule": "Apply widen inside the op in work.ts"
+    },
+    {
+      "kind": "rule reading",
+      "what": "Every wall reads the Fold's number as it fires, the walls to its left included; Topple throws down drystone walls only",
+      "alternative": "Fold only to its right; Topple also throws down the Fold",
+      "evidence": "foldMend has no at; section 3 says every wall; sim.ts s.fold and its topple case",
+      "overrule": "Add at to foldMend in types.ts; widen topple's filter in work.ts"
+    },
+    {
+      "kind": "content",
+      "what": "The status table is Rise and Ravenous, then the classic four, which delve's content does not use",
+      "alternative": "Rise and Ravenous only",
+      "evidence": "sim eval.ts statusValue reads grit/exposed/shaken/bleeding by key, so without them every leaf value is NaN",
+      "overrule": "Drop the four from content/statuses.ts once the leaf reads the game's table"
+    },
+    {
+      "kind": "economy",
+      "what": "No day off (offDutyPerAct 0, studyUpgrades 0)",
+      "alternative": "Keep rest, Study and the shop, or Study with 0 upgrades",
+      "evidence": "The forge is the only raise (4.2). Core's Study with 0 upgrades still raises without limit (off-duty.ts). Rest waits on bread",
+      "overrule": "economy.offDutyPerAct in content/index.ts"
+    },
+    {
+      "kind": "economy",
+      "what": "17 health healed after a fight (Hard 12); a boss heals all that is missing (Hard 75%)",
+      "alternative": "The scaffold's 6/3 and 0",
+      "evidence": "The sim's acts heal a quarter of 70 between fights, and each act opens at full health",
+      "overrule": "economy.healAfterCase and bossHealMissing"
+    },
+    {
+      "kind": "economy",
+      "what": "daysPerAct 6: the cold open, four board days, the boss",
+      "alternative": "7, to play all of the Fell's and the Salt's fights",
+      "evidence": "The Hall has only four fights besides its cold open and its boss",
+      "overrule": "economy.daysPerAct"
+    },
+    {
+      "kind": "content",
+      "what": "Fight 8 carries the written wave: a third eel when the room is cleared",
+      "alternative": "Another fight, or a 21st fight",
+      "evidence": "The Salt's noise sends an eel too, so promise 10's two halves are one kind reached two ways. The Fell's fights, which the forks read, are unchanged",
+      "overrule": "fights.ts wave"
+    },
+    {
+      "kind": "content",
+      "what": "The kit: warmth is Stowe's opener blow, song wraps his call, colour is fight 20's litWhen, and dew waits. Hall fights 16 (warmth), 17 (song), 18 (colour) and 19 (dew) give the pieces as they close",
+      "alternative": "A mend written as Block; pieces set only by tests",
+      "evidence": "No chassis op mends an enemy (LN24: do not work round a gap). The run layer is not built",
+      "overrule": "foes.ts stowe and fights.ts gives"
+    },
+    {
+      "kind": "economy",
+      "what": "Rares (the spikes) are offered at 5% after a normal fight and 15% after an elite; Hard gives elites and bosses 10% more health and forces the elite by day 5",
+      "alternative": "The scaffold's 0% rare, 100% health and day 6",
+      "evidence": "The sim's Salt and Hall decks carry their spike, and day 6 is the boss",
+      "overrule": "economy.offerOdds and economy.hard"
+    },
+    {
+      "kind": "test",
+      "what": "pack.test's typist types the searching player's row on a fight",
+      "alternative": "A random grown row",
+      "evidence": "A random row loses the first fight in nearly every seed, so the board and rewards are never reached",
+      "overrule": "pack.test.ts rowTyped"
+    },
+    {
+      "kind": "rule reading",
+      "what": "`shied` holds every foe a set-down light has fallen on, as sim.ts `shy` does. Any foe not yet marked under a standing light counts at a turn's start, a summoned one included.",
+      "alternative": "Only a justIn night thing at a turn's start, and `shied` holding only the foes that shied",
+      "evidence": "sim.ts shy() marks f.shied on every live foe. A foe called in during the foes' turn is not justIn, yet it comes in to a standing light (2.11).",
+      "overrule": "Filter on e.justIn in `shy` (mechanics/course/index.ts)"
+    },
+    {
+      "kind": "event",
+      "what": "The `shied` event is emitted only when hesitate returns true, so until X4b there are none",
+      "alternative": "Emit on every shy decision",
+      "evidence": "types.ts says the event means the foe lost its next move; the stand-in changes nothing",
+      "overrule": "Edit `shy` in course/index.ts"
+    },
+    {
+      "kind": "rule reading",
+      "what": "Rime adds up across the hits of one foes' turn",
+      "alternative": "Take the largest",
+      "evidence": "sim.ts nextFrozen += p.n",
+      "overrule": "`rime` in course/index.ts"
+    },
+    {
+      "kind": "rule reading",
+      "what": "Walls take only hits whose source is a foe",
+      "alternative": "Every hit on Wren",
+      "evidence": "2.8 speaks of the foes' hits",
+      "overrule": "beforeBlock in course/index.ts"
+    },
+    {
+      "kind": "search",
+      "what": "grow(\"\") returns nothing",
+      "alternative": "grown(view, []), which repeats the seeds",
+      "evidence": "The leaf dedupes them, and the empty row's growth is the seeds",
+      "overrule": "endTurn.search.grow"
+    },
+    {
+      "kind": "robustness",
+      "what": "A fight with no course data is fought in its act's place, and check names the fault",
+      "alternative": "Throw at the fight's start",
+      "evidence": "Keeps a broken pack playable while the gate fails it",
+      "overrule": "placeOf in course/data.ts"
+    },
+    {
+      "kind": "menu",
+      "what": "The forge lists one offer for each card id and tier, best first by sim.ts FORGE_ORDER, then the rest by uid, capped at the place's metal and topTier",
+      "alternative": "One offer for each card",
+      "evidence": "A short board menu; the sim's run policy takes the first listed",
+      "overrule": "forgeMenu in course/forge.ts"
+    },
+    {
+      "kind": "sizing",
+      "what": "value prices ore at the forge step x draws over half an act x 0.6 / forgeOre (Fell 3.8 HP). A standing thing's ops are priced over up to 6 Works, less 0.6 x M for each block it holds. A part-dug seam under \"whole\" is priced at dug squared over start.",
+      "alternative": "X4b's dig tool's flat 5.4 HP an ore, with no price for what stands",
+      "evidence": "X4-contract.md on X4b: price by what the rules turn it into. EVAL_WEIGHTS.enemyHp is 0.6. sim.ts's leaf has a horizon of 6. Checked by behaviour, never by win rate.",
+      "overrule": "The constants in course/value.ts"
+    },
+    {
+      "kind": "test method",
+      "what": "The shy examples replace X4b's stand-in hesitate with a recorder (vi.mock; the file runs isolated)",
+      "alternative": "Mark the whole shy part waiting",
+      "evidence": "It shows now which foes the course asks to shy; the effect waits on WAITS.hesitate",
+      "overrule": "Drop the mock when X4b lands and turn the todo into the effect's test"
+    },
+    {
+      "kind": "fixture",
+      "what": "The course fixture is self-contained and does not import the harness scaffold",
+      "alternative": "Build it on harness/scaffold",
+      "evidence": "A game's test that leans on harness paths breaks when the harness moves",
+      "overrule": "test/helpers/course-fixture.ts"
+    },
+    {
+      "kind": "population",
+      "what": "Between an act's fights, heal a quarter of full health: min(max, end + round(max/4)).",
+      "alternative": "forks.json's spike-bill words: 'a quarter of what she lost healed'.",
+      "evidence": "sim.ts playAct; synthesis 13.4 ('a quarter of it healed').",
+      "overrule": "Change the heal line in players/forks.ts playUnit, or the words in forks.json."
+    },
+    {
+      "kind": "population",
+      "what": "Seeds are paired across arms and controls: run seed = mix(seed, case, pair). spike-bill's six decks share the pair 'starter+one'.",
+      "alternative": "sim.ts keyed seeds by deck name, so its with-spike and with-Pick decks met different shuffles.",
+      "evidence": "The decks differ only in their last card, so pairing lowers noise.",
+      "overrule": "Set pair: deck in POPULATIONS['spike-bill']."
+    },
+    {
+      "kind": "population",
+      "what": "Salt and Hall fights alone start at 80 and 90 health (decks.ts PLACE_HP).",
+      "alternative": "The pack's maxHp 70 everywhere.",
+      "evidence": "sim.ts PLACES; the run layer's growth is not built in T4.",
+      "overrule": "Edit PLACE_HP."
+    },
+    {
+      "kind": "population",
+      "what": "Regular difficulty, and a fight not won by turn 30 counts as a lost stall.",
+      "alternative": "Hard; no turn cap.",
+      "evidence": "sim.ts has no difficulty and uses TURN_CAP 30.",
+      "overrule": "fightStart's difficulty; TURN_CAP in record.ts."
+    },
+    {
+      "kind": "population",
+      "what": "spike-bill plays 6 populations: the starter plus each spike, plus a Pick, and plus Struck Lode with lodeHeard false. No forge.",
+      "alternative": "forks.json's '9 decks'; sim's bill mode forged.",
+      "evidence": "These are every deck its measure reads; the forge waits on X4b's hub.",
+      "overrule": "Add decks to POPULATIONS['spike-bill']."
+    },
+    {
+      "kind": "measure",
+      "what": "won-fight's 'ore dug' is the seam's ore only, not Struck Lode's loose ore.",
+      "alternative": "Seam plus loose ore.",
+      "evidence": "Fork F3 is about a dig's noise on the winning turn.",
+      "overrule": "measures.ts seamDug."
+    },
+    {
+      "kind": "runner",
+      "what": "A dig-price chunk writes a waiting result and exits 0.",
+      "alternative": "Exit non-zero.",
+      "evidence": "A failure would stop T5's job at its 23rd chunk.",
+      "overrule": "Make runChunk throw when the population waits."
+    },
+    {
+      "kind": "job",
+      "what": "job.chunkThreadSeconds 1800 -> 15.",
+      "alternative": "Keep the architect's estimate.",
+      "evidence": "27 arms at one seed under one lock slot: 350 thread-seconds over 27 chunks once scaled to their seeds, plus 0.35 s to start a process. The largest, course-length as-decided, is about 56 s.",
+      "overrule": "Edit job.chunkThreadSeconds in bible/forks.json."
+    },
+    {
+      "kind": "core change",
+      "what": "foldEvents/foldEventsUntilLast take the game's StatusTable as an optional third argument (default the classic four). The sim's tier0Step and core's example runners pass statusTableOf(game).",
+      "alternative": "Events carry the table's ids (encounterStarted/arrived), or a required argument",
+      "evidence": "Changing an event's shape changes the first game's traces. A required argument breaks the client and the scaffold, which are other lanes' paths, so their fix was asked for. The first game's table is the classic four in the same order, so its play does not move. Five regression tests fail without the fix.",
+      "overrule": "Make the argument required once T4-fold-client and T4-fold-scaffold close"
+    },
+    {
+      "kind": "fork design",
+      "what": "Dropped course-length's arm three-four-five (26 arms now) and added its value wait",
+      "alternative": "Add a Fell-at-three arm to fell-turn",
+      "evidence": "On its population (the Salt and the Hall) the arm is identical to four-four-five. LN23 (1) asks the Fell at four or five blocks.",
+      "overrule": "Add \"tuning.mech.course.lengths\": [3, 5, 6] as a fell-turn arm in bible/forks.json"
+    },
+    {
+      "kind": "wording",
+      "what": "spike-bill's words in forks.json now match the runner: a quarter of full health healed between fights, and six decks",
+      "alternative": "Change the runner to heal a quarter of what was lost",
+      "evidence": "sim.ts playAct and synthesis 13.4 heal a quarter of full health. The six decks are every deck the measure reads.",
+      "overrule": "Change playUnit in players/forks.ts and the words back"
+    },
+    {
+      "kind": "scope",
+      "what": "Did not fix core's Study-of-0 defect",
+      "alternative": "Fix off-duty.ts here with a regression test",
+      "evidence": "The base already has it, delve avoids it, and the first game never reaches it. worker.md: report a problem the base already has in one line.",
+      "overrule": "Make off-duty.ts end the day at left <= 0 and refuse a Study of 0"
+    },
+    {
+      "kind": "method",
+      "what": "Made all 149 breaks in a scratch copy of the lane's yard/ and docs/, restored after each, lane untouched",
+      "alternative": "Planted copies loaded from a temp folder as work.test.ts does, or edits in the lane",
+      "evidence": "The brief bars code changes; diff -r of the copy against the lane after the run shows no difference and lane git status is clean",
+      "overrule": "Rerun the breaks in the lane with the harness's plant mechanism"
+    },
+    {
+      "kind": "counting",
+      "what": "A failure only in work.test.ts's planted-copy block does not count as catching a break",
+      "alternative": "Count those failures",
+      "evidence": "Those tests fail when a break touches the line they plant, regardless of behaviour",
+      "overrule": "Count them; no verdict changes (none of the 30 passed breaks had plant-only failures)"
+    },
+    {
+      "kind": "classification",
+      "what": "An untested rule whose code is right is reported as a finding (test gap), not a defect",
+      "alternative": "Leave correct-but-untested rules out",
+      "evidence": "The brief: report every break that still passes as a finding; all 15 appendix examples pass on the real code",
+      "overrule": "Drop the test-gap rows from found"
+    },
+    {
+      "kind": "severity",
+      "what": "3 for a gap that lets a T5 reading go wrong silently (D1, D2, N4, resize confound), 2 for a promise whose example does not show it, 1 for the rest",
+      "alternative": "One level for all",
+      "evidence": "forks.json's measures read spikeWidth, dead, the act count's level and the Salt/Hall foes",
+      "overrule": "Re-rank in the report"
+    },
+    {
+      "kind": "design",
+      "what": "Foe size follows the course lengths by sim.ts foeScale's rule: content/foes.ts sizedFor and sizeSets. Fork course-length's four-four-five arm sets the 35 enemy content paths beside its lengths.",
+      "alternative": "Say in the measure that the resize is held, or have the course module scale foes at fight start",
+      "evidence": "sim.ts foeScale resizes only past draft-1's 3/4/5 blocks. The arm then stays a complete variant, and content stays content. ENEMIES JSON is unchanged at the decided lengths.",
+      "overrule": "Drop the enemies.* paths from the arm and the size test, and word the measure as resize held"
+    },
+    {
+      "kind": "number",
+      "what": "COURSE_TUNING.ravenous 2 -> 3",
+      "alternative": "Keep 2 and say the pack's dark is lighter than the simulation's",
+      "evidence": "sim.ts foesTurn adds 3; the tuning claims the simulation's draft numbers",
+      "overrule": "Set tuning.mech.course.ravenous"
+    },
+    {
+      "kind": "number",
+      "what": "Pack healAfterCase.regular 17 -> Math.round(MAX_HP / 4) = 18",
+      "alternative": "Keep 17",
+      "evidence": "sim.ts playAct and players/forks.ts both heal Math.round(70/4)",
+      "overrule": "Set economy.healAfterCase.regular"
+    },
+    {
+      "kind": "contract",
+      "what": "WorkPort.stone returns whether the foe lost its move; the Work emits stoned only then",
+      "alternative": "Keep it void and drop the stoned event until X4b",
+      "evidence": "shied already follows hesitate's answer, so stoned turns on with no change once hesitate is wired",
+      "overrule": "Revert stone to void"
+    },
+    {
+      "kind": "scope",
+      "what": "LN26 goes to the next round; this seat did not merge the trunk into the lane",
+      "alternative": "git merge --no-commit of the trunk, then wire X4b here",
+      "evidence": "The brief forbids commits, and a merge left in progress hands the stage's end a merge it did not plan. LN26 arrived after all fixes were done and tested.",
+      "overrule": "Merge the trunk into the lane and run a fixer or a unit on LN26"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
