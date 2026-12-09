@@ -14,3 +14,4 @@ Section: chrome. Revising the four files under sections/ (chrome.words.json, .re
 - Hand edits: read.md intro (round 3, [Cut], bracketed notes), three Part 2 block notes, two screens' [Not shown] restored (41, 98: screens, not cut strings); pictures.md round 3 list; facts.md (office row, wilds, scry, r2's telling, unknown terms, lost).
 - The tool file is shared: another writer added readWords (wrapped words files) while I worked. I stage only my hunks (the [Cut] label) from a blob built on HEAD.
 - Next: commit my paths and push.
+- Committed da080d508 and pushed to origin/yard-words. The other writer's readWords hunks in the tool stay unstaged, theirs to commit. cold2/chrome.r2.md (the reader's file) is untracked and not mine to add.
