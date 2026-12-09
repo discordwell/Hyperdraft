@@ -31,3 +31,17 @@ Unit W1 of `../BUILD-WORDS.md`: the tool that writes `words.json` into the game 
   new texts ask for code that is not in scope (`{other}`, `{game}`, `discarded`), so new code is written only when its
   names are near; removing an `add` removed its flag's only reader (lint 6), so adds wait on W6; tests quote names
   inside longer strings (an intent's text), so names are rewritten inside test quotes, longest first.
+- Dry run 2: the census tools failed on the applied game: STORY_IN_CLIENT and route.ts's ui() find client strings by
+  their old text, and plan.ts leaves out a plan line only while a built string holds it (once the table is applied,
+  the old built text is gone and 30 plan rows reappeared). Fixed in the census tools (table.ts reads words.json): each
+  reads a string by its old text or its new, and the plan is read against the game as the table was made from it. The
+  census of the unapplied game is unchanged by this (checked row by row against the trunk's own census).
+- The census reads no one-word label: `account.ts:34` ("THE FENCE", new "SHOP") would leave the census. apply.ts now
+  scans the client as edited before writing and takes back any edit whose key would not read its new text.
+- After apply, `join.ts` (write) drops the entries of removed strings from words.json (it holds only live census rows);
+  they stay in their section files. Its --check then names only what the trunk merge moved (core and narrate.ts, 96)
+  and the trunk's two new noirWords rows.
+- Dry run 3 (final tool): 133 files written, the second run wrote none; typecheck green; join.ts --check as above.
+- Dry run 3's tests showed the name rewriting in test quotes over-reach: "The Floor" (a wiki heading the table renames)
+  is still the relics' rules word, and "Pick" (a card) is still the start of "Pick a target." A name is now rewritten
+  inside a test's quote only when no string of the game, as the apply leaves it, still shows it as a phrase.
