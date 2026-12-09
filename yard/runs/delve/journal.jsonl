@@ -267,3 +267,11 @@
 {"at":"2026-12-09T06:52:36.793Z","key":"note-taken|LN24","event":"note","row":"LN24","state":"taken","by":["T4 r1 p0"]}
 {"at":"2026-12-09T06:52:36.793Z","key":"ready|T4|r2|p0","event":"ready","stage":"T4","round":2,"part":0,"work":"build","role":"fix"}
 {"at":"2026-12-09T06:53:05.559Z","key":"started|T4|r2|p0|wf_058bc657-32e","event":"started","stage":"T4","round":2,"part":0,"work":"build","run":"wf_058bc657-32e"}
+{"at":"2026-12-09T07:45:13.591Z","key":"result|T4|r2|p0","event":"result","stage":"T4","round":2,"part":0,"work":"build","result":"results/T4/r2/p0.json"}
+{"at":"2026-12-09T07:45:13.591Z","key":"hours|T4|r2|p0","event":"agent-hours","stage":"T4","round":2,"hours":0.8694294444444445,"from":"the workflow's wall time"}
+{"at":"2026-12-09T07:45:13.591Z","key":"load|T4|r2","event":"load","stage":"T4","round":2,"load":15.79}
+{"at":"2026-12-09T07:45:13.591Z","key":"cell|T4|r2|mechanic.contract","event":"cell","stage":"T4","round":2,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-09T07:45:13.591Z","key":"gate|T4|r2","event":"gate","stage":"T4","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-09T07:45:13.591Z","key":"merge|T4|r2","event":"merge","stage":"T4","round":2,"commit":"5af2e8b98be88b3da41ad672dfb97cba8f4d3a57","outcome":"passed"}
+{"at":"2026-12-09T07:45:13.591Z","key":"note-taken|LN26","event":"note","row":"LN26","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-09T07:45:13.591Z","key":"ready|T5|r1|p0","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first"}

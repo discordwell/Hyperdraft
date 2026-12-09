@@ -1,13 +1,13 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 15.4 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.7 of 8.9, T4 4 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T2 1.4 of 8.9
+Bill: 16.3 of 250 agent-hours planned; 96 model runs (not planned); most: T4 4.9 of 8.9, T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T2 1.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 26 rows; 23 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness free.
+Late notes: 26 rows; 24 taken, 2 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | T2 | done, passed | 2 | revise |  |  | - Report written: results/T2/r2/p0/revise.md. Final late-notes read: LN1..LN14. Finishing. |
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
-| T4 | running | 2 | fix |  |  | - Report written to run/results/T4/r1/p0/verifier.md. Late notes still LN1..LN25 at last read. Lane  |
-| T5 | pending | 1 | first |  | needs T4 |  |
+| T4 | done, passed | 2 | fix |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
+| T5 | ready | 1 | first |  |  |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,10 +44,13 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 1 to the harness, 2 a stage must close, 1 with no stage named
+## Open asks: 4 to the harness, 2 a stage must close, 1 with no stage named
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T4-fold-scaffold (to harness): core's foldEvents now takes the game's status table as a third argument (yard/packages/core/src/view.ts; the classic four when none is given). harness/scaffold/client/en
+- T4-tier-word (to harness, about yard/packages/protocol/src/names.ts): The text game marks a card "+" whenever core's observation says `upgraded`, and core sets `upgraded` for any tier above 0 (package
+- T4-mend-enemy (to harness, about yard/packages/core/src/ops.ts): Promise 17's dew (docs/yard/delve/mechanic/synthesis.md 12 and 16.2 row 17: Stowe's tenders stop mending him) waits on an operation tha
+- T4-won-fight (to harness, about yard/packages/core/src/engine/waves.ts): Fork `won-fight`'s second arm (games/delve/bible/forks.json `won-fight`, its `waits`; synthesis 16.4, F3): a cleared room bring
 
 A stage must close (each blocks that stage's end):
 - T3-course-screen (to graphics, for T7): The fight's turn is decided (docs/yard/delve/mechanic/synthesis.md, sections 2 and 5). The row the style left free (packet section 7) becomes the course: three 

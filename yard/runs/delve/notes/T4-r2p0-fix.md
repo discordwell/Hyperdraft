@@ -1,0 +1,23 @@
+# T4 r2 p0 fix notes
+
+- 2026-12-09: started. Lane yard-trunk-lanes/gameplay at dc99cb5f9 (X4b 2408503d merged), tree clean. Late notes LN1..LN26 read.
+- Gate fault: mechanic.contract, 20x mechanic.card-words (every delve card has no words at tier 0; no Mechanic.cardText).
+- Late notes re-read: LN1..LN26, no new rows.
+- Done (LN26 + the gate fault): x4b.ts deleted. course spreads value, cardText, hub (forge), enemyOp, tell; noise spreads value, tell; hesitate, raiseTier, addEnemy {hp} are core's; DelveTuning moved to types.ts; WithMech gone (core MechData). Cases stepless (beats: []), pack and fixtures. spendLimit 0 (unusedParts).
+- Base fault found: tsc failed at dc99cb5f on noise-fixture.ts (c.beats[0] possibly undefined after X4b made beats an array); gone with stepless cases.
+- Tests: every WAITS todo is now an example (promise 2 unused parts, 21 shy loses its move + break, 23 forge on the board, course value digs vs never, words on hand/piles/peek/text, course tell in narration, noise 9 arrival 26 hp + break, noise value holds back the marking dig, noise tell in narration).
+- Probe: t2 on the fixture digs the seam whole in wolf/pack/stone/tor with the course's value, 0 without. On the pack's Fell with the slate starter, 66 ore with the noise's value vs 192 without, over 48 fights.
+- Next: forks.ts dig-price population (forge between fights, 4 policies + never-digs), waits lines re-read, docs.
+- Done: forks.ts dig-price built: four ore policies (oreAt wraps the course's value at 0, 0.5, 1, 2; rules unchanged), the forge's offers taken between an act's fights through core's applyHub (forged), measures.ts digPrice by act. No fork waits; the Waiting type and the "none: it waits" path are gone, so no waiting chunk file can be written. No dig-price chunk files exist under run/jobs (only T6).
+- Fixed tests for real hesitate: twins test sets `shied` as after the Work that set the light down (the observation forecasts the shy as Hesitate).
+- Fast tests: 13 files, 229 passed, 1 todo (kit promise 17: no chassis op mends an enemy; not X4b). tsc clean.
+- Breaks: scratchpad/breaks/r2.json, 13 plants, all caught.
+- Gate in the lane: mechanic.contract pass (7 examined); deleted the verdict file it wrote in the lane.
+- Next: forks' waits lines re-read with a reading (worker lock), docs (synthesis.md), soak, report.
+- Late notes re-read: LN1..LN26, no new rows.
+- forks.json waits re-read: none waits but won-fight (its other arm needs a core path); course-length's three-four-five sentence kept as `note`; "once X4b lands" dropped from every player; the new reading in `about`: seam-pay as-decided at dev seed 0, seam touched in 52.5% of 80 fights (part 23.75%, whole 28.75%), against 12.5% before.
+- dig-price as-decided at dev seeds 0-1 (96 acts) ran end to end: Fell best ore-as-priced 51% of the seam ore, +0.25 acts cleared over ore-none; Salt 0 acts cleared at every policy; Hall best ore-none (2 of 8).
+- Docs: synthesis.md 6 intro, 6.1/6.2 rows, 6.4 list, 16.1 (X4b, wired), 16.2 rows 2/9/21/23, 16.3 two breaks, 16.4 table, 19 item 1.
+- Soak under one lock slot: 4 of 4 passed (3.9 s).
+- Next: report.
+- Report written: run/results/T4/r2/p0/fix.md. Late notes at last read: LN1..LN26.
