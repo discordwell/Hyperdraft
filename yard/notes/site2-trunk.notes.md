@@ -1,0 +1,40 @@
+# site2, the trunk's side: notes
+
+2026-12-08. Branch `yard-site2` (worktree `yard-site2`). The unit's list: CHECK.md "Open" and "What is left".
+
+## Progress
+
+- Started. Read DESIGN.md, CHECK.md, X5-shell.md, X5b check.
+- The trunk had none of the site's yard/ code (runs.ts, site-runs.ts, hosted.ts, shelf-build.ts, the client's notice):
+  yard-site was merged into main, never into yard-trunk. Main's side had just merged trunk 66d98eb3 into main's line
+  (7c4601dd, local, its 4 conflicts outside yard/ resolved there). Fast-forwarded yard-site2 to 7c4601dd: yard/ here is
+  now trunk + site, byte-equal to `git merge-tree origin/yard-trunk origin/yard-site` for yard/, and the outside-yard
+  conflicts carry main's side's own resolution, so a later merge either way is clean.
+- Decision (item 1): a run is recorded whole from its start or not past the moment RECORD RUNS was switched off. A run
+  started while off is never recorded; switched off mid-run, its record stops there (Session.stopRecording, called by
+  the store) and goes from the save (the first game's save says rec "off" so a reload never rebuilds it from the
+  journal); switched on again, nothing more of that run is recorded; the next run is recorded from its start. No client
+  writes a partial run. What was queued while on waits while off and goes when on again.
+- 3e0ebcd3 shell: words from @yard/protocol runlog/words.ts (dated 2026-12-08), off semantics, notice on the shell's
+  new-run page, every key yard.<ns>.* (player id was yard.player, the probe yard.probe). Shell tests 216/216.
+- cdcb1db1 service: header key allowlist (400), nothing past a footer (409; late actions <= footer.n still land).
+  play-server tests 26/26.
+- 5aa410d9 first client: same off semantics. runlog.test 17/17; client project 594 pass, 8 fail all ENOENT
+  loops/frames.jsonl (generated; game:frames started in background, scratchpad frames.log).
+- Plants: old behaviour planted in each of the three: the new tests fail (shell 3, client 4, service 2).
+- Check tools (b0? see log): attack.mjs basic against the bare service (node tools/play-server/hosted.ts on 127.0.0.1:8941,
+  scratch RUNLOG_DIR): 43 as designed, 4 not: the 4 route-path cases (`..%2f`, `%2e%2e`, capitals, `_runlog`), which
+  only the site's Python route refuses (main's side; the bare service takes any path ending /runlog). Flood: 50 x 200,
+  950 x 429; another source 200; a forged left XFF entry 429. plant.mjs "switch" "store" "keys" "limit": 18 of 18 caught
+  (stale plant texts updated: the run cap's Buffer.byteLength line, the store's setEnabled line).
+- 2c91f86b item 4: the shell build writes save-format.json {key, storage, v 2, game, schema, contentHash, variants}
+  from the client module and refuses ns/id mismatch; the first client publishes storage "yard.noir."; shelf-build builds
+  shell games and writes entry.storage. Proof: stub + bench built side by side into one folder (shelf-build.test.ts and
+  scratchpad site/); main's games-json.mjs today lists both, and also lists a planted clash (bench under yard.stub. with
+  another save key); with the patch below it refuses the clash ("stub and bench share one storage prefix").
+- Patch for main's side, scripts/roguelike/games-json.mjs (proved in scratchpad proof/games-json.mjs):
+    in the games map, after `saveKey: e.saveKey,`:
+      storage: typeof e.storage === "string" ? e.storage : e.saveKey.slice(0, e.saveKey.lastIndexOf(".") + 1),
+    after `twice("saveKey", "save key");`:
+      twice("storage", "storage prefix (every key either keeps in the browser would be the other's)");
+  The fallback covers a pin built before entry.storage existed (the first game's d15f1c0a: yard.noir.save -> yard.noir.).
