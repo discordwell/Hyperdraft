@@ -170,7 +170,11 @@ their rewrite (`yard/notes/harness-HG-c.md`):
   said (in the second run 9 of 30 against 3 of 30), and both runs passed "An
   X isn't a signature without a witness. I was the witness.", a quip the
   first game's own voice page bars. It hears a line no newcomer would follow
-  better than a line nobody would say.
+  better than a line nobody would say. The owner's line itself failed every
+  time, but in eight of its twelve answers because "carbon" and "Dot" were not
+  yet known, not because nobody would say it: in a route that had taught both
+  words, it could pass. Reading aloud is still the writer's and the looker's
+  job; the cold read does not replace it.
 - **It knows what the route shows in words.** A name painted only on an
   earlier page is not found, and a picture told in words by the game's own
   writers may say more than a player sees.

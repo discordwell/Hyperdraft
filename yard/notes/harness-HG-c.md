@@ -49,9 +49,12 @@ run (cal2) is the check as it stands.
 | Pairs the readers would cut, before / after | 23 / 7 | 20 / 8 |
 | No verdict (a split) | 0 | 0 |
 
-- **The owner's line fails every time**, on its own as a plant (all three readers, every seat, both runs) and in its
-  old place, the case card's call "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain.
-  Read me this carbon. Bring my Dot home.'" (two of three, both runs).
+- **The owner's line fails every time**, on its own as a plant (all three readers, both runs) and in its old place,
+  the case card's call "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me
+  this carbon. Bring my Dot home.'" (two of three, both runs). **But mostly for the wrong reason.** Of its twelve
+  answers, four say nobody would say it; the rest fail it because "carbon" and "Dot" are not known yet. The readers'
+  ear does not object to "read me this carbon": in a route that had taught both words, the line could pass. This is
+  the check's largest blind spot, and it is the owner's own complaint (WORDS.md, "What it cannot tell").
 - **The new opening's story passes every time**: Ida's three lines, Augie's, and the landlady's period talk.
 - **The one new line failed in cal2** is the first fight's note "Fill the steps to close the case.": sonnet did not
   know "close the case", codex would say "Complete every step to close the case.", opus passed it. Read with the
