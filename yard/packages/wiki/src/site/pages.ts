@@ -484,8 +484,8 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const facts = `<dl class="facts">
 <dt>Act</dt><dd>${d.act}</dd>
 <dt>Kind</dt><dd>${esc(tierText(d.tier, d.street))}</dd>
-<dt>Hint symbol</dt><dd>${symbolChips(model, from, [c.hint])}</dd>
-<dt>Pays</dt><dd>${rich(c.pays, ro(model, from))}</dd>
+${c.hint === null ? "" : `<dt>Hint symbol</dt><dd>${symbolChips(model, from, [c.hint])}</dd>
+`}<dt>Pays</dt><dd>${rich(c.pays, ro(model, from))}</dd>
 <dt>Starts with</dt><dd>${starts}</dd>
 </dl>`;
   const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${richFlags(model, from, w)}</li>`).join("")}</ul>`;

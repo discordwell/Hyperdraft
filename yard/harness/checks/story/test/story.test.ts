@@ -82,11 +82,11 @@ describe("on Her Mark's bible", () => {
 /** The check that names a plant, the plant's finding it must show, and the source its red is on. */
 const PLANTED: readonly (readonly [string, string, RegExp])[] = [
   ["story.pieces-read-as-intended", "story.unintroduced-person", /a1\.shakedown.*person nell before any scene of the run introduces it/],
-  ["story.spine-must", "story.reason-off-spine", /hale-floods.*not on lines every run sees; only a2\.rosa states it/],
+  ["story.spine-must", "story.reason-off-spine", /hale-floods.*not stated by a scene every run sees; only a2\.rosa states it: shown in its picture or said/],
   ["story.one-face-one-person", "story.painting-two-names", /person\.chairman carries two names: Matt Gorski and the old miner/],
   ["story.no-text-says-no-effect", "story.says-no-effect", /a1\.jungle\/line \d+.*has no effect/],
   ["story.dates-agree", "story.year-disagrees", /puts tom-died in 1923; the chronology has 1921/],
-  ["story.turn-on-spine", "story.turn-in-pool", /genre turn .* is not on lines every run sees/],
+  ["story.turn-on-spine", "story.turn-in-pool", /genre turn .* is not stated by a scene every run sees/],
   ["story.boss-reason-felt", "story.reason-in-fight", /no spine line before .*Ledger Cage says what Silas Fenn did/],
   ["story.villain-graph", "story.boss-untied", /no line every run hears ties Ambrose Hale to Corwin Ashworth/],
   ["story.cast-wants", "story.gone-speaks", /Harlan Dunne speaks in The Civic Improvement Ball, after Sluice Gate Nine/],

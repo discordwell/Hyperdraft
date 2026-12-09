@@ -1,0 +1,32 @@
+# T7 r1 p1 looker-screen notes
+
+- 2026-12-09: started. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics. Late notes read: LN1..LN36.
+- Lane head 7737df31d + p0 fixer's uncommitted changes; dist built 10:21:58 after last source edit (10:19). Looking at that build (client build 8ca799ba1aeb).
+- Gate on this tree (verdicts to scratchpad/ls/runs): every gate passes; art.screens band fails 10 of 20 (known, fixer's open 1).
+- Resize sweep record covers 6 kinds only: title, newRun, fight, reward, run, ending. Not the intro, the drawers, a Work's replay, the aim. To test by hand.
+- Another looker holds a Playwright browser + play server on 4871 (logs in scratchpad/look). slots.browsers = 1: do the no-browser reading first.
+- Late notes re-read: LN1..LN36, no new rows.
+- Shot all 49 scripted frames at 5 sizes into scratchpad/ls/shots (own script tools/shoot.ts, port 5193), 0 page errors.
+- Findings so far (static frames, all 5 sizes):
+  - F-wrap: a card's glyph line wraps between a glyph and its number (Mattock "seam" / "4" in the opening hand at 1440; Pick laid "seam"/"2" at 1024; Chisel's tier glyph / "+1 ->"; Drystone "+5"). faceLine joins parts with spaces, nothing keeps a part whole.
+  - F-titles: card titles cut at the top beyond ask T7-card-name-ink: one-line titles on the reward at 1024, 1440, 2560 (MUFFLE, MATTOCK); two-line at every size.
+  - F-rows: at 1024 with three foes (fell-broken) the intent rows run together; wolf 2's hit chip lies over wolf 1's snap mark (539..573 vs 571).
+  - F-marks: foe marks (front, lit/dark, night, snaps back N) stand in the intent row above the figure; "snaps back 6" (a standing status) reads as a second intent; facts read them as neither intent nor status.
+- Play 1440 Regular (play/1440-regular): lost the first fight in 4 Works laying left to right. Wren's after-tag said ->58, she ended the Work at 42 (hidden wolf's hit not in the forecast).
+- Play 1024 Hard, recorded (play/1024-hard, runlogs/): won 2 fights, reward + run pages by mouse, lost the 3rd. sim:runlog replays it: 56 decisions, 0 refused.
+  - Turn 5 of the first fight at 1024: wolf 2's "hit 10" chip covers wolf 1's "snaps back 6" mark (its 6 hidden). L140 in live play.
+  - Wren's after-tag counts only the row (->58), then the foes' visible bite and the hidden wolf took her to 42; Work's own tip says "Then the foes act".
+  - Wren's step-in to the farthest foe walks through the front wolf (1440 replay 036).
+- Tooltip probe (tips-fight-1440.json): every point down every hand card shows the card's sentence when hovered from outside. Earlier nulls were my sweep moving within one card. Not a defect.
+- Encounter staging sheets at 1024: three crawlers (Salt) and three wolves read as one long body; the Hall's lantern cage sits behind the first foe's marks (enc 19); Fell intent rows sit on the horizon line (enc 2, 7).
+- Resize sweep (the spec's motion + the grid walk) on every scripted frame: 37 of 49 clean so far.
+- Causes traced (for the report):
+  - Glyph/number split: shell Card.tsx RulesText draws each {glyph:} as an SVG atomic inline; a line may break after it, before its number. delve faceLine (table.tsx) feeds parts joined by spaces.
+  - Title cut: shell Card.tsx line 187-188, name span lineHeight 1 under overflow hidden: any title whose ink rises above 1em is cut, one line or two (ask T7-card-name-ink names two-line only).
+  - Rows run together: fight.tsx FoeHead lays the intent and every mark in one row centred on the foe, unbounded by the foe's place.
+- Ten-card hand at 1024 (hall-8): the fan hides each card's right end (numbers) and cuts names (LAMPSTON, MATTOC). To check whether a hover lifts the card (tools/fan.ts).
+- Sweep: 46 of 49 clean.
+- Resize sweep on all 49 scripted frames (spec motion + grid walk): no fault on any (sweep-all.json).
+- Live resize (live/): intro, entrance, tooltip, drag, replay, drawer re-lay out with no error. A tooltip closes on resize (fine). Mid-drag, the card ghost keeps its old window spot and size at 1024 (120 px over 96 px cards), then at 1920 rescales and jumps ~220 px off the pointer until the mouse moves. Drop after resize lays the card (revision 1).
+- NEW (worst 2): a dark keyline-ink double of a figure stands behind and above it while it walks back after a blow: Wren and the wolf, every Work, 1440, clock held (steps-1440/s11..s17, s29..s32; crop-double.png). Shell stage (actors.ts keyline outline copies); delve's skin sets a keyline.
+- States at 1024 (states-1024/): click-then-block, lift, undo, W all work; an occupied-block drop says 'Pick is already on block 1'. Work's tip does not name W. Ten-card fan: hover shows the sentence, no lift. Report written to results/T7/r1/p1/looker-screen.md. Servers and browsers closed. Late notes: LN1..LN36, unchanged.

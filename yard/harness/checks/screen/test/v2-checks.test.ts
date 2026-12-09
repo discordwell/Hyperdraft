@@ -14,6 +14,7 @@ import { screenOf } from "../screen.ts";
 import { SWEEP_BASE_V2_FILE, baseFrameV2, plantRecord, sweepBase } from "../../../plants/screen/base.ts";
 import v2Clipped from "../../../plants/screen/v2-clipped-move-on.plant.ts";
 import v2LabelCut from "../../../plants/screen/v2-label-cut.plant.ts";
+import v2InkCut from "../../../plants/screen/v2-ink-cut.plant.ts";
 import v2Covered from "../../../plants/screen/v2-cards-covered.plant.ts";
 import v2ControlCovered from "../../../plants/screen/v2-control-covered.plant.ts";
 import v2Intent from "../../../plants/screen/v2-intent-as-words.plant.ts";
@@ -65,6 +66,13 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     const v = await onPlant(clipping, v2LabelCut, t.ctx);
     expect(faultsOf(v)).toEqual(["screen.clipped contract/fight @1440x900"]);
     expect(v.faults![0]!.message).toMatch(/has its words cut inside it/);
+  });
+
+  // HG (ask T7-card-name-ink): a card title's capitals cut by its own line box, which nothing overflows by scrollHeight.
+  it("screen.clipping: a card title whose letters' ink its line box cuts", async () => {
+    const v = await onPlant(clipping, v2InkCut, t.ctx);
+    expect(faultsOf(v)).toEqual(["screen.clipped contract/fight @1024x768"]);
+    expect(v.faults![0]!.message).toMatch(/have their letters' ink cut by a box around them/);
   });
 
   it("screen.glyphs: an intent chip in words", async () => {

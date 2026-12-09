@@ -6,7 +6,10 @@
 // every variant side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra
 // loose ones"), each a link to the game under it. The owner, 2026-12-09 (BRIEF 5.21), on a page that held one link
 // marked "draft, not measured": "Excess \"unmeasured\" a whole selection screen at the beginning": so a game with one
-// way to play opens straight into it, and no link carries a mark. The game is --game, else the one whose shell build --dir is
+// way to play opens straight into it, and no link carries a mark. A game not in tuning (its manifest's `inTuning`; BRIEF
+// 5.19: one tuning on screen) opens its default variant straight in too, whatever it holds: its other variants are the
+// harness's, reachable by address (`?variant=`), and a page of workshop names before the game is one choice too many
+// (the second game's slice, 2026-12-09). The game is --game, else the one whose shell build --dir is
 // (packages/shell/dist/<id>), else the first game; a game the shell draws lists its engine's variants (the X5 check,
 // 2026-12-08: the page listed the first game's variants for any build it served). GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
@@ -31,17 +34,22 @@ export const DEFAULT_LOGS = join(homedir(), ".yard", "runlogs");
 const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** A game as its play page lists it: its name as a player knows it, and its variants (none: the game as it is). */
-export type PlayGame = { readonly name: string; readonly variants: readonly { readonly name: string; readonly title: string; readonly about: string | null }[] };
+export type PlayGame = {
+  readonly name: string;
+  readonly variants: readonly { readonly name: string; readonly title: string; readonly about: string | null; readonly isDefault?: boolean }[];
+  /** Its manifest says it is in tuning: its variants are offered side by side. */
+  readonly inTuning?: boolean;
+};
 
 /** The game `id` as its play page lists it: a game the shell draws by its engine's variants, any other by its pack's. */
 export async function playGameOf(id: string): Promise<PlayGame> {
   const m = readManifest(id);
   if (clientOf(m)?.kind === "shell") {
     const c = await loadShellClient(m);
-    return { name: m.title, variants: c.engine.variants.map((v) => ({ name: v.name, title: v.title, about: null })) };
+    return { name: m.title, inTuning: m.inTuning === true, variants: c.engine.variants.map((v) => ({ name: v.name, title: v.title, about: null, isDefault: v.isDefault })) };
   }
   const pack = (await import(packUrl(m))) as Readonly<Record<string, Game>>;
-  return { name: m.title, variants: variantsOf(pack[m.pack.export]!).map((v) => ({ name: v.name, title: v.title, about: v.about })) };
+  return { name: m.title, inTuning: m.inTuning === true, variants: variantsOf(pack[m.pack.export]!).map((v) => ({ name: v.name, title: v.title, about: v.about, isDefault: v.isDefault })) };
 }
 
 /** The game a folder serves when no --game names one: the shell's build of a game is `.../shell/dist/<id>`. */
@@ -50,10 +58,14 @@ export function gameOfDir(dir: string): string {
   return basename(dirname(resolve(dir))) === "dist" && basename(dirname(dirname(resolve(dir)))) === "shell" && gameIds().includes(id) ? id : DEFAULT_GAME;
 }
 
-/** Where `/` goes when the game leaves nothing to choose (no variant, or one): the game itself. Null: the play page is shown. */
+/**
+ * Where `/` goes when the game leaves nothing to choose: the game itself, with no variant, one, or a game not in tuning
+ * (its default variant). Null: the play page is shown.
+ */
 export function straightIn(game: PlayGame): string | null {
   if (game.variants.length === 0) return "index.html";
   if (game.variants.length === 1) return `index.html?variant=${encodeURIComponent(game.variants[0]!.name)}`;
+  if (game.inTuning !== true) return `index.html?variant=${encodeURIComponent((game.variants.find((v) => v.isDefault === true) ?? game.variants[0]!).name)}`;
   return null;
 }
 

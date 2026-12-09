@@ -82,7 +82,7 @@ function model(id: string, events: string[], blind: (a: Answer) => Answer = (a) 
       await new Promise((r) => setTimeout(r, opts.delay ?? 0));
       if (opts.live !== undefined) opts.live.now--;
       if (opts.down === true) throw new ToolFault(opts.tool ?? "the claude CLI", "exited 1: unable to connect");
-      return { answer: blind(JSON.parse(readFileSync(picture.file, "utf8")) as Answer), spend: { ms: 1000, input: 3000, output: 200 } };
+      return { answer: blind(JSON.parse(readFileSync(picture!.file, "utf8")) as Answer), spend: { ms: 1000, input: 3000, output: 200 } };
     },
   };
 }

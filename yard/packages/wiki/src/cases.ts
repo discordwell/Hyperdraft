@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, withVoice } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, observe, opsIn, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -29,7 +29,8 @@ export type StepFacts = {
 export type CaseFacts = {
   readonly def: CaseDef;
   readonly slug: string;
-  readonly hint: Sym;
+  /** Rule 113's hint, or null for a case whose steps name no symbol (core `caseHint`; ask T5-wiki-hint): no hint is drawn. */
+  readonly hint: Sym | null;
   readonly steps: readonly StepFacts[];
   /** The enemies on the board as it starts, with their character names and flags. */
   readonly enemies: readonly { readonly enemy: string; readonly name: string; readonly note: string | null }[];
@@ -286,7 +287,7 @@ export function caseFacts(game: Game): CaseFacts[] {
     return {
       def: c,
       slug: slugOf(c.id),
-      hint: hintSymbol(c),
+      hint: caseHint(c),
       steps,
       enemies,
       waves: describeWaves(game, c),

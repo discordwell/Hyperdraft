@@ -4,8 +4,8 @@
 // and the sim's greedy and searching players play whole fights of it.
 
 import { describe, expect, it } from "vitest";
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, migrateSave, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic, Words } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -649,8 +649,8 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
   it("the observation names the parts the game does not use, and the first game's names none", () => {
     const v = observe(fixture, fight("first")).screen;
     if (v.view !== "encounter") throw new Error("not a fight");
-    // X4c: no card of the fixture scries, so it has no window either.
-    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window"]);
+    // X4c: no card of the fixture scries, so it has no window either; HG: no Scene of it acts.
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit", "window", "scene"]);
     expect(unusedParts(noir)).toEqual([]);
   });
 
@@ -825,7 +825,8 @@ describe("X4c 1: a card's tier, read right", () => {
     const key = legalActions(fixture, board).find((l) => l.action.t === "mech")!.key;
     const { state, events } = act(board, key);
     const uid = Number(key.split(":")[2]) as CardUid;
-    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} (dressed) is upgraded.`);
+    // HG (ask T5-chassis-text 3): raised, it says the tier it reaches in the module's word, as a person would.
+    expect(narrate(events, observe(fixture, board), observe(fixture, state))).toContain(`${fixture.content.cards[cardOf(state, uid) as never]!.name} is raised to dressed.`);
   });
 
   it("no word: a + for each tier above the game's starting tier, the same in the hand, the text game and a row's name; Junk reads plain", () => {
@@ -1098,5 +1099,231 @@ describe("X4c 7: the nits", () => {
     expect(kinds[0]).toBe("walkBeat");
     expect(kinds.slice(1).every((t) => t === "mech")).toBe(true);
     expect(kinds.length).toBeGreaterThan(1);
+  });
+});
+
+// HG (ask T7-mech-about): a module's event named nothing it was about, though the module knew it, so a screen could not
+// stamp the enemy a card shied, fly a card from its place or move a place's numbers on the event's own cue.
+describe("HG 1: a module's event says what it is about", () => {
+  it("the cairn's strike names its card, its place and the enemy it hits; its stacking names its card and place", () => {
+    const s0 = fight("first");
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const front = read(s0).enc.enemies[0]!.uid;
+    const { events } = act(s0, `endTurn:${strike},${guard}`);
+    const mech = flat(events).filter((e): e is Extract<GameEvent, { e: "mech" }> => e.e === "mech" && e.by === "cairn" && (e.ev === "struck" || e.ev === "stacked"));
+    expect(mech.map((e) => [e.ev, e.about])).toEqual([
+      ["struck", { card: strike, block: 0, foe: front }],
+      ["stacked", { card: guard, block: 1 }],
+    ]);
+  });
+
+  it("an event its module says nothing about carries no `about`, so the first game's events are as they were", () => {
+    const { events } = act(fight("first"), "endTurn:");
+    const told = flat(events).filter((e) => e.e === "mech" && e.by === "cairn" && e.ev === "stands");
+    expect(told.length).toBeGreaterThan(0);
+    for (const e of told) expect("about" in e).toBe(false);
+  });
+});
+
+// HG (ask T5-forecast-member): a game whose turn's end fires cards in an order (delve's Work) shows before the turn ends
+// what will fire where and at which tier, and what is shown is what happens. The member is the module's; core runs it on
+// a public copy.
+describe("HG 2: the forecast of a turn's end", () => {
+  const s0 = edit(fight("first"), (es) => {
+    for (const c of Object.values(es.run.deck)) if (c.card === GUARD) es.run.deck[c.uid] = { ...c, tier: 1 };
+  });
+  const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+  const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+
+  it("names each fire's place, card, tier and count, in order, and changes nothing", () => {
+    const before = JSON.stringify(s0);
+    expect(payloadForecast(read(s0), `${strike},${guard}`)).toEqual([
+      { at: 0, card: strike, tier: 0, times: 1 },
+      { at: 1, card: guard, tier: 1, times: 1 },
+    ]);
+    expect(JSON.stringify(s0)).toBe(before);
+  });
+
+  it("what is shown is what happens: the fires are the stones the step then works, card and place", () => {
+    const payload = `${guard},${strike}`;
+    const shown = payloadForecast(read(s0), payload)!.map((f) => ({ card: f.card, block: f.at }));
+    const { events } = act(s0, `endTurn:${payload}`);
+    const worked = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cairn" && e.about?.card !== undefined ? [{ card: e.about.card, block: e.about.block }] : []));
+    expect(worked).toEqual(shown);
+  });
+
+  it("is null for a payload the module refuses, and undefined for a module that forecasts nothing (the first game)", () => {
+    expect(payloadForecast(read(s0), `${strike},${strike}`)).toBeNull();
+    expect(payloadForecast(read(s0), "not a stack")).toBeNull();
+    expect(noir.rules.mechanics.defining.endTurn?.forecast).toBeUndefined();
+    expect(payloadForecast(read(s0, noir), "")).toBeUndefined();
+  });
+});
+
+// HG (asks T5-contract-members, T5-found-tier): what the second game's T5 changed in the run layer a module relies on,
+// held on the fixture so it holds for any game (docs/yard/harness/X4-contract.md, "What HG added").
+describe("HG 3: the run layer a module relies on", () => {
+  const ACT = fixture.content.acts[0]!;
+  /** The fixture's board on `day` of Hard, with `leads` on it and the mason paid. */
+  const boardOn = (day: number, leads: readonly string[]): GameState => {
+    const s = cloneState(newRun(fixture, { seed: seed(11), difficulty: "hard" }));
+    s.screen = { screen: "board" };
+    s.run.day = day;
+    s.run.leads = leads.map((lead) => ({ lead: lead as never, lastDay: day, soured: false }));
+    s.run.mech = { ...s.run.mech, cairn: { act: s.run.act, stones: MASON } };
+    return s;
+  };
+  const mason = (s: GameState) => legalActions(fixture, s).filter((l) => l.action.t === "mech");
+
+  it("a module's acts between fights are listed on a day a lead must be followed, and on the reward screen", () => {
+    const forced = boardOn(fixture.content.economy.daysPerAct - 1, [ACT.midpoint]);
+    expect(legalActions(fixture, forced).some((l) => l.action.t === "follow")).toBe(true);
+    expect(mason(forced).length).toBeGreaterThan(0);
+    const reward: GameState = { ...boardOn(2, []), screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: GUARD as never, tier: 0 }] }], later: [], followUps: [], bossClosed: false } };
+    const raise = mason(reward)[0];
+    expect(raise).toBeDefined();
+    const r = step(fixture, reward, raise!.action);
+    if (!r.ok) throw new Error("the raise was refused on the reward screen");
+    expect(r.state.screen).toEqual(reward.screen);
+  });
+
+  it("every day the act's elites are rolled for is a day a lead arrives, and not the midpoint's (rule 121)", () => {
+    const last = fixture.content.economy.daysPerAct;
+    const arrives = (d: number) => d === 2 || (d >= 3 && d <= last - 2 && d !== MIDPOINT_DAY);
+    for (let i = 0; i < 40; i++) {
+      const days = eliteDays(fixture, newRun(fixture, { seed: seed(1000 + i), difficulty: "hard" }).run);
+      expect(days.filter((d) => !arrives(d)), `seed ${1000 + i}`).toEqual([]);
+    }
+  });
+
+  it("Hard's first elite is due no later than the day before the midpoint must be, whatever the economy says (rule 132)", () => {
+    const eco = fixture.content.economy;
+    expect(eco.hard.firstEliteBy).toBeGreaterThan(eco.daysPerAct - 2);
+    expect(firstEliteBy(fixture)).toBe(eco.daysPerAct - 2);
+    const s = boardOn(eco.daysPerAct - 2, [ACT.midpoint, ACT.elites[0]!]);
+    expect(mustFollow(fixture, s)).toEqual({ lead: ACT.elites[0], rule: 132 });
+  });
+
+  it("a card found in a run starts at the starter's tier, one up where the act's chance upgrades it", () => {
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } } };
+    expect([foundTier(fixture), foundTier(slate)]).toEqual([0, 1]);
+    for (let i = 0; i < 20; i++) {
+      const run = cloneState(newRun(slate, { seed: seed(2000 + i), difficulty: "regular" })).run;
+      const offer = rollCardOffer(slate, run, rngKeys.offer(`hg/${i}` as never), "normal");
+      for (const o of offer) expect([1, 2], `seed ${2000 + i}`).toContain(o.tier);
+    }
+  });
+
+  it("an end of the turn the module refuses is refused with the module's words for why", () => {
+    const s0 = fight("first");
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const r = step(fixture, s0, { t: "endTurn", payload: `${strike},${strike}` });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.rejected).toEqual({ reason: "illegal", key: `endTurn:${strike},${strike}`, why: "a card is stacked once" });
+  });
+});
+
+// HG (ask T5-chassis-text): the chassis's text on a game with its own words, by its words and its modules, never by its
+// id; the first game's words keep its lines (its text digest is unchanged).
+describe("HG 4: the chassis's text on a game with its own words", () => {
+  /** The fixture's first fight, its waves spent, the echo owing `owed`. */
+  const lastIn = (owed: number): GameState =>
+    edit(fight("first"), (es) => {
+      for (const w of es.enc.waves) w.came = Math.max(1, w.came);
+      stateOf<EchoState>(es, echo).owed = owed;
+    });
+  const screenOf = (s: GameState, game: Game = fixture) => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    return v;
+  };
+
+  it("with an arrival a module told still to come, the screen does not say the last of them are in", () => {
+    const told = screenOf(lastIn(1));
+    expect(told.fightThrough).toEqual({ standing: told.enemies.length, coming: 1 });
+    const text = renderObservation(observe(fixture, lastIn(1)));
+    expect(text).toContain(`Beat the ${told.enemies.length} standing to win the fight before the one told comes in.`);
+    expect(text).not.toContain("The last of them are in");
+    // Nothing told: the line as it was, and the observation without the count.
+    expect(screenOf(lastIn(0)).fightThrough).toEqual({ standing: told.enemies.length });
+    expect(renderObservation(observe(fixture, lastIn(0)))).toContain(`The last of them are in: beat the ${told.enemies.length} standing to win the fight.`);
+  });
+
+  /** An enemy act made by hand on the fixture's first fight: the first foe gives itself a status, guards and hits you. */
+  function actLines(words: Partial<Words> | undefined): string[] {
+    const s = fight("first");
+    const foe = read(s).enc.enemies[0]!;
+    const name = fixture.content.enemies[foe.enemy]!.name;
+    const events: EventBlock[] = [
+      {
+        block: "enemyTurn",
+        label: "",
+        children: [
+          {
+            block: "enemyAct",
+            label: name,
+            children: [
+              { e: "status", unit: { unit: "enemy", uid: foe.uid }, status: "weak" as never, delta: 2, after: 2 },
+              { e: "block", unit: { unit: "enemy", uid: foe.uid }, delta: 8, after: 8 },
+              { e: "hit", target: { unit: "player" }, amount: 5, attack: true, absorbed: 0 },
+            ],
+          },
+        ],
+      },
+    ];
+    const game: Game = words === undefined ? fixture : { ...fixture, words: { ...fixture.words, ...words } };
+    const obs = observe(game, s);
+    return narrate(events, obs, obs);
+  }
+
+  it("a foe's act is led by the name the screen gives it, which a line naming it does not repeat, and a total reads ', to N'", () => {
+    const s = fight("first");
+    const foe = read(s).enc.enemies[0]!;
+    const named = `${fixture.content.enemies[foe.enemy]!.name} ${foe.uid}`;
+    const lines = actLines(undefined);
+    expect(lines).toContain(`${named} gains 8 Block, to 8.`);
+    expect(lines).toContain(`${named}: you take 5.`);
+    expect(lines.some((l) => l.startsWith(`${named}: ${named}`))).toBe(false);
+    // The first game's words: led by its kind, totals in brackets, as its players read them.
+    const kind = actLines({ actorLead: noir.words!.actorLead!, totals: noir.words!.totals! });
+    expect(kind).toContain(`${fixture.content.enemies[foe.enemy]!.name}: you take 5.`);
+    expect(kind).toContain(`${named} gains 8 Block (8).`);
+  });
+
+  it("a foe that loses its move says so in the game's words; the first game's words keep Hesitate", () => {
+    const s = edit(fight("first"), (es) => hesitate(es, es.enc.enemies[0]!.uid));
+    const plain = renderObservation(observe(fixture, s));
+    expect(plain).toMatch(/intends Hesitate/);
+    const worded: Game = { ...fixture, words: { ...fixture.words, hesitates: "loses its next move" } };
+    const text = renderObservation(observe(worded, s));
+    expect(text).toMatch(/; loses its next move/);
+    expect(text).not.toMatch(/Hesitate/);
+  });
+
+  it("a hit a module takes whole does not say you take it", () => {
+    const s0 = edit(fight("flags"), (es) => void (stateOf<CairnState>(es, cairn).height = 20));
+    const { state, events } = act(s0, "endTurn:");
+    const lines = narrate(events, observe(fixture, s0), observe(fixture, state));
+    const shove = lines.filter((l) => / of 4: /.test(l) || / take 4: /.test(l));
+    expect(shove.length).toBe(1);
+    expect(shove[0]).toMatch(/you take nothing of 4: 4 taken before Block, 0 into Block, 0 off your HP\.$/);
+  });
+
+  it("a game none of whose Scenes act prints no Scene; the first game's Scenes act", () => {
+    expect(renderObservation(observe(fixture, fight("first")))).not.toMatch(/^Scene:/m);
+    expect(unusedParts(noir)).not.toContain("scene");
+  });
+
+  it("a mend's words say what lands: the HP its one target is short, as its part does", () => {
+    const tend = (down: number) =>
+      edit(fight("tend"), (es) => {
+        es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - down;
+        stateOf<CairnState>(es, cairn).height = 4;
+      });
+    const text = (s: GameState) => screenOf(s).enemies.find((e) => e.enemy === TENDER)!.intent!.text;
+    expect(text(tend(3))).toContain("mends Scaffold Dummy 3");
+    expect(text(tend(8))).toContain(`mends Scaffold Dummy ${TEND}`);
   });
 });

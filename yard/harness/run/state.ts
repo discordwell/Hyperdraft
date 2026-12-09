@@ -246,8 +246,11 @@ export type StageResult = {
   failed: number;
   agentHours: number | null;
   modelRuns: number;
-  /** Look-and-fix defects still open, worst first. */
-  open: { what: string; worst: number }[];
+  /**
+   * Look-and-fix defects still open, worst first. `asks`: the asks an item says it waits on, by id (its `ask`, or "ask
+   * <id>" in its words): an item only another lane or the harness can fix.
+   */
+  open: { what: string; worst: number; asks: string[] }[];
   /** Pictures to redo, of a batch; cards and relics drawn in code; enemies and people still without one. */
   redo: { keys: string[]; batch: number; drawn: string[]; missing: string[] } | null;
   /** A step back the stage asks for: "solved" from players, tuning to the pool. */
@@ -259,10 +262,20 @@ export type StageResult = {
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
+/** The asks an open item's words name: "ask <id>", the id with or without backticks (an ask's id is its stage and a slug). */
+export function asksNamedIn(what: string): string[] {
+  return [...what.matchAll(/\bask\s+`?([A-Z][A-Z0-9]*\d-[a-z0-9]+(?:-[a-z0-9]+)*)`?/g)].map((m) => m[1]!);
+}
+
 export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const r = obj(raw);
   const stopped = Array.isArray(r["stopped"]) ? r["stopped"].map(obj).map((x) => ({ label: String(x["label"] ?? ""), why: String(x["why"] ?? "") })) : [];
-  const open = Array.isArray(r["open"]) ? r["open"].map(obj).map((x) => ({ what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0 })) : [];
+  const open = Array.isArray(r["open"])
+    ? r["open"].map(obj).map((x) => {
+        const what = String(x["what"] ?? "");
+        return { what, worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: [...new Set([...(typeof x["ask"] === "string" ? [x["ask"]] : strings(x["ask"])), ...asksNamedIn(what)])] };
+      })
+    : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
   const sb = obj(r["stepBack"]);
   const h = obj(r["halt"]);
@@ -607,6 +620,8 @@ export type GateInput = {
   readonly gateError: string | null;
   readonly results: readonly StageResult[];
   readonly asks: readonly string[];
+  /** Every ask of the run, by id and status: what an open item's asks are read against. */
+  readonly filed?: readonly { readonly id: string; readonly status: string }[];
   readonly lineOf: (check: string) => Line;
   /** Runs the flat-game check (2.7) and returns its verdict, or null when no such check is registered. */
   readonly flatGame: () => Promise<Verdict | null>;
@@ -681,15 +696,32 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     return fixLoop(s, tx, input, `the gate failed: ${blocking.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}`);
   }
 
-  // Look and fix (2.5): defects still open go round again, then to the page, worst first.
-  const defects = results.flatMap((x) => x.open).sort((a, b) => b.worst - a.worst);
+  // Look and fix (2.5): defects still open go round again, then to the page, worst first. An item only another lane or
+  // the harness can fix names its ask: while that ask is filed and open, the item opens no round (another round cannot
+  // fix it) and is listed with its ask; one that names an ask never filed fails the round (the second game's slice,
+  // 2026-12-09: rounds were spent on items waiting on asks already filed).
+  const filed = new Map((input.filed ?? []).map((a) => [a.id, a.status]));
+  // A filed ask's id in backticks names it too, as a fixer writes one ("until `T7-card-name-ink` lands").
+  const all = results
+    .flatMap((x) => x.open)
+    .map((d) => ({ ...d, asks: [...new Set([...d.asks, ...[...d.what.matchAll(/`([^`\s]+)`/g)].map((m) => m[1]!).filter((id) => filed.has(id))])] }))
+    .sort((a, b) => b.worst - a.worst);
+  const unfiled = all.flatMap((d) => d.asks.filter((a) => !filed.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`));
+  if (unfiled.length > 0) return fixLoop(s, tx, input, `open items name asks that are not filed: ${unfiled.join("; ")}`);
+  const waits = (d: (typeof all)[number]): string[] => d.asks.filter((a) => filed.get(a) === "open");
+  const waiting = all.filter((d) => waits(d).length > 0);
+  const defects = all.filter((d) => waits(d).length === 0);
+  if (waiting.length > 0) {
+    st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${waits(d).join(", ")})`)];
+    tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: waits(d) })) });
+  }
   if (defects.length > 0) {
     if (L.look < LOOK_ROUNDS) {
       L.look += 1;
       return nextRound(s, tx, id, "look-fix", `${defects.length} defects still open: ${defects.map((d) => d.what).join("; ")}`);
     }
     tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
-    st.listed.defects = defects.map((d) => d.what);
+    st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
     tx.log("listed", `listed|defects|${id}|r${r}`, { stage: id, round: r, defects: st.listed.defects });
   }
 

@@ -50,6 +50,12 @@ describe("the nine shapes", () => {
     expect(parts.common).toBe(commonText());
   });
 
+  // The runner reads an open item's `ask` (harness/run/state.ts afterGate); a result schema without it leaves the fixer
+  // only the item's words to name the ask an item waits on (the second game's slice, 2026-12-09).
+  it("let an open or found item name the ask it waits on, `ask`", () => {
+    expect(commonText()).toMatch(/^const ITEMS = .*properties: \{ what: STR, worst: \{ type: 'number' \}, ask: STR \}/m);
+  });
+
   it.skipIf(skillPrefix() === null)("prefix.js is the revive skill's prefix, byte for byte, where the skill is installed", () => {
     expect(prefixText()).toBe(skillPrefix());
   });

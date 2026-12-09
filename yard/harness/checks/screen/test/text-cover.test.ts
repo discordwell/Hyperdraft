@@ -115,7 +115,8 @@ describe("screen.hand-veiled", () => {
     const { cover: _none, ...unread } = page;
     expect(veiled(unread as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
     // A play turn is read as a choice is: a page whose cover was never read fails; a page between fights is not read.
-    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
+    const { cover: _read, ...fight } = baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2 & { cover?: CoverFacts };
+    expect(veiled(fight as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
     expect(veiled(baseFrameV2("between").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
     expect(coverOfPage(page, 0.5).cards.length).toBeGreaterThan(0);
   });

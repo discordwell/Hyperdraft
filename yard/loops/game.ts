@@ -19,7 +19,7 @@
 // have is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
 import type { Manifest } from "../packages/core/node/manifest.ts";
-import { YARD, finish, forGame, gameTableSteps, loopGame, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { YARD, finish, forGame, gameTableSteps, loopGame, rerunTimeouts, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
@@ -80,5 +80,5 @@ if (import.meta.main) {
   const workers = workersOf(argv);
   const t0 = performance.now();
   console.log(`pnpm game: ${game.id} in ${YARD} on ${workers} workers`);
-  process.exit(finish("pnpm game", t0, await Promise.all(forGame(gameSteps(game, workers), game).map(runStep))));
+  process.exit(finish("pnpm game", t0, await rerunTimeouts(await Promise.all(forGame(gameSteps(game, workers), game).map(runStep)))));
 }

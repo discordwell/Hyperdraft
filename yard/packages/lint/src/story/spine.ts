@@ -1,6 +1,7 @@
 // The spine (DESIGN 6.2): rule 2, a gate for any story, and defaults 2, 3 and 4 of this story's method.
 //
-// Rule 2: what the outline calls needed is on lines every run sees; by default each boss and why it must fall (B 5.14:
+// Rule 2: what the outline calls needed is stated by a scene every run sees, by its picture or in talk (never a line
+// written to carry it: docs/yard/harness/WORDS.md rule 2); by default each boss and why it must fall (B 5.14:
 // "why do we care about taking down the boss"). Default 2: the genre turn is one of those facts. Default 3: each boss's
 // reason is felt before the fight. Default 4: one villain is behind every act, by the ties every run hears.
 
@@ -26,7 +27,7 @@ export const spineMust: StoryRule = {
   rule: "2",
   kind: "any-story",
   needs: ["spine", "facts"],
-  what: "Every fact in spine.must, and each boss with why it must fall, appears on lines every run sees.",
+  what: "Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.",
   read(story) {
     return guarded(this, story, () => {
       const found: Finding[] = [];
@@ -36,7 +37,7 @@ export const spineMust: StoryRule = {
         if (fact === undefined) { found.push({ code: "story.unknown-fact", path: `spine.must/${f}`, message: `the spine needs fact ${f}, which the story's facts do not hold` }); continue; }
         if (!everyRun(story, states(f))) {
           const where = statedIn(story, f);
-          found.push({ code: "story.must-off-spine", path: `spine.must/${f}`, message: `"${fact.says}" is not on lines every run sees${where.length === 0 ? "; no scene states it" : `; only ${where.join(", ")} states it`}` });
+          found.push({ code: "story.must-off-spine", path: `spine.must/${f}`, message: `"${fact.says}" is not stated by a scene every run sees${where.length === 0 ? "; no scene states it" : `; only ${where.join(", ")} states it`}: shown in its picture or said as it would come out in talk, never a line written to carry it` });
         }
       }
       for (const b of story.spine.bosses)
@@ -69,7 +70,7 @@ export const turnOnSpine: StoryRule = {
       if (t === null) return { read: true, examined: 0, found: [{ code: "story.no-turn", path: "spine.turn", message: "the bible takes default 2 and names no genre turn" }], printed: [] };
       const found: Finding[] = [];
       if (!story.spine.must.includes(t.fact)) found.push({ code: "story.turn-not-must", path: `spine.turn/${t.fact}`, message: `the genre turn ${t.fact} is not in spine.must` });
-      if (!everyRun(story, states(t.fact))) found.push({ code: "story.turn-off-spine", path: `spine.turn/${t.fact}`, message: `the genre turn "${factOf(story, t.fact)?.says ?? t.fact}" is not on lines every run sees` });
+      if (!everyRun(story, states(t.fact))) found.push({ code: "story.turn-off-spine", path: `spine.turn/${t.fact}`, message: `the genre turn "${factOf(story, t.fact)?.says ?? t.fact}" is not stated by a scene every run sees: shown in its picture or said as it would come out in talk, never a line written to carry it` });
       return { read: true, examined: 1, found, printed: [`the turn: ${factOf(story, t.fact)?.says ?? t.fact}, at ${t.scene}`] };
     });
   },

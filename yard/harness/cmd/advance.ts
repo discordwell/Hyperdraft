@@ -84,7 +84,7 @@ import {
   standingOf,
   writeState,
 } from "../run/state.ts";
-import type { VerdictFile } from "../run/verdict.ts";
+import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -506,13 +506,16 @@ const trunkHead = (o: AdvanceOptions): string => sha(o.repo, "HEAD") ?? "unknown
 // ---- briefs, pages, STATUS.md --------------------------------------------------------------------------------------
 
 /** The runner's part of a stop page: the grade first, what is open, what was decided, what was not measured. N5 renders the whole page. */
-function writePage(dir: string, s: RunState, n: StopNo): string {
+export function writePage(dir: string, s: RunState, n: StopNo): string {
   const folder = join(dir, "stops", `${n}`);
   mkdirSync(folder, { recursive: true });
   const grade = gradeOf(s);
   const open = STAGES.flatMap((g) => {
     const l = s.stages[g.id]!.listed;
-    return [...l.bands.map((b) => `${g.id} band ${b}`), ...l.defects.map((d) => `${g.id} defect: ${d}`), ...l.pictures.map((p) => `${g.id} picture ${p}`), ...l.advisories.map((a) => `${g.id} advisory: ${a}`)];
+    // An advisory's lines under it, from its stage's verdict file: the list is what the stop shows, not its count.
+    const lists = l.advisories.length ? advisoryListsOf(dir, g.id) : new Map<string, readonly string[]>();
+    const advisory = (a: string) => [`- ${g.id} advisory: ${a}`, ...(lists.get(a.split(" ")[0]!) ?? []).map((line) => `  - ${line}`)];
+    return [...l.bands.map((b) => `- ${g.id} band ${b}`), ...l.defects.map((d) => `- ${g.id} defect: ${d}`), ...l.pictures.map((p) => `- ${g.id} picture ${p}`), ...l.advisories.flatMap(advisory)];
   });
   const sinceStop = n === 1 ? null : s.stops[`${(n - 1) as StopNo}`].left;
   const decided = readDecisions(dir).filter((d) => sinceStop === null || d.at >= sinceStop);
@@ -524,7 +527,7 @@ function writePage(dir: string, s: RunState, n: StopNo): string {
     ...(s.trust.closed ? ["", "Every stamp on this page reads untrusted: the reference level is closed (2.7)."] : []),
     "",
     "## Open, worst first",
-    ...(open.length ? open.map((o) => `- ${o}`) : ["- nothing"]),
+    ...(open.length ? open : ["- nothing"]),
     "",
     "## Decided in your seat",
     ...(decided.length ? decided.map((d) => `- ${d.stage}: ${d.what} (instead: ${d.alternative}; to overrule: ${d.overrule})`) : ["- nothing"]),
@@ -1009,6 +1012,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     gateError: r.code === 2 ? `yard check could not run: ${scrub(r.out).split("\n").slice(-3).join(" ")}` : null,
     results,
     asks: openAsks(dir, id, g.lanes),
+    filed: readAsks(dir).map((x) => ({ id: x.id, status: x.status })),
     lineOf,
     flatGame,
     evidence: relative(dir, vfile),
