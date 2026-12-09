@@ -78,7 +78,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (!props.labels) return glyph;
   return (
-    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1 }}>
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
       <span className="small" data-label-of={props.name} style={{ fontSize: "0.62em", whiteSpace: "nowrap" }}>
         {title}
