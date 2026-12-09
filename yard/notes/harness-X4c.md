@@ -168,7 +168,7 @@ At the final head `fb4ffc5a7` (the trunk `ec376b7d1` merged) unless said:
 | The first game's play (the trace gate, `bin/trace.ts --workers 2`) | at `219012dbd` (the final engine code; the trunk merge after it changed no engine file): 101 items, 0 differ, identical, 877.3 s |
 | The first game's wiki, built at the base and the head | byte for byte the same, 365 files |
 | The shell's tests | 220 pass (one failure at the base, the first game's title matched inside a word, is the trunk's fix) |
-| The first game's client tests | at `219012dbd`: 597 pass, 1 skipped, 8 fail, the same 8 at the base, each for want of the recorded frames (`loops/frames.jsonl`, `pnpm game:frames`), which this worktree did not hold; recording them is under way (see the notes file) |
+| The first game's client tests (`vitest run packages/client`, 2 workers) | 605 pass, 1 skipped, with its frames recorded at the head (`pnpm game:frames --workers 2`, ok in 2541.3 s); without them 8 fail at the head and the same 8 at the base |
 
 Plants: every new member, verb, fix and gate hold was taken out once, alone, and the test that holds it failed (the
 notes file lists each). The two regression tests for the Study fault fail at the base.

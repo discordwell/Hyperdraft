@@ -81,3 +81,5 @@ Progress log, appended as work goes. Continue from the last entry.
   286.6 s, 38 steps (after `git lfs pull` of the three accepted screens the art check reads: the worktree held LFS
   pointers); T4 gate on delve pass (scratch runs); full text digest the same text as the base (952.1 s). Recording
   frames (pnpm game:frames --workers 2) to run the first game's client tests whole.
+- pnpm game:frames --workers 2 ok in 2541.3 s (three rounds on a loaded machine); the first game's client tests then
+  605 pass, 1 skipped (90 files). Done but the trunk's last fetch.
