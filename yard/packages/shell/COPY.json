@@ -279,16 +279,6 @@
    "what": "a fight's start read frame by frame at two sizes and each motion level, and the first turn's cards flowing (X5b)"
   },
   {
-   "path": "yard/packages/shell/gfx/input/policy.ts",
-   "owner": "A",
-   "what": "the play test's progress rule: never a state seen since the last commit; commits first, a reversible step only toward fewer choices (X5b)"
-  },
-  {
-   "path": "yard/packages/shell/gfx/test/policy.test.ts",
-   "owner": "A",
-   "what": "the progress rule on a bench of three slots in memory, and the old rule looping on it (X5b)"
-  },
-  {
    "path": "yard/packages/shell/test/bench/",
    "owner": "B",
    "what": "the bench fixture (games/bench): a game the shell draws in the second game's shape, three slots and no pool, its own engine and fight on the client template; the shell's second standing proof (X5b)"

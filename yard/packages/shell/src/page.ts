@@ -208,7 +208,7 @@ export type ShellHooks = {
    * Each legal action as it would end, taken from here, without taking it: the kind of page it leads to, a fingerprint
    * of what the player would see then (`state`, equal for equal observations), whether it commits (no legal action
    * from there leads back here: a place and a lift undo each other, a card played does not), and how many legal
-   * actions there are then. What a policy that must reach an ending reads (gfx/input/policy.ts).
+   * actions there are then. A spec finds by it the action that leads to a page (gfx/input/start.spec.ts).
    */
   ahead(): readonly { readonly key: string; readonly page: PageKind; readonly state: string; readonly commits: boolean; readonly options: number }[];
   /** The fingerprint of what the player sees now (as `ahead`'s `state`), or null with no run. */
