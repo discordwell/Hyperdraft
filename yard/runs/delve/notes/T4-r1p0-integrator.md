@@ -34,3 +34,6 @@
 - pnpm game --workers 4 waited (least 3); stopped; rerun --workers 2 (pid 37131): every step but fast tests ok
   (harness tests 88 s); fast tests wait for 1 slot: 8 of 8 held by sims (pid 25943 holds 3 since 18:57).
 - Late notes: 25 rows. LN25 (T7, the client's reader hooks): not mine.
+- pnpm game --game delve --workers 2: ok (1836 s wall, nearly all waiting for a slot; fast tests 271.6 s on one
+  worker: 209 files, 3770 passed, 22 skipped, 10 todo; harness tests 88 s). Soak under 1 slot started.
+- Soak (delve game.soak.test.ts, 1 slot): 4 of 4 passed, 1.4 s. Report finished. Late notes at final read: 25.

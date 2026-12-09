@@ -49,9 +49,12 @@ No unit's work broke the loop. The only failures at the join were unit pack's fo
 - Delve's fast tests: 13 files, 188 passed, 10 todo (each todo named by its `WAITS` entry or its reason).
 - `pnpm yard check --stage T4 --game delve` at `ac68d8bc`: `mechanic.contract` **pass** (gate), 7 examined. I deleted
   the verdict file it wrote in the lane.
-- `pnpm game --game delve`: LOOP_RESULT
+- `pnpm game --game delve --workers 2`: **ok**. Every step passed. Fast tests: 209 files, 3770 passed, 22 skipped, 10
+  todo, in 271.6 s on one worker. The run took 1836 s of wall time, nearly all of it waiting for a slot: sims held all 8
+  slots. On the default workers it waited for 7 slots that never came free, so I ran it on 2. Its time says nothing
+  against the 120 s budget.
 - Delve's soak file (`game.soak.test.ts`, whole runs by t2 and greedy on both difficulties, Tier 0 deep), under one
-  slot of the worker lock: SOAK_RESULT
+  slot of the worker lock: 4 of 4 passed, in 1.4 s. Unit pack's two t2 soak failures from the fold are gone.
 - Every promise from 1 to 23 is named by a test or a todo (`promises.test.ts`). Every break in 16.3 has a test titled
   `break: ... caught by ...`, and each one fails at its named check.
 
@@ -75,7 +78,7 @@ Nothing open in `asks.jsonl` was addressed to gameplay.
 
 ## Late notes
 
-As `late-notes.md` stood at my last read: LN1 to LN24.
+As `late-notes.md` stood at my last read: LN1 to LN25 (LN25 came while I worked).
 
 | Row | | How, or why not |
 |---|---|---|
@@ -103,6 +106,7 @@ As `late-notes.md` stood at my last read: LN1 to LN24.
 | LN22 | not mine | Painting ahead is G1's and G3's. |
 | LN23 | taken | (1) to (3) are forks `fell-turn`, `fell-light` and `spike-bill`. (4) and (5) are in the synthesis, with 16.2 and 16.4 corrected at the join. |
 | LN24 | taken | Built on the contract as it stands. X4b's members are in `x4b`, waiting examples are todos named by `WAITS`, and each fork that reads digs says so, `course-length` included. |
+| LN25 | not mine | The client's reader hooks (`Engine.marks`, `Engine.opening`) are T7's. |
 
 ## Done
 
