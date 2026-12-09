@@ -375,28 +375,31 @@ function kindFor(rel: string, f: Found, rules: boolean): Kind {
 /**
  * The story's words the client holds itself, whose place their file and element do not say: each is found by its file
  * and text and given its kind, act and speaker. Every entry must match a string, or the client has changed under it.
+ * An entry the table rewrites matches its old text or its new (words.json), so the census reads the client before and
+ * after apply.ts writes the table in.
  */
 const STORY_IN_CLIENT: readonly { readonly file: string; readonly text: RegExp; readonly kind: Kind; readonly act: 1 | 2 | 3 | null; readonly who: string | null; readonly screen: string; readonly when?: string; readonly phase?: number }[] = [
   { file: "packages/client/src/shared/theme/skin-a.ts", text: /^(HYPERDRAFT YARD|Her Mark|Harrow, 1931)$/, kind: "title screen", act: null, who: null, screen: "the title screen and the new-run screen, the game's name and place" },
   { file: "packages/client/src/run/NewRun.tsx", text: /^The Flats smell like wet coal/, kind: "new-run screen", act: null, who: "Augie (narration)", screen: "the new-run screen, its quotation" },
   { file: "packages/client/src/run/ActCard.tsx", text: /^ACT \{ORDINAL/, kind: "act card", act: null, who: null, screen: "the act card, its number" },
-  { file: "packages/client/src/run/set-words.ts", text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
+  { file: "packages/client/src/run/set-words.ts", text: /^(IDA PRUITT,|HER|X|MARK|WITNESS|A\. SLOANE,|FOURTH PCT\.|Witness: A\. Sloane, Fourth Pct\.)$/, kind: "intro panel", act: 1, who: null, screen: "the intro's panels 2 and 4, words set on the painted carbon", when: "once a profile (until a run shows the last panel)", phase: PHASE.opening },
   { file: "packages/client/src/run/set-words.ts", text: /^A\. Sloane$/, kind: "seam panel", act: 1, who: null, screen: "Act 1's closing cutscene, the book's pages: the witness column set on the painting", when: "every run that wins Act 1", phase: PHASE.seam12 },
-  { file: "packages/client/src/run/Over.tsx", text: /^(THE HARROW LEDGER|MAYOR HALE DEAD AT 71|HEART FAILURE|LEAGUE NAMES NEW CHAIRMAN)$/, kind: "ending", act: 3, who: null, screen: "the ending's Ledger panel, its masthead and headlines set on the painting", when: "every won run", phase: PHASE.ending },
-  { file: "packages/client/src/run/Over.tsx", text: /, Mr\. Sloane\. This is the one we'll keep\.$/, kind: "won screen", act: null, who: "Lt. Strand", screen: "the summary after a won run, Strand's line" },
+  { file: "packages/client/src/run/Over.tsx", text: /^(THE HARROW LEDGER|MAYOR HALE DEAD AT 71|HEART FAILURE|LEAGUE NAMES NEW CHAIRMAN|ASHWORTH TRUST CLOSES ITS DOORS|ALDERMAN ASHWORTH MISSING)$/, kind: "ending", act: 3, who: null, screen: "the ending's Ledger panel, its masthead and headlines set on the painting", when: "every won run", phase: PHASE.ending },
+  { file: "packages/client/src/run/Over.tsx", text: /, Mr\. Sloane\. This is the one we'll keep\.$|^That'll do, Mr\. Sloane\. We'll keep this one\.$/, kind: "won screen", act: null, who: "Lt. Strand", screen: "the summary after a won run, Strand's line" },
   { file: "packages/client/src/run/hub/Office.tsx", text: /^I read it to her\./, kind: "office caption", act: 1, who: "Augie", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 1, on hover" },
   { file: "packages/client/src/run/hub/Office.tsx", text: /^“Keep it, Mr\. Sloane\./, kind: "office caption", act: 2, who: "Ida Pruitt", screen: "the office, the tooltip on Ida's carbon on the blotter", when: "Act 2, on hover" },
-  { file: "packages/client/src/encounter/LineBubble.tsx", text: /^Raid at midnight/, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
+  { file: "packages/client/src/encounter/LineBubble.tsx", text: /^Raid at midnight|^This is company business, Mr\. Sloane\./, kind: "case line", act: 2, who: "Lt. Abel Strand", screen: "the fight at the Gilded Bell, Strand's line as it opens (the second after a death in Act 2)", when: "Last Call at the Gilded Bell", phase: PHASE.act2 },
 ];
 
 /** Every string the client's sources show, with its census key: a second string on one line is keyed `file:line:2`, a
- *  third `:3`, in the order the scan finds them. `rel` is the file's path from yard/. */
-export async function clientStrings(yard: string): Promise<{ readonly key: string; readonly rel: string; readonly f: Found }[]> {
+ *  third `:3`, in the order the scan finds them. `rel` is the file's path from yard/; `sources` reads a file's text from
+ *  the map instead of the disk (apply.ts scans its edits before it writes them). */
+export async function clientStrings(yard: string, sources: ReadonlyMap<string, string> = new Map()): Promise<{ readonly key: string; readonly rel: string; readonly f: Found }[]> {
   const parse = await parser(yard);
   const found: { rel: string; f: Found }[] = htmlTitle(yard).map((f) => ({ rel: "packages/client/index.html", f }));
   for (const path of files(yard)) {
     const rel = relative(yard, path);
-    const src = readFileSync(path, "utf8");
+    const src = sources.get(rel) ?? readFileSync(path, "utf8");
     for (const f of scan(src, rel, parse(src, path))) found.push({ rel, f });
   }
   const onLine = new Map<string, number>();

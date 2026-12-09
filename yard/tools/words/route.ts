@@ -15,6 +15,7 @@ import { DISTRICT_IDS, arrivalsOf, leadHooks, noirCity, openingFor, tell } from 
 import { readFileSync } from "node:fs";
 import type { Pictures } from "./pictures.ts";
 import type { Kind, Row } from "./rows.ts";
+import { tableEntries } from "./table.ts";
 
 /** How a line counts: the story's words, the screen's own, a name, rules text, or a pencil note that teaches once. */
 export type Class = "story" | "screen" | "name" | "rules" | "note";
@@ -54,11 +55,22 @@ const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
 
 type Ctx = { readonly game: Game; readonly story: Story; readonly rows: readonly Row[]; readonly pics: Pictures };
 
-/** A client string as the census lists it: its text must stand in the client's file, or the route is out of date. */
+/** The table's new text for each old one, by client file, so the route reads the client after apply.ts. */
+const NEW_IN_FILE: ReadonlyMap<string, string> = new Map(
+  tableEntries.flatMap((e) => {
+    const file = /^yard\/packages\/client\/src\/([^:]+):/.exec(e.key)?.[1];
+    return file !== undefined && e.old !== null && e.new !== null ? [[`${file}\u0000${e.old}`, e.new] as const] : [];
+  }),
+);
+
+/** A client string as the census lists it: its text (or the table's new text for it) must stand in the client's file,
+ *  or the route is out of date. */
 function ui(ctx: Ctx, file: string, text: string, cls: Class = "screen"): Shown {
-  const row = ctx.rows.find((r) => r.key.startsWith(`yard/packages/client/src/${file}:`) && r.text === text);
+  const inFile = (r: Row) => r.key.startsWith(`yard/packages/client/src/${file}:`);
+  const now = NEW_IN_FILE.get(`${file}\u0000${text}`);
+  const row = ctx.rows.find((r) => inFile(r) && r.text === text) ?? ctx.rows.find((r) => inFile(r) && now !== undefined && r.text === now);
   if (row === undefined) throw new Error(`route: "${text}" is not in client/src/${file} any more; the first run's screens need updating`);
-  return { text, kind: row.kind, cls, who: null, key: row.key };
+  return { text: row.text, kind: row.kind, cls, who: null, key: row.key };
 }
 
 /**

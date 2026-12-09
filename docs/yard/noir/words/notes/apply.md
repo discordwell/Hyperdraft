@@ -25,3 +25,9 @@ Unit W1 of `../BUILD-WORDS.md`: the tool that writes `words.json` into the game 
   Section Four's lead): the story build in yard-story; other client cuts wait on the unit whose file holds them.
 - An array element is removed only when no element after it stays (removing it would renumber the keys after it).
 - Core (observe.ts) and protocol/narrate.ts are shared by every game (the anchor and delve read them): not applied, listed.
+- Dry run 1 (throwaway branch w1-dry-run, deleted): 115 files written; the second run wrote nothing. Found: a tooltip's
+  `line` is required (TipWords), so every client cut now waits on its screen's unit; removing whole lines in
+  symbols.ts renumbered 209 client keys (keys are file:line), so client edits must keep each file's line count; some
+  new texts ask for code that is not in scope (`{other}`, `{game}`, `discarded`), so new code is written only when its
+  names are near; removing an `add` removed its flag's only reader (lint 6), so adds wait on W6; tests quote names
+  inside longer strings (an intent's text), so names are rewritten inside test quotes, longest first.

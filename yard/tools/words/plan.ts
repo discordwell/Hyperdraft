@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import type { Pictures } from "./pictures.ts";
 import type { Kind, Row, Rows } from "./rows.ts";
 import { PHASE } from "./rows.ts";
+import { oldOf } from "./table.ts";
 
 type Planned = { slot: string; text: string; who: string | null; kind: Kind; when: string; picture: string | null; act: 1 | 2 | 3 | null; phase: number };
 
@@ -253,9 +254,16 @@ function planned(md: string, pics: Pictures): Planned[] {
   return out;
 }
 
-/** Pushes the plan's lines that the game does not show yet. */
+/** Pushes the plan's lines that the game does not show yet: the game as the table was made from it, so a built string
+ *  apply.ts rewrote is read by its old text and the plan's rows do not change when the table is applied. */
 export function walkPlan(rows: Rows, storyMd: string, pics: Pictures): void {
-  const built = rows.all.filter((r: Row) => r.status === "built").map((r) => norm(r.text));
+  const keys = new Set(rows.all.map((r) => r.key));
+  const built = [
+    ...rows.all.filter((r: Row) => r.status === "built").map((r) => norm(oldOf.get(r.key) ?? r.text)),
+    // A string of the story or a case that apply.ts took out (the table cut it) still holds the plan line it held. The
+    // names are walked after the plan, so only these keys are known missing here.
+    ...[...oldOf].filter(([k]) => /^(noirStory|leadHooks|content\.(cases|leads|acts))[.[]/.test(k) && !keys.has(k)).map(([, o]) => norm(o)),
+  ];
   const builtSet = new Set(built);
   const shown = (t: string): boolean => {
     const n = norm(t);

@@ -160,6 +160,8 @@ function whereNow(e: Entry): { oldAt: string[]; newAt: string[] } {
   return { oldAt: near(e.old), newAt: e.new === e.old ? [] : near(e.new) };
 }
 
+const entryOf = new Map(entries.map((e) => [e.key, e]));
+const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const outcome = new Map<string, Outcome>();
 const todo: Entry[] = [];
 for (const e of entries) {
@@ -244,8 +246,9 @@ function wordsLiteral(key: string): Lit | null {
 
 // ------------------------------------------------------------------------------------------------ Planning the edits
 
-const edits = new Map<string, Edit[]>();
-const addEdit = (file: string, e: Edit) => edits.set(file, [...(edits.get(file) ?? []), e]);
+/** Each file's edits; an edit made for one key carries it, so a check after planning can take that key's edit back. */
+const edits = new Map<string, (Edit & { readonly key?: string })[]>();
+const addEdit = (file: string, e: Edit & { readonly key?: string }) => edits.set(file, [...(edits.get(file) ?? []), e]);
 /** Items to take out of a list (an array or an object), by the list node, with the keys that asked. */
 const removals = new Map<string, { file: string; list: Node; items: Node[]; take: Map<number, string[]>; what: string }>();
 function remove(file: string, list: Node, items: Node[], item: Node, key: string, what: string): void {
@@ -320,7 +323,6 @@ for (const e of contentTodo) {
 
 // A literal edit stands only when every other key that reads the literal with an entry wants the same text: a key that
 // shares it (a constant used twice) and is kept, waiting or worded otherwise keeps the edit from being made.
-const entryOf = new Map(entries.map((e) => [e.key, e]));
 for (const [id, w] of litWants) {
   const others = [...reach].filter(([k, r]) => !w.keys.includes(k) && ("lit" in r ? r.lit.file === w.lit.file && r.lit.start === w.lit.start : r.pieces.some((p) => p.file === w.lit.file && p.start === w.lit.start)));
   const clash = others.filter(([k, r]) => {
@@ -400,8 +402,22 @@ for (const e of todo.filter((x) => x.key.startsWith("yard/"))) {
     unplaced(e, "its new text takes a different number of lines, which would renumber the keys after it in the file");
     continue;
   }
-  addEdit(c.rel, { start, end, text });
+  addEdit(c.rel, { start, end, text, key: e.key });
   outcome.set(e.key, { kind: "rewritten", file: c.rel });
+}
+
+// The census reads the client by file and line: scan the client as it will be, and take back any edit whose key would
+// not read its new text there (the census does not read a one-word label, or a key moved).
+{
+  const after = new Map<string, string>();
+  for (const [file, es] of edits) if (file.startsWith("packages/client/src/")) after.set(file, applyEdits(read(file), es));
+  const now = new Map((await clientStrings(yard, after)).map((c) => [c.key, c.f.text]));
+  for (const [file, es] of edits) {
+    if (!after.has(file)) continue;
+    const back = es.filter((x) => x.key !== undefined && now.get(x.key) !== entryOf.get(x.key)!.new);
+    for (const x of back) unplaced(entryOf.get(x.key!)!, now.has(x.key!) ? `the census would read «${short(now.get(x.key!)!, 50)}» at its key, not its new text` : "the census would not read its new text (it reads no one-word label), so its key would leave the census");
+    if (back.length > 0) edits.set(file, es.filter((x) => !back.includes(x)));
+  }
 }
 
 // Removals, list by list. An item goes only when nothing after it in its list stays: taking out a middle element would
@@ -559,7 +575,6 @@ if (!CHECK) for (const [file, text] of changed) writeFileSync(join(yard, file), 
 
 const all = [...outcome.entries()].map(([key, o]) => ({ key, o, e: entryOf.get(key)! }));
 const of = <K extends Outcome["kind"]>(k: K) => all.filter((x) => x.o.kind === k) as { key: string; o: Extract<Outcome, { kind: K }>; e: Entry }[];
-const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const md = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 function report(): string {
