@@ -83,7 +83,8 @@ async function openGame(browser: Browser, root: string, gameId: string): Promise
   const page = await ctx.newPage();
   await page.goto(`${server.url}index.html?hooks=1&frozen=1`);
   await page.evaluate("window.__yard.ready()");
-  const frames: Frame[] = version === 1 ? readFrames([join(root, "loops", "frames.jsonl"), CLIENT_FRAMES]) : await pageFrames(page as never);
+  // The client's own frames are read when the facts step wrote them; a facts pass over a named frames file has none.
+  const frames: Frame[] = version === 1 ? readFrames([join(root, "loops", "frames.jsonl"), ...(existsSync(CLIENT_FRAMES) ? [CLIENT_FRAMES] : [])]) : await pageFrames(page as never);
   const { buildId } = await import("../../loops/facts.ts");
   return { version, build: buildId(dist), frames, page, close: () => server.close() };
 }

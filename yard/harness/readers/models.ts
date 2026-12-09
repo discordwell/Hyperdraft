@@ -188,6 +188,32 @@ export function claudeReader(id: string, model: string, style: Style, q: Words, 
 /** The kinds of item a codex turn may hold and still be an answer to the picture alone: its reply, its thinking, notices. */
 const CODEX_ANSWER_ITEMS = new Set(["agent_message", "reasoning", "error"]);
 
+/**
+ * The reasoning effort a codex reader runs at, pinned for every call: the operator's own configuration said `xhigh`
+ * (the HD check, 2026-12-09), which was neither in the reader's version nor the same on another machine. Measured on
+ * the first game's page with a dark veil over the hand (HE, 2026-12-09): `medium` called the hand hidden 2 of 3 times,
+ * `xhigh` 3 of 3, for a few hundred more tokens out a call.
+ */
+export const CODEX_EFFORT = "xhigh";
+
+/**
+ * What a codex call is pinned to by its flags, beside the model, for one call and without writing any configuration
+ * file (the HD check: the reader inherited the operator's `~/.codex/config.toml`: an MCP REPL, Figma, a dozen plugins,
+ * hooks and `xhigh`). `--ignore-user-config` leaves out that file whole (its servers, plugins, features, effort,
+ * personality, notify and project trust); `--ignore-rules` the execpolicy rules; the reasoning effort is set; and every
+ * feature that hands the turn a tool is switched off, so the turn has no shell, no image viewer, no plugin, app, goal,
+ * agent or image maker, and no hook (a wrapper on the path may switch hooks on: a later `--disable` wins). Each of these
+ * is part of the reader's version. Not pinned, because no flag reaches it: the CLI's own version with its system prompt
+ * and built-in tools, the model behind the name on the provider's side, and the account the CLI is signed in to.
+ */
+export const CODEX_PINNED: readonly string[] = [
+  "--ignore-user-config",
+  "--ignore-rules",
+  "-c",
+  `model_reasoning_effort="${CODEX_EFFORT}"`,
+  ...["view_image", "shell_tool", "plugins", "apps", "hooks", "goals", "multi_agent", "image_generation", "shell_snapshot"].flatMap((f) => ["--disable", f]),
+];
+
 /** A reader on the codex CLI: `codex exec`, read only, ephemeral, in the picture's folder, the picture attached. */
 export function codexReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "codex";
@@ -198,9 +224,10 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     try {
       writeFileSync(join(side, "schema.json"), schema);
       const last = join(side, "last.txt");
-      // No image viewer: codex's `view_image` opens any picture on the disk and leaves no item in the turn, so the
-      // check below cannot see it (the HD check, 2026-12-09: it named the colour of a second picture beside page.png).
-      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-c", "features.view_image=false", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
+      // No image viewer among the tools switched off (CODEX_PINNED): codex's `view_image` opens any picture on the disk
+      // and leaves no item in the turn, so the check below cannot see it (the HD check, 2026-12-09: it named the colour
+      // of a second picture beside page.png).
+      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", ...CODEX_PINNED, "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
       const limitMs = opts.limitMs ?? callLimitMs();
       const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
       const events = r.out.split("\n").flatMap((l) => {
@@ -230,7 +257,7 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     id,
     tool: "the codex CLI",
     model,
-    version: versionOf("codex", model, text, schema),
+    version: versionOf("codex", model, ...CODEX_PINNED, text, schema),
     async read(_q, picture) {
       const r = await run(picture, dirOf(picture));
       return { answer: parseAnswer(q, r.reply), spend: r.spend };
