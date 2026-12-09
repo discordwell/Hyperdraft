@@ -34,7 +34,10 @@ async function pastPanels(page: Page): Promise<void> {
     if (over === null || over.startsWith("drawer:")) return;
     // The panel is drawn after the page it stands over: its own control is the last that moves on.
     await page.locator("[data-move-on]:not([disabled])").last().click();
-    await still(page);
+    // A player's page has no hooks to ask whether it is still (the HE check, 2026-12-09: this threw on every game with
+    // an intro): it waits on the page's own marks.
+    if (await page.evaluate(() => "__yard" in window)) await still(page);
+    else await page.waitForFunction((was) => document.body.getAttribute("data-page-over") !== was && document.body.getAttribute("data-busy") === "false", over);
   }
 }
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
