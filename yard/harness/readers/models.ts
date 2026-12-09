@@ -74,6 +74,35 @@ export function parseAnswer(q: Words, reply: unknown): Answer {
   return out;
 }
 
+/** Pictures a call, when a reader asks several pages at once†: as many as it is calibrated on. */
+export const BATCH = 5;
+
+/** The text for several pictures in one call: each judged on its own, the answers in the pictures' order. */
+export function manyPromptOf(q: Words, style: Style, n: number): string {
+  const fields = Object.entries(q.fields).map(([f, opts]) => `- ${f}:\n${Object.entries(opts).map(([k, w]) => `  - ${k}: ${w}`).join("\n")}`);
+  return `${STYLE[style]}You are shown ${n} pictures, numbered in order. Each is a separate screen: judge each one on its own, as if it were the only one, and never by comparing it with the others.\n\n${q.ask}\n\nFor each picture and each field, pick the key of one option:\n${fields.join("\n")}\n\nReply with a JSON object only: "pictures", a list of ${n} objects in the pictures' order, each with every field's name and the key you picked.`;
+}
+
+export function manySchemaOf(q: Words, n: number): object {
+  return { type: "object", properties: { pictures: { type: "array", minItems: n, maxItems: n, items: schemaOf(q) } }, required: ["pictures"], additionalProperties: false };
+}
+
+/** A reply of several answers held to the options: one for each picture, in order, or a `BadAnswer`. */
+export function parseMany(q: Words, reply: unknown, n: number): readonly Answer[] {
+  let v = reply;
+  if (typeof v === "string") {
+    const m = /\{[\s\S]*\}/.exec(v);
+    try {
+      v = m === null ? null : JSON.parse(m[0]);
+    } catch {
+      v = null;
+    }
+  }
+  const list = typeof v === "object" && v !== null ? (v as Record<string, unknown>)["pictures"] : undefined;
+  if (!Array.isArray(list) || list.length !== n) throw new BadAnswer(`the reply holds no list of ${n} answers`);
+  return list.map((a) => parseAnswer(q, a));
+}
+
 const versionOf = (...parts: readonly string[]): string => createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 10);
 
 // ---- running a tool -------------------------------------------------------------------------------------------------
@@ -137,43 +166,63 @@ function faultOf(tool: string, r: Ran, what: string, limitMs: number): ToolFault
 
 export type ToolOpts = { readonly bin?: string; readonly limitMs?: number };
 
+type Reply = { readonly reply: unknown; readonly spend: Spend };
+
+/** A folder of its own for a call of several pictures: nothing in it, so nothing to read but what the call is handed. */
+async function inEmpty<T>(run: (dir: string) => Promise<T>): Promise<T> {
+  const dir = mkdtempSync(join(tmpdir(), "yard-reader-call-"));
+  try {
+    return await run(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** A reader on the claude CLI: `claude -p` with the model named, no tools, no settings, the picture in the message. */
 export function claudeReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "claude";
   const schema = JSON.stringify(schemaOf(q));
   const text = promptOf(q, style);
+  const image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(p.file).toString("base64") } });
+  const run = async (content: readonly object[], schema: string, cwd: string): Promise<Reply> => {
+    const msg = { type: "user", message: { role: "user", content } };
+    const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", SYSTEM, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
+    const limitMs = opts.limitMs ?? callLimitMs();
+    const r = await runTool(bin, args, { cwd, stdin: `${JSON.stringify(msg)}\n`, limitMs });
+    const result = r.out
+      .split("\n")
+      .flatMap((l) => {
+        try {
+          const o = JSON.parse(l) as Record<string, unknown>;
+          return o["type"] === "result" ? [o] : [];
+        } catch {
+          return [];
+        }
+      })
+      .at(-1);
+    if (result === undefined || result["is_error"] === true || result["subtype"] !== "success") {
+      const said = result === undefined ? "" : `${String(result["result"] ?? "")} ${String(result["subtype"] ?? "")}`;
+      const f = faultOf("the claude CLI", r, "claude", limitMs);
+      if (f !== null) throw f;
+      throw new ToolFault("the claude CLI", `no answer: ${tail(said || r.err || r.out)}`, retryAfter(`${said}\n${r.err}`));
+    }
+    const usage = (result["usage"] ?? {}) as Record<string, number>;
+    return { reply: result["structured_output"] ?? result["result"], spend: { ms: r.ms, input: (usage["input_tokens"] ?? 0) + (usage["cache_creation_input_tokens"] ?? 0) + (usage["cache_read_input_tokens"] ?? 0), output: usage["output_tokens"] ?? 0 } };
+  };
   return {
     kind: "model",
     id,
     tool: "the claude CLI",
     model,
-    version: versionOf("claude", model, SYSTEM, text, schema),
-    async read(_q, picture: Picture) {
-      const png = readFileSync(picture.file).toString("base64");
-      const msg = { type: "user", message: { role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: png } }, { type: "text", text }] } };
-      const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", SYSTEM, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
-      const limitMs = opts.limitMs ?? callLimitMs();
-      const r = await runTool(bin, args, { cwd: dirOf(picture), stdin: `${JSON.stringify(msg)}\n`, limitMs });
-      const result = r.out
-        .split("\n")
-        .flatMap((l) => {
-          try {
-            const o = JSON.parse(l) as Record<string, unknown>;
-            return o["type"] === "result" ? [o] : [];
-          } catch {
-            return [];
-          }
-        })
-        .at(-1);
-      if (result === undefined || result["is_error"] === true || result["subtype"] !== "success") {
-        const said = result === undefined ? "" : `${String(result["result"] ?? "")} ${String(result["subtype"] ?? "")}`;
-        const f = faultOf("the claude CLI", r, "claude", limitMs);
-        if (f !== null) throw f;
-        throw new ToolFault("the claude CLI", `no answer: ${tail(said || r.err || r.out)}`, retryAfter(`${said}\n${r.err}`));
-      }
-      const usage = (result["usage"] ?? {}) as Record<string, number>;
-      const spend: Spend = { ms: r.ms, input: (usage["input_tokens"] ?? 0) + (usage["cache_creation_input_tokens"] ?? 0) + (usage["cache_read_input_tokens"] ?? 0), output: usage["output_tokens"] ?? 0 };
-      return { answer: parseAnswer(q, result["structured_output"] ?? result["result"]), spend };
+    version: versionOf("claude", model, SYSTEM, text, schema, manyPromptOf(q, style, BATCH)),
+    async read(_q, picture) {
+      const r = await run([image(picture), { type: "text", text }], schema, dirOf(picture));
+      return { answer: parseAnswer(q, r.reply), spend: r.spend };
+    },
+    async readMany(_q, pictures) {
+      const content = [...pictures.flatMap((p, i) => [{ type: "text", text: `Picture ${i + 1}:` }, image(p)]), { type: "text", text: manyPromptOf(q, style, pictures.length) }];
+      const r = await inEmpty((dir) => run(content, JSON.stringify(manySchemaOf(q, pictures.length)), dir));
+      return { answers: parseMany(q, r.reply, pictures.length), spend: r.spend };
     },
   };
 }
@@ -187,44 +236,51 @@ const CODEX_ANSWER_ITEMS = new Set(["agent_message", "reasoning", "error"]);
 export function codexReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "codex";
   const schema = JSON.stringify(schemaOf(q));
-  const text = `${SYSTEM} Do not run any command or open any file.\n\n${promptOf(q, style)}`;
+  const lead = `${SYSTEM} Do not run any command or open any file.\n\n`;
+  const text = `${lead}${promptOf(q, style)}`;
+  const run = async (pictures: readonly Picture[], text: string, schema: string, dir: string): Promise<Reply> => {
+    const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
+    try {
+      writeFileSync(join(side, "schema.json"), schema);
+      const last = join(side, "last.txt");
+      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, ...pictures.map((p) => `--image=${p.file}`), text];
+      const limitMs = opts.limitMs ?? callLimitMs();
+      const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
+      const events = r.out.split("\n").flatMap((l) => {
+        try {
+          return [JSON.parse(l) as Record<string, unknown>];
+        } catch {
+          return [];
+        }
+      });
+      const f = faultOf("the codex CLI", r, "codex", limitMs);
+      if (f !== null) throw f;
+      const failed = events.find((e) => e["type"] === "turn.failed");
+      if (failed !== undefined || !existsSync(last)) {
+        const said = JSON.stringify(failed ?? events.filter((e) => e["type"] === "error").at(-1) ?? tail(r.err || r.out)).slice(0, 300);
+        throw new ToolFault("the codex CLI", failed !== undefined ? `the turn failed: ${said}` : `no reply written: ${said}`, retryAfter(said));
+      }
+      const did = events.flatMap((e) => (e["type"] === "item.completed" || e["type"] === "item.started" ? [String((e["item"] as Record<string, unknown> | undefined)?.["type"] ?? "")] : [])).filter((t) => !CODEX_ANSWER_ITEMS.has(t));
+      if (did.length > 0) throw new BadAnswer(`its turn did more than look at the picture (${[...new Set(did)].join(", ")}), so its answer may rest on more`);
+      const usage = (events.find((e) => e["type"] === "turn.completed")?.["usage"] ?? {}) as Record<string, number>;
+      return { reply: readFileSync(last, "utf8"), spend: { ms: r.ms, input: usage["input_tokens"] ?? 0, output: (usage["output_tokens"] ?? 0) + (usage["reasoning_output_tokens"] ?? 0) } };
+    } finally {
+      rmSync(side, { recursive: true, force: true });
+    }
+  };
   return {
     kind: "model",
     id,
     tool: "the codex CLI",
     model,
-    version: versionOf("codex", model, text, schema),
-    async read(_q, picture: Picture) {
-      const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
-      try {
-        writeFileSync(join(side, "schema.json"), schema);
-        const last = join(side, "last.txt");
-        const dir = dirOf(picture);
-        const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
-        const limitMs = opts.limitMs ?? callLimitMs();
-        const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
-        const events = r.out.split("\n").flatMap((l) => {
-          try {
-            return [JSON.parse(l) as Record<string, unknown>];
-          } catch {
-            return [];
-          }
-        });
-        const failed = events.find((e) => e["type"] === "turn.failed" || e["type"] === "error");
-        const f = faultOf("the codex CLI", r, "codex", limitMs);
-        if (f !== null) throw f;
-        if (failed !== undefined) {
-          const said = JSON.stringify(failed).slice(0, 300);
-          throw new ToolFault("the codex CLI", `the turn failed: ${said}`, retryAfter(said));
-        }
-        const did = events.flatMap((e) => (e["type"] === "item.completed" || e["type"] === "item.started" ? [String((e["item"] as Record<string, unknown> | undefined)?.["type"] ?? "")] : [])).filter((t) => !CODEX_ANSWER_ITEMS.has(t));
-        if (did.length > 0) throw new BadAnswer(`its turn did more than look at the picture (${[...new Set(did)].join(", ")}), so its answer may rest on more`);
-        if (!existsSync(last)) throw new ToolFault("the codex CLI", `no reply written: ${tail(r.err || r.out)}`);
-        const usage = (events.find((e) => e["type"] === "turn.completed")?.["usage"] ?? {}) as Record<string, number>;
-        return { answer: parseAnswer(q, readFileSync(last, "utf8")), spend: { ms: r.ms, input: usage["input_tokens"] ?? 0, output: (usage["output_tokens"] ?? 0) + (usage["reasoning_output_tokens"] ?? 0) } };
-      } finally {
-        rmSync(side, { recursive: true, force: true });
-      }
+    version: versionOf("codex", model, text, schema, manyPromptOf(q, style, BATCH)),
+    async read(_q, picture) {
+      const r = await run([picture], text, schema, dirOf(picture));
+      return { answer: parseAnswer(q, r.reply), spend: r.spend };
+    },
+    async readMany(_q, pictures) {
+      const r = await inEmpty((dir) => run(pictures, `${lead}${manyPromptOf(q, style, pictures.length)}`, JSON.stringify(manySchemaOf(q, pictures.length)), dir));
+      return { answers: parseMany(q, r.reply, pictures.length), spend: r.spend };
     },
   };
 }
@@ -288,6 +344,26 @@ export async function call(reader: ModelReader, q: Words, picture: Picture, wait
   for (let attempt = 0; ; attempt++) {
     try {
       return await reader.read(q, picture);
+    } catch (e) {
+      if (e instanceof BadAnswer) return { bad: e };
+      const f = e instanceof ToolFault ? e : new ToolFault(reader.tool, e instanceof Error ? e.message : String(e));
+      if (attempt === 0 && f.retryAfter !== null && f.retryAfter <= RETRY_CAP_S) {
+        await wait(f.retryAfter);
+        continue;
+      }
+      return { fault: f };
+    }
+  }
+}
+
+export type CalledMany = { readonly answers: readonly Answer[]; readonly spend: Spend } | { readonly fault: ToolFault } | { readonly bad: BadAnswer };
+
+/** One call of a reader on several pictures, with `call`'s retry. A reader that cannot ask several gives a fault. */
+export async function callMany(reader: ModelReader, q: Words, pictures: readonly Picture[], wait: (s: number) => Promise<void> = sleep): Promise<CalledMany> {
+  if (reader.readMany === undefined) return { fault: new ToolFault(reader.tool, "asks one picture a call") };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await reader.readMany(q, pictures);
     } catch (e) {
       if (e instanceof BadAnswer) return { bad: e };
       const f = e instanceof ToolFault ? e : new ToolFault(reader.tool, e instanceof Error ? e.message : String(e));

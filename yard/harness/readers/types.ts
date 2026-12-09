@@ -54,6 +54,9 @@ export type ModelReader = {
   readonly model: string;
   /** One answer; throws a `ToolFault` (the tool did not answer) or a `BadAnswer` (the reply is not an answer). */
   read(q: Words, picture: Picture): Promise<{ readonly answer: Answer; readonly spend: Spend }>;
+  /** Several pictures in one call, an answer for each in order; the stage uses it only for a reader whose answers on
+   * the calibration pictures, asked together, came out as they did one a call. */
+  readMany?(q: Words, pictures: readonly Picture[]): Promise<{ readonly answers: readonly Answer[]; readonly spend: Spend }>;
 };
 
 export type ScriptedReader = {
@@ -105,5 +108,7 @@ export type Calibration = {
   readonly frames: readonly CalibrationFrame[];
   /** A model reader's calls on the calibration frames: how many, and the mean time and tokens of one. */
   readonly spend?: { readonly calls: number } & Spend;
+  /** The calibration pictures asked in one call: whether every frame came out as it did one a call, and that call's cost. */
+  readonly together?: { readonly agrees: boolean; readonly why: string; readonly spend: Spend };
   readonly at: string;
 };

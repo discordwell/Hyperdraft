@@ -29,13 +29,13 @@ import { DEFAULT_GAME } from "../../packages/core/node/manifest.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { openCache } from "./cache.ts";
 import type { CalFrame } from "./calibrate.ts";
-import { PICTURE_FRAMES, calibrate, calibration, calibrationFrames, distrust } from "./calibrate.ts";
+import { PICTURE_FRAMES, calibrate, calibration, calibrationFrames, distrust, gradeFrame } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
-import { AT_ONCE, call, gate, poolFor } from "./models.ts";
+import { AT_ONCE, BATCH, call, callMany, gate, poolFor } from "./models.ts";
 import type { Camera } from "./pictures.ts";
 import { QUESTIONS } from "./questions.ts";
 import { SCRIPTED_POOL } from "./scripted.ts";
-import type { Answer, Calibration, ModelReader, Picture, Question, Reader, ScriptedReader, Spend } from "./types.ts";
+import type { Answer, BadAnswer, Calibration, ModelReader, Picture, Question, Reader, ScriptedReader, Spend, ToolFault } from "./types.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const PANEL = 3;
@@ -135,6 +135,12 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   try {
     // ---- calibration, in waves of the seats still empty
     let frames: readonly CalFrame[] | null = null;
+    const calFrames = async (): Promise<readonly CalFrame[]> => {
+      if (frames !== null) return frames;
+      const on = all.find((p) => p.size === "1440x900") ?? all[0];
+      if (on === undefined) throw new Error(`reader stage: no page of ${opts.gameId} the question ${q.id} applies to, to plant on`);
+      return (frames = await (await cam()).calibration(q, on));
+    };
     let next = 0;
     while (seated.length < panel && next < pool.length) {
       const wave = pool.slice(next, next + panel - seated.length);
@@ -143,12 +149,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
         wave.map(async (r): Promise<{ r: ModelReader; c?: Calibration; fault?: string }> => {
           const had = onFile.get(`${r.id}@${r.version}`);
           if (had !== undefined) return { r, c: had };
-          if (frames === null) {
-            const on = all.find((p) => p.size === "1440x900") ?? all[0];
-            if (on === undefined) throw new Error(`reader stage: no page of ${opts.gameId} the question ${q.id} applies to, to plant on`);
-            frames = await (await cam()).calibration(q, on);
-          }
-          const fr = frames;
+          const fr = await calFrames();
           const got = await Promise.all(fr.map((c) => at(() => call(r, q, c.picture!, opts.wait))));
           const fault = got.find((g) => "fault" in g);
           if (fault !== undefined && "fault" in fault) return { r, fault: fault.fault.message };
@@ -186,11 +187,40 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     const other = seated.some((r) => r.tool !== seated[0]!.tool);
     log(`  seated: ${seated.map((r) => `${r.id} (${r.model})`).join(", ")}${other ? "" : "; no seat of another model family"}`);
 
+    // ---- several pages in one call: tried on the calibration pictures, used only by a reader whose answers agree
+    const lacks = (r: ModelReader): Page[] => pages.filter((p) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined);
+    const together = new Set<ModelReader>();
+    for (const r of seated) {
+      const i = trusted.findIndex((c) => c.reader === r.id && c.version === r.version);
+      if (r.readMany === undefined || lacks(r).length < 2 * BATCH) continue;
+      let t = trusted[i]!.together;
+      if (t === undefined) {
+        const fr = await calFrames();
+        const got = await at(() => callMany(r, q, fr.map((c) => c.picture!), opts.wait));
+        if ("fault" in got) {
+          log(`  ${r.id}: the calibration pictures in one call got no answer (${got.fault.message}); it asks one page a call`);
+          continue;
+        }
+        const graded = "answers" in got ? fr.map((c, j) => gradeFrame(q, c, got.answers[j]!)) : [];
+        const off = graded.filter((x) => x.got !== x.expect);
+        t = "bad" in got ? { agrees: false, why: got.bad.message, spend: { ms: 0, input: 0, output: 0 } } : { agrees: off.length === 0, why: off.length === 0 ? `every frame as one a call` : off.map((x) => `${x.name}: ${x.why}`).join("; "), spend: got.spend };
+        trusted[i] = { ...trusted[i]!, together: t };
+        cache.putCalibration(trusted[i]!);
+      }
+      log(`  ${r.id}, the calibration pictures in one call: ${t.agrees ? "agrees" : "does not agree"} (${t.why})${t.spend.ms > 0 ? `, ${secs(t.spend.ms)} and ${t.spend.input} tokens in` : ""}; ${t.agrees ? `asks up to ${BATCH} pages a call` : "asks one page a call"}`);
+      if (t.agrees) together.add(r);
+    }
+
     // ---- the pages
     const todo = pages.flatMap((p) => seated.filter((r) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined).map((r) => ({ p, r })));
+    const singles = todo.filter((x) => !together.has(x.r));
+    const groups = [...together].flatMap((r) => {
+      const ps = lacks(r);
+      return Array.from({ length: Math.ceil(ps.length / BATCH) }, (_, k) => ({ r, ps: ps.slice(k * BATCH, (k + 1) * BATCH) }));
+    });
     const now = trusted.flatMap((c) => (c.spend === undefined || c.spend.calls === 0 ? [] : [c.spend]));
     const per = now.length === 0 ? null : { ms: mean(now.map((s) => s.ms)), input: mean(now.map((s) => s.input)), output: mean(now.map((s) => s.output)) };
-    log(`bill: ${todo.length} page calls (${pages.length * seated.length - todo.length} on file)${per === null ? "" : `; a call measured ${secs(per.ms)}, ${Math.round(per.input)} tokens in and ${Math.round(per.output)} out; about ${secs((todo.length * per.ms) / AT_ONCE)} at ${AT_ONCE} at once`}`);
+    log(`bill: ${singles.length + groups.length} page calls for ${todo.length} answers (${pages.length * seated.length - todo.length} on file; ${groups.length} of several pages)${per === null ? "" : `; a call of one page measured ${secs(per.ms)}, ${Math.round(per.input)} tokens in and ${Math.round(per.output)} out; about ${secs(((singles.length + groups.length) * per.ms) / AT_ONCE)} at ${AT_ONCE} at once`}`);
     const shots = new Map<string, Picture>();
     if (todo.length > 0) {
       const c = await cam();
@@ -203,22 +233,34 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     }
     let asked = 0;
     let silent = 0;
-    await Promise.all(
-      todo.map(({ p, r }) =>
+    const put = (p: Page, r: ModelReader, answer: Answer): void => {
+      cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer, at: new Date().toISOString() });
+      asked++;
+    };
+    const none = (ps: readonly Page[], r: ModelReader, got: { readonly fault: ToolFault } | { readonly bad: BadAnswer }): void => {
+      for (const p of ps) failed.push(`${p.at} by ${r.id}: ${"fault" in got ? got.fault.message : `refused, ${got.bad.message}`}`);
+      if ("fault" in got) silent += ps.length;
+    };
+    await Promise.all([
+      ...singles.map(({ p, r }) =>
         at(async () => {
           const picture = shots.get(p.at);
           if (picture === undefined) return;
           const got = await call(r, q, picture, opts.wait);
-          if ("answer" in got) {
-            cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer: got.answer, at: new Date().toISOString() });
-            asked++;
-          } else if ("fault" in got) {
-            silent++;
-            failed.push(`${p.at} by ${r.id}: ${got.fault.message}`);
-          } else failed.push(`${p.at} by ${r.id}: refused, ${got.bad.message}`);
+          if ("answer" in got) put(p, r, got.answer);
+          else none([p], r, got);
         }),
       ),
-    );
+      ...groups.map(({ r, ps }) =>
+        at(async () => {
+          const drawn = ps.filter((p) => shots.has(p.at));
+          if (drawn.length === 0) return;
+          const got = await callMany(r, q, drawn.map((p) => shots.get(p.at)!), opts.wait);
+          if ("answers" in got) drawn.forEach((p, k) => put(p, r, got.answers[k]!));
+          else none(drawn, r, got);
+        }),
+      ),
+    ]);
     if (silent > 0) log(`FAIL: ${[...new Set(todo.map((t) => t.r.tool))].join(" or ")} did not answer ${silent} calls`);
     const code: 0 | 1 | 3 = silent > 0 ? 3 : notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
     return { ...result(code), asked, cached: pages.length * seated.length - todo.length };
