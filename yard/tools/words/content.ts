@@ -182,6 +182,12 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
     if (j === undefined) continue;
     row({ key: `noirStory.channels[${ch.id}].joint[${n}]`, text: j, kind: "channel passage", screen: "the office, a passage's first line", who: ch.speaker !== undefined ? speakerName(ctx, ch.speaker) : "Augie (narration)", when: `${A}: when a lead arrives by this channel`, picture: ctx.pics.of(ch.glass ?? "office/base"), act: n });
   }
+  // A day's own office passage (R8): said once, on its day, in its channel's place.
+  for (const [day, p] of Object.entries(actStory?.days ?? {})) {
+    if (p === undefined) continue;
+    const ch = story.channels.find((c) => c.id === p.channel);
+    p.words.forEach((w, i) => row({ key: `noirStory.acts[${n}].days[${day}].words[${i}]`, text: w, kind: "office passage", screen: `the office on ${A}'s day ${day}, a page of its own`, who: ch?.speaker !== undefined ? speakerName(ctx, ch.speaker) : "Augie (narration)", when: `${A}: day ${day} of every run that reaches it`, picture: ctx.pics.of(ch?.glass ?? "office/base"), act: n }));
+  }
   for (const d of story.daysOff.filter((o) => o.act === n)) {
     const place = game.content.acts.length > 0 ? noirCity.buildings[dayOffBuildingOf(n, d.kind)]?.scene : undefined;
     d.line.forEach((w, i) => row({ key: `noirStory.daysOff[${n}/${d.kind}].line[${i}]`, text: w, kind: "day off", screen: `the close scene after a day off (${d.kind})`, who: speakerName(ctx, d.speaker), when: `${A}: after ${d.kind === "fence" ? "a visit to the Fence" : d.kind === "rest" ? "a Rest" : "a Study"}`, picture: ctx.pics.of(place), act: n }));

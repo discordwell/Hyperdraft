@@ -13,15 +13,19 @@
 // and so are two guesses text alone would make (check A2): a settled entry whose words a string no entry holds also
 // shows in its scope (a copy set on its line), and a plan line still planned while a built string of its scope reads
 // within a word or two of it (built in other words).
+//
+// Before any of that, git's diff (git-lines.ts): a client key's entry that was settled when the table was last current
+// goes where git's diff of its file takes its line, when the string there shows its text. Git sees which of two like
+// lines is the old one and which a copy, where text alone cannot; a line git counts as changed falls to the rules above.
 
 import type { Row } from "./rows.ts";
 import type { SectionEntry, SectionName } from "./section-file.ts";
 
 export type Placed = SectionEntry & { readonly section: SectionName };
 
-/** How an entry follows its string: a built string at a new key, a plan line built, a new string set in code, or a
- *  person's answer to an earlier listing. */
-export type How = "moved" | "plan" | "new" | "answer";
+/** How an entry follows its string: a built string at a new key (by git's diff of its file, or by its text), a plan
+ *  line built, a new string set in code, or a person's answer to an earlier listing. */
+export type How = "git" | "moved" | "plan" | "new" | "answer";
 export type Rename = { readonly section: SectionName; readonly from: string; readonly to: string; readonly how: How; readonly text: string };
 /** A cut whose string is gone from the game, retired because another entry's string now stands at its key. */
 export type Retire = { readonly section: SectionName; readonly key: string; readonly old: string | null; readonly by: string };
@@ -110,24 +114,42 @@ const short = (s: string, n = 60): string => (s.length > n ? `${s.slice(0, n - 1
 const quote = (s: string): string => `«${short(s)}»`;
 const keys = (rs: readonly { readonly key: string }[], n = 4): string => `${rs.slice(0, n).map((r) => r.key).join(", ")}${rs.length > n ? ` and ${rs.length - n} more` : ""}`;
 
-/** `answered`: a person's renames (key to key), taken as given; another entry's move to the same key gives way. */
-export function planRekey(rows: readonly Row[], entries: readonly Placed[], answered: ReadonlyMap<string, string> = new Map()): Plan {
+/**
+ * `answered`: a person's renames (key to key), taken as given; another entry's move to the same key gives way.
+ * `byGit`: where git's diff takes each client key whose entry was settled when the table was last current (git-lines.ts).
+ */
+export function planRekey(rows: readonly Row[], entries: readonly Placed[], answered: ReadonlyMap<string, string> = new Map(), byGit: ReadonlyMap<string, string> = new Map()): Plan {
   const written = rows.filter((r) => !UNWRITTEN.has(r.kind));
   const rowAt = new Map(written.map((r) => [r.key, r]));
   const holder = new Map(entries.map((e) => [e.key, e]));
   const texts = (e: Placed): string[] => [...new Set([e.old, e.new].filter((t): t is string => t !== null))];
+  /** Git's key for an entry's string, when the string there shows its text. */
+  const gitKey = (e: Placed): string | undefined => {
+    const to = byGit.get(e.key);
+    const r = to === undefined ? undefined : rowAt.get(to);
+    return r !== undefined && r.status === "built" && texts(e).includes(r.text) ? to : undefined;
+  };
+  /** Entries git placed, at their key or at another: never a guess, so never listed as one. */
+  const sure = new Set<Placed>();
 
-  // Settled: a built key that shows its old or new text; a plan line still planned (its row is in the census).
+  // Settled: a built key that shows its old or new text (git's, when git placed it); a plan line still planned (its row
+  // is in the census).
   const settled = new Set<Placed>();
   for (const e of entries) {
     const r = rowAt.get(e.key);
     const how = kindOf(e.key);
     if (answered.has(e.key)) continue;
-    if (how === "moved" ? r !== undefined && texts(e).includes(r.text) : how === "plan" && r !== undefined) settled.add(e);
+    const git = how === "moved" ? gitKey(e) : undefined;
+    if (git !== undefined) sure.add(e);
+    if (git !== undefined ? git === e.key : how === "moved" ? r !== undefined && texts(e).includes(r.text) : how === "plan" && r !== undefined) settled.add(e);
   }
   const settledKeys = new Set([...settled].map((e) => e.key));
-  /** Built rows an entry may follow to: not rules text, and no settled entry holds them. */
-  const open = written.filter((r) => r.status === "built" && !settledKeys.has(r.key));
+  /** Entries git's diff moves to another key; no other entry follows its text there. */
+  const gitTo = new Map<Placed, string>();
+  for (const e of sure) if (!settled.has(e) && !answered.has(e.key)) gitTo.set(e, gitKey(e)!);
+  const taken = new Set([...settledKeys, ...gitTo.values()]);
+  /** Built rows an entry may follow to: not rules text, and no settled entry holds them, nor git gives another. */
+  const open = written.filter((r) => r.status === "built" && !taken.has(r.key));
 
   // Case names, built and as the table words them, for the plan's slots.
   const caseByName = new Map<string, string>();
@@ -172,11 +194,16 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
     // A plan line still planned is settled, unless the story team built it in the table's words (below).
     if (settled.has(e) && how !== "plan") continue;
     const ts = texts(e);
+    const git = gitTo.get(e);
+    if (git !== undefined) {
+      proposals.set(e, { to: git, how: "git", text: rowAt.get(git)!.text });
+      continue;
+    }
     if (how === "moved") {
       const scope = scopeOf(e.key);
       const same = written.filter((r) => r.status === "built" && r.key !== e.key && scopeOf(r.key) === scope && ts.includes(r.text));
       const otherwise = same.filter((r) => settledKeys.has(r.key) && holder.get(r.key)!.new !== e.new);
-      const free = same.filter((r) => !settledKeys.has(r.key));
+      const free = same.filter((r) => !taken.has(r.key));
       if (otherwise.length > 0) listed.set(e, `its text also stands at ${keys(otherwise)}, which the table words otherwise; which string is which is a person's call`);
       else if (free.length === 1) proposals.set(e, { to: free[0]!.key, how, text: free[0]!.text });
       else if (free.length > 1) {
@@ -278,7 +305,7 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
   for (const r of unheld) {
     if (r.status !== "built") continue;
     for (const e of settled) {
-      if (kindOf(e.key) !== "moved" || scopeOf(e.key) !== scopeOf(r.key) || !texts(e).includes(r.text)) continue;
+      if (kindOf(e.key) !== "moved" || sure.has(e) || scopeOf(e.key) !== scopeOf(r.key) || !texts(e).includes(r.text)) continue;
       settled.delete(e);
       listed.set(e, `its text also stands at ${r.key}, which no entry holds: a copy set on its line may hold its key now, and its own string be the one at ${r.key}; which is the entry's is a person's call`);
     }

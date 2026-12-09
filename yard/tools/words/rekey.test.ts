@@ -3,6 +3,7 @@
 //   pnpm exec vitest run --config tools/words/vitest.config.ts   (from yard/)
 
 import { describe, expect, it } from "vitest";
+import { lineMap } from "./git-lines.ts";
 import type { Placed, Plan } from "./rekey-plan.ts";
 import { applyRekey, planRekey, scopeOf } from "./rekey-plan.ts";
 import type { Kind, Row } from "./rows.ts";
@@ -269,5 +270,97 @@ describe("planRekey: a person's answers", () => {
     const clash = planRekey([row(`${N}:336`, "the hit, as it was")], [entry(`${N}:328`, "the hit, as it was", "x"), entry(`${N}:330`, "y", "y")], new Map([[`${N}:330`, `${N}:336`]]));
     expect(clash.renames.map((r) => r.from)).toEqual([`${N}:330`]);
     expect(clash.listed.map((l) => l.key)).toEqual([`${N}:328`]);
+  });
+});
+
+describe("lineMap: git's diff of one file", () => {
+  // set-words.ts from the table's commit to the story team's: two lines added at 22, line 47 rewritten as three, and
+  // Act 3's copy of the intro's words added after 82; Office.tsx's map line indented into a new ternary.
+  const diff = [
+    "diff --git a/f b/f",
+    "--- a/f",
+    "+++ b/f",
+    "@@ -22,0 +23,2 @@ export type WordBlock = {",
+    "+  turn?: number;",
+    "+  // a comment",
+    "@@ -47 +49,3 @@ function witnessColumn(): WordBlock[] {",
+    "-  const pages = [left, right];",
+    "+  const pages = [",
+    "+    left, right,",
+    "+  ];",
+    "@@ -82,0 +87,3 @@",
+    '+          [{ text: "IDA PRUITT,", ink: "carbon" }],',
+    '+          [{ text: "WITNESS ", ink: "print" }],',
+    "+  },",
+    "@@ -90,2 +98,5 @@",
+    '-        <Hot thing="wall_map" label="THE MAP" />',
+    "-        {walk}",
+    "+        {shut !== undefined ? (",
+    '+          <ShutHot thing="wall_map" label="THE MAP" />',
+    "+        ) : (",
+    '+          <Hot thing="wall_map" label="THE MAP" />',
+    "+        )}",
+  ].join("\n");
+  const map = lineMap(diff);
+
+  it("moves a line outside every hunk by the lines added and removed above it", () => {
+    expect(map(22)).toBe(22);
+    expect(map(23)).toBe(25);
+    expect(map(59)).toBe(63);
+    expect(map(82)).toBe(86);
+    expect(map(83)).toBe(90);
+    expect(map(95)).toBe(105);
+  });
+
+  it("maps a changed line only when its text, indent aside, stands once on each side of its hunk", () => {
+    expect(map(47)).toBeNull();
+    expect(map(90)).toBe(101);
+    expect(map(91)).toBeNull();
+  });
+});
+
+describe("planRekey: git's diff first", () => {
+  const S = "yard/packages/client/src/run/set-words.ts";
+
+  it("follows the intro's painted word where git takes its line, and leaves Act 3's copies for a writer", () => {
+    // The story team set the intro's words again for Act 3's opening: "X" stands at three keys for one entry.
+    const entries = [entry(`${S}:75`, "X", "X", "seams")];
+    const rows = [row(`${S}:63:3`, "X"), row(`${S}:79`, "X"), row(`${S}:97:3`, "X")];
+    expect(planRekey(rows, entries).listed[0]!.why).toMatch(/3 keys of its file, for 1 entry/);
+    const plan = planRekey(rows, entries, new Map(), new Map([[`${S}:75`, `${S}:79`]]));
+    expect(plan.renames.map((r) => [r.from, r.to, r.how])).toEqual([[`${S}:75`, `${S}:79`, "git"]]);
+    expect(plan.listed).toEqual([]);
+    expect(plan.unheld.map((r) => r.key)).toEqual([`${S}:63:3`, `${S}:97:3`]);
+    // Run again on what it wrote, git's map now from the new keys: nothing moves.
+    expect(planRekey(rows, written(entries, plan), new Map(), new Map([[`${S}:79`, `${S}:79`]])).renames).toEqual([]);
+  });
+
+  it("follows git past a copy set on the entry's own line (check A2), and lists nothing", () => {
+    const L = "yard/packages/client/src/run/LeadCard.tsx";
+    const entries = [entry(`${L}:230:2`, "After day {l.lastDay} it leaves the board.", "After day {l.lastDay} it comes off the map.")];
+    const rows = [row(`${L}:230:2`, "After day {l.lastDay} it leaves the board."), row(`${L}:231:2`, "After day {l.lastDay} it leaves the board.")];
+    const plan = planRekey(rows, entries, new Map(), new Map([[`${L}:230:2`, `${L}:231:2`]]));
+    expect(plan.renames.map((r) => [r.from, r.to, r.how])).toEqual([[`${L}:230:2`, `${L}:231:2`, "git"]]);
+    expect(plan.listed).toEqual([]);
+    expect(plan.unheld.map((r) => r.key)).toEqual([`${L}:230:2`]);
+  });
+
+  it("keeps an entry git leaves in place settled, though a copy stands elsewhere in its file", () => {
+    const entries = [entry(`${S}:51`, "A. Sloane", "A. Sloane", "seams")];
+    const rows = [row(`${S}:51`, "A. Sloane"), row(`${S}:99`, "A. Sloane")];
+    const plan = planRekey(rows, entries, new Map(), new Map([[`${S}:51`, `${S}:51`]]));
+    expect(plan.renames).toEqual([]);
+    expect(plan.listed).toEqual([]);
+    expect(plan.counts.settled).toBe(1);
+  });
+
+  it("falls back to the text rules where git's line shows another string, and no text-follow takes git's key", () => {
+    const entries = [entry(`${F}:10`, "Fill the steps.", "Fill the steps to close the case."), entry(`${F}:20`, "Spend it.", "Spend it.")];
+    // Git's line for :10 now shows other words (edited in place); the text rule finds its string at :12. :20 goes by
+    // git to :30, where "Spend it." stands twice; the free copy at :31 is left for a writer.
+    const rows = [row(`${F}:11`, "Fill the steps, then."), row(`${F}:12`, "Fill the steps."), row(`${F}:30`, "Spend it."), row(`${F}:31`, "Spend it.")];
+    const plan = planRekey(rows, entries, new Map(), new Map([[`${F}:10`, `${F}:11`], [`${F}:20`, `${F}:30`]]));
+    expect(plan.renames.map((r) => [r.from, r.to, r.how])).toEqual([[`${F}:10`, `${F}:12`, "moved"], [`${F}:20`, `${F}:30`, "git"]]);
+    expect(plan.unheld.map((r) => r.key)).toEqual([`${F}:11`, `${F}:31`]);
   });
 });

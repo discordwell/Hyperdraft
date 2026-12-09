@@ -214,7 +214,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
       finishEncounter(encSim(sim));
       // The last boss wins the run as it closes: its close, then the ending's panels.
       if (s.screen.screen === "over") {
-        const closed = tell(st, { kind: "case", case: enc.caseId, way: "cracked" }, [], s.run.flags, s.run.act as ActNo).scene;
+        const closed = tell(st, { kind: "case", case: enc.caseId, way: "cracked" }, [], s.run.flags, s.run.act as ActNo, s.run.day).scene;
         if (closed !== null) closeAndHome(ctx, { scene: closed, office: [] }, content.cases[enc.caseId]?.place.plate ?? null, push, s.run.act as ActNo, true);
         const ending = flat(sim.log.take()).find((e) => e.e === "ending") as { readonly panels: readonly EndingPanel[] } | undefined;
         // The Ledger's front page is painted blank, and the client sets its masthead and headlines on it.
@@ -335,11 +335,12 @@ function toldCracked(ctx: Ctx, before: Observation, after: Observation, action: 
   const arrivals: Arrival[] = arrivalsOf(content, events);
   const place = did === null ? null : did.kind === "case" ? (content.cases[did.case]?.place.plate ?? null) : did.kind === "dayOff" ? noirCity.buildings[dayOffBuildingOf(before.run.act as ActNo, did.off)].scene : null;
   if (started !== undefined) {
-    const close = did === null ? null : tell(ctx.story, did, [], flags, before.run.act as ActNo).scene;
-    const call = tell(ctx.story, { kind: "actStart" }, arrivals, flags, started.act);
+    // As the client tells it (content-noir telling.ts): the close on the day it was played, the call on the new act's.
+    const close = did === null ? null : tell(ctx.story, did, [], flags, before.run.act as ActNo, before.run.day).scene;
+    const call = tell(ctx.story, { kind: "actStart" }, arrivals, flags, started.act, after.run.day);
     return { told: { scene: close, office: [...call.office] }, place };
   }
-  const t = did === null ? { ...tell(ctx.story, { kind: "actStart" }, arrivals, flags, after.run.act as ActNo), scene: null } : tell(ctx.story, did, arrivals, flags, after.run.act as ActNo);
+  const t = did === null ? { ...tell(ctx.story, { kind: "actStart" }, arrivals, flags, after.run.act as ActNo, after.run.day), scene: null } : tell(ctx.story, did, arrivals, flags, after.run.act as ActNo, after.run.day);
   return { told: did === null ? { scene: null, office: t.office.filter((p) => p.leads.length > 0) } : t, place };
 }
 

@@ -11,6 +11,9 @@
 //   --with <answers.json>                   first applies a person's answers to what an earlier run listed, through
 //                                           the same section files: { "answers": [{ "key", "to"?, "old"?, "new"?, "why"? }] }
 //   --report <file>                         also writes the plan as markdown
+//   --since <commit>                        the commit the table was last current at (default: the last commit that
+//                                           wrote census.json); a client key's entry settled there follows git's diff
+//                                           of its file from there before its text (git-lines.ts)
 //
 // The rules are rekey-plan.ts's. Run twice, the second run changes nothing. What it cannot place it lists with what
 // its key shows now, and join.ts --check fails until a person settles each; it never writes words.json itself.
@@ -19,6 +22,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { followByGit } from "./git-lines.ts";
 import type { Listed, Placed, Plan } from "./rekey-plan.ts";
 import { applyRekey, planRekey } from "./rekey-plan.ts";
 import type { Row } from "./rows.ts";
@@ -111,7 +115,17 @@ if (twice.length > 0) {
   console.error(`rekey: ${twice.length} keys are held by two entries; settle each first:\n${twice.map(([k, es]) => `  ${k} (${es.map((e) => e.section).join(", ")})`).join("\n")}`);
   process.exit(1);
 }
-const plan = planRekey(rows, placed, moves);
+// Git's diff from the commit the table was last current at: there, the census's rows were the game's, so an entry whose
+// key showed its text there was that string, and git says where its line went.
+const root = resolve(yard, "..");
+const censusPath = "docs/yard/noir/words/census.json";
+const since = argOf("--since") ?? spawnSync("git", ["log", "-1", "--format=%H", "--", censusPath], { cwd: root, encoding: "utf8" }).stdout.trim();
+const atSince = spawnSync("git", ["show", `${since}:${censusPath}`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+const baseText = new Map<string, string>(atSince.status === 0 ? (JSON.parse(atSince.stdout) as { rows: Row[] }).rows.map((r) => [r.key, r.text]) : []);
+const wereSettled = placed.filter((e) => /^yard\//.test(e.key) && baseText.has(e.key) && [e.old, e.new].includes(baseText.get(e.key)!)).map((e) => e.key);
+const byGit = since === "" ? new Map<string, string>() : followByGit(root, since, wereSettled);
+console.log(`rekey: git's diff from ${since === "" ? "no commit" : since.slice(0, 9)}: ${wereSettled.length} client keys settled there, ${byGit.size} lines it places`);
+const plan = planRekey(rows, placed, moves, byGit);
 
 const md = (s: string | null): string => (s === null ? "" : s.replace(/\|/g, "\\|").replace(/\n/g, " "));
 const short = (s: string, n = 80): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -126,7 +140,8 @@ function report(p: Plan): string {
     "|---|---:|",
     `| Entries in the table | ${placed.length} |`,
     `| Settled: the key shows the entry's old or new text, or its plan line is still planned | ${p.counts.settled} |`,
-    `| Followed: a string at a new key of its file or object | ${count(p, "moved")} |`,
+    `| Followed by git's diff: a string at a new key of its file | ${count(p, "git")} |`,
+    `| Followed by its text: a string at a new key of its file or object | ${count(p, "moved")} |`,
     `| Matched: a plan line built | ${count(p, "plan")} |`,
     `| Matched: a new string set in code | ${count(p, "new")} |`,
     `| Moved by a person's answer (--with) | ${count(p, "answer")} |`,
