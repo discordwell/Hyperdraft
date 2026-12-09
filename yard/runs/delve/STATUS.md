@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 19.4 of 250 agent-hours planned; 103 model runs (not planned); most: T4 4.9 of 8.9, T3 4.7 of 8.9, T5 3.2 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9
+Bill: 20.6 of 250 agent-hours planned; 103 model runs (not planned); most: T4 4.9 of 8.9, T3 4.7 of 8.9, T5 4.3 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 32 rows; 26 taken, 6 placed, 0 open, 0 red.
+Late notes: 34 rows; 27 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness free.
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
 | T4 | done, passed | 2 | fix |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
-| T5 | running | 3 | look-fix |  |  | - Report written: run/results/T5/r2/p0/looker-screen.md, findings S1..S15. Late notes re-read at the |
+| T5 | gating | 3 | look-fix | 1.2 h | the session's judgment of its gate (no check is registered) | - Report written: run/results/T5/r3/p0/looker-screen.md (S1 rime case, S3, S16..S23, still-present S |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |

@@ -231,7 +231,7 @@
       }
     },
     "T5": {
-      "status": "running",
+      "status": "gating",
       "round": 3,
       "part": 0,
       "role": "look-fix",
@@ -241,13 +241,13 @@
       ],
       "run": "wf_17ad10e7-885",
       "started": "2026-12-09T11:08:03.208Z",
-      "progress": "2026-12-09T11:08:03.208Z",
+      "progress": "2026-12-09T12:19:22.492Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 0,
         "premise": false,
