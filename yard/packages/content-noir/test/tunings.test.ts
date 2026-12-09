@@ -4,7 +4,7 @@
 // harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState, NamedTuning } from "@yard/core";
+import type { CardId, Game, GameState, NamedTuning, RelicId } from "@yard/core";
 import { applyTuning, contentHash, continueRetired, defaultTuning, gameForRun, knownVariant, newRun, observe, readVariant, seed, step, tuningFaults, tuningOf, variantFileFaults, variantsOf, withNamedTuning } from "@yard/core";
 import { noir } from "../src/index.ts";
 
@@ -60,6 +60,16 @@ describe("a save of a tuning the game no longer has", () => {
     expect(continueRetired(noir, moved(now, "another-build"))).toBeNull();
     expect(continueRetired(noir, moved(now, "585e444188bcfbd9"))).toBeNull();
     expect(continueRetired(noir, moved(now, "6e7f6337d7459390", "extra-loose"))).toBeNull();
+  });
+
+  // Regression (the one-tuning check, 2026-12-08): Her Mark renamed the relic four_dollars to float, so a loose save that
+  // held it was continued and then threw "unknown relic four_dollars" when the title showed it. It is another build's.
+  it("is another build's when it names a card or relic the content no longer has", () => {
+    const old = moved(now, "6e7f6337d7459390");
+    expect(continueRetired(noir, old)).not.toBeNull();
+    expect(continueRetired(noir, { ...old, run: { ...old.run, relics: ["four_dollars" as RelicId] } })).toBeNull();
+    const [uid, c] = Object.entries(old.run.deck)[0]!;
+    expect(continueRetired(noir, { ...old, run: { ...old.run, deck: { ...old.run.deck, [uid]: { ...c, card: "a_card_renamed" as CardId } } } })).toBeNull();
   });
 });
 

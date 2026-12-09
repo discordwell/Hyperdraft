@@ -15,6 +15,8 @@ import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
+import { observe } from "./observe.ts";
+import { legalActions } from "./engine/step.ts";
 
 /** A tuning's name as a save, a replay and a flag spell it ("extra-loose"). */
 export type TuningName = string;
@@ -163,11 +165,23 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
  * A state saved under one of the game's retired tunings (Game.retired), moved onto the game as it is: the state's own
  * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
  * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
- * own then plays it). Null when the state carries none of the retired hashes, or names a tuning other than that hash's.
+ * own then plays it). Null when the state carries none of the retired hashes, names a tuning other than that hash's,
+ * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
+ * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
+ * held it was continued and then threw "unknown relic four_dollars" as it was shown).
  */
 export function continueRetired(game: Game, state: GameState): GameState | null {
   const was = game.retired?.find((r) => r.contentHash === state.contentHash);
   if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
   const { tuning: _dropped, ...run } = state.run;
-  return { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };
+  const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };
+  const { cards, relics } = game.content;
+  if (!Object.values(moved.run.deck).every((c) => Object.hasOwn(cards, c.card)) || !moved.run.relics.every((r) => Object.hasOwn(relics, r))) return null;
+  try {
+    observe(game, moved);
+    legalActions(game, moved);
+  } catch {
+    return null;
+  }
+  return moved;
 }
