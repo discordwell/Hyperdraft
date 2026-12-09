@@ -1,4 +1,4 @@
-// What Four Dollars gives the harness's wiki: its glossary, the player's text of every rule, and the page that says
+// What Her Mark gives the harness's wiki: its glossary, the player's text of every rule, and the page that says
 // how it differs from the genre (types in @yard/core wiki.ts).
 
 import type { WikiData } from "@yard/core";
@@ -7,7 +7,8 @@ import { glossary } from "./glossary.ts";
 import { playerRules, playerSectionTitles } from "./rules.ts";
 
 export const wiki: WikiData = {
-  title: "Four Dollars",
+  // The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon, and the title follows it (story v3, title.md).
+  title: "Her Mark",
   tagline: "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
   terms: glossary,
   rules: playerRules,
@@ -15,7 +16,7 @@ export const wiki: WikiData = {
   // The story's two people no case lists (bible 02-story.md): the detective you play, and the client who hires him.
   people: [
     { id: "augie", name: "Augie Sloane", also: ["Augie"], line: "You: an ex-cop working as a detective." },
-    { id: "ida", name: "Ida Pruitt", also: [], line: "Your client. She pays you four dollars to find her daughter Dot." },
+    { id: "ida", name: "Ida Pruitt", also: [], line: "Your client. She asks you to read her carbon and bring her daughter Dot home." },
   ],
   differ,
 };

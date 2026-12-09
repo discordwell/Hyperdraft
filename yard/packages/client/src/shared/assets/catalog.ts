@@ -58,7 +58,8 @@ export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
-export const PANELS = ["room9", "ball", "ending", "ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+// end.court: the ending's court, before the doorstep (story v3 7.4; Her Mark stage 1's look, defect 3).
+export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
 /** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
 export const OVERLAYS = [
   { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },

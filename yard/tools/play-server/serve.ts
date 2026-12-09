@@ -96,7 +96,7 @@ export type PlayServerOptions = {
   readonly logs: string;
   readonly port: number;
   readonly host: string;
-  /** The game whose variants the play page lists, and its name as a player knows it (default: the noir game, Four Dollars). */
+  /** The game whose variants the play page lists, and its name as a player knows it (default: the noir game, Her Mark). */
   readonly game?: { readonly game: Game; readonly name: string };
 };
 
@@ -117,7 +117,7 @@ export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: s
         return;
       }
       if (url.pathname === "/") {
-        const page = playPage(o.game?.game ?? noir, o.game?.name ?? "Four Dollars");
+        const page = playPage(o.game?.game ?? noir, o.game?.name ?? "Her Mark");
         res.writeHead(200, { "content-type": TYPES[".html"]! }).end(req.method === "HEAD" ? undefined : page);
         return;
       }

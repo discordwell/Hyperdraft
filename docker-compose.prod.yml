@@ -67,8 +67,10 @@ services:
       # from Git LFS onto the host by ``make seed-yard-art`` and mounted where
       # the page looks for it (art/B/). src/server/roguelike.py writes the
       # page's art status from what is mounted; with nothing here every
-      # picture is drawn in code. Changing the folder: see the Makefile.
-      - ${HYPERDRAFT_YARD_ART_PATH:-/opt/hyperdraft/art-runs/yard-noir/final/B-frozen-acts}:/app/roguelike/four-dollars/art/B:ro
+      # picture is drawn in code. Changing the folder: see the Makefile. B-frozen-story3 is final/B frozen whole after
+      # art top-up 6 (Her Mark's pictures: the stove, the desk's carbon, the blotter, The Float, the doorstep's carbon);
+      # the Makefile and deploy.sh name the same folder (tests/test_server_roguelike.py).
+      - ${HYPERDRAFT_YARD_ART_PATH:-/opt/hyperdraft/art-runs/yard-noir/final/B-frozen-story3}:/app/roguelike/four-dollars/art/B:ro
 
     restart: unless-stopped
 

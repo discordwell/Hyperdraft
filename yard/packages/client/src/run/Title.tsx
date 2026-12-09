@@ -4,8 +4,8 @@
 // and HP as symbols), NEW RUN, the guided wine cellar, WIKI, SETTINGS and
 // CREDITS. Read by eye (screen R4, 2026-12-05): NEW RUN is the first choice
 // and the guided cellar the second, on the very first launch too; the
-// epigraph opens the new run, where the four dollars start, and each note is
-// a tooltip. The title held 42 words (screen look 3).
+// epigraph opens the new run, where Ida's carbon starts, and each note is a
+// tooltip. The title held 42 words (screen look 3).
 //
 // owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals.
 

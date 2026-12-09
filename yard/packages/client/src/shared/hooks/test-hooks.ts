@@ -153,8 +153,9 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).
         if (spec.newRun.difficulty !== "regular" && spec.newRun.difficulty !== "hard") throw new Error(`no difficulty "${String(spec.newRun.difficulty)}": regular or hard`);
         store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
-        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's.
-        if (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's. Esc
+        // takes the freeze to the black line and the black line to the card (story v3 7.1).
+        for (let i = 0; i < 3 && store.getSnapshot().prologue !== null; i++) store.advancePrologue(true);
       }
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
@@ -182,7 +183,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else if (screen === "card") store.showCaseCard();
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";
-        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : { phase: "freeze" });
+        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : p === "act" ? { phase: "act" } : { phase: "freeze" });
       }
       await untilIdle();
     },

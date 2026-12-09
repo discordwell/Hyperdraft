@@ -36,7 +36,7 @@ for (const size of SIZES)
       expect(await options.evaluateAll((els) => els.map((e) => e.getAttribute("data-variant")))).toEqual(["loose", "extra-loose"]);
       // The address preselects extra loose; the page's title names it.
       await expect(page.locator("[data-variant=extra-loose]")).toHaveAttribute("aria-checked", "true");
-      await expect(page).toHaveTitle(/Four Dollars · Extra loose/);
+      await expect(page).toHaveTitle(/Her Mark · Extra loose/);
       // Each option is whole and inside the window, and the difficulty buttons below it too.
       for (const sel of ["[data-variant=loose]", "[data-variant=extra-loose]", "[data-control=regular]", "[data-control=hard]"]) {
         const box = (await page.locator(sel).boundingBox())!;
@@ -54,7 +54,7 @@ for (const size of SIZES)
       const obs = await hooks(page, (y) => y.observation());
       expect(obs.run.tuning).toEqual({ name: "extra-loose", title: "Extra loose", isDefault: false });
       expect(obs.run.difficulty).toBe("hard");
-      await expect(page).toHaveTitle(/Four Dollars · Extra loose/);
+      await expect(page).toHaveTitle(/Her Mark · Extra loose/);
       expect(new URL(page.url()).searchParams.get("variant")).toBe("extra-loose");
       await hooks(page, (y) => y.settle());
       await expect(page.locator("[data-region=run-bar] [data-variant=extra-loose]")).toHaveCount(1);

@@ -207,7 +207,7 @@ const office: Readonly<Record<OfficeThing, Poly>> = {
   cot: box(0.72, 0.6, 0.99, 0.86),
   lamp_books: box(0.18, 0.5, 0.27, 0.7),
   deck: box(0.28, 0.72, 0.34, 0.82),
-  four_dollars: box(0.36, 0.65, 0.44, 0.71),
+  blotter: box(0.36, 0.65, 0.44, 0.71),
   notebook: box(0.45, 0.7, 0.56, 0.84),
   case_file: box(0.57, 0.66, 0.66, 0.8),
   telephone: box(0.66, 0.6, 0.72, 0.74),

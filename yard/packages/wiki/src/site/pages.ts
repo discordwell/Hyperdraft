@@ -11,7 +11,7 @@ import { tierText } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
 import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
-import { familiarLine, possessive, slugOf, termAnchor, termPath } from "../glossary.ts";
+import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
 import { RARITY_ORDER } from "../model.ts";
 import type { Manual } from "../manual.ts";
@@ -98,7 +98,7 @@ function rulesIndex(model: Model): string {
     path: from,
     title: "Rules",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every rule of the game, numbered. New here? Start with ${a(from, "differ.html", "how this game differs")}. Rules marked <span class="badge badge-order">Timing</span> fix what happens first; ${a(from, "order.html", "all of them on one page")}.`,
+    lede: `Every rule of the game, numbered. New here? Start with ${a(from, "differ.html", "how this game differs")}. Rules tagged <span class="badge badge-order">Timing</span> fix what happens first; ${a(from, "order.html", "all of them on one page")}.`,
     body: `<ol class="toc">${items}</ol>`,
   });
 }
@@ -119,7 +119,7 @@ const KIND_TITLE: Readonly<Record<Term["kind"], string>> = { status: "Statuses",
 const KIND_ONE: Readonly<Record<Term["kind"], string>> = { status: "Status", symbol: "Symbol", keyword: "Keyword", term: "Term" };
 
 /**
- * The legend of the rarity marks every card face prints (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a
+ * The legend of the rarity corners every card face prints (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a
  * visual indication").
  */
 function rarityLegend(model: Model, from: string): string {
@@ -137,7 +137,7 @@ function glossaryPage(model: Model): string {
   const game = model.wiki.title;
   const entry = (t: Term) => {
     const cards = model.cards.filter((c) => c.terms.includes(t)).length;
-    const fam = t.familiar === null ? `<span class="own">${esc(possessive(game))} own</span>` : `<span class="fam">Familiar as <strong>${esc(t.familiar.name)}</strong>: ${esc(t.familiar.line)}.</span>`;
+    const fam = t.familiar === null ? `<span class="own">Only in ${esc(game)}</span>` : `<span class="fam">Familiar as <strong>${esc(t.familiar.name)}</strong>: ${esc(t.familiar.line)}.</span>`;
     const more = [
       t.rules.length === 0 ? "" : `Rules ${ruleRefs(model, from, t.rules)}`,
       cards === 0 ? "" : a(from, `cards/index.html?kw=${t.id}`, `${cards} card${cards === 1 ? "" : "s"} with it`),
@@ -158,7 +158,7 @@ function glossaryPage(model: Model): string {
     path: from,
     title: "Keywords and statuses",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every word the cards, enemies, cases and rules use, in a line each. ${mapped} of them are behaviours you know from other deckbuilders under their own names here; the rest are ${esc(possessive(game))} own. Hover any underlined word anywhere in the wiki for its line here.`,
+    lede: `Every word the cards, enemies, cases and rules use, in a line each. ${mapped} of them are behaviours you know from other deckbuilders under their own names here; the rest are only in ${esc(game)}. Hover any underlined word anywhere in the wiki for its line here.`,
     body: `<p class="jump">${jump}</p>${groups}\n${rarityLegend(model, from)}\n${intentKey(model, from)}`,
   });
 }
@@ -260,7 +260,7 @@ function cardPage(model: Model, c: CardFacts): string {
   const facts: [string, string][] = [
     ["Type", termRefOrText(model, from, c.typeName)],
     ["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)],
-    ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the marks")})</span>`],
+    ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the corner")})</span>`],
     ...(d.type === "junk" ? [] : ([["Deck", a(from, `cards/index.html?deck=${d.archetype}`, esc(DECK_NAMES[d.archetype] ?? cap(d.archetype)))]] as [string, string][])),
     ["Symbols", c.symbols.length === 0 ? "none" : `<span class="syms-inline">${symbolChips(model, from, c.symbols)}</span>`],
   ];

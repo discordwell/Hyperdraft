@@ -144,6 +144,13 @@ describe("the story's word limits (section 12.1)", () => {
     expect(over).toEqual([]);
   });
 
+  // Story v3 7.1: the intro's four panels are 45 words, the black line is one short sentence.
+  it("keeps the intro within 46 words, each panel within 12, and the black line within 5", () => {
+    expect(all(story.intro.map((p) => p.line))).toBeLessThanOrEqual(46);
+    for (const p of story.intro) expect(words(p.line), p.panel).toBeLessThanOrEqual(12);
+    expect(words(story.black)).toBeLessThanOrEqual(5);
+  });
+
   it("keeps a close scene within 85 words: the how, an add, the hands and a what", () => {
     const over = everyJoin(story, acts).filter((j) => j.passage.where === "scene" && words(prose(j.passage)) > 85).map((j) => j.label);
     expect(over).toEqual([]);
@@ -220,7 +227,7 @@ describe("tell", () => {
   it("lets the case's speaker tell a what she would know (the maid, the dame)", () => {
     const told = tell(story, { kind: "case", case: TAR_STREET, way: "cracked" }, [{ lead: A1_8B, why: "drawn", soured: false }], [], 1);
     expect(prose(told.scene!)).toBe(
-      "Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman. Wrapped in my coat, she told me one more thing. Ida had pawned her wedding band at Sorkin's to make my four dollars. Sorkin keeps a copy of every ticket he writes.",
+      "Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman. Wrapped in my coat, she told me one more thing. Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my mark. Who reads?'",
     );
     expect(told.scene!.leads).toEqual([A1_8B]);
     expect(told.office).toEqual([]);
@@ -262,7 +269,10 @@ describe("tell", () => {
 
   it("opens an act by its call, and tells nothing more on a day nothing arrives", () => {
     expect(tell(story, { kind: "actStart" }, [], [], 2).office[0]!.lines[0]).toMatch(/Rosa Quill/);
-    expect(tell(story, { kind: "actStart" }, [], [], 1).office).toEqual([]);
+    // Story v3 7.1: Act 1's call is Ida's, opening on her channel's joint (the cold open's case card shows it).
+    expect(tell(story, { kind: "actStart" }, [], [], 1).office).toEqual([
+      { where: "office", speaker: "ida", lines: ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'"], leads: [] },
+    ]);
     const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1);
     expect(boss.scene!.lines[0]).toMatch(/^Fenn died laughing/);
     expect(boss.office).toEqual([]);
@@ -321,6 +331,7 @@ const KNOWN = new Set(`
   A Another At Both By Crates Down Every Everybody He Her His I In It Its Just Lifted Melts Mostly Neither Never New No Nobody Not Now
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
+  An X Read Bring Who
 `.split(/\s+/).filter((w) => w !== ""));
 
 describe("names (rule 7 of section 11.2)", () => {
