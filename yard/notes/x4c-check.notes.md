@@ -83,3 +83,4 @@ Checker's notes, appended as the check goes. Branch yard-x4c.
 - Mistake: stopping my own frames run, `pkill -f "node loops/frames.ts --workers 2"` also killed another worktree's
   identical frames run (pid 25670, started 06:29; likely scratchpad/office4a/clean). Its finished rounds are kept in
   its loops/.cache, so a rerun there resumes.
+- Stopped my frames record (pid 17533, by pid) after four rounds without Drunk 10; rounds kept in loops/.cache. Client result written from the trunk-vs-head comparison. Trunk unmoved at the end (a5cd165b9). Done.

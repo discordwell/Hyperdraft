@@ -86,6 +86,11 @@ delve the fork is `settled` on its one arm; reopening it is delve's call (open i
    item); Part 3 says how the first game was proved here without it.
 6. **Not run:** `pnpm game:soak`.
 
+**A mistake of mine.** Stopping my own `pnpm game:frames`, I ran `pkill -f "node loops/frames.ts --workers 2"`, which also
+stopped another worktree's identical frames run (pid 25670, started 06:29, most likely the one under the scratchpad's
+`office4a/clean`). Its finished rounds are kept in that worktree's `loops/.cache/*.rounds`, so running `pnpm game:frames`
+there again resumes it.
+
 ## Part 1: the second game, played
 
 ### Typed through the text game
@@ -222,7 +227,13 @@ Her Mark plays and reads exactly as on the trunk, at each of the three trunks th
   head step for step as at the trunk.
 - **`pnpm game --workers 2`**: ok in 236.6 s (fast tests 3,983 passed, delve's among them; harness tests 212; the wiki
   check, 360 pages; `yard ledger check` ok). The shell's tests: 38 files, 230 pass.
-- **The client's tests** (`vitest --project client`): CLIENT_RESULT
+- **The client's tests** (`vitest --project client`), with the frames the builder recorded before the one tuning
+  (`loops/frames.jsonl`, at `fb4ffc5a7`): 608 pass, 1 skipped, 8 fail, all eight reading the recorded fight states; at a
+  clean worktree of the trunk with the same frames file the same eight fail (606 pass: the head has X4c's two client
+  tests more). The frames are stale against the one-tuning content at both. A new record at the head (`pnpm
+  game:frames --workers 2`) had run four rounds in 48 minutes without finding a state at Drunk 10 and I stopped it; its
+  rounds are kept in `loops/.cache`, so the next `pnpm game:frames` there resumes. At the first trunk, with frames
+  that matched its content, the client's tests were whole: 90 files, 605 pass, 1 skipped.
 
 **Against the earlier tips.** At `b1635c50` (the one tuning, merged at `705c5615`): the same 100 text items the same at
 the trunk and the head, the trace 100 the same by label, the eight kinds of save the same, `pnpm game` ok in 224.9 s. At
