@@ -30,10 +30,15 @@ export function rest(sim: Sim): void {
   endDay(sim);
 }
 
-/** Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make, after relics (V32). */
+/**
+ * Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make, after relics
+ * (V32). With none to make the day ends at once, as it ends when the last is made (X4c: a Study of 0 raised without end).
+ */
 export function openStudy(sim: Sim): void {
   spendOffDuty(sim.state.run);
-  sim.state.screen = { screen: "study", left: economyValue(sim.game, sim.state.run, "studyUpgrades") };
+  const left = economyValue(sim.game, sim.state.run, "studyUpgrades");
+  if (left <= 0) return endDay(sim);
+  sim.state.screen = { screen: "study", left };
 }
 
 /** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */
@@ -41,10 +46,10 @@ function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
 }
 
-/** upgrade per not-yet-upgraded playable card, and finishStudy. */
+/** upgrade per not-yet-upgraded playable card while the Study has upgrades left to make, and finishStudy. */
 export function studyActions(game: Game, state: GameState): Action[] {
   if (state.screen.screen !== "study") return [];
-  const out: Action[] = upgradable(game, state.run).map((c) => ({ t: "upgrade", card: c.uid }));
+  const out: Action[] = state.screen.left > 0 ? upgradable(game, state.run).map((c) => ({ t: "upgrade", card: c.uid })) : [];
   out.push({ t: "finishStudy" });
   return out;
 }
