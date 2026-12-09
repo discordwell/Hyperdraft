@@ -151,11 +151,9 @@ export function siteDigest(run: ReadRun, reference: Bot | null): SiteDigest {
 
 /**
  * The fights of a run from its steps' marks, in order: a fight opens at its `fight` mark and closes at its `fought`;
- * one still open at the end was left. Each card played is named in `names`. Null when no step carries marks (a game
- * that marks nothing).
+ * one still open at the end was left. Each card played is named in `names`.
  */
-export function fightsFromMarks(steps: readonly { readonly act: number | null; readonly marks: readonly RunMark[] | null }[], names: Record<string, string>): FightLine[] | null {
-  if (steps.length > 0 && steps.every((st) => st.marks === null)) return null;
+export function fightsFromMarks(steps: readonly { readonly act: number | null; readonly marks: readonly RunMark[] | null }[], names: Record<string, string>): FightLine[] {
   const out: FightLine[] = [];
   let open: { readonly id: string; readonly name: string; readonly act: number | null; readonly hp: number; readonly played: Record<string, number> } | null = null;
   for (const st of steps)
@@ -183,12 +181,13 @@ export function fightsOf(d: SiteDigest): readonly FightLine[] | null {
 
 /**
  * The digest of a run of a game the shell draws, replayed through its own engine (packages/shell/node/replay.ts). Its
- * fights come from the engine's marks; what is the chassis's alone (acts, days, card offers, relics) is not there.
+ * fights come from the engine's marks (`marked`: the engine has them; without, the run has no fights to count); what
+ * is the chassis's alone (acts, days, card offers, relics) is not there.
  */
-export function shellDigest(run: ShellRun<GameShape>, file: string): SiteDigest {
+export function shellDigest(run: ShellRun<GameShape>, file: string, marked: boolean): SiteDigest {
   const h = run.log.header;
   const names: Record<string, string> = {};
-  const fights = fightsFromMarks(run.steps.map((st) => ({ act: null, marks: st.marks })), names);
+  const fights = marked ? fightsFromMarks(run.steps.map((st) => ({ act: null, marks: st.marks })), names) : null;
   const measured = h.client !== undefined;
   const sum = (f: (ms: number, wait: number) => number) => run.steps.reduce((t, st) => t + f(st.entry.ms ?? 0, st.entry.wait ?? 0), 0);
   const decisions: Record<string, number[]> = {};

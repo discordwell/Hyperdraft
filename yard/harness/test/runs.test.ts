@@ -23,7 +23,7 @@ import { loadGame } from "../cmd/check.ts";
 import { buildsFilesBeside, digestsReader, readRuns, servedBuilds } from "../cmd/runs.ts";
 import { runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
-import { rateText, runsHtml, runsText } from "../run/site-runs.ts";
+import { corporaOf, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
 import { YARD } from "./toy.ts";
 
 const OWNER = join(YARD, "playtests", "runlogs");
@@ -275,4 +275,14 @@ describe("runs of the games the shell draws", () => {
     expect(runsText(r)).toContain('Not replayed: 2 runs of no-such-game: it names the game "no-such-game", which this build does not have');
     expect(runsText(r)).toContain("# stub · hard · 2 runs");
   }, 300_000);
+
+  it("say so when a game's engine marks no fights, and count its runs all the same", () => {
+    const header = { t: "head", format: 1, game: "plain", build: { commit: "abcdef12", contentHash: "h", schema: 1, tuning: null }, setup: { seed: 1, difficulty: "regular", coldOpen: "" }, runId: "r-plain-000001", playerId: "p-plain-0001", startedAt: null, who: { kind: "human" }, start: "s", source: "live" } as const;
+    const run = { log: { header, actions: [], footer: null }, start: null, final: null, steps: [], result: "unfinished" } as unknown as Parameters<typeof shellDigest>[0];
+    const d = shellDigest(run, "r-plain-000001.jsonl", false);
+    expect(d.fights).toBeNull();
+    const [c] = corporaOf([d]);
+    expect(c).toMatchObject({ game: "plain", difficulty: "regular", runs: 1, fightRuns: 0, fights: [] });
+    expect(sections(c!, 1).find((x) => x.title === "Fights")?.note).toMatch(/marks no fights/);
+  });
 });

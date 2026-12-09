@@ -161,7 +161,7 @@ export async function digestsHere(logs: readonly { readonly path: string; readon
       }
       const r = replayShellRun(client, l.log, here);
       if (!r.ok) refused.push({ file, game: name, reason: refusalText(r.refusal), commit });
-      else digests.push(shellDigest(r.run, file));
+      else digests.push(shellDigest(r.run, file, client.engine.marks !== undefined));
       continue;
     }
     const game = await gameOf(name);
