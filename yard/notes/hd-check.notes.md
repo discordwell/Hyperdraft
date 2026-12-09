@@ -108,3 +108,9 @@ Independent check of harness unit HD (readers + the HC-check list). Progress app
   `steps`). F6's real gate passed while its job's `yard check --all` was never run (stub job): "every gating check at
   one head" and J1's "every loop green at one head" are the seat's reading alone. Reported, not built.
 - Trunk moved: 14 commits (delve T4). Merging next.
+- Merged origin/yard-trunk (14 commits, delve T4: core view.ts, examples, sim bot.ts, protocol tests) at deca254f,
+  no conflict, pushed. At the merged head: pnpm typecheck exit 0; pnpm full --game stub green 81 s; harness unit 188,
+  stage 48, lanes-run 14, machine 41, brief 68, screen+readers 110, shell 218 green. Dry run and pnpm game
+  four-dollars --workers 2 running (the game waits on the worker lock: 8 of 8 held by other runs' sims).
+- Neither tool on the path (scratch lane, --recalibrate): every reader "not on this machine's path", exit 3,
+  games/stub/readers unchanged. HD's claim holds.
