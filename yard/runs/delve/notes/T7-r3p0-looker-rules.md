@@ -1,0 +1,27 @@
+# T7 r3 p0 looker-rules: notes
+
+- Start. Late notes LN1..LN36 read (no new rows since r2). Lane graphics at bee566043 (checkpoint T7 r2), clean.
+- Verdict T7.json at 19:21 on bee566043: every screen gate passes on 245 pages; art.screens band fails 11 of 20.
+- Prior round: r2 looker-rules found 11; r2 fixer says all client ones fixed with tests; asks filed for shell.
+- Scratch: <scratch>/lr3/
+- Build: scratch vite build of bee566043 to <scratch>/lr3/dist; play server :4981 (logs to lr3/logs); driver :4982 1440x900. One browser only (slots.browsers 1; another looker's driver also runs).
+- 1440 Hard, no hooks: title (hook from manifest), intro names Wren, Stowe, goal. W + Ctrl+Z under intro: nothing happens (r2 F2 fixed).
+- Wolves at the Fold: t1 Lamp,Cairn,DriveHome,Pick(face): forecast right (lost move shown, dig 3, rim 20). t2 Wall,Swing,DriveHome: won 70/70. No reward buttons over course during win replay (r2 F1 fixed).
+- Reward: forge Drive Home (3 ore), took Burst the Vein. Map: 3 leads with tooltips.
+- Bread Store (2 Noonmen): Mattock on face 3-4 digs 4; Noonmen lit not shy (right). Noise wolf arrives to standing lamp and shies (right). Won t3 at 46 -> heal 12 -> 58.
+- Reward 2: Set a Prop offered on the Fell again (ask T7-prop-on-fell open). Forged Mattock, took Set a Prop.
+- Minor: told arrival chip still says "comes in next turn" on a row that clears the room (forecast silent on the won-fight cancel). worst 1 candidate.
+- Late notes reread: 36 rows, unchanged.
+- Ice Cave (Thaw): rime froze blocks 3-4 for turn 2 only; the Frozen tooltip during turn 2 says "until after your next turn" (wrong: thaws after this turn). FINDING worst 2 (words lie about duration). Prop: course to 5, face moved to 5, draw 7. Won t3: Drive Home at block 4 ended the fight; Pick on face at block 5 showed no mark, face chip still said a Pick here digs; narration "the fight is over, so the card to the right does not fire". FINDING worst 2 (a card right of the winning blow is not marked as not firing).
+- Stones (Struck Lode): forecast exact (Lode 3 + Pick 8 + ore hits 9 vs guard 8 -> 11). Burst counts Lode ore (5). Forged 2 cards in one reward.
+- Bear: carried noise -> tell turn 1 (count 12 = actStep). Raise the Fold flat: no "-> N" stand/mend chip (course.tsx:162 `!s.flat`). FINDING worst 1.
+- Tor: snaps from Lode+dig forecast right (38). Pail on a just-arrived wolf: engine stones it, forecast/after-tag silent, later intent Hidden hides it (minor). Turn 5 at rest: Tor intent "Hit 0", tip "Slam: hits you for 0." -- core rule 155 zeroes an intent of a foe that will not live to act and says why (IntentView.nothing); delve client never reads `nothing`. FINDING worst 2.
+- After the Tor: reward, then straight into Act 2's Salt-Eels; no act seam on screen (carried open r2 fixer #3).
+- Salt: Lampstone laid; intent stays Bite 15 before Work; eel bites 12 after (light removes Ravenous). Forecast Outcome keeps hp/block/lost, not the after-state intent. FINDING worst 2 (same class as r2 F3).
+- Loss ending: "The night goes on." + Back to the title. Seen.
+- Late notes reread: 36 rows, unchanged.
+- 1024 Regular, no hooks: intro, Wolves at the Fold won t4 at 66; resize 1440/1280/1920/1024 during a Work: no blank, no pop (keyline ghost seen, filed). Refused lay on the Cairn says "Cairn stands on block 1". Mattock dropped on block 4 is laid on 3-4. Reward and map with the forge at 1024 fit.
+- Code checks: course/words.ts emits `unfired` ("The fight is over, so the card to the right does not fire"); client turn.tsx idleOf reads only nothing/alone. course.tsx:89/:147 Frozen words. course.tsx:162 `!s.flat`. Core plan.ts IntentView.nothing never read by delve client.
+- Runs replay: pnpm sim:runlog lr3/logs: 2 runs, 117 decisions, 0 refused.
+- Browser and server closed. Late notes reread: 36 rows, unchanged.
+- Report written to results/T7/r3/p0/looker-rules.md. Late notes reread before finishing: 36 rows, unchanged.
