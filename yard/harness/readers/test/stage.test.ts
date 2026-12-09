@@ -44,7 +44,10 @@ const reads = (p: Page | CalFrame["frame"]): Answer => ({ turn: "yours", asked: 
 
 /** A camera that draws nothing: each picture holds what its page shows. `otherwise` names pages it cannot draw. */
 function camera(events: string[], otherwise: readonly string[] = []): (set: FactsSet) => Promise<Camera> {
-  return async () => ({
+  return async () => {
+    events.push("camera opened");
+    await new Promise((r) => setTimeout(r, 5));
+    return {
     async page(p) {
       events.push(`photo ${p.at}`);
       return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
@@ -60,7 +63,8 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
       events.push("pictures removed");
       rmSync(pics, { recursive: true, force: true });
     },
-  });
+    };
+  };
 }
 
 /** A stand-in model reader: reads the picture's file, with a blind spot. */
@@ -111,6 +115,9 @@ describe("the reader stage with model readers", () => {
     expect(events.slice(0, 3).every((e) => e.startsWith("log bill: ") || e.startsWith("log   "))).toBe(true);
     expect(events[0]).toMatch(/^log bill: first-look on four-dollars, build .*: 10 pages asked of 10 .*; 4 readers in the pool \(blind, a, b, c\), a panel of 3$/);
     expect(events.indexOf("photo calibration")).toBeLessThan(first);
+    // Regression (HD, 2026-12-08): the three readers of a wave each opened a camera, three browsers at once, and drew
+    // the calibration pictures three times. One camera, one drawing.
+    expect(events.filter((e) => e === "camera opened" || e === "photo calibration")).toEqual(["camera opened", "photo calibration"]);
     expect(events.at(-1)).toBe("pictures removed");
     expect(events.indexOf("browser closed")).toBeLessThan(events.lastIndexOf("call a"));
     expect(existsSync(pics)).toBe(false);

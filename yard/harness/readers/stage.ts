@@ -130,17 +130,18 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   const seated: ModelReader[] = [];
   const notDrawn: string[] = [];
   const failed: string[] = [];
-  let camera: Camera | null = null;
-  const cam = async (): Promise<Camera> => (camera ??= await opts.camera!(set));
+  // Opened once, on first need: the readers of a wave ask for it at once, and one browser draws for all of them.
+  let camera: Promise<Camera> | null = null;
+  const cam = (): Promise<Camera> => (camera ??= opts.camera!(set));
   try {
     // ---- calibration, in waves of the seats still empty
-    let frames: readonly CalFrame[] | null = null;
-    const calFrames = async (): Promise<readonly CalFrame[]> => {
-      if (frames !== null) return frames;
-      const on = all.find((p) => p.size === "1440x900") ?? all[0];
-      if (on === undefined) throw new Error(`reader stage: no page of ${opts.gameId} the question ${q.id} applies to, to plant on`);
-      return (frames = await (await cam()).calibration(q, on));
-    };
+    let frames: Promise<readonly CalFrame[]> | null = null;
+    const calFrames = (): Promise<readonly CalFrame[]> =>
+      (frames ??= (async () => {
+        const on = all.find((p) => p.size === "1440x900") ?? all[0];
+        if (on === undefined) throw new Error(`reader stage: no page of ${opts.gameId} the question ${q.id} applies to, to plant on`);
+        return (await cam()).calibration(q, on);
+      })());
     let next = 0;
     while (seated.length < panel && next < pool.length) {
       const wave = pool.slice(next, next + panel - seated.length);
@@ -265,7 +266,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     const code: 0 | 1 | 3 = silent > 0 ? 3 : notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
     return { ...result(code), asked, cached: pages.length * seated.length - todo.length };
   } finally {
-    if (camera !== null) await (camera as Camera).close();
+    if (camera !== null) await (await (camera as Promise<Camera>)).close();
   }
 
   function result(code: 0 | 1 | 3): StageResult {
