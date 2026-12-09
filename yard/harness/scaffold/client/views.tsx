@@ -257,7 +257,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1]): Stag
   const enc = encounterOf(pageObs(m));
   if (enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = layoutOf(box, enemies.map((e) => e.uid));
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   return {

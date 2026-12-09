@@ -51,14 +51,15 @@ export function Fight(props: Props) {
   if (o === null || enc === null) return null;
   const v = m.view?.inner.encounter ?? null;
   const bench: Bench = m.view?.bench ?? o.bench;
-  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  // Until the replay has folded the fight's start in, nothing of it is dealt (the template's fight.tsx).
+  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = layoutOf(box, enemies.map((e) => e.uid));
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const hp = m.view?.inner.hp ?? o.inner.run.hp;
   const onBench = new Set(bench.filter((x): x is number => x !== null));
   // The presented hand: the cards the replay has folded into it, less the bench's, faced from the newest deck.
   const deck = new Map((m.obs?.inner.run.deck ?? o.inner.run.deck).map((c) => [c.uid as unknown as number, c]));
-  const handUids = (v?.hand ?? enc.hand).map((h) => h.uid as unknown as number);
+  const handUids = (v?.hand ?? []).map((h) => h.uid as unknown as number);
   const hand = handUids.flatMap((uid) => {
     const c = deck.get(uid);
     return onBench.has(uid) || c === undefined ? [] : [c];
@@ -67,7 +68,7 @@ export function Fight(props: Props) {
   const handW = box.size.w - handX - END_COLUMN;
   const step = hand.length <= 1 ? 0 : Math.min(HAND.w + 8, (handW - HAND.w) / (hand.length - 1));
   // The piles before the fight's first turn has folded in are not dealt yet: blank, not 0.
-  const dealt = v === null || v.turn > 0;
+  const dealt = v !== null && v.turn > 0;
   const act = (key: ActionKey) => send({ kind: "act", key });
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) =>
     startDrag({

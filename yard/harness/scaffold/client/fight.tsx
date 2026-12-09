@@ -66,7 +66,9 @@ export function Fight(props: Props) {
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
+  // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
+  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = layoutOf(box, enemies.map((e) => e.uid));
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
@@ -127,7 +129,7 @@ export function Fight(props: Props) {
       })}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
-          <Counter glyph="energy" n={v === null ? enc.energy : v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
+          <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>

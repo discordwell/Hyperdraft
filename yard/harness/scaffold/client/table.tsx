@@ -96,14 +96,15 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
-  const uids = v === null ? page.hand.map((h) => h.uid as unknown as number) : v.hand.map((h) => h.uid as unknown as number);
+  // Until the replay has folded the fight's start in, nothing is dealt (fight.tsx).
+  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
-  if (v !== null && v.turn === 0) return { hand, draw: null, discard: null };
-  return { hand, draw: v?.unseen.length ?? page.unseenCount, discard: v?.discard.length ?? page.discard.length };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
+  return { hand, draw: v.unseen.length, discard: v.discard.length };
 }
 
 /** How heavy an enemy moves, by its role. */
