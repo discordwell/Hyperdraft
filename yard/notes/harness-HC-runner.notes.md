@@ -17,3 +17,16 @@ Appended as I go. Continue from here if this file exists.
 - The scaffold's brief table has a `client/` row. The manifest's `lanes` do not repeat `client/**`: lanes.ts gives it
   to every game, including the two made before.
 - Tests: stage.test.ts "a game's client and the shell" (2), asks.test.ts "an ask that names a file".
+
+## Item 3, the graph: done
+
+- G4 work [solo, look-fix]; F1 [author, art-batch, solo, look-fix]. The solo seat at those stages is `wire` (cast.ts
+  `wire`, roles.ts duty `wire`). Text: `G4.wire.md` (new); G4.md rewritten (lookers read the wired screens; the fixer
+  keeps the wiring whole); F1.md lists four parts.
+- graph.ts `ROLE_SHAPE` = { critics-revision: several }; state.ts workFor reads it. A3.md's fix line points at
+  A3.judge.md and A3.revise.md; A3.revise.md has the revise seat write into the content and run the integrator's checks.
+- state.ts `freshWork`: a stage pending at round 1, never started, takes the graph's work (journal row `graph|<id>|...`),
+  so delve's G4 and F1 get the wiring seat. advance.ts calls it first.
+- F5: both screen checks unregistered there; registry.ts refuses a `screen.*` check registered on a stage with no
+  graphics lane (plant in registry.test.ts). F5.md's gfx sentence replaced.
+- G2.md, G5.md: the shell is the harness lane's; asks name its file.
