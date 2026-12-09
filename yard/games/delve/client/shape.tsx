@@ -168,6 +168,7 @@ export type Shape = {
 /** The stage's figures: Wren, each foe by its EnemyUid, and an arrival the noise has told, waiting past the light. */
 export const HERO: FigureId = "hero";
 export const foeFigure = (uid: number): FigureId => `e${uid}`;
+/** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
 export const toldFigure = (k: number): FigureId => `told${k}`;
 
 /**

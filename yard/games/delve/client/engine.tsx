@@ -127,8 +127,46 @@ function nameOf(o: DelveObs, key: ActionKey): string {
   const lift = LIFT.exec(key);
   if (lift !== null) return `Lift ${handName(o, Number(lift[1]))} off block ${(o.row.find((l) => l.uid === Number(lift[1]))?.at ?? 0) + 1}`;
   if (key === KEY.work) return o.turn?.work.name ?? "Work";
-  return actionNames(o.inner).find((n) => (n.legal.key as string) === key)?.name ?? key;
+  return innerName(o.inner, key);
 }
+
+/**
+ * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
+ * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Forge Mattock #3 to bluesilver"); the way
+ * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
+ */
+function innerName(o: Observation, key: ActionKey): string {
+  const named = actionNames(o).find((n) => (n.legal.key as string) === key);
+  if (named === undefined) return key;
+  const a = named.legal.action;
+  const screen = o.screen;
+  switch (a.t) {
+    case "takeCard": {
+      const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
+      return offer === undefined ? "Take the card" : `Take ${offer.name}`;
+    }
+    case "skipCard":
+      return "Skip the card";
+    case "walkBeat":
+      return "Dig on";
+    case "follow": {
+      const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
+      return lead?.title ?? "Dig there";
+    }
+    case "mech": {
+      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
+      return offer === undefined ? plain(named.name) : `${plain(offer.name)}, for ${offer.price}`;
+    }
+    default:
+      return plain(named.name);
+  }
+}
+
+/** A protocol name with its numbers and tier marks taken out: "Forge Pick #2 to bluesilver" is "Forge Pick to bluesilver". */
+const plain = (name: string): string => {
+  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 /** A lay's or a lift's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
 function rowLine(e: RowEvent, o: DelveObs): string | null {

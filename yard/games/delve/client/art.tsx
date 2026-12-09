@@ -419,6 +419,26 @@ function silhouette(key: string): Drawn {
   return (size) => svg(size, body, drawn.box);
 }
 
+/** A kept final's idle, width over height of its alpha box, measured on the art run's file (the idle at half alpha). */
+const FINAL_ASPECT: Readonly<Record<string, number>> = { player: 0.35, delve_wolf: 2.0, heat_hungry: 2.53, risen_stone: 0.5, salt_eel: 0.91, villain: 0.41 };
+
+/** A stand-in's, width over height of its drawing's box. */
+const FAMILY_ASPECT: Readonly<Record<Family, number>> = { person: 100 / 200, beast: 160 / 130, serpent: 142 / 176, shell: 150 / 120, crawler: 160 / 90, thaw: 120 / 170, stone: 120 / 200 };
+
+/**
+ * How wide a figure's idle stands for its height, so the fight sizes a foe to the room it has (T7 integrator,
+ * 2026-12-09: two wolves given a person's height stood twice as wide as their places and read as one beast). A kept
+ * final's is its idle's; a stand-in's is its drawing's.
+ */
+export function figureAspect(key: string): number {
+  const fin = finalOf(key);
+  if (fin !== null && FINALS[`char.${fin}.idle`] !== undefined) return FINAL_ASPECT[fin] ?? 1;
+  return FAMILY_ASPECT[lookOf(key).family];
+}
+
+/** The kept finals' measured aspects, for the test that every kept figure has one. */
+export const FINAL_ASPECTS = FINAL_ASPECT;
+
 /** A card's picture when the art run has none: its material's block in a slate window. */
 function cardStandIn(key: string): Drawn {
   const mats: readonly Material[] = ["slate", "bluesilver", "lampstone", "salt", "gem-rock"];

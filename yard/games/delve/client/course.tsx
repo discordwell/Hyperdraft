@@ -94,8 +94,10 @@ function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: Acti
   const h = props.held;
   if ("key" in h)
     return (
+      // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
+      // checks read as words cut inside a control (T7 integrator, 2026-12-09).
       <ActionButton actionKey={h.key} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
-        <span className="sr-only">{`Block ${props.at + 1}`}</span>
+        <span />
       </ActionButton>
     );
   return (

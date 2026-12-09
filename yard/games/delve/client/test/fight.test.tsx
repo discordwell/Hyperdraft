@@ -9,17 +9,19 @@ import { describe, expect, it } from "vitest";
 import type { GameState, IntentView } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { ActionKey, Legal, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
+import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
-import type { CourseTurn, DelveObs, Shape, Spot } from "../shape.tsx";
+import type { CourseTurn, DelveEvent, DelveObs, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY } from "../shape.tsx";
-import { cellAt, faceLine, fightLayout, fireMarks, handSlots, intentOf, layFor, marksOf } from "../table.tsx";
+import { UNREAD_LINE, cellAt, faceLine, fightLayout, fireMarks, handSlots, intentOf, layFor, marksOf, rowShown } from "../table.tsx";
+import { engine } from "../engine.tsx";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -58,6 +60,27 @@ describe("the fight's layout", () => {
       for (const f of l.figures) expect(f.intent.y - 40).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
     });
   }
+
+  // T7 integrator, 2026-12-09: every foe stood at a person's height whatever its figure, so the Fell's two wolves (each
+  // twice as wide as tall) overlapped by most of a wolf at every size and read as one beast. A foe's drawn width now
+  // fits its place, give or take the pack's spread, and a tall foe keeps its full height.
+  for (const { name, box } of boxes)
+    it(`stands two or three wolves apart at ${name}, each at most a little wider than its place`, () => {
+      const wolf = figureAspect(look.figureArt("delve_wolf"));
+      expect(wolf).toBeGreaterThan(1.5);
+      for (const k of [2, 3]) {
+        const l = fightLayout(box, [1, 2, 3].slice(0, k), 0, 4, 8, { foes: Array(k).fill(wolf) });
+        const foes = l.figures.slice(1);
+        const spans = foes.map((f) => ({ from: f.feet.x - (f.height * wolf) / 2, to: f.feet.x + (f.height * wolf) / 2 }));
+        for (let i = 1; i < spans.length; i++) {
+          const place = foes[i]!.feet.x - foes[i - 1]!.feet.x;
+          expect(spans[i - 1]!.to - spans[i]!.from).toBeLessThanOrEqual(place * 0.2);
+        }
+        for (const sp of spans) expect(sp.to).toBeLessThanOrEqual(box.size.w);
+      }
+      const stowe = fightLayout(box, [1], 0, 6, 8, { foes: [figureAspect(look.figureArt("delve_stowe"))] }).figures[1]!;
+      expect(stowe.height).toBe(fightLayout(box, [1], 0, 6).figures[1]!.height);
+    });
 
   it("keeps a block's size and Wren's place when the course widens: only Work moves", () => {
     const box = boxes[0]!.box;
@@ -193,10 +216,48 @@ describe("a foe's intent and marks", () => {
   });
 
   it("stamps a hidden intent unread, and on the Fell says beside it that its hits pass Guard", () => {
-    expect(intentOf(null, true)).toEqual({ chips: [], unread: true });
+    // A chip with a glyph and no number, never the empty stamp the screen checks read as an intent with no chip.
+    expect(intentOf(null, true)).toEqual({ chips: [{ glyph: "unread", n: null, times: 1, tip: UNREAD_LINE }], unread: false });
     const dark = marksOf({ uid: 2, name: "Starving Wolf", front: false, lit: false, night: true, snaps: 6 }, "fell");
     expect(dark.map((k) => k.glyph)).toEqual(["dark", "night", "snap"]);
     expect(dark[0]!.tip.line).toContain("get past your Guard");
     expect(dark[2]!.n).toBe(6);
+  });
+});
+
+describe("the row during a Work's replay", () => {
+  /** A log's events in the order the shell's replay folds them: depth first, blocks skipped. */
+  const flat = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): DelveEvent[] => ("children" in x ? flat(x.children) : [x]));
+
+  // The motion unit's finding 1 (T7 integrator, 2026-12-09): a laid card discarded as the Work's turn ends and drawn
+  // again as the next turn starts was back in the presented hand, so the page drew it on its block again until the
+  // replay settled, while its draw flew to a hand that did not show it.
+  it("draws no laid card on its block once the Work's turn has ended", () => {
+    let drawnAgain = 0;
+    for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      let st = engine.newRun({ seed: s, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      for (let n = 0; n < 3; n++) {
+        const lay = engine.observe(st).legal.find((l) => l.action.t === "lay");
+        const r = lay === undefined ? null : engine.step(st, lay.key);
+        if (r === null || !r.ok) break;
+        st = r.state;
+      }
+      const before = engine.observe(st);
+      const r = engine.step(st, KEY.work);
+      if (!r.ok || before.inner.screen.view !== "encounter") continue;
+      const workTurn = before.inner.screen.turn;
+      const after = engine.observe(r.state);
+      let view = engine.present(st);
+      // Every event but the last, the row's clearing, which empties the row whatever came before it.
+      for (const e of flat(engine.shown(r.log, before, after)).slice(0, -1)) {
+        view = engine.fold(view, e);
+        const enc = view.inner.encounter;
+        if (enc === null || enc.turn === workTurn) continue;
+        if (before.row.some((l) => enc.hand.some((h) => (h.uid as unknown as number) === l.uid))) drawnAgain++;
+        expect(rowShown({ obs: after, shown: before, view }).laid).toEqual([]);
+      }
+    }
+    // The case the finding names happened on some seed: a laid card was in the hand again before the replay ended.
+    expect(drawnAgain).toBeGreaterThan(0);
   });
 });

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_NAMES, art, look, materialOfMetal, stage } from "../art.tsx";
+import { FINAL_ASPECTS, FINAL_NAMES, art, look, materialOfMetal, stage } from "../art.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
@@ -158,6 +158,14 @@ describe("the finals", () => {
 });
 
 describe("the figures", () => {
+  // The fight sizes a foe by how wide its idle stands (table.tsx fightLayout): a kept figure with no measured aspect
+  // would stand at a guess (T7 integrator, 2026-12-09).
+  it("has a measured aspect for every kept figure's idle", () => {
+    const kept = FINAL_NAMES.flatMap((n) => /^char\.(.+)\.idle$/.exec(n)?.slice(1, 2) ?? []);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const id of kept) expect(FINAL_ASPECTS[id], id).toBeGreaterThan(0);
+  });
+
   it("draws every foe of the pack in idle, attack and hit, each as a final or a stand-in, idle first", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);

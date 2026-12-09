@@ -296,12 +296,19 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). */
+/** The drawer's title row and the room kept under the cards' box, in px. */
+const DRAWER_HEAD = 72;
+
+/**
+ * The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). The cards scroll
+ * in a box of their own that ends above the window's foot, so a card scrolled out of view is seen to be in a list that
+ * goes on, not cut by the window (T7 integrator, 2026-12-09: screen.clipping on the drawer at every size).
+ */
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center" }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden", paddingBottom: 4 }}>
       {o.inner.run.deck.map((c) => (
         <DeckCard key={c.uid} card={c} o={o.inner} />
       ))}

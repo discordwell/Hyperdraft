@@ -224,3 +224,24 @@ describe("the row", () => {
     expect(s.row).toEqual([]);
   });
 });
+
+describe("the names a player hears", () => {
+  // The pages unit's open item 2 (T7 integrator, 2026-12-09): the protocol's names carry a card's number and a "+" for
+  // any tier above the first ("take Sledge+", "Forge Mattock #3 to bluesilver"), and a control's name is its aria-label
+  // and the live region's line (WORDS.md rule 7). The way on was the first game's "let the day pass".
+  it("names every action of a run with no card number, tier mark or key", () => {
+    const names = new Set<string>();
+    for (const seed of [1, 2]) {
+      playUntil(start(seed), (a) => {
+        for (const l of a.after.legal) names.add(engine.name(a.after, l.key));
+        return false;
+      });
+    }
+    expect([...names].some((n) => n.startsWith("Forge "))).toBe(true);
+    expect([...names].some((n) => n.startsWith("Take "))).toBe(true);
+    for (const n of names) {
+      expect(n, n).not.toMatch(/#\d|\w\+|\[|let the day pass/);
+      expect(n.charAt(0), n).toBe(n.charAt(0).toUpperCase());
+    }
+  });
+});

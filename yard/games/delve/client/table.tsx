@@ -17,7 +17,7 @@ import { tierName } from "../mechanics/course/words.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { digAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Size as OpSize, Who } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
+import { figureAspect, look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Laid, Material, Model, NoiseView, Place, Spot } from "./shape.tsx";
 import { HERO, foeFigure, toldFigure } from "./shape.tsx";
 
@@ -106,6 +106,12 @@ export const GUARD_ROOM = 32;
 const HERO_PLATE_W = 214;
 const FOE_PLATE_W = 214;
 const FOE_GAP = 12;
+/** The widest place a foe stands in, and how much wider than its place a foe's figure may stand. */
+const FOE_SLOT_MAX = 400;
+const FOE_SPREAD = 1.15;
+
+/** How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told. */
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[] };
 const PILE_W = 78;
 const RIGHT_COL = 96;
 
@@ -133,7 +139,7 @@ export const courseEnd = (c: CourseBox, len: number): number => c.x + len * c.bl
  * block keeps its size whatever the length (it is sized for the course's cap), so a prop that widens the course moves
  * nothing but Work. `cap`: the most blocks a course holds (8.1).
  */
-export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8): FightLayout {
+export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}): FightLayout {
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
@@ -170,17 +176,21 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // Past the light: the stage's right edge.
   const rimW = Math.round(W * 0.085);
   const rim: Rect = { x: W - EDGE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
-  // Wren stands over the course's start; the foes share the stage's right part, side by side, inside the rim.
+  // Wren stands over the course's start; the foes share the stage's right part, each in a place of its own across it,
+  // inside the rim. A foe stands at a person's height unless its figure is too wide for its place: then it is as tall
+  // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast.
   const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2);
   const k = Math.max(1, foes.length);
-  const from = W * 0.42;
+  const from = W * 0.4;
   const to = rim.x - 8;
-  const plateW = Math.min(FOE_PLATE_W, (to - from - FOE_GAP * (k - 1)) / k);
-  const first = from + (to - from - (k * plateW + (k - 1) * FOE_GAP)) / 2 + plateW / 2;
+  const slot = Math.min(FOE_SLOT_MAX, (to - from) / k);
+  const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
+  const first = from + (to - from - k * slot) / 2 + slot / 2;
   const heroH = Math.min(300, room * 0.74);
   const foeH = Math.min(280, room * 0.68);
-  const figures = [place(HERO, heroX, heroH, HERO_PLATE_W), ...foes.map((uid, i) => place(foeFigure(uid), first + i * (plateW + FOE_GAP), foeH, plateW))];
-  const waiting = Array.from({ length: told }, (_, i) => place(toldFigure(i), rim.x + rimW / 2 - i * Math.min(24, rimW / 3), foeH * 0.7, rimW));
+  const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
+  const figures = [place(HERO, heroX, heroH, HERO_PLATE_W), ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(foeH, slot, shapes.foes?.[i]), plateW))];
+  const waiting = Array.from({ length: told }, (_, i) => place(toldFigure(i), rim.x + rimW / 2 - i * Math.min(24, rimW / 3), fits(foeH * 0.7, rimW * 2, shapes.told?.[i]), rimW));
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right.
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
   const right = W - EDGE - RIGHT_COL;
@@ -234,7 +244,9 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pick<DesignBox, "size">): FightLayout {
   const o = pageObs(m);
   const told = noiseOf(o)?.told.length ?? 0;
-  return fightLayout(box, standing(m).map((e) => e.uid as unknown as number), told, courseOf(o)?.len ?? 4, courseCap(o));
+  const foes = standing(m);
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: (noiseOf(o)?.told ?? []).map((t) => figureAspect(look.figureArt(t.kind))) };
+  return fightLayout(box, foes.map((e) => e.uid as unknown as number), told, courseOf(o)?.len ?? 4, courseCap(o), shapes);
 }
 
 /** The most blocks a course holds, as the run's tuning says (8.1). */
@@ -320,9 +332,17 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
   }
 }
 
-/** A foe's intent as chips, or the unread stamp while it cannot be seen. Its course words are the marks' (marksOf). */
+/** What a hidden intent's stamp says; the dark mark beside it says what the dark costs (marksOf). */
+export const UNREAD_LINE = "You can't see what it will do from where you stand.";
+
+/**
+ * A foe's intent as chips. While it cannot be seen it is one chip, the print's dashed unread stamp (glyphs.tsx `unread`)
+ * with no number: a glyph the screen checks can read, where the shell's own stamp carries none (T7 integrator,
+ * 2026-12-09: screen.glyphs failed every Fell frame on "the intent has no chip"; ask T7-unread-chip). Its course words
+ * are the marks' (marksOf).
+ */
 export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
-  if (hidden) return { chips: [], unread: true };
+  if (hidden) return { chips: [{ glyph: "unread", n: null, times: 1, tip: UNREAD_LINE }], unread: false };
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "stone", n: null, times: 1, tip: `${i.name}: it loses this move.` }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
@@ -540,13 +560,19 @@ export function rowShown(m: Pick<Model, "obs" | "shown" | "view">): { readonly l
   }
   const fires = o.turn?.fires ?? [];
   const firedUids = new Set(fires.slice(0, fired).map((f) => f.uid));
+  // Once the Work's turn has ended, nothing laid is on its block: a laid card discarded at the turn's end and drawn
+  // again as the next turn starts is a hand card, not a laid one (the motion unit's finding 1; T7 integrator,
+  // 2026-12-09).
+  const workTurn = encounterOf(o.inner)?.turn;
+  const nowTurn = v?.inner.encounter?.turn;
+  const ended = workTurn !== undefined && nowTurn !== undefined && nowTurn !== workTurn;
   const stands = (uid: number): boolean => {
     const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.card;
     const k = card === undefined ? null : cardData(playedGame(o.inner), card)?.kind;
     return k === "stands" || k === "spike";
   };
   return {
-    laid: o.row.filter((l) => inHand.has(l.uid)),
+    laid: ended ? [] : o.row.filter((l) => inHand.has(l.uid)),
     built: o.row.filter((l) => !inHand.has(l.uid) && firedUids.has(l.uid) && stands(l.uid)),
   };
 }
