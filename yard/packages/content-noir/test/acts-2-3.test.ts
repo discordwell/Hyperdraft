@@ -39,8 +39,12 @@ describe("the plan's counts (act2-staged.md section 13, act3-staged.md section 2
     expect(leadsOf(3).filter((l) => l.kind === "followUp" || l.cold.cold === "consequence")).toEqual([]);
   });
 
-  it("each act's card carries the last act's twist in one line (run-whole.md R8)", () => {
-    expect(content.acts.map((a) => a.card?.line ?? null)).toEqual([null, "That book ain't worth what they paid. Somebody up the Hill wants it back bad.", "Dot has walked up the Hill to sell the book back."]);
+  it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
+    expect(content.acts.map((a) => [a.name, a.card ?? null])).toEqual([
+      ["On Account", null],
+      ["Black Water", null],
+      ["The Long Night", null],
+    ]);
   });
 });
 

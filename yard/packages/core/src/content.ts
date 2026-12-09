@@ -502,9 +502,15 @@ export type ActDef = {
    */
   readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
   /**
-   * Run-whole.md R8 (2026-12-06): the act card shown between the last act's rewards and this act's day 1: the act's
-   * painting, its number and name, and one quoted line, the twist of the act just ended. The owner, 2026-12-04: "way too
-   * many words", so one line. The first act has none (the title screen opens the run).
+   * Rule 186: the act's closing cutscene, played after its boss case's rewards and before the heal between acts; each
+   * slot shows its first choice whose conditions hold (rule 105). The last act has none: its `ending` plays instead.
+   */
+  readonly closing?: readonly EndingSlot[];
+  /** Rule 186: the act's opening cutscene, after its card and before its office. The first act has none (its intro). */
+  readonly opening?: readonly EndingSlot[];
+  /**
+   * The anchor build's act-card line (content-anchor writes it, and its content hash is pinned). Nothing reads it: the
+   * act card shows its number and name alone (rule 186). Her Mark's acts carry none.
    */
   readonly card?: { readonly line: string };
   /**
@@ -521,7 +527,10 @@ export type ActDef = {
  */
 export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] | Line | null;
 
-/** One picture of the ending: its choices in order, the first whose conditions all hold shown (an empty `when` always holds). */
+/**
+ * One picture of a cutscene (an act's closing or opening, or the last act's ending): its choices in order, the first
+ * whose conditions all hold shown (an empty `when` always holds).
+ */
 export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: EndingSays }>;
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };

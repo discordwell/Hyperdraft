@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, Line, PlayableCardDef, RelicRarity } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -18,7 +18,7 @@ import type { OfferSlot } from "./economy.ts";
 import { economyMods, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
-import { healAfterBoss, healAfterCase } from "./difficulty.ts";
+import { healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./leads.ts";
 import { runCondition } from "./flags.ts";
@@ -159,8 +159,8 @@ export function isLastAct(game: Game, run: RunState): boolean {
 /**
  * V32: a relic that sets the heal after a case to 0 says "You heal no HP when
  * you close a case", so nothing heals while a case closes: not rule 96's
- * heal, nor rule 101's after a boss, nor a `caseClosed` trigger's (The
- * Float).
+ * heal, nor a `caseClosed` trigger's (The Float). Rule 186's heal between
+ * acts is not a heal on closing a case, so such a relic does not stop it.
  */
 function healsOnClose(game: Game, run: RunState): boolean {
   return !economyMods(game, run, "healAfterCase").some((m) => m.set === 0);
@@ -194,9 +194,11 @@ function fireCaseClosed(es: EncSim, heals: boolean): void {
  * is still on screen: the case's onClose effect; heal; caseClosed triggers
  * (V27); gold; an elite's relic;
  * bonus grants from `reward` operations; run.closed; then the reward screen
- * with the card choice (and, after an Act 1 or 2 boss, rule 101's heal, boss
- * relic choice and rare card choice, by act number), each choice rolled as it
- * comes up. The last act's boss wins the run once those choices are made (102).
+ * with the card choice (and, after an Act 1 or 2 boss, rule 101's boss relic
+ * choice and rare card choice, by act number), each choice rolled as it comes
+ * up. After an Act 1 or 2 boss's last choice the act ends (rule 186, in
+ * days.endDay, where the heal between acts is). The last act's boss wins the
+ * run at once and pays nothing (rule 102).
  */
 export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
@@ -246,10 +248,8 @@ export function closeCase(es: EncSim): void {
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
   if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
-  if (bossWithExtras) {
-    if (heals) healRun(es, healAfterBoss(game, run));
-    choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
-  }
+  // Rule 101: the boss relic; the heal after an Act 1 or 2 boss is rule 186's, between the acts (days.endDay).
+  if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
   choices.push(...bonus);
   es.log.close();
@@ -296,10 +296,18 @@ function winRun(sim: Sim): void {
   sim.log.emit({ e: "runEnded", result: "won" });
 }
 
-/** The last act's ending as the run's flags choose it (ActDef.ending; rule 105): each slot's first choice that holds. */
+/** The last act's ending as the run's flags choose it (ActDef.ending): panelsOf over its slots. */
 export function endingPanels(game: Game, run: RunState): EndingPanel[] {
   const acts = game.content.acts;
-  const slots = acts[acts.length - 1]!.ending ?? [];
+  return panelsOf(game, run, acts[acts.length - 1]!.ending ?? []);
+}
+
+/**
+ * A cutscene's pictures as the run's flags choose them (rule 105): each slot's first choice whose conditions all hold,
+ * with its lines named as the screen names them (the hero's as narration). Rule 186's closings and openings, and the
+ * ending.
+ */
+export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]): EndingPanel[] {
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
     if (pick === undefined) return [];

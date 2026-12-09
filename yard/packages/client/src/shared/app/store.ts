@@ -61,7 +61,7 @@ export type InspectTarget =
 export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
 
 /** The card between acts (run-whole R8), shown on `actStarted` until day 1's intro card takes over. */
-export type ActCard = { readonly act: number; readonly name: string; readonly line: string | null };
+export type ActCard = { readonly act: number; readonly name: string };
 
 /**
  * Where the player stands between cases (office-and-city.md §1.1): the close scene of what was just done, the walk home
@@ -868,7 +868,7 @@ export class Store {
     } else if (c.t === "event") {
       const e = c.event;
       if (e.e === "actStarted") {
-        this.actCard = { act: e.act, name: e.name, line: e.line };
+        this.actCard = { act: e.act, name: e.name };
         this.still = null;
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
         this.beatPanel = { panel: e.panel };

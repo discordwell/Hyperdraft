@@ -22,6 +22,8 @@ import {
   routeCase,
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
+import { healRun, panelsOf } from "./rewards.ts";
+import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
@@ -66,7 +68,9 @@ export function startDay(sim: Sim): void {
  * Ends the day's one action (rule 106): the next day, or after day 12 the next
  * act. Rule 109: unused off-duty actions are lost. Rule 145: act-long cards
  * leave once the boss case has closed. Leads still open go cold (rule 158),
- * with no days left to sour.
+ * with no days left to sour. Rule 186 between two acts, in one step: the
+ * closing cutscene of the act that ended, the heal between acts, the next
+ * act's card with its opening cutscene, then its day 1.
  */
 export function endDay(sim: Sim): void {
   const { game, state } = sim;
@@ -75,12 +79,17 @@ export function endDay(sim: Sim): void {
   if (run.day > game.content.economy.daysPerAct) {
     for (const open of [...run.leads]) goCold(sim, open);
     const acts = game.content.acts;
+    const ended = actDef(game, run);
     const next = acts[acts.findIndex((a) => a.act === run.act) + 1];
     if (next === undefined) throw new Error(`act ${run.act} is the last act; its boss ends the run`);
+    // Rule 186: the closing, its pictures chosen by the flags as the act ends; then the heal between acts, which is not
+    // a heal on closing a case, so a relic that stops those (V32, The Float) does not stop it.
+    sim.log.emit({ e: "actEnded", act: ended.act, panels: panelsOf(game, run, ended.closing ?? []) });
+    healRun(sim, healBetweenActs(game, run));
     run.act = next.act;
     run.day = 1;
-    // Run-whole.md R8 (2026-12-06): the act card, between the last act's rewards and day 1.
-    sim.log.emit({ e: "actStarted", act: next.act, name: next.name, line: next.card?.line ?? null });
+    // Rule 186: the act card (its number and name) and the opening, before day 1.
+    sim.log.emit({ e: "actStarted", act: next.act, name: next.name, panels: panelsOf(game, run, next.opening ?? []) });
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;

@@ -124,6 +124,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   runEnded: () => fixed(2000),
   // Acts 2 and 3 (notes/acts-client-asks.md): the card between acts holds before day 1's intro card (R8; a press skips).
+  actEnded: () => fixed(0),
   actStarted: () => fixed(ACT_CARD_MS),
   told: () => fixed(0),
   ending: () => fixed(0),

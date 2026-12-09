@@ -453,9 +453,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // CaseDef.told: what the case's close tells, in the log (run-whole.md R1, R8).
         lines.push(e.says);
         break;
+      case "actEnded":
+        // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
+        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        break;
       case "actStarted":
-        // Run-whole.md R8: the act card, its number, its name and one quoted line.
-        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.${e.line === null ? "" : ` “${e.line}”`}`);
+        // Rule 186: the act card, its number and name, then its opening cutscene.
+        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.`);
+        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
         break;
       case "ending":
         for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
