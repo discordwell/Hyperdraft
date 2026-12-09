@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
-import { DragStore, SLOP, dropUnder } from "../src/ui/drag.ts";
+import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
 import { DragLayer } from "../src/ui/DragLayer.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -54,5 +54,25 @@ describe("a drop", () => {
     };
     expect(ghostAt(250, 170)).toEqual([[250, 170]]);
     expect(ghostAt(120, 170)).toEqual([[120, 170]]);
+  });
+});
+
+// Regression (ask T7-drag-resize, the second game's slice, 2026-12-09): a card held while the window was resized kept
+// its old size and its old place in the design box, so at 1024 the ghost was a 1440 card over 96 px cards and at 1920
+// it stood about 220 px from the pointer. The browser's own resize is gfx/input/drag.spec.ts.
+describe("a drag through a resize", () => {
+  it("draws the ghost at the card's new size, held at the same share of it, under the pointer's new place", () => {
+    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: "slot:1" };
+    const r = refit(s, { w: 96, h: 136 }, { x: 610, y: 455 });
+    expect(r).toMatchObject({ uid: 4, from: "hand", x: 610, y: 455, w: 96, h: 136, over: "slot:1" });
+    expect(r.grab.x / r.w).toBeCloseTo(s.grab.x / s.w, 9);
+    expect(r.grab.y / r.h).toBeCloseTo(s.grab.y / s.h, 9);
+    // The pointer stands where it held the card: the ghost's corner moves with it.
+    expect(r.x - r.grab.x).toBeCloseTo(610 - 0.3 * 96, 9);
+  });
+
+  it("keeps the size it had where the card in its place cannot be read", () => {
+    const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: null };
+    expect(refit(s, { w: 0, h: 0 }, { x: 1, y: 2 })).toMatchObject({ x: 1, y: 2, w: 120, h: 170, grab: { x: 36, y: 68 } });
   });
 });
