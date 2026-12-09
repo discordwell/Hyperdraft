@@ -15,6 +15,18 @@ export type RunMark =
   /** The fight ended: won or lost (the hero fell), the hero's health then, and the turn it ended on. */
   | { readonly t: "fought"; readonly result: "won" | "lost"; readonly hp: number; readonly turns: number };
 
+/** A fight's opening, as a mark. */
+export type FightMark = Extract<RunMark, { readonly t: "fight" }>;
+
+/**
+ * The fight a run on the chassis begins in, from its first observation; null when it begins anywhere else. A run that
+ * opens on a fight has no step that opens it, so no step's marks say it (site check 2, 2026-12-08: every run's first
+ * fight was missing from the reader's table).
+ */
+export function coreOpening(first: Observation): FightMark | null {
+  return first.screen.view === "encounter" ? { t: "fight", id: first.screen.case.id, name: first.screen.case.name, hp: first.run.hp } : null;
+}
+
 /** The first card that leaves the hand to resolve in a play block: the card played. */
 function playedUid(children: readonly LogEntry[]): number | null {
   for (const x of children) {

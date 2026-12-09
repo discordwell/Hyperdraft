@@ -106,6 +106,12 @@ export type Engine<G extends GameShape> = {
    * page. A game that leaves it out has its runs counted with no table per fight, and the reader says so.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
+  /**
+   * The fight a run begins in, from its first observation, or null when it begins anywhere else. No step opens that
+   * fight, so `marks` never says it: a game with `marks` whose run can open on a fight gives this too, or the reader
+   * counts every such run's first fight as never met.
+   */
+  opening?(first: ObsOf<G>): Extract<RunMark, { readonly t: "fight" }> | null;
   /** The run's seed once it is over, else null: a seed is public only then. */
   seedIfOver(state: StateOf<G>): number | null;
   readonly profiles: Profiles<G>;
