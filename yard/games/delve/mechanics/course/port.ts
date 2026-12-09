@@ -28,7 +28,7 @@ export function coursePort(es: EncSim): WorkPort {
       dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
     },
     guard: (amount) => addBlock(es, { unit: "player" }, amount),
-    stone: (foe) => void hesitate(es, foe as EnemyUid),
+    stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),

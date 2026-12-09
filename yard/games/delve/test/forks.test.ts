@@ -11,6 +11,7 @@ import { botOptions, makeBot, seedsOf } from "../../../packages/sim/src/index.ts
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { game as pack } from "../content/index.ts";
+import { FOE_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
 import { STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
@@ -50,7 +51,7 @@ describe("the counts of a turn, as sim.ts defines them", () => {
 
   it("a flat wall is not counted as standing; a standing wall and a thing beside the course are", () => {
     const course = (built: CourseState["built"], rime = { n: 0, until: 0 }): CourseState => ({
-      place: "fell", len: 4, built, rime, seam: { metal: 2, ore: 4, start: 4 }, dug: 0, loose: 0, litAlways: false, lightSet: false, shied: [],
+      place: "fell", len: 4, built, rime, seam: { metal: 2, ore: 4, start: 4 }, dug: 0, loose: 0, litAlways: false, shied: [],
     });
     const data = (card: string): CourseCardData | undefined => courseData(withKinds, card);
     const wall = { uid: 9, card: kindId("wall"), tier: 1, at: 3, width: 1, health: 0, flat: true, n: 0 };
@@ -272,6 +273,20 @@ describe("an arm's sets, applied as a variant file's", () => {
 
   it("every arm applies to the pack itself: the pack states every key of both tunings", () => {
     for (const f of forks) for (const a of f.arms) expect(() => armGame(f, a)).not.toThrow();
+  });
+
+  // Regression (T4 verifier, finding 1): course-length's four-four-five set the lengths alone, so it played the Salt's
+  // and the Hall's foes at the size the pack gives them for five and six blocks, where sim.ts `foeScale` plays them at
+  // draft-1's size on four and five: T5 would have read the resize as the length's effect.
+  it("every arm's foes are sized for its courses as sim.ts foeScale sizes them: an arm that changes the lengths sets the sizes beside them", () => {
+    for (const f of forks)
+      for (const a of f.arms) {
+        const g = armGame(f, a);
+        const lengths = (g.content.tuning as unknown as { mech: { course: { lengths: number[] } } }).mech.course.lengths;
+        const sized = Object.fromEntries(Object.entries(a.sets).filter(([k]) => k.startsWith("enemies.")));
+        expect(sized, `${f.id} ${a.name}`).toEqual(sizeSets(lengths));
+        for (const k of FOE_KEYS) expect(g.content.enemies[foeId(k)], `${f.id} ${a.name} ${k}`).toEqual(sizedFor(k, lengths));
+      }
   });
 });
 

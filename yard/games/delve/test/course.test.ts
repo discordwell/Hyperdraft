@@ -93,6 +93,13 @@ describe("promise 13: the draw is two more than the course's blocks", () => {
     expect([courseIn(next).len, read(next).enc.piles.hand.length]).toEqual([5, 7]);
   });
 
+  it("6.1's draw: what the chassis adds over its own draw (a relic's, a status's) is kept on top of the course's", () => {
+    const s = fightOf("tor", twelve);
+    const es = read(s);
+    const base = fixture.content.tuning.draw;
+    expect([base, base + 2].map((chassis) => course.draw!(es, courseIn(s) as never, chassis))).toEqual([courseIn(s).len + 2, courseIn(s).len + 4]);
+  });
+
   it("F6's other way: a fixed draw of five on any course", () => {
     expect(read(fightOf("tor", twelve, { game: withTuning({ draw: "fixed" }) })).enc.piles.hand).toHaveLength(5);
   });
@@ -152,6 +159,16 @@ describe("promise 6: hits strike walls first, the nearest the foes first, then G
     expect(courseIn(state).built.map((b) => [b.at, b.health, b.flat])).toEqual([[0, 0, true]]);
   });
 
+  it("promise 6: a reach hit passes a standing wall: a wall with health to spare takes the plain and the batter, and the reach lands", () => {
+    const s = fightOf("three", [["wall", 0], ...BRACES]);
+    const s0 = edit(s, (es, c) => raise(es, c, deckOf(s, "wall")[0]!, 0, { health: 50 }));
+    const { state, events } = work(s0, "");
+    // The wall mends 3 (53): the Noonman's 8 and the Cage-Tender's batter (8, at twice) strike it; the Stair Watch's 6 passes it.
+    expect(courseEvents(events)).toEqual(["mended:3", "walled:8", "walled:16"]);
+    expect(courseIn(state).built.map((b) => [b.health, b.flat])).toEqual([[53 - 8 - 16, false]]);
+    expect(hp(s0) - hp(state)).toBe(FOE.watch.hit);
+  });
+
   it("F2's other way: Guard first, and the walls take only what passes it", () => {
     const game = withTuning({ wallsFirst: false });
     const s0 = opening(game);
@@ -172,6 +189,14 @@ describe("promise 6: hits strike walls first, the nearest the foes first, then G
     expect(courseIn(state, game).built).toEqual([]);
     expect(read(state, game).enc.piles.exhausted).not.toContain(w);
     expect(inHand(state, "wall", game)).toEqual([w]);
+  });
+});
+
+describe("the seam (2.9)", () => {
+  it("a fight's seam is its place's plain one, unless its case sets a longer one", () => {
+    const t = courseTuning(fixture);
+    expect(courseIn(fightOf("tor", BRACES)).seam).toEqual({ metal: t.seamMetal[0], ore: t.seamOre[0], start: t.seamOre[0] });
+    expect(courseIn(fightOf("vein", BRACES)).seam).toEqual({ metal: 2, ore: 9, start: 9 });
   });
 });
 
@@ -223,7 +248,7 @@ describe("promise 14: each place's dark does one thing, and a lampstone lights e
     const s = fightOf("salt", lampDeck);
     const stacks = (x: GameState) => read(x).enc.enemies.map((e) => (e.statuses as Record<string, number>)[RAVENOUS_STATUS] ?? 0);
     expect(stacks(s)).toEqual([courseTuning(fixture).ravenous, 0]);
-    // The Salt-Eel snaps 6, Ravenous 2 more; the Stair Watch reaches 6.
+    // The Salt-Eel snaps 6, Ravenous 3 more; the Stair Watch reaches 6.
     expect(hp(s) - hp(work(s, "").state)).toBe(FOE.eel.hit + courseTuning(fixture).ravenous + FOE.watch.hit);
     const lit = work(s, `${inHand(s, "lamp")[0]}@0`).state;
     expect(hp(s) - hp(lit)).toBe(FOE.eel.hit + FOE.watch.hit);
@@ -293,6 +318,13 @@ describe("promise 16: progress never falls", () => {
 
   it("promise 16: a wall knocked flat and an arrival leave progress where it was", () => {
     expect(across(course)).toEqual({ before: 0.5, after: 0.5, foes: 3 });
+  });
+
+  it("section 3 and promise 22: Struck Lode's loose ore is ore dug, and the seam's progress does not read it", () => {
+    const s = fightOf("tor", ["lode", ...BRACES]);
+    const { state } = work(s, `${inHand(s, "lode")[0]}@0`);
+    const c = courseIn(state);
+    expect([c.loose, c.dug, course.progress!(read(state), c as never)]).toEqual([1, 0, 0]);
   });
 
   it("break: `progress` counting built things standing, caught by promise 16's example as it falls when a foe knocks a wall flat", () => {
@@ -403,6 +435,12 @@ describe("promise 21: on the Fell an unlit foe strikes past Guard, not past wall
     expect(whoShies(withCourse(planted))).toContain(read(fightOf("noon", ["lamp", ...BRACES])).enc.enemies[1]!.uid);
   });
 
+  it("2.11: outside the Fell no night thing shies: a Lampstone laid against two Salt-Eels asks nothing", () => {
+    const s = fightOf("eels", ["lamp", ...BRACES]);
+    work(s, `${inHand(s, "lamp")[0]}@0`);
+    expect(asked).toEqual([]);
+  });
+
   it("promise 21: a night thing that comes in to a standing light shies as it comes", () => {
     const game = withCourse(course, fixture, arrives);
     const s = fightOf("pack", ["lamp", ...BRACES], { game });
@@ -412,6 +450,45 @@ describe("promise 21: on the Fell an unlit foe strikes past Guard, not past wall
   });
 
   it.todo(`promise 21: a night thing that shies loses its next move (${WAITS.hesitate})`);
+});
+
+describe("the forks' switches reach the module's rows (bible/forks.json)", () => {
+  // A switch the module does not read would play every arm as the rule as decided, and T5 would read a null difference.
+  it("fork spike-bill's spike-two-blocks: a spike takes two touching free blocks in the row", () => {
+    const deck: readonly Entry[] = ["temper", ...BRACES];
+    const two = withTuning({ spikeWidth: 2 });
+    const s = fightOf("tor", deck, { game: two });
+    const [t] = inHand(s, "temper", two);
+    expect([legalAction(two, s, `endTurn:${t}@3`), legalAction(fixture, fightOf("tor", deck), `endTurn:${t}@3`)].map((l) => l !== null)).toEqual([false, true]);
+    const { state } = work(s, `${t}@0`, two);
+    expect(courseIn(state, two).built.map((b) => [b.at, b.width])).toEqual([[0, 2]]);
+  });
+
+  it("fork fell-light's control: a card the tuning names dead is in no row", () => {
+    const dead = withTuning({ dead: [kindId("lamp")] });
+    const s = fightOf("pack", ["lamp", ...BRACES], { game: dead });
+    const [lamp] = inHand(s, "lamp", dead);
+    expect([legalAction(dead, s, `endTurn:${lamp}@0`), legalAction(fixture, s, `endTurn:${lamp}@0`)].map((l) => l !== null)).toEqual([false, true]);
+    expect(course.endTurn!.menu(read(s, dead)).some((p) => course.endTurn!.cards(p).includes(lamp!))).toBe(false);
+  });
+});
+
+describe("where the course's cards go, through the engine", () => {
+  it("2.6: a used-up Set a Prop leaves the fight for the exhausted pile, not the discard pile", () => {
+    const s = fightOf("tor", ["prop", ...BRACES]);
+    const prop = inHand(s, "prop")[0]!;
+    const piles = read(work(s, `${prop}@0`).state).enc.piles;
+    expect([piles.exhausted.includes(prop), piles.discard.includes(prop), piles.unseen.includes(prop)]).toEqual([true, false, false]);
+  });
+
+  it("section 3: a toppled wall goes to the discard pile and comes round again", () => {
+    const s = fightOf("tor", [["wall", 1], "topple", ...BRACES]);
+    const [w] = deckOf(s, "wall");
+    const s0 = edit(s, (es, c) => raise(es, c, w!, 0, { health: 10 }));
+    const piles = read(work(s0, `${inHand(s0, "topple")[0]}@1`).state).enc.piles;
+    expect(piles.exhausted.includes(w!)).toBe(false);
+    expect([...piles.discard, ...piles.unseen, ...piles.hand.map((h) => h.uid)]).toContain(w);
+  });
 });
 
 describe("promises 1 and 7 through the engine", () => {

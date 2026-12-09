@@ -29,8 +29,11 @@ export type FakeFight = {
   guard: number;
 };
 
-/** A fight against `foes`, front to back. Hits lower a foe's health; the fight is over when none stands. */
-export function fakeFight(foes: readonly { readonly hp?: number; readonly night?: boolean }[] = [{}]): FakeFight {
+/**
+ * A fight against `foes`, front to back. Hits lower a foe's health; the fight is over when none stands. A foe asked to
+ * lose its next move does, unless `stones` is false (the engine's stand-in before X4b's `hesitate`).
+ */
+export function fakeFight(foes: readonly { readonly hp?: number; readonly night?: boolean }[] = [{}], stones = true): FakeFight {
   const f: FakeFight = {
     calls: [],
     foes: foes.map((x, i) => ({ uid: 100 + i, hp: x.hp ?? Infinity, night: x.night ?? false })),
@@ -46,7 +49,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         f.calls.push({ k: "guard", amount });
         f.guard += amount;
       },
-      stone: (foe) => void f.calls.push({ k: "stone", foe }),
+      stone: (foe) => (f.calls.push({ k: "stone", foe }), stones),
       built: (card) => void f.calls.push({ k: "built", card }),
       usedUp: (card) => void f.calls.push({ k: "usedUp", card }),
       toppled: (card) => void f.calls.push({ k: "toppled", card }),
@@ -95,7 +98,6 @@ export function courseOf(place: Place, over: Partial<CourseState> = {}): CourseS
     dug: 0,
     loose: 0,
     litAlways: false,
-    lightSet: false,
     shied: [],
     ...over,
   };

@@ -31,7 +31,8 @@ export const COURSE_TUNING: CourseTuning = {
   fellShy: true,
   lampFree: false,
   litTier: 0,
-  ravenous: 2,
+  // The simulation's Ravenous: each hit of an unlit night thing in the Salt deals 3 more (sim.ts `foesTurn`).
+  ravenous: 3,
   forgeOre: [4, 6, 8],
   dead: [],
 };

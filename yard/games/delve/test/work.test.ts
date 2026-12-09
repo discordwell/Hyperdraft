@@ -140,9 +140,13 @@ function promise7(m: Course): void {
   m.work(c, [lay(2, "pick", 3, BARE)], bare.port, r);
   expect(eventsOf(bare.calls, "dug")).toEqual([]);
   expect(hitsBy(bare.calls, 2)).toEqual([magnitudeAt(t, BARE)]);
-  // A dig takes what the seam holds and no more; a dug-out seam has no face, and a Pick there hits.
+  // A dig takes what the seam holds and no more (a bluesilver Mattock digs 2 x 3 into a seam of 4); a dug-out seam
+  // has no face, and a Pick there hits.
   const out = courseOf("fell");
-  m.work(out, [lay(3, "mattock", 2)], fakeFight().port, r);
+  const whole = fakeFight();
+  m.work(out, [lay(3, "mattock", 2, BLUESILVER)], whole.port, r);
+  expect(2 * digAt(t, BLUESILVER)).toBeGreaterThan(out.seam.start);
+  expect(eventsOf(whole.calls, "dug")).toEqual([out.seam.start]);
   expect([out.dug, out.seam.ore, m.faceOf(out)]).toEqual([out.seam.start, 0, null]);
   const after = fakeFight();
   m.work(out, [lay(1, "pick", 3)], after.port, r);
@@ -259,6 +263,35 @@ function promise22(m: Course): void {
   expect(c.dug).toBe(digAt(t, BLUESILVER));
 }
 
+/** 2.10 (noise.heard): a Muffle to its left quiets a seam dig: the ore is dug, and the dig says `quiet`, not `dug`. */
+function muffledDig(m: Course): void {
+  const c = courseOf("fell");
+  const f = fakeFight();
+  m.work(c, [lay(1, "muffle", 0), lay(2, "pick", 3)], f.port, rulesOf("fell"));
+  expect([eventsOf(f.calls, "dug"), eventsOf(f.calls, "quiet"), c.dug]).toEqual([[], [digAt(COURSE_TUNING, SLATE)], digAt(COURSE_TUNING, SLATE)]);
+}
+
+/** 2.4 and section 3: Topple throws down the drystone walls to its left; a wall to its right and Raise the Fold stand. */
+function toppleLeft(m: Course): void {
+  const r = rulesOf("fell");
+  const c = plain("fell");
+  m.work(c, [lay(1, "wall", 0), lay(2, "fold", 1), lay(3, "wall", 3)], fakeFight().port, r);
+  const f = fakeFight();
+  m.work(c, [lay(4, "topple", 2)], f.port, r);
+  expect(callsOf(f.calls, "toppled").map((x) => x.card)).toEqual([1]);
+  expect(c.built.map((b) => b.uid)).toEqual([2, 3]);
+}
+
+/** 2.4: no card changes a card to its left: a Temper standing right of an edge never raises it, in a later Work either. */
+function leftUntouched(m: Course): void {
+  const r = rulesOf("fell");
+  const c = plain("fell");
+  m.work(c, [lay(1, "temper", 1)], fakeFight().port, r);
+  const f = fakeFight();
+  m.work(c, [lay(2, "pick", 0)], f.port, r);
+  expect(hitsBy(f.calls, 2)).toEqual([magnitudeAt(COURSE_TUNING, SLATE)]);
+}
+
 // ---- the tests ---------------------------------------------------------------------------------------------------
 
 describe("the ladder (2.7)", () => {
@@ -333,12 +366,37 @@ describe("the Work's rules beside the promises", () => {
     expect(real.lit(c, r.data)).toBe(false);
     const f = fakeFight([{ night: true }, { night: false }]);
     real.work(c, [lay(1, "lightroom", 0), lay(2, "pail", 1), lay(3, "dazzle", 2)], f.port, r);
-    expect([real.lit(c, r.data), c.lightSet]).toEqual([true, true]);
+    expect(real.lit(c, r.data)).toBe(true);
     expect(hitsBy(f.calls, 1)).toEqual([5, 5]);
     expect(callsOf(f.calls, "stone").map((x) => x.foe)).toEqual([100]);
+    expect(eventsOf(f.calls, "stoned")).toEqual([1]);
     expect(hitsBy(f.calls, 2)).toEqual([10]);
     expect(callsOf(f.calls, "usedUp").map((x) => x.card)).toEqual([2]);
     expect(hitsBy(f.calls, 3)).toEqual([6, 6]);
+  });
+
+  it("a Pail says a foe turned to stone only when the fight turned it: where nothing can lose its move, it hits and says nothing", () => {
+    const f = fakeFight([{ night: true }], false);
+    real.work(plain("fell"), [lay(1, "pail", 0)], f.port, rulesOf("fell"));
+    expect([callsOf(f.calls, "stone").map((x) => x.foe), eventsOf(f.calls, "stoned"), hitsBy(f.calls, 1)]).toEqual([[100], [], [10]]);
+  });
+
+  it("2.10: a Muffle to its left quiets a seam dig", () => muffledDig(real));
+  it("2.4 and section 3: Topple throws down the drystone walls to its left, not a wall to its right nor Raise the Fold", () => toppleLeft(real));
+  it("2.4: a Temper right of an edge never raises it, in a later Work either", () => leftUntouched(real));
+
+  it("section 3: Chisel hits the farthest foe, a Pick the front one", () => {
+    const f = fakeFight([{}, {}, {}]);
+    real.work(plain("fell"), [lay(1, "chisel", 0), lay(2, "pick", 1)], f.port, rulesOf("fell"));
+    expect(callsOf(f.calls, "hit").map((x) => [x.card, x.foe])).toEqual([[1, 102], [2, 100]]);
+  });
+
+  it("section 3 and 2.7: Brace's Guard is M + 1 at the tier it fires", () => {
+    for (const tier of [BARE, SLATE, BLUESILVER, ROOTS]) {
+      const f = fakeFight();
+      real.work(plain("fell"), [lay(1, "brace", 0, tier)], f.port, rulesOf("fell"));
+      expect(f.guard, `tier ${tier}`).toBe(magnitudeAt(COURSE_TUNING, tier) + 1);
+    }
   });
 
   it("on the Fell unlit, Dazzle hits only the front foe in the splinter's light; litAlways lights them all", () => {
@@ -440,8 +498,13 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise12(m)).toThrow(/expected/);
   });
 
+  it("break: a card that changes the card to its left, Temper raising every edge on the course, caught by the left-untouched example", async () => {
+    const m = await planted("&& reach(op.at, s.at + s.width - 1, len).includes(b)) n += op.per * s.n;", ") n += op.per * s.n;");
+    expect(() => leftUntouched(m)).toThrow(/expected/);
+  });
+
   it("each planted copy is the real module with its one line put back: every example passes on an unchanged copy", async () => {
     const m = await planted("return end + 1 < len ? [end + 1] : [];", "return end + 1 < len ? [end + 1] : [];");
-    for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22]) example(m);
+    for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22, muffledDig, toppleLeft, leftUntouched]) example(m);
   });
 });

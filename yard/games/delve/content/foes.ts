@@ -1,8 +1,9 @@
 // The probe pack's foes: the simulation's seventeen (docs/yard/delve/mechanic/synthesis/sim.ts `FOES`), at its draft
 // numbers and with the place resizes it applies (`foeScale`): draft-1 sized the Fell's foes for three blocks, the
-// Salt's for four and the Hall's for five, so on four, five and six blocks the Fell's take 1.3 of their health and 1.25
-// of their hits, and the Salt's and the Hall's 1.25 and 1.2. A hit is rounded as the simulation rounds it; Guard and
-// Rise are not resized, as there.
+// Salt's for four and the Hall's for five, so on a longer course (four, five and six as decided) the Fell's take 1.3 of
+// their health and 1.25 of their hits, and the Salt's and the Hall's 1.25 and 1.2. A hit is rounded as the simulation
+// rounds it; Guard and Rise are not resized, as there. A fork's arm that changes the lengths sets the foes' sizes for
+// them beside the lengths (`sizeSets`), as the simulation's arms played them.
 //
 // In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `rime:N`;
 // types.ts `HitFlag`), Guard is `gainBlock`, Rise is the pack's `rise` status, a call is `summon`, and a foe that picks
@@ -12,7 +13,9 @@
 
 import type { ActNo, ActionDef, EnemyDef, EnemyId, Op, PickOption } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { CourseFoeData, HitFlag, Place } from "../mechanics/types.ts";
+import { placeIndex } from "../mechanics/types.ts";
 import type { WithMech } from "../mechanics/x4b.ts";
 import { unless } from "./kit.ts";
 import { RISE } from "./statuses.ts";
@@ -93,18 +96,27 @@ export const foeId = (key: FoeKey): EnemyId => enemyId(`delve_${key}`);
 
 const ACT: Readonly<Record<Place, ActNo>> = { fell: 1, salt: 2, hall: 3 };
 
+/** A foe's size against draft-1's: its health and its hits times these. */
+type Scale = { readonly hp: number; readonly hit: number };
+
 /** The simulation's resize by the place a foe is fought in (sim.ts `foeScale`, with round 2's courses of 4, 5 and 6). */
-export const RESIZE: Readonly<Record<Place, { readonly hp: number; readonly hit: number }>> = {
+export const RESIZE: Readonly<Record<Place, Scale>> = {
   fell: { hp: 1.3, hit: 1.25 },
   salt: { hp: 1.25, hit: 1.2 },
   hall: { hp: 1.25, hit: 1.2 },
 };
 
-function ops(parts: readonly Part[], place: Place): Op[] {
+/** Draft-1's size: what sim.ts `foeScale` gives a foe whose course is no longer than draft-1 sized it for. */
+const DRAFT_ONE: Scale = { hp: 1, hit: 1 };
+
+/** The blocks draft-1 sized each place's foes for: on a longer course sim.ts `foeScale` resizes them. */
+const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, hall: 5 };
+
+function ops(parts: readonly Part[], scale: Scale): Op[] {
   return parts.flatMap((p): Op[] => {
     switch (p.k) {
       case "hit": {
-        const amount = Math.round(p.n * RESIZE[place].hit);
+        const amount = Math.round(p.n * scale.hit);
         return [p.flags.length === 0 ? { op: "attack", amount, times: p.times } : { op: "attack", amount, times: p.times, flags: p.flags }];
       }
       case "guard":
@@ -114,20 +126,20 @@ function ops(parts: readonly Part[], place: Place): Op[] {
       case "call":
         return [{ op: "summon", enemy: foeId(p.foe), count: 1, upTo: null }];
       case "unless":
-        return [...unless(p.piece, ops(p.parts, place))];
+        return [...unless(p.piece, ops(p.parts, scale))];
     }
   });
 }
 
-function actionOf(key: FoeKey, m: Move, i: number, place: Place): ActionDef {
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, place) };
+function actionOf(key: FoeKey, m: Move, i: number, scale: Scale): ActionDef {
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, scale) };
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 
-function defOf(key: FoeKey): WithMech<EnemyDef> {
+function defOf(key: FoeKey, scale: Scale): WithMech<EnemyDef> {
   const f: Foe = FOES[key];
-  const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, f.place));
-  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, f.place)];
+  const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, scale));
+  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, scale)];
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
   const then =
     f.weights === undefined
@@ -139,15 +151,43 @@ function defOf(key: FoeKey): WithMech<EnemyDef> {
     name: f.name,
     acts: [ACT[f.place]],
     role: f.role,
-    hp: Math.round(f.hp * RESIZE[f.place].hp),
+    hp: Math.round(f.hp * scale.hp),
     pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
   };
 }
 
-/** The seventeen foes' definitions, in the simulation's order. */
-export const ENEMIES: readonly WithMech<EnemyDef>[] = FOE_KEYS.map(defOf);
+/**
+ * A foe as sim.ts `foeScale` sizes it for courses of `lengths` blocks (the Fell's, the Salt's, the Noon Hall's, as the
+ * course's tuning lists them): resized where its place's course is longer than draft-1 sized it for.
+ */
+export function sizedFor(key: FoeKey, lengths: readonly number[]): WithMech<EnemyDef> {
+  const place = FOES[key].place;
+  return defOf(key, lengths[placeIndex(place)]! > DRAFT_ONE_BLOCKS[place] ? RESIZE[place] : DRAFT_ONE);
+}
+
+/** The seventeen foes' definitions, in the simulation's order, sized for the courses as decided. */
+export const ENEMIES: readonly WithMech<EnemyDef>[] = FOE_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths));
 
 /** The place a foe is fought in. */
 export const placeOf = (key: FoeKey): Place => FOES[key].place;
+
+/**
+ * The content paths, each with its value, that size the pack's foes for courses of `lengths` blocks: what a fork's arm
+ * that changes the lengths sets beside them (bible/forks.json), so the arm plays the foes sim.ts plays on those
+ * courses. Every number the size moves and nothing else; none for the lengths as decided.
+ */
+export function sizeSets(lengths: readonly number[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  const walk = (now: unknown, then: unknown, path: string): void => {
+    if (typeof now === "number" && typeof then === "number") {
+      if (now !== then) out[path] = then;
+      return;
+    }
+    if (now === null || then === null || typeof now !== "object" || typeof then !== "object") return;
+    for (const k of Object.keys(now)) walk((now as Record<string, unknown>)[k], (then as Record<string, unknown>)[k], `${path}.${k}`);
+  };
+  FOE_KEYS.forEach((k, i) => walk(ENEMIES[i], sizedFor(k, lengths), `enemies.${foeId(k)}`));
+  return out;
+}

@@ -12,9 +12,15 @@ import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { FIGHTS } from "../content/fights.ts";
-import { FOE_KEYS } from "../content/foes.ts";
+import { FIGHTS, fightId } from "../content/fights.ts";
+import type { FoeKey } from "../content/foes.ts";
+import { FOE_KEYS, foeId } from "../content/foes.ts";
+import { KIT, PIECES } from "../content/kit.ts";
+import { isNight } from "../mechanics/course/data.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
+import type { CourseCaseData, NoiseCaseData, Place } from "../mechanics/types.ts";
+import { TIER_NAMES } from "../mechanics/types.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
 function typist(n: number): () => number {
@@ -66,6 +72,69 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
   }
   return { result: state.screen.result, commands, screens, fights };
 }
+
+// The simulation's tables as the pack ports them (docs/yard/delve/mechanic/synthesis/sim.ts `FIGHTS`, `FOES`, `PLACES`
+// and `CFG`; synthesis 2.11, 6.2 and section 3), written out here so a pack that drifts from them fails.
+const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
+  ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
+  ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler crawler"], ["salt", "watch watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
+  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry hungry"], ["hall", "tender household household"], ["hall", "tender2 tender2"], ["hall", "stowe"],
+];
+const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
+const SIM_HP: Readonly<Record<FoeKey, number>> = {
+  wolf: 12, stone: 28, noonman: 18, bear: 36, thaw: 60, tor: 100, eel: 40, shell: 80, crawler: 30, watch: 52, serpent: 180, maren: 300,
+  household: 75, tender: 200, tender2: 230, hungry: 110, stowe: 600,
+};
+/** sim.ts `CFG`: the Fell's foes on four blocks take 1.3 of their health (fellFoeHp), the Salt's and the Hall's on five and six 1.25 (wideFoeHp). */
+const SIM_SIZE: Readonly<Record<Place, number>> = { fell: 1.3, salt: 1.25, hall: 1.25 };
+/** 2.11: what the dark woke. Stowe's people, his tenders and the heat-hungry are not. */
+const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "eel", "shell", "crawler", "serpent"];
+/** 6.2: what each place's noise sends. */
+const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
+/** Section 3: a card's width; every kind not named is one block wide. */
+const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
+
+describe("the probe pack ports the simulation", () => {
+  const mech = <T,>(n: number, id: string): T => (game.content.cases[fightId(n)] as unknown as { mech: Record<string, T> }).mech[id]!;
+
+  it("each of the twenty fights in its place, with its foes and its tier", () => {
+    SIM_FIGHTS.forEach(([place, foes], i) => {
+      const n = i + 1;
+      const c = game.content.cases[fightId(n)]!;
+      expect([n, mech<CourseCaseData>(n, "course").place, c.enemies.map((e) => e.enemy), c.tier]).toEqual([n, place, foes.split(" ").map((k) => foeId(k as FoeKey)), SIM_TIER[n] ?? "normal"]);
+    });
+  });
+
+  it("each place's noise sends its kind, and the night things are what the dark woke", () => {
+    SIM_FIGHTS.forEach(([place], i) => expect([i + 1, mech<NoiseCaseData>(i + 1, "noise").sends]).toEqual([i + 1, foeId(SENDS[place])]));
+    expect(FOE_KEYS.filter((k) => isNight(game, foeId(k)))).toEqual(NIGHT);
+  });
+
+  it("each foe at the simulation's health, sized for its place's course as decided", () => {
+    for (const k of FOE_KEYS) {
+      const place = SIM_FIGHTS.find(([, foes]) => foes.split(" ").includes(k))?.[0];
+      if (place === undefined) throw new Error(`${k} is in no fight`);
+      expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * SIM_SIZE[place])]);
+    }
+  });
+
+  it("a card's width is its cost on both faces, as section 3 gives it", () => {
+    for (const k of Object.keys(KINDS) as KindKey[]) {
+      const def = game.content.cards[kindId(k)]!;
+      if (def.type === "junk") throw new Error(`${k} is junk`);
+      expect([k, def.base.cost, def.upgraded.cost]).toEqual([k, WIDE[k] ?? 1, WIDE[k] ?? 1]);
+    }
+  });
+
+  it("no energy, roots-metal the top tier, a quarter of Wren's health healed between fights, and the kit's four pieces given", () => {
+    const { economy, tuning } = game.content;
+    expect(economy.energy).toBe(0);
+    expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
+    expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
+    const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
+    expect([...given].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());
+  });
+});
 
 describe("the probe pack", () => {
   it("is delve's own: named delve-probe, every key of its tables delve's, with no scaffold mark left", () => {

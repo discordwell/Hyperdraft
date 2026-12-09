@@ -107,6 +107,7 @@ const FIGHTS: readonly WithMech<CaseDef>[] = [
   fight("vein", ["tor"], { place: "fell", seam: { metal: 2, ore: 9 } }),
   fight("three", ["noonman", "tender", "watch"], { place: "salt" }),
   fight("salt", ["eel", "watch"], { place: "salt" }),
+  fight("eels", ["eel", "eel"], { place: "salt" }),
   fight("salttor", ["tor"], { place: "salt" }),
   fight("hall", ["noonman", "noonman"], { place: "hall" }),
   fight("halltor", ["tor"], { place: "hall" }),

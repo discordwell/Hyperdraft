@@ -171,8 +171,6 @@ export type CourseState = {
   loose: number;
   /** Every foe is lit for the fight whatever stands (the kit's colour). */
   readonly litAlways: boolean;
-  /** A light has been set down on the course this fight (the Fell's shy reads the first). */
-  lightSet: boolean;
   /** Foes that have shied, by EnemyUid: each shies once (2.11). */
   shied: number[];
 };
@@ -232,8 +230,11 @@ export type WorkPort = {
   readonly hit: (card: number, foe: FoeRef, amount: number) => void;
   /** Wren gains Guard (core `addBlock`). */
   readonly guard: (amount: number) => void;
-  /** The foe loses its next move (X4b's `hesitate`; until it lands, x4b.ts's stand-in). */
-  readonly stone: (foe: FoeRef) => void;
+  /**
+   * The foe loses its next move (X4b's `hesitate`; until it lands, x4b.ts's stand-in, which turns nothing). Returns
+   * whether it did: the Work says a foe turned to stone only when one did.
+   */
+  readonly stone: (foe: FoeRef) => boolean;
   /** A card that stands leaves the hand for the fight (core `removeFromHand`, `toExhausted`). */
   readonly built: (card: number) => void;
   /** A used-up card leaves the fight (core `removeFromHand`, `toExhausted`). */
@@ -281,7 +282,7 @@ export const COURSE_EVENTS = {
   widened: "the course gained blocks (n: how many)",
   rimed: "blocks froze (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
-  stoned: "a foe turned to stone (n: 1)",
+  stoned: "a foe turned to stone: it lost its next move (n: 1)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 

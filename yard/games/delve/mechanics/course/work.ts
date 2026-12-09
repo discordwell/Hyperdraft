@@ -148,7 +148,6 @@ export const work: WorkFn = (c, row, port, r) => {
     c.built.splice(i === -1 ? c.built.length : i, 0, built);
     s.built = built;
     builtNow.push(built);
-    if (s.data.ops.some((op) => op.op === "light")) c.lightSet = true;
     port.built(s.uid);
     port.emit("built", 1);
     return built;
@@ -243,8 +242,7 @@ export const work: WorkFn = (c, row, port, r) => {
           const hit = sized(tier, op.size);
           for (const f of foesOf(op.who)) {
             if (!port.foes().includes(f)) continue;
-            port.stone(f);
-            port.emit("stoned", 1);
+            if (port.stone(f)) port.emit("stoned", 1);
             strike(s.uid, [f], hit);
           }
           break;

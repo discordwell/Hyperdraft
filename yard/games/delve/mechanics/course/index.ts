@@ -135,7 +135,6 @@ function init(es: EncSim): Json {
     dug: 0,
     loose: 0,
     litAlways: data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never),
-    lightSet: false,
     shied: [],
   };
   return c as unknown as Json;

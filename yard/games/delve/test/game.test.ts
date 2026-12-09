@@ -106,6 +106,41 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
   });
 });
 
+describe("the course says what happened, through the pack", () => {
+  const deckOf = (...keys: readonly Parameters<typeof kindId>[0][]) => keys.map((k) => ({ card: kindId(k), upgraded: true }));
+  const BRACES = ["brace", "brace", "brace", "brace", "brace"] as const;
+  const courseEvents = (events: readonly EventBlock[]) => flat(events).flatMap((e) => (e.e === "mech" && e.by === "course" ? [e.ev] : []));
+
+  // Regression (T4 verifier, finding 4): the Work said `stoned` for every night thing a Pail reached, though the
+  // chassis's hesitate is X4b's and turns nothing yet, so the narration and the forks' counts showed stones that never
+  // happened. It says so now only when the foe lost its move.
+  it("a Pail of Daylight on the Fell's wolves hits them and says no foe turned to stone while none can lose its move", () => {
+    const s = fight(1, deckOf("pail", ...BRACES));
+    const pail = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("pail"))!.uid;
+    const { state, events } = act(s, `endTurn:${pail}@0`);
+    const before = enc(s).enemies.map((e) => e.hp);
+    expect(enc(state).enemies.map((e) => e.hp)).toEqual(before.map((hp) => hp - 10));
+    expect(courseEvents(events)).not.toContain("stoned");
+  });
+
+  // Regression (T4 verifier, finding 2): the course's tuning gave Ravenous 2 stacks, where the simulation the pack
+  // ports adds 3 to each hit (sim.ts `foesTurn`), so every Salt reading played a lighter dark than the one it is
+  // compared with.
+  it("the Salt's dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous", () => {
+    let seen = 0;
+    for (const runSeed of [1, 2, 3, 4, 5]) {
+      const s = fight(8, deckOf(...BRACES, "brace"), runSeed);
+      const due = enc(s).enemies.reduce((sum, e) => {
+        const move = game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent?.action);
+        return sum + (move?.effect ?? []).reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? n + (op.amount + 3) * op.times : n), 0);
+      }, 0);
+      seen += due;
+      expect(s.run.hp - act(s, "endTurn:").state.run.hp, `seed ${runSeed}`).toBe(due);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe("the gate's check, mechanic.contract, on the probe pack", () => {
   const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
   const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };

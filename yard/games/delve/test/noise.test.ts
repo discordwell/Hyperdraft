@@ -163,8 +163,36 @@ function promise15(risk: Mechanic): void {
   }
 }
 
+/**
+ * 2.10 (`noise.level`): a fight's level is the level it opened at and its marks. A fight the act's count opened at
+ * level 1 that passes a mark tells its arrival at level 2 (LN23 (3)'s bill reads exactly this).
+ */
+function openedAndMarked(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const won = work(fight("first", 7, game), "dug:12,hit:99", game).state;
+  const s: GameState = { ...cloneState(won), screen: { screen: "board" } };
+  startEncounter({ game, state: s, log: createLog(false) }, { caseId: caseId("scaffold_pair"), soured: false, street: null });
+  expect(noiseOf(s, game).level0).toBe(1);
+  const { state, events } = work(s, "dug:3", game);
+  expect(mechEvents(events).filter((e) => e.startsWith("noise.marked") || e.startsWith("noise.told"))).toEqual(["noise.marked:2", "noise.told:2"]);
+  expect(noiseOf(state, game).told.map((x) => x.level)).toContain(2);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Planted copies of the noise, one a deliberate break (16.3).
+
+/** An arrival told at the fight's marks alone: the level the act's count opened the fight at is forgotten. */
+const levelForgot: Mechanic = {
+  ...noise,
+  hooks: {
+    ...noise.hooks,
+    turnEnd: (es, s, end) => {
+      noise.hooks.turnEnd!(es, s, end);
+      const n = s as unknown as NoiseState;
+      if (n.owed !== null && n.marks > 0) n.owed = n.marks;
+    },
+  },
+};
 
 /** An arrival brought in by the Work that made its noise. */
 const hasty: Mechanic = {
@@ -434,6 +462,12 @@ describe("promise 15: everything heard goes on to the act's count", () => {
 
   it("break: a ring not carried to the act's count (round 1), caught by promise 15", () => {
     expect(() => promise15(ringNotCarried)).toThrow();
+  });
+
+  it("2.10: a fight opened a level up by the act's count tells its next arrival at its opening level and its marks", () => openedAndMarked(noise));
+
+  it("break: an arrival's level that forgets the level the fight opened at, caught by the opened-and-marked example", () => {
+    expect(() => openedAndMarked(levelForgot)).toThrow(/expected/);
   });
 });
 

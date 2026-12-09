@@ -48,7 +48,7 @@
           }
         }
       ],
-      "waits": "Until X4b's Mechanic.value is on the trunk the reference player never digs, so (b)'s 'no dig on the face' holds on every turn and every reading is a non-digging player's. Run it again once the value lands."
+      "waits": "Until X4b's Mechanic.value is on the trunk the reference player's leaf gives ore and what stands no worth past the turn, so it digs only where a dig is the turn's best play for what it does now (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): (b)'s 'no dig on the face' holds on nearly every turn, and every reading is a player's that rarely digs. Run it again once the value lands."
     },
     {
       "id": "fell-light",
@@ -102,7 +102,7 @@
           }
         }
       ],
-      "waits": "An arrival's weight in health waits on X4b's Arrival.hp (its weight in its hits does not), and the reference player digs only once X4b's value lands: until both, the bill reads lighter than the rules make it."
+      "waits": "An arrival's weight in health waits on X4b's Arrival.hp (its weight in its hits does not), and the reference player rarely digs until X4b's value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): until both, the bill reads lighter than the rules make it."
     },
     {
       "id": "walls",
@@ -137,7 +137,7 @@
           "sets": {}
         }
       ],
-      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path. And it reads digs: nothing until X4b's value lands."
+      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path. And it reads digs, which the reference player rarely makes until X4b's value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks))."
     },
     {
       "id": "seam-pay",
@@ -158,7 +158,7 @@
           }
         }
       ],
-      "waits": "It reads digs: nothing until X4b's Mechanic.value lands (the reference player never digs without it)."
+      "waits": "It reads digs, which the reference player rarely makes until X4b's Mechanic.value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): until then its shares are a player's that leaves the seam alone, not the dig's price."
     },
     {
       "id": "course-length",
@@ -166,7 +166,7 @@
       "measure": "By place, for the reference player on the Salt's seven and the Noon Hall's six fights: the share of turns a sequenced budget turn could stand in for; the share where the chosen order beats an order taken at random by 5 of Wren's health; the cards drawn a turn; the share of turns the reference player's row is within 5 of Wren's health of the best row a beam four times as wide finds.",
       "direction": "Lower on the first, higher on the second, with no more cards a turn than the screen holds (ask T3-course-screen-r2) and the beam's share not falling.",
       "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
-      "population": "the Salt's 7 and the Hall's 6 fights x the 4 decks of their place x 10 dev seeds",
+      "population": "the Salt's 7 and the Hall's 6 fights x the 4 decks of their place x 10 dev seeds; arm four-four-five plays the Salt's and the Hall's foes at draft-1's size, as sim.ts foeScale does on four and five blocks (its sets beside the lengths are those sizes: content/foes.ts sizeSets([4, 4, 5])), so the arm changes the length and what was sized for it, as the decision it stands for would",
       "arms": [
         {
           "name": "as-decided",
@@ -179,11 +179,46 @@
               4,
               4,
               5
-            ]
+            ],
+            "enemies.delve_eel.hp": 40,
+            "enemies.delve_eel.pattern.actions.0.effect.0.amount": 10,
+            "enemies.delve_eel.pattern.actions.2.effect.0.amount": 5,
+            "enemies.delve_shell.hp": 80,
+            "enemies.delve_shell.pattern.actions.1.effect.0.amount": 17,
+            "enemies.delve_shell.pattern.actions.2.effect.0.amount": 6,
+            "enemies.delve_crawler.hp": 30,
+            "enemies.delve_crawler.pattern.actions.0.effect.0.amount": 8,
+            "enemies.delve_crawler.pattern.actions.1.effect.0.amount": 4,
+            "enemies.delve_watch.hp": 52,
+            "enemies.delve_watch.pattern.actions.0.effect.0.amount": 12,
+            "enemies.delve_watch.pattern.actions.1.effect.0.amount": 7,
+            "enemies.delve_serpent.hp": 180,
+            "enemies.delve_serpent.pattern.actions.1.effect.0.amount": 24,
+            "enemies.delve_serpent.pattern.actions.2.effect.0.amount": 10,
+            "enemies.delve_serpent.pattern.actions.3.effect.0.amount": 13,
+            "enemies.delve_maren.hp": 300,
+            "enemies.delve_maren.pattern.actions.0.effect.0.amount": 12,
+            "enemies.delve_maren.pattern.actions.3.effect.0.amount": 26,
+            "enemies.delve_household.hp": 75,
+            "enemies.delve_household.pattern.actions.0.effect.0.amount": 12,
+            "enemies.delve_household.pattern.actions.1.effect.0.amount": 7,
+            "enemies.delve_tender.hp": 200,
+            "enemies.delve_tender.pattern.actions.0.effect.0.amount": 16,
+            "enemies.delve_tender.pattern.actions.2.effect.0.amount": 9,
+            "enemies.delve_tender2.hp": 230,
+            "enemies.delve_tender2.pattern.actions.0.effect.0.amount": 16,
+            "enemies.delve_tender2.pattern.actions.2.effect.0.amount": 9,
+            "enemies.delve_hungry.hp": 110,
+            "enemies.delve_hungry.pattern.actions.0.effect.0.amount": 17,
+            "enemies.delve_hungry.pattern.actions.1.effect.0.amount": 8,
+            "enemies.delve_stowe.hp": 600,
+            "enemies.delve_stowe.pattern.actions.0.effect.0.else.0.amount": 16,
+            "enemies.delve_stowe.pattern.actions.3.effect.0.amount": 40,
+            "enemies.delve_stowe.pattern.actions.4.effect.0.amount": 16
           }
         }
       ],
-      "waits": "Its budget-turn share counts 'no dig on the face': until X4b's Mechanic.value lands the reference player never digs, so every reading is a non-digging player's. Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five)."
+      "waits": "Its budget-turn share counts 'no dig on the face': until X4b's Mechanic.value lands the reference player rarely digs (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)), so every reading is a player's that rarely digs. Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five)."
     },
     {
       "id": "draw",

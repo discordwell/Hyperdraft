@@ -29,15 +29,19 @@ const RUBBLE: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}rubble`), name:
 
 const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(cardDefOf), RUBBLE];
 
+/** Wren's health: the Fell's in the simulation (sim.ts `PLACES`). */
+const MAX_HP = 70;
+
 const economy: Economy = {
-  maxHp: 70,
+  maxHp: MAX_HP,
   startGold: 99,
   // Width is a card's only cost (promise 2): no energy.
   energy: 0,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // A quarter of Wren's health between fights, as the simulation's acts in order heal; each act opens whole.
-  healAfterCase: { regular: 17, hard: 12 },
+  // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
+  // act opens whole.
+  healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
   bossHealMissing: { regular: 10000, hard: 7500 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },
