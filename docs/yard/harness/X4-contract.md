@@ -264,6 +264,29 @@ stones the step then works, card and place. The gate holds every forecast the pr
 of a card of the run, at a tier of the game, counted from 1, the same when read twice; whether a game's forecast is what
 its own step does is its module's test, as no event of the chassis says what a module fired.
 
+## What HH added (the rest of ask T5-chassis-text, and OFF's pace)
+
+Each is optional. Absent, it says what the first game said, so the first game reads as before.
+
+- **`Mechanic.standing(es, s)`**: the cards of the exhausted pile that stand on the module's board now, not spent
+  (delve's course keeps a Cairn standing on it in the exhausted pile, and the text read "Exhausted: 1"). The
+  observation carries them as `EncounterView.standing`, and the text game says "Exhausted: 0. Standing: 1."
+- **`Words.health`**: a figure's health, mid-sentence ("health 20/20"); absent, "HP".
+- **`Words.foeNumbers`**: "every" (absent: the first game's) numbers every foe; "twins" numbers only a foe that stands
+  beside another of its name ("The Great Tor: health 130/130" for a lone Tor). Typed actions keep the number either
+  way, so the parser reads them.
+- **`Words.notesOnIntent`**: true prints a status's note from the turn a readable intent names it; absent, once it
+  stands on someone.
+- **`Words.storyStarts`**: when the story between fights first speaks, for the text game's `story` before any passage
+  ("No story yet: it starts ..."); absent, "when the first case closes".
+- **`CueTable.beats`' `at.level`**: the motion level a beat is timed at, so a game's own holds follow OFF's pace
+  (`packages/shell/src/stage/timing.ts`: at OFF nothing waits for a move, and a number holds as long as it takes to
+  read).
+
+Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
+`packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
+chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+
 ## The order of play
 
 | When | The engine runs, in order |
