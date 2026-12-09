@@ -69,6 +69,8 @@ function Block(props: {
   readonly wallAfter: number | null;
   /** The tier what stands here fires at in the Work as laid, when the row raises it; else null. */
   readonly firesAt: number | null;
+  /** The row as laid ends the fight: nothing says the foes act after it. */
+  readonly won: boolean;
   readonly act: (key: ActionKey) => void;
   readonly say: Say;
 }) {
@@ -92,10 +94,10 @@ function Block(props: {
     <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.rings, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
-      {s !== null && <Built s={s} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} after={props.wallAfter} />}
+      {s !== null && <Built s={s} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} after={props.wallAfter} won={props.won} />}
       {b.rime && <Chip glyph="frozen" tip={{ title: "Frozen", line: FROZEN_LINE }} style={{ position: "absolute", left: 4, top: face.y + 4 }} />}
       {(b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered && (
-        <div className="row" style={{ position: "absolute", right: 2, top: face.y - 30, gap: 4, alignItems: "center" }}>
+        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...seamRowPlace(s !== null, face), gap: 4, alignItems: "center" }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} />
         </div>
       )}
@@ -106,10 +108,26 @@ function Block(props: {
   );
 }
 
+/**
+ * Where the seam's chip stands in the last block's cell: over the face, where a laid card's top would be; under a thing
+ * that stands there, at the foot of the face, below the built thing's chips (T7 r4 fixer, 2026-12-09, looker-screen 2: a
+ * wall standing on the face drew its health and its after tag along the cell's top, and the seam's chip lay over the
+ * after tag's number).
+ */
+export function seamRowPlace(stands: boolean, face: Rect): CSSProperties {
+  return stands ? { top: face.y + face.h - 2 - SEAM_CHIP_H } : { top: face.y - 30 };
+}
+
+/** The seam's chip's height at its scale (a chip at 0.8 and its frame). */
+export const SEAM_CHIP_H = 24;
+
 /** A block while a card is held: a block that takes it is the button that lays it there; one that does not says why. */
 function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: ActionKey } | { readonly why: string }; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say }) {
   const style: CSSProperties = { position: "absolute", inset: 0, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", borderRadius: 6 };
   const h = props.held;
+  // A refusal says why on hover as well as on a press: over a laid card it lies over the card's own tooltip (T7 r4
+  // fixer, 2026-12-09, looker-screen 4: with a card held, a laid card's block said why only when pressed).
+  const tip = useTip({ title: `Block ${props.at + 1}`, line: "why" in h ? h.why : "It can be laid here." }, { focusable: false });
   if ("key" in h)
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
@@ -119,7 +137,7 @@ function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: Acti
       </ActionButton>
     );
   return (
-    <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
+    <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} tip={tip} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
       <span />
     </UiButton>
   );
@@ -162,19 +180,21 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
 }
 
 /** What stands on a block: the look's drawing, and its number (a wall's health, a spike's own). */
-function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["stands"]>; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number; readonly after: number | null }) {
+function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["stands"]>; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number; readonly after: number | null; readonly won: boolean }) {
   const s = props.s;
   const after = props.after;
+  // A row that ends the fight leaves no foe to act (T7 r4 fixer, 2026-12-09, looker-rules 5).
+  const then = props.won ? "" : " The foes act after that.";
   return (
     <>
       <Drawing drawn={look.built(props.look, props.pl)} r={props.r} />
       <div className="row" style={{ position: "absolute", left: 2, top: 2, gap: 3 }}>
         {s.wall && !s.flat && <Chip glyph="wall" n={s.health} field={VALUE.wall(props.at)} tip={{ title: `${s.name}: ${s.health} health`, line: "Hits that pass your Guard strike it before you. It gains health at each Work." }} />}
         {/* What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5). */}
-        {s.wall && !s.flat && after !== null && after !== s.health && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} has ${after} health. The foes act after that.` }} />}
+        {s.wall && !s.flat && after !== null && after !== s.health && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} has ${after} health.${then}` }} />}
         {s.wall && s.flat && <Chip glyph="wall" tip={{ title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work." }} dashed />}
         {/* A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work). */}
-        {s.wall && s.flat && after !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} stands again with ${after} health. The foes act after that.` }} />}
+        {s.wall && s.flat && after !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: "Once your row fires", line: `${s.name} stands again with ${after} health.${then}` }} />}
         {s.spike && <Chip glyph="spike" n={s.n} field={VALUE.spike(props.at)} tip={{ title: `${s.name}: ${s.n}`, line: "Its number grows each time it fires, with no limit." }} />}
       </div>
     </>
@@ -252,8 +272,9 @@ function FireMarkView(props: { readonly at: number; readonly mark: { readonly ti
 
 /** What a fire changes nothing with, before Work (2.4: "and the block says so before Work"). */
 export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
-  nothing: { title: "Changes nothing", line: "The next block is empty, so what this card does to the next card does nothing." },
-  alone: { title: "Changes nothing", line: "Nothing is to its right, so what this card does to the cards on its right does nothing." },
+  // As a person would say it (T7 r4 fixer, 2026-12-09, looker-rules 8).
+  nothing: { title: "Changes nothing", line: "Nothing is in the next block, so what this card gives it goes to waste." },
+  alone: { title: "Changes nothing", line: "Nothing is to its right, so what this card gives the cards on its right goes to waste." },
   unfired: { title: "Never fires", line: "The fight is over before its turn to fire comes, so this card does nothing." },
 };
 
@@ -340,7 +361,8 @@ function Beside(props: { readonly course: CourseView; readonly l: FightLayout })
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
-  const tip = useTip({ title: "Work", line: won ? "Your row fires, block by block from the left, and the fight ends." : "Your row fires, block by block from the left. Then the foes act.", key: "W" });
+  // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
+  const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
   return (
     <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
       WORK
@@ -395,7 +417,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   return (
     <div data-region="course">
       {course.blocks.map((b) => (
-        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} act={props.act} say={props.say} wallAfter={fired === 0 ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} />
+        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} act={props.act} say={props.say} wallAfter={fired === 0 ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} />
       ))}
       {rowAt.map((at) => {
         const mark = marks.get(at);

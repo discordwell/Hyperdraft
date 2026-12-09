@@ -171,6 +171,36 @@ describe("the facts", () => {
     expect(Object.entries(obsOf("run").ore).every(([m, n]) => t[VALUE.ore(Number(m))] === n)).toBe(true);
   });
 
+  // T7 r4 fixer, 2026-12-09 (LN37 (1), looker-rules 3, looker-screen 3): delve stated no figures, so screen.truth held
+  // none of its statuses or intents to the state ("0 figures and 480 controls").
+  it("state each figure of a fight: its statuses, and its intent as the chips the page draws, or unread while hidden", () => {
+    let hidden = 0;
+    let numbers = 0;
+    for (const f of fightFrames) {
+      const o = engine.observe(f.save as DelveState);
+      const e = o.inner.screen;
+      if (e.view !== "encounter") continue;
+      const held = facts.figures!(o);
+      expect(held.map((x) => x.figure), f.id).toEqual([HERO, ...e.enemies.map((x) => foeFigure(x.uid))]);
+      for (const x of e.enemies) {
+        const h = held.find((y) => y.figure === foeFigure(x.uid))!;
+        for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
+        if (x.intentHidden === true) {
+          hidden++;
+          expect(h.intent, f.id).toEqual({ unread: true, chips: [] });
+          continue;
+        }
+        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && (x.intent!.nothing ?? null) === null ? [{ n: p.perHit, times: p.hits }] : []));
+        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times }));
+        expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
+        numbers += hits.length;
+      }
+    }
+    expect(hidden, "a hidden intent").toBeGreaterThan(0);
+    expect(numbers, "an intent's numbers").toBeGreaterThan(0);
+    expect(facts.figures!(obsOf("reward"))).toEqual([]);
+  });
+
   it("name no pending choice on any frame", () => {
     for (const f of all) if (f.save !== null) expect(facts.pending(engine.observe(f.save as DelveState)), f.id).toBeNull();
   });

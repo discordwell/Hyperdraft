@@ -77,6 +77,9 @@ export type DelveObs = {
 /** Where a hand card may be laid, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block 2"). */
 export type Spot = { readonly key: ActionKey } | { readonly why: string };
 
+/** One hit part of a foe's move: what each hit lands for, and how many times. */
+export type HitPart = { readonly n: number; readonly times: number };
+
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
   /** Wren as the Work leaves her, and how many times a foe snaps back at her in it (0 for none). */
@@ -85,9 +88,10 @@ export type Outcome = {
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work), which the page shows before Work; and
    * what its shown move hits for once the Work is done, when the row changes it (a light that ends the Salt's Ravenous),
-   * else null.
+   * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
+   * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder).
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: number | null }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /**
@@ -258,7 +262,7 @@ export const VALUE = {
   /** A figure's health and Guard once the Work as laid is done (`turn.after`). */
   afterHp: (fig: FigureId) => `after-hp:${fig}`,
   afterBlock: (fig: FigureId) => `after-block:${fig}`,
-  /** What a foe's shown move hits for once the Work as laid is done, drawn only when the row changes it (`turn.after.foes[].hit`). */
+  /** What each hit of a foe's shown move lands for once the Work as laid is done, its first hit part, drawn only when the row changes it (`turn.after.foes[].hit`). */
   afterHit: (fig: FigureId) => `after-hit:${fig}`,
 } as const;
 

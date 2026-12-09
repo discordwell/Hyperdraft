@@ -21,7 +21,8 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { DigGrid, GAP, layerOf, placeOfAct } from "./grid.tsx";
 import type { DelveObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, ZONE } from "./shape.tsx";
-import { faceOf, sceneOf } from "./table.tsx";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import { faceOf, playedGame, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -157,7 +158,10 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation })
  * resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
 function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number }) {
-  const tip = useTip({ title: "The forge", line: "Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run." });
+  // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
+  // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
+  // the Fell's forge goes).
+  const tip = useTip({ title: "The forge", line: forgeWords(props.o) });
   // The tiles the forge keeps room for: as many as it held before a raise on this page, so a raise that leaves fewer
   // moves nothing on the page (T7 r3 fixer, 2026-12-09, looker-screen 3: once ore ran short only the raised tile was
   // left, the forge narrowed to one column, and the run page's dig grid moved 97 px under the pointer).
@@ -178,6 +182,12 @@ function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised:
       </div>
     </div>
   );
+}
+
+/** The forge's words: where ore comes from, and how high it raises a card in the run's act (its place's metal, course tuning `seamMetal`). */
+export function forgeWords(o: Observation): string {
+  const top = courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1];
+  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === undefined ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
 }
 
 /** The card the forge raised on this page, as the deck holds it now; null when none was, or it is not yet the raised tier. */

@@ -13,7 +13,7 @@ import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { KEY } from "./shape.tsx";
-import type { CourseTurn, Fire, Idle, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
+import type { CourseTurn, Fire, HitPart, Idle, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
 export function waits(inner: GameState): boolean {
@@ -67,12 +67,17 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record
 
 type Forecast = ReturnType<typeof forecastWork>;
 
-/** What a move hits for in all, as shown; null for a move that hits nothing, a lost move, and one that will do nothing. */
-function hitOf(i: IntentView | null | undefined): number | null {
+/**
+ * A move's hits as its intent shows them, each part a number and how many times it lands; null for a move that hits
+ * nothing, a lost move, and one that will do nothing.
+ */
+export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
   if (i === null || i === undefined || i.hesitate || (i.nothing ?? null) !== null) return null;
-  const hits = i.parts.flatMap((p) => (p.part === "hit" ? [p.perHit * p.hits] : []));
-  return hits.length === 0 ? null : hits.reduce((a, b) => a + b, 0);
+  const hits = i.parts.flatMap((p) => (p.part === "hit" ? [{ n: p.perHit, times: p.hits }] : []));
+  return hits.length === 0 ? null : hits;
 }
+
+const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast): Outcome {
@@ -89,9 +94,9 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
     const lost = !down && now?.intent?.hesitate === true && e.intent?.hesitate !== true;
-    const was1 = e.intentHidden === true ? null : hitOf(e.intent);
-    const is1 = now === undefined || now.intentHidden === true ? null : hitOf(now.intent);
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && is1 !== was1 ? is1 : null };
+    const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
+    const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the

@@ -43,6 +43,13 @@ const HOLD = {
   ring: 160,
   /** Something stirs past the light. */
   told: 300,
+  /**
+   * The last foe falls and the fight's page cuts away after it: long enough for the stage to show the fall and the
+   * figure's going, which run past the shell's `defeat` window (400 ms, 800 for a boss), so the cut never lands on a
+   * foe still standing (T7 r4 fixer, 2026-12-09, looker-first-timer F3: the Thaw stood at 0 of 112 until the reward
+   * replaced the fight, with no frame of it falling; ask T7-fall-cut).
+   */
+  lastFall: 900,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -129,6 +136,18 @@ function weightOf(uid: number, cue: EventCue, at: At): Weight {
   if (root === undefined || !bossEnded(at.obs?.inner)) return "medium";
   const fallen = flat(root).flatMap((e) => (e.e === "defeated" ? [e.enemy as number] : []));
   return uid === Math.min(...fallen) ? "boss" : "medium";
+}
+
+/**
+ * Whether a cue is the last foe's fall of a step that ends its fight: the step's newest observation is off the fight
+ * (a reward, the run's end), and no foe falls after this one in the step's log.
+ */
+function lastFall(cue: EventCue, at: At): boolean {
+  const view = at.obs?.inner.screen.view;
+  if (view === undefined || view === "encounter") return false;
+  const root = cue.within[0];
+  const falls = (root === undefined ? [cue.event] : flat(root)).filter((e) => e.e === "defeated");
+  return falls.at(-1) === cue.event;
 }
 
 /** The k-th act of an enemy turn is the k-th foe of the row as the turn stands: the chassis runs them left to right. */
@@ -269,8 +288,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
-    case "defeated":
-      return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];
+    case "defeated": {
+      const fall: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
+      return lastFall(cue, at) ? [fall, { beat: "hold", ms: HOLD.lastFall }] : [fall];
+    }
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":

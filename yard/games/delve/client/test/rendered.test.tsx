@@ -25,8 +25,9 @@ import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import { cellAt, courseOf, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { forgeOffers } from "../views.tsx";
+import { forgeOffers, forgeWords } from "../views.tsx";
 import { afterLine, foeWords, pressCard } from "../fight.tsx";
+import { NIGHT_ROW } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, UNFIRED_FACE, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth } from "../course.tsx";
 import client from "../index.tsx";
@@ -721,11 +722,55 @@ describe("a light that changes the foes' next hits", () => {
       const was = (o.inner.screen as { readonly enemies: readonly EnemyView[] }).enemies.find((e) => (e.uid as unknown as number) === f.uid)!;
       const hitOf = (i: IntentView | null) => (i?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
       expect(f.hit, "the light changes the bite").not.toBeNull();
-      expect(f.hit).toBeLessThan(hitOf(was.intent));
-      expect(page).toContain(`data-value-of="${VALUE.afterHit(foeFigure(f.uid))}">${f.hit}<`);
+      const total = f.hit!.reduce((n, h) => n + h.n * h.times, 0);
+      expect(total).toBeLessThan(hitOf(was.intent));
+      expect(page).toContain(`data-value-of="${VALUE.afterHit(foeFigure(f.uid))}">${f.hit![0]!.n}<`);
       const now = next.view === "encounter" ? next.enemies.find((e) => (e.uid as unknown as number) === f.uid) : undefined;
-      if (now !== undefined) expect(hitOf(now.intent), "what the Work leaves").toBe(f.hit);
+      if (now !== undefined) expect(hitOf(now.intent), "what the Work leaves").toBe(total);
     }
+  });
+});
+
+describe("a light that changes a move of several hits", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-rules 1): in the Salt a Lampstone took each of an eel's two bites from 9 to 6, and
+  // its tag read "→50 ⁄ 12" with one hit glyph, "Its move then hits you for 12": the light looked to make it hit harder.
+  it("forecasts each hit as the intent draws it, never the hits added into one", () => {
+    const start = engine.step(frame("encounter-delve_fight_8"), KEY.work);
+    if (!start.ok) throw new Error(start.reason);
+    const s = start.state;
+    const o = engine.observe(s);
+    const enc = o.inner.screen as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: unknown; readonly name: string }[] };
+    const lash = enc.enemies.find((e) => e.intent?.parts.some((p) => p.part === "hit" && p.hits > 1))!;
+    expect(lash, "an eel's move lands twice").toBeDefined();
+    const part = lash.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number; readonly hits: number };
+    const lamp = enc.hand.find((h) => h.name === "Lampstone")!;
+    const r = engine.step(s, KEY.lay(lamp.uid as unknown as number, 0));
+    if (!r.ok) throw new Error(r.reason);
+    const uid = lash.uid as unknown as number;
+    const f = engine.observe(r.state).turn!.after.foes.find((x) => x.uid === uid)!;
+    expect(f.hit).toHaveLength(1);
+    expect(f.hit![0]!.times).toBe(part.hits);
+    expect(f.hit![0]!.n).toBeLessThan(part.perHit);
+    const page = render(r.state);
+    const fig = foeFigure(uid);
+    expect(page).toContain(`data-value-of="${VALUE.afterHit(fig)}">${f.hit![0]!.n}<`);
+    expect(page).toContain(`data-after-times="${fig}"`);
+    expect(page).not.toContain(`data-value-of="${VALUE.afterHit(fig)}">${f.hit![0]!.n * part.hits}<`);
+  });
+});
+
+describe("a row that ends the fight", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-rules 5): Wren's tag and a standing wall's said "The foes act after that." of a row
+  // that fells every foe.
+  it("never says the foes act after it", () => {
+    const s = frame("example-2");
+    const t = engine.observe(s).turn!;
+    expect(t.after.won).toBe(true);
+    expect(t.after.walls.length, "a wall stands and is mended").toBeGreaterThan(0);
+    const page = render(s);
+    expect(page).toContain(html("health."));
+    expect(page).not.toContain("The foes act after that");
+    expect(page).not.toContain("Then the foes act");
   });
 });
 
@@ -784,6 +829,8 @@ describe("a card held over a card laid", () => {
     const why = engine.observe(r.state).turn!.spots[held]![0]!;
     expect("why" in why).toBe(true);
     expect(over.slice(0, 1200)).toContain(html(`Block 1: ${(why as { readonly why: string }).why}`));
+    // T7 r4 fixer, 2026-12-09 (looker-screen 4): it says why on hover too, as a free block does.
+    expect(over.slice(0, 1200)).toContain('data-tip="Block 1"');
     // It stands over the lift: later in the page, on a higher layer.
     expect(over.slice(0, 200)).toContain("z-index:3");
   });
@@ -808,6 +855,92 @@ describe("a night thing's mark on the Fell", () => {
       const line = marksOf(f, "fell").find((k) => k.glyph === "night")!.tip.line;
       expect(/loses its next move/.test(line), `${f.name} ${f.uid}`).toBe(lost.has(f.uid));
     }
+  });
+});
+
+describe("a night thing's mark, with a light laid in the row", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-first-timer F1): laid after the blow that felled the front wolf, the Lampstone came
+  // when the wolf behind it stood in front, in the splinter's light; its mark had promised it a lost move, and it bit.
+  it("says the light takes its move when it does, and that it won't when the row fells the front foe first", () => {
+    const told = frame("fell-told");
+    if (told.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = told.inner.screen.enc;
+    const o0 = engine.observe(told);
+    const front = o0.turn!.course.foes.find((f) => f.front)!;
+    const behind = o0.turn!.course.foes.find((f) => !f.lit && f.night)!;
+    expect(behind, "a night thing waits in the dark behind the front").toBeDefined();
+    const weak: DelveState = { ...told, inner: { ...told.inner, screen: { ...told.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ((e.uid as unknown as number) === front.uid ? { ...e, hp: 1 } : e)) } } } };
+    const hand = (x: DelveState) => (engine.observe(x).inner.screen as { readonly hand: readonly { readonly uid: unknown; readonly name: string; readonly type: string }[] }).hand;
+    const lamp = hand(weak).find((h) => h.name === "Lampstone")!.uid as unknown as number;
+    const step = (x: DelveState, key: string): DelveState => {
+      const r = engine.step(x, key as never);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const nightLine = (x: DelveState): string => {
+      const page = render(x);
+      const marks = page.split(`data-marks-of="${foeFigure(behind.uid)}"`)[1]!.split("</div>")[0]!;
+      return /data-mark="night"[^>]*|aria-label="A night thing\. ([^"]*)"/.exec(marks)?.[0] ?? "";
+    };
+    const freeFor = (x: DelveState, uid: number, from = 0): number => engine.observe(x).turn!.spots[uid]!.findIndex((sp, at) => at >= from && "key" in sp);
+    // The light first: it reaches the wolf in the dark.
+    const first = step(weak, KEY.lay(lamp, freeFor(weak, lamp)));
+    expect(engine.observe(first).turn!.after.foes.find((f) => f.uid === behind.uid)!.lost).toBe(true);
+    expect(nightLine(first)).toContain(html(NIGHT_ROW.lost));
+    // A blow first: it fells the front wolf, the one behind steps into its light, and the light laid right of the blow
+    // takes nothing.
+    const lays = engine.observe(weak).legal.filter((x) => x.action.t === "lay" && (x.action as { readonly card: number }).card !== lamp);
+    const fells = (x: (typeof lays)[number]) => engine.observe(step(weak, x.key)).turn!.after.foes.find((f) => f.uid === front.uid)?.down === true;
+    const hit = lays.find((x) => fells(x) && freeFor(step(weak, x.key), lamp, (x.action as { readonly at: number }).at + 1) >= 0)!;
+    expect(hit, "a card that fells the front wolf, with a block free to its right").toBeDefined();
+    const blow = step(weak, hit.key);
+    const late = step(blow, KEY.lay(lamp, freeFor(blow, lamp, (hit.action as { readonly at: number }).at + 1)));
+    expect(engine.observe(late).turn!.after.foes.find((f) => f.uid === behind.uid)!.lost).toBe(false);
+    expect(nightLine(late)).toContain(html(NIGHT_ROW.kept));
+    expect(nightLine(late)).not.toContain(html(NIGHT_ROW.lost));
+  });
+});
+
+describe("a wall standing on the seam's face", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-screen 2): the wall's health and its after tag ran along the cell's top, and the
+  // seam's chip, set right on the same line, lay over the after tag's number at 1280 and wider.
+  it("draws the seam's chip at the foot of the face, under the wall's chips", () => {
+    const s = frame("fell-face-wall");
+    const o = engine.observe(s);
+    const face = o.turn!.course.blocks.at(-1)!;
+    expect(face.stands?.wall).toBe(true);
+    const page = render(s, 1280, 720);
+    const row = tagsWith(page, { "data-seam-row": String(face.at) });
+    expect(row).toHaveLength(1);
+    const top = Number(/top:([\d.]+)px/.exec(row[0]!)![1]);
+    // The wall's chip (0.8) and its after tag (0.7) stand from the cell's top, on two lines at most.
+    expect(top).toBeGreaterThanOrEqual(2 + 2 * 24 + 3);
+    expect(page).toContain(`data-value-of="${VALUE.wallAfter(face.at)}"`);
+  });
+});
+
+describe("the forge", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-first-timer F8): once Drive Home was raised to bluesilver it was offered no more,
+  // and nothing said that is as high as the Fell's forge goes.
+  it("says how high it raises a card here", () => {
+    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as bluesilver.");
+    expect(render(frame("reward"))).toContain('data-region="forge"');
+  });
+});
+
+describe("Guard on a plate", () => {
+  // T7 r4 fixer, 2026-12-09 (LN37 (2)): the shell's plate draws the shield, worded Guard by the game.
+  it("is the shell's shield in the plate, titled Guard", () => {
+    const s = firstFight();
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const guarded: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, player: { ...enc.player, block: 7 } } } } };
+    const page = render(guarded);
+    expect(tagsWith(page, { "data-tip": "Guard 7" })).toHaveLength(1);
+    // Inside the plate, before its health: the plate's own shield, not one drawn beside it.
+    const plate = page.split(`data-plate-of="${HERO}"`)[1]!.split(`data-value-of="${HERO}.hp"`)[0]!;
+    expect(plate).toMatch(new RegExp(`data-value-of="${HERO}.block"[^>]*>7<`));
+    expect(page).not.toContain('data-tip="Block 7"');
   });
 });
 

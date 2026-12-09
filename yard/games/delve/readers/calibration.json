@@ -1,0 +1,222 @@
+[
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "61bbb0d0d5",
+  "kind": "model",
+  "run": "221356fc234c9829",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the owner's line",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"carbon\", \"Dot\" is not yet known; a person would say: Would you read this carbon copy out to me? And please, bring my Dot home."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 66 words",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 6,
+   "ms": 5296.6263125,
+   "input": 2896.6666666666665,
+   "output": 436.5
+  },
+  "at": "2026-12-09T22:42:07.965Z",
+  "game": "delve",
+  "sig": "be5658749ccbe07d6b34e3e22d6bb19e75d835c6d2b7435b77ac234930d2364f"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "99196fa38a",
+  "kind": "model",
+  "run": "221356fc234c9829",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the owner's line",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "\"carbon\", \"Dot\" is not yet known; a person would say: Read me this carbon. Bring my Dot home."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 66 words",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 6,
+   "ms": 11823.827833333335,
+   "input": 14035.666666666666,
+   "output": 675.1666666666666
+  },
+  "at": "2026-12-09T22:42:30.009Z",
+  "game": "delve",
+  "sig": "75140b87779859add4a26b22295b3451eb1946742e33a06c07b45c8987f51f11"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "0351cc8a4d",
+  "kind": "model",
+  "run": "221356fc234c9829",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the owner's line",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "\"carbon\", \"Dot\" is not yet known; a person would say: Read this carbon for me. Bring my Dot home."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 66 words",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; a person would say: Somebody buried the sun, and the night won't end until you dig it back up. You're Wren. One night the village well filled with light, and you pulled up a splinter of the sun that kept tugging toward the ground."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 6,
+   "ms": 4619.302486166665,
+   "input": 2900.5,
+   "output": 307.6666666666667
+  },
+  "at": "2026-12-09T22:42:33.705Z",
+  "game": "delve",
+  "sig": "a8db7579e23a48f571c2d09177a21f425a4d0a0a3b169589cff35345267cc794"
+ },
+ {
+  "question": "words",
+  "reader": "claude-haiku",
+  "version": "b29a3eca49",
+  "kind": "model",
+  "run": "221356fc234c9829",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the owner's line",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"carbon\", \"Dot\" is not yet known; a person would say: Read this to me. Bring Dot home."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"run\", \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 66 words",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 6,
+   "ms": 5366.935367999999,
+   "input": 2921.3333333333335,
+   "output": 878.8333333333334
+  },
+  "at": "2026-12-09T22:42:44.880Z",
+  "game": "delve",
+  "sig": "c319a2e620787254220ac07a74293372fba3d834da779cc47c21aabc7a05b314"
+ }
+]

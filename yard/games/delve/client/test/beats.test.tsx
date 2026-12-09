@@ -172,9 +172,26 @@ describe("delve's cue table", () => {
     const log = [endTurn(minion, boss)];
     const won = (choice: "bossRelic" | "card"): Observation =>
       ({ run: {}, screen: { view: "reward", choice: choice === "card" ? { choice, options: [], take: null } : { choice, options: [] } }, legal: [] }) as unknown as Observation;
-    expect(beatsAt(log, boss, view, won("bossRelic"))).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "boss" }]);
-    expect(beatsAt(log, minion, view, won("bossRelic"))).toEqual([{ beat: "defeat", who: foeFigure(4), how: "fall", weight: "medium" }]);
-    expect(beatsAt(log, boss, view, won("card"))).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, boss, view, won("bossRelic"))[0]).toEqual({ beat: "defeat", who: foeFigure(1), how: "fall", weight: "boss" });
+    expect(beatsAt(log, minion, view, won("bossRelic"))[0]).toEqual({ beat: "defeat", who: foeFigure(4), how: "fall", weight: "medium" });
+    expect(beatsAt(log, boss, view, won("card"))[0]).toEqual({ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" });
+  });
+
+  // T7 r4 fixer, 2026-12-09 (looker-first-timer F3): the shell holds a fall 400 ms, and the stage's fall and going run
+  // past it, so the reward cut the fight away while its last foe stood at 0 health, with no frame of it falling.
+  it("holds the fight's page through its last foe's fall, and holds no other fall", () => {
+    const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
+    const first: DelveEvent = { e: "defeated", enemy: 1 as never, how: "killed" };
+    const last: DelveEvent = { e: "defeated", enemy: 2 as never, how: "killed" };
+    const log = [endTurn(first, last)];
+    const reward = { run: {}, screen: { view: "reward", choice: { choice: "card", options: [], take: null } }, legal: [] } as unknown as Observation;
+    const still = { run: {}, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
+    const holds = (b: readonly Beat[]) => b.filter((x) => x.beat === "hold").map((x) => (x as { readonly ms: number }).ms);
+    // The last fall holds the page past the stage's fall and going: 120 ms to fall, 170 held, then drained, after the
+    // blow's pause and 60 ms (the shell's director).
+    expect(holds(beatsAt(log, last, view, reward))).toEqual([900]);
+    expect(holds(beatsAt(log, first, view, reward)), "a fall before the last").toEqual([]);
+    expect(holds(beatsAt(log, last, view, still)), "a fall in a fight that goes on").toEqual([]);
   });
 
   it("flies a used-up card from its block to the exhausted pile, and leaves one that stands as the built thing", () => {

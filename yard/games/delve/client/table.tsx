@@ -106,8 +106,6 @@ const PLATE_H = 66;
  * each with its name under it (a crowded fight's plate at 1024 by 768 is 116 px wide).
  */
 export const NAMES_ROOM = 52;
-/** The room a plate keeps at its left for the Guard shield (fight.tsx), so the plate never moves when Guard comes. */
-export const GUARD_ROOM = 32;
 const HERO_PLATE_W = 214;
 const FOE_PLATE_W = 214;
 const FOE_GAP = 12;
@@ -247,10 +245,11 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
     const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
     return { ...p, intent: { x: p.intent.x, y: p.intent.y - i * (TOLD_CHIP_H + 4) } };
   });
-  // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right.
+  // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
+  // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
   const right = W - EDGE - RIGHT_COL;
-  const hand: Rect = { x: EDGE + PILE_W + 12, y: bandTop + 14, w: right - 12 - (EDGE + PILE_W + 12), h: card.h };
+  const hand: Rect = { x: EDGE + PILE_W + HAND_GAP, y: bandTop + 14, w: right - HAND_GAP - (EDGE + PILE_W + HAND_GAP), h: card.h };
   return {
     size: box.size,
     bar,
@@ -270,22 +269,19 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   };
 }
 
-/**
- * How far a card of the fan may lie over the card to its left: a narrow card's frame and padding, inside which its face
- * draws nothing.
- */
-export const FAN_COVER = 6;
+/** The room between the hand and the pile at each side of it. */
+const HAND_GAP = 6;
 
 /**
- * The hand's cards' boxes inside the hand's rect: centred, side by side. Once they do not fit, they overlap as a fan
- * does, each over its left neighbour's frame and no further: a hand too full for that draws its cards smaller, so no
- * card's name or numbers lie under the next (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood
- * 78 px apart, and each card's right 18 px, its dig, its hit and the end of its name, lay under the next card).
+ * The hand's cards' boxes inside the hand's rect: centred, side by side, never one over another. A hand too full for
+ * that draws its cards smaller (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood 78 px apart,
+ * and each card's right 18 px lay under the next card; T7 r4 fixer, 2026-12-09, looker-rules 2 and LN37 (5): laid over
+ * its neighbour's frame by 5 px, a card of a hand of ten at 1024 by 768 still lay partly under the next).
  */
 export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): readonly Rect[] {
   if (n <= 0) return [];
   const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
-  const w = n === 1 || fanned(l.card.w) >= l.card.w - FAN_COVER ? l.card.w : Math.floor((l.hand.w + (n - 1) * FAN_COVER) / n);
+  const w = n === 1 || fanned(l.card.w) >= l.card.w ? l.card.w : Math.floor(l.hand.w / n);
   const h = w === l.card.w ? l.card.h : Math.round(w * 1.4);
   const step = fanned(w);
   const span = step * (n - 1) + w;
@@ -538,13 +534,12 @@ export const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, s
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
 
 /**
- * A foe's intent as chips. While it cannot be seen it is one chip, the print's dashed unread stamp (glyphs.tsx `unread`)
- * with no number: a glyph the screen checks can read, where the shell's own stamp carries none (T7 integrator,
- * 2026-12-09: screen.glyphs failed every Fell frame on "the intent has no chip"; ask T7-unread-chip). Its course words
- * are the marks' (marksOf).
+ * A foe's intent as chips. While it cannot be seen it is the shell's unread stamp, which draws delve's `unread` glyph and
+ * carries it for the screen checks (ask T7-unread-chip, answered by HG; T7 r4 fixer, 2026-12-09, LN37 (3): delve's own
+ * stand-in chip is gone). Its course words are the marks' (marksOf).
  */
 export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
-  if (hidden) return { chips: [{ glyph: "unread", n: null, times: 1, tip: UNREAD_LINE }], unread: false };
+  if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
@@ -566,19 +561,35 @@ const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "L
 /** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
 
-/** Where an unlit foe stands, by place, and what that costs (synthesis 2.11; course/words.ts `DARK`). */
+/**
+ * Where an unlit foe stands, by place, and what that costs (synthesis 2.11; course/words.ts `DARK`). In words the game
+ * has shown by then: no Guard before a card gives it, and a light ends Ravenous rather than putting a foe to sleep (T7 r4
+ * fixer, 2026-12-09, looker-first-timer F5: "its hits get past your Guard" met a player with no Guard from turn 1, and
+ * "puts it back to sleep" read as the eel sleeping).
+ */
 const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: string }>> = {
-  fell: { title: "In the dark", line: "You can't see what it will do, and its hits get past your Guard, though walls still stop them. A light you set down lights it." },
-  salt: { title: "In the dark", line: "A night thing in the dark is Ravenous: its hits deal more. A light you set down puts it back to sleep." },
+  fell: { title: "In the dark", line: "You can't see what it will do, and only a wall stops its hits. A light you set down lights it." },
+  salt: { title: "In the dark", line: "A night thing in the dark is Ravenous, so its hits deal more. A light you set down ends that." },
   hall: { title: "In the glare", line: "The glare hides what it will do, until a light stands." },
 };
 
 /** What a night thing is, by place (synthesis 2.11). */
 const NIGHT: Readonly<Record<Place, string>> = {
-  fell: "Something the dark woke. The first time a light you set down reaches it, it loses its next move.",
-  salt: "Something the dark woke. In the dark its hits deal more, and a light you set down puts it back to sleep.",
+  fell: "Something the dark woke. The first time a light you set down reaches it while it is still in the dark, it loses its next move.",
+  salt: "Something the dark woke. In the dark its hits deal more, and a light you set down ends that.",
   hall: "Something the dark woke.",
 };
+
+/**
+ * What the light laid in the row does to a night thing in the dark on the Fell, after its rule: the forecast's word. A
+ * light laid after the blow that fells the foe in front of it comes too late: that foe's place in the light is the night
+ * thing's by then (T7 r4 fixer, 2026-12-09, looker-first-timer F1: Wall, Cairn, Drive Home, Lampstone felled the front
+ * wolf before the light, and the wolf behind it, marked to lose its move, bit the wall for 8).
+ */
+export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light in your row does that.", kept: "The light in your row won't do that." };
+
+/** The light laid in the row as the forecast reads it for one foe: none laid, or laid and whether it takes the foe's move. */
+export type RowLight = { readonly laid: boolean; readonly lost: boolean };
 
 /**
  * A night thing on the Fell that stands in the light: the front foe in the splinter's light, or any foe once a light
@@ -590,44 +601,81 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
 
 /**
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
- * On the Fell an unlit foe's mark stands beside its unread stamp and says its hits pass Guard.
+ * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
+ * the dark there says what the light laid in the row does to it (`light`, the forecast's).
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null): Mark[] {
   if (f === undefined) return [];
   const out: Mark[] = [];
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light: you see what it will do, and your Guard meets its hits." } } : { glyph: "dark", n: null, tip: UNLIT[place] });
-  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : NIGHT[place] } });
-  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it bites back at once." } });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, tip: UNLIT[place] });
+  const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
+  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${NIGHT[place]}${row}` } });
+  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it hits back at once." } });
   return out;
 }
 
-/** Wren's plate: her health bar's ink is the skin's `hero`. Guard is drawn by the page (GuardShield), not the plate. */
-export function heroPlate(hp: number, maxHp: number, statuses: Statuses): PlateModel {
-  return { figure: HERO, hp, maxHp, block: 0, owner: "hero", statuses: statusChips(statuses), intent: null };
+/** Whether the row as laid holds a light: a laid card whose ops light (a Lampstone, Light the Room). */
+export function rowLights(o: DelveObs): boolean {
+  const played = playedGame(o.inner);
+  return o.row.some((l) => {
+    const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid)?.card;
+    return card !== undefined && cardData(played, card)?.ops.some((op) => op.op === "light") === true;
+  });
 }
 
+/** What a fight's page shows of a foe's figure, as the state holds it (FactsTable.figures). */
+export type FigureHeld = { readonly figure: FigureId; readonly statuses: Readonly<Record<string, number>>; readonly intent: { readonly unread: boolean; readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number }[] } | null };
+
 /**
- * How wide the shell's Plate draws its health row at scale `u` (PlateParts.tsx): its padding, "hp/max" (the health at
- * 22u, the most at 14u and no less than 12, on a back padded 4u), the gap, and the bar at its least width of 36.
+ * Each figure of a fight as the observation holds it, for `screen.truth`: Wren's statuses, and each foe's statuses and
+ * its intent as the glyphs `intentOf` draws it with, or unread while hidden (T7 r4 fixer, 2026-12-09, LN37 (1),
+ * looker-rules 3, looker-screen 3: delve stated no figures, so the gate compared none of its statuses or intents).
  */
-export function hpRowWidth(u: number, hp: number, max: number): number {
-  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u) + 8 * u;
-  return 2 * 3 * u + numbers + 6 * u + 36;
+export function figuresOf(o: Observation): readonly FigureHeld[] {
+  if (o.screen.view !== "encounter") return [];
+  const held = (s: Statuses): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s as unknown as Readonly<Record<string, number>>).filter(([, n]) => n !== 0));
+  const e = o.screen;
+  return [
+    { figure: HERO, statuses: held(e.statuses), intent: null },
+    ...e.enemies.map((x) => {
+      const i = intentOf(x.intent, x.intentHidden === true);
+      return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
+    }),
+  ];
 }
 
 /**
- * The scale a foe's plate is drawn at: whole when its health row fits, else the largest that fits, so the bar never
- * runs out of the plate (T7 r2 fixer, 2026-12-09, looker-screen 4).
+ * Wren's plate: her health bar's ink is the skin's `hero`, and her Guard the shell's shield in it, worded Guard by
+ * `GameWords.block` (T7 r4 fixer, 2026-12-09, LN37 (2): delve's own shield beside the plate is gone).
+ */
+export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block = 0): PlateModel {
+  return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: statusChips(statuses), intent: null };
+}
+
+/**
+ * How wide the shell's Plate draws its health row at scale `u` (PlateParts.tsx): its padding, the Guard shield and its
+ * gap when `shield`, "hp/max" (the health at 22u, the most at 14u and no less than 12, on a back padded 4u), the gap,
+ * and the bar at its least width of 36.
+ */
+export function hpRowWidth(u: number, hp: number, max: number, shield = false): number {
+  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u) + 8 * u;
+  return 2 * 3 * u + (shield ? 28 * u + 6 * u : 0) + numbers + 6 * u + 36;
+}
+
+/**
+ * The scale a foe's plate is drawn at: whole when its health row fits with a Guard shield in it, else the largest that
+ * fits, so the bar never runs out of the plate and the plate keeps its scale when Guard comes (T7 r2 fixer, 2026-12-09,
+ * looker-screen 4).
  */
 export function plateScale(w: number, hp: number, max: number): number {
-  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max) + 2 <= w) return Math.round(u * 100) / 100;
+  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max, true) + 2 <= w) return Math.round(u * 100) / 100;
   return 0.5;
 }
 
 /** A foe's plate, its numbers as the replay has folded them; Stowe's bar takes the villain's ink where the skin has one. */
-export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean): PlateModel {
-  return { figure: foeFigure(e.uid as unknown as number), hp: now?.hp ?? e.hp, maxHp: e.maxHp, block: 0, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, e.intentHidden === true) };
+export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
+  return { figure: foeFigure(e.uid as unknown as number), hp: now?.hp ?? e.hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, e.intentHidden === true) };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -640,8 +688,11 @@ export function foePlate(e: EnemyView, now: { readonly hp: number; readonly stat
  * together at 1024 by 768).
  */
 export function statusLine(plate: Rect): Rect {
-  return { x: plate.x + 3, y: plate.y + 32, w: plate.w - 6, h: plate.h - 32 };
+  return { x: plate.x + 3, y: plate.y + STATUS_TOP, w: plate.w - 6, h: plate.h - STATUS_TOP };
 }
+
+/** Where a foe's status line starts in its plate: under the health row, whose Guard shield stands 30 px tall at scale 1. */
+const STATUS_TOP = 34;
 
 /** The gap between chips on a status line. */
 export const LINE_GAP = 3;

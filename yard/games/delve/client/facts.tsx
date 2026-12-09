@@ -20,6 +20,7 @@ import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { engine } from "./engine.tsx";
+import { figuresOf } from "./table.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
@@ -65,13 +66,16 @@ export const facts: FactsTable<Shape> = {
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block });
-    for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit }) });
+    for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
     return t;
   },
   reach: ["hand"],
+  // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
+  // `figuresOf`; T7 r4 fixer, 2026-12-09, LN37 (1)).
+  figures: (o) => figuresOf(o.inner),
   // No card of the game opens a choice from the hand.
   pending: () => null,
   // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not
@@ -321,6 +325,23 @@ export function script(variant: string | null = null): { readonly frames: readon
     s = press(s, KEY.work);
     if (s.inner.screen.screen !== "reward") throw new Missed("the example's second Work did not win the fight");
     push("example-reward", s, ["example:9.1"]);
+  });
+
+  // A wall standing on the seam's face with ore under it, and the next Work's mend of it forecast (T7 r4 fixer,
+  // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
+  // chip lay over the wall's after tag).
+  moment("a wall on the face", () => {
+    // The Stones Get Up: the wolves of the opening break a wall in its first Work; the Risen Stones leave it standing.
+    let s = enter(fight(2), { variant });
+    const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
+    if (face === undefined) throw new Missed("the course has no face");
+    s = press(lay(s, "Drystone Wall", face), KEY.work);
+    const c = courseOf(s);
+    if (c?.blocks.find((b) => b.at === face)?.stands?.wall !== true) throw new Missed("no wall stands on the face");
+    if ((c?.seam.ore ?? 0) <= 0) throw new Missed("the seam under the wall is dry");
+    const after = engine.observe(s).turn?.after.walls.find((w) => w.at === face);
+    if (after === undefined) throw new Missed("the next Work leaves the wall nothing to forecast");
+    push("fell-face-wall", s);
   });
 
   // Rime: the Risen Stone's Frost Grind freezes the last free block for Wren's next turn.

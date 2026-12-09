@@ -36,7 +36,11 @@ export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
   drawers: { deck: "Deck" },
+  // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
+  block: { word: "Guard", line: "Hits take Guard before health." },
   keywords: {
+    // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
+    course: "The row of blocks along the floor. You lay your cards on it, and Work fires everything on it from the left.",
     Width: "How many blocks of the course the card takes. It's the only thing a card costs.",
     Work: "Press Work and everything on the course fires, left to right. Then the foes take their turn.",
     Guard: "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.",
@@ -48,7 +52,7 @@ export const words: GameWords = {
     lit: "Standing in your light, where the dark can't help it.",
     "night thing": "A creature the dark woke, like the wolves. Some lights and daylight work only on night things.",
     "built thing": "A card that stays standing after it fires, like a wall or a Lampstone. It fires again at every Work.",
-    "the Fell": "The hill your village stands on, where the first fights are. Only the front foe stands in your light there. The ones behind it hide what they will do, and their hits get past your Guard.",
+    "the Fell": "The hill your village stands on, where the first fights are. Only the front foe stands in your light there. The ones behind it hide what they will do, and only a wall stops their hits.",
   },
 };
 
