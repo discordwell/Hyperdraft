@@ -1,0 +1,578 @@
+// The course module over the fight (T4 unit course): its promises from section 16.2 of
+// docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
+// engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and its X4b
+// members as they can be read today (value, the forge's menu, a card's words, an event's words, rime as an enemy's
+// word). Each deliberate break is run through the same example as the module and shown caught.
+//
+// X4b's `hesitate` is a stand-in that does nothing until X4b lands (../mechanics/x4b.ts). Here it is replaced by a
+// recorder, so the examples read which foes the course asks to shy; that a shy foe loses its move waits on X4b.
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, cloneState, createLog, legalAction, legalActions, observe } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import { course, x4b } from "../mechanics/course/index.ts";
+import { forgeMenu } from "../mechanics/course/forge.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import { courseValue, orePrice } from "../mechanics/course/value.ts";
+import { courseText } from "../mechanics/course/words.ts";
+import type { CourseState } from "../mechanics/types.ts";
+import { COURSE } from "../mechanics/types.ts";
+import { WAITS } from "../mechanics/x4b.ts";
+import type { Entry } from "./helpers/course-fixture.ts";
+import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
+
+/** The foes the course asked the chassis to make lose their next move (X4b's `hesitate`), in order. */
+const asked = vi.hoisted(() => [] as number[]);
+vi.mock("../mechanics/x4b.ts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../mechanics/x4b.ts")>();
+  return { ...real, hesitate: (_es: unknown, uid: number) => (asked.push(uid), true) };
+});
+beforeEach(() => void (asked.length = 0));
+
+const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
+const hp = (s: GameState) => s.run.hp;
+const view = (s: GameState, game: Game = fixture) => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("not a fight");
+  return v;
+};
+const hitsOnWren = (events: Parameters<typeof flat>[0]) => flat(events).filter((e) => e.e === "hit" && e.target.unit === "player");
+
+/** A risk module that brings a Starving Wolf in at turn 2's start, as the noise's arrival comes (X4 ask 5). */
+const arrives: Mechanic = {
+  id: "arrives",
+  role: "risk",
+  secondWay: false,
+  writes: ["arrivals"],
+  tuning: {},
+  rules: [],
+  check: () => [],
+  hooks: {
+    turnStart: (es) => {
+      if (es.enc.turn === 2) addEnemy(es, foeId("wolf"), { origin: arrivalOrigin(es, foeId("wolf")), cast: null, ownStep: null, from: null });
+    },
+  },
+};
+
+describe("promise 2: a card's width is its only cost", () => {
+  it("promise 2: no card is played alone: the course refuses every play, so the only action is to Work", () => {
+    const s = fightOf("pack", ["pick", "mattock", "chisel", "wall", "lamp", "brace"]);
+    expect(legalActions(fixture, s).filter((l) => l.action.t !== "endTurn")).toEqual([]);
+    const es = read(s);
+    for (const h of es.enc.piles.hand) expect(course.canPlay!(es, courseIn(s) as never, h.uid, { cost: 1, keywords: [], effect: [] })).toMatch(/laid on the course/);
+  });
+
+  it("promise 2: a Mattock is refused where it has no two touching free blocks", () => {
+    const s = fightOf("pack", ["mattock", ...BRACES]);
+    const [m] = inHand(s, "mattock");
+    expect(legalAction(fixture, s, `endTurn:${m}@3`)).toBeNull();
+    expect(legalAction(fixture, s, `endTurn:${m}@2`)).not.toBeNull();
+  });
+
+  it.todo(`promise 2: the observation has no energy (${WAITS.unusedParts})`);
+});
+
+describe("promise 13: the draw is two more than the course's blocks", () => {
+  const twelve: readonly Entry[] = Array.from({ length: 12 }, () => "brace" as const);
+
+  it("promise 13: hands of six, seven and eight on four, five and six blocks", () => {
+    expect([fightOf("tor", twelve), fightOf("salttor", twelve), fightOf("halltor", twelve)].map((s) => [courseIn(s).len, read(s).enc.piles.hand.length])).toEqual([
+      [4, 6],
+      [5, 7],
+      [6, 8],
+    ]);
+  });
+
+  it("promise 13: a prop set on one turn makes the next hand one larger", () => {
+    const deck: readonly Entry[] = ["prop", ...twelve.slice(1)];
+    const s = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => fightOf("tor", deck, { seed })).find((x) => inHand(x, "prop").length > 0)!;
+    const next = work(s, `${inHand(s, "prop")[0]}@0`).state;
+    expect([courseIn(next).len, read(next).enc.piles.hand.length]).toEqual([5, 7]);
+  });
+
+  it("F6's other way: a fixed draw of five on any course", () => {
+    expect(read(fightOf("tor", twelve, { game: withTuning({ draw: "fixed" }) })).enc.piles.hand).toHaveLength(5);
+  });
+});
+
+describe("promise 6: hits strike walls first, the nearest the foes first, then Guard; batter doubles on walls; reach passes them", () => {
+  // The Salt, where no foe here is a night thing: a Noonman strikes 8, a Cage-Tender batters 8, a Stair Watch reaches
+  // 6. Two bare walls: block 1 with health 7, block 3 with health 1; each mends 3 at the Work, so 10 and 4. Guard 9.
+  const opening = (game: Game = fixture) => {
+    const s = fightOf("three", [["wall", 0], ["wall", 0], "brace", "brace", "brace", "brace"], { game });
+    const [a, b] = deckOf(s, "wall");
+    return edit(s, (es, c) => {
+      raise(es, c, a!, 0, { health: 7 });
+      raise(es, c, b!, 2, { health: 1 });
+      es.enc.player.block = 9;
+    }, game);
+  };
+
+  it("promise 6: three hits, one of each kind, against two walls and Guard, with the forecast matching", () => {
+    const s0 = opening();
+    const { state, events } = work(s0, "");
+    // The plain 8: the wall on block 3 takes 4 and lies flat, the wall on block 1 takes 4. The batter's 8 strikes the
+    // standing wall (6 left) for 16: it takes 6 and lies flat, 3 of the 8 spent; 5 meet Guard. The reach's 6 passes
+    // the walls: Guard takes its last 4, and 2 land.
+    expect(hitsOnWren(events)).toEqual([
+      { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 0, taken: 8 },
+      { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 5, taken: 3 },
+      { e: "hit", target: { unit: "player" }, amount: 6, attack: true, absorbed: 4 },
+    ]);
+    expect(courseEvents(events)).toEqual(["mended:3", "mended:3", "walled:4", "flat:1", "walled:4", "walled:6", "flat:1"]);
+    expect(hp(s0) - hp(state)).toBe(2);
+    expect(view(s0).incoming.afterBlock).toBe(2);
+    // Both lie flat and keep their blocks (promise 18's hit).
+    expect(courseIn(state).built.map((b) => [b.at, b.health, b.flat])).toEqual([
+      [0, 0, true],
+      [2, 0, true],
+    ]);
+  });
+
+  it("promise 18: a wall hit to no health lies flat and keeps its block, takes no hit while flat, and what is left meets Guard", () => {
+    const s = fightOf("three", [["wall", 0], ...BRACES]);
+    const [w] = deckOf(s, "wall");
+    const s0 = edit(s, (es, c) => {
+      raise(es, c, w!, 0, { health: 1 });
+      es.enc.player.block = 9;
+    });
+    const { state, events } = work(s0, "");
+    // The wall mends 3 at the Work (4). The plain 8: the wall takes 4 and lies flat, 4 meet Guard (5 left). The batter's
+    // 8 passes the flat wall: Guard takes 5, 3 land. The reach's 6 lands whole.
+    expect(courseEvents(events)).toEqual(["mended:3", "walled:4", "flat:1"]);
+    expect(hitsOnWren(events).map((e) => (e.e === "hit" ? [e.amount, e.absorbed] : null))).toEqual([
+      [8, 4],
+      [8, 5],
+      [6, 0],
+    ]);
+    expect(hp(s0) - hp(state)).toBe(9);
+    expect(courseIn(state).built.map((b) => [b.at, b.health, b.flat])).toEqual([[0, 0, true]]);
+  });
+
+  it("F2's other way: Guard first, and the walls take only what passes it", () => {
+    const game = withTuning({ wallsFirst: false });
+    const s0 = opening(game);
+    const { state } = work(s0, "", game);
+    // The plain 8 goes into Guard (1 left). The batter's 8: Guard takes 1, the walls the other 7 (4 and 10 health at
+    // twice). The reach's 6 lands whole.
+    expect(hp(s0) - hp(state)).toBe(6);
+    expect(view(s0, game).incoming.afterBlock).toBe(6);
+  });
+
+  it("F9's round-1 way: under `wallFlat` \"leaves\" a wall at no health goes to the discard pile", () => {
+    const game = withTuning({ wallFlat: "leaves" });
+    const s = fightOf("pack", ["wall", ...BRACES], { game });
+    const [w] = deckOf(s, "wall");
+    const s0 = edit(s, (es, c) => raise(es, c, w!, 0, { health: 1 }), game);
+    const { state } = work(s0, "", game);
+    // Off the course and into the discard pile, which the next draw shuffled back: the wall is in the hand again.
+    expect(courseIn(state, game).built).toEqual([]);
+    expect(read(state, game).enc.piles.exhausted).not.toContain(w);
+    expect(inHand(state, "wall", game)).toEqual([w]);
+  });
+});
+
+describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wren's next turn", () => {
+  it("an Ice-Cave Thing's Frost Breath freezes blocks 3 and 4 for the next turn", () => {
+    const s = fightOf("thaw", ["pick", ...BRACES]);
+    const { state, events } = work(s, "");
+    expect(courseEvents(events)).toContain("rimed:2");
+    expect(courseIn(state).rime).toEqual({ n: 2, until: 2 });
+    const [b] = inHand(state, "brace");
+    expect(legalAction(fixture, state, `endTurn:${b}@3`)).toBeNull();
+    expect(legalAction(fixture, state, `endTurn:${b}@1`)).not.toBeNull();
+    expect(view(state).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
+  });
+
+  it("rime thaws at the start of the turn after, and two rimes in one foes' turn add up", () => {
+    const s = edit(fightOf("thaw", BRACES), (es, c) => {
+      const hit = { amount: 5, attack: true, flags: ["rime:2"], source: { src: "enemy" as const, enemy: foeAt(fightOf("thaw", BRACES), 0) } };
+      course.beforeBlock!(es, c as never, hit);
+      course.beforeBlock!(es, c as never, hit);
+    });
+    expect(courseIn(s).rime).toEqual({ n: 4, until: 2 });
+    const thawed = edit(s, (es, c) => {
+      es.enc.turn = 3;
+      course.hooks.turnStart!(es, c as never);
+    });
+    expect(courseIn(thawed).rime).toEqual({ n: 0, until: 0 });
+  });
+
+  it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
+    const s = edit(fightOf("thaw", BRACES), (es, c) => x4b.enemyOp!.apply(es, c as never, "rime", 2, null));
+    expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
+    expect(x4b.enemyOp!.text("rime", 2)).toBe("rimes 2 blocks of the course");
+  });
+});
+
+describe("promise 14: each place's dark does one thing, and a lampstone lights every foe", () => {
+  const lampDeck: readonly Entry[] = ["lamp", ...BRACES];
+  const hidden = (s: GameState, game: Game = fixture) => view(s, game).enemies.map((e) => e.intentHidden === true);
+  const lampUp = (s: GameState) => edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0));
+
+  it("promise 14: on the Fell the foe behind the front is unread until a light stands", () => {
+    const s = fightOf("pack", lampDeck);
+    expect(hidden(s)).toEqual([false, true]);
+    expect(hidden(lampUp(s))).toEqual([false, false]);
+  });
+
+  it("promise 14: in the Salt an unlit night thing is Ravenous, and a light laid puts it to sleep before it acts", () => {
+    const s = fightOf("salt", lampDeck);
+    const stacks = (x: GameState) => read(x).enc.enemies.map((e) => (e.statuses as Record<string, number>)[RAVENOUS_STATUS] ?? 0);
+    expect(stacks(s)).toEqual([courseTuning(fixture).ravenous, 0]);
+    // The Salt-Eel snaps 6, Ravenous 2 more; the Stair Watch reaches 6.
+    expect(hp(s) - hp(work(s, "").state)).toBe(FOE.eel.hit + courseTuning(fixture).ravenous + FOE.watch.hit);
+    const lit = work(s, `${inHand(s, "lamp")[0]}@0`).state;
+    expect(hp(s) - hp(lit)).toBe(FOE.eel.hit + FOE.watch.hit);
+    expect(stacks(lit)).toEqual([0, 0]);
+  });
+
+  it("promise 14: in the Noon Hall the glare hides every intent until a light stands", () => {
+    const s = fightOf("hall", lampDeck);
+    expect(hidden(s)).toEqual([true, true]);
+    expect(hidden(lampUp(s))).toEqual([false, false]);
+  });
+
+  it("the kit's colour (section 12): a fight whose flag the run holds is lit for the fight", () => {
+    expect(hidden(fightOf("lit", lampDeck, { flags: [COLOUR] }))).toEqual([false]);
+    expect(hidden(fightOf("lit", lampDeck))).toEqual([true]);
+  });
+
+  /**
+   * The twins test (6.4 item 6): a Risen Stone behind the front picks its move unseen. Two states that differ only in
+   * that pick read the same; once a light stands each shows the pick it already had, so lighting reveals and never
+   * picks again. Returns whether the unlit twins read the same, and the moves each shows once lit.
+   */
+  function twins(game: Game): { readonly same: boolean; readonly shown: readonly (string | undefined)[] } {
+    const s = fightOf("stone", lampDeck, { game });
+    const stone = read(s, game).enc.enemies[1]!;
+    const other = stone.intent!.action === "grind" ? "crush" : "grind";
+    const twin = cloneState(s);
+    const te = read(twin, game).enc.enemies[1]!;
+    te.intent = { ...te.intent!, action: other as never };
+    te.cursor = { ...te.cursor, lastPick: other as never };
+    const same = JSON.stringify(observe(game, s)) === JSON.stringify(observe(game, twin));
+    const lit = (x: GameState) => view(edit(x, (es, c) => raise(es, c, deckOf(x, "lamp")[0]!, 0), game), game).enemies[1]!.intent?.action;
+    return { same, shown: [lit(s), lit(twin), stone.intent!.action, other] };
+  }
+
+  it("promise 14: the twins test: an unread intent is the same hidden pick before and after it is lit", () => {
+    const { same, shown } = twins(fixture);
+    expect(same).toBe(true);
+    expect(shown.slice(0, 2)).toEqual(shown.slice(2));
+  });
+
+  it("break: `observe` showing an unlit foe's intent, caught by the twins test", () => {
+    const planted: Mechanic = { ...course, observe: (es, s) => ({ ...(course.observe!(es, s) as object), intents: es.enc.enemies.map((e) => e.intent?.action ?? null) }) };
+    expect(twins(withCourse(planted)).same).toBe(false);
+  });
+});
+
+describe("promise 16: progress never falls", () => {
+  /**
+   * The Fell, two ore of four dug, a slate wall on block 3 at health 1 (6 once it mends). The front wolf knocks it
+   * flat, the back wolf's hit lands out of the dark, and at turn 2's start a wolf comes in. Returns the module's
+   * progress before and after.
+   */
+  function across(m: Mechanic): { readonly before: number; readonly after: number; readonly foes: number } {
+    const game = withCourse(m, fixture, arrives);
+    const s = fightOf("pack", ["wall", ...BRACES], { game });
+    const s0 = edit(s, (es, c) => {
+      raise(es, c, deckOf(s, "wall")[0]!, 2, { health: 1 });
+      c.dug = 2;
+      c.seam.ore = 2;
+    }, game);
+    const at = (x: GameState) => m.progress!(read(x, game), courseIn(x, game) as never);
+    const { state } = work(s0, "", game);
+    expect(courseIn(state, game).built[0]!.flat).toBe(true);
+    return { before: at(s0), after: at(state), foes: read(state, game).enc.enemies.length };
+  }
+
+  it("promise 16: a wall knocked flat and an arrival leave progress where it was", () => {
+    expect(across(course)).toEqual({ before: 0.5, after: 0.5, foes: 3 });
+  });
+
+  it("break: `progress` counting built things standing, caught by promise 16's example as it falls when a foe knocks a wall flat", () => {
+    const planted: Mechanic = { ...course, progress: (_es, s) => ((s as unknown as CourseState).dug + (s as unknown as CourseState).built.filter((b) => !b.flat).length) / ((s as unknown as CourseState).seam.start + 1) };
+    const r = across(planted);
+    expect(r.after).toBeLessThan(r.before);
+  });
+});
+
+describe("promise 20: a fight's first hand holds up to two built things, in the shuffle's order", () => {
+  it("promise 20: the starter opens with its wall and its lampstone in every one of twenty shuffles", () => {
+    const starter: readonly Entry[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"];
+    for (let seed = 1; seed <= 20; seed++) expect(handKinds(fightOf("pack", starter, { seed }))).toEqual(expect.arrayContaining(["wall", "lamp"]));
+  });
+
+  /**
+   * A deck with four built things: over twenty shuffles, the hand is the first two the shuffle gave, then the rest of
+   * the pile in the shuffle's order. Returns the seeds where it is not.
+   */
+  function firstHand(game: Game): number[] {
+    const deck: readonly Entry[] = ["wall", "lamp", "hone", "temper", "pick", "pick", "pick", "pick", "pick", "pick"];
+    const bad: number[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const log = createLog(true);
+      const s = fightOf("tor", deck, { seed, game, log });
+      const order = flat(log.take()).find((e) => e.e === "shuffled")!;
+      if (order.e !== "shuffled") throw new Error("no shuffle");
+      const built = order.order.filter((u) => ["wall", "lamp", "hone", "temper"].some((k) => s.run.deck[u]!.card === kindId(k as KindKey))).slice(0, 2);
+      const expected = [...built, ...order.order.filter((u) => !built.includes(u))].slice(0, 6);
+      if (JSON.stringify(read(s, game).enc.piles.hand.map((h) => h.uid)) !== JSON.stringify(expected)) bad.push(seed);
+    }
+    return bad;
+  }
+
+  it("promise 20: a deck with four built things opens with the first two the shuffle gave", () => {
+    expect(firstHand(fixture)).toEqual([]);
+  });
+
+  it("break: a first hand of three built things, caught by promise 20's example", () => {
+    expect(firstHand(withTuning({ firstHand: 3 })).length).toBeGreaterThan(0);
+  });
+});
+
+describe("promise 21: on the Fell an unlit foe strikes past Guard, not past walls; a night thing in the dark shies once", () => {
+  /** Two Starving Wolves and Guard 9, with a slate wall on block 1 (health 10, 15 once it mends) when `walled`: HP lost. */
+  function darkHits(game: Game, walled: boolean): number {
+    const s = fightOf("pack", ["wall", ...BRACES], { game });
+    const s0 = edit(s, (es, c) => {
+      if (walled) raise(es, c, deckOf(s, "wall")[0]!, 0, { health: 10 });
+      es.enc.player.block = 9;
+    }, game);
+    return hp(s0) - hp(work(s0, "", game).state);
+  }
+
+  it("promise 21: the back wolf's hit lands whole past Guard 9, and lands on a wall when one stands", () => {
+    expect(darkHits(fixture, false)).toBe(FOE.wolf.hit);
+    expect(darkHits(fixture, true)).toBe(0);
+  });
+
+  it("break: a hit out of the dark that passes a wall, caught by promise 21's example", () => {
+    const planted: Mechanic = {
+      ...course,
+      beforeBlock: (es, s, hit) => {
+        const a = course.beforeBlock!(es, s, hit);
+        return a.block ? a : { pass: hit.amount, block: false };
+      },
+    };
+    expect(darkHits(withCourse(planted), true)).toBe(FOE.wolf.hit);
+  });
+
+  it("promise 21: a Lampstone laid: the back wolf shies, and its next hit meets Guard; a second light shies nothing", () => {
+    const s = fightOf("pack", ["lamp", "lamp", "brace", "brace", "brace", "brace"]);
+    const back = foeAt(s, 1);
+    const [first] = inHand(s, "lamp");
+    const one = work(s, `${first}@0`);
+    expect(asked).toEqual([back]);
+    expect(courseEvents(one.events)).toContain("shied:1");
+    const s1 = edit(one.state, (es) => void (es.enc.player.block = 9));
+    const two = work(s1, `${inHand(s1, "lamp")[0]}@1`);
+    expect(asked).toEqual([back]);
+    const backHit = flat(two.events).filter((e) => e.e === "hit" && e.target.unit === "player")[1];
+    expect(backHit).toMatchObject({ absorbed: 2 });
+  });
+
+  /** A Lampstone laid against a wolf, a Noonman and a wolf: the foes asked to shy. */
+  function whoShies(game: Game): number[] {
+    const s = fightOf("noon", ["lamp", ...BRACES], { game });
+    work(s, `${inHand(s, "lamp", game)[0]}@0`, game);
+    return [...asked];
+  }
+
+  it("promise 21: a Noonman does not shy, nor the front foe: only the night thing behind", () => {
+    const s = fightOf("noon", ["lamp", ...BRACES]);
+    expect(whoShies(fixture)).toEqual([foeAt(s, 2)]);
+  });
+
+  it("break: a Noonman that shies, caught by promise 21's example", () => {
+    const planted: Mechanic = {
+      ...course,
+      hooks: {
+        ...course.hooks,
+        turnEnd: (es, s, end) => {
+          course.hooks.turnEnd!(es, s, end);
+          for (const e of es.enc.enemies.slice(1)) asked.push(e.uid);
+        },
+      },
+    };
+    expect(whoShies(withCourse(planted))).toContain(read(fightOf("noon", ["lamp", ...BRACES])).enc.enemies[1]!.uid);
+  });
+
+  it("promise 21: a night thing that comes in to a standing light shies as it comes", () => {
+    const game = withCourse(course, fixture, arrives);
+    const s = fightOf("pack", ["lamp", ...BRACES], { game });
+    const { state } = work(s, `${inHand(s, "lamp", game)[0]}@0`, game);
+    const arrival = read(state, game).enc.enemies[2]!.uid;
+    expect(asked).toEqual([foeAt(s, 1, game), arrival]);
+  });
+
+  it.todo(`promise 21: a night thing that shies loses its next move (${WAITS.hesitate})`);
+});
+
+describe("promises 1 and 7 through the engine", () => {
+  const order = (events: Parameters<typeof flat>[0]) => flat(events).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? ["hit"] : e.e === "mech" && e.by === COURSE && e.ev === "built" ? ["built"] : []));
+
+  it("promise 1: a turn end's events come in block order, and two orders of one hand give different numbers", () => {
+    const s = fightOf("tor", ["pick", "wall", "brace", "brace", "brace", "brace"]);
+    const [p] = inHand(s, "pick");
+    const [w] = inHand(s, "wall");
+    expect(order(work(s, `${p}@0,${w}@1`).events)).toEqual(["hit", "built"]);
+    expect(order(work(s, `${w}@0,${p}@1`).events)).toEqual(["built", "hit"]);
+    const t = fightOf("tor", ["chisel", "pick", "brace", "brace", "brace", "brace"]);
+    const [c] = inHand(t, "chisel");
+    const [q] = inHand(t, "pick");
+    const dealt = (row: string) => flat(work(t, row).events).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
+    expect([dealt(`${c}@0,${q}@1`), dealt(`${q}@0,${c}@1`)]).toEqual([
+      [5, 8],
+      [5, 5],
+    ]);
+  });
+
+  it("promise 7: ore dug on the face goes to the pack as the fight is won", () => {
+    const s = fightOf("wolf", ["mattock", "pick", "chisel", "brace", "brace", "brace"]);
+    const uid = (x: GameState, k: KindKey) => inHand(x, k)[0]!;
+    // Turn 1: the Mattock hits the wolf for 12; the slate Pick on the face (block 4) digs 2 of the seam's 4.
+    const one = work(s, `${uid(s, "mattock")}@0,${uid(s, "pick")}@3`);
+    expect(courseEvents(one.events)).toContain("dug:2");
+    // Turn 2: Mattock 12, Pick 5 and Chisel 5 take the wolf's last 18.
+    const two = work(one.state, `${uid(one.state, "mattock")}@0,${uid(one.state, "pick")}@2,${uid(one.state, "chisel")}@3`);
+    expect(two.state.run.lastEncounter?.result).toBe("victory");
+    expect(two.state.run.mech?.[COURSE]).toEqual({ ore: 2 });
+  });
+
+  it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
+    const close = (game: Game, c: Partial<CourseState>) => course.run!.close({ game } as EncSim, { ...courseIn(fightOf("wolf", BRACES)), ...c } as never, { ore: 1 });
+    const whole = withTuning({ seamPays: "whole" });
+    expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: 4 });
+    expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: 2 });
+    expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: 6 });
+  });
+});
+
+describe("the turn's end as the course lists and names it", () => {
+  it("the menu is the empty Work and every one-card row; a longer row the menu leaves out is taken, and grows from it", () => {
+    const s = fightOf("pack", ["pick", "mattock", "chisel", "brace", "brace", "brace"]);
+    const es = read(s);
+    const menu = course.endTurn!.menu(es);
+    expect(menu[0]).toBe("");
+    for (const p of menu) expect(course.endTurn!.problem(es, p)).toBeNull();
+    const [m] = inHand(s, "mattock");
+    const [c] = inHand(s, "chisel");
+    const two = `${c}@0,${m}@1`;
+    expect(menu).not.toContain(two);
+    expect(course.endTurn!.problem(es, two)).toBeNull();
+    expect(course.endTurn!.search.grow!(es, `${c}@0`)).toContain(two);
+    expect(course.endTurn!.search.grow!(es, "")).toEqual([]);
+    expect(course.endTurn!.problem(es, "pick")).toMatch(/is not a row/);
+    expect(course.endTurn!.name(two, (u) => `card ${u}`)).toBe(`Work: card ${c} on 1, card ${m} on 2`);
+    expect(course.endTurn!.cards(two)).toEqual([c, m]);
+  });
+
+  it("the text game prints the course, the seam, the dark and how to Work", () => {
+    const text = renderObservation(observe(fixture, fightOf("pack", ["pick", ...BRACES])));
+    expect(text).toContain("Course (the Fell, 4 blocks): 1 free | 2 free | 3 free | 4 free (the face)");
+    expect(text).toMatch(/Seam: 4 ore of bluesilver left; 0 ore dug this fight; #\d+ reach it/);
+    expect(text).toContain("Dark: the foes behind the front stand in the dark");
+  });
+});
+
+describe("promise 23: Keld's forge (X4b's hub)", () => {
+  // Two slate Picks, a bluesilver Pick, a slate Mattock, a slate Lampstone and a bare Brace, on the Fell (metal bluesilver).
+  const run = () => fightOf("pack", ["pick", "pick", ["pick", 2], "mattock", "lamp", ["brace", 0]]).run;
+
+  it("promise 23: four ore offer one tier on each card under the Fell's metal, best first, one offer a card and tier", () => {
+    const offers = forgeMenu(fixture, run(), { ore: 4 });
+    expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick #1 to bluesilver", price: "4 ore" });
+  });
+
+  it("promise 23: a bluesilver Pick is at the Fell's metal and is not offered, and three ore buy nothing", () => {
+    expect(forgeMenu(fixture, run(), { ore: 4 }).map((o) => o.payload)).not.toContain("raise:3");
+    expect(forgeMenu(fixture, run(), { ore: 3 })).toEqual([]);
+  });
+
+  it.todo(`promise 23: on the Fell four ore raise a slate Pick to bluesilver and a second four do nothing to it (${WAITS.hub})`);
+});
+
+describe("X4b's value: the course's state in HP at a search's leaf", () => {
+  const value = (s: GameState, game: Game = fixture) => courseValue(read(s, game), courseIn(s, game));
+
+  it("it reads and writes nothing, and is a finite number", () => {
+    const s = edit(fightOf("pack", ["temper", ...BRACES]), (es, c) => raise(es, c, deckOf(fightOf("pack", ["temper", ...BRACES]), "temper")[0]!, 0, { n: 2 }));
+    const before = JSON.stringify(s);
+    const v = value(s);
+    expect(Number.isFinite(v)).toBe(true);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+
+  it("an ore dug is worth what the forge turns it into; under \"whole\" a seam dug in part is worth less", () => {
+    const s = fightOf("tor", BRACES);
+    const dug = edit(s, (_es, c) => void ((c.dug = 2), (c.seam.ore = 2)));
+    const price = orePrice(fixture, s.run, "fell");
+    expect(price).toBeGreaterThan(0);
+    expect(value(dug) - value(s)).toBeCloseTo(2 * price, 9);
+    const whole = withTuning({ seamPays: "whole" });
+    expect(value(dug, whole)).toBeLessThan(value(dug));
+  });
+
+  it("what stands is worth what it yields past the leaf: a spike more in a long fight; nothing once the fight is won", () => {
+    const up = (key: string) => {
+      const s = fightOf(key, ["temper", ...BRACES]);
+      return edit(s, (es, c) => raise(es, c, deckOf(s, "temper")[0]!, 0, { n: 1 }));
+    };
+    expect(value(up("tor"))).toBeGreaterThan(value(up("wolf")));
+    const won = edit(up("tor"), (es) => void ((es.enc.outcome = "victory"), (es.enc.enemies = [])));
+    expect(value(won)).toBe(0);
+  });
+
+  it("a block held costs a card's hit: against two wolves a slate Hone is priced below nothing, a slate wall above it", () => {
+    const at = (k: KindKey) => {
+      const s = fightOf("pack", [k, ...BRACES]);
+      return value(edit(s, (es, c) => raise(es, c, deckOf(s, k)[0]!, 0, { health: 10 })));
+    };
+    expect(at("hone")).toBeLessThan(0);
+    expect(at("wall")).toBeGreaterThan(0);
+  });
+
+  it.todo(`the searching player digs once the leaf reads the course's value (${WAITS.value})`);
+});
+
+describe("X4b's words: a card's text from its course data, and the course's events", () => {
+  const t = courseTuning(fixture);
+
+  it("every kind has words at every tier, bare to past roots-metal", () => {
+    for (const k of Object.keys(KINDS) as KindKey[])
+      for (let tier = 0; tier <= 5; tier++) {
+        const words = courseText(KINDS[k].course, tier, t);
+        expect(words).toMatch(/^[A-Z].*\.$/);
+        expect(words).not.toMatch(/NaN|undefined|null/);
+      }
+  });
+
+  it("the words follow section 3 at the card's tier", () => {
+    expect(courseText(KINDS.pick.course, 1, t)).toBe("Hit 5. On the seam's face, dig 2 in place of the rest.");
+    expect(courseText(KINDS.pick.course, 0, t)).toBe("Hit 3. On the seam's face, dig 1 in place of the rest.");
+    expect(courseText(KINDS.mattock.course, 1, t)).toBe("Hit 12. On the seam's face, dig 4 in place of the rest.");
+    expect(courseText(KINDS.chisel.course, 2, t)).toBe("Hit the farthest foe 8. The next card gains a tier.");
+    expect(courseText(KINDS.wall.course, 1, t)).toBe("Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you strike walls first. At no health it lies flat and keeps its block.");
+    expect(courseText(KINDS.temper.course, 1, t)).toBe("Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings.");
+    expect(courseText(KINDS.prop.course, 1, t)).toBe("The course gains a block for this fight. Used up.");
+    expect(x4b.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.");
+  });
+
+  it("the narration's words for the course's events, and none for another module's", () => {
+    const words = fixture.words as never;
+    expect(x4b.tell({ by: COURSE, ev: "dug", n: 3 }, words)).toBe("Dug 3 ore from the seam; the dark heard it.");
+    expect(x4b.tell({ by: COURSE, ev: "flat", n: 1 }, words)).toBe("A wall lies flat.");
+    expect(x4b.tell({ by: "noise", ev: "told", n: 1 }, words)).toBeNull();
+  });
+
+  it.todo(`the hand, the deck and the rewards show each card's words (${WAITS.cardText})`);
+  it.todo(`the text game prints the course's events in its own words (${WAITS.tell})`);
+});
+

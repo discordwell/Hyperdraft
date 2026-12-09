@@ -1,0 +1,158 @@
+// The course's worth at a search's leaf (X4b's `value`), in the leaf's unit: one point of Wren's health. Sized as
+// docs/yard/harness/X4-contract.md (on X4b) says, from the game's own rules and never fitted to a win rate: the ore dug
+// at what the forge turns it into, and what stands at what it yields past the leaf, less the blocks it holds. Nothing
+// the leaf already counts: a wall's health against the coming hit is in the leaf's HP after the foes' turn. Checked by
+// behaviour (test/course.test.ts), never by a win rate. Owned by the T4 unit "course".
+
+import type { EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { Built, CourseOp, CourseState, CourseTuning, Place, Who } from "../types.ts";
+import { placeIndex } from "../types.ts";
+import { cardData, frontOf, isNight } from "./data.ts";
+import { courseTuning } from "./tuning.ts";
+import { magnitudeAt, sizeAt } from "./tiers.ts";
+
+/** The leaf's price of one point of a foe's health, in Wren's (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
+export const FOE_HP = 0.6;
+/** An act as the mechanic's simulation plays it: seven fights (sim.ts `FIGHTS` by place), about four turns a fight (19.2). */
+const FIGHTS_AN_ACT = 7;
+const TURNS_A_FIGHT = 4;
+/** The most turns ahead what stands is priced over (the simulation's leaf: six). */
+const HORIZON = 6;
+/** The share of a foe's hits Wren's Guard would have met, which the Fell's dark sends past it (the simulation's `RACE`). */
+const GUARDED = 0.5;
+/** What a light is worth where it shows intents and does no more (the Noon Hall): a share of the foes' hits (the simulation's leaf). */
+const READ = 0.15;
+
+/** The tier a place's own cards fire at as the act opens: slate on the Fell, bluesilver in the Salt, salt-iron in the Hall. */
+const placeTier = (place: Place): number => placeIndex(place) + 1;
+
+/**
+ * HP an ore is worth (4.2): the forge raises one card one tier for the place's `forgeOre`; a tier adds the ladder's
+ * step at the place's metal to the card's hit each time it is drawn over the fights the act has left (half an act on
+ * average), at the leaf's price of a foe's health.
+ */
+export function orePrice(game: Game, run: RunState, place: Place, t: CourseTuning = courseTuning(game)): number {
+  const pi = placeIndex(place);
+  const metal = t.seamMetal[pi]!;
+  const step = magnitudeAt(t, metal) - magnitudeAt(t, metal - 1);
+  const hand = t.draw === "over" ? t.lengths[pi]! + t.drawOver : t.drawFixed;
+  const deck = Math.max(1, Object.keys(run.deck).length);
+  const draws = (FIGHTS_AN_ACT / 2) * TURNS_A_FIGHT * Math.min(1, hand / deck);
+  return (step * draws * FOE_HP) / Math.max(1, t.forgeOre[pi]!);
+}
+
+/** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
+export function orePaid(c: CourseState, t: CourseTuning): number {
+  if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose;
+  return c.loose + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
+}
+
+/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits). */
+function meanHit(def: EnemyDef | undefined): number {
+  if (def === undefined) return 0;
+  const moves = def.pattern.actions;
+  let sum = 0;
+  for (const a of moves) for (const op of a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
+  return sum / moves.length;
+}
+
+type Board = {
+  readonly foes: number;
+  readonly night: number;
+  /** The foes' hits a turn, and those of the foes behind the front. */
+  readonly threat: number;
+  readonly behind: number;
+  /** M and a tier's step at the place's own tier. */
+  readonly m: number;
+  readonly step: number;
+  readonly ore: number;
+};
+
+const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
+
+/** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
+function opYield(op: CourseOp, n: number, tier: number, c: CourseState, t: CourseTuning, b: Board): number {
+  switch (op.op) {
+    case "hit":
+      return FOE_HP * sizeAt(t, op.size, tier) * targets(op.who, b);
+    case "hitPer":
+      return FOE_HP * op.per * (op.count === "own" ? n : c.dug + c.loose) * targets(op.who, b);
+    case "guard":
+      return Math.min(sizeAt(t, op.size, tier), b.threat);
+    case "tier":
+      return FOE_HP * op.n * b.step * (op.at === "next" ? 1 : Math.max(1, (c.len - 1) / 2));
+    case "twice":
+      return FOE_HP * b.m;
+    case "edgeTier":
+      return FOE_HP * op.per * n * b.step;
+    case "foldMend":
+      return FOE_HP * op.per * n * targets(op.who, b) + Math.min(op.per * n, b.threat);
+    case "loose":
+      return op.n * b.ore;
+    case "light":
+      if (c.place === "fell") return t.fellDark === "strike" ? GUARDED * b.behind : READ * b.behind;
+      if (c.place === "salt") return t.ravenous * b.night;
+      return READ * b.threat;
+    case "oreHits":
+    case "widen":
+    case "muffle":
+    case "topple":
+    case "stone":
+      return 0;
+  }
+}
+
+/** HP a built thing yields at one Work with its number at `n`, less the blocks it holds (each a card's hit it could have held). */
+function workYield(es: EncSim, c: CourseState, t: CourseTuning, b: Board, thing: Built, n: number, lightCounted: boolean): number {
+  const data = cardData(es.game, thing.card);
+  if (data === null) return 0;
+  let y = 0;
+  for (const op of data.ops) if (!(op.op === "light" && lightCounted)) y += opYield(op, n, thing.tier, c, t, b);
+  if (data.wall !== undefined) y += Math.min(sizeAt(t, data.wall.mend, thing.tier), b.threat);
+  return y - thing.width * FOE_HP * b.m;
+}
+
+/** X4b's `value`: the course's state in this fight in HP at a search's leaf. Reads, and writes nothing. */
+export function courseValue(es: EncSim, c: CourseState): number {
+  const t = courseTuning(es.game);
+  const ore = orePrice(es.game, es.run, c.place, t);
+  let v = ore * orePaid(c, t);
+  // What stands is worth what it yields past the leaf, only while the fight goes on.
+  if (es.enc.outcome !== null || es.enc.enemies.length === 0 || c.built.length === 0) return v;
+  const front = frontOf(es);
+  let threat = 0;
+  let behind = 0;
+  let foeHp = 0;
+  for (const e of es.enc.enemies) {
+    const h = meanHit(es.game.content.enemies[e.enemy]);
+    threat += h;
+    if (e.uid !== front) behind += h;
+    foeHp += e.hp + e.block / 2;
+  }
+  const m = magnitudeAt(t, placeTier(c.place));
+  const b: Board = {
+    foes: es.enc.enemies.length,
+    night: es.enc.enemies.filter((e) => isNight(es.game, e.enemy)).length,
+    threat,
+    behind,
+    m,
+    step: magnitudeAt(t, placeTier(c.place) + 1) - m,
+    ore,
+  };
+  // The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the place's cards).
+  const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+  const whole = Math.floor(horizon);
+  const part = horizon - whole;
+  let lightCounted = c.litAlways;
+  for (const thing of c.built) {
+    const data = cardData(es.game, thing.card);
+    const grows = data?.spike?.grows ?? 0;
+    // Each later Work k: a spike's number is n + k x grows by then.
+    for (let k = 1; k <= whole + 1; k++) {
+      const share = k <= whole ? 1 : part;
+      if (share > 0) v += share * workYield(es, c, t, b, thing, thing.n + k * grows, lightCounted);
+    }
+    if (data?.ops.some((o) => o.op === "light") === true) lightCounted = true;
+  }
+  return v;
+}
