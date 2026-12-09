@@ -8,7 +8,8 @@
 # names the commit the site builds the game from, so a deploy made for any other reason never publishes a game's
 # unfinished head. For each pin, the pinned commit's yard folder is copied out of git and its own
 # `pnpm shelf:build --game <id>` builds the game into OUT/<id> (the steps travel with the game; nothing here names
-# one). Then OUT/_runlog/server.mjs, the run log service bundled from <ref>, and OUT/games.json, the list the server,
+# one). Its client is either a folder with its own build (the first game's) or a module the shell draws
+# (yard/packages/core clientOf); shelf:build builds both, and here only a folder client gets the music cache. Then OUT/_runlog/server.mjs, the run log service bundled from <ref>, and OUT/games.json, the list the server,
 # the shelf page and the deploy check read (games-json.mjs: it refuses two games with one id or save key, an id
 # another game was formerly served under, and a run log format the service does not read).
 #
@@ -64,7 +65,7 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
   (
     cd "${G}/yard"
     pnpm install --frozen-lockfile --silent
-    if [ -n "${CLIENT}" ]; then
+    if [ -n "${CLIENT}" ] && [ -d "${G}/${CLIENT}" ]; then
       mkdir -p "${G}/${CLIENT}/node_modules/.cache"
       ln -sfn "${CACHE}" "${G}/${CLIENT}/node_modules/.cache/yard-audio"
     fi

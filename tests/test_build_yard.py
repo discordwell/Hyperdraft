@@ -171,3 +171,61 @@ def test_refuses_a_pinned_game_whose_build_wrote_no_page(repo, tmp_path):
     assert r.returncode != 0
     assert "alpha's build has no page (alpha/index.html)" in r.stderr
     assert not (out / "games.json").exists()
+
+
+# The second game's client is a module the shell draws (yard/packages/core clientOf), not a folder with its own build.
+# The site's build linked the music cache into `<client>/node_modules`, which for a module is a path through a file:
+# mkdir failed and the whole shelf with it.
+def test_a_game_drawn_by_the_shell_is_built_beside_one_with_its_own_client(repo, tmp_path):
+    manifest(repo, "delta", client="yard/games/delta/client/index.tsx", toySaveKey="yard.delta.save")
+    put(repo / "yard" / "games" / "delta" / "client" / "index.tsx", "export default {};\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "delta, drawn by the shell")
+    head = git(repo, "rev-parse", "--short=8", "HEAD")
+    pin(repo, "alpha", head)
+    pin(repo, "delta", head)
+    out = tmp_path / "out"
+    r = build(repo, out)
+    assert r.returncode == 0, r.stderr + r.stdout
+    games = json.loads((out / "games.json").read_text())["games"]
+    assert [(g["id"], g["saveKey"], g["commit"]) for g in games] == [("alpha", "yard.alpha.save", head), ("delta", "yard.delta.save", head)]
+    assert f"Delta {head} runlog" in (out / "delta" / "index.html").read_text()
+
+
+# The first game's path, /roguelike/four-dollars/, shipped on 2026-12-06. Renaming its id must be one data change (the
+# game's folder, its manifest's id and `formerly`, its pin), and the old path must then answer with a redirect to the
+# new one, subpath and query kept, with no code changed and the game still No. 01.
+def test_renaming_a_game_is_one_data_change_and_its_old_path_redirects(repo, tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from src.server.roguelike import mount_roguelikes
+
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    pin(repo, "beta", git(repo, "rev-parse", "HEAD"))
+    git(repo, "mv", "yard/games/alpha", "yard/games/alpha-two")
+    manifest(repo, "alpha-two", client="yard/games/alpha-two/client", formerly=["alpha"], toySaveKey="yard.alpha.save")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "alpha is alpha-two")
+    renamed = git(repo, "rev-parse", "HEAD")
+    pin(repo, "alpha-two", renamed)
+
+    out = tmp_path / "out"
+    r = build(repo, out)
+    assert r.returncode == 0, r.stderr + r.stdout
+    games = json.loads((out / "games.json").read_text())["games"]
+    assert [(g["id"], g["formerly"]) for g in games] == [("alpha-two", ["alpha"]), ("beta", ["old-beta"])]
+    assert games[0]["saveKey"] == "yard.alpha.save"
+
+    app = FastAPI()
+    assert mount_roguelikes(app, out) == ["alpha-two", "beta"]
+    client = TestClient(app)
+    for old, new in [
+        ("/roguelike/alpha", "/roguelike/alpha-two/"),
+        ("/roguelike/alpha/", "/roguelike/alpha-two/"),
+        ("/roguelike/alpha/wiki/index.html?q=1", "/roguelike/alpha-two/wiki/index.html?q=1"),
+        ("/roguelike/alpha/save-format.json", "/roguelike/alpha-two/save-format.json"),
+    ]:
+        moved = client.get(old, follow_redirects=False)
+        assert (moved.status_code, moved.headers["location"]) == (308, new)
+    assert "Alpha-Two" in client.get("/roguelike/alpha/").text
