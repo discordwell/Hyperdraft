@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-09T12:19:41.051Z",
+  "at": "2026-12-09T13:08:41.899Z",
   "machine": {
-    "mechanicsHash": "cad76e5ababe3aac",
-    "contentHash": "39a8297afd155954",
-    "commit": "9ff3c5d77fa8",
-    "load": 9.72
+    "mechanicsHash": "dc99d68c3c476091",
+    "contentHash": "9a73e259821dc200",
+    "commit": "3af81f24983e",
+    "load": 53.85
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -48,7 +48,7 @@
     "promises": [
       "The course fires from left to right, laid cards and built things alike.",
       "A card's width is its only cost; there is no energy.",
-      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
       "\"Gains a tier\" lasts this Work, stacks, and has no top.",
       "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
       "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
@@ -74,27 +74,8 @@
       "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
-  "classes": {
-    "session.judged": "gate"
-  },
-  "verdicts": [
-    {
-      "check": "session.judged",
-      "state": "pass",
-      "examined": 1,
-      "stamp": {
-        "player": "the session",
-        "difficulty": "-",
-        "acts": "-",
-        "seeds": "-",
-        "mechanicsHash": "cad76e5ababe3aac",
-        "contentHash": "39a8297afd155954",
-        "commit": "9ff3c5d77fa8",
-        "load": 9.72
-      },
-      "evidence": "judged by the session, by hand: Round 3 read in the lane at 9ff3c5d7: nine forks keep measure and direction, one open (spike-bill, the variant); variants, first-minute and probes-r3 tests pass (32). The Fell is sized (first minute 50.2% and 2.2% at Regular, 47.9% and 2.7% at Hard; no first fight won on turn 1; a careless row loses the boss), a full course can be laid over, the forecast shows a row before it is paid for. Three small open items are the chassis's text and go to round 4 by LN35 as an ask."
-    }
-  ],
+  "classes": {},
+  "verdicts": [],
   "refused": [],
   "blocking": []
 }
