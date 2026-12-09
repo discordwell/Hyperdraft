@@ -78,7 +78,8 @@ describe("the run's folder", () => {
     run(s.lanes["gameplay"]!, ["add", "-A"]);
     run(s.lanes["gameplay"]!, ["commit", "-qm", "checkpoint(demo A3): mine"]);
     expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).commit).not.toBeNull();
-    expect((await trunkIntoHeld(a)).kind).toBe("merged");
+    // A held lane does not take a trunk that moved only in run folders (the HB check); the stage's end merges it.
+    expect((await trunkIntoHeld(a)).kind).toBe("current");
     write(dir, "journal.jsonl", '{"key":"started|A3"}\n{"key":"gate|A3|r1"}\n');
     expect((await commitRunFolder({ repo: s.repo, dir, game: "demo", now: NOW })).commit).not.toBeNull();
     const e = await endStage({ ...a, runs: null });
