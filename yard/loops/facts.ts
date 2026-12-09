@@ -48,6 +48,7 @@ import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
 import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
+import { lookOf } from "../harness/readers/look.ts";
 import type { Graphics } from "./client.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
@@ -94,8 +95,11 @@ export function buildId(dist: string): string {
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
 const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
+// The look a reader's answer is filed with (harness/readers/look.ts): a file written before it, or by another grid, is
+// read again.
+const LOOK = readFileSync(new URL("../harness/readers/look.ts", import.meta.url));
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -636,7 +640,9 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
                 const cover = png !== null && pending !== null ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }) }));
+                // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
+                const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
