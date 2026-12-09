@@ -290,7 +290,7 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path.",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds ? "- `found`: each defect or finding a fixer must take, with `worst` (higher is worse)." : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first.",
+    "- `open`: what you leave open, worst first; an item that waits on a filed ask names it in `ask`, by id.",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");
