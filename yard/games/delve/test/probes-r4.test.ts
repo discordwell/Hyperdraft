@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RngKey } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, observe, payloadsOf, rewardCards, rollCardOffer } from "../../../packages/core/src/index.ts";
+import { actionKey, cloneState, createLog, encSim, observe, payloadsOf, rewardCards, rollCardOffer } from "../../../packages/core/src/index.ts";
 import type { NamedAction } from "../../../packages/protocol/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { applyBatch, forecastText, newSession } from "../../../packages/players/src/index.ts";
@@ -205,10 +205,14 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
 });
 
 describe("looker-screen S33, S34: the forge's lines and its short command", () => {
+  const forge = (name: string, uid: number): NamedAction => {
+    const action = { t: "mech", id: "course", payload: `raise:${uid}` } as const;
+    return { name, legal: { key: actionKey(action), action } };
+  };
   const forgeActs: readonly NamedAction[] = [
-    { name: "Forge Drive Home+ #8 to bluesilver (3 bluesilver ore)", legal: { key: "mech:course:raise:8", action: { t: "mech", id: "course", payload: "raise:8" } } },
-    { name: "Forge Pick+ #1 to bluesilver (3 bluesilver ore)", legal: { key: "mech:course:raise:1", action: { t: "mech", id: "course", payload: "raise:1" } } },
-    { name: "Forge Pick+ #2 to bluesilver (3 bluesilver ore)", legal: { key: "mech:course:raise:2", action: { t: "mech", id: "course", payload: "raise:2" } } },
+    forge("Forge Drive Home+ #8 to bluesilver (3 bluesilver ore)", 8),
+    forge("Forge Pick+ #1 to bluesilver (3 bluesilver ore)", 1),
+    forge("Forge Pick+ #2 to bluesilver (3 bluesilver ore)", 2),
   ];
 
   // Regression (S34): "Forge Drive Home" and "forge pick" read "unknown command"; so did a card the forge did not offer.
