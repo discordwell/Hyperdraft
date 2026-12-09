@@ -276,3 +276,7 @@
 {"at":"2026-12-09T07:45:13.591Z","key":"note-taken|LN26","event":"note","row":"LN26","state":"taken","by":["T4 r2 p0"]}
 {"at":"2026-12-09T07:45:13.591Z","key":"ready|T5|r1|p0","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first"}
 {"at":"2026-12-09T07:47:17.827Z","key":"started|T5|r1|p0|job","event":"started","stage":"T5","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-09T07:54:57.673Z","key":"result|T5|r1|p0","event":"result","stage":"T5","round":1,"part":0,"work":"job","result":"results/T5/r1/p0.json"}
+{"at":"2026-12-09T07:54:57.673Z","key":"hours|T5|r1|p0","event":"agent-hours","stage":"T5","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-09T07:54:57.673Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
+{"at":"2026-12-09T07:55:08.262Z","key":"started|T5|r1|p1|wf_271eb4e9-8a3","event":"started","stage":"T5","round":1,"part":1,"work":"play","run":"wf_271eb4e9-8a3"}
