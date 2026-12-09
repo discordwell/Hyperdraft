@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
+import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -284,7 +284,12 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       if (check.hints !== undefined) parts.push(`hints ${list([...check.hints])}`);
       if (check.reward !== undefined) parts.push(`pays ${check.reward}`);
       if (check.cold !== undefined) parts.push(check.cold === "never goes cold" ? "never goes cold" : check.cold === "vanishes" || check.cold === "sours" ? `${check.cold} if it goes cold` : `if it goes cold: ${check.cold}`);
-      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil ring" : "has no red pencil ring");
+      // An elite's lead by the game's word for its tag (Words.eliteLead; ask T5-wiki-hint): the first game's red pencil is
+      // a ring drawn round it; another game's word is a tag.
+      if (check.redPencil !== undefined) {
+        const tag = wordsOf(game).eliteLead ?? "red pencil";
+        parts.push(tag === "red pencil" ? (check.redPencil ? "carries a red pencil ring" : "has no red pencil ring") : check.redPencil ? `is tagged ${tag}` : `is not tagged ${tag}`);
+      }
       if (check.shows !== undefined) parts.push(`shows “${check.shows}” in its text`);
       return `“${leadTitle(game, check.lead)}” ${list(parts)}.`;
     }

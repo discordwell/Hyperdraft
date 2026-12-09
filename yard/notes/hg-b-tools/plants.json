@@ -328,5 +328,35 @@
   "tests": [
    "mechanic-contract"
   ]
+ },
+ {
+  "name": "wiki-hint-boot",
+  "file": "packages/wiki/src/cases.ts",
+  "old": "      hint: caseHint(c),",
+  "new": "      hint: caseHint(c) ?? (\"boot\" as Sym),",
+  "suite": "root",
+  "tests": [
+   "packages/wiki/test/hints.test.ts"
+  ]
+ },
+ {
+  "name": "wiki-hint-row-always",
+  "file": "packages/wiki/src/site/pages.ts",
+  "old": "${c.hint === null ? \"\" : `<dt>Hint symbol</dt>",
+  "new": "${false ? \"\" : `<dt>Hint symbol</dt>",
+  "suite": "root",
+  "tests": [
+   "packages/wiki/test/hints.test.ts"
+  ]
+ },
+ {
+  "name": "wiki-elite-word",
+  "file": "packages/wiki/src/examples.ts",
+  "old": "        const tag = wordsOf(game).eliteLead ?? \"red pencil\";",
+  "new": "        const tag = \"red pencil\";",
+  "suite": "root",
+  "tests": [
+   "packages/wiki/test/hints.test.ts"
+  ]
  }
 ]
