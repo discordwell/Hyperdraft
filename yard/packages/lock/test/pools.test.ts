@@ -91,6 +91,31 @@ describe("the sim's pool under the lock", () => {
   });
 });
 
+describe("the sim's pool above its share", () => {
+  // 2026-12-08: a stage's loop waited 35 minutes for slots that pools of ten-minute runs held above their share: a
+  // pool gave a slot back only when one of its jobs ended.
+  it("ends a thread in the middle of a long job when another job has waited, and still returns every result", async () => {
+    process.env["YARD_POOL_YIELD_MS"] = "150";
+    const long = (s: number): Task => ({ game: { module: "@yard/content-noir", export: "noir" }, spec: { bot: "random" }, seeds: Array.from({ length: 1500 }, (_, i) => s + i), difficulty: "regular", overrides: NO_OVERRIDES });
+    const short: Task[] = [50_001, 50_003].map((s) => ({ ...long(s), seeds: [s, s + 1] }));
+    let results = 0;
+    const run = runJobs("runs", [long(10_000), long(20_000), ...short], 2, () => void results++);
+    await until(() => holders().held === 2);
+    const loop = lease(2, { min: 2, what: "a loop" });
+    try {
+      // The pool's least is 1, asked first; the loop's share is the other slot, which a long job holds.
+      expect(await Promise.race([loop.ready(), new Promise<number>((r) => setTimeout(() => r(-1), 2500))])).toBe(1);
+      expect(results).toBe(0);
+    } finally {
+      loop.release();
+    }
+    const out = await run;
+    expect(out.map((r) => r?.rows.length)).toEqual([1500, 1500, 2, 2]);
+    expect(results).toBe(4);
+    expect(files()).toEqual([]);
+  }, 60_000);
+});
+
 describe("the lab's pool under the lock", () => {
   it("asks for 8, holds at most the machine's 2, gives every slot back at close, and returns what this thread returns", async () => {
     const pool = new Pool(8);
