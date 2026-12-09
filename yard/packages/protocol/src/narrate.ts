@@ -5,7 +5,7 @@
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { playerEvents, statusKit, statusNameIn } from "@yard/core";
-import { heldText } from "./text.ts";
+import { endingLine, heldText } from "./text.ts";
 import { vocabularyOf } from "./names.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
@@ -458,7 +458,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.${e.line === null ? "" : ` “${e.line}”`}`);
         break;
       case "ending":
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.line === null ? "" : ` ${p.line.name}: “${p.line.says}”`}`);
+        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.

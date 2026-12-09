@@ -1,0 +1,136 @@
+// The intro by version (story v3 7.1, BUILD.md K9). The owner, 2026-12-08 (BRIEF 5.17): the old hook was still
+// everywhere, and a profile that had seen the first intro never saw another, the owner's own among them. Each run opens
+// on the freeze and the black line; the panels play while the profile's `introSeen` is below `INTRO_VERSION`, and count
+// as seen only once the last one shows.
+
+import { describe, expect, it } from "vitest";
+import { INTRO_VERSION, noir, noirStory } from "@yard/content-noir";
+import { PROLOGUE_PANELS, Store } from "../../src/shared/app/store.ts";
+import type { KeyValueStore } from "../../src/shared/session/save.ts";
+import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
+import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+
+/** A page over `storage`, as a reload makes it: the profile comes from the slot. */
+function page(storage: KeyValueStore): Store {
+  const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 5 });
+  store.setSettings({ speed: "instant" });
+  return store;
+}
+
+/** The opening's beats as a player clicking through sees them, until the case card. */
+function clickThrough(store: Store): string[] {
+  const beats: string[] = [];
+  for (let i = 0; i < 10 && store.getSnapshot().prologue !== null; i++) {
+    const p = store.getSnapshot().prologue!;
+    beats.push(p.phase === "panel" ? `panel${p.panel}` : p.phase);
+    store.advancePrologue();
+  }
+  return beats;
+}
+
+/** The slot as the build before versions left it: a run of other content (stale here) and a profile that saw its intro. */
+function oldSlot(): KeyValueStore {
+  const storage = memoryStore();
+  storage.setItem(SAVE_KEY, JSON.stringify({ v: 1, schema: 1, contentHash: "an-older-build", state: {}, journal: [], receipt: null, profile: { runsPlayed: 3, coldOpensSeen: [], deaths: [{ act: 1 }], room9Seen: ["from-the-top"], introSeen: true, taught: [] } }));
+  return storage;
+}
+
+const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
+// Act 1's card follows the last panel (story v3 7.1); a replay from Settings ends on the panels.
+const ALL = ["freeze", "black", ...PANELS, "act"];
+
+describe("the intro by version", () => {
+  it("is this story's intro, version 2, its four panels in the store's count", () => {
+    expect(INTRO_VERSION).toBe(2);
+    expect(noirStory.intro).toHaveLength(PROLOGUE_PANELS);
+  });
+
+  it("reads a stored true as 1, a missing value as 0, and a new profile at 0", () => {
+    expect(parseProfile({ introSeen: true }).introSeen).toBe(1);
+    expect(parseProfile({}).introSeen).toBe(0);
+    expect(parseProfile({ introSeen: 2 }).introSeen).toBe(2);
+    expect(parseProfile({ introSeen: "yes" }).introSeen).toBe(0);
+    expect(NEW_CLIENT_PROFILE.introSeen).toBe(0);
+  });
+
+  it("shows a profile that saw the first intro the black line and the four new panels once, then black alone", () => {
+    const storage = oldSlot();
+    const first = page(storage);
+    expect(first.getSnapshot().profile.introSeen).toBe(1);
+    first.newRun("regular", { seed: 3 });
+    expect(clickThrough(first)).toEqual(ALL);
+    // A reload keeps what the run marked.
+    const second = page(storage);
+    expect(second.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
+    second.newRun("regular", { seed: 4 });
+    expect(clickThrough(second)).toEqual(["freeze", "black"]);
+  });
+
+  it("takes Esc on the freeze to the black line, and Esc on black to the card", () => {
+    const store = page(memoryStore());
+    store.newRun("regular", { seed: 3 });
+    expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toBeNull();
+    expect(store.getSnapshot().profile.introSeen).toBe(0);
+  });
+
+  it("leaves the intro unseen when Esc leaves it on panel 2, and plays it again on the next run", () => {
+    const storage = memoryStore();
+    const store = page(storage);
+    store.newRun("regular", { seed: 3 });
+    store.advancePrologue();
+    store.advancePrologue();
+    store.advancePrologue();
+    expect(store.getSnapshot().prologue).toEqual({ phase: "panel", panel: 1 });
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toBeNull();
+    expect(store.getSnapshot().profile.introSeen).toBeLessThan(INTRO_VERSION);
+    store.newRun("regular", { seed: 4 });
+    expect(clickThrough(store)).toEqual(ALL);
+    expect(page(storage).getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
+  });
+
+  it("marks the intro seen as its last panel shows, so Esc on that panel keeps it seen", () => {
+    const store = page(memoryStore());
+    store.newRun("regular", { seed: 3 });
+    for (let i = 0; i < PROLOGUE_PANELS + 1; i++) {
+      expect(store.getSnapshot().profile.introSeen).toBe(0);
+      store.advancePrologue();
+    }
+    expect(store.getSnapshot().prologue).toEqual({ phase: "panel", panel: PROLOGUE_PANELS - 1 });
+    expect(store.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
+    store.advancePrologue(true);
+    expect(store.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
+  });
+
+  it("replays the panels from Settings and marks nothing", () => {
+    const store = page(memoryStore());
+    store.newRun("regular", { seed: 3 });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    store.replayPrologue();
+    const beats = clickThrough(store);
+    expect(beats).toEqual(["black", ...PANELS]);
+    expect(store.getSnapshot().profile.introSeen).toBe(0);
+  });
+
+  // Regression (Her Mark stage 1's look, defect 4): no act card played before the cold open. Story v3 7 and 7.1: the
+  // panels, then ACT ONE · ON ACCOUNT, then the cold open's card; a later run (STORY 15, Run B) plays no panels and no card.
+  it("plays Act 1's card, ON ACCOUNT, after the last panel, and Esc on it goes to the case card", () => {
+    const store = page(memoryStore());
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 3 });
+    for (let i = 0; i < PROLOGUE_PANELS + 2; i++) store.advancePrologue();
+    expect(store.getSnapshot().prologue).toEqual({ phase: "act" });
+    expect(store.game.content.acts[0]).toEqual(expect.objectContaining({ act: 1, name: "On Account" }));
+    expect(store.game.content.acts[0]!.card?.line).toBeUndefined();
+    expect(store.getSnapshot().intro).toBeNull();
+    store.advancePrologue(true);
+    expect(store.getSnapshot().prologue).toBeNull();
+    expect(store.getSnapshot().intro).not.toBeNull();
+  });
+});

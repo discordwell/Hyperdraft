@@ -15,7 +15,7 @@ REMOTE_DIR ?= /opt/hyperdraft
 # another: seed it with YARD_ART_FOLDER=<folder>, set
 # HYPERDRAFT_YARD_ART_PATH=/opt/hyperdraft/art-runs/yard-noir/final/<folder>
 # in the host's .env, and recreate the container (no rebuild).
-YARD_ART_FOLDER ?= B-frozen-acts
+YARD_ART_FOLDER ?= B-frozen-story3
 YARD_ART_REF ?= origin/main
 YARD_ART_DIR = art-runs/yard-noir/final/$(YARD_ART_FOLDER)
 

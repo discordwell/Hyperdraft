@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, PlayableCardDef, RelicRarity } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, Line, PlayableCardDef, RelicRarity } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -159,8 +159,8 @@ export function isLastAct(game: Game, run: RunState): boolean {
 /**
  * V32: a relic that sets the heal after a case to 0 says "You heal no HP when
  * you close a case", so nothing heals while a case closes: not rule 96's
- * heal, nor rule 101's after a boss, nor a `caseClosed` trigger's (Four
- * Dollars).
+ * heal, nor rule 101's after a boss, nor a `caseClosed` trigger's (The
+ * Float).
  */
 function healsOnClose(game: Game, run: RunState): boolean {
   return !economyMods(game, run, "healAfterCase").some((m) => m.set === 0);
@@ -295,10 +295,15 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
     if (pick === undefined) return [];
-    const who = pick.says?.who;
-    const name = who === undefined ? "" : who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
-    return [{ panel: pick.panel, line: pick.says === null ? null : { name, says: pick.says.says } }];
+    const named = ({ who, says }: Line) =>
+      who.by === "augie" ? { name: wordsOf(game).hero, says, narrated: true as const } : { name: who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy), says };
+    return [{ panel: pick.panel, lines: endingLines(pick.says).map(named) }];
   });
+}
+
+/** An ending picture's lines in order, whichever form its slot wrote them in (EndingSays). */
+export function endingLines(says: EndingSays): readonly Line[] {
+  return says === null ? [] : "who" in says ? [says] : says;
 }
 
 /** takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue. */

@@ -10,7 +10,7 @@ export function Credits() {
     <Drawer title="CREDITS" kind="credits">
       <div className="col" style={{ gap: 14, marginTop: 8 }}>
         <p className="serif" style={{ margin: 0 }}>
-          {skin.title.brand}: {skin.title.name}. Faces: League Gothic, Source Serif 4 and Courier Prime, under the SIL Open Font License. Sound effects are synthesized.
+          {skin.title.brand}: {skin.title.name}. Faces: League Gothic, Source Serif 4, Courier Prime and Kalam, under the SIL Open Font License. Sound effects are synthesized.
         </p>
         <h3>MUSIC AND AMBIENCE</h3>
         {AUDIO_MANIFEST.length === 0 ? (

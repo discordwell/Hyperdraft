@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { TITLE_MS } from "../../src/shared/timeline/durations.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { Store } from "../../src/shared/app/store.ts";
+import { Store, firstCardHold } from "../../src/shared/app/store.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { testStore } from "./store-runs.ts";
@@ -21,8 +21,9 @@ describe("the store", () => {
     store.newRun("regular", { seed: 1, mode: "fixture" });
     expect(store.getSnapshot().screen).toBe("intro");
     expect(store.getSnapshot().intro?.firstOfRun).toBe(true);
-    // The title card holds 1.5 s (ui-v2 section 9).
-    clock.advance(TITLE_MS - 100);
+    // The title card holds TITLE_MS (ui-v2 section 9), and the run's first the time Act 1's call takes to read on top.
+    expect(firstCardHold(1, 1)).toBeGreaterThan(TITLE_MS);
+    clock.advance(firstCardHold(1, 1) - 100);
     expect(store.getSnapshot().screen).toBe("intro");
     clock.advance(200);
     expect(store.getSnapshot().screen).toBe("encounter");
@@ -33,7 +34,7 @@ describe("the store", () => {
     const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
-    clock.advance(TITLE_MS + 100);
+    clock.advance(firstCardHold(1, 1) + 100);
     // The intro card is a replay the player did not start, so commit buttons wait 300 ms after it too.
     expect(store.getSnapshot().inert).toBe(true);
     clock.advance(301);

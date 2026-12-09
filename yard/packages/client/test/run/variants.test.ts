@@ -87,9 +87,9 @@ describe("the new-run screen's variant", () => {
 
 describe("the page's title and the run bar", () => {
   it("name a variant other than the default; the title names the build's commit", () => {
-    expect(pageTitle("Four Dollars", variantShown(noir, "extra-loose"), "fb38151b")).toBe("Four Dollars · Extra loose · fb38151b");
-    expect(pageTitle("Four Dollars", variantShown(noir, "loose"), "fb38151b")).toBe("Four Dollars · fb38151b");
-    expect(pageTitle("Four Dollars", null, null)).toBe("Four Dollars");
+    expect(pageTitle("Her Mark", variantShown(noir, "extra-loose"), "fb38151b")).toBe("Her Mark · Extra loose · fb38151b");
+    expect(pageTitle("Her Mark", variantShown(noir, "loose"), "fb38151b")).toBe("Her Mark · fb38151b");
+    expect(pageTitle("Her Mark", null, null)).toBe("Her Mark");
     expect(variantShown(noir, "tight")).toBeNull();
   });
 

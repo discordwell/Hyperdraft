@@ -1,0 +1,87 @@
+// The words set on a painting (set-words.ts), drawn over it in its own pixels: one SVG the size of the painting, laid
+// over the picture as the picture is fitted, so the words scale with it at every window size. A line wider than its
+// blank in the face the browser drew is shrunk to fit, once the faces have loaded, so no word leaves its paper.
+
+import { useLayoutEffect, useRef } from "react";
+import { HAND_FACE, INK } from "../shared/theme/hand.ts";
+import type { Run, WordBlock } from "./set-words.ts";
+import { SET_WORDS, wordsOf } from "./set-words.ts";
+
+/** Shrinks each line wider than its blank, about where it is anchored, so it fits. */
+function fitLines(svg: SVGSVGElement): void {
+  for (const t of svg.querySelectorAll<SVGTextElement>("text[data-fit]")) {
+    t.removeAttribute("transform");
+    const w = t.getBBox().width;
+    const max = Number(t.dataset["fit"]);
+    if (w <= max || w === 0) continue;
+    const x = Number(t.getAttribute("x"));
+    const y = Number(t.getAttribute("y"));
+    t.setAttribute("transform", `translate(${x} ${y}) scale(${(max / w).toFixed(4)}) translate(${-x} ${-y})`);
+  }
+}
+
+function RunSpan(props: { readonly run: Run; readonly b: WordBlock }) {
+  const r = props.run;
+  const hand = r.ink !== "print";
+  return (
+    <tspan data-set-word={r.text.trim()} data-ink={r.ink} fill={INK[r.ink]} fontSize={r.size ?? (hand ? props.b.hand : props.b.print)} style={{ fontFamily: hand ? HAND_FACE : "var(--font-display)", letterSpacing: hand || r.text.startsWith("_") ? undefined : "0.04em" }}>
+      {r.text}
+    </tspan>
+  );
+}
+
+/** The words set on `picture`, over it; nothing for a picture with none. `fit` is how the picture under it is fitted. */
+export function SetWords(props: { readonly picture: string; readonly fit: "cover" | "fill" }) {
+  const set = SET_WORDS[props.picture];
+  const ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (svg === null) return;
+    const fit = () => {
+      if (svg.isConnected) fitLines(svg);
+    };
+    fit();
+    // The hand face loads when first drawn: fit again once it has.
+    const fonts = document.fonts;
+    void fonts.ready.then(fit);
+    fonts.addEventListener("loadingdone", fit);
+    return () => fonts.removeEventListener("loadingdone", fit);
+  }, [props.picture]);
+  if (set === undefined) return null;
+  const [W, H] = set.size;
+  return (
+    <svg
+      ref={ref}
+      data-set-words={props.picture}
+      // Counted apart from the screen's words, as story v3 7 counts a cutscene without its set words. The counter
+      // (hooks/words.ts, a guarded file) has no kind for words on a picture yet, so they count as a card's rules text
+      // does, apart and beside the count, until a harness stage gives them their own (2026-12-08).
+      data-words="rules"
+      role="img"
+      aria-label={wordsOf(set)}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio={props.fit === "cover" ? "xMidYMid slice" : "none"}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }}
+    >
+      {set.blocks.map((b, i) => {
+        const [x, y, w, h] = b.box;
+        return (
+          <g key={i} data-word-block={i}>
+            <rect data-word-box="true" x={x} y={y} width={w} height={h} fill="none" visibility="hidden" />
+            {b.lines.map((line, k) => {
+              const ty = y + (h * (k + 0.5)) / b.lines.length;
+              const tx = b.align === "middle" ? x + w / 2 : x;
+              return (
+                <text key={k} data-fit={w} x={tx} y={ty} textAnchor={b.align} dominantBaseline="central" style={{ whiteSpace: "pre" }}>
+                  {line.map((r, j) => (
+                    <RunSpan key={j} run={r} b={b} />
+                  ))}
+                </text>
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

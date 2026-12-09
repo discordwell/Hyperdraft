@@ -152,6 +152,12 @@ export const PANEL_MS = 2500;
  */
 export const TITLE_MS = 3500;
 
+/**
+ * How long a reader takes over a word a card adds to read, the intro's own pace: a panel holds 3 s for its 12 words at
+ * most (hub/Prologue.tsx). The run's first card holds this long a word of Act 1's call on top of TITLE_MS.
+ */
+export const READ_MS_PER_WORD = 250;
+
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),
   trigger: block(0, 0, 0, null),

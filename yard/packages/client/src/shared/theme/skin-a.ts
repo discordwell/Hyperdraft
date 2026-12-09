@@ -18,8 +18,9 @@ export const skinA: Skin = {
   // owner 2026-12-03: "I love the vibrancy of B I just wish it weren't so busy". The pictures are style B's.
   art: "B",
   parts: { endTurn: "box", energy: "ring", cardFrame: "shape", backdrop: "drawn", plates: "panel" },
-  // owner 2026-12-02, brand.md: HYPERDRAFT in capitals. Working title from the story bible (SPEC §1 #10).
-  title: { brand: "HYPERDRAFT YARD", name: "Four Dollars", place: "Harrow, 1931" },
+  // owner 2026-12-02, brand.md: HYPERDRAFT in capitals. The title (story v3 title.md): the owner, 2026-12-08 (BRIEF 5.14,
+  // 5.17), the old hook "just doesn't fit"; the game is Her Mark, Ida's X on the carbon that Augie witnessed.
+  title: { brand: "HYPERDRAFT YARD", name: "Her Mark", place: "Harrow, 1931" },
   wikiHref: "wiki/index.html",
   color: {
     ink: INK,

@@ -18,7 +18,7 @@ export type ArtKey = string;
 export type BuildingId = "office" | "pawnshop" | "morgue" | "gilded_bell" | "library" | "athenaeum";
 
 /** The office's hotspots (hotspots.json `office/base.hotspots`). */
-export type OfficeThing = "door" | "letter_slot" | "wall_map" | "calendar" | "window" | "cot" | "lamp_books" | "deck" | "four_dollars" | "notebook" | "case_file" | "telephone";
+export type OfficeThing = "door" | "letter_slot" | "wall_map" | "calendar" | "window" | "cot" | "lamp_books" | "deck" | "blotter" | "notebook" | "case_file" | "telephone";
 
 export type District = {
   readonly name: string;

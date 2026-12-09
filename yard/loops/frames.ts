@@ -282,7 +282,9 @@ function placeFrames(from: readonly Frame[]): Frame[] {
     }
     const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
     if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
-    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel3"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
+    // Her Mark (BUILD.md K9): the intro's panels 2 and 4 (the desk's carbon and the stove), each with words set on it;
+    // then Act 1's card after the last panel (story v3 7.1, ACT ONE · ON ACCOUNT).
+    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel1", "panel3", "act"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
   }
   return out;
 }

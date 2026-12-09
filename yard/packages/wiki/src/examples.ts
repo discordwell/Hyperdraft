@@ -284,7 +284,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       if (check.hints !== undefined) parts.push(`hints ${list([...check.hints])}`);
       if (check.reward !== undefined) parts.push(`pays ${check.reward}`);
       if (check.cold !== undefined) parts.push(check.cold === "never goes cold" ? "never goes cold" : check.cold === "vanishes" || check.cold === "sours" ? `${check.cold} if it goes cold` : `if it goes cold: ${check.cold}`);
-      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil mark" : "has no red pencil mark");
+      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil ring" : "has no red pencil ring");
       if (check.shows !== undefined) parts.push(`shows “${check.shows}” in its text`);
       return `“${leadTitle(game, check.lead)}” ${list(parts)}.`;
     }

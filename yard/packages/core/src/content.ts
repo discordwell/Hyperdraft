@@ -501,8 +501,15 @@ export type ActDef = {
   readonly ending?: readonly EndingSlot[];
 };
 
+/**
+ * What a picture of the ending says: at most two lines in order, so one picture can carry two speakers (Her Mark's
+ * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one: the
+ * anchor build (content-anchor) writes them so, and its content hash is pinned (harness/fixtures/index.json).
+ */
+export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] | Line | null;
+
 /** One picture of the ending: its choices in order, the first whose conditions all hold shown (an empty `when` always holds). */
-export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: Line | null }>;
+export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: EndingSays }>;
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };
 
