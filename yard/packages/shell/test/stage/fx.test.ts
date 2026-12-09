@@ -82,6 +82,30 @@ describe("the effects layer", () => {
     expect(fx.flying(9)).toBe(false);
   });
 
+  // The X5b check, 2026-12-08, played by mouse on a loaded machine: at a fight's start the first two cards drawn came
+  // into the hand with no flight, every time. A long frame ended their cues before the hand drew them, and a waiting
+  // card was dropped with its cue. It waits as long as its place takes, hidden in place, and then flies from the pile.
+  it("flies a drawn card from the pile even when its place is drawn only after its cue has ended", () => {
+    const { clock, fx, play, page } = make();
+    play([{ e: "move", uid: 9, from: "draw", to: "hand" }, { e: "hurt", who: "e1", amount: 1 }, { e: "hurt", who: "e1", amount: 1 }, { e: "hurt", who: "e1", amount: 1 }]);
+    const waiting = fx.active().find((it) => it.kind === "card");
+    if (waiting?.kind !== "card") throw new Error("no card waiting");
+    // One long frame: the cue is over and the hand has not drawn the card yet.
+    clock.advance(waiting.until + 40);
+    expect(fx.flying(9), "still hidden in place, waiting").toBe(true);
+    const place = { x: 560, y: 700, w: 120, h: 180 };
+    page.set('[data-card-uid="9"][data-card-zone="hand"]', place);
+    clock.advance(16);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("the card never took off");
+    const from = poseAt(card.keys, card.keys[0]!.t);
+    expect(from.x + from.w / 2, "it starts at the pile").toBeCloseTo(50, 6);
+    expect(card.until).toBeGreaterThan(waiting.until + 40);
+    expect(fx.flying(9)).toBe(true);
+    clock.advance(card.until - card.keys[0]!.t + 1);
+    expect(fx.flying(9)).toBe(false);
+  });
+
   it("at motion off flies nothing, and a blow's number is a mark that does not move while it stands", () => {
     const at = (level: MotionLevel) => {
       const m = make("normal", level);

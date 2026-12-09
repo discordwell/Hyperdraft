@@ -93,6 +93,13 @@ function landIn(card: Rect, zone: Rect): Rect {
   return { x: zone.x + zone.w / 2 - w / 2, y: zone.y + zone.h / 2 - h / 2, w, h };
 }
 
+/**
+ * Whether an item is still drawn at replay time `t`: until it ends, or, for a card waiting for its place, until it takes
+ * off (X5b check, 2026-12-08: under a long frame a draw's cue ended before the hand drew its card, the waiting flight was
+ * dropped, and the card stood in the hand with no flight).
+ */
+const standing = (it: Item, t: number): boolean => it.until > t || (it.kind === "card" && it.wait !== null);
+
 /** A card by uid in a zone, and a zone. */
 const cardIn = (uid: number, zone: string): string => `${attrIs(ATTR.cardUid, String(uid))}${attrIs(ATTR.cardZone, zone)}`;
 const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
@@ -141,10 +148,13 @@ export class Effects {
     return p === null || p.replay !== this.replayId ? null : p.t;
   }
 
-  /** What is drawn now: what has not ended on the replay's clock, and nothing between replays. */
+  /**
+   * What is drawn now: what has not ended on the replay's clock, and nothing between replays. A card still waiting for
+   * its place stays until it takes off, however long the page takes to draw that place.
+   */
   active(): readonly Item[] {
     const t = this.now();
-    return t === null ? [] : this.items.filter((it) => it.until > t);
+    return t === null ? [] : this.items.filter((it) => standing(it, t));
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
@@ -184,8 +194,9 @@ export class Effects {
     this.looping = true;
     this.clock.loop(() => {
       const t = this.now();
-      if (t !== null) this.items = this.items.filter((it) => it.until > t);
+      // A waiting card takes off before anything ends: a place drawn after its cue still sees it fly from the pile.
       this.resolve();
+      if (t !== null) this.items = this.items.filter((it) => standing(it, t));
       this.bump();
       if (t === null || this.items.length === 0) {
         this.items = t === null ? [] : this.items;
