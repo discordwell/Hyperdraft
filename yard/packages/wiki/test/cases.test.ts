@@ -67,9 +67,9 @@ describe("wave sentences (rules 176-182)", () => {
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
       "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
-      "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
+      "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared, up to 40 times (rule 182).",
     ]);
-    expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
+    expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared, up to 40 times (rule 182)."]);
     // Encounter v2 batch B2: the bulls one at a time, and the Goon a wave of his own between them (wave 0 the razor man
     // the calendar brings from day 9, rule 185).
     expect(waves("the_jungle_under_the_viaduct")[0]).toBe("Turn 2, or sooner if the room is cleared (rule 180): 1 Mack comes in (the Mack from day 9 (rule 185)).");
@@ -149,11 +149,11 @@ describe("what a case pays", () => {
     for (const c of bosses) expect(c.pays, c.def.name).toBe("Nothing: closing it wins the run (rule 102)");
   });
 
-  it("is rule 101's heal of missing HP, boss relics and rares for an earlier act's boss, the boss relic counted once", () => {
+  it("is rule 101's boss relics and rares for an earlier act's boss, the boss relic counted once, and then rule 186's heal of missing HP between the acts", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}), then ${eco.bossHealMissing.regular / 100}% of your missing HP (Hard ${eco.bossHealMissing.hard / 100}%); 1 of 3 boss relics; 1 of 3 rare cards (rules 100 and 101)`);
+      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 

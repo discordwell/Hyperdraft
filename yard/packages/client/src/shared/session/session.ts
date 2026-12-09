@@ -7,7 +7,7 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
 import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
@@ -28,6 +28,8 @@ import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import type { Cutscene, CutsceneId } from "../app/seam.ts";
+import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
 /** Whose pattern a panel or a tooltip shows: an enemy on the board, the enemy of a waiting figure, or the Scene. */
 export type PatternOwner = { readonly of: "enemy"; readonly uid: EnemyUid } | { readonly of: "waiting"; readonly enemy: EnemyId; readonly cast: string | null } | { readonly of: "scene" };
@@ -152,6 +154,12 @@ export class Session {
     const last = this.journal.findLast((e) => e.told !== undefined);
     if (last?.told !== undefined) return { told: last.told, place: last.place ?? null };
     const r = this.state.run;
+    // Rule 186: a later act's day 1 from a save with no journal (a frame): its office tells the act's call, as the
+    // step that began the act told it (story/tell.ts, an act's start).
+    if (this.state.screen.screen === "encounter" && r.day === 1 && r.act !== this.game.content.acts[0].act) {
+      const call = noirStory.acts.find((a) => a.act === r.act)?.call;
+      return call === undefined ? null : { told: { scene: null, office: [{ where: "office", speaker: call.channel, lines: [...call.words], leads: [] }] }, place: null };
+    }
     if (this.state.screen.screen !== "board") return null;
     return toldFromState(noirStory, this.game.content, {
       act: r.act,
@@ -168,6 +176,37 @@ export class Session {
   /** The newest day's telling: the close scene and the office's passages (null before the first day turns). */
   told(): Told | null {
     return this.toldNow?.told ?? null;
+  }
+
+  /**
+   * The run as a board would show it today (rule 186: a later act's day 1 holds its cold open behind the office): its
+   * days off, rule 109's reason they are shut, Rest's heal. For the office's drawing only; its legal actions are not the
+   * run's.
+   */
+  boardOf(): BoardView | null {
+    const o = observe(this.game, { ...this.state, screen: { screen: "board" } });
+    return o.screen.view === "board" ? o.screen : null;
+  }
+
+  /** The cutscenes this run has seen, in the order played (rule 186), as the notebook plays them again. */
+  scenes(): Cutscene[] {
+    return scenesOf(this.game, this.state.run);
+  }
+
+  /** One cutscene this run has seen, from its first picture, or null. */
+  scene(id: CutsceneId): Cutscene | null {
+    return sceneOf(this.game, this.state.run, id);
+  }
+
+  /**
+   * Whether the run stands on a later act's day 1 before its first action there (rule 186): the office comes first, the
+   * cold open behind it. The journal's last action was taken in an earlier act (the boss's reward), or there is none.
+   */
+  onActsFirstDay(): boolean {
+    const run = this.state.run;
+    if (run.act === this.game.content.acts[0].act || run.day !== 1 || this.state.screen.screen !== "encounter") return false;
+    const last = this.journal.at(-1);
+    return last === undefined ? this.state.screen.enc.turn === 1 : last.act !== run.act;
   }
 
   /** The picture the newest close scene stands on, or null. */
@@ -320,9 +359,10 @@ export class Session {
     this.record(key, legal.action, r.events, r.state, undoable, ended !== null);
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
-    // A step that closes a case and goes straight into another (the boss's day, the next act's cold open) tells the
-    // close scene as a beat before its events: no office comes between (office-and-city.md §1.1).
-    if (told?.told.scene != null && after.screen.view === "encounter") beats = [...beats, "close"];
+    // A step that closes a case and goes straight into another (the boss's day) tells the close scene as a beat before
+    // its events: no office comes between (office-and-city.md §1.1). Between two acts the seam types it in full instead,
+    // before the closing cutscene (rule 186; the store's seam).
+    if (told?.told.scene != null && after.screen.view === "encounter" && !flatEvents(events).some((e) => e.e === "actEnded")) beats = [...beats, "close"];
     return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
   }
 

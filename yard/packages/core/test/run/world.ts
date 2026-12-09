@@ -17,6 +17,7 @@ import type {
   LeadKind,
   LeadTarget,
   Mechanic,
+  PersonDef,
   RelicDef,
   RelicRarity,
   Rules,
@@ -188,8 +189,11 @@ export function mkAct(o: ActOpts = {}): ActDef {
   };
 }
 
-/** The default world: one act with a cold open, a boss, a midpoint, three elites, a street lead and the given pool. */
-export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]; pool?: readonly string[] } = {}): Game {
+/**
+ * The default world: one act with a cold open, a boss, a midpoint, three elites, a street lead and the given pool. A
+ * test may change the economy's numbers and add relics and people.
+ */
+export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]; pool?: readonly string[]; economy?: Partial<Economy>; relics?: RelicDef[]; people?: PersonDef[] } = {}): Game {
   const baseCases = [
     mkCase("cold"),
     mkCase("boss", { tier: "boss" }),
@@ -213,14 +217,15 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
   const acts = o.acts ?? [mkAct({ pool: o.pool ?? [] })];
   const content = {
     name: "test",
-    economy,
+    economy: { ...economy, ...o.economy },
     tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
     cards: list(cards),
-    relics: list(relics),
+    relics: list([...relics, ...(o.relics ?? [])]),
     enemies: {},
     cases: list(byId(baseCases, extraCases)),
     leads: list(byId(baseLeads, extraLeads)),
     flags: {},
+    people: list(o.people ?? []),
     acts: [acts[0]!, ...acts.slice(1)],
     starterDeck: [cardId("jab"), cardId("jab"), cardId("duck")],
     hardJunk: cardId("hangover"),

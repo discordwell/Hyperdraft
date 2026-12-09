@@ -48,10 +48,25 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
 describe("the seed 1 run, replayed", () => {
   const { narration, screens, state } = replay();
 
-  it("closes Act 1 after a boss relic choice (D3), and Act 2's card and cold open follow (run-whole.md R8)", () => {
+  it("closes Act 1 after a boss relic choice (D3), then rule 186: Act 1's closing, Act 2's card with no quoted line and its opening, then its cold open", () => {
     expect(state.run.act).toBe(2);
     expect(state.screen.screen).toBe("encounter");
-    expect(narration).toContain("ACT TWO: DRY WORK. “That book ain't worth what they paid. Somebody up the Hill wants it back bad.”");
+    const at = narration.indexOf("[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.");
+    expect(at).toBeGreaterThan(0);
+    expect(narration.slice(at, at + 4)).toEqual([
+      "[panel.a1.book] Ten years of names. Some marked for the Hill. Hers, too.",
+      "[panel.a1.pages] A. Sloane, every row. Past them, marks that hurt to look at.",
+      "[panel.a1.lighter] I'd witnessed two years of them and never read one.",
+      "[panel.a1.hill] Up on the Hill, a man in gray gloves felt it burn.",
+    ]);
+    const card = narration.indexOf("ACT TWO: BLACK WATER.");
+    expect(card).toBeGreaterThan(at);
+    expect(narration.slice(card, card + 4)).toEqual([
+      "ACT TWO: BLACK WATER.",
+      "[panel.a2.home] Dot went home. Ida wouldn't have her carbon back in the house.",
+      "[panel.a2.office] Dot Pruitt: “You know the Ragman's paper, mister. Hale's miners owe on it.”",
+      "[panel.a2.pithead] Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
+    ]);
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });

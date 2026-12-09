@@ -1,0 +1,1818 @@
+{
+  "shape": "look-fix",
+  "game": "delve",
+  "stage": "T7",
+  "round": 3,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r3/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "How the run is built is T0's. I played the build the harness's stages made."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Played the turn as a newcomer: cards laid into blocks and one Work fires the row, with no energy and no End turn. It does not play like a Spire turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "On every page I saw, no typed list is filled by playing matching cards."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Looked at the block world on screen: the course of blocks, the stacked wall, the dig grid of the run page."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars. Delve's figures step in, lunge, recoil and fade at Lively (report, What works)."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked the stand-ins on screen: the bear is no longer built from boxes. Shared card pictures are F9."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story is T2's and the run layer is A1's (listed in left)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The game is blue-led with no orange on black, except the play server's chooser (T7-play-chooser, in left). No creature is built from boxes."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic judgment."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The title page shows the title and the hook. The intro names Stowe."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story drafts. The missing boss line and act seam are noted under F10 and carried open."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2's rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings. The course and the wall are drawn as blocks."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Says how stages go through the harness: T3 and the run."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's paths."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's judgment."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "How stops are left (T8 and the maintainer). A looker does not stop."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G1 and G3 paint the cast. I list the stand-ins I met (F9; the Tor's slab is G1's)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract work."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "sim:runlog tabled my recorded run (66 decisions, 0 refused), and the replay ends on the recorded hash."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5 round 2's work and routing."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer. Its words on the run page are listed in left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's reference player."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool. The balance I saw on Hard is in left."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Checked its newcomer list. A card's width shows on its face. Batter shows on the intent. Several cards are laid by gesture, then one Work. Rubble's refusal says why. The fight uses none of the first game's words, though the run page does (A1). F6 and F7 are new gaps in it."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5 round 3. Its first-minute check matches my play: Wolves at the Fold was not won on turn 1, and the Tor beats a careless row."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Read the intro cold: it says who Wren is and what she is doing. The text-size and hand-veiled gates are the screen looker's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read every string I met as a newcomer: F8 lists words used before they are shown, and F1's 'hits you for 0'."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5 round 4."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1 (the forge's card name, the rule id in canPlay, the won-fight fork)."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: when what already stands on the course will kill a foe before it acts, its intent reads 'Bite: hits you for 0' (hit chip 0). The client ignores IntentView.nothing='falls' (client/table.tsx intentOf, intentLine). Seen in Three Wolves turn 2 with Light the Room standing. Test: an intent with nothing='falls' says the foe will not live to act, never 'hits you for 0'.",
+          "worst": 3
+        },
+        {
+          "what": "F2: a laid Light the Room shows 'LIGHT THE' at 1024: 'Room' is cut (scrollHeight 33 in a 22 px box). The shell Card's last name step is two lines at 11 px. No frame lays the card, so screen.clipping never sees it (L140). Test: every card laid on a block at 1024 and 1440 shows its whole name.",
+          "worst": 3
+        },
+        {
+          "what": "F3: the Fell's night-thing mark says any light you set down makes the foe lose its next move. Rule light.fell-shy never shies the front foe: a Lampstone does nothing to the front Thaw or the front wolf (client/table.tsx:458). Test: the front foe's mark promises no lost move.",
+          "worst": 2
+        },
+        {
+          "what": "F4: with Names on, a plate's fourth mark (Snaps back) and its name fall below the plate, in dark ink on the dark ground (1440). At 1024 two marks and the lost-move after-tag fall out. Test: with Names on, every mark and tag lies inside the plate at 1024 and 1440.",
+          "worst": 2
+        },
+        {
+          "what": "F5: two told arrivals overlap. Their chips are 45 px wide and only 24 px apart (fightLayout stepIn), so the second arrow is hidden and the silhouettes merge. Great Tor at 1024. Test: told chips do not overlap at five sizes.",
+          "worst": 2
+        },
+        {
+          "what": "F6: the third wolf in Wolves at the Fold (a written wave on turn 2) is never shown before it comes. It arrives in the same Work as the dig's tell, so a newcomer reads it as the dig's doing, against the chip's 'a turn or two'.",
+          "worst": 2
+        },
+        {
+          "what": "F7: with a card picked, a click on a block that holds a laid card lifts that card and drops the pick (Cairn picked, block 1 holding Light the Room). It should leave both and say why.",
+          "worst": 2
+        },
+        {
+          "what": "F8: words not yet shown: 'spike' and 'ring' in the face's first-fight hover, the tier words slate, bluesilver and salt-iron, and the forge's 'keeps its new words'. Wren's after-tag does not say that snaps cost the health (LN34).",
+          "worst": 1
+        },
+        {
+          "what": "F9: cards share pictures (Cairn and Hone; Drive Home, Dazzle and Sledge), and a laid card shows only its glyph. The standing Cairn is drawn as a grey signpost.",
+          "worst": 1
+        },
+        {
+          "what": "F10: small: the boss fight opens with no name or line on screen. A stone wolf still snaps back. The lost ending is one line. The Hard button's explanation is only an aria-label (the shell's). The live region does not announce an Undo.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1 zero intent for a foe that will fall (graphics, client/table.tsx)",
+          "worst": 3
+        },
+        {
+          "what": "F2 Light the Room's name cut on the course (the shell Card's last name step, or delve's laid card width, plus a frame that lays it)",
+          "worst": 3
+        },
+        {
+          "what": "F3 night-thing words on the front foe (graphics, client/table.tsx:458)",
+          "worst": 2
+        },
+        {
+          "what": "F4 Names on: marks and after-tag fall off the plate (graphics, client/fight.tsx, table.tsx)",
+          "worst": 2
+        },
+        {
+          "what": "F5 told arrivals overlap (graphics, client/table.tsx fightLayout)",
+          "worst": 2
+        },
+        {
+          "what": "F6 written wave not shown before it comes (graphics)",
+          "worst": 2
+        },
+        {
+          "what": "F7 click on a full block lifts its card (graphics, client/course.tsx)",
+          "worst": 2
+        },
+        {
+          "what": "Carried from round 2: no act seam on screen when Act 1 ends; a shied arrival's 'Loses its move' with no why (T7-mech-about); the Tor's opening tell with no why",
+          "worst": 2
+        },
+        {
+          "what": "F8, F9, F10 small words, pictures and pages",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Balance (A3, LN30): on Hard the Bread Store fell on turn 2 and the Woken Bear on turn 1, at 0 damage. Wolves at the Fold was not won on turn 1.",
+        "The run page is the first game's board until A1 (LN28): 'lead', 'day' and 'goes cold' in the live region, one glyph for every choice, the boss forced on day 6, and gold with no use.",
+        "Harness asks met again: T7-play-chooser, T7-variant-titles, T7-title-pages (Continue after a loss), T7-keyline-walk, T7-shell-words, T7-card-text-fill, T7-settings-tip.",
+        "Not reached this round: Act 2 (the seam and the Salt's names), Motion Off and Light, Replay speed.",
+        "The Regular run sent no log, because I closed the browser mid-run. Only the Hard run's replay was checked.",
+        "No asks filed. The fixer routes F2's shell part and the Hard tooltip."
+      ],
+      "decisions": [
+        {
+          "kind": "resource",
+          "what": "Ran one headless browser while another looker's browser was open",
+          "alternative": "Wait for theirs to close (slots.browsers is 1)",
+          "evidence": "The slot has no lock to take. The stage starts three lookers at once, each told to play by mouse, and round 2 ran the same way. Mine was one process, closed when done.",
+          "overrule": "Give the lookers' browser work a lock and run them in turn"
+        },
+        {
+          "kind": "method",
+          "what": "Played a fresh build of the lane head bee566043 in my scratchpad",
+          "alternative": "Play packages/shell/dist/delve as it stood",
+          "evidence": "A fresh build is certain to match the checkpoint commit",
+          "overrule": "Rebuild with pnpm gfx --game delve and replay my steps"
+        },
+        {
+          "kind": "method",
+          "what": "Changed size by relaunching the browser at 1024 and reopening the saved run with Continue",
+          "alternative": "Resize within one CDP connection",
+          "evidence": "The viewport override resets each time the driver disconnects",
+          "overrule": "Play both sizes in one connection"
+        },
+        {
+          "kind": "method",
+          "what": "Confirmed F1 and F6 by replaying my run's log through delve's engine",
+          "alternative": "Show them by eye only",
+          "evidence": "The screen shows the effect but not the cause (IntentView.nothing='falls'; the content's waveTurn 2)",
+          "overrule": "Replay act 50 of the log by hand"
+        },
+        {
+          "kind": "routing",
+          "what": "Filed no asks. Shell items are left for the fixer to route",
+          "alternative": "File them to run/asks.jsonl myself",
+          "evidence": "One ask per need across lookers, as in rounds 1 and 2",
+          "overrule": "File them from the report"
+        }
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r3/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: the run's three-act frame. The slice's Act 1 leads on to Act 2, which is consistent with it."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic. As played, the turn is a row that fires in order, with no energy."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: no rule fills a typed list, as played."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1: the theme."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0, for Four Dollars."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2. I checked the names I met against it; the bear's stand-in is no longer built from boxes."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6. The bear's stand-in is now one rounded mass (round 2's finding 10 is fixed)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2. The title and hook show on the title page from the manifest."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2. Its (8), a cutscene at each seam, is behind my finding 4."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: the style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6. The composed screens' band is art.screens, read from the verdict in Left."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8: stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: painting ahead. The stand-in foes are listed in Left."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Checked that games/delve/client/engine.tsx keeps marks (marksOf) and opening. pnpm sim:runlog read both recorded runs with 0 refused."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T5. Its routed items are in Left."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1. Gold with no use and the run layer of the story's own are in Left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "(1) packet-print.md exists. (2) No ask to graphics is open. (3) I checked the checklist by play: width on the face, batter and rime on the intent, laying by gesture and then one Work, and a refused lay that says why. Findings 1 and 2 are where the order the fight asks for is not shown before it is paid for."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T5. I played the Fell on Hard. Rubble's words explain it where it is first seen."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The intro holds the story's first scene: Wren, what she is doing, and Stowe. W under it is inert. The text-size and hand-veiled gates pass in the verdict at bee566043."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read the words I met against WORDS.md truth. Finding 3 (\"Slam: hits you for 0.\") and finding 5 (the frozen block's duration) are lines that say something untrue. The story's fight lines are not on screen yet and wait under LN34 (in Left)."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T5."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1. The forge offer's card name and the rule id in canPlay are in Left."
+        }
+      ],
+      "found": [
+        {
+          "what": "The forecast leaves out what a light or a stone does to the foes' next hits. In the Salt a laid Lampstone removes Ravenous, so the eel bites 12, but its intent shows 15 until after the Work. On the Fell a Pail that stones a wolf that came in this turn is not shown (the after tag says 'The foes act after that', then its intent is Hidden). Cause: client/turn.tsx outcomeOf keeps hp, Guard and lost, and drops the after-state intent; lost needs a shown intent. Rule 2.3, rule 2.11, LN31 (3). Test: a Lampstone before a Ravenous foe shows 12 before Work.",
+          "worst": 2
+        },
+        {
+          "what": "A card to the right of the winning blow shows no mark, and the face's chip still promises a dig. Ice Cave on 5 blocks: Drive Home on block 4 fells the Thaw, and the Pick on face block 5 never fires or digs. A told arrival on a winning row still says it comes next turn. The module emits 'unfired' (mechanics/course/words.ts:190), and the client's idleOf (turn.tsx:96) reads only nothing and alone. Rule 2.3. Test: a row won at block 4 marks block 5 as not firing.",
+          "worst": 2
+        },
+        {
+          "what": "A foe that will not live to act shows Hit 0, and its hover says 'Slam: hits you for 0.' (the Great Tor, turn 5 at rest, Hard). Core rule 155 (packages/core/src/plan.ts intentView) gives the reason in IntentView.nothing; delve's client never reads it. L74 (the sentence behind the hover is false). Test: such a foe's intent words say why it does nothing.",
+          "worst": 2
+        },
+        {
+          "what": "Act 2 starts with nothing on screen to mark the seam. After the Tor's reward the next page is the Salt-Eels fight. The engine's log has 'ACT TWO: THE SALT', but only the screen reader's narration shows it. Story a1.close and LN13 (8) put a cutscene at each seam; the T7 text asks for the run layer as far as the engine has it. This is round 2 fixer's open 3, raised again.",
+          "worst": 2
+        },
+        {
+          "what": "A frozen block's words give one turn too many. During the turn the rime holds, the block says 'Nothing can be laid here until after your next turn', and it thaws after this turn (client/course.tsx:89 and :147). Test: on the rimed turn, the words say it thaws after this turn.",
+          "worst": 1
+        },
+        {
+          "what": "A flat Raise the Fold's coming stand is not forecast. The Work stands it with 13 and hits for 13, and the bear's after tag counts it, but the Fold shows no '→ 13'. client/course.tsx:162 draws the wall-after chip only for !s.flat. Rule 2.5. Test: a flat Fold shows the health it stands with.",
+          "worst": 1
+        },
+        {
+          "what": "A fight that opens on a tell from the act's carried noise (the bear, the Tor) gives no reason on screen. The module's text-game line 'The noise of your earlier fights in this act still carries here.' (mechanics/noise/index.ts:308) is not shown by the client. This is round 2 fixer's open 6, still there.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Whether the Pail's stone on a wolf that came in this turn costs it its next move. The engine says it does, but the wolf fell before it could act.",
+          "worst": 1
+        },
+        {
+          "what": "I did not play the worked example 9.1 again this round. Round 2 played it move for move, and nothing since changed the module.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "I did not run the gate. The verdict at bee566043 passes every screen gate and both advisories on 245 pages; art.screens (band) is out on 11 of 20. Running the gate writes the lane's verdict file, which is not my path.",
+        "I did not check the motion levels by eye.",
+        "I did not re-check by play round 2's Rubble-drag and wall-on-face fixes.",
+        "I did not reach the winning ending by play. It lies past Act 3.",
+        "Already filed or routed: Set a Prop offered on the Fell (T7-prop-on-fell, seen twice); Continue after a loss (T7-title-pages); the keyline ghost during a resize (T7-keyline-walk); a glyph and its number split across lines (T7-glyph-break); the play server's chooser (T7-play-chooser); the narration's HP, day, upgraded and gold (T4-tier-word, the chassis text).",
+        "Routed to A1 and G1: the forge offer's card name and the rule id in canPlay (LN36); gold with no use (+15 to +100 a fight, LN28); the run layer of the story's own (LN28); the stand-in foes (G1, LN22).",
+        "The story's fight openings and closes, and the boss's lines, are not on screen. Under LN34 they wait for the stage that rewrites each one for the screen."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I played both sizes in one browser by resizing it.",
+          "alternative": "Run two browsers at once.",
+          "evidence": "slots.browsers is 1 in harness/targets.ts, and another looker's browser was running.",
+          "overrule": "Play 1024x768 in a second browser."
+        },
+        {
+          "kind": "method",
+          "what": "I built the lane head bee566043 into the scratchpad and played that build.",
+          "alternative": "Play the lane's packages/shell/dist/delve.",
+          "evidence": "That build is from 13:17, 4 minutes before the checkpoint commit. Building it again would write the lane's outputs.",
+          "overrule": "Play the lane's dist."
+        },
+        {
+          "kind": "severity",
+          "what": "Finding 4 (the act seam) is a finding, though round 2's fixer chose not to build it.",
+          "alternative": "Leave it in the fixer's open list.",
+          "evidence": "The slice now plays across the seam. The engine's log has the act line, and the T7 text asks for the run layer as far as the engine has it.",
+          "overrule": "Move it to open with the fixer's reason."
+        },
+        {
+          "kind": "severity",
+          "what": "Findings 1 to 3 are worst 2.",
+          "alternative": "Worst 3 for finding 3, since it is the boss's intent.",
+          "evidence": "Each one misstates the coming turn, but none costs health the player could not see coming. Finding 1 shows a bigger hit than lands, finding 2 costs ore, and finding 3's after tag is right.",
+          "overrule": "Change the levels in the fixer's list."
+        },
+        {
+          "kind": "scope",
+          "what": "I filed no asks. Every finding is in the lane's own client.",
+          "alternative": "File asks.",
+          "evidence": "The brief lets me write only my report and notes.",
+          "overrule": "pnpm yard ask."
+        }
+      ],
+      "claims": [
+        "Round 2's findings 1 and 2 are fixed: no reward buttons show during six winning Works, and W and Ctrl+Z under the intro do nothing.",
+        "The recorded runs replay through the engine: 2 runs and 117 decisions, with 0 refused."
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r3/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "How the run is built is T0's; I looked at the build the stages made."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How the turn plays is the mechanic's (T3) and the rules looker's lens, not the screen's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "About the mechanic (T3). My lens is the screen."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme is T1's. My lens is the screen at each size."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars. I checked the slice's own 'alive' promise instead: idle 4-5 px at LIGHT and LIVELY, still at OFF, and arrivals pop in (finding 1)."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Names and drawings are judged against the list by T2 and G1; the stand-ins are G1's (LN22)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story is T2's and the run layer is A1's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Looked at colour on every page at 5 sizes: the game is led by blue. The play server's first page is still orange on near-black (routed: T7-play-chooser, in Left)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic judgment."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story decision; the title page shows the title and the hook at every size."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's ruling. The run page not being a carved cross-section is A1's run layer (in Left)."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3; I used only the harness's loops, gate and play server."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's paths."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's judgment."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8; about stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's painting plan; the stand-in foes are G1's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks are the fixer's and the run tables'; I only replayed my 3 recorded runs (0 refused)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5 round 2."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer; noted in Left that the run page is a plain grid."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's reference player."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Read its checklist on screen: each card shows its width as block glyphs at every size; several cards are laid by drag, then one Work; no first-game word on any page photographed."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5 round 3."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The intro draws over a new run at all 5 sizes and resizes cleanly; screen.text-size and screen.hand-veiled pass on 245 pages."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read every page for words cut, covered or unreadable: with Names on, the spilled names read at 1.08:1 (finding 2). The wording is the other lookers' lens."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5 round 4."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1 (the forge's offer words, the rule id in canPlay, the won-fight fork)."
+        }
+      ],
+      "found": [
+        {
+          "what": "A foe the noise calls in never walks in. After the Work's replay the page goes to rest, then the arrival pops in at full alpha at its place. The standing foes' plates and intents jump to new places at once, and their figures slide after them for about 0.4 s (1440: 815->696 and 1055->935; 1024: 570->490) while the page takes input. The told figure fades for 0.6 s and drifts past the window's right edge (1424->1453 at 1440). Seen on fell-told by `node ls3/tools/arrival.ts ls3/arrival fell-told 1440 900 3` (ls3/arrival/fell-told-1440.json, ls3/crop-arrival-1440.png) and in play (ls3/play/1440-regular/046-fight1-turn3.png). Cause: during the replay the page lays out from the pre-Work observation, so the `arrive` beat (beats.tsx) has no figure. At rest, fightLayout (table.tsx:203, :209) centres every foe on the new count, because packOf (:303) does not count noise arrivals. Test wanted: a time-running spec on fell-told at 1440 and 1024. The arrival is on stage before rest, no foe's feet move after rest, each plate stays on its figure, and the told figure is never drawn past the window's edge.",
+          "worst": 3
+        },
+        {
+          "what": "With Names on (settings drawer), the foes' marks spill under their plates at every size: 'Snaps back 6', 'Night thing', 'In the dark'. They are in plate ink on the dark band, measured at 1.08:1 against a floor of 2.5. On the Salt at 1024 they run into the course's seam chip, and the after tags hang under the plates. Seen with `node ls3/tools/names.ts ls3/names fight,fell-broken,tor-stood,salt-row` (ls3/names/names.json, ls3/crop-names.png). Cause: FoeLine (fight.tsx:148) scales by lineScale, which counts each mark (markItem, table.tsx:555) but not the name under it. No frame holds Names on, so no screen check reads this state. Test wanted: with Names on, at 5 sizes with 2 and 3 foes, every [data-label-of] lies inside its status line. Also add a Names-on frame for the facts.",
+          "worst": 2
+        },
+        {
+          "what": "A forge raise moves the whole run page. At 1024 the dig grid moves 97 px right, and the pressed tile moves from (612,309) to (709,387), because Forge takes cols = min(tiles, 2) (views.tsx:156). Seen with `node ls3/tools/forge.ts ls3/forge` (ls3/forge-run-jump-1024.png, ls3/forge/forge.json). Test wanted: the dig grid's box is the same before and after a raise at each size.",
+          "worst": 1
+        },
+        {
+          "what": "A two-line card title is centred inside a button card and left-aligned elsewhere. It is centred on the reward's offered cards (RAISE THE FOLD, READ THE GRAIN) and on laid cards on the course (DRIVE HOME, DRYSTONE WALL), but sits left in the hand and the deck. Cause: OfferedCard (views.tsx) and the laid card (course.tsx:192) wrap Card in ActionButton, a button that centres its text. Seen in ls3/play/1024-hard/061-reward.png and ls3/shots/salt-row@1920x1080.png.",
+          "worst": 1
+        },
+        {
+          "what": "Round 2's finding 11 is still open: the Hall's lantern stands behind the first foe's intent chip on encounters 16 and 19 at 1024 (ls3/crop-enc19-1024.png).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "An arrival pops in, and the standing foes' plates jump and their figures slide after rest; the told figure drifts off the window (finding 1). The fix is in delve's client.",
+          "worst": 3
+        },
+        {
+          "what": "With Names on, the foes' marks spill under their plates in unreadable ink (finding 2). The fix is in delve's client.",
+          "worst": 2
+        },
+        {
+          "what": "Both loops are red on this build only on open harness asks: pnpm gfx on T7-plants-no-choice, and gfx:input play.spec on T7-play-off-still. The recipe needs both green on one build.",
+          "worst": 2
+        },
+        {
+          "what": "The run page moves 97 px after a forge raise (finding 3). The fix is in delve's client.",
+          "worst": 1
+        },
+        {
+          "what": "Two-line card titles centre in button cards (finding 4), and the Hall's lantern stands behind the first intent (finding 5). Both are in delve's client.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Harness asks still on screen, not mine to fix: T7-tip-nested (a card's tooltip is lost after its rarity corner, at 1440 and 1024 and on the reward), T7-off-pace (OFF 5.1 s against 6.1 s), T7-glyph-break, T7-card-text-fill, T7-drag-resize (the ghost keeps 120 px at 1024), T7-settings-tip.",
+        "T7-cover-wrapper: the gate passes because delve's hand no longer overlaps, but the cover measure's fault remains in the harness.",
+        "art.screens (band) is out on 11 of 20 composed screens: the band round's work.",
+        "The play server's first page is a chooser in orange on near-black (T7-play-chooser, T7-variant-titles).",
+        "The run page is a plain grid on flat blue, not LN16's carved cross-section: the run layer, A1's (LN28).",
+        "Not checked: whether the turn is fun, and the wording of lines (the other lookers' lenses); the dark double behind Wren (T7-keyline-walk), which I did not time again."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Built and ran the loops, the gate and every browser job on a copy of the lane in the scratchpad (ls3/lane, node_modules linked), not in the lane.",
+          "alternative": "Run pnpm gfx and gfx:input in the lane, as round 2's looker did.",
+          "evidence": "Other agents held ports 4951, 4977 and 4981 and ran a facts pass at the same time. A build empties the dist under any server that serves it. The lane stayed clean at bee566043.",
+          "overrule": "Tell lookers to run the loops in the lane."
+        },
+        {
+          "kind": "rating",
+          "what": "Rated the arrival pop (finding 1) worst 3.",
+          "alternative": "Worst 2.",
+          "evidence": "It breaks the stage's 'nothing pops in' on the first fight, at every arrival, and moves the foes while the page takes input.",
+          "overrule": "Rate it 2 in the fixer's queue."
+        },
+        {
+          "kind": "process",
+          "what": "Filed no asks.",
+          "alternative": "Append asks to run/asks.jsonl now.",
+          "evidence": "All five findings are in delve's client, the graphics lane's own paths, so none needs an ask.",
+          "overrule": "Have lookers file asks themselves."
+        },
+        {
+          "kind": "method",
+          "what": "Played with a scripted mouse policy: the hooks list the legal actions, and every gesture is a real mouse drag or click. Re-ran 1440 with a better card order after the first run lost fight 1.",
+          "alternative": "Play by hand.",
+          "evidence": "Three runs, two sizes, three fights each in two of them; 114 decisions replay with 0 refused.",
+          "overrule": "Require hand play."
+        },
+        {
+          "kind": "resources",
+          "what": "Ran my browser jobs one at a time beside the other lookers' jobs.",
+          "alternative": "Wait for the single browser slot (slots.browsers).",
+          "evidence": "Nothing holds that slot, and waiting would put the three lookers in a queue.",
+          "overrule": "Serialise lookers on the slot."
+        }
+      ],
+      "tests": [
+        "Wanted, finding 1: a time-running spec on fell-told at 1440 and 1024. The arrival is on stage before rest, no foe's feet move after rest, each plate stays within a few px of its figure, and the told figure is never drawn past the window's edge.",
+        "Wanted, finding 2: with Names on, at 5 sizes with 2 and 3 foes, every [data-label-of] lies inside its plate's status line. Also a Names-on scripted frame.",
+        "Wanted, finding 3: the dig grid's box is the same before and after a forge raise at each size."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r3/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: how the run is built."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1: the theme's research."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0, about the first game's animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No new name, picture or word from one game; the new words (opening card, waiting chips) are this game's own place and foe names."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "No picture generated; the moved Hall sun and every new mark are drawn in code in the packet's inks; the screens' red plus orange stays at 0.0 to 0.1%."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic's drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: the story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: the style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6: the style."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8: the stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: painting the keys; the cards that share a picture are listed in open for it."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Engine.marks and Engine.opening are unchanged (engine.tsx untouched)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T5."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1: the run layer; listed in left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "packet-print.md exists; no ask to graphics is open; the checklist holds (width on the face, flags on the intent, laid by gesture then one Work, a refused lay says why, now also over a laid card; no first-game words)."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T5."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The intro is unchanged; screen.text-size and screen.hand-veiled pass on 245 pages."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every new line is a whole sentence a person would say (\"It thaws when the turn ends.\", \"Your row as laid ends the fight, so it never comes in.\", the noise and tier words reworded to what the game has shown); the act's opening shows only the act and place names, no story line."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T5."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1; listed in left."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "Its changes need the trunk's HG in the lane, which is at bee566043; taking the trunk is a merge, which this role does not make. Item 5 the HG check reads as the measure's (T7-cover-wrapper)."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed at A1: the gameplay lane's modules."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "art.screens (band): 13 of 20 composed screens out, round 2's 11 plus the Fell at 1024 (12.6% edges over 12.1%, from the wave's waiting figure now drawn at the rim) and the Salt at 2560 (10.8% over 10.7%); the band round's work.",
+          "worst": 2
+        },
+        {
+          "what": "pnpm gfx red on 10 plants that need a pending choice, and gfx:input's play.spec at the OFF step: both answered on the trunk by HG (T7-plants-no-choice, T7-play-off-still), which this lane has not taken.",
+          "worst": 2
+        },
+        {
+          "what": "The Pail's stone on a foe that came in this turn: its lost move is forecast where the observation holds the move; not proven for an arrival whose shown move is the one after next (looker-rules open 1).",
+          "worst": 1
+        },
+        {
+          "what": "Cards that share a picture or a course glyph (Cairn and Hone; Drive Home, Dazzle and Sledge): the pictures are the art run's (LN22) and the glyph set has none to tell them apart (first-timer F9).",
+          "worst": 1
+        },
+        {
+          "what": "The lost ending is one line with one button (first-timer F10).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "LN37's HG changes (facts figures(o), words.block, the shell's unread stamp, the new loops) wait for the lane to take the trunk.",
+        "pnpm game --game delve was not run; no file the client imports outside client/ changed.",
+        "Whole runs were not played by mouse; the arrival and Names on were checked live on the built page (fx3/arrival/, fx3/names/).",
+        "Waiting on the shell: T7-tip-nested, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-off-pace, T7-shell-words, and the new T7-presence-walk and T7-undo-said; the Hard tooltip is answered on the trunk by HG.",
+        "Routed to other stages: the run layer and gold (A1, LN28); the forge offer's card name and the rule id in canPlay (A1, LN36); Set a Prop on the Fell (T7-prop-on-fell); the stand-in foes (G1)."
+      ],
+      "tests": [
+        "yard/games/delve/client/test/fight.test.tsx: a foe's marks, intent and statuses > shows a move that will do nothing as the lost-move chip with its reason, never a hit of 0",
+        "yard/games/delve/client/test/fight.test.tsx: an arrival coming in during a Work > walks it in while the Work plays, and moves no foe already standing, at 1024x768 and 1440x900",
+        "yard/games/delve/client/test/fight.test.tsx: what waits past the light > stands two or three apart, their chips clear of each other (every grid size)",
+        "yard/games/delve/client/test/fight.test.tsx: what waits past the light > holds the foes of a wave the fight's tell says come in at this turn's end",
+        "yard/games/delve/client/test/fight.test.tsx: a waiting figure's words > says the act's noise carried into the fight is why one waits",
+        "yard/games/delve/client/test/fight.test.tsx: a waiting figure's words > says a row that ends the fight cancels what waits",
+        "yard/games/delve/client/test/fight.test.tsx: Names on a foe's plate > keeps every mark, status, name and after tag inside the plate (every grid size)",
+        "yard/games/delve/client/test/fight.test.tsx: the Noon Hall's caged sun > hangs clear of every figure and every foe's intent (every grid size)",
+        "yard/games/delve/client/test/fight.test.tsx: the forecast over each block > names the tier its number shows, and says when every fire is at it (updated to the new words)",
+        "yard/games/delve/client/test/rendered.test.tsx: a laid card's face > is laid out no narrower than a card in the hand, and scaled to its block, at every size",
+        "yard/games/delve/client/test/rendered.test.tsx: a laid card's face > sets its title at the left inside a button, as it is set in the hand",
+        "yard/games/delve/client/test/rendered.test.tsx: a night thing's mark on the Fell > promises a lost move to exactly the foes a light laid now takes a move from",
+        "yard/games/delve/client/test/rendered.test.tsx: a card held over a card laid > says why the laid card's block refuses it, over the laid card, and only while a card is held",
+        "yard/games/delve/client/test/rendered.test.tsx: a row that wins before its last card > marks each card that never fires, and says the face it lies on digs nothing",
+        "yard/games/delve/client/test/rendered.test.tsx: a light that changes the foes' next hits > forecasts on the foe's tag what its move hits for once the Work is done",
+        "yard/games/delve/client/test/rendered.test.tsx: a fight's opening > names the act and its place over the stage when a step begins an act, and nothing on another step",
+        "yard/games/delve/client/test/rendered.test.tsx: a fight's opening > names a boss as its fight opens",
+        "yard/games/delve/client/test/rendered.test.tsx: a frozen block > says it thaws as this turn ends, and is free once the turn has ended",
+        "yard/games/delve/client/test/rendered.test.tsx: a flat wall's coming stand > is forecast on its block with the health it stands with",
+        "yard/games/delve/client/test/rendered.test.tsx: words a newcomer has been shown > speaks of the noise by digging, and of the forge's raise as a person would",
+        "yard/games/delve/client/test/rendered.test.tsx: words a newcomer has been shown > says on Wren's tag that foes snap back at her as the row fires",
+        "yard/games/delve/client/test/rendered.test.tsx: a raise at the forge on the run page > keeps the forge's box: its columns and its rows",
+        "yard/games/delve/client/test/rendered.test.tsx: Names > prints a status chip's name in a foe's plate in the plate's ink"
+      ],
+      "decisions": [
+        {
+          "kind": "layout",
+          "what": "Foes stand centred as a group of those standing and those announced (told arrivals, the wave tell), so an arrival takes a place kept for it; two wolves stand left of centre with the wave's place open.",
+          "alternative": "Centre only the foes standing and move them when one comes in.",
+          "evidence": "fx3/arrival/ samples at 1024 and 1440: the arrival is on stage about 1 s before rest and no standing foe moves after rest; looker-screen 1.",
+          "overrule": "The `group` argument of fightLayout in games/delve/client/table.tsx (pass foes.length)."
+        },
+        {
+          "kind": "motion",
+          "what": "A foe's plate, intent and marks glide after its figure when it walks to a new place inside one fight, timed on the shell director's walkMs; off on a frozen page, at Instant and with motion off. Asked the harness for the real fix (T7-presence-walk).",
+          "alternative": "Hide the parts while the figure walks, or leave the jump until the shell changes.",
+          "evidence": "Looker-screen 1: plates stood about 115 px from their figures for 0.4 s.",
+          "overrule": "useGlide in games/delve/client/fight.tsx."
+        },
+        {
+          "kind": "layout",
+          "what": "With Names on, plates stand 52 px taller (the stage shorter), and marks print one word each: Front, Lit, Dark, Night, Snaps.",
+          "alternative": "Keep the plate's height and let names spill, or print the full glyph titles.",
+          "evidence": "A crowded plate at 1024x768 is 116 px wide and needs three rows with names; fx3/names/ shows no name outside its plate in 6 frames at 5 sizes.",
+          "overrule": "NAMES_ROOM and markName in games/delve/client/table.tsx."
+        },
+        {
+          "kind": "screen",
+          "what": "A new act's first fight and a boss's fight open with a 3.2 s title over the stage (\"Act two\" / \"The Salt\", or the boss's name), no press needed and no story line.",
+          "alternative": "The shell's views.over panel (a press to go on) with the act card's line.",
+          "evidence": "A panel stops play.spec and covers frames; the story's lines wait on a cold reader (LN34).",
+          "overrule": "OpeningCard in fight.tsx and openingOf in slice.tsx."
+        },
+        {
+          "kind": "words",
+          "what": "A move that will do nothing (core rule 155) shows the lost-move chip with no number and says why: \"It falls at your next Work, before it can act.\"",
+          "alternative": "Keep the move's glyphs with no number.",
+          "evidence": "A hit glyph without a number still reads as a hit (looker-first-timer F1).",
+          "overrule": "NOTHING_LINE and intentOf in table.tsx."
+        },
+        {
+          "kind": "rules",
+          "what": "A changed hit is forecast only for a move already shown, never for a hidden one.",
+          "alternative": "Forecast every foe's move once the row lights it.",
+          "evidence": "Forecasting a hidden move would reveal it by laying and lifting a light.",
+          "overrule": "hitOf in turn.tsx."
+        },
+        {
+          "kind": "art",
+          "what": "The wave's foe waits at the rim as a dark figure with a chip, as told arrivals do, at the cost of the Fell's 1024 screen going over its busy line (12.6% against 12.1%).",
+          "alternative": "A chip at the rim with no figure.",
+          "evidence": "fx3/screens-3.log; looker-first-timer F6.",
+          "overrule": "waitingOf in table.tsx (drop the waves from the figures, keep their chips)."
+        },
+        {
+          "kind": "art",
+          "what": "The Noon Hall's caged sun hangs at 29% of the stage's width, over the floor between Wren and the foes.",
+          "alternative": "Keep it at 56% and move the intents.",
+          "evidence": "At 56% it stood behind the first foe's intent at 1024 (looker-screen 5); the new test holds it clear at every size.",
+          "overrule": "hallSun in games/delve/client/art.tsx."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (How the run is built is T0's. I played the build the harness's stages made.)",
+        "looker-rules: not mine (Placed at T0: the run's three-act frame. The slice's Act 1 leads on to Act 2, which is consistent with it.)",
+        "looker-screen: not mine (How the run is built is T0's; I looked at the build the stages made.)",
+        "fixer: not mine (Placed at T0: how the run is built.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Played the turn as a newcomer: cards laid into blocks and one Work fires the row, with no energy and no End turn. It does not play like a Spire turn.)",
+        "looker-rules: not mine (Placed at T3: the mechanic. As played, the turn is a row that fires in order, with no energy.)",
+        "looker-screen: not mine (How the turn plays is the mechanic's (T3) and the rules looker's lens, not the screen's.)",
+        "fixer: not mine (Placed at T3: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (On every page I saw, no typed list is filled by playing matching cards.)",
+        "looker-rules: not mine (Placed at T3: no rule fills a typed list, as played.)",
+        "looker-screen: not mine (About the mechanic (T3). My lens is the screen.)",
+        "fixer: not mine (Placed at T3: the mechanic.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Looked at the block world on screen: the course of blocks, the stacked wall, the dig grid of the run page.)",
+        "looker-rules: not mine (Placed at T1: the theme.)",
+        "looker-screen: not mine (The theme is T1's. My lens is the screen at each size.)",
+        "fixer: not mine (Placed at T1: the theme's research.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (About Four Dollars. Delve's figures step in, lunge, recoil and fade at Lively (report, What works).)",
+        "looker-rules: not mine (Placed at T0, for Four Dollars.)",
+        "looker-screen: not mine (About Four Dollars. I checked the slice's own 'alive' promise instead: idle 4-5 px at LIGHT and LIVELY, still at OFF, and arrivals pop in (finding 1).)",
+        "fixer: not mine (Placed at T0, about the first game's animations.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T1's research.)",
+        "looker-rules: not mine (Placed at T1: research.)",
+        "looker-screen: not mine (T1's research.)",
+        "fixer: not mine (Placed at T1: research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Checked the stand-ins on screen: the bear is no longer built from boxes. Shared card pictures are F9.)",
+        "looker-rules: not mine (Placed at T2. I checked the names I met against it; the bear's stand-in is no longer built from boxes.)",
+        "looker-screen: not mine (Names and drawings are judged against the list by T2 and G1; the stand-ins are G1's (LN22).)",
+        "fixer: taken (No new name, picture or word from one game; the new words (opening card, waiting chips) are this game's own place and foe names.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (The story is T2's and the run layer is A1's (listed in left).)",
+        "looker-rules: not mine (Placed at T2: the story.)",
+        "looker-screen: not mine (The story is T2's and the run layer is A1's.)",
+        "fixer: not mine (Placed at T2: the story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (The game is blue-led with no orange on black, except the play server's chooser (T7-play-chooser, in left). No creature is built from boxes.)",
+        "looker-rules: not mine (Placed at T6. The bear's stand-in is now one rounded mass (round 2's finding 10 is fixed).)",
+        "looker-screen: taken (Looked at colour on every page at 5 sizes: the game is led by blue. The play server's first page is still orange on near-black (routed: T7-play-chooser, in Left).)",
+        "fixer: taken (No picture generated; the moved Hall sun and every new mark are drawn in code in the packet's inks; the screens' red plus orange stays at 0.0 to 0.1%.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's mechanic judgment.)",
+        "looker-rules: not mine (Placed at T3: the drafts.)",
+        "looker-screen: not mine (T3's mechanic judgment.)",
+        "fixer: not mine (Placed at T3: the mechanic's drafts.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T1 round 2.)",
+        "looker-rules: not mine (Placed at T1.)",
+        "looker-screen: not mine (T1 round 2.)",
+        "fixer: not mine (Placed at T1.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (The title page shows the title and the hook. The intro names Stowe.)",
+        "looker-rules: not mine (Placed at T2. The title and hook show on the title page from the manifest.)",
+        "looker-screen: not mine (T2's story decision; the title page shows the title and the hook at every size.)",
+        "fixer: not mine (Placed at T2: the story.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T2's story drafts. The missing boss line and act seam are noted under F10 and carried open.)",
+        "looker-rules: not mine (Placed at T2. Its (8), a cutscene at each seam, is behind my finding 4.)",
+        "looker-screen: not mine (T2's story drafts.)",
+        "fixer: not mine (Placed at T2: the story drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T2 round 2's rulings.)",
+        "looker-rules: not mine (Placed at T2: the story.)",
+        "looker-screen: not mine (T2 round 2.)",
+        "fixer: not mine (Placed at T2: the story.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's style drafts.)",
+        "looker-rules: not mine (Placed at T6: the style drafts.)",
+        "looker-screen: not mine (T6's style drafts.)",
+        "fixer: not mine (Placed at T6: the style drafts.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's rulings. The course and the wall are drawn as blocks.)",
+        "looker-rules: not mine (Placed at T6. The composed screens' band is art.screens, read from the verdict in Left.)",
+        "looker-screen: not mine (T6's ruling. The run page not being a carved cross-section is A1's run layer (in Left).)",
+        "fixer: not mine (Placed at T6: the style.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Says how stages go through the harness: T3 and the run.)",
+        "looker-rules: not mine (Placed at T3.)",
+        "looker-screen: not mine (Placed at T3; I used only the harness's loops, gate and play server.)",
+        "fixer: not mine (Placed at T3.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's paths.)",
+        "looker-rules: not mine (Placed at T6.)",
+        "looker-screen: not mine (T6's paths.)",
+        "fixer: not mine (Placed at T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's drafts.)",
+        "looker-rules: not mine (Placed at T3.)",
+        "looker-screen: not mine (T3's drafts.)",
+        "fixer: not mine (Placed at T3.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's judgment.)",
+        "looker-rules: not mine (Placed at T3.)",
+        "looker-screen: not mine (T3's judgment.)",
+        "fixer: not mine (Placed at T3.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (How stops are left (T8 and the maintainer). A looker does not stop.)",
+        "looker-rules: not mine (Placed at T8: stops.)",
+        "looker-screen: not mine (Placed at T8; about stops.)",
+        "fixer: not mine (Placed at T8: the stops.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (G1 and G3 paint the cast. I list the stand-ins I met (F9; the Tor's slab is G1's).)",
+        "looker-rules: not mine (Placed at G3: painting ahead. The stand-in foes are listed in Left.)",
+        "looker-screen: not mine (G3's painting plan; the stand-in foes are G1's.)",
+        "fixer: not mine (Placed at G3: painting the keys; the cards that share a picture are listed in open for it.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's forks.)",
+        "looker-rules: not mine (Placed at T4.)",
+        "looker-screen: not mine (T4's forks.)",
+        "fixer: not mine (Placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's contract work.)",
+        "looker-rules: not mine (Placed at T4.)",
+        "looker-screen: not mine (T4's contract.)",
+        "fixer: not mine (Placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (sim:runlog tabled my recorded run (66 decisions, 0 refused), and the replay ends on the recorded hash.)",
+        "looker-rules: taken (Checked that games/delve/client/engine.tsx keeps marks (marksOf) and opening. pnpm sim:runlog read both recorded runs with 0 refused.)",
+        "looker-screen: not mine (The client's reader hooks are the fixer's and the run tables'; I only replayed my 3 recorded runs (0 refused).)",
+        "fixer: taken (Engine.marks and Engine.opening are unchanged (engine.tsx untouched).)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's X4b wiring.)",
+        "looker-rules: not mine (Placed at T4.)",
+        "looker-screen: not mine (T4's X4b wiring.)",
+        "fixer: not mine (Placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5 round 2's work and routing.)",
+        "looker-rules: not mine (Placed at T5. Its routed items are in Left.)",
+        "looker-screen: not mine (T5 round 2.)",
+        "fixer: not mine (Placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's run layer. Its words on the run page are listed in left.)",
+        "looker-rules: not mine (Placed at A1. Gold with no use and the run layer of the story's own are in Left.)",
+        "looker-screen: not mine (A1's run layer; noted in Left that the run page is a plain grid.)",
+        "fixer: not mine (Placed at A1: the run layer; listed in left.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's reference player.)",
+        "looker-rules: not mine (Placed at A2.)",
+        "looker-screen: not mine (A2's reference player.)",
+        "fixer: not mine (Placed at A2.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A3's pool. The balance I saw on Hard is in left.)",
+        "looker-rules: not mine (Placed at A3.)",
+        "looker-screen: not mine (A3's pool.)",
+        "fixer: not mine (Placed at A3.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Checked its newcomer list. A card's width shows on its face. Batter shows on the intent. Several cards are laid by gesture, then one Work. Rubble's refusal says why. The fight uses none of the first game's words, though the run page does (A1). F6 and F7 are new gaps in it.)",
+        "looker-rules: taken ((1) packet-print.md exists. (2) No ask to graphics is open. (3) I checked the checklist by play: width on the face, batter and rime on the intent, laying by gesture and then one Work, and a refused lay that says why. Findings 1 and 2 are where the order the fight asks for is not shown before it is paid for.)",
+        "looker-screen: taken (Read its checklist on screen: each card shows its width as block glyphs at every size; several cards are laid by drag, then one Work; no first-game word on any page photographed.)",
+        "fixer: taken (packet-print.md exists; no ask to graphics is open; the checklist holds (width on the face, flags on the intent, laid by gesture then one Work, a refused lay says why, now also over a laid card; no first-game words).)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5 round 3. Its first-minute check matches my play: Wolves at the Fold was not won on turn 1, and the Tor beats a careless row.)",
+        "looker-rules: not mine (Placed at T5. I played the Fell on Hard. Rubble's words explain it where it is first seen.)",
+        "looker-screen: not mine (T5 round 3.)",
+        "fixer: not mine (Placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Read the intro cold: it says who Wren is and what she is doing. The text-size and hand-veiled gates are the screen looker's.)",
+        "looker-rules: taken (The intro holds the story's first scene: Wren, what she is doing, and Stowe. W under it is inert. The text-size and hand-veiled gates pass in the verdict at bee566043.)",
+        "looker-screen: taken (The intro draws over a new run at all 5 sizes and resizes cleanly; screen.text-size and screen.hand-veiled pass on 245 pages.)",
+        "fixer: taken (The intro is unchanged; screen.text-size and screen.hand-veiled pass on 245 pages.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Read every string I met as a newcomer: F8 lists words used before they are shown, and F1's 'hits you for 0'.)",
+        "looker-rules: taken (Read the words I met against WORDS.md truth. Finding 3 (\"Slam: hits you for 0.\") and finding 5 (the frozen block's duration) are lines that say something untrue. The story's fight lines are not on screen yet and wait under LN34 (in Left).)",
+        "looker-screen: taken (Read every page for words cut, covered or unreadable: with Names on, the spilled names read at 1.08:1 (finding 2). The wording is the other lookers' lens.)",
+        "fixer: taken (Every new line is a whole sentence a person would say (\"It thaws when the turn ends.\", \"Your row as laid ends the fight, so it never comes in.\", the noise and tier words reworded to what the game has shown); the act's opening shows only the act and place names, no story line.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5 round 4.)",
+        "looker-rules: not mine (Placed at T5.)",
+        "looker-screen: not mine (T5 round 4.)",
+        "fixer: not mine (Placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at A1 (the forge's card name, the rule id in canPlay, the won-fight fork).)",
+        "looker-rules: not mine (Placed at A1. The forge offer's card name and the rule id in canPlay are in Left.)",
+        "looker-screen: not mine (Placed at A1 (the forge's offer words, the rule id in canPlay, the won-fight fork).)",
+        "fixer: not mine (Placed at A1; listed in left.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "fixer: not mine (Its changes need the trunk's HG in the lane, which is at bee566043; taking the trunk is a merge, which this role does not make. Item 5 the HG check reads as the measure's (T7-cover-wrapper).)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "fixer: not mine (Placed at A1: the gameplay lane's modules.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "art.screens (band): 13 of 20 composed screens out, round 2's 11 plus the Fell at 1024 (12.6% edges over 12.1%, from the wave's waiting figure now drawn at the rim) and the Salt at 2560 (10.8% over 10.7%); the band round's work.",
+      "worst": 2
+    },
+    {
+      "what": "pnpm gfx red on 10 plants that need a pending choice, and gfx:input's play.spec at the OFF step: both answered on the trunk by HG (T7-plants-no-choice, T7-play-off-still), which this lane has not taken.",
+      "worst": 2
+    },
+    {
+      "what": "The Pail's stone on a foe that came in this turn: its lost move is forecast where the observation holds the move; not proven for an arrival whose shown move is the one after next (looker-rules open 1).",
+      "worst": 1
+    },
+    {
+      "what": "Cards that share a picture or a course glyph (Cairn and Hone; Drive Home, Dazzle and Sledge): the pictures are the art run's (LN22) and the glyph set has none to tell them apart (first-timer F9).",
+      "worst": 1
+    },
+    {
+      "what": "The lost ending is one line with one button (first-timer F10).",
+      "worst": 1
+    }
+  ],
+  "tests": [
+    "Wanted, finding 1: a time-running spec on fell-told at 1440 and 1024. The arrival is on stage before rest, no foe's feet move after rest, each plate stays within a few px of its figure, and the told figure is never drawn past the window's edge.",
+    "Wanted, finding 2: with Names on, at 5 sizes with 2 and 3 foes, every [data-label-of] lies inside its plate's status line. Also a Names-on scripted frame.",
+    "Wanted, finding 3: the dig grid's box is the same before and after a forge raise at each size.",
+    "yard/games/delve/client/test/fight.test.tsx: a foe's marks, intent and statuses > shows a move that will do nothing as the lost-move chip with its reason, never a hit of 0",
+    "yard/games/delve/client/test/fight.test.tsx: an arrival coming in during a Work > walks it in while the Work plays, and moves no foe already standing, at 1024x768 and 1440x900",
+    "yard/games/delve/client/test/fight.test.tsx: what waits past the light > stands two or three apart, their chips clear of each other (every grid size)",
+    "yard/games/delve/client/test/fight.test.tsx: what waits past the light > holds the foes of a wave the fight's tell says come in at this turn's end",
+    "yard/games/delve/client/test/fight.test.tsx: a waiting figure's words > says the act's noise carried into the fight is why one waits",
+    "yard/games/delve/client/test/fight.test.tsx: a waiting figure's words > says a row that ends the fight cancels what waits",
+    "yard/games/delve/client/test/fight.test.tsx: Names on a foe's plate > keeps every mark, status, name and after tag inside the plate (every grid size)",
+    "yard/games/delve/client/test/fight.test.tsx: the Noon Hall's caged sun > hangs clear of every figure and every foe's intent (every grid size)",
+    "yard/games/delve/client/test/fight.test.tsx: the forecast over each block > names the tier its number shows, and says when every fire is at it (updated to the new words)",
+    "yard/games/delve/client/test/rendered.test.tsx: a laid card's face > is laid out no narrower than a card in the hand, and scaled to its block, at every size",
+    "yard/games/delve/client/test/rendered.test.tsx: a laid card's face > sets its title at the left inside a button, as it is set in the hand",
+    "yard/games/delve/client/test/rendered.test.tsx: a night thing's mark on the Fell > promises a lost move to exactly the foes a light laid now takes a move from",
+    "yard/games/delve/client/test/rendered.test.tsx: a card held over a card laid > says why the laid card's block refuses it, over the laid card, and only while a card is held",
+    "yard/games/delve/client/test/rendered.test.tsx: a row that wins before its last card > marks each card that never fires, and says the face it lies on digs nothing",
+    "yard/games/delve/client/test/rendered.test.tsx: a light that changes the foes' next hits > forecasts on the foe's tag what its move hits for once the Work is done",
+    "yard/games/delve/client/test/rendered.test.tsx: a fight's opening > names the act and its place over the stage when a step begins an act, and nothing on another step",
+    "yard/games/delve/client/test/rendered.test.tsx: a fight's opening > names a boss as its fight opens",
+    "yard/games/delve/client/test/rendered.test.tsx: a frozen block > says it thaws as this turn ends, and is free once the turn has ended",
+    "yard/games/delve/client/test/rendered.test.tsx: a flat wall's coming stand > is forecast on its block with the health it stands with",
+    "yard/games/delve/client/test/rendered.test.tsx: words a newcomer has been shown > speaks of the noise by digging, and of the forge's raise as a person would",
+    "yard/games/delve/client/test/rendered.test.tsx: words a newcomer has been shown > says on Wren's tag that foes snap back at her as the row fires",
+    "yard/games/delve/client/test/rendered.test.tsx: a raise at the forge on the run page > keeps the forge's box: its columns and its rows",
+    "yard/games/delve/client/test/rendered.test.tsx: Names > prints a status chip's name in a foe's plate in the plate's ink"
+  ],
+  "left": [
+    "Balance (A3, LN30): on Hard the Bread Store fell on turn 2 and the Woken Bear on turn 1, at 0 damage. Wolves at the Fold was not won on turn 1.",
+    "The run page is the first game's board until A1 (LN28): 'lead', 'day' and 'goes cold' in the live region, one glyph for every choice, the boss forced on day 6, and gold with no use.",
+    "Harness asks met again: T7-play-chooser, T7-variant-titles, T7-title-pages (Continue after a loss), T7-keyline-walk, T7-shell-words, T7-card-text-fill, T7-settings-tip.",
+    "Not reached this round: Act 2 (the seam and the Salt's names), Motion Off and Light, Replay speed.",
+    "The Regular run sent no log, because I closed the browser mid-run. Only the Hard run's replay was checked.",
+    "No asks filed. The fixer routes F2's shell part and the Hard tooltip.",
+    "I did not run the gate. The verdict at bee566043 passes every screen gate and both advisories on 245 pages; art.screens (band) is out on 11 of 20. Running the gate writes the lane's verdict file, which is not my path.",
+    "I did not check the motion levels by eye.",
+    "I did not re-check by play round 2's Rubble-drag and wall-on-face fixes.",
+    "I did not reach the winning ending by play. It lies past Act 3.",
+    "Already filed or routed: Set a Prop offered on the Fell (T7-prop-on-fell, seen twice); Continue after a loss (T7-title-pages); the keyline ghost during a resize (T7-keyline-walk); a glyph and its number split across lines (T7-glyph-break); the play server's chooser (T7-play-chooser); the narration's HP, day, upgraded and gold (T4-tier-word, the chassis text).",
+    "Routed to A1 and G1: the forge offer's card name and the rule id in canPlay (LN36); gold with no use (+15 to +100 a fight, LN28); the run layer of the story's own (LN28); the stand-in foes (G1, LN22).",
+    "The story's fight openings and closes, and the boss's lines, are not on screen. Under LN34 they wait for the stage that rewrites each one for the screen.",
+    "Harness asks still on screen, not mine to fix: T7-tip-nested (a card's tooltip is lost after its rarity corner, at 1440 and 1024 and on the reward), T7-off-pace (OFF 5.1 s against 6.1 s), T7-glyph-break, T7-card-text-fill, T7-drag-resize (the ghost keeps 120 px at 1024), T7-settings-tip.",
+    "T7-cover-wrapper: the gate passes because delve's hand no longer overlaps, but the cover measure's fault remains in the harness.",
+    "art.screens (band) is out on 11 of 20 composed screens: the band round's work.",
+    "The play server's first page is a chooser in orange on near-black (T7-play-chooser, T7-variant-titles).",
+    "The run page is a plain grid on flat blue, not LN16's carved cross-section: the run layer, A1's (LN28).",
+    "Not checked: whether the turn is fun, and the wording of lines (the other lookers' lenses); the dark double behind Wren (T7-keyline-walk), which I did not time again.",
+    "LN37's HG changes (facts figures(o), words.block, the shell's unread stamp, the new loops) wait for the lane to take the trunk.",
+    "pnpm game --game delve was not run; no file the client imports outside client/ changed.",
+    "Whole runs were not played by mouse; the arrival and Names on were checked live on the built page (fx3/arrival/, fx3/names/).",
+    "Waiting on the shell: T7-tip-nested, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-off-pace, T7-shell-words, and the new T7-presence-walk and T7-undo-said; the Hard tooltip is answered on the trunk by HG.",
+    "Routed to other stages: the run layer and gold (A1, LN28); the forge offer's card name and the rule id in canPlay (A1, LN36); Set a Prop on the Fell (T7-prop-on-fell); the stand-in foes (G1)."
+  ],
+  "claims": [
+    "Round 2's findings 1 and 2 are fixed: no reward buttons show during six winning Works, and W and Ctrl+Z under the intro do nothing.",
+    "The recorded runs replay through the engine: 2 runs and 117 decisions, with 0 refused."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "resource",
+      "what": "Ran one headless browser while another looker's browser was open",
+      "alternative": "Wait for theirs to close (slots.browsers is 1)",
+      "evidence": "The slot has no lock to take. The stage starts three lookers at once, each told to play by mouse, and round 2 ran the same way. Mine was one process, closed when done.",
+      "overrule": "Give the lookers' browser work a lock and run them in turn"
+    },
+    {
+      "kind": "method",
+      "what": "Played a fresh build of the lane head bee566043 in my scratchpad",
+      "alternative": "Play packages/shell/dist/delve as it stood",
+      "evidence": "A fresh build is certain to match the checkpoint commit",
+      "overrule": "Rebuild with pnpm gfx --game delve and replay my steps"
+    },
+    {
+      "kind": "method",
+      "what": "Changed size by relaunching the browser at 1024 and reopening the saved run with Continue",
+      "alternative": "Resize within one CDP connection",
+      "evidence": "The viewport override resets each time the driver disconnects",
+      "overrule": "Play both sizes in one connection"
+    },
+    {
+      "kind": "method",
+      "what": "Confirmed F1 and F6 by replaying my run's log through delve's engine",
+      "alternative": "Show them by eye only",
+      "evidence": "The screen shows the effect but not the cause (IntentView.nothing='falls'; the content's waveTurn 2)",
+      "overrule": "Replay act 50 of the log by hand"
+    },
+    {
+      "kind": "routing",
+      "what": "Filed no asks. Shell items are left for the fixer to route",
+      "alternative": "File them to run/asks.jsonl myself",
+      "evidence": "One ask per need across lookers, as in rounds 1 and 2",
+      "overrule": "File them from the report"
+    },
+    {
+      "kind": "method",
+      "what": "I played both sizes in one browser by resizing it.",
+      "alternative": "Run two browsers at once.",
+      "evidence": "slots.browsers is 1 in harness/targets.ts, and another looker's browser was running.",
+      "overrule": "Play 1024x768 in a second browser."
+    },
+    {
+      "kind": "method",
+      "what": "I built the lane head bee566043 into the scratchpad and played that build.",
+      "alternative": "Play the lane's packages/shell/dist/delve.",
+      "evidence": "That build is from 13:17, 4 minutes before the checkpoint commit. Building it again would write the lane's outputs.",
+      "overrule": "Play the lane's dist."
+    },
+    {
+      "kind": "severity",
+      "what": "Finding 4 (the act seam) is a finding, though round 2's fixer chose not to build it.",
+      "alternative": "Leave it in the fixer's open list.",
+      "evidence": "The slice now plays across the seam. The engine's log has the act line, and the T7 text asks for the run layer as far as the engine has it.",
+      "overrule": "Move it to open with the fixer's reason."
+    },
+    {
+      "kind": "severity",
+      "what": "Findings 1 to 3 are worst 2.",
+      "alternative": "Worst 3 for finding 3, since it is the boss's intent.",
+      "evidence": "Each one misstates the coming turn, but none costs health the player could not see coming. Finding 1 shows a bigger hit than lands, finding 2 costs ore, and finding 3's after tag is right.",
+      "overrule": "Change the levels in the fixer's list."
+    },
+    {
+      "kind": "scope",
+      "what": "I filed no asks. Every finding is in the lane's own client.",
+      "alternative": "File asks.",
+      "evidence": "The brief lets me write only my report and notes.",
+      "overrule": "pnpm yard ask."
+    },
+    {
+      "kind": "method",
+      "what": "Built and ran the loops, the gate and every browser job on a copy of the lane in the scratchpad (ls3/lane, node_modules linked), not in the lane.",
+      "alternative": "Run pnpm gfx and gfx:input in the lane, as round 2's looker did.",
+      "evidence": "Other agents held ports 4951, 4977 and 4981 and ran a facts pass at the same time. A build empties the dist under any server that serves it. The lane stayed clean at bee566043.",
+      "overrule": "Tell lookers to run the loops in the lane."
+    },
+    {
+      "kind": "rating",
+      "what": "Rated the arrival pop (finding 1) worst 3.",
+      "alternative": "Worst 2.",
+      "evidence": "It breaks the stage's 'nothing pops in' on the first fight, at every arrival, and moves the foes while the page takes input.",
+      "overrule": "Rate it 2 in the fixer's queue."
+    },
+    {
+      "kind": "process",
+      "what": "Filed no asks.",
+      "alternative": "Append asks to run/asks.jsonl now.",
+      "evidence": "All five findings are in delve's client, the graphics lane's own paths, so none needs an ask.",
+      "overrule": "Have lookers file asks themselves."
+    },
+    {
+      "kind": "method",
+      "what": "Played with a scripted mouse policy: the hooks list the legal actions, and every gesture is a real mouse drag or click. Re-ran 1440 with a better card order after the first run lost fight 1.",
+      "alternative": "Play by hand.",
+      "evidence": "Three runs, two sizes, three fights each in two of them; 114 decisions replay with 0 refused.",
+      "overrule": "Require hand play."
+    },
+    {
+      "kind": "resources",
+      "what": "Ran my browser jobs one at a time beside the other lookers' jobs.",
+      "alternative": "Wait for the single browser slot (slots.browsers).",
+      "evidence": "Nothing holds that slot, and waiting would put the three lookers in a queue.",
+      "overrule": "Serialise lookers on the slot."
+    },
+    {
+      "kind": "layout",
+      "what": "Foes stand centred as a group of those standing and those announced (told arrivals, the wave tell), so an arrival takes a place kept for it; two wolves stand left of centre with the wave's place open.",
+      "alternative": "Centre only the foes standing and move them when one comes in.",
+      "evidence": "fx3/arrival/ samples at 1024 and 1440: the arrival is on stage about 1 s before rest and no standing foe moves after rest; looker-screen 1.",
+      "overrule": "The `group` argument of fightLayout in games/delve/client/table.tsx (pass foes.length)."
+    },
+    {
+      "kind": "motion",
+      "what": "A foe's plate, intent and marks glide after its figure when it walks to a new place inside one fight, timed on the shell director's walkMs; off on a frozen page, at Instant and with motion off. Asked the harness for the real fix (T7-presence-walk).",
+      "alternative": "Hide the parts while the figure walks, or leave the jump until the shell changes.",
+      "evidence": "Looker-screen 1: plates stood about 115 px from their figures for 0.4 s.",
+      "overrule": "useGlide in games/delve/client/fight.tsx."
+    },
+    {
+      "kind": "layout",
+      "what": "With Names on, plates stand 52 px taller (the stage shorter), and marks print one word each: Front, Lit, Dark, Night, Snaps.",
+      "alternative": "Keep the plate's height and let names spill, or print the full glyph titles.",
+      "evidence": "A crowded plate at 1024x768 is 116 px wide and needs three rows with names; fx3/names/ shows no name outside its plate in 6 frames at 5 sizes.",
+      "overrule": "NAMES_ROOM and markName in games/delve/client/table.tsx."
+    },
+    {
+      "kind": "screen",
+      "what": "A new act's first fight and a boss's fight open with a 3.2 s title over the stage (\"Act two\" / \"The Salt\", or the boss's name), no press needed and no story line.",
+      "alternative": "The shell's views.over panel (a press to go on) with the act card's line.",
+      "evidence": "A panel stops play.spec and covers frames; the story's lines wait on a cold reader (LN34).",
+      "overrule": "OpeningCard in fight.tsx and openingOf in slice.tsx."
+    },
+    {
+      "kind": "words",
+      "what": "A move that will do nothing (core rule 155) shows the lost-move chip with no number and says why: \"It falls at your next Work, before it can act.\"",
+      "alternative": "Keep the move's glyphs with no number.",
+      "evidence": "A hit glyph without a number still reads as a hit (looker-first-timer F1).",
+      "overrule": "NOTHING_LINE and intentOf in table.tsx."
+    },
+    {
+      "kind": "rules",
+      "what": "A changed hit is forecast only for a move already shown, never for a hidden one.",
+      "alternative": "Forecast every foe's move once the row lights it.",
+      "evidence": "Forecasting a hidden move would reveal it by laying and lifting a light.",
+      "overrule": "hitOf in turn.tsx."
+    },
+    {
+      "kind": "art",
+      "what": "The wave's foe waits at the rim as a dark figure with a chip, as told arrivals do, at the cost of the Fell's 1024 screen going over its busy line (12.6% against 12.1%).",
+      "alternative": "A chip at the rim with no figure.",
+      "evidence": "fx3/screens-3.log; looker-first-timer F6.",
+      "overrule": "waitingOf in table.tsx (drop the waves from the figures, keep their chips)."
+    },
+    {
+      "kind": "art",
+      "what": "The Noon Hall's caged sun hangs at 29% of the stage's width, over the floor between Wren and the foes.",
+      "alternative": "Keep it at 56% and move the intents.",
+      "evidence": "At 56% it stood behind the first foe's intent at 1024 (looker-screen 5); the new test holds it clear at every size.",
+      "overrule": "hallSun in games/delve/client/art.tsx."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

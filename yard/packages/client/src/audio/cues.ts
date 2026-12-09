@@ -119,6 +119,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   waveIn: "silent",
   // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
   // until the screen gives them one (notes/acts-client-asks.md).
+  actEnded: "silent",
   actStarted: "silent",
   told: "silent",
   ending: "silent",

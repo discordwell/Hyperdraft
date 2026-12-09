@@ -1,0 +1,21 @@
+# T7 r3 p0 looker-first-timer: notes
+
+- Started 2026-12-09 (after 19:22 UTC). Late notes read: LN1..LN36. Lane: yard-trunk-lanes/graphics at bee566043 (T7 r2 checkpoint), clean tree.
+- Read: my r2 report and notes, r2 fixer's report (30 fixes), round 3's why (art.screens band, plants, act seam, tip-nested, shell asks, small things).
+- Plan: build the lane head into the scratchpad, serve it, play by mouse at 1440x900 and 1024x768 as a first-timer; check r2 fixes (lost move in forecast, chips at 1024, told arrival size, Names, bear, Rise) and look for what is still unclear or hidden.
+- Built bee566043 into scratchpad ft3/build (vite, YARD_GAME=delve); served on a local port; one headless Chromium (another looker's browser was also up: decision noted).
+- Played Hard: 1440 Wolves at the Fold (won t2, 0 dmg), Bread Store (won t2); 1024 (browser relaunched at 1024, Continue) Ice Cave (won), Woken Bear (t1), Three Wolves (won), Great Tor (lost at turn 3: "The night goes on."). Recorded log replays to the same end hash (hashcheck.ts); sim:runlog 66 decisions, 0 refused.
+- r2 fixes seen holding: lost move in forecast (dashed after-tag with pause glyph), face chips one line at 1024, bear reads as a bear, Rise explained, Rubble refusal says why, told wolf sized small.
+- Found so far:
+  - A. Intent of a foe that a standing thing kills first reads "Bite: hits you for 0" (chip hit 0). Engine IntentView.nothing="falls", parts zeroed; client table.tsx intentOf/intentLine ignore `nothing`. Three Wolves t2 after Pail + Light the Room.
+  - B. Light the Room's name clipped on the course ("LIGHT THE"): title box 22px, scrollHeight 33, overflow hidden. 1024, blocks 1/2.
+  - C. Night-thing chip on the Fell says any set-down light makes it lose its move; front foe never shies (rule light.fell-shy). Ice Cave: Lampstone vs the front Thaw does nothing. table.tsx:458.
+  - D. Two told arrivals overlap at the right edge at 1024 (chips 45px wide 24px apart; second's arrow hidden; silhouettes merge). Great Tor t2.
+  - E. Written wave of Wolves at the Fold (3rd wolf turn 2) never shown before it comes; it comes in the same Work as the noise tell, so it reads as the dig's doing.
+  - F. Click-lay on an occupied block lifts the card there (Cairn picked, click block 1 holding Light the Room -> LtR lifted, Cairn unpicked).
+  - G. Face tooltip names "spike" and "ring" before any card says it is a spike.
+  - H. Cards share pictures: Cairn/Hone same cairn; Drive Home/Dazzle/Sledge same pick arc; Cairn's standing piece drawn as a grey signpost.
+  - I. Small: Hard button tip only in aria-label; ending one line; Wren's after-tag doesn't say snaps; boss fight opens with no name or intro; slate/bluesilver/salt-iron first met unexplained; stone wolves still snap.
+- 1440 again (relaunched; CDP viewport resets on each disconnect): Regular run, Names on, Motion Lively. Found J: with Names on, a plate's fourth mark (Snaps back) and the after-tag fall below the plate in dark ink on the dark ground (1440 front wolf; 1024 two marks plus the tag). Resize sweep 1024/1920/800/1280/1440 mid-fight: relaid at once, nothing blank, no page scroll. Undo button and Ctrl+Z take back a lay. Pile counters are not controls.
+- Checked: B is the shell Card's last name step (two lines at 11 px) still too tall for "Light the Room" on a laid card; no frame lays Light the Room, so screen.clipping never sees it. D is fightLayout's stepIn (24 px) under 45 px chips at every size. Existing asks read: T7-card-name-ink(-2) are about ink above the line box, not a dropped word.
+- Browser and play server closed. Lane tree clean. Late notes re-read: LN1..LN36, no new rows.

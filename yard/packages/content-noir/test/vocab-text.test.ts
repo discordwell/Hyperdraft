@@ -297,7 +297,11 @@ describe("the interface's own words say \"mark\" only in the title", () => {
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
   // A word, not part of a class name or a token ("enc-tile-mark", "--mark", "data-rarity-mark").
   const MARK = /(?<![\w-])mark(s|ed|ing)?(?![\w-])/i;
-  const said = (text: string): boolean => MARK.test(text.replace(/\bHer Mark\b/g, ""));
+  // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): the card Marked Bill and the relic Marked Deck keep
+  // their names, since a marked bill and a marked deck are idioms (a bill or a deck marked for a cheat), not the story's
+  // mark. This test reads no card or relic name yet; a later widening to names keeps these two.
+  const KEPT = /\b(Her Mark|Marked Bill|Marked Deck)\b/g;
+  const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
   // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
   // an expression that holds a string keeps it); a style sheet is no words at all.
   const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(text) ? "" : text.replace(/<[^>]*>/g, " ").replace(/\$\{[^"'`{}]*\}/g, " "));
@@ -313,9 +317,10 @@ describe("the interface's own words say \"mark\" only in the title", () => {
     return out;
   }
 
-  it("finds the uses the look found, and passes the title and a class name", () => {
+  it("finds the uses the look found, and passes the title, a class name and the two idioms' names", () => {
     expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss."].filter(said)).toHaveLength(4);
-    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark"].filter(said)).toEqual([]);
+    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck"].filter(said)).toEqual([]);
+    expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
   });
 
   it("is not in the wiki's rules, glossary or how-it-differs", () => {
@@ -325,5 +330,40 @@ describe("the interface's own words say \"mark\" only in the title", () => {
   it.each([["the client", "packages/client/src"], ["the wiki", "packages/wiki/src"], ["the play page", "tools/play-server"]])("is not in %s's words", (_who, dir) => {
     const hits = sourceStrings(YARD, [dir]).filter((s) => forPlayers(s.path) && said(words(s.text)));
     expect(hits.map((s) => `${s.path}: ${s.text}`)).toEqual([]);
+  });
+});
+
+// R7 (story v2 BUILD R7; story v3 10.3; Her Mark stage 4, wave a, 2026-12-09): an optional step pays something small, so
+// no screen tells a player that what he filled does nothing. Regression: the optional step's tooltip ended "The case never
+// needs it.", the clue glyph said "The story remembers this." and the wiki's clue line "Sets a flag: the story remembers
+// this." "does nothing" is not banned: rules 45, 57, 70 and 165 and Hesitate's lines say it truly.
+describe("no string a player reads says a choice does nothing", () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  const BANNED = /never needs|remembers this|reads it yet|no effect/i;
+  // The development checks speak to a builder, not a player.
+  const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
+  const found = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => forPlayers(x.path) && BANNED.test(x.text)).map((x) => `${x.path}: ${x.text}`);
+
+  function strings(v: unknown, path: string, out: { path: string; text: string }[] = [], seen = new Set<unknown>()): { path: string; text: string }[] {
+    if (typeof v === "string") out.push({ path, text: v });
+    else if (typeof v === "object" && v !== null && !seen.has(v)) {
+      seen.add(v);
+      for (const [k, x] of Object.entries(v)) strings(x, `${path}.${k}`, out, seen);
+    }
+    return out;
+  }
+
+  it("finds each phrase it bans, in any case, and passes \"does nothing\"", () => {
+    const fault = ["If it fills: 10 gold. The case never needs it.", "The story remembers this.", "Nothing in the game reads it yet.", "It has No Effect."];
+    expect(found(fault.map((text) => ({ path: "x", text })))).toHaveLength(4);
+    expect(found([{ path: "x", text: "A Rewrite aimed at a step that has filled does nothing." }])).toEqual([]);
+  });
+
+  it("is in no string of the content", () => {
+    expect(found(strings(contentNoir, "content-noir"))).toEqual([]);
+  });
+
+  it.each([["the client", "packages/client/src"], ["the wiki", "packages/wiki/src"], ["the text game", "packages/protocol/src"], ["the content's sources", "packages/content-noir/src"]])("is in none of %s's words", (_who, dir) => {
+    expect(found(sourceStrings(YARD, [dir]))).toEqual([]);
   });
 });

@@ -80,13 +80,13 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
-41. An **optional step** sits beside the case, never has to be filled, and disappears when the encounter ends.
+41. An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.
 42. The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.
 43. When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96).
 44. A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.
 45. A Rewrite aimed at a step that is already filled does nothing.
 181. **Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.
-182. An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.
+182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.
 
 ### 2.5 Enemies, the Scene and rivals
 
@@ -183,8 +183,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
 100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.
-101. After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.
+101. After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
+186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
@@ -192,7 +193,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.11 Days and leads
 
 106. An act has 12 days, and on each day you do exactly one thing.
-107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
+107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
@@ -210,6 +211,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
 122. Each case is played at most once in a run, except street cases.
 158. A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.
+187. **A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.
 
 ### 2.12 Rewards, the Fence and upgrades
 
@@ -229,7 +231,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 130. You choose Regular or Hard at the start of a run.
 131. On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.
 132. On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.
-133. On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.
+133. On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.
 134. On Hard, every wave's turn comes 1 turn earlier, never before turn 2.
 135. On Hard, your starting deck holds Hangover, a Junk card that can never be removed.
 136. On Hard, in Acts 2 and 3 the largest symbol step of every case, counting a two-way step's symbol way and taking the earliest on a tie, asks for 1 more symbol.
@@ -887,6 +889,14 @@ The owner (BRIEF 5.8): "the giving one, Expose, that ends after the turn ends, i
 - **Merged**: Elementary into Theory, Cold Feet into Beat Him to It, Second Opinion into Off the Books; Ahead of the Story, Double Dealing and Leap of Logic (each taken on 0 of about 50 offers) left for the new powers. The pool stays 100.
 - **Enemies grow with the cards**: Big Sal 50 (was 36), the Professor 62 (was 44), the Ragman 180 (was 150); Big Sal's Count the Money and the Professor's Hold Forth gain 2 Grit (was 1), so a slow deck pays at an elite. The Peacoat stays 48 and the Ragman stops at 180 by lint 1 (a deck of one symbol closes every case). Acts 2 and 3's growth on Spire's shape is in `yard/notes/acts-growth-targets.md`.
 - **Optional steps always pay something small** beside their flag (BRIEF 5.14), and **rule 101 heals all your missing HP after a boss** (Hard 90%, rule 133).
+
+### 11.27 Her Mark, stage 4, wave a (2026-12-09)
+
+The notes are `yard/notes/her-mark-4a.pays.notes.md`.
+
+- **Rule 182** has a bound: an elite's or boss's last wave comes in again up to 40 times, and a room cleared after that passes the case. Without it a fight had no end for a player who fought and never filled the last steps: in Ashworth's Mirrors and the Spur two Guests from Below came back at full HP each time the last fell, and the expert and greedy players killed them for thousands of turns. Every elite and boss fight that ended on its own in a census of 1,946 (469 runs) met 39 returns at most (most met 0 to 3), so a player who closes the case plays it as before; no enemy's numbers moved.
+- **Rule 186** (new, the seam between acts, story v2 BUILD R1), with **rules 101, 107 and 133**: between two acts, in one step, the boss case's rewards, the closing cutscene, the heal between acts (all missing HP, 90% on Hard, rounded down: the economy's numbers), the next act's card, its opening cutscene and its office. The heal between acts is not a heal on closing a case, so The Float does not stop it; the boss case's close no longer heals. "(V32)" is a test's name and is not in the rule.
+- **Rule 41** says what an optional step is for: it pays something small when it fills. **Rule 187** (new, the hot tip, story v2 BUILD R7): an optional step's pay, Rosa's tip in Act 2 and The night wire in Act 3. Numbered in the order they landed: the seam's order 186, the tip 187; the documents' 186 and 193 were names.
 
 ## 12. Referee
 

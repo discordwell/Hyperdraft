@@ -93,7 +93,8 @@ const courtroom: Place = { plate: "bg/case/night_court", mirror: false, ways: []
 export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
   place: courtroom,
-  opening: { who: { by: "person", person: DESK_SERGEANT }, says: "June Lacey's on the bench. Ragman's lawyer's on his way." },
+  // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): June Lacey is held, so she is in the dock, not on the bench.
+  opening: { who: { by: "person", person: DESK_SERGEANT }, says: "June Lacey's in the dock. Ragman's lawyer's on his way." },
   people: [{ who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],

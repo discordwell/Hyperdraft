@@ -156,7 +156,7 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 }
 
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
-function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
+export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
   const tip = useTip(props.tip);
   return (
     <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
@@ -227,6 +227,8 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
       {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} there too. A case is played once.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the board tomorrow", line: "Tomorrow's new lead pushes it off if the board is still full." }} data={{ "pushed-out": "true" }} />}
       {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
+      {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Followed, it is that elite; let go, that elite is lost for the act." }} data={{ "hot-tip": "true" }} />}
       {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} data={{ cold: "vanishes" }} />}
       {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it stays ${c.days} more days, harder, and pays no card.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (

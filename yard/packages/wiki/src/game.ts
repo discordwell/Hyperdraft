@@ -83,7 +83,7 @@ function enemyLook(id: EnemyId): EnemyLook {
  * An intent glyph's words for the wiki's key: the screen's name for it, and its line with the fight's own numbers and
  * names written as any (the screen fills them in from the fight).
  */
-const ANY: Readonly<Record<string, string>> = { n: "N", card: "Junk card", pile: "discard pile, or on top of your draw pile" };
+const ANY: Readonly<Record<string, string>> = { n: "N", card: "Junk card", pile: "discard pile, or on top of your draw pile", meaning: "what it sets, in its own words" };
 const LINES: Partial<Record<SymbolName, string>> = {
   arrive: "Enemies come in at the end of the enemy turn and act from the next.",
   gift: "Puts a card into your hand.",
@@ -92,8 +92,10 @@ const LINES: Partial<Record<SymbolName, string>> = {
   rewrite: "A step becomes another. Progress on it stays.",
   swap: "One move of an enemy or the Scene becomes another.",
   heal: "Heals N HP.",
-  clue: "Sets a flag: the story remembers this.",
   coin: "Pays N gold.",
+  // R7 (story v2 BUILD K6, 2026-12-09): the clue's line is its flag's casebook meaning (symbols.ts), and the tip's is the
+  // story's; with no elite left the tip is drawn as its gold.
+  tip: "A hot tip: an elite lead tomorrow, for one day.",
 };
 function glyphWords(glyph: string): { name: string; line: string } | null {
   const d = (SYMBOLS as Readonly<Record<string, { name: string; line: string }>>)[glyph];

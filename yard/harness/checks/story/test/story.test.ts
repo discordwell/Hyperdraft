@@ -142,11 +142,12 @@ describe("on the trunk's content, which still holds the story before the rewrite
     expect(msgs).toMatch(/char\.sandhog\.idle carries two names: sandhog and the shift boss/);
   });
 
-  it("rule 10 finds the optional step's tooltip that says the case never needs it", async () => {
+  // Her Mark stage 4, wave a (R7 with K6, 2026-12-09) took the optional step's "The case never needs it." out of
+  // band.ts, the one finding this rule had on the first game; the planted fixture above still proves the rule fails.
+  it("rule 10 finds no text on the first game that says a thing has no effect", async () => {
     const v = await onContent("story.no-text-says-no-effect");
-    expect(v.state).toBe("fail");
-    // The line moves with the client's edits (the join, 2026-12-07: band.ts grew the optional step's reward parts).
-    expect((v.faults ?? []).map((f) => f.path)).toEqual([expect.stringMatching(/^content:packages\/client\/src\/encounter\/band\.ts:\d+$/)]);
+    expect(v.state).toBe("pass");
+    expect(v.faults ?? []).toEqual([]);
   });
 
   it("default 8 lists the forced fight after a boss and the missing cutscenes; default 10 the steps that pay nothing", async () => {

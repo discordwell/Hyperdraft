@@ -47,6 +47,16 @@ describe("the city", () => {
       }
   });
 
+  // Story v3 10.1 (R3): Rest is the cot and Study the desk lamp, in the office, every act; the Fence stays in the city.
+  it("keeps every act's Rest and Study in the office, at the cot and the desk lamp, and its Fence out in the city", () => {
+    for (const act of [1, 2, 3] as const) {
+      const city = noirCity.acts[act];
+      expect([city.rest, city.study], `Act ${act}`).toEqual(["cot", "desk"]);
+      expect([dayOffBuilding(act, "rest"), dayOffBuilding(act, "study")], `Act ${act}`).toEqual(["office", "office"]);
+      expect(dayOffBuilding(act, "fence"), `Act ${act}'s Fence`).not.toBe("office");
+    }
+  });
+
   it("gives contacts only to leads the content has", () => {
     expect(Object.keys(noirCity.contact).filter((k) => !(k in content.leads))).toEqual([]);
   });

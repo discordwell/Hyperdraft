@@ -66,7 +66,7 @@ export function SetWords(props: { readonly picture: string; readonly fit: "cover
       {set.blocks.map((b, i) => {
         const [x, y, w, h] = b.box;
         return (
-          <g key={i} data-word-block={i}>
+          <g key={i} data-word-block={i} transform={b.turn === undefined ? undefined : `rotate(${b.turn} ${x + w / 2} ${y + h / 2})`}>
             <rect data-word-box="true" x={x} y={y} width={w} height={h} fill="none" visibility="hidden" />
             {b.lines.map((line, k) => {
               const ty = y + (h * (k + 0.5)) / b.lines.length;

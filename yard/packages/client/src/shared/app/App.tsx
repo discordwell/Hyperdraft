@@ -26,6 +26,7 @@ import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
 import { CaseCard } from "../../run/CaseCard.tsx";
 import { ActCard, PanelCard } from "../../run/ActCard.tsx";
+import { ActBeat, CutscenePlayer, HealBeat } from "../../run/Seam.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
 import { Reward } from "../../run/Reward.tsx";
@@ -99,7 +100,10 @@ export function App() {
     document.body.dataset["busy"] = String(snap.busy);
     document.body.dataset["inert"] = String(snap.inert);
     document.body.dataset["hub"] = snap.hub.at;
-  }, [snap.screen, snap.busy, snap.inert, snap.hub.at]);
+    // Rule 186: the seam's beat between two acts, while it stands (the specs follow it to the office's pin).
+    if (snap.seam === null) delete document.body.dataset["seam"];
+    else document.body.dataset["seam"] = snap.seam.phase;
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
   // run, else the new run's choice.
@@ -121,6 +125,17 @@ export function App() {
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
       if (s.prologue !== null) {
         store.advancePrologue(e.key === "Escape");
+        e.preventDefault();
+        return;
+      }
+      // A cutscene (rule 186, the notebook's): any key goes on, Esc ends it. The seam's heal and act card: any key goes on.
+      if (s.cutscene !== null) {
+        store.advanceCutscene(e.key === "Escape");
+        e.preventDefault();
+        return;
+      }
+      if (s.seam !== null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
+        store.advanceSeam();
         e.preventDefault();
         return;
       }
@@ -201,6 +216,10 @@ export function App() {
       {snap.intro !== null && <CaseCard intro={snap.intro} />}
       {snap.prologue !== null && <Prologue p={snap.prologue} />}
       {snap.actCard !== null && <ActCard card={snap.actCard} />}
+      {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
+      {snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
+      {snap.seam?.phase === "act" && <ActBeat next={() => store.advanceSeam()} />}
+      {snap.cutscene !== null && <CutscenePlayer scene={snap.cutscene} frame={f} next={() => store.advanceCutscene()} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
       <Margin />
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}

@@ -25,8 +25,26 @@ async function visible(page: Page, css: string): Promise<boolean> {
   return (await page.locator(css).count()) > 0;
 }
 
+/**
+ * Rule 186: between two acts the client plays the seam and holds the next act's cold open behind its office. A player
+ * goes on through it (Esc on the close and each cutscene, a key on the heal and the act card), reads the office's call,
+ * opens the case file and follows its one card, the cold open, whose case card then plays.
+ */
+export async function followSeam(page: Page): Promise<void> {
+  for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
+    if (await visible(page, "[data-control=follow-cold-open]")) await page.locator("[data-control=follow-cold-open]").click();
+    else if (await visible(page, "body[data-seam=office]")) {
+      if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
+      else await page.keyboard.press("f");
+    } else await page.keyboard.press("Escape");
+    await waitIdle(page);
+  }
+  await expect(page.locator("body[data-seam]")).toHaveCount(0);
+}
+
 export async function perform(page: Page, key: string, action: Action): Promise<void> {
   await waitIdle(page);
+  if (await visible(page, "body[data-seam]")) await followSeam(page);
   switch (action.t) {
     case "play": {
       if (!(await visible(page, sel(key)))) {

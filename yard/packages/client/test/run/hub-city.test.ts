@@ -5,11 +5,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DISTRICT_IDS, inside, noirCity } from "@yard/content-noir";
+import { newRun, seed } from "@yard/core";
+import { A1_11, A1_9, DISTRICT_IDS, inside, noir, noirCity } from "@yard/content-noir";
 import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { officeLayout, paintedCity } from "../../src/run/hub/city.ts";
 import { containIn, separate } from "../../src/run/hub/places.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { assets, render } from "../encounter/helpers.ts";
+import { testStore } from "../shared/store-runs.ts";
 
 const fig = { height: 0.42, canvas: [10, 20], baseline: 19, anchor: 5 };
 const base = { stage: { spritePxPerUnit: 1882 }, characters: { augie: { ...fig, poses: ["idle"] } }, people: {}, backgrounds: {} };
@@ -108,6 +113,40 @@ describe("the places' geometry", () => {
       expect(p.x - 68).toBeGreaterThanOrEqual(0);
       expect(p.x + 68).toBeLessThanOrEqual(1024);
       expect(p.y - 26 + 76).toBeLessThanOrEqual(640);
+    }
+  });
+});
+
+// Pays' ask (R7, rule 187): the hot tip's elite is open today only, and the map's pin and the district's station show
+// days left, so each marks it with the tip's glyph and the lead card's words.
+describe("the hot tip's elite between cases", () => {
+  it("marks the tip's pin on the map and its station in its district, and no other lead", async () => {
+    await assets();
+    const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+    s.screen = { screen: "board" };
+    s.run.day = 6;
+    s.run.leads = [
+      { lead: A1_9, lastDay: 6, soured: false, tip: true },
+      { lead: A1_11, lastDay: 8, soured: false },
+    ];
+    s.run.offered = [A1_9, A1_11];
+    s.run.actLog = { followed: 2, lastOffDuty: 0 };
+    const { store, clock } = testStore();
+    store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(400);
+    const marked = (markup: string, attr: string, lead: string): boolean => {
+      const from = markup.indexOf(`${attr}="${lead}"`);
+      expect(from, `${attr} ${lead}`).toBeGreaterThan(-1);
+      const rest = markup.slice(from + 1);
+      const next = rest.search(new RegExp(`${attr}="`));
+      return (next < 0 ? rest : rest.slice(0, next)).includes('data-hot-tip="true"');
+    };
+    for (const at of [{ at: "map" }, { at: "district", district: "flats" }] as const) {
+      store.goHub(at);
+      const markup = render(store);
+      const attr = at.at === "map" ? "data-pin" : "data-station";
+      expect(marked(markup, attr, A1_9), `${at.at}: the tip's elite`).toBe(true);
+      expect(marked(markup, attr, A1_11), `${at.at}: a lead with no tip`).toBe(false);
     }
   });
 });

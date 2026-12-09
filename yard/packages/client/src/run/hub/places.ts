@@ -113,7 +113,7 @@ export const onPicture = (r: Rect, p: Pt): { x: number; y: number } => ({ x: r.x
 
 export type DayOffKind = "rest" | "study" | "fence";
 
-/** The act's buildings for its days off, each with the days off it holds (Act 1's office holds Rest and Study). */
+/** The act's buildings for its days off, each with the days off it holds (the office holds Rest and Study, every act). */
 export function buildingsOf(act: ActNo): readonly { readonly id: BuildingId; readonly offs: readonly DayOffKind[] }[] {
   const by = new Map<BuildingId, DayOffKind[]>();
   for (const off of ["rest", "study", "fence"] as const) {
@@ -123,10 +123,9 @@ export function buildingsOf(act: ActNo): readonly { readonly id: BuildingId; rea
   return [...by].map(([id, offs]) => ({ id, offs }));
 }
 
-/** The place a day off is taken in this act, as its scene names it. */
+/** The place a day off is taken in this act, as its scene names it: the cot, the desk lamp, or the act's Fence. */
 export function dayOffPlace(act: ActNo, off: DayOffKind): string {
-  const b = noirCity.acts[act][off];
-  return b === "cot" ? "The cot" : b === "desk" ? "The desk lamp" : noirCity.buildings[b].name;
+  return off === "rest" ? "The cot" : off === "study" ? "The desk lamp" : noirCity.buildings[noirCity.acts[act].fence].name;
 }
 
 /** Splits a story line's `*italic*` runs (a paper's name), for drawing; the words themselves are kept. */

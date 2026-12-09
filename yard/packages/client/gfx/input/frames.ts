@@ -48,3 +48,20 @@ export function allFrames(): readonly Frame[] {
   frame([]);
   return frames!;
 }
+
+/** Opens a save in the page as loadFrame does, from a frame's save a spec has edited. */
+export async function loadState(page: Page, save: GameState, opts: { readonly save?: boolean } = {}): Promise<void> {
+  await page.evaluate(([s, o]) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, o), [save as unknown, opts] as const);
+}
+
+/**
+ * A frame's office on a day no day off may be taken yet (rule 109: no lead followed yet this act), made from the first
+ * office frame `want` takes by setting its act's log to no lead followed, so a spec does not wait for a record to keep
+ * such a board (the record of 2026-12-09, Her Mark 4a, kept four offices, none of them closed).
+ */
+export function closedDayOffice(tags: readonly string[], want: (o: Observation) => boolean = () => true): GameState {
+  const f = frameObs(tags, (o) => o.screen.view === "board" && o.screen.offDutyLeft > 0 && want(o));
+  const save = structuredClone(f.save) as GameState;
+  save.run.actLog = { ...save.run.actLog, followed: 0, lastOffDuty: 0 };
+  return save;
+}
