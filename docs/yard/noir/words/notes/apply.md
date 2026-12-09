@@ -45,3 +45,11 @@ Unit W1 of `../BUILD-WORDS.md`: the tool that writes `words.json` into the game 
 - Dry run 3's tests showed the name rewriting in test quotes over-reach: "The Floor" (a wiki heading the table renames)
   is still the relics' rules word, and "Pick" (a card) is still the start of "Pick a target." A name is now rewritten
   inside a test's quote only when no string of the game, as the apply leaves it, still shows it as a phrase.
+- Dry run 4 (tool at 8f33a33f7): 127 files written (content 36, client 47 with every line count kept, the recording
+  notice, the bible, 42 tests); the second run wrote none; typecheck green; census 3,418 rows down to 3,312 (the 106
+  removed); join.ts --check after join.ts: 98 problems, all the trunk merge's. Tests against the unapplied branch:
+  gameplay 3,987/0 became 3,921/57, client 609/8 (frames.jsonl missing, both runs) became 584/33. The causes, the lists
+  and the table's own faults the run found are in apply-report.md. The carbon test passes before and after and fails
+  on a planted line.
+- Committed: the tool (apply.ts, apply-source.ts, apply-probe.ts, apply.test.ts), the census tools' changes (client.ts,
+  route.ts, plan.ts, table.ts), the carbon regression test, apply-report.md. The game is unchanged on yard-words.
