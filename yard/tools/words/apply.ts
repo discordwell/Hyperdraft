@@ -180,7 +180,7 @@ for (const e of entries) {
 // ------------------------------------------------------------------------------------------------ The content's probe
 
 /** Tags every candidate literal in a copy of the content, runs the census's walk there, and reads each key's tags. */
-function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; tagged: Map<string, string> } {
+function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; tagged: Map<string, string>; lits: readonly Lit[] } {
   const lits: Lit[] = [];
   const sources = new Map<string, string>();
   for (const rel of filesUnder(CONTENT, /\.ts$/)) {
@@ -211,13 +211,13 @@ function probe(candidates: ReadonlySet<string>): { reach: Map<string, Reach>; ta
     const reach = new Map<string, Reach>();
     const tagged = new Map<string, string>();
     for (const [key, text] of JSON.parse(run.stdout) as [string, string][]) {
+      tagged.set(key, text);
       const tags = [...text.matchAll(/⟦(\d+)⟧/g)].map((m) => lits[Number(m[1])]!);
       if (tags.length === 0) continue;
-      tagged.set(key, text);
       const bare = text.replace(/⟦\d+⟧/g, "").trim();
       reach.set(key, tags.length === 1 && bare === tags[0]!.value.trim() ? { lit: tags[0]! } : { pieces: tags });
     }
-    return { reach, tagged };
+    return { reach, tagged, lits };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -262,7 +262,7 @@ const unplaced = (e: Entry, why: string) => outcome.set(e.key, { kind: "unplaced
 
 const contentTodo = todo.filter((e) => !e.key.startsWith("yard/"));
 const candidates = new Set(contentTodo.flatMap((e) => (e.old === null ? [] : [e.old.trim()])));
-const { reach, tagged } = probe(candidates);
+const { reach, tagged, lits } = probe(candidates);
 
 /** What each edited literal becomes, with the keys that asked: a literal two keys reach is written once or not at all. */
 const litWants = new Map<string, { lit: Lit; text: string; keys: string[] }>();
@@ -528,7 +528,26 @@ const quotes: Quote[] = [];
     const to = outcome.get(e.key)?.kind === "rewritten" ? e.new : (live.get(e.key) ?? e.old);
     named.set(live.get(e.key) === e.new ? e.new : e.old, (named.get(live.get(e.key) === e.new ? e.new : e.old) ?? new Set()).add(to));
   }
-  const nameTo = new Map([...named].map(([from, tos]) => [from, tos.size === 1 ? [...tos][0]! : from]));
+  // The game's strings as the apply leaves them (content: each edited literal's new text in place; client: each
+  // rewritten key's new text). A name any of them still shows as a phrase stands for itself in the tests: "The Floor"
+  // is renamed on the wiki's page but the relics' text still says it, and "Pick" is a card but "Pick a target." stays.
+  const editedLit = new Map<number, string>([...litWants.values()].map((w) => [w.lit.i, w.text]));
+  const after = (t: string): string => {
+    let out = t;
+    for (const m of t.matchAll(/⟦(\d+)⟧/g)) {
+      const e = editedLit.get(Number(m[1]));
+      if (e !== undefined) out = out.replace(`${lits[Number(m[1])]!.value}${m[0]}`, e);
+    }
+    return out.replace(/⟦\d+⟧/g, "");
+  };
+  const afterTexts = [...[...tagged.values()].map(after), ...client.map((c) => (outcome.get(c.key)?.kind === "rewritten" ? entryOf.get(c.key)!.new! : c.f.text))];
+  const phrase = (n: string) => new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u");
+  const nameTo = new Map(
+    [...named].map(([from, tos]) => {
+      const to = tos.size === 1 ? [...tos][0]! : from;
+      return [from, to === from || afterTexts.some((t) => phrase(from).test(t)) ? from : to];
+    }),
+  );
   const alts = [...nameTo.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const nameRe = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join("|")})(?![\\p{L}\\p{N}])`, "gu");
   for (const dir of TESTS)
@@ -566,7 +585,8 @@ const CHECK = process.argv.includes("--check");
 const changed = new Map<string, string>();
 for (const [file, es] of edits) {
   try {
-    changed.set(file, applyEdits(read(file), es));
+    const text = applyEdits(read(file), es);
+    if (text !== read(file)) changed.set(file, text);
   } catch (err) {
     throw new Error(`apply: ${file}: ${(err as Error).message}`);
   }
