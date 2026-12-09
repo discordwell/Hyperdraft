@@ -1,0 +1,2545 @@
+{
+ "about": "Act 2's words under VOICE.md: one entry per row of act2.keys.json (old, new, why), new null when the string is cut, then new strings the screens need (key new:<screen>:<slot>, old null). Made by a table of decisions; act2.read.md lays the strings out on one route. Round 3: the last revision, on the second cold read (cold2/act2.r2.md); each row it changed has a `why` starting 'Round 3'. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
+ "section": "act2",
+ "counts": {
+  "rows": 393,
+  "kept": 149,
+  "changed": 117,
+  "cut": 127,
+  "new": 27,
+  "words_before_per_row": 3927,
+  "words_before_built": 3530,
+  "words_before_planned": 397,
+  "words_after_per_row": 1400,
+  "words_before_each_string_once": 3805,
+  "words_after_each_string_once": 1247
+ },
+ "entries": [
+  {
+   "key": "plan:STORY.md §7.2 [it. Then the Act 2 office. The call, on the window's channel]",
+   "old": "The colliery whistle at six, three long blasts: men under a fall. By seven the company was calling it God.",
+   "new": null,
+   "why": "Cut: a lead arriving in the office is a picture, not a line (VOICE.md screen table), and Augie's narration of it breaks rule 3; the fall is the opening cutscene's pithead at dawn (the seams' panel 3, its headframe painted HALE COLLIERY · NO. 9), and Section Four's lead card tells it next, in Dot's voice (leadHooks[a2_9_section_four])."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].name",
+   "old": "Last Call at the Gilded Bell",
+   "new": "Last Call at the Gilded Bell",
+   "why": "Passes: a plain name over the Bell's picture; also the title of the plan's new pool lead A2-10 (new:lead:a2_10_last_call:title)."
+  },
+  {
+   "key": "noirStory.acts[2].call.words[0]",
+   "old": "The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'",
+   "new": null,
+   "why": "Cut: the plan opens Act 2 on Section Four and sends Dot home; Last Call moves to the pool, where Rosa tells it on its lead card (new:lead:a2_10_last_call:says). 'The telephone.' announced the speaker (rule 1)."
+  },
+  {
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].opening[0]",
+   "old": "Rosa's redhead checked coats at the Gilded Bell, and the cops were coming tonight. I got there at a quarter to midnight.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].opening.says",
+   "old": "Raid at midnight, Sloane. Be somewhere else.",
+   "new": "Coat room's closed, pal.",
+   "why": "The plan moves Strand's warning to Section Four (content.cases[section_four].opening.says); the bouncer in front of the coat room says what he wants now (rule 2), and the raid's hour is said once, on the lead card."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[get_dot_talking].name",
+   "old": "Get Dot talking",
+   "new": "The coat check",
+   "why": "Dot leaves Last Call in the plan (story-v2 BUILD C3); the step is the briefcase in the coat room."
+  },
+  {
+   "key": "content.enemies[bouncer].name",
+   "old": "Bouncer",
+   "new": "Bouncer",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[1].line.says",
+   "old": "Nobody looks for girls like me, mister.",
+   "new": null,
+   "why": "Cut: the plan takes Dot out of Last Call; the line is Act 3's (Discovery)."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[1].steps[out_the_back].name",
+   "old": "Out the back",
+   "new": "Out the back",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].waves[1].enemies[1].cast.name",
+   "old": "Coyle's man",
+   "new": null,
+   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section)."
+  },
+  {
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].cracked[0]",
+   "old": "Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.'",
+   "new": "Take it with you. I never saw it.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].hands",
+   "old": "Rosa had heard one more thing.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_9_section_four].title",
+   "old": "Section Four",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. Section Four is the act's cold open: day 1 holds this one case and nothing to choose, so its lead card is a screen with one choice (WORDS rule 8). The seams' last opening panel (Number Nine's pithead at dawn, women at the gate) goes straight into the fight, and the case's name lies over its first frame (content.cases[section_four].name), as Act 1's cold open does."
+  },
+  {
+   "key": "leadHooks[a2_9_section_four]",
+   "old": "Section Four caved in this morning. Men are still tapping.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut with the lead card (rule 8). The fight's picture carries it: a guard with a rifle and Strand at the gate ('company business'), a miner's arm at the edge of the rubble, the pipe; the shift boss's 'There's only four men down there' says the count."
+  },
+  {
+   "key": "noirStory.cases[section_four].opening[0]",
+   "old": "Section Four. The company's guard had a rifle and his orders. The men under the fall had a pipe and a hammer.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[section_four].opening.says",
+   "old": "Four men under it. They're still tapping.",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand calls him Mr. Sloane in Room 9 and on the won screen; one man, one way of talking in every act"
+  },
+  {
+   "key": "content.cases[section_four].beats[0].steps[the_tapping].name",
+   "old": "The tapping",
+   "new": "The tapping",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[section_four].beats[1].steps[dig_them_out].name",
+   "old": "Dig them out",
+   "new": "Dig them out",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[section_four].cracked[0]",
+   "old": "We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.'",
+   "new": "That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold.",
+   "why": "The shift boss in the portrait says it to Augie (rules 1, 2); 'God don't shore with green timber' was a saying in a miner's words a newcomer cannot read (rules 4, 5). Hale arriving for the photographers in wet shoes is drawn (act2.pictures.md)."
+  },
+  {
+   "key": "content.leads[a2_4_the_hill_account].title",
+   "old": "The Hill Account",
+   "new": "The Hill Account",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_4_the_hill_account]",
+   "old": "Coyle pays an account called the Hill, in silver, every Friday.",
+   "new": "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tie 'the Hill' to Crown Hill. Dot says Crown Hill, the map's name, and the title The Hill Account then reads as its short form, the way Acts 1 and 3 say 'up the Hill'. The 'mister' goes with the tic."
+  },
+  {
+   "key": "noirStory.cases[the_hill_account].opening[0]",
+   "old": "The Lantern Row Savings Bank after hours. The night man used to box, and told me so.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_hill_account].opening.says",
+   "old": "Bank's closed. I went ten rounds with Greb once.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it and did not know Greb."
+  },
+  {
+   "key": "content.cases[the_hill_account].beats[0].steps[the_tellers_cage].name",
+   "old": "The teller's cage",
+   "new": "The teller's cage",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_hill_account].enemies[0].cast.name",
+   "old": "the night man",
+   "new": "the night man",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_hill_account].beats[1].steps[the_deposit_books].name",
+   "old": "The deposit books",
+   "new": "The deposit books",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_hill_account].beats[2].line.says",
+   "old": "The Civic Improvement League. Rich men who like the old lamps.",
+   "new": null,
+   "why": "Cut: Augie explaining a term mid-fight (rules 3, 6); the signature painted in the close spells the League out."
+  },
+  {
+   "key": "content.cases[the_hill_account].beats[2].steps[the_signature].name",
+   "old": "The signature",
+   "new": "Who signed for it",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The signature' lost the reader; the step finds who signed for the silver."
+  },
+  {
+   "key": "content.enemies[bootlegger].name",
+   "old": "Bootlegger",
+   "new": "Bootlegger",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "noirStory.cases[the_hill_account].cracked[0]",
+   "old": "Every Friday's silver was signed for in one careful hand: C. Ashworth, for the C.I.L. The Civic Improvement League. Rich men who like the old lamps. I copied the signature and left the silver where it was.",
+   "new": "It all goes out again on Monday, to the mayor's campaign.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.leads[a2_7_bennys_envelope].title",
+   "old": "Benny's Envelope",
+   "new": "Benny's Envelope",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_7_bennys_envelope]",
+   "old": "Benny Lusk wants to buy me a drink. His treat.",
+   "new": "Let me buy you a drink at the Gilded Bell tonight, Augie. My treat.",
+   "why": "Benny on the telephone, his face in the corner, says it himself (rules 1, 2); he is one of the two who call him Augie."
+  },
+  {
+   "key": "noirStory.cases[bennys_envelope].opening[0]",
+   "old": "Benny had the corner table at the Bell and an envelope half out of his pocket. Two men stood behind him.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[bennys_envelope].opening.says",
+   "old": "Sit down, Augie. Let's talk about your pension.",
+   "new": "Sit down. Let's talk about your pension.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. Benny's 'Augie' stays on his card and in his close, where it says they go back."
+  },
+  {
+   "key": "content.cases[bennys_envelope].beats[0].steps[the_envelope].name",
+   "old": "The envelope",
+   "new": "The envelope",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[bennys_envelope].beats[0].steps[count_the_men].name",
+   "old": "Count the men",
+   "new": "The men behind him",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): two 'Count' names stood side by side (this step and Benny's move 'Count the Envelope'); the step names what Augie looks at."
+  },
+  {
+   "key": "content.cases[bennys_envelope].beats[1].line.says",
+   "old": "Three kids, Augie. You got a flask.",
+   "new": "I got three kids. Don't make me do this.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.cases[bennys_envelope].beats[1].steps[defeat_benny_lusk].name",
+   "old": "Defeat Benny Lusk",
+   "new": "Defeat Benny Lusk",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[bennys_envelope].beats[1].steps[out_of_the_bell].name",
+   "old": "Out of the Bell",
+   "new": "Out the kitchen door",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the step's subject is the kitchen door; 'the Bell' was a second name for the Gilded Bell (rule 5)."
+  },
+  {
+   "key": "content.enemies[benny_lusk].name",
+   "old": "Benny Lusk",
+   "new": "Benny Lusk",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[bennys_envelope].waves[1].enemies[0].cast.name",
+   "old": "the squad car",
+   "new": "Benny's driver",
+   "why": "A man's plate, not a car's; he came in the squad car with Benny."
+  },
+  {
+   "key": "noirStory.cases[bennys_envelope].cracked[0]",
+   "old": "Benny sat on the Bell's floor holding his jaw. The envelope had my name on it in his hand. I left it on the table. 'Three kids, Augie,' he said. I knew. I'd stood up at two christenings.",
+   "new": "It was only money, Augie.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader found 'godfather to two of my kids' a neat bow on the scene, and Benny's kids are already said once, in his beat line ('I got three kids, Augie.'). He keeps the plea. Round 3 (cold2/act2.r2.md): his 'Augie' stays here and on his card, where it says they go back; his opening and beat lines drop it (the reader's address tic)."
+  },
+  {
+   "key": "noirStory.cases[bennys_envelope].hands",
+   "old": "Benny, from the floor, had one more thing.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_3b_the_sergeants_game].title",
+   "old": "The Sergeant's Game",
+   "new": "The Sergeant's Game",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_3b_the_sergeants_game]",
+   "old": "A precinct sergeant loses to Coyle's bookkeeper every Thursday night.",
+   "new": "A bookkeeper took a police sergeant's whole pension at my card table, and he's back tonight. Come sit in.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. Rosa keeps his name on the telephone and when she shouts for him at the wagon."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].name",
+   "old": "Rosa Hears Things",
+   "new": "Rosa Hears Things",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[rosa_hears_things].openingBy[a2_3b_the_sergeants_game][0]",
+   "old": "The sergeant gave me his chair and a pension's worth of advice. Rosa kept the bottle moving.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].opening.says",
+   "old": "Deal the stranger in. His money spends.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it, and found 'his money spends' cute. The fight opens on the table, with no line."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].beats[0].steps[keep_up_with_him].name",
+   "old": "Keep up with him",
+   "new": "Drink with him",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Keep up with him' lost the reader; the step is drinking with the bookkeeper."
+  },
+  {
+   "key": "content.enemies[bookkeeper].name",
+   "old": "Bookkeeper",
+   "new": "Bookkeeper",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].enemies[2].cast.name",
+   "old": "the sergeant",
+   "new": "the sergeant",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].beats[1].line.says",
+   "old": "He's on his fourth. Watch his left hand.",
+   "new": null,
+   "why": "Cut: one line as it opens and one as a beat turns (VOICE.md screen table); the radio has the turn, and his tell is the step Read his tell, with the glass drawn in his left hand."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].beats[1].steps[read_his_tell].name",
+   "old": "Read his tell",
+   "new": "Read his tell",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].beats[2].line.says",
+   "old": "Harrow endures. Harrow improves. Harrow remembers its own.",
+   "new": null,
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader's third-worst line and first 'could go': a three-part slogan nobody says to you. Hale is heard at the gate; his name and face are on the seams' poster (RE-ELECT MAYOR HALE) and the Rally's plaques. Act 3 has cut its own 'Harrow endures' too, so nothing calls back to it."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].beats[2].steps[the_payroll_figure].name",
+   "old": "The payroll figure",
+   "new": "The payroll figure",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].waves[1].enemies[1].cast.name",
+   "old": "Coyle's bagman",
+   "new": null,
+   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section)."
+  },
+  {
+   "key": "noirStory.cases[rosa_hears_things].cracked[0]",
+   "old": "On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.'",
+   "new": "The city pays those special police double what strikebreakers get.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the second sentence summed up for the player (VOICE rule 3's 'no summing up', said by Rosa) and was one of the closes' bows. Rosa tells what she heard, once; her lines no longer all end on his name."
+  },
+  {
+   "key": "content.leads[a2_6_pour_night].title",
+   "old": "Pour Night",
+   "new": "Pour Night",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_6_pour_night]",
+   "old": "Gus pours footings at night. Three Treasury talkers are on the roster.",
+   "new": null,
+   "why": "Cut: the note under the door is painted in the lead card's corner (new:lead:a2_6_pour_night:note); nobody brought it in person, so no one speaks."
+  },
+  {
+   "key": "noirStory.cases[pour_night].opening[0]",
+   "old": "Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[pour_night].opening.says",
+   "old": "Ten o'clock. I ain't never been late for a pour.",
+   "new": "Ten o'clock. I ain't never been late for a pour.",
+   "why": "Passes: Gus, checking the time as the truck backs up, proud of the one thing he would be proud of (rule 2)."
+  },
+  {
+   "key": "content.cases[pour_night].beats[0].steps[over_the_site_fence].name",
+   "old": "Over the site fence",
+   "new": "Over the site fence",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.enemies[gus].name",
+   "old": "Gus the Bricklayer",
+   "new": "Gus the Bricklayer",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[pour_night].enemies[2].cast.name",
+   "old": "the inspector Gus paid",
+   "new": "Gus's detective",
+   "why": "The figure is a detective (story-v2 BUILD C6); an inspector reads as the city's. Ruling (notes/rulings.md, 2026-12-09): the check: a plate that is a clause. A name, as Benny's driver and Sal's boy are."
+  },
+  {
+   "key": "content.cases[pour_night].rival.name",
+   "old": "The pour",
+   "new": "The pour",
+   "why": "Passes: the rival meter's name, with the concrete truck drawn on its track."
+  },
+  {
+   "key": "content.cases[pour_night].beats[1].steps[the_night_roster].name",
+   "old": "The night roster",
+   "new": "Find the three",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the step is finding the three men the note names; 'roster' cost the reader a beat."
+  },
+  {
+   "key": "content.cases[pour_night].beats[2].steps[get_the_men_out_of_the_forms].name",
+   "old": "Get the men out of the forms",
+   "new": "Get the men out of the forms",
+   "why": "Passes: plain with the men drawn standing in the wooden forms."
+  },
+  {
+   "key": "content.cases[pour_night].beats[2].steps[defeat_gus].name",
+   "old": "Defeat Gus",
+   "new": "Defeat Gus",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.enemies[picket_captain].name",
+   "old": "Picket Captain",
+   "new": "Union Man",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Dunne's delegate' used Dunne's name before Dunne was shown (the reader: 'Dunne shows up with no introduction'). The kind is a union man in the company's pay, and chrome already calls the Steward's one 'the union man': one name for the kind. Dunne is first named under his own figure at the Last Rally."
+  },
+  {
+   "key": "noirStory.cases[pour_night].cracked[0]",
+   "old": "The three men came out of the forms gray to the knees and shaking. Gus went down in his own wet concrete. One of the three walked me to the gate and wouldn't let go of my hand.",
+   "new": "We only talked to the union's lawyer. That's all we did.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "noirStory.cases[pour_night].hands",
+   "old": "At the gate, one of the three had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_5_the_deacons_furnace].title",
+   "old": "The Deacon's Furnace",
+   "new": "Coyle's Furnace",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Deacon' was never shown before the title used it, and Coyle had two names (VOICE rule 5). Gorski's line names Coyle; his Bible and his Sermon still show the preacher."
+  },
+  {
+   "key": "leadHooks[a2_5_the_deacons_furnace]",
+   "old": "Coyle burns his books tonight, a page at a time, reading Lamentations.",
+   "new": "Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work; 'Coyle's burning' is how a man says it on the telephone."
+  },
+  {
+   "key": "noirStory.cases[the_deacons_furnace].opening[0]",
+   "old": "The Coyle Brothers bottling plant, the furnace door open. The Deacon was reading Lamentations, chapter one.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].opening.says",
+   "old": "How doth the city sit solitary. Feed the fire, boys.",
+   "new": "Put every page in the fire, boys.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader's worst line: scripture nobody follows, and nobody talks that way. Coyle, on his figure at the furnace, gives his men the order."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].beats[0].steps[the_loading_dock].name",
+   "old": "The loading dock",
+   "new": "The loading dock",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].enemies[0].cast.name",
+   "old": "the stoker",
+   "new": "the stoker",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].beats[1].line.says",
+   "old": "Ashes to ashes, Mr. Sloane.",
+   "new": null,
+   "why": "Cut: a saying as a sting (rule 4); his opening line is enough."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].beats[1].steps[the_pages_that_havent_burned].name",
+   "old": "The pages that haven't burned",
+   "new": "The pages that haven't burned",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].beats[1].steps[defeat_leland_coyle].name",
+   "old": "Defeat Leland Coyle",
+   "new": "Defeat Leland Coyle",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].beats[2].steps[out_of_the_fire].name",
+   "old": "Out of the fire",
+   "new": "Out of the fire",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.enemies[coyle].name",
+   "old": "Leland Coyle",
+   "new": "Leland Coyle",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].waves[1].enemies[0].cast.name",
+   "old": "his choir",
+   "new": "his choir",
+   "why": "Passes: beside a boss who quotes scripture, his gunmen's name reads as his joke."
+  },
+  {
+   "key": "noirStory.cases[the_deacons_furnace].cracked[0]",
+   "old": "Coyle went down quoting Jeremiah. The pages that hadn't burned were the dig's, in his own hand: rye down the Crown Line, money back up the Hill. I beat out my sleeve and kept them.",
+   "new": null,
+   "why": "Cut: the close has no portrait; the scorched payroll pages in front carry what it found, their words painted (plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals])."
+  },
+  {
+   "key": "content.leads[a2_midpoint_union_hall_thursday_night].title",
+   "old": "Union Hall, Thursday Night",
+   "new": "Down Number Nine",
+   "why": "The plan's midpoint lead (A2_MIDPOINT) now leads to Down Number Nine (story-v2 BUILD C4); the Union Hall becomes the fixed day-11 case with no lead."
+  },
+  {
+   "key": "leadHooks[a2_midpoint_union_hall_thursday_night]",
+   "old": "Local 12 votes tonight on walking out. Dunne's men line the walls.",
+   "new": "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): Nell at the glass, telling it once; 'Mr. Sloane' goes, since the reader heard it on every card."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].opening[0]",
+   "old": "Local 12's hall on a Thursday. Dunne's men stood along the walls with their arms folded. Nobody had the floor.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].opening.says",
+   "old": "Chair don't recognize you, mister. Sit down.",
+   "new": "That's a company man, boys. Throw him out.",
+   "why": "The plan's Dunne tells the floor Augie is company (STORY.md 5.2): he says it to the room, and it is why the miners fight (rule 2)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].beats[0].steps[get_the_floor].name",
+   "old": "Get the floor",
+   "new": "Get the floor",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].optional.name",
+   "old": "The lamp on the floor",
+   "new": "The pin under the seats",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The lamp on the floor' lost the reader: the thing is a brass lapel pin shaped like a lamp, under the seats (the Casebook's own words)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].beats[1].line.says",
+   "old": "Three Hales up there. Family resemblance, they say.",
+   "new": null,
+   "why": "Cut: the three portraits behind the dais, one face and three plaques (new:fight:the_last_rally:painted), show it (rule 6)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].beats[1].steps[the_buried_safety_reports].name",
+   "old": "The buried safety reports",
+   "new": "The men's debts",
+   "why": "The plan's step (The men's notes); 'debts' reads cold where 'notes' reads as memos (rule 5)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].beats[1].steps[hold_the_floor].name",
+   "old": "Hold the floor",
+   "new": "Hold the floor",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].cracked[0]",
+   "old": "I read the buried safety reports into the microphone, one a minute. The sandhogs put on their caps and went home. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
+   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].name",
+   "old": "Sluice Gate Nine",
+   "new": "Sluice Gate Nine",
+   "why": "Passes: the boss has no lead card, so its name lies over the first frame; a sluice gate reads cold."
+  },
+  {
+   "key": "content.enemies[dunne].name",
+   "old": "Harlan Dunne",
+   "new": "Harlan Dunne",
+   "why": "Kept as his name at the Last Rally, where he stands as a person; the plan retires him as the boss (STORY.md 9)."
+  },
+  {
+   "key": "noirStory.cases[sluice_gate_nine].opening[0]",
+   "old": "Dunne opened Sluice Gate Nine to drown his books. The water was already moving.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].opening.says",
+   "old": "Union business, Sloane. Members only.",
+   "new": "Come on in, Mr. Sloane. The water's fine.",
+   "why": "Hale replaces Dunne (plan:STORY.md §5.2 [Opening (26 words)] #2): his radio warmth, standing dry in black water, is the tell (rule 2)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[0].steps[to_the_valve_wheel].name",
+   "old": "To the valve wheel",
+   "new": "To the valve wheel",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[0].steps[the_payroll_book].name",
+   "old": "The payroll book",
+   "new": "The paymaster's book",
+   "why": "The plan's step (STORY.md 5.2)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].rival.name",
+   "old": "The water rises",
+   "new": "The water rises",
+   "why": "Passes: the rival meter, drawn as the water's level."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[1].steps[close_it].name",
+   "old": "Close it",
+   "new": "Close the gate",
+   "why": "The plan's step (STORY.md 5.2); says what is closed."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[2].line.says",
+   "old": "Then you go down with the books.",
+   "new": null,
+   "why": "Cut: Dunne is not in the fight; the water took him at the wheel (drawn in the first frame)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[who_paid].name",
+   "old": "Who paid",
+   "new": "Get the men out",
+   "why": "The plan's step: the striking miners climb out of the water."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name",
+   "old": "Defeat Harlan Dunne",
+   "new": "Defeat Mayor Hale",
+   "why": "Hale is the boss (STORY.md 5.2)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name",
+   "old": "Coyle's gun",
+   "new": null,
+   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section)."
+  },
+  {
+   "key": "noirStory.cases[sluice_gate_nine].cracked[0]",
+   "old": "Dunne went under with his valve key. His payroll book said it plain: the dig's money came from City Hall, and the tunnel bent under Crown Hill to no station. Dot had walked up the Hill to sell the book back.",
+   "new": null,
+   "why": "Cut: no one is left for the portrait; the paymaster's book floating open in front, every page stamped (new:close:sluice_gate_nine:painted), and the closing cutscene (seams) carry it."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
+   "old": "Raid at midnight, Sloane. Be somewhere else.",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand's profile line must equal Section Four's opening (act2.pictures.md), and he says Mr. Sloane everywhere"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
+   "old": "Raid at midnight. And stay out of the Cut.",
+   "new": "This is company business, Mr. Sloane. Go home, and stay out of Number Nine.",
+   "why": "Editor (notes/editor.md): F11: Mr. Sloane, as in Room 9"
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].scene.name",
+   "old": "The Bell",
+   "new": "The Gilded Bell",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for one house (VOICE rule 5): the reader met 'the Gilded Bell' on the lead and 'The Bell' on two fights and stumbled."
+  },
+  {
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].passed[0]",
+   "old": "The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said.",
+   "new": "Take it with you. I never saw it.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech."
+  },
+  {
+   "key": "content.leads[a2_1_crates_off_the_molly_b].title",
+   "old": "Crates Off the Molly B.",
+   "new": "Crates Off the Molly B.",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_1_crates_off_the_molly_b]",
+   "old": "The Molly B. unloads Canadian fish that doesn't smell like fish.",
+   "new": "Those fish crates off the Molly B. clink when they set them down.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.leads[a2_1_crates_off_the_molly_b].text",
+   "old": "The Molly B. ties up at Pier Nine on Tuesday nights with a hold full of Canadian fish that doesn't smell like fish. Coyle's boys unload her by hand, fast, with the dock lights off. The trucks take the crates into the Cut, which is a funny place to take fish.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].name",
+   "old": "Crates Off the Molly B.",
+   "new": "Crates Off the Molly B.",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[crates_off_the_molly_b].opening[0]",
+   "old": "Pier Nine on a Tuesday, the dock lights out. The *Molly B.* rode low for a boat full of fish.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "noirStory.cases[crates_off_the_molly_b].openingBy[a2_1b_the_fish_trucks][0]",
+   "old": "I followed the fish trucks back to where they loaded: Pier Nine, lights out, and the *Molly B.*",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].opening.says",
+   "old": "Fish, mister. Canadian fish. Keep walking.",
+   "new": "It's fish. Keep walking.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].scene.name",
+   "old": "Pier Nine",
+   "new": "Pier Nine",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].enemies[0].cast.name",
+   "old": "the dock boss",
+   "new": "the dock boss",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].beats[0].steps[the_loading_door].name",
+   "old": "The loading door",
+   "new": "The loading door",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].beats[1].steps[a_crate_cracked].name",
+   "old": "A crate, cracked",
+   "new": "Crack a crate",
+   "why": "A plain step like its neighbours (rule 7)."
+  },
+  {
+   "key": "content.cases[crates_off_the_molly_b].beats[2].steps[the_stencil].name",
+   "old": "The stencil",
+   "new": "Where it's headed",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The stencil' lost the reader, and the lid's stencil is no longer painted; the step finds where the rye goes."
+  },
+  {
+   "key": "noirStory.cases[crates_off_the_molly_b].cracked[0]",
+   "old": "Under the fish the crates held Canadian rye, packed in straw. Every lid was stenciled CROWN LINE, by hand. Coyle's rye was riding the city's subway before the city did.",
+   "new": "That's going up to the company store at Number Nine. The miners pay double for it.",
+   "why": "The stevedore who watched from the crane gives the close a face (rule 1); the rye in straw and the lid stenciled for the colliery's stores are drawn (new:close:crates_off_the_molly_b:painted). The plan's company store, said once."
+  },
+  {
+   "key": "noirStory.cases[crates_off_the_molly_b].passed[0]",
+   "old": "The dock boss went into the lake and his boys went in after him. The crates stayed on the pier: rye under the fish, every lid stenciled CROWN LINE.",
+   "new": "That's going up to the company store at Number Nine. The miners pay double for it.",
+   "why": "A run sees one close: the same speech over the same crates."
+  },
+  {
+   "key": "noirStory.cases[crates_off_the_molly_b].hands",
+   "old": "A stevedore who'd watched from the crane had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_1b_the_fish_trucks].title",
+   "old": "The Fish Trucks",
+   "new": "The Fish Trucks",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_1b_the_fish_trucks]",
+   "old": "Fish trucks drive into the subway dig every Tuesday night.",
+   "new": null,
+   "why": "Cut: the arrival is the evening paper on the mat (the seams' picture), so nobody speaks; the title and the pin's picture, three COYLE BROS. FRESH FISH trucks on the mine road at night, say it (VOICE.md: none when the title says it)."
+  },
+  {
+   "key": "content.leads[a2_1b_the_fish_trucks].text",
+   "old": "Every Tuesday night three trucks lettered COYLE BROS. FRESH FISH drive past the fish market without stopping and down the ramp into the Crown Line dig. Nobody digging a subway eats that much fish. The trucks load off Pier Nine, where the dock lights go out at ten.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.leads[a2_2_the_steward_in_the_footing].title",
+   "old": "The Steward in the Footing",
+   "new": "The Steward's Report",
+   "why": "The plan's name (STORY.md 11); a footing is a builder's word the plan drops."
+  },
+  {
+   "key": "leadHooks[a2_2_the_steward_in_the_footing]",
+   "old": "A shop steward filed a safety report and vanished that week.",
+   "new": "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.",
+   "why": "Checker (notes/check.md): a pool lead, so this card can come on day 2 or 3, before Nell's midpoint card shows who Walt is; \"My Walt\" says it in her mouth, as her midpoint card does (VOICE rule 5). Round 2: Nell, as she counts things; 'Mr. Sloane' goes, since the reader heard it on every card."
+  },
+  {
+   "key": "content.leads[a2_2_the_steward_in_the_footing].text",
+   "old": "Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missing the same week. His widow says the report called the tunnel \"going the wrong way.\" The site office keeps its own hours. The men he worked with won't say his name above a whisper.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].name",
+   "old": "The Steward in the Footing",
+   "new": "The Steward's Report",
+   "why": "The plan's name, the same as the lead's."
+  },
+  {
+   "key": "noirStory.cases[the_steward_in_the_footing].opening[0]",
+   "old": "Walt Pacek's widow said the site office kept its own hours. So did I.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].opening.says",
+   "old": "Site's closed. Local Twelve men only.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it; the union man at the gate is on the board by his name."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].scene.name",
+   "old": "The Cut",
+   "new": "The Cut",
+   "why": "Passes: the district on the map, where the colliery's pithead stands (STORY.md 5.2)."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].enemies[2].cast.name",
+   "old": "the dig's cop",
+   "new": "the company cop",
+   "why": "The plan makes the dig the colliery (STORY.md 6.2)."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].waves[1].enemies[0].cast.name",
+   "old": "the shift boss",
+   "new": "the gang boss",
+   "why": "The plan's rename, so the shift boss at Section Four is one man (story-v2 BUILD C5 table)."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].waves[1].enemies[1].cast.name",
+   "old": "Dunne's gunman",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut to the kind's own name (Hired Gun): Dunne is not shown before the Last Rally, and this case can come first."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].beats[0].steps[the_site_office].name",
+   "old": "The site office",
+   "new": "The site office",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].beats[0].steps[the_men_who_wont_say_his_name].name",
+   "old": "The men who won't say his name",
+   "new": "The men who won't say his name",
+   "why": "Passes: plain, with the men drawn turning away."
+  },
+  {
+   "key": "content.cases[the_steward_in_the_footing].beats[1].steps[the_survey].name",
+   "old": "The survey",
+   "new": "The survey",
+   "why": "Passes: the step and the exhibit share the name (STORY.md 6.4, Walt's survey)."
+  },
+  {
+   "key": "noirStory.cases[the_steward_in_the_footing].cracked[0]",
+   "old": "Pacek's survey was in the drafting table, under the payroll. The tunnel bent under Crown Hill, to no station. The city's inspector had photographed every heading on glass, and Dunne's men were asking where he kept the plates.",
+   "new": null,
+   "why": "Cut: the close has no portrait; Walt's fourth report open in front, its survey map with his pencil line run out past the shore (new:close:the_steward_s_report:painted), carries it, and the receipt pinned to it (new:close:the_steward_s_report:receipt) hands on Glass Plates."
+  },
+  {
+   "key": "noirStory.cases[the_steward_in_the_footing].passed[0]",
+   "old": "The men walked off and Dunne's gunman went down the ladder the fast way. Pacek's survey was in the drafting table: the tunnel bent under Crown Hill, to no station. Pinned to it, a receipt for the city inspector's glass plates.",
+   "new": null,
+   "why": "Cut: the same picture closes it either way."
+  },
+  {
+   "key": "content.leads[a2_8_glass_plates].title",
+   "old": "Glass Plates",
+   "new": "Glass Plates",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_8_glass_plates]",
+   "old": "The city's tunnel inspector photographed Section Four. Dunne wants the plates.",
+   "new": null,
+   "why": "Cut: the receipt from the Steward's close is in the card's corner (new:close:the_steward_s_report:receipt); nobody brought it."
+  },
+  {
+   "key": "content.leads[a2_8_glass_plates].text",
+   "old": "Emil Ostrow photographs every heading on the Crown Line for the city, on glass, the old way. He photographed Section Four the week before it caved in, and the week Walt Pacek went missing. Dunne's men have been asking at the camera shop where Ostrow keeps his darkroom. The plates are still wet.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[glass_plates].name",
+   "old": "Glass Plates",
+   "new": "Glass Plates",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[glass_plates].opening[0]",
+   "old": "Emil Ostrow photographed every heading for the city, on glass. Dunne's men had found his darkroom before I did.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[glass_plates].opening.says",
+   "old": "They broke the door. They want my plates.",
+   "new": "They broke the door. They want my plates.",
+   "why": "Passes: Ostrow, frightened, to the man who came in (rule 2)."
+  },
+  {
+   "key": "content.cases[glass_plates].scene.name",
+   "old": "The Darkroom",
+   "new": "The Darkroom",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[glass_plates].waves[1].enemies[0].cast.name",
+   "old": "the man with the kerosene",
+   "new": "the man with the kerosene",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[glass_plates].beats[0].steps[develop_the_plate].name",
+   "old": "Develop the plate",
+   "new": "Develop the pictures",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Develop the plate' lost the reader, who took a beat on 'plates'; in the darkroom, at the trays, 'pictures' says it."
+  },
+  {
+   "key": "content.cases[glass_plates].beats[0].steps[keep_them_off_the_line].name",
+   "old": "Keep them off the line",
+   "new": "Keep them off Ostrow",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'what line?' (the reader). The step is keeping the men who broke in away from Ostrow at his trays."
+  },
+  {
+   "key": "content.cases[glass_plates].beats[1].steps[read_the_bearings].name",
+   "old": "Read the bearings",
+   "new": "The old plate",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the step is the 1889 plate Ostrow holds to the light; the name points at it."
+  },
+  {
+   "key": "content.cases[glass_plates].beats[1].line.says",
+   "old": "Eighteen eighty-nine. The mayor's grandfather. Spitting image.",
+   "new": "That's the mayor's grandfather, at the flood in 1889. Spitting image, isn't he?",
+   "why": "Ostrow holds the old plate to the light and tells Augie whose face it is: the plan's dull cover (STORY.md 9), in a whole sentence and a question instead of three fragments (rule 4)."
+  },
+  {
+   "key": "noirStory.cases[glass_plates].cracked[0]",
+   "old": "Ostrow wrapped the dry plates in his undershirt and gave them to me. The bearings ran under Crown Hill, the same as Pacek's survey. 'The city paid for every one,' he said. 'Nobody at City Hall ever looked.'",
+   "new": "You keep the plates. Those men will be back for them.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard two tidy parallel sentences. Ostrow, his door broken in, hands the plates over because he is afraid to keep them (rule 2). That City Hall never looked is dropped (act2.facts.md, Lost)."
+  },
+  {
+   "key": "noirStory.cases[glass_plates].passed[0]",
+   "old": "The man with the kerosene never struck his match. Ostrow's plates came through wet and whole, and he gave them to me in his undershirt. The bearings ran under Crown Hill.",
+   "new": "You keep the plates. Those men will be back for them.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech."
+  },
+  {
+   "key": "noirStory.cases[glass_plates].hands",
+   "old": "Ostrow, packing up his trays, told me one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_3_rosa_hears_things].title",
+   "old": "Rosa Hears Things",
+   "new": "Rosa Hears Things",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[a2_3_rosa_hears_things]",
+   "old": "Coyle's bookkeeper plays stud tonight, and Rosa pours. Keep up.",
+   "new": "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "content.leads[a2_3_rosa_hears_things].text",
+   "old": "Coyle's bookkeeper is playing stud tonight in the back room of the Gilded Bell with a precinct sergeant, and he plays worse the more he drinks. Rosa says she'll pour. You'd have to keep up with him.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "noirStory.cases[rosa_hears_things].opening[0]",
+   "old": "Rosa poured me into the back room's empty chair. The bookkeeper dealt me in like I was money.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].scene.name",
+   "old": "Rosa Pours",
+   "new": "Rosa's Back Room",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader listed it among labels nobody would say: a sentence where a room's name goes. The room is the back room of her lead ('my back room'); 'Rosa's' keeps it apart from Act 1's The Back Room at Sorkin's. Its actions A Round and Wipes the Bar stay."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].scene.pattern.actions[a_round_from_rosa].name",
+   "old": "A Round",
+   "new": "A Round",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[rosa_hears_things].scene.pattern.actions[wipes_the_bar].name",
+   "old": "Wipes the Bar",
+   "new": "Wipes the Bar",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[rosa_hears_things].passed[0]",
+   "old": "Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle.",
+   "new": "The city pays those special police double what strikebreakers get.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): a run sees one close: the same speech."
+  },
+  {
+   "key": "noirStory.cases[rosa_hears_things].hands",
+   "old": "Rosa topped me up and had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_3b_the_sergeants_game].text",
+   "old": "A precinct sergeant has lost his pension to Coyle's bookkeeper one Thursday at a time, in the back room of the Gilded Bell. The bookkeeper keeps the Bell's books in his head and gets them wrong after the fourth drink. Rosa Quill pours. She says the chair across from him is empty tonight.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.leads[a2_4_the_hill_account].text",
+   "old": "Coyle's money goes out every Friday to an account his bookkeepers call \"the Hill,\" paid in silver, not cash. The Lantern Row Savings Bank clears it and keeps a night man who used to box.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_hill_account].name",
+   "old": "The Hill Account",
+   "new": "The Hill Account",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "content.cases[the_hill_account].scene.name",
+   "old": "The Savings Bank",
+   "new": "The Savings Bank",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[the_hill_account].enemies[2].cast.name",
+   "old": "the beat cop",
+   "new": "the beat cop",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "noirStory.cases[the_hill_account].passed[0]",
+   "old": "The night man went ten rounds again, short. I left with the deposit books under my coat. Every Friday's silver, signed for in one careful hand: C. Ashworth, for the C.I.L.",
+   "new": "It all goes out again on Monday, to the mayor's campaign.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech."
+  },
+  {
+   "key": "noirStory.cases[the_hill_account].hands",
+   "old": "The night man, sitting up, sold me one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_9_section_four].text",
+   "old": "The heading on Section Four of the Crown Line came down at six this morning with four men under it. The company has posted a guard and called it an act of God. The men on the surface can hear tapping on the pipe. Nobody has been sent down, because the company is still deciding whose fault it is.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.leads[a2_9_section_four].cold.says",
+   "old": "The union hall's sandhogs won't sit down for the reports.",
+   "new": null,
+   "why": "Cut: a cold open never goes cold, and the plan retires cave_in_unanswered (STORY.md 5.2)."
+  },
+  {
+   "key": "content.cases[section_four].name",
+   "old": "Section Four",
+   "new": "Section Four",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "content.cases[section_four].scene.name",
+   "old": "The Fall",
+   "new": "The Roof",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard Rockfall repeat The Fall. The room's chips now read 'The Roof: Rockfall' and 'The Roof: Loose Stones', what is coming down and from where."
+  },
+  {
+   "key": "content.cases[section_four].scene.pattern.actions[the_fall].name",
+   "old": "The Fall",
+   "new": "Rockfall",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader saw 'The Fall' twice, as the scene and its move, and could not tell them apart. The move is named for what it does: rock coming down on Augie each turn. Round 3 (cold2/act2.r2.md): the second reader still heard Rockfall repeat The Fall, so the room is now The Roof."
+  },
+  {
+   "key": "content.cases[section_four].scene.pattern.actions[settling].name",
+   "old": "Settling",
+   "new": "Loose Stones",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Settling' lost the reader. Once the set is shored, smaller stones still fall: the move says so."
+  },
+  {
+   "key": "noirStory.cases[section_four].hands",
+   "old": "The shift boss, still sitting, told me one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_midpoint_union_hall_thursday_night].text",
+   "old": "After the cave-in on Section Four, Local 12 votes tonight on walking out. Dunne's men will be standing along the walls, and the men in the seats know their faces. Somebody has to get the floor and hold it.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].name",
+   "old": "Union Hall, Thursday Night",
+   "new": "The Last Rally",
+   "why": "The plan's late case (STORY.md 5.2): fixed on day 11 with no lead card, so this name lies over its first frame; shorter than 'Union Hall, the Last Rally', and it matches the handbill (seams)."
+  },
+  {
+   "key": "content.cases[union_hall_thursday_night].scene.name",
+   "old": "Local 12",
+   "new": "The Union Hall",
+   "why": "'Local 12' is not shown cold (rule 5)."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].passed[0]",
+   "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
+   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].swap[0].then.cracked[0]",
+   "old": "I read the buried safety reports into the microphone, one a minute. Section Four's shift sat in the back and wouldn't stand for anybody. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
+   "new": null,
+   "why": "Cut: this swap read cave_in_unanswered, which the plan retires."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].swap[0].then.passed[0]",
+   "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
+   "new": null,
+   "why": "Cut: the same retired swap."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].add[0].then",
+   "old": "A brass lamp pin from under the seats went in my pocket.",
+   "new": null,
+   "why": "Cut: the brass lamp pin is drawn in Augie's palm in the close, and its pay on the optional step; lapel_lamp's Casebook line names it."
+  },
+  {
+   "key": "noirStory.cases[union_hall_thursday_night].hands",
+   "old": "The chairman had one more thing for me.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_5_the_deacons_furnace].text",
+   "old": "The Treasury men are coming for Leland Coyle on Friday, and Leland knows it. Tonight his books go into the furnace at the Coyle Brothers bottling plant, a page at a time, while he reads Lamentations aloud to the men feeding it. The Deacon doesn't go anywhere without his choir.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].name",
+   "old": "The Deacon's Furnace",
+   "new": "Coyle's Furnace",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the same name as its lead card (rule 5)."
+  },
+  {
+   "key": "content.cases[the_deacons_furnace].scene.name",
+   "old": "The Bottling Plant",
+   "new": "The Bottling Plant",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "noirStory.cases[the_deacons_furnace].hands",
+   "old": "Coyle's stoker, hands up, had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[a2_6_pour_night].text",
+   "old": "Gus Vukovich pours Local 12's footings, and lately he pours them at night, after the inspectors go home. Three men who talked to the Treasury are on tonight's roster. Gus has never once been late for a pour. The concrete truck is due at ten.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[pour_night].name",
+   "old": "Pour Night",
+   "new": "Pour Night",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "content.cases[pour_night].scene.name",
+   "old": "The Cut at Night",
+   "new": "The Cut at Night",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.leads[a2_7_bennys_envelope].text",
+   "old": "Benny Lusk wants to buy you a drink at the Gilded Bell, his treat, tonight only. He says it's about your pension. Benny never talked pensions in his life without two men standing behind him.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[bennys_envelope].name",
+   "old": "Benny's Envelope",
+   "new": "Benny's Envelope",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "content.cases[bennys_envelope].scene.name",
+   "old": "The Bell",
+   "new": "The Gilded Bell",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for one house (rule 5)."
+  },
+  {
+   "key": "content.leads[street_policy_writer_act2].title",
+   "old": "The Policy Writer",
+   "new": "The Numbers Man",
+   "why": "'Policy' is the numbers game's period name, which a newcomer reads as insurance (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_policy_writer_act2]",
+   "old": "A policy writer on Lantern Row pays sixty to one. Nobody collects.",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it)."
+  },
+  {
+   "key": "content.leads[street_policy_writer_act2].text",
+   "old": "A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He keeps the day's slips in his hat and a Coyle man at his elbow. The beat cop hasn't decided whose side he's on.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].name",
+   "old": "The Policy Writer",
+   "new": "The Numbers Man",
+   "why": "The same name as its lead."
+  },
+  {
+   "key": "noirStory.cases[the_policy_writer_act2].opening[0]",
+   "old": "The policy writer worked the corner by the barbershop, slips in his hat and a Coyle man at his elbow.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].opening.says",
+   "old": "Play a number, mister. Nickel gets you sixty.",
+   "new": "Play a number, mister. Nickel gets you sixty.",
+   "why": "Passes: a numbers man's pitch on a corner (rule 2)."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].scene.name",
+   "old": "Lantern Row",
+   "new": "Lantern Row",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].enemies[0].cast.name",
+   "old": "the policy writer",
+   "new": "the numbers man",
+   "why": "As the title (rule 5)."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].enemies[1].cast.name",
+   "old": "his muscle",
+   "new": "his muscle",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].enemies[2].cast.name",
+   "old": "the lookout",
+   "new": "the lookout",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].waves[1].enemies[0].cast.name",
+   "old": "the beat cop",
+   "new": "the beat cop",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].waves[1].enemies[2].cast.name",
+   "old": "Coyle's collector",
+   "new": "the collector",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader met 'Sal' with nobody to put the name to: a run that skipped Act 1's Big Sal never saw him. The collector is enough on his figure; Big Sal shows himself at the close, his name under his portrait the first time."
+  },
+  {
+   "key": "content.cases[the_policy_writer_act2].beats[1].steps[the_days_take].name",
+   "old": "The day's take",
+   "new": "The day's take",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[the_policy_writer_act2].cracked[0]",
+   "old": "Every slip in his hat carried the same number. The Row got its nickels back. The policy writer got a head start.",
+   "new": "That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader found it heavy with explaining and gave it to the numbers man. Big Sal, at the barbershop door, tells Augie whose money he just took (rule 2, threats as manners); that he collected for the Ragman before is Act 1's, and 'now that the Ragman's dead' carries the plan's 'his paper ain't' (sal-collects). act2.read.md now puts his name under his portrait."
+  },
+  {
+   "key": "noirStory.cases[the_policy_writer_act2].hands",
+   "old": "A barber in his doorway had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_tunnel_mouth_act2].title",
+   "old": "The Tunnel Mouth",
+   "new": "The Pit Mouth",
+   "why": "The plan's name (STORY.md 11)."
+  },
+  {
+   "key": "leadHooks[street_tunnel_mouth_act2]",
+   "old": "Crates come up out of the subway dig every night.",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it)."
+  },
+  {
+   "key": "content.leads[street_tunnel_mouth_act2].text",
+   "old": "Crates come up out of the Crown Line dig every night, carried by men who aren't sandhogs. They come up faster than anybody can count them. There's a timber gate on the tunnel mouth that nobody ever drops.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].name",
+   "old": "The Tunnel Mouth",
+   "new": "The Pit Mouth",
+   "why": "The same name as its lead."
+  },
+  {
+   "key": "noirStory.cases[the_tunnel_mouth_act2].opening[0]",
+   "old": "The tunnel mouth at night, lamps on wires, crates coming up hand over hand.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].scene.name",
+   "old": "The Crown Line's Mouth",
+   "new": "The Pithead",
+   "why": "The plan makes the subway dig the colliery (STORY.md 6.2)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].scene.pattern.actions[crates_stacked].name",
+   "old": "Crates Stacked",
+   "new": "Crates Stacked",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].scene.pattern.actions[up_the_tunnel].name",
+   "old": "Up the Tunnel",
+   "new": "Up the Shaft",
+   "why": "The colliery's shaft (STORY.md 6.2)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].scene.pattern.actions[the_loads_up].name",
+   "old": "The Load's Up",
+   "new": "The Load's Up",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].scene.pattern.actions[gate_down].name",
+   "old": "Gate Down",
+   "new": "Gate Down",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].enemies[1].cast.name",
+   "old": "the tunnel cop",
+   "new": "the company cop",
+   "why": "The colliery's (STORY.md 6.2)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].waves[1].enemies[0].cast.name",
+   "old": "the night foreman",
+   "new": "the night boss",
+   "why": "The plan's 'pithead's night boss' (story-v2 BUILD C6), shortened."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].beats[0].steps[drop_the_gate].name",
+   "old": "Drop the gate",
+   "new": "Drop the gate",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_tunnel_mouth_act2].beats[1].steps[the_crates].name",
+   "old": "The crates",
+   "new": "The crates",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[the_tunnel_mouth_act2].cracked[0]",
+   "old": "The timber gate came down like a church door. The crates stayed in the tunnel, and so did the men who carried them, until morning.",
+   "new": "Those are company divers. They work the old flooded tunnels.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
+  },
+  {
+   "key": "noirStory.cases[the_tunnel_mouth_act2].hands",
+   "old": "A sandhog off the night shift had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_rye_under_the_bread_act2].title",
+   "old": "Rye Under the Bread",
+   "new": "Rye Under the Bread",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_rye_under_the_bread_act2]",
+   "old": "A bakery truck went off Pier Nine, heavy with rye.",
+   "new": "A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): Doc's 'before they bring him to me' was a sting at the end of the cards' one shape; he says what he wants."
+  },
+  {
+   "key": "content.leads[street_rye_under_the_bread_act2].text",
+   "old": "A bakery truck went off the end of Pier Nine before dawn, heavy for a load of bread, with the driver still in the cab. The water is cold enough to stop a heart. The cases in the back clink.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].name",
+   "old": "Rye Under the Bread",
+   "new": "Rye Under the Bread",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[rye_under_the_bread_act2].opening[0]",
+   "old": "The bakery truck was going down nose first and the bread was floating. The rye wasn't.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].scene.name",
+   "old": "The Cold Water",
+   "new": "The Lake",
+   "why": "Editor (notes/editor.md): F8: the truck's room is The Lake in Acts 1 and 3 (one name for one room)"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].scene.pattern.actions[cold_water_act2].name",
+   "old": "Cold water",
+   "new": "Cold water",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].scene.pattern.actions[the_water_floods_in_act2].name",
+   "old": "Cold water",
+   "new": "Rising water",
+   "why": "Editor (notes/editor.md): F8: the lake's second move is Rising water in Acts 1 and 3; the room never says one word twice"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].beats[0].steps[the_cab_door].name",
+   "old": "The cab door",
+   "new": "Force the cab door",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Act 3's)"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].beats[1].steps[the_drivers_belt].name",
+   "old": "The driver's belt",
+   "new": "Haul the driver out",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Acts 1 and 3)"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].beats[2].steps[up_the_ladder].name",
+   "old": "Up the ladder",
+   "new": "Up the ladder",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].optional.name",
+   "old": "A case of rye",
+   "new": "A case of rye",
+   "why": "Passes: the optional step, its pay drawn on its dotted frame."
+  },
+  {
+   "key": "noirStory.cases[rye_under_the_bread_act2].cracked[0]",
+   "old": "The driver came up blue and asked after his cases before his breath. I let him think they were on the bottom.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader liked it but would not miss it; the driver, blue in a blanket on the pier, is the close."
+  },
+  {
+   "key": "noirStory.cases[rye_under_the_bread_act2].hands",
+   "old": "When his teeth stopped, he talked.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_wake_at_the_anchor_act2].title",
+   "old": "The Wake at the Anchor",
+   "new": "The Wake at the Anchor",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_wake_at_the_anchor_act2]",
+   "old": "A sandhog died of bathtub gin. His brother found the seller.",
+   "new": "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the title says the wake and the Anchor; the cobbler says the rest, without the cards' 'Mr. Sloane'. Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); the cobbler says bathtub gin."
+  },
+  {
+   "key": "content.leads[street_wake_at_the_anchor_act2].text",
+   "old": "A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him by the collar, and the whole room is standing rounds. Somebody is going to swing before the toast is done.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].name",
+   "old": "The Wake at the Anchor",
+   "new": "The Wake at the Anchor",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[the_wake_at_the_anchor_act2].opening[0]",
+   "old": "The wake had the bootlegger by the collar. Nobody had the dead man's brother by the arm.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].opening.says",
+   "old": "He drank your gin, Feeney. Now he's dead.",
+   "new": "He drank your gin, Feeney. Now he's dead.",
+   "why": "Passes: the brother to the man he has by the collar (rule 2)."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].scene.name",
+   "old": "The Wake",
+   "new": "The Wake",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].scene.pattern.actions[a_round_for_the_dead].name",
+   "old": "A Round for the Dead",
+   "new": "A Round for the Dead",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].scene.pattern.actions[a_toast].name",
+   "old": "A Toast",
+   "new": "A Toast",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].enemies[0].cast.name",
+   "old": "the brother",
+   "new": "the brother",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].enemies[1].cast.name",
+   "old": "Feeney",
+   "new": "Feeney",
+   "why": "Passes: the name the brother says as it opens."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].waves[1].enemies[0].cast.name",
+   "old": "the widow's brother",
+   "new": "the widow's brother",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].beats[0].steps[get_between_them].name",
+   "old": "Get between them",
+   "new": "Get between them",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[the_wake_at_the_anchor_act2].beats[1].steps[break_it_up].name",
+   "old": "Break it up",
+   "new": "Break it up",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[the_wake_at_the_anchor_act2].cracked[0]",
+   "old": "Nobody swung. Feeney paid for the coffin and the brother let him live. They drank to the dead man together, which is the Anchor's idea of justice.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The picture says it: the brother and Feeney drinking together by the coffin."
+  },
+  {
+   "key": "noirStory.cases[the_wake_at_the_anchor_act2].hands",
+   "old": "Over the last round, the brother talked.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_raid_wagon_act2].title",
+   "old": "The Raid Wagon",
+   "new": "The Raid Wagon",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_raid_wagon_act2]",
+   "old": "The dry squad has Rosa Quill against the wagon.",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it); Rosa against the wagon in the rain is the pin's picture, and 'dry squad' is slang (rule 4). Ruling (notes/rulings.md, 2026-12-09): the cut stands because the title and the pin's picture say it; \"dry squad\" was never the fault."
+  },
+  {
+   "key": "content.leads[street_raid_wagon_act2].text",
+   "old": "The dry squad has Rosa Quill up against the wagon in the rain, and the wagon's men are climbing down. She says she only pours the stuff. They'd like her to say it to a judge.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].name",
+   "old": "The Raid Wagon",
+   "new": "The Raid Wagon",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[the_raid_wagon_act2].opening[0]",
+   "old": "The wagon's doors were open, and Rosa was halfway to them, telling the dry squad about her rights.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].opening.says",
+   "old": "Sloane! Tell him I only pour the stuff!",
+   "new": "Sloane! Tell him I only pour the stuff!",
+   "why": "Passes: Rosa, held at the wagon, to the man she knows (rule 2)."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].scene.name",
+   "old": "The Wagon",
+   "new": "The Wagon",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].waves[1].enemies[0].cast.name",
+   "old": "the wagon cop",
+   "new": "the wagon cop",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].beats[0].steps[rosas_story].name",
+   "old": "Rosa's story",
+   "new": "Back up Rosa's story",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Rosa's story' lost the reader; the step is Augie backing her up."
+  },
+  {
+   "key": "content.cases[the_raid_wagon_act2].beats[1].steps[get_her_clear].name",
+   "old": "Get her clear",
+   "new": "Get her clear",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[the_raid_wagon_act2].cracked[0]",
+   "old": "The wagon went back to the Fourth with nobody in it. Rosa fixed her waves in its mirror. 'I only pour it,' she said. 'You I'd pour for free.'",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. Rosa fixing her hair in the wagon's mirror is the close."
+  },
+  {
+   "key": "noirStory.cases[the_raid_wagon_act2].hands",
+   "old": "Rosa, dry again, had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_bag_man_act2].title",
+   "old": "The Bag Man",
+   "new": "The Bag Man",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_bag_man_act2]",
+   "old": "Coyle's bag man walks Friday's money down Lantern Row.",
+   "new": "A bag man comes down Lantern Row tonight with two bags. Find out where the money goes.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa says what she wants (rule 2); 'Only one of them is money' was a turn on the last beat."
+  },
+  {
+   "key": "content.leads[street_bag_man_act2].text",
+   "old": "Coyle's bag man walks Friday's money down Lantern Row with a bootlegger for company, and the Bell's night man waits under the bell sign to take it in. Only one of the bags is the money.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].name",
+   "old": "The Bag Man",
+   "new": "The Bag Man",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[the_bag_man_act2].opening[0]",
+   "old": "Friday on Lantern Row. Two bags, one man carrying both, and the night man waiting under the bell.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].opening.says",
+   "old": "Coyle's money, pal. Walk around.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].scene.name",
+   "old": "Lantern Row",
+   "new": "Lantern Row",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].enemies[0].cast.name",
+   "old": "the bag man",
+   "new": "the bag man",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].waves[1].enemies[0].cast.name",
+   "old": "the night man",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut to the kind's own name (Bouncer): 'the Bell' was a second name for the Gilded Bell (rule 5)."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].beats[0].steps[which_bag].name",
+   "old": "Which bag",
+   "new": "Find the right bag",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Which bag' lost the reader; the step finds the bag with the money."
+  },
+  {
+   "key": "content.cases[the_bag_man_act2].beats[1].steps[the_bag].name",
+   "old": "The bag",
+   "new": "Take the bag",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the step is taking it off him."
+  },
+  {
+   "key": "noirStory.cases[the_bag_man_act2].cracked[0]",
+   "old": "The right bag held Friday's take and a deposit slip for the Lantern Row Savings Bank. The night man never got it. Neither did Coyle.",
+   "new": null,
+   "why": "Cut: no portrait; the deposit slip in the right bag is painted in front (new:close:the_bag_man:painted), the plan's Hale-for-Mayor Committee."
+  },
+  {
+   "key": "noirStory.cases[the_bag_man_act2].hands",
+   "old": "A shoeshine boy under the bell had one more.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_picket_coffee_act2].title",
+   "old": "Coffee on the Picket Line",
+   "new": "Coffee on the Picket Line",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_picket_coffee_act2]",
+   "old": "Scabs took the strikers' coffee. Somebody ought to say something.",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it)."
+  },
+  {
+   "key": "content.leads[street_picket_coffee_act2].text",
+   "old": "Scabs took the strikers' coffee off the picket line at the Cut, and the old sandhog at the burn barrel watched them do it. Somebody ought to say something. The scabs came on a wagon, and the wagon has more of them.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].name",
+   "old": "Coffee on the Picket Line",
+   "new": "Coffee on the Picket Line",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[coffee_on_the_picket_line_act2].opening[0]",
+   "old": "The old sandhog at the burn barrel didn't look up. The scabs were drinking his coffee.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].opening.says",
+   "old": "Coffee's for working men. You working, mister?",
+   "new": "Coffee's for working men. You working?",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work; the question is the taunt without it."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].scene.name",
+   "old": "The Picket Line",
+   "new": "The Picket Line",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].enemies[0].cast.name",
+   "old": "the scab foreman",
+   "new": "the special policeman",
+   "why": "The plan recasts him on the special police's figure (story-v2 BUILD C6)."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].beats[0].steps[ask_the_old_man].name",
+   "old": "Ask the old man",
+   "new": "Ask the old man",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].beats[1].steps[off_the_scabs_wagon].name",
+   "old": "Off the scabs' wagon",
+   "new": "Off the scabs' wagon",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader did not know 'scabs' wagon'. The step says what Augie does: the strikebreakers took the strikers' coffee, and he gets it back. Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the special policeman drinking off the strikebreakers' wagon is the picture."
+  },
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].optional.name",
+   "old": "Share the coffee",
+   "new": "Share the coffee",
+   "why": "Passes: the optional step, its pay drawn on its dotted frame."
+  },
+  {
+   "key": "noirStory.cases[coffee_on_the_picket_line_act2].cracked[0]",
+   "old": "The scabs' wagon went back empty and the coffee came back hot. The old sandhog poured me the first cup, which on a picket line is a speech.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The old miner pouring the first cup is the close."
+  },
+  {
+   "key": "noirStory.cases[coffee_on_the_picket_line_act2].hands",
+   "old": "Over the second cup, the old man talked.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.leads[street_rye_on_the_trolley_act2].title",
+   "old": "Rye on the Trolley",
+   "new": "Rye on the Trolley",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "leadHooks[street_rye_on_the_trolley_act2]",
+   "old": "Two men ride the Cable Street trolley with suitcases that clink.",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it)."
+  },
+  {
+   "key": "content.leads[street_rye_on_the_trolley_act2].text",
+   "old": "Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at the car barn, end of the line. Whatever is in the suitcases had better be gone by then.",
+   "new": null,
+   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].name",
+   "old": "Rye on the Trolley",
+   "new": "Rye on the Trolley",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first."
+  },
+  {
+   "key": "noirStory.cases[rye_on_the_trolley_act2].opening[0]",
+   "old": "The Cable Street car, two men and four suitcases, and every suitcase clinked on the turns.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].opening.says",
+   "old": "Next stop, the car barn. End of the line.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader would not miss it, and 'End of the line' was a sting."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].scene.name",
+   "old": "The Trolley",
+   "new": "The Trolley",
+   "why": "Passes: names the room plainly."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].enemies[0].cast.name",
+   "old": "the one with the suitcase",
+   "new": "the one with the suitcase",
+   "why": "Passes: a plain name plate."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].beats[0].steps[which_suitcases].name",
+   "old": "Which suitcases",
+   "new": "Find the rye",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Which suitcases' lost the reader; with it named, 'Before the next stop' reads as its deadline."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].beats[1].steps[before_the_next_stop].name",
+   "old": "Before the next stop",
+   "new": "Before the next stop",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "noirStory.cases[rye_on_the_trolley_act2].cracked[0]",
+   "old": "The suitcases went off the back platform at Ninth into a coal cart. The dry agents boarded at the barn and found two men with nothing to carry. The motorman winked.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut, as the reader asked. The motorman winking as the dry agents board is the close."
+  },
+  {
+   "key": "noirStory.cases[rye_on_the_trolley_act2].hands",
+   "old": "At the barn, the motorman had a word.",
+   "new": null,
+   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].scene.name",
+   "old": "The Flood",
+   "new": "Black Water",
+   "why": "The plan's Scene (STORY.md 9)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].scene.pattern.actions[the_flood].name",
+   "old": "The Flood",
+   "new": "Rising",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader saw 'The Water Rises' (the scene's move) and 'The water rises' (the meter) side by side. The meter keeps its name; the move is the water's state, as its other move 'Draining' is."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].scene.pattern.actions[draining].name",
+   "old": "Draining",
+   "new": "Draining",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.cases[sluice_gate_nine].told",
+   "old": "The dig's money came from City Hall. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back.",
+   "new": null,
+   "why": "Cut: the plan drops the told line (story-v2 BUILD C5); the close and the closing cutscene carry the act's end."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Day 5]",
+   "old": "The company hired Coyle's guns as special police.",
+   "new": null,
+   "why": "Replaced: the same Casebook line sits on content.flags[coyle_asking].meaning, which the plan renames special_police."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Day 9]",
+   "old": "Hale wants the strike broken before the vote.",
+   "new": null,
+   "why": "Replaced: the same line sits on content.flags[dunne_paying].meaning, which the plan renames strike_broken."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Opening (30 words)]",
+   "old": "Section Four of the Hale Colliery. The company's guard had a rifle and his orders. Under the fall, four men tapping on a pipe, and under them, something tapping back.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Said as it opens (Strand)]",
+   "old": "Company business, Sloane. Be somewhere else.",
+   "new": null,
+   "why": "Replaced: Strand's line sits on content.cases[section_four].opening.says, rewritten there."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (32 words)]",
+   "old": "We brought all four up by their tapping. The shift boss sat down in the mud. 'God don't shore with green timber.' Hale came down for the photographers after, in wet shoes.",
+   "new": null,
+   "why": "Replaced: Section Four's close sits on noirStory.cases[section_four].cracked[0], as the shift boss's speech; Hale's wet shoes are drawn."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Opening]",
+   "old": "The cage down Number Nine at the shift change. Below the third level, every lamp was out.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps (first pass)]",
+   "old": "Down the cage",
+   "new": "Down the cage",
+   "why": "Passes: plain, with the cage drawn at the top of the shaft."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps (first pass)] #2",
+   "old": "What they're digging",
+   "new": "What the deep shift digs",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tell who 'they' were. The step says it."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps (first pass)] #3",
+   "old": "The men who still know their names",
+   "new": "Talk the miner out",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader could not read 'the men who still know their names' until Nell's name came; the step is talking the honest miner up the ladder, as Act 1's 'Talk Stanley out'."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps (first pass)] #4",
+   "old": "Up before the shift change",
+   "new": "Up before the shift change",
+   "why": "Passes: a plain step name (rule 7)."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Optional]",
+   "old": "Say Nell's name",
+   "new": "Say Nell's name",
+   "why": "Passes: Nell's name is under her face on the lead card and at the cage."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (30 words, 41 with the add)]",
+   "old": "The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League.",
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader: nobody says this to anyone, and the picture does the work. The close is drawn: the black glass in Augie's hand with his face in it turned the wrong way, and the crates on the cage stenciled to C. Ashworth (new:close:down_number_nine:painted). No line."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (30 words, 41 with the add)] #2",
+   "old": "Walt came up holding Nell's hand. He never said a word.",
+   "new": null,
+   "why": "Cut: with walt_home, Walt stands at the cage holding Nell's hand, drawn, silent (rule 6)."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Opening (24 words)]",
+   "old": "Local 12's last rally before the vote. Gorski in the chair, special police on the walls, and Dunne telling the floor I was company.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps, the build's numbers re-keyed]",
+   "old": "A mayor who's been down a shaft. That's the whole platform.",
+   "new": null,
+   "why": "Cut: the handbill under the door the day before (the seams' plan:STORY.md §5.2 [Day 10's office passage]: GORSKI FOR MAYOR) says he runs; the fight has its line as it opens and one as the men walk out."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Steps, the build's numbers re-keyed] #2",
+   "old": "Sit down in Number Nine, then. Gate Nine's mine to open.",
+   "new": "Go on, sit down in Number Nine! I hope you drown down there.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader knew neither the speaker nor the gate. Dunne, named under his figure as the Rally opened, shouts after the men he has lost, with the valve key in his hand (drawn); nothing he says needs a gate the player has not seen. The boss's first frame, his hat by the open valve wheel, answers it."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (36 words, 44 with the add)]",
+   "old": "I read the men's notes into the microphone, every one endorsed to the Ashworth Trust. The men walked out with Gorski to sit down in Number Nine. Gorski looked up at the three Hales. 'Family resemblance.'",
+   "new": null,
+   "why": "Replaced: the Last Rally's close sits on noirStory.cases[union_hall_thursday_night].cracked[0], as Gorski's speech; the notes made out to the Trust are painted."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (36 words, 44 with the add)] #2",
+   "old": "A brass lamp pin went in my pocket.",
+   "new": null,
+   "why": "Cut: drawn in Augie's palm (rule 6)."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Opening (26 words)]",
+   "old": "The night before the vote, Dunne opened Sluice Gate Nine on the sit-down. The water took him at the wheel. Hale was standing in it, talking.",
+   "new": null,
+   "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Opening (26 words)] #2",
+   "old": "Come on in, Mr. Sloane. The water's fine.",
+   "new": null,
+   "why": "Replaced: Hale's opening line sits on content.cases[sluice_gate_nine].opening.says."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Together]",
+   "old": "Mr. Ashworth is a generous man. I take his money. Nobody takes me.",
+   "new": "Mr. Ashworth has been very generous to this city.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: too on the nose; a man does not confess that to a detective. With the paymaster's book open in Augie's hands, Hale explains it away the way a mayor would (rule 2), proud and certain (VOICE people: 'talks like his radio'). The book's «Ashworth Trust» on every page, in the close, says the rest. The bible's spine fact hale-takes-money still lands on every run: the boss and its close are on every run."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close the gate]",
+   "old": "A strike is a kind of drowning. I simply hurried it.",
+   "new": null,
+   "why": "Cut: a sting (rule 4); the day 9 Casebook line and Dunne's threat give the motive, and the fight has its two lines."
+  },
+  {
+   "key": "plan:STORY.md §5.2 [Close (27 words)]",
+   "old": "The gate held. The water went down, and Hale went down with it, smiling. The paymaster's book floated past me, open. Every page was stamped ASHWORTH TRUST.",
+   "new": null,
+   "why": "Cut: the close is the paymaster's book floating open in front, its stamp painted (new:close:sluice_gate_nine:painted); Hale going under is the closing cutscene's first panel (seams)."
+  },
+  {
+   "key": "plan:STORY.md §6.2 [Last Call at the Gilded Bell (new lead A2-10), what it reveals]",
+   "old": "Shook the mayor's hand once. Like something off the bottom of the icebox.",
+   "new": null,
+   "why": "Replaced: Rosa's tell sits on noirStory.cases[last_call_at_the_gilded_bell].cracked[0], without the simile."
+  },
+  {
+   "key": "plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]",
+   "old": "men down the shaft, money up the Hill",
+   "new": "Special police, Number Nine, 40 men · Balance to Crown Hill",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'the Hill Account' is shown only by a pool case most runs never meet; Crown Hill is on the map and on Down Number Nine's crates. The payroll's last line says where the rest goes."
+  },
+  {
+   "key": "plan:STORY.md §9 [Hale]",
+   "old": "Open the Sluice",
+   "new": "Open the Gate",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for the gate the case and its steps call 'the gate' ('Close the gate')."
+  },
+  {
+   "key": "plan:STORY.md §9 [Hale] #2",
+   "old": "Gavel",
+   "new": "Gavel",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "plan:STORY.md §9 [Hale] #3",
+   "old": "Harrow Endures",
+   "new": "Speech",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the move repeated the cut slogan and made a 'Harrow X' pair with Harrow Remembers. It gives every enemy Grit: the mayor making a speech, named plainly."
+  },
+  {
+   "key": "plan:STORY.md §9 [Hale] #4",
+   "old": "Close the gate",
+   "new": null,
+   "why": "Replaced: the step's name sits on content.cases[sluice_gate_nine].beats[1].steps[close_it].name."
+  },
+  {
+   "key": "plan:STORY.md §9 [Hale] #5",
+   "old": "Harrow Remembers",
+   "new": "Hold Him Under",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the slogan pair goes. After the gate is shut Hale goes for Augie, two hits in the water: named for what he does."
+  },
+  {
+   "key": "plan:STORY.md §9 [Two Divers]",
+   "old": "Stand Between",
+   "new": "Stand Between",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "plan:STORY.md §9 [Two Divers] #2",
+   "old": "Shove",
+   "new": "Shove",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "plan:STORY.md §9 [Ostrow's 1889 plate (pool)]",
+   "old": "Spitting image.",
+   "new": null,
+   "why": "Replaced: inside Ostrow's line as the beat turns (content.cases[glass_plates].beats[1].line.says)."
+  },
+  {
+   "key": "plan:STORY.md §10.3 [Act 2, optional step]",
+   "old": "Rosa's tip",
+   "new": "Rosa's tip",
+   "why": "Passes: the optional step, a pin drawn on its dotted frame for its pay."
+  },
+  {
+   "key": "content.enemies[bootlegger].pattern.actions[bottle_and_drunk].name",
+   "old": "Bottle",
+   "new": "Bottle",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bootlegger].pattern.actions[stack_crates].name",
+   "old": "Stack Crates",
+   "new": "Stack Crates",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[torpedo].pattern.actions[spray].name",
+   "old": "Spray",
+   "new": "Spray",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[torpedo].pattern.actions[reload].name",
+   "old": "Reload",
+   "new": "Reload",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[sandhog].pattern.actions[pick].name",
+   "old": "Pick",
+   "new": "Pickaxe",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Pick' alone read as a pickaxe or a lockpick to the reader; it is the Miner's pickaxe."
+  },
+  {
+   "key": "content.enemies[sandhog].pattern.actions[shore_up].name",
+   "old": "Shore Up",
+   "new": "Shore Up",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[picket_captain].pattern.actions[call_the_line].name",
+   "old": "Call the Line",
+   "new": "Call a Miner Over",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Call the Line' was a mystery move to the reader. It brings a Miner into the fight; the name says so."
+  },
+  {
+   "key": "content.enemies[picket_captain].pattern.actions[sign].name",
+   "old": "Sign",
+   "new": "Picket Sign",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Sign' alone lost the reader. He hits with his picket sign."
+  },
+  {
+   "key": "content.enemies[picket_captain].pattern.actions[rally].name",
+   "old": "Rally",
+   "new": "Stir Them Up",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Rally' lost the reader, and the act's late case is the Last Rally. He stirs up everyone in the room (Grit to all enemies)."
+  },
+  {
+   "key": "content.enemies[flatfoot].pattern.actions[look_the_other_way].name",
+   "old": "Look the Other Way",
+   "new": "Look the Other Way",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[flatfoot].pattern.actions[nightstick].name",
+   "old": "Nightstick",
+   "new": "Nightstick",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[flatfoot].pattern.actions[collect].name",
+   "old": "Collect",
+   "new": "Collect",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[precinct_dick].pattern.actions[rabbit_punch].name",
+   "old": "Rabbit Punch",
+   "new": "Rabbit Punch",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[precinct_dick].pattern.actions[book_him].name",
+   "old": "Book Him",
+   "new": "Book Him",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bouncer].pattern.actions[bar_the_door].name",
+   "old": "Bar the Door",
+   "new": "Bar the Door",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bouncer].pattern.actions[bounce].name",
+   "old": "Bounce",
+   "new": "Bounce",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bouncer].pattern.actions[fold_arms].name",
+   "old": "Fold Arms",
+   "new": "Fold Arms",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bookkeeper].pattern.actions[cook_the_books].name",
+   "old": "Cook the Books",
+   "new": "Cook the Books",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bookkeeper].pattern.actions[ledger_swat].name",
+   "old": "Ledger Swat",
+   "new": "Ledger Swat",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[bookkeeper].pattern.actions[send_for_the_boys].name",
+   "old": "Send for the Boys",
+   "new": "Send for the Boys",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[coyle].pattern.actions[execution_shot].name",
+   "old": "Execution Shot",
+   "new": "Execution Shot",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[coyle].pattern.actions[sermon].name",
+   "old": "Sermon",
+   "new": "Sermon",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[gus].pattern.actions[pour].name",
+   "old": "Pour",
+   "new": "Pour",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[gus].pattern.actions[trowel].name",
+   "old": "Trowel",
+   "new": "Trowel",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[benny_lusk].pattern.actions[have_a_drink_augie].name",
+   "old": "Have a Drink, Augie",
+   "new": "Pours a Drink",
+   "why": "A move's name belongs to nobody (rule 7); Benny's voice is in his lines."
+  },
+  {
+   "key": "content.enemies[benny_lusk].pattern.actions[pistol_whip].name",
+   "old": "Pistol-Whip",
+   "new": "Pistol-Whip",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[benny_lusk].pattern.actions[call_it_in].name",
+   "old": "Call It In",
+   "new": "Call It In",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[benny_lusk].pattern.actions[count_the_envelope].name",
+   "old": "Count the Envelope",
+   "new": "Count the Envelope",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+  },
+  {
+   "key": "content.enemies[dunne].pattern.actions[open_the_sluice].name",
+   "old": "Open the Sluice",
+   "new": null,
+   "why": "Cut: Dunne's kind retires (story-v2 BUILD C5); the move's name is Hale's (plan:STORY.md §9 [Hale])."
+  },
+  {
+   "key": "content.enemies[dunne].pattern.actions[valve_key].name",
+   "old": "Valve Key",
+   "new": null,
+   "why": "Cut: retired with Dunne's kind (story-v2 BUILD C5)."
+  },
+  {
+   "key": "content.enemies[dunne].pattern.actions[men_in_the_water].name",
+   "old": "Men in the Water",
+   "new": null,
+   "why": "Cut: retired with Dunne's kind (story-v2 BUILD C5)."
+  },
+  {
+   "key": "content.people[rosa].name",
+   "old": "Rosa Quill",
+   "new": "Rosa Quill",
+   "why": "Passes: under her face the first time she brings a lead."
+  },
+  {
+   "key": "content.people[strand].name",
+   "old": "Lt. Abel Strand",
+   "new": "Lt. Abel Strand",
+   "why": "Passes: under his face at Section Four's gate, the first time he is seen in a run that has not died."
+  },
+  {
+   "key": "content.people[chairman].name",
+   "old": "The chairman",
+   "new": "Matt Gorski",
+   "why": "The plan names him (STORY.md 4): under his face on the Furnace's lead card and in the chair at the Last Rally."
+  },
+  {
+   "key": "content.people[inspector].name",
+   "old": "Emil Ostrow",
+   "new": "Emil Ostrow",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "content.people[men_in_the_forms].name",
+   "old": "The men in the forms",
+   "new": "The men in the forms",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "content.people[shift_boss].name",
+   "old": "The shift boss",
+   "new": "The shift boss",
+   "why": "Passes: a plain name a newcomer reads cold (rule 5)."
+  },
+  {
+   "key": "content.flags[coyle_asking].meaning",
+   "old": "Coyle's people are asking who Sloane works for.",
+   "new": "The company has hired gunmen as special police. One of them joins every case.",
+   "why": "Editor (notes/editor.md): F6: the three acts' calendar marks end the same way (Act 1's \"One of them joins every case.\")"
+  },
+  {
+   "key": "content.flags[dunne_paying].meaning",
+   "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
+   "new": "One more man joins every case.",
+   "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
+  },
+  {
+   "key": "content.flags[survey_read].meaning",
+   "old": "Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station.",
+   "new": "Walt Pacek's reports",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: shorten the Casebook's entries to the names alone. Every report is on Number Nine."
+  },
+  {
+   "key": "content.flags[payroll_figure].meaning",
+   "old": "Augie knows the dig's payroll figure from Coyle's bookkeeper.",
+   "new": "The special police's pay",
+   "why": "An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure."
+  },
+  {
+   "key": "content.flags[plates_read].meaning",
+   "old": "Augie has read Ostrow's plates of Section Four.",
+   "new": "Ostrow's plates",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); Ostrow's name is under his portrait in Glass Plates."
+  },
+  {
+   "key": "content.flags[cave_in_unanswered].meaning",
+   "old": "Nobody went down for the men under Section Four.",
+   "new": null,
+   "why": "Cut: the plan retires cave_in_unanswered (STORY.md 5.2)."
+  },
+  {
+   "key": "content.flags[lapel_lamp].meaning",
+   "old": "Augie picked up a brass lamp pin under the union hall's seats.",
+   "new": "A brass lamp pin",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was."
+  },
+  {
+   "key": "new:lead:a2_10_last_call:title",
+   "old": null,
+   "new": "Last Call at the Gilded Bell",
+   "why": "The plan's new pool lead A2-10's title on its card (story-v2 BUILD C3), the same as the case's name."
+  },
+  {
+   "key": "new:lead:a2_10_last_call:says",
+   "old": null,
+   "new": "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask."
+  },
+  {
+   "key": "new:close:last_call:painted",
+   "old": null,
+   "new": "Office of the Mayor, City of Harrow · Special police: one week paid in advance",
+   "why": "Painted in the open briefcase in front of Last Call's close: the seal and the head of the pay list (the plan's 'Coyle's guns, paid a week ahead as special police')."
+  },
+  {
+   "key": "new:fight:section_four:beat-line",
+   "old": null,
+   "new": "That's five of them tapping. There's only four men down there.",
+   "why": "The shift boss, listening, as Dig them out opens: the plan's fifth tapping under the fall (STORY.md 5.2, the occult's share), which the cut opening narrated."
+  },
+  {
+   "key": "new:case:down_number_nine:name",
+   "old": null,
+   "new": "Down Number Nine",
+   "why": "The new midpoint case's name, for the log and the Casebook (STORY.md 11)."
+  },
+  {
+   "key": "new:person:nell:name",
+   "old": null,
+   "new": "Nell Pacek",
+   "why": "Under her face the first time she brings a lead, and at the cage (STORY.md 4)."
+  },
+  {
+   "key": "new:fight:down_number_nine:opening-line",
+   "old": null,
+   "new": "Turn that lamp out. They don't like the light down here.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him."
+  },
+  {
+   "key": "new:close:down_number_nine:painted",
+   "old": null,
+   "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
+   "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it."
+  },
+  {
+   "key": "new:enemy:deep_shift:name",
+   "old": null,
+   "new": "Deep Shift",
+   "why": "The plan's new kind (STORY.md 11), on its name plate."
+  },
+  {
+   "key": "new:enemy:deep_shift:dig",
+   "old": null,
+   "new": "Dig",
+   "why": "The Deep Shift's attack (story-v2 BUILD C4)."
+  },
+  {
+   "key": "new:enemy:deep_shift:hum",
+   "old": null,
+   "new": "The Hum",
+   "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described."
+  },
+  {
+   "key": "new:close:bennys_envelope:painted",
+   "old": null,
+   "new": "A. Sloane · Hale-for-Mayor Committee",
+   "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2)."
+  },
+  {
+   "key": "new:close:the_hill_account:painted",
+   "old": null,
+   "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
+   "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed."
+  },
+  {
+   "key": "new:flag:hill_signed",
+   "old": null,
+   "new": "C. Ashworth's signature",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed."
+  },
+  {
+   "key": "new:flag:coyle_pages",
+   "old": null,
+   "new": "Coyle's payroll pages",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader)."
+  },
+  {
+   "key": "new:flag:walt_home",
+   "old": null,
+   "new": "Walt Pacek is home.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do."
+  },
+  {
+   "key": "new:lead:a2_6_pour_night:note",
+   "old": null,
+   "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'."
+  },
+  {
+   "key": "new:close:crates_off_the_molly_b:painted",
+   "old": null,
+   "new": null,
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain."
+  },
+  {
+   "key": "new:close:the_steward_s_report:painted",
+   "old": null,
+   "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
+   "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it."
+  },
+  {
+   "key": "new:close:the_steward_s_report:receipt",
+   "old": null,
+   "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
+   "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on."
+  },
+  {
+   "key": "new:fight:glass_plates:painted",
+   "old": null,
+   "new": "Number Nine · 1889",
+   "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line."
+  },
+  {
+   "key": "new:fight:the_last_rally:painted",
+   "old": null,
+   "new": "Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929",
+   "why": "Painted in the hall: the plaques under the three portraits with one face behind the dais (the plan's 'family resemblance'). Gorski's candidacy is the seams' handbill, so the hall carries no banner's words."
+  },
+  {
+   "key": "new:close:the_last_rally:painted",
+   "old": null,
+   "new": "Pay to the order of the Ashworth Trust",
+   "why": "Stamped on the back of the miner's note in Augie's hand in the close: the plan's notes endorsed to the Trust."
+  },
+  {
+   "key": "new:enemy:diver:name",
+   "old": null,
+   "new": "Diver",
+   "why": "The plan's new kind (STORY.md 9), on its name plate."
+  },
+  {
+   "key": "new:close:sluice_gate_nine:painted",
+   "old": null,
+   "new": "Ashworth Trust",
+   "why": "Stamped on every page of the paymaster's book floating open in front of the close (STORY.md 5.2)."
+  },
+  {
+   "key": "new:close:the_numbers_man:painted",
+   "old": null,
+   "new": "417",
+   "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn."
+  },
+  {
+   "key": "new:close:the_bag_man:painted",
+   "old": null,
+   "new": "Deposit · Hale-for-Mayor Committee",
+   "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6)."
+  },
+  {
+   "key": "new:enemy:hired_gun:armband",
+   "old": null,
+   "new": "SPECIAL POLICE",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): painted. The reader did not know what 'special police' were until a tooltip said it. Every Hired Gun in Act 2 wears an armband lettered SPECIAL POLICE (the kind's name, Hired Gun, is chrome's), from the raid at the Gilded Bell on; the day 5 mark on the lead cards is the same armband. The company hiring gunmen as special police is shown, not said."
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "rows": [
+  {
+   "key": "content.cases[the_jungle_under_the_viaduct].enemies[1].cast.name",
+   "new": "the road kid",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 21, not understood): the same words named this enemy and the friendly boy who brings chalk leads; the boy keeps his own face and no plate (first-run.new.md 47 changed for this fault) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4). Its other fault was in the read-throughs, which named this enemy and the chalk boy alike; on screen the boy has no plate and a face of his own, so the game shows one road kid."
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act1].enemies[1].cast.name",
+   "new": "the road kid",
+   "why": "revision 2: the same name as the Jungle's (row 44), so no enemy is called what the chalk messenger is Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the same plate as the Jungle's."
+  },
+  {
+   "key": "content.leads[street_trolley_dips_act1].title",
+   "new": "Dips on the Trolley",
+   "why": "\"dips\" is slang, and slang never stands in a name (rule 4); the case's name changes with it (row 387) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the case's name with it."
+  },
+  {
+   "key": "content.cases[dips_on_the_trolley_act1].name",
+   "new": "Dips on the Trolley",
+   "why": "the same as its lead's title (row 384) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the same as its lead's title."
+  },
+  {
+   "key": "leadHooks[street_paddy_wagon_act1]",
+   "new": "A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.",
+   "why": "plain talk any bringer can say; \"yard bull\" and \"the Fourth\" were words a newcomer cannot read (rule 5). Revision 3: cold read r2 (cold2/act1.r2.md 75): \"and somebody's called the wagon\" went; the title says the wagon Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); \"the Fourth\" stays out, a story term, not a period word."
+  },
+  {
+   "key": "noirStory.cases[fulton_street_at_dawn].cracked[0]",
+   "new": "She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it.",
+   "why": "the kid with her scarf speaks the close; STORY.md 6.1's one changed fact: Dot lifted the Ragman's own book. Revision 2: cold read 2 (cold2/act1.r1.md 56): \"fence\" was guessed, and \"the lock on the Ragman's wrist chain\" named a chain nobody had seen; the same close either way. Revision 3: cold read r2 (cold2/act1.r2.md 56 and terms): the book was never said to be anything; \"book of debts\" says what it is, and every crook after it says why it matters Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); the kid with her scarf says fence, as a kid of Dot's crew would."
+  },
+  {
+   "key": "noirStory.cases[fulton_street_at_dawn].passed[0]",
+   "new": "She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it.",
+   "why": "revision 2: the same close either way (cold read 2 (cold2/act1.r1.md, machine tells: the two read as one sentence reshuffled); the gutter is the picture. Revision 3: cold read r2 (cold2/act1.r2.md 56): the same as row 136 Ruling (notes/rulings.md, 2026-12-09): the same close either way."
+  },
+  {
+   "key": "noirStory.cases[the_school_on_cable_street].cracked[0]",
+   "new": "He didn't say a word until his mother's stop.",
+   "why": "first-run.new.md screen 92, as written; one of Augie's two lines in Act 1, beside his portrait; Stanley's question follows (new:school-close:stanley). Revision 3: cold read r2 (cold2/act1.r2.md 70, and cold2/act1.r1.md 421): both readers heard no one saying it; it stays Augie's narration (WORDS rule 1, a line told across a table; VOICE rule 3), now in the words a man telling it would use, with himself on the trolley; first-run.new.md 92 and VOICE.md still quote the old wording Ruling (notes/rulings.md, 2026-12-09): the line the owner was shown and the judges heard comes back; the change only smoothed it, and the picture puts Augie on the seat beside Stanley."
+  },
+  {
+   "key": "leadHooks[a1_midpoint_the_jungle_under_the_viaduct]",
+   "new": "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.",
+   "why": "first-run.new.md screen 45, as written; Old Tuesday, his name under his face the first time. Revision 3: cold read r2 (cold2/act1.r2.md 20 and terms): \"the jungle\" came in speech before the card's picture taught it; the card's title and its picture of the camp teach it (first-run.new.md 45 changed for this fault) Ruling (notes/rulings.md, 2026-12-09): the line the owner was shown comes back: a character keeps his period word, and the card's own title and picture name the jungle as he says it."
+  },
+  {
+   "key": "noirStory.cases[twelve_dollars_and_a_watch].cracked[0]",
+   "new": "All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 34): \"homburg\" was not understood, three speakers used it, and \"the notebook\" was the first anyone heard of one; the Peacoat, holding his jaw (first-run.new.md 81 changed for this fault) Ruling (notes/rulings.md, 2026-12-09): \"homburg\" comes back: the Peacoat took the man's money, so he saw him close, and the man is painted in one; \"that reporter's notebook\" stands, one word with the cobbler's card."
+  },
+  {
+   "key": "noirStory.cases[sorkin_writes_everything_down].cracked[0]",
+   "new": "The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 28): it answered a question nobody asked aloud; \"The silver?\" answers the step Who buys the silver, which is Augie's question, and the back room's shelves of pawned silver are the picture. \"Who am I to ask?\" went. Sorkin speaks the close (first-run.new.md 25 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 28, could-go): stands; it answers the fight's own step Who buys the silver, the shelves of pawned silver now show what silver, and a run that reaches Pier Nine sees the same silver in the League's crates Ruling (notes/rulings.md, 2026-12-09): Sorkin answers the step Who buys the silver and shrugs off asking more (\"who am I to ask?\", from the line the owner was shown); the soup kitchens go, since he has no reason to say what the charity does with it, and Pier Nine's crates show where the silver goes."
+  },
+  {
+   "key": "noirStory.cases[sorkin_writes_everything_down].swap[0].then.cracked[0]",
+   "new": "The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.",
+   "why": "the same close as row 26; when the runner got away, row 248 follows it. Revision 3: cold read r2 (cold2/act1.r2.md): stands, as row 26 Ruling (notes/rulings.md, 2026-12-09): the same close as the case's own."
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Cracked]",
+   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it Ruling (notes/rulings.md, 2026-12-09): the check: 37 words on every run, two facts and a warning about a later act, and VOICE lists its older form as Tuesday's wrong line. Cut to what he says to this man at his fire, over Dot's tin of picks: whose she was, and the mark. Where the others go is Act 3's to show."
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Passed]",
+   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477 Ruling (notes/rulings.md, 2026-12-09): the same close either way."
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Day 9] #2",
+   "new": "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
+   "why": "the plan's day-9 news, said by the boy from Tuesday's fire at the door (rule 1: a face beside every line), with a cage chalked on the door frame. Revision 2: cold read 2 (cold2/act1.r1.md 84): a boy from the jungle would not say \"the Pruitt girl\". Revision 3: cold read r2 (cold2/act1.r2.md 84): \"and his book with her\" was unclear (whose book?) and named a book a run without Fulton Street never met; the book on the Ragman's wrist in every boss form's first frame shows he has it back Ruling (notes/rulings.md, 2026-12-09): the check: \"got ... off the yards\" was clumsy; the boy says it the way the check heard it. \"Old Tuesday sent me\" says Tuesday is a person on a route that has not met him (VOICE rule 5: a line that says what the name is)."
+  }
+ ]
+}

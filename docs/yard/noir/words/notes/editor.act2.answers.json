@@ -1,0 +1,44 @@
+{
+ "rows": [
+  {
+   "key": "content.flags[coyle_asking].meaning",
+   "new": "The company has hired gunmen as special police. One of them joins every case.",
+   "why": "Editor (notes/editor.md): F6: the three acts' calendar marks end the same way (Act 1's \"One of them joins every case.\")"
+  },
+  {
+   "key": "content.flags[dunne_paying].meaning",
+   "new": "One more man joins every case.",
+   "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
+  },
+  {
+   "key": "content.cases[section_four].opening.says",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand calls him Mr. Sloane in Room 9 and on the won screen; one man, one way of talking in every act"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand's profile line must equal Section Four's opening (act2.pictures.md), and he says Mr. Sloane everywhere"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
+   "new": "This is company business, Mr. Sloane. Go home, and stay out of Number Nine.",
+   "why": "Editor (notes/editor.md): F11: Mr. Sloane, as in Room 9"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].scene.name",
+   "new": "The Lake",
+   "why": "Editor (notes/editor.md): F8: the truck's room is The Lake in Acts 1 and 3 (one name for one room)"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].beats[0].steps[the_cab_door].name",
+   "new": "Force the cab door",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Act 3's)"
+  },
+  {
+   "key": "content.cases[rye_under_the_bread_act2].beats[1].steps[the_drivers_belt].name",
+   "new": "Haul the driver out",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Acts 1 and 3)"
+  }
+ ]
+}

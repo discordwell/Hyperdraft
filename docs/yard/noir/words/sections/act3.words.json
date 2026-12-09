@@ -1,0 +1,2561 @@
+{
+ "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
+ "section": "act3",
+ "rows": 425,
+ "words": {
+  "before": 3724,
+  "after": 1350
+ },
+ "entries": [
+  {
+   "key": "plan:STORY.md §7.3 [Then the Act 3 office]",
+   "old": "The lamp outside my window lit itself at dusk. Nobody climbed the pole.",
+   "new": null,
+   "why": "the office's window shows it: the new gas lamp outside lights itself at dusk with nobody on the pole (act3.pictures.md); no page and no line in the office (VOICE: Office)"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].name",
+   "old": "The Civic Improvement Ball",
+   "new": "The Civic Improvement Ball",
+   "why": "the title of the office's one pin on day 1 (key new:the-ball:lead-card:speech); it reads cold as a charity ball"
+  },
+  {
+   "key": "noirStory.acts[3].call.words[0]",
+   "old": "A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday.",
+   "new": null,
+   "why": "the Treasury man is cut (STORY.md 6.3); Dot sends Augie to the League's ball in the seams' opening cutscene"
+  },
+  {
+   "key": "noirStory.cases[the_civic_improvement_ball].opening[0]",
+   "old": "A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; Hale's draped portrait and Ashworth at the lectern show the memorial"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].opening.says",
+   "old": "His Honor gets served tonight, charity ball or not.",
+   "new": "Ambrose Hale gave his whole life to this city.",
+   "why": "stands: Ashworth at the lectern, mid-eulogy; with Dot's card no longer saying 'memorial', it is the line that says the ball is for Hale, under his portrait draped in black (and Act 2's last panel, «MAYOR LOST IN MINE FLOOD»)"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].beats[0].steps[serve_the_subpoena].name",
+   "old": "Serve the subpoena",
+   "new": "Serve the papers",
+   "why": "the plan's step (STORY.md 5.3): papers, not a subpoena, since the Treasury man is cut"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].enemies[0].cast.name",
+   "old": "the house usher",
+   "new": null,
+   "why": "cut: 'the house usher', 'Usher' and 'the League's usher' read as three kinds (cold2/act3.r2.md); the kind's plate, Usher, names him"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].enemies[1].cast.name",
+   "old": "a footman",
+   "new": "a footman",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7); the footman who hands Ashworth his homburg"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].beats[1].line.says",
+   "old": "Do enjoy the music, Mr. Sloane.",
+   "new": "Thank you, Mr. Sloane. I'll read every word.",
+   "why": "stands: Ashworth's only words on being served, courteous; the cold read (cold2/act3.r2.md) would lose the menace without it"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].beats[1].steps[out_the_side_door].name",
+   "old": "Out the side door",
+   "new": "Out the side door",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].beats[2].steps[out_of_the_ballroom].name",
+   "old": "Out of the ballroom",
+   "new": "Out of the ballroom",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.enemies[guest_from_below].name",
+   "old": "Guest from Below",
+   "new": "Faceless Guest",
+   "why": "what a person points at: a guest with a lit window where its face should be; 'Below' was never shown (cold2/act3.r2.md), and Tuesday says 'He ain't got a face'; beside the Masked Guest at the Ball"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].waves[0].enemies[1].cast.name",
+   "old": "a guest who doesn't run",
+   "new": null,
+   "why": "a cute name on a plate; the kind's plate, Masked Guest, names him"
+  },
+  {
+   "key": "content.enemies[lamplighter].name",
+   "old": "Lamplighter",
+   "new": "Lamplighter",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7); the livery and brass pole show who they are"
+  },
+  {
+   "key": "content.enemies[masked_guest].name",
+   "old": "Masked Guest",
+   "new": "Masked Guest",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[the_civic_improvement_ball].cracked[0]",
+   "old": "I served Hale, and the chandeliers went out. The mirror didn't break. It opened, the way a mouth opens, and the band kept playing. Hale folded the subpoena into his sash and smiled at me.",
+   "new": null,
+   "why": "the close is a picture with no one left to speak: the ballroom dark, Ashworth's gray glove on the mirror's frame as he steps through with the papers, the band still playing (act3.pictures.md)"
+  },
+  {
+   "key": "noirStory.cases[the_civic_improvement_ball].hands",
+   "old": "A guest running the other way had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_3_stop_press].title",
+   "old": "Stop Press",
+   "new": "Stop the Presses",
+   "why": "what people say (cold2/act3.r2.md: 'Stop Press' read as a noun nobody knows); Augie pulls the column before the paper runs"
+  },
+  {
+   "key": "leadHooks[a3_3_stop_press]",
+   "old": "Tomorrow's obituaries are set a day early: eleven paupers.",
+   "new": "Somebody paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime. I don't like it.",
+   "why": "the night foreman, his face in the corner: 'paupers' obituaries' was stiff and did not say why it was wrong (cold2/act3.r2.md); now he says it, nobody pays for poor people's notices; 'sent down' had no 'from'"
+  },
+  {
+   "key": "noirStory.cases[stop_press].opening[0]",
+   "old": "The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[stop_press].opening.says",
+   "old": "This copy is the League's, sir. Kindly step back.",
+   "new": "The League has paid for this page, sir. Kindly step back.",
+   "why": "the usher at the stone answers the foreman's 'somebody paid': 'copy' read as 'a copy' (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[stop_press].beats[0].steps[the_reversed_type].name",
+   "old": "The reversed type",
+   "new": "Read the type backwards",
+   "why": "a step says what to do (cold2/act3.r2.md); the type in the form is painted reversed"
+  },
+  {
+   "key": "content.enemies[usher].name",
+   "old": "Usher",
+   "new": "Usher",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[stop_press].beats[1].steps[the_foreman].name",
+   "old": "The foreman",
+   "new": "Ask the foreman",
+   "why": "a step says what to do: 'The foreman' read as an ally with a bar (cold2/act3.r2.md); the step is talk, on him"
+  },
+  {
+   "key": "content.cases[stop_press].beats[1].steps[pull_the_column].name",
+   "old": "Pull the column",
+   "new": "Pull the column",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "noirStory.cases[stop_press].cracked[0]",
+   "old": "I lifted the column out of the form, eleven names in lead. The foreman let me take the slugs. 'Never set the dead early,' he said. 'Not once in thirty years.'",
+   "new": "Take them with you. Nobody in that column is dead yet.",
+   "why": "the foreman, as Augie holds the eleven slugs: what he wants now, the column gone (VOICE 2); 'Thirty years ..., and I never once ...' was the sting VOICE gives as Sorkin's wrong line (the cold read (cold2/act3.r1.md): the leads' same twist); 'nobody', since Lottie can be one of the eleven"
+  },
+  {
+   "key": "content.leads[a3_1_the_man_in_the_rain].title",
+   "old": "The Man in the Rain",
+   "new": "The Man in the Rain",
+   "why": "the case's one name"
+  },
+  {
+   "key": "leadHooks[a3_1_the_man_in_the_rain]",
+   "old": "A man stands in the rain where the jungle used to be.",
+   "new": "A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else.",
+   "why": "the road kid, yellow chalk on his hands in the corner: 'Tuesday sent me.' opened his Act 1 card too (cold2/act3.r2.md: a reused opener)"
+  },
+  {
+   "key": "noirStory.cases[the_man_in_the_rain].opening[0]",
+   "old": "Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; rain falling on one man only is the fight's picture"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].opening.says",
+   "old": "Looks like Whistling Joe. I won't go nearer.",
+   "new": "That's Whistling Joe. I buried him myself in August.",
+   "why": "Tuesday as it opens: who the man is; 'Sloane' kept for his reproach in the other close (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].beats[0].steps[his_chalked_palms].name",
+   "old": "His chalked palms",
+   "new": "Look at his hands",
+   "why": "a step says what to do (cold2/act3.r2.md); the chalk is painted on his palms"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].enemies[0].cast.name",
+   "old": "the man in the rain",
+   "new": "the man in the rain",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].enemies[1].cast.name",
+   "old": "the League's usher",
+   "new": null,
+   "why": "cut: 'the League's usher' was a possessive stamp and read as a third kind of usher (cold2/act3.r2.md); the kind's plate, Usher, names him"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].beats[1].steps[say_his_name].name",
+   "old": "Say his name",
+   "new": "Say his name",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].waves[1].enemies[0].cast.name",
+   "old": "the hearse man",
+   "new": "the hearse man",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[the_man_in_the_rain].cracked[0]",
+   "old": "I said his name, Joe Mercer, and he walked off into the rain toward Tuesday's fire. Tuesday rubbed out a tally on his pillar. 'That one's square,' he said.",
+   "new": null,
+   "why": "cut: Joe walking off into the rain toward the fire and Tuesday rubbing his mark off the pillar say it (cold2/act3.r2.md: the picture shows it); closes no longer all end on a small turn"
+  },
+  {
+   "key": "content.leads[a3_6_every_death_in_harrow].title",
+   "old": "Every Death in Harrow",
+   "new": "Every Death in Harrow",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[a3_6_every_death_in_harrow]",
+   "old": "Somebody writes the same cause of death on paupers every October.",
+   "new": "Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six.",
+   "why": "Doc's speech, his face in the corner; only Doc and Benny call him Augie (VOICE: the people); Doc wants a name for every body"
+  },
+  {
+   "key": "noirStory.cases[every_death_in_harrow].opening[0]",
+   "old": "The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].opening.says",
+   "old": "Office is closed, sir. Death keeps regular hours.",
+   "new": null,
+   "why": "cut: Doc's card already says the office shuts at six (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].beats[0].steps[the_october_ledgers].name",
+   "old": "The October ledgers",
+   "new": "Find the October books",
+   "why": "a step says what to do; 'ledgers' was the fourth thing of that name in the act (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[penhallow].name",
+   "old": "Recorder Penhallow",
+   "new": "The County Recorder",
+   "why": "what Doc's card calls him, and what the step Defeat the Recorder names; 'Recorder Penhallow' was a title nobody says (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].rival.name",
+   "old": "The office lamps",
+   "new": "The office lamps",
+   "why": "the lamps the Lamplighters light, drawn on the rival track"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].beats[1].line.says",
+   "old": "Same hand since 1849. Ambrose Hale, every October.",
+   "new": "Mr. Ashworth has signed the October pages himself for eighty-two years.",
+   "why": "the Recorder, proud of it, over the painted «C. Ashworth»: the act's reveal said whole, with no sum left to the player ('signed every October ... since 1849' read as a typo; cold2/act3.r2.md, among its five worst)"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].beats[1].steps[the_signature].name",
+   "old": "The signature",
+   "new": "Compare the signatures",
+   "why": "a step says what to do: the same hand at the foot of every October page"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].beats[1].steps[defeat_the_recorder].name",
+   "old": "Defeat the Recorder",
+   "new": "Defeat the Recorder",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].waves[0].enemies[1].cast.name",
+   "old": "the night clerk",
+   "new": "the night clerk",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[every_death_in_harrow].cracked[0]",
+   "old": "Every October, one hand: Ambrose Hale, since 1849. I struck the Octobers through, one ledger at a time. The Recorder watched me do it and wrote down the time.",
+   "new": null,
+   "why": "cut: the close is the struck October pages and the snuffed candle, with no portrait; the beat's line already says whose hand it is (the cold read (cold2/act3.r1.md): could go)"
+  },
+  {
+   "key": "content.leads[street_last_car_act3].title",
+   "old": "The Last Car Up the Hill",
+   "new": "The Last Car Up the Hill",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_last_car_act3]",
+   "old": "Two men in black ride the last car, marking a passenger.",
+   "new": "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight.",
+   "why": "the motorman, his face in the corner; 'Mr. Sloane' goes from the end of a lead card (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "noirStory.cases[the_last_car_up_the_hill_act3].opening[0]",
+   "old": "The last car up Crown Hill, two men in black, and one passenger who didn't know yet.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].opening.says",
+   "old": "Next stop, Crown Hill. End of the line.",
+   "new": null,
+   "why": "cut: the car climbing Crown Hill is the picture (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].beats[0].steps[spot_the_marked_man].name",
+   "old": "Spot the marked man",
+   "new": "Spot the marked man",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].enemies[0].cast.name",
+   "old": "the hymn-singer",
+   "new": "the hymn-singer",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].beats[1].steps[before_the_hill_stop].name",
+   "old": "Before the Hill stop",
+   "new": "Keep him on the car",
+   "why": "a step named as a thing to do, like Act 1's 'Get her out' (VOICE 7); 'Before the Hill stop' read as the motorman calling a stop (the cold read (cold2/act3.r1.md))"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].waves[1].enemies[0].cast.name",
+   "old": "an usher boarding",
+   "new": null,
+   "why": "reads oddly on a plate; the kind's plate, Usher, names him"
+  },
+  {
+   "key": "noirStory.cases[the_last_car_up_the_hill_act3].cracked[0]",
+   "old": "The marked man rode back down with me, white as his collar. The motorman rang the bell twice at the bottom, which he never does.",
+   "new": null,
+   "why": "cut: the marked man riding back down and the motorman unscrewing his bell say it (cold2/act3.r2.md: could go; closes in a row read as one template)"
+  },
+  {
+   "key": "content.leads[a3_2b_the_kessler_lamp].title",
+   "old": "The Kessler Lamp",
+   "new": "The New Lamp",
+   "why": "one name for one case, what both its bringers talk about: 'The Lamplighters' Round' read as a mistake for 'rounds' (cold2/act3.r2.md)"
+  },
+  {
+   "key": "leadHooks[a3_2b_the_kessler_lamp]",
+   "old": "A new gas lamp at the Kessler yards, and nobody paid.",
+   "new": "Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk.",
+   "why": "a yard man's speech, his face in the corner; he speaks again in the close"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].name",
+   "old": "The Lamplighters' Round",
+   "new": "The New Lamp",
+   "why": "the case's one name, now on both its leads"
+  },
+  {
+   "key": "noirStory.cases[the_lamplighters_round].openingBy[a3_2b_the_kessler_lamp][0]",
+   "old": "The new lamp stood where the water tower's shadow used to fall. The lamplighters were early.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].opening.says",
+   "old": "Forty-two lamps tonight. You'll want to stand clear, sir.",
+   "new": null,
+   "why": "cut: the card says a new lamp is lit tonight, and the masked man and his lamplighters at the post show who lights it (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].beats[0].steps[put_out_the_lamp].name",
+   "old": "Put out the lamp",
+   "new": "Put out the lamp",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].enemies[1].cast.name",
+   "old": "the gentleman",
+   "new": "a masked gentleman",
+   "why": "what a person sees: 'the League's gentleman' was a possessive stamp (cold2/act3.r2.md); 'a', so he is not Act 1's gentleman in gray"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].beats[1].steps[break_up_the_round].name",
+   "old": "Break up the round",
+   "new": "Run off the lamplighters",
+   "why": "a step says what to do, without the 'round' the title no longer uses"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].waves[1].enemies[1].cast.name",
+   "old": "the gentleman's man",
+   "new": null,
+   "why": "cut: 'the gentleman's man' was a tongue twister beside the gentleman (cold2/act3.r2.md); the kind's plate, Usher, names him"
+  },
+  {
+   "key": "noirStory.cases[the_lamplighters_round].cracked[0]",
+   "old": "The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time.",
+   "new": "Last time they lit a new lamp down here, the jungle was empty by spring.",
+   "why": "the yard man's one speech under the dark post: why a lamp matters, in his mouth (VOICE 2); the plan's 'marks where the rent will be taken' without the word rent"
+  },
+  {
+   "key": "content.leads[a3_4_ashworths_mirrors].title",
+   "old": "Ashworth's Mirrors",
+   "new": "Ashworth's Mirrors",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[a3_4_ashworths_mirrors]",
+   "old": "Alderman Ashworth let his staff go. His lamps burn in every room.",
+   "new": "I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?",
+   "why": "Sorkin's question on his pawn ticket, his face in the corner: the subpoena sentence was a legal word, did not follow ('so here they are') and only carried Dot's suit, which the seams' cutscene shows (cold2/act3.r2.md, among its five worst)"
+  },
+  {
+   "key": "noirStory.cases[ashworths_mirrors].opening[0]",
+   "old": "The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].opening.says",
+   "old": "Forty mirrors, Mr. Sloane. Abe Sorkin never asked why.",
+   "new": "Mr. Ashworth is not at home, sir.",
+   "why": "stands: the butler's formula at the gate, answered by his close; Graves is courteous, and a butler says 'sir'"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].beats[0].steps[the_front_gate].name",
+   "old": "The front gate",
+   "new": "Open the gate",
+   "why": "a step says what to do (cold2/act3.r2.md); it is the gate's lock"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].enemies[0].cast.name",
+   "old": "the Hill's lamplighter",
+   "new": null,
+   "why": "cut: 'the Hill's lamplighter' beside a 'Lamplighter' read as two kinds, and a possessive stamp (cold2/act3.r2.md); the kind's plate names him"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].enemies[2].cast.name",
+   "old": "the League's brother",
+   "new": null,
+   "why": "'brother' reads as kin; the kind's plate, Masked Guest, names him"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].beats[1].line.says",
+   "old": "It doesn't show the room. It shows the rent.",
+   "new": null,
+   "why": "cut: Graves before the glass, the study's mirrors and the step say it (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].beats[1].steps[what_the_glass_shows].name",
+   "old": "What the glass shows",
+   "new": "Look in the mirror",
+   "why": "a step says what to do (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].beats[1].steps[defeat_alderman_ashworth].name",
+   "old": "Defeat Alderman Ashworth",
+   "new": "Defeat Graves",
+   "why": "Graves fights here in Ashworth's place (STORY.md 6.3; story v2 BUILD C9); the step names the plate"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].beats[2].steps[break_it].name",
+   "old": "Break it",
+   "new": "Break it",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.enemies[ashworth].name",
+   "old": "Alderman Ashworth",
+   "new": "Alderman Ashworth",
+   "why": "his plate at the last boss; a title and a name, as Mayor Hale's was; 'Alderman' is said only from Act 3 (VOICE: the people)"
+  },
+  {
+   "key": "noirStory.cases[ashworths_mirrors].cracked[0]",
+   "old": "The mirror broke the way ice breaks, and the room was only a room. Ashworth sat among the pieces in his homburg. 'It showed the rent,' he said. 'It always showed the rent.'",
+   "new": "He's downstairs, sir. He's expecting you.",
+   "why": "Graves's one speech among the broken glass (STORY.md 4, the others); his service bell is in front"
+  },
+  {
+   "key": "content.leads[a3_midpoint_the_reading_room].title",
+   "old": "The Reading Room",
+   "new": "The Reading Room",
+   "why": "a plain title and the case's one name; the plan's 'Discovery' is a stage name (VOICE 7)"
+  },
+  {
+   "key": "leadHooks[a3_midpoint_the_reading_room]",
+   "old": "Dot sent word: the Athenaeum library, after hours. Come alone.",
+   "new": "The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight.",
+   "why": "Dot's note, her face in the corner, in law words a person says ('produced' read as 'made'); the place is the one the run has been to, not a name never shown ('the Athenaeum'), and nothing painted at the Ball says 'club'; the lawyers' 'abroad' goes, Graves's 'He's downstairs' answers where he is (cold2/act3.r2.md: its worst line)"
+  },
+  {
+   "key": "noirStory.cases[the_reading_room].opening[0]",
+   "old": "The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were lighting one by one.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_reading_room].opening.says",
+   "old": "Can't read it. Can't burn it. You read it, mister.",
+   "new": "They've come to burn the books. Don't let them near the table.",
+   "why": "Dot as the League's men come in; 'mister' kept for her close (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "content.cases[the_reading_room].beats[0].steps[a_reason_to_trust].name",
+   "old": "A reason to trust",
+   "new": "Show the porter the order",
+   "why": "a step says what to do: 'The court's order' was a bare noun (cold2/act3.r2.md); the plan's step, the order shown at the door"
+  },
+  {
+   "key": "content.cases[the_reading_room].enemies[0].cast.name",
+   "old": "the night porter",
+   "new": "the night porter",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_reading_room].optional.name",
+   "old": "Page nine",
+   "new": "Read one more page",
+   "why": "the optional step as a thing to do: 'Page nine' said nothing and collided with Dot's 'page eleven' (cold2/act3.r2.md, among its five worst); its dotted frame and drawn pay say it is optional"
+  },
+  {
+   "key": "content.cases[the_reading_room].rival.name",
+   "old": "The reading lamps",
+   "new": "The reading lamps",
+   "why": "the lamps lighting one by one are drawn on the rival track"
+  },
+  {
+   "key": "content.cases[the_reading_room].beats[1].line.says",
+   "old": "Page eleven's me, mister. Nobody looks for girls like me.",
+   "new": null,
+   "why": "cut: Dot's finger on her row is the picture, and her close says it (cold2/act3.r2.md: could go; its 'page eleven' fought 'Page nine')"
+  },
+  {
+   "key": "content.cases[the_reading_room].beats[1].steps[tuesdays_marks].name",
+   "old": "Tuesday's marks",
+   "new": "Read the marks",
+   "why": "a step says what to do (cold2/act3.r2.md); the marks in the books are the ones Act 1 taught, and Tuesday's name on them was one more possessive"
+  },
+  {
+   "key": "content.cases[the_reading_room].beats[1].steps[names_for_the_missing].name",
+   "old": "Names for the missing",
+   "new": "Find the missing men",
+   "why": "a step says what to do: 'Names for the missing' read as giving them names (cold2/act3.r2.md)"
+  },
+  {
+   "key": "noirStory.cases[the_reading_room].cracked[0]",
+   "old": "By the last lamp we read it: the League's rent roll, in hobo chalk, the names of people nobody looks for. Page eleven was Dot's. She tore it out and kept it. At the door a gentleman offered his arm, and she took it.",
+   "new": "That's your name next to mine, mister. You'll tell the judge about that.",
+   "why": "Dot, her finger on «WITNESS: A. SLOANE» in the painted row (key new:reading-room-close:roll-row), pointing as Sal points in Act 1 ('Look who witnessed it'); the cold reader took the close as testimony and missed that the name is Augie's, the fact the boss's why needs (the cold read (cold2/act3.r1.md))"
+  },
+  {
+   "key": "content.cases[the_long_stair].name",
+   "old": "Under Crown Hill",
+   "new": "The Ashworth House",
+   "why": "the plan's boss case (STORY.md 5.3); it has no lead card, so its name lies over the fight's first frame"
+  },
+  {
+   "key": "content.enemies[hale].name",
+   "old": "Mayor Hale",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "noirStory.cases[the_long_stair].opening[0]",
+   "old": "Under Crown Hill, at the foot of the League's stair. Hale waited by the mirror, and Dot stood on the dais in a League coat.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; Hale is not in Act 3"
+  },
+  {
+   "key": "content.cases[the_long_stair].opening.says",
+   "old": "Harrow endures, Mr. Sloane. Somebody always pays the rent.",
+   "new": null,
+   "why": "the boss opens on the picture, the gilt mirror over the dais and one ritual step for each piece the run holds; Hale's line goes with him"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[0].steps[into_the_chamber].name",
+   "old": "Into the chamber",
+   "new": null,
+   "why": "beat 1 is the ritual's steps now (STORY.md 8.4)"
+  },
+  {
+   "key": "content.cases[the_long_stair].optional.name",
+   "old": "Talk Dot down",
+   "new": null,
+   "why": "Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "content.cases[the_long_stair].rival.name",
+   "old": "The Long Night",
+   "new": "His reflection steps out",
+   "why": "the rival named by what happens when it fills, as Act 1's runner is (first-run.new.md 22); 'The Long Night' told the player nothing"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[1].line.says",
+   "old": "They take who nobody looks for. I won't be taken.",
+   "new": null,
+   "why": "Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[2].steps[smash_the_black_lamp].name",
+   "old": "Smash the black lamp",
+   "new": null,
+   "why": "the black lamp is cut with Hale's boss case (STORY.md 6.3, 8.4)"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[2].steps[defeat_mayor_hale].name",
+   "old": "Defeat Mayor Hale",
+   "new": "Defeat Alderman Ashworth",
+   "why": "behind the glass Ashworth is the boss (STORY.md 8.4); the step names his plate"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[3].line.says",
+   "old": "Rent's paid, Landlord. Nobody else goes in.",
+   "new": null,
+   "why": "'Rent's paid, Landlord.' is VOICE's wrong example for Augie; the step's name and the picture carry the way back"
+  },
+  {
+   "key": "content.cases[the_long_stair].beats[3].steps[shut_the_door].name",
+   "old": "Shut the door",
+   "new": "Back through the glass",
+   "why": "the plan's last step (STORY.md 8.4), in plain words"
+  },
+  {
+   "key": "noirStory.cases[the_spur].cracked[0]",
+   "old": "The black lamp went out, and the door in the mirror shut the way a mouth shuts. Hale was an old man on a cold floor, as old as his posters said.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_civic_improvement_ball].scene.name",
+   "old": "The Band",
+   "new": "The Band",
+   "why": "a plain room name; the band plays through the whole case"
+  },
+  {
+   "key": "noirStory.cases[the_civic_improvement_ball].passed[0]",
+   "old": "The ballroom emptied through the French doors, and something went back into the mirror. Hale never took the paper. He stood by the glass and let the band play on.",
+   "new": null,
+   "why": "one close, the picture, serves both ways"
+  },
+  {
+   "key": "noirStory.cases[the_civic_improvement_ball].add[0].then",
+   "old": "The doorman had bowed me in for the brass lamp on my lapel.",
+   "new": null,
+   "why": "the brass lamp pin from Act 2 is drawn on Serve the papers as part of its head start (act3.pictures.md); no sentence"
+  },
+  {
+   "key": "content.leads[a3_1_the_man_in_the_rain].text",
+   "old": "A man is standing in the rain under the Kessler Viaduct, where the jungle used to be. He has stood there two days. He doesn't eat and he doesn't sit, and the rain runs off him like he's a lamppost. Old Tuesday won't go within a block of him, but he'll tell you who it looks like.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].name",
+   "old": "The Man in the Rain",
+   "new": "The Man in the Rain",
+   "why": "the case's one name; both leads to it now carry it as their title"
+  },
+  {
+   "key": "noirStory.cases[the_man_in_the_rain].openingBy[a3_1b_tuesdays_tally][0]",
+   "old": "Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_man_in_the_rain].scene.name",
+   "old": "Under the Viaduct",
+   "new": "Under the Viaduct",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[the_man_in_the_rain].swap[0].then.cracked[0]",
+   "old": "I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was.",
+   "new": "You never said his name, Sloane. His mark stays on my pillar.",
+   "why": "Tuesday's close when Joe was put down instead of named; the picture shows the mark left up"
+  },
+  {
+   "key": "noirStory.cases[the_man_in_the_rain].hands",
+   "old": "Tuesday spat in the fire and had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_1b_tuesdays_tally].title",
+   "old": "Tuesday's Tally",
+   "new": "The Man in the Rain",
+   "why": "one name for one case (VOICE 5): both leads to it are titled as the case; the map's note says both pins lead to the same case"
+  },
+  {
+   "key": "leadHooks[a3_1b_tuesdays_tally]",
+   "old": "Tuesday says a man he buried is standing under the Viaduct.",
+   "new": "There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone.",
+   "why": "Tuesday's own speech, his face in the corner (VOICE: Old Tuesday); 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
+  },
+  {
+   "key": "content.leads[a3_1b_tuesdays_tally].text",
+   "old": "Old Tuesday has stopped sleeping under the Viaduct. He says a man he buried in August is standing by the third pier, and won't sit down, and won't say his name. Tuesday chalked that man's tally himself. He'd like it rubbed out.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.leads[a3_2_the_lamplighters_round].title",
+   "old": "The Lamplighters' Round",
+   "new": "The New Lamp",
+   "why": "the case's one name, on both its leads"
+  },
+  {
+   "key": "leadHooks[a3_2_the_lamplighters_round]",
+   "old": "Forty-one lamps since 1849. Tonight there are forty-two.",
+   "new": "Says here the lamplighters are lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years.",
+   "why": "the cobbler reading from the paper, his face in the corner; 'Mr. Sloane' goes (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "content.leads[a3_2_the_lamplighters_round].text",
+   "old": "The lamplighters start their round on Crown Hill at dusk, forty-one lamps in the same order every night since 1849. Tonight they've added a stop at the Kessler yards, where nobody has paid for a gas lamp in thirty years. Somebody ought to be there when they light it.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "noirStory.cases[the_lamplighters_round].opening[0]",
+   "old": "Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].scene.name",
+   "old": "The New Lamp",
+   "new": "The Lamp Post",
+   "why": "the room that acts is the lamp on its post; 'The New Lamp' is now the case's name"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].scene.pattern.actions[lamplight].name",
+   "old": "Lamplight",
+   "new": "Caught in the Light",
+   "why": "says what the lamp does to you (Exposed); 'Lamplight' did not (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[the_lamplighters_round].scene.pattern.actions[dark].name",
+   "old": "Dark",
+   "new": "The Lamp Is Out",
+   "why": "says what happened once Put out the lamp fills; 'Dark' did not (cold2/act3.r2.md)"
+  },
+  {
+   "key": "noirStory.cases[the_lamplighters_round].passed[0]",
+   "old": "The round went back up the Hill in pieces. The new lamp burned on behind me, and nobody at the yards would stand under it.",
+   "new": null,
+   "why": "one close serves both ways"
+  },
+  {
+   "key": "noirStory.cases[the_lamplighters_round].hands",
+   "old": "A yard man under the post had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_2b_the_kessler_lamp].text",
+   "old": "The gas company has no account for a lamp at the Kessler yards. The lamp went up on Tuesday all the same, and the lamplighters are coming to light it at dusk. The yard men say the last time Harrow lit a new lamp, the jungle was empty by spring.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6); its last sentence is the close's, by key noirStory.cases[the_lamplighters_round].cracked[0]"
+  },
+  {
+   "key": "content.leads[a3_3_stop_press].text",
+   "old": "The composing room at the Harrow Ledger has set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October. The copy came down from the Hill by hand and isn't to be touched. The type is still in the form, and type reads backwards.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[stop_press].name",
+   "old": "Stop Press",
+   "new": "Stop the Presses",
+   "why": "the case's one name, the same as its lead's"
+  },
+  {
+   "key": "content.cases[stop_press].scene.name",
+   "old": "The Composing Room",
+   "new": "The Composing Room",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[stop_press].passed[0]",
+   "old": "The ushers went down the back stairs. I lifted the column anyway, eleven names in lead, and the foreman looked the other way while I did.",
+   "new": null,
+   "why": "one close serves both ways"
+  },
+  {
+   "key": "noirStory.cases[stop_press].add[0].then",
+   "old": "Lottie Brandt's name was the fourth slug.",
+   "new": null,
+   "why": "with fire_unanswered the proof in front reads LOTTIE BRANDT fourth (key new:stop-press-close:proof); the picture says it"
+  },
+  {
+   "key": "noirStory.cases[stop_press].hands",
+   "old": "The foreman, wiping his hands, had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_midpoint_the_reading_room].text",
+   "old": "Dot sent word by the Athenaeum's night porter: the library, after hours, come alone. She has something she can't read and can't burn. The reading lamps are gas, and somebody lights them whether or not anyone is reading.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_reading_room].name",
+   "old": "The Reading Room",
+   "new": "The Reading Room",
+   "why": "the case's one name"
+  },
+  {
+   "key": "content.cases[the_reading_room].scene.name",
+   "old": "The Library",
+   "new": "The Library",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_reading_room].told",
+   "old": "Dot kept page eleven. A gentleman walked her up the Hill.",
+   "new": null,
+   "why": "Dot is not walked up the Hill in the plan (STORY.md 6.3); the log needs no story line"
+  },
+  {
+   "key": "noirStory.cases[the_reading_room].passed[0]",
+   "old": "The ushers went out through the stacks. Dot let me read it anyway: the League's rent roll, in hobo chalk. Page eleven was hers. She kept it, and took a gentleman's arm at the door.",
+   "new": null,
+   "why": "one close serves both ways"
+  },
+  {
+   "key": "noirStory.cases[the_reading_room].add[0].then",
+   "old": "Whistling Joe Mercer was on page nine.",
+   "new": null,
+   "why": "Page nine's dotted frame and pay show it filled; Joe's name is said in the Man in the Rain, by key content.cases[the_man_in_the_rain].opening.says"
+  },
+  {
+   "key": "content.leads[a3_4_ashworths_mirrors].text",
+   "old": "Alderman Corwin Ashworth wears a gray homburg and keeps a house at the top of Crown Hill with every curtain drawn. Over six years Abe Sorkin delivered forty silver hand mirrors there. Ashworth let his whole staff go on Monday. The lamps are lit in every room.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].name",
+   "old": "Ashworth's Mirrors",
+   "new": "Ashworth's Mirrors",
+   "why": "the case's one name"
+  },
+  {
+   "key": "content.cases[ashworths_mirrors].scene.name",
+   "old": "Crown Hill",
+   "new": "Crown Hill",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[ashworths_mirrors].hands",
+   "old": "Ashworth, among the pieces, had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_5_the_athenaeum_choir].title",
+   "old": "The Athenaeum Choir",
+   "new": "The Athenaeum Choir",
+   "why": "stands: the cold read passed it as the club's choir; the map names the building, the Athenaeum, under its pin"
+  },
+  {
+   "key": "leadHooks[a3_5_the_athenaeum_choir]",
+   "old": "The Ledger counted forty voices in the League choir. Then forty-one.",
+   "new": "The paper says the League's choir has forty voices, but I count forty-one in the picture.",
+   "why": "the cobbler holding up the paper, his face in the corner: what he sees, in one sentence; 'their photographer' had two owners and 'nobody's seen him since' was the leads' shared twist (the cold read (cold2/act3.r1.md))"
+  },
+  {
+   "key": "content.leads[a3_5_the_athenaeum_choir].text",
+   "old": "The League's choir rehearses Thursdays in the Athenaeum rotunda. Forty voices, says the Ledger's society page, and it printed all forty names. The Ledger's photographer counted forty-one, and he hasn't been back to the paper since. The rotunda doors lock at eight.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].name",
+   "old": "The Athenaeum Choir",
+   "new": "The Athenaeum Choir",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[the_athenaeum_choir].opening[0]",
+   "old": "The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; forty robes on the risers and one more at the back are the fight's picture"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].opening.says",
+   "old": "We are forty voices, sir. You make forty-two.",
+   "new": null,
+   "why": "cut: the cobbler's card says forty, the forty robes and the one more at the back show it, and Count the voices asks it (cold2/act3.r2.md: could go, and nobody would say 'We are forty voices')"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].scene.name",
+   "old": "The Rotunda",
+   "new": "The Rotunda",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].waves[0].enemies[0].cast.name",
+   "old": "the Forty-First",
+   "new": "the Forty-First",
+   "why": "the plate names the voice Count the voices finds, after Vail's 'forty voices'"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].waves[1].enemies[0].cast.name",
+   "old": "the second rank",
+   "new": "the back row",
+   "why": "what a person calls them (cold2/act3.r2.md: 'the second rank')"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].beats[0].steps[count_the_voices].name",
+   "old": "Count the voices",
+   "new": "Count the voices",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].beats[1].steps[break_the_hymn].name",
+   "old": "Break the hymn",
+   "new": "Stop the singing",
+   "why": "a step says what to do, plainly (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[the_athenaeum_choir].beats[1].steps[defeat_honoria_vail].name",
+   "old": "Defeat Honoria Vail",
+   "new": "Defeat Honoria Vail",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "noirStory.cases[the_athenaeum_choir].cracked[0]",
+   "old": "The hymn broke in the middle of a word, and the forty-first voice went out like a lamp. Honoria Vail sat down on the risers and did not sing again.",
+   "new": "Take it. Mr. Ashworth has us sing it every year.",
+   "why": "Vail on the risers, the hymn sheet in front: she gives it up and says whose it is, which no picture shows; the turn at the end ('and I never liked it') goes (cold2/act3.r2.md: closes in a row read as one template)"
+  },
+  {
+   "key": "noirStory.cases[the_athenaeum_choir].hands",
+   "old": "A chorister, shaking, had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[a3_6_every_death_in_harrow].text",
+   "old": "The County Recorder keeps every death certificate since Harrow was a fort, and somebody up there writes the same cause of death on paupers every October. The office closes at six. The lamplighters start their round at dusk.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].name",
+   "old": "Every Death in Harrow",
+   "new": "Every Death in Harrow",
+   "why": "the case's one name"
+  },
+  {
+   "key": "content.cases[every_death_in_harrow].scene.name",
+   "old": "The Recorder's Office",
+   "new": "The Recorder's Office",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[every_death_in_harrow].hands",
+   "old": "The Recorder, wiping his pen, had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_shell_game_act3].title",
+   "old": "The Shell Game",
+   "new": "The Shell Game",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_shell_game_act3]",
+   "old": "A shell game on Crown Hill, and nobody leaves with clean hands.",
+   "new": "Some of my swells came in tonight with chalk on their palms. They lost at a shell game on the Athenaeum steps.",
+   "why": "Rosa, her face and name in the corner; 'Sloane' goes (cold2/act3.r2.md: the vocative); 'swells' stands, period talk approved (BRIEF 5.22) and the Peacoat's word in Act 1"
+  },
+  {
+   "key": "content.leads[street_shell_game_act3].text",
+   "old": "A gentleman in a white mask is running a shell game on the steps by the Athenaeum, and the swells are lining up to lose. Whoever loses goes home with chalk on his palm. Nobody has asked what the pea is made of.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].name",
+   "old": "The Shell Game",
+   "new": "The Shell Game",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[the_shell_game_act3].opening[0]",
+   "old": "The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].opening.says",
+   "old": "Find the chalk, sir. Everybody plays tonight.",
+   "new": null,
+   "why": "cut: patter that says nothing the table of shells does not (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].scene.name",
+   "old": "Crown Hill Steps",
+   "new": "Crown Hill Steps",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].enemies[0].cast.name",
+   "old": "the shell man",
+   "new": "the shell man",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].enemies[1].cast.name",
+   "old": "the muscle",
+   "new": "the muscle",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].waves[1].enemies[0].cast.name",
+   "old": "the corner's lamplighter",
+   "new": null,
+   "why": "cut: 'the corner's lamplighter' was a possessive stamp (cold2/act3.r2.md); the kind's plate names him"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].beats[0].steps[watch_the_shells].name",
+   "old": "Watch the shells",
+   "new": "Watch the shells",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[the_shell_game_act3].beats[1].steps[the_chalked_hands].name",
+   "old": "The chalked hands",
+   "new": "Stop the game",
+   "why": "a step says what to do: 'The chalked hands' was a bare noun nobody could read (cold2/act3.r2.md)"
+  },
+  {
+   "key": "noirStory.cases[the_shell_game_act3].cracked[0]",
+   "old": "The pea was a chalk pellet. The swells went home with clean hands and didn't know why they'd been scared. I kept the pea.",
+   "new": null,
+   "why": "the close is a picture with no one to speak: the pea split open in Augie's fingers, chalk inside"
+  },
+  {
+   "key": "noirStory.cases[the_shell_game_act3].hands",
+   "old": "A swell with clean hands had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_coal_cellar_act3].title",
+   "old": "Rats in the Coal Cellar",
+   "new": "Rats in the Coal Cellar",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_coal_cellar_act3]",
+   "old": "The rats are fleeing up the coal chute, not coming down.",
+   "new": "The rats are all coming up out of my coal chute at once. Will you come down and look?",
+   "why": "the super, his lantern in the corner; 'Mr. Sloane' goes (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "content.leads[street_coal_cellar_act3].text",
+   "old": "The super at 40 Tar Street says the rats are pouring up out of his coal chute, all of them at once, like the cellar's on fire. It isn't. Something long and white was down there this morning, and he isn't going back.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].name",
+   "old": "Rats in the Coal Cellar",
+   "new": "Rats in the Coal Cellar",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].opening[0]",
+   "old": "The super held the lantern at the top of the stairs again. This time the rats were coming up.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].opening.says",
+   "old": "Rats come up the chute like something's behind 'em.",
+   "new": "I saw something long and white down there this morning. I ain't going back down.",
+   "why": "the super at the top of the stairs: what he saw, said once; the rats are on the card"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].scene.name",
+   "old": "The Coal Chute",
+   "new": "The Coal Chute",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].scene.pattern.actions[rats_up_the_chute].name",
+   "old": "Rats",
+   "new": "Rats",
+   "why": "stands as Act 1 names the same chute's move; the cold read passed it"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].scene.pattern.actions[chute_quiet].name",
+   "old": "Scratching",
+   "new": "Boarded up",
+   "why": "says what happened once Block the chute fills, as Act 1 names the same move; 'Scratching' did not (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].beats[0].steps[block_the_chute].name",
+   "old": "Block the chute",
+   "new": "Block the chute",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act3].beats[1].steps[the_furnace].name",
+   "old": "The furnace",
+   "new": "Light the furnace",
+   "why": "a step says what to do (cold2/act3.r2.md); the close shows it burning"
+  },
+  {
+   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].cracked[0]",
+   "old": "The chute stayed shut and the furnace stayed lit. Whatever was long and white went back the way it came, toward the Cut. The super paid me two dollars and didn't want them back.",
+   "new": null,
+   "why": "cut: the furnace burning is the picture, and 'Number Nine' was one more nine the reader tried to join (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].hands",
+   "old": "He leaned on his shovel and talked.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_truck_off_the_pier_act3].title",
+   "old": "A Truck Off Pier Nine",
+   "new": "A Truck Off Pier Nine",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_truck_off_the_pier_act3]",
+   "old": "A laundry truck went off Pier Nine with the driver inside.",
+   "new": "A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet.",
+   "why": "Doc, his toe tag in the corner; 'Augie' kept for his other card (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "content.leads[street_truck_off_the_pier_act3].text",
+   "old": "A laundry truck went off the end of Pier Nine before dawn with the driver still in the cab. It was bound up the Hill with a load of linen and no linen in it. The harbor police are coming after lunch.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].name",
+   "old": "A Truck Off Pier Nine",
+   "new": "A Truck Off Pier Nine",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[a_truck_off_pier_nine_act3].opening[0]",
+   "old": "Another truck off Pier Nine, nose first. A laundry truck, riding high.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].scene.name",
+   "old": "The Cold Water",
+   "new": "The Lake",
+   "why": "the room that acts, named apart from its move: 'The Cold Water' over 'Cold water' looked like a typo (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].scene.pattern.actions[cold_water_act3].name",
+   "old": "Cold water",
+   "new": "Cold water",
+   "why": "as Act 1 names the same move; under the room's new name, The Lake, it no longer reads as a typo of the room's (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].scene.pattern.actions[the_water_floods_in_act3].name",
+   "old": "Cold water",
+   "new": "Rising water",
+   "why": "the worse move after the cab door opens, as Act 1 names it: one name for one move in every act"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].beats[0].steps[the_cab_door].name",
+   "old": "The cab door",
+   "new": "Force the cab door",
+   "why": "a step says what to do (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].beats[1].steps[the_drivers_belt].name",
+   "old": "The driver's belt",
+   "new": "Haul the driver out",
+   "why": "a step says what to do; Act 1 names the same step so (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].beats[2].steps[up_the_ladder].name",
+   "old": "Up the ladder",
+   "new": "Up the ladder",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act3].optional.name",
+   "old": "The glovebox",
+   "new": "Search the glovebox",
+   "why": "a step says what to do (cold2/act3.r2.md)"
+  },
+  {
+   "key": "noirStory.cases[a_truck_off_pier_nine_act3].cracked[0]",
+   "old": "The driver came up with chalk on both palms and no idea who'd hired him. He'd been told to drive up the Hill and wait. I told him to drive anywhere else.",
+   "new": "A man paid me to drive up the Hill and wait at the gate, and he chalked my hands for luck.",
+   "why": "the driver's one speech, wet on the pier: the chalked hands and the Hill, in his mouth"
+  },
+  {
+   "key": "noirStory.cases[a_truck_off_pier_nine_act3].hands",
+   "old": "When his teeth stopped, he talked.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_two_drunks_act3].title",
+   "old": "Two Drunks Swinging",
+   "new": "Two Drunks Swinging",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_two_drunks_act3]",
+   "old": "Two League mourners swinging at each other outside the Anchor.",
+   "new": "Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch.",
+   "why": "the cobbler's speech, his face in the corner; 'Mr. Sloane' cut, he says it on his other cards (the cold read (cold2/act3.r1.md): the vocative)"
+  },
+  {
+   "key": "content.leads[street_two_drunks_act3].text",
+   "old": "Two of the League's ushers buried a pauper at the potter's field this morning and drank his burial money at the Anchor. Now they're in the street swinging at each other, and they're buying the crowd rounds to watch.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].name",
+   "old": "Two Drunks Swinging",
+   "new": "Two Drunks Swinging",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[two_drunks_swinging_act3].opening[0]",
+   "old": "Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's rounds.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].opening.says",
+   "old": "Buried a nobody today. Drinks on the League!",
+   "new": "Buried a nobody today. Drinks on the League!",
+   "why": "a drunk usher's shout, as he would say it; it tells whose money it is"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].scene.name",
+   "old": "The Crowd",
+   "new": "The Crowd",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].scene.pattern.actions[a_round_on_the_league].name",
+   "old": "A Round",
+   "new": "A drink for you",
+   "why": "says what happens, a drink card in your hand, as Act 1 names the same move; 'A Round' read as a drink or a boxing round (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].scene.pattern.actions[bets_act3].name",
+   "old": "Bets",
+   "new": "Laying bets",
+   "why": "says what the crowd does, as Act 1 names the same move; 'Bets' alone did not (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].enemies[0].cast.name",
+   "old": "the big one",
+   "new": "the big one",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].enemies[1].cast.name",
+   "old": "the little one",
+   "new": "the little one",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].waves[1].enemies[0].cast.name",
+   "old": "the undertaker's man",
+   "new": "the undertaker's man",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].beats[0].steps[get_between_them].name",
+   "old": "Get between them",
+   "new": "Get between them",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act3].beats[1].steps[break_it_up].name",
+   "old": "Break it up",
+   "new": "Break it up",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "noirStory.cases[two_drunks_swinging_act3].cracked[0]",
+   "old": "Both ushers went home on a dray. The crowd drank the rest of the pauper's money to his name, which nobody knew.",
+   "new": null,
+   "why": "cut: the usher's 'Buried a nobody today' already says it, and the toast needed a new face for one line (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "noirStory.cases[two_drunks_swinging_act3].hands",
+   "old": "Over the last round, a stevedore talked.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_paddy_wagon_act3].title",
+   "old": "The Paddy Wagon",
+   "new": "The Paddy Wagon",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_paddy_wagon_act3]",
+   "old": "A black wagon, and a drifter with a chalked hand.",
+   "new": "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.",
+   "why": "Editor (notes/editor.md): F12: Act 1's drifter, on a run that met him, already said \"I never knew you, Mr. Sloane\"; the card no longer repeats his claim"
+  },
+  {
+   "key": "content.leads[street_paddy_wagon_act3].text",
+   "old": "A drifter off the morning freight is up against a boxcar at the Kessler yards with chalk on his palm, and a black wagon with no markings is backing up to him. He says he knew you at the Fourth.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].name",
+   "old": "The Paddy Wagon",
+   "new": "The Paddy Wagon",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[the_paddy_wagon_act3].opening[0]",
+   "old": "The drifter saw me and called me by my old rank. The black wagon had no markings at all.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].opening.says",
+   "old": "Sloane! They chalked my hand! Don't let 'em take me!",
+   "new": "Sloane! They chalked my hand! Don't let 'em take me!",
+   "why": "a frightened man's shout, as he would say it"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].scene.name",
+   "old": "The Black Wagon",
+   "new": "The Black Wagon",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].enemies[0].cast.name",
+   "old": "the hearse man",
+   "new": "the hearse man",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].enemies[1].cast.name",
+   "old": "the chalker",
+   "new": "the chalker",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].beats[0].steps[the_drifters_story].name",
+   "old": "The drifter's story",
+   "new": "Hear him out",
+   "why": "a step says what to do (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act3].beats[1].steps[get_him_clear].name",
+   "old": "Get him clear",
+   "new": "Get him clear",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "noirStory.cases[the_paddy_wagon_act3].cracked[0]",
+   "old": "The black wagon went back up the Hill empty. The drifter scrubbed his palm raw in a rain barrel and shook my hand with it.",
+   "new": null,
+   "why": "cut: the black wagon going back up the Hill empty says it (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "noirStory.cases[the_paddy_wagon_act3].hands",
+   "old": "He had one thing worth a dime.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_dead_cart_act3].title",
+   "old": "The Dead Cart",
+   "new": "The Dead Cart",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_dead_cart_act3]",
+   "old": "The League pays a dollar a body. A widow wants hers back.",
+   "new": "The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.",
+   "why": "Doc's speech, his face in the corner, for the widow; the dollar a body is said once, by the carter in the fight (VOICE 6); 'Augie' cut, Doc says it on his other cards (the cold read, cold2/act3.r1.md: the vocative in almost every line)"
+  },
+  {
+   "key": "content.leads[street_dead_cart_act3].text",
+   "old": "A widow on Pier Nine says a cart came for her husband before the morgue wagon could, with a man in League livery driving and a gentleman walking beside it. They pay a dollar a body. She wants him buried in his own name.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].name",
+   "old": "The Dead Cart",
+   "new": "The Dead Cart",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[the_dead_cart_act3].opening[0]",
+   "old": "Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].opening.says",
+   "old": "League pays a dollar a body. Finders keepers.",
+   "new": "League pays a dollar a body. Finders keepers.",
+   "why": "the carter's own words, as he would say them"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].scene.name",
+   "old": "Pier Nine",
+   "new": "Pier Nine",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].enemies[0].cast.name",
+   "old": "the carter",
+   "new": "the cart driver",
+   "why": "what he does: 'the cart's lamplighter' was a possessive stamp (cold2/act3.r2.md); the step Get her husband back is his defeat"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].enemies[1].cast.name",
+   "old": "the gentleman",
+   "new": "a masked gentleman",
+   "why": "as in the New Lamp: one name for the masked man by the cart"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].waves[1].enemies[0].cast.name",
+   "old": "the undertaker",
+   "new": "the undertaker",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].beats[0].steps[which_body].name",
+   "old": "Which body",
+   "new": "Find her husband",
+   "why": "a step says what to do (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[the_dead_cart_act3].beats[1].steps[the_widows_man].name",
+   "old": "The widow's man",
+   "new": "Get her husband back",
+   "why": "a step says what to do: 'The widow's man' read as a noun to guess at (cold2/act3.r2.md)"
+  },
+  {
+   "key": "noirStory.cases[the_dead_cart_act3].cracked[0]",
+   "old": "The widow's man went to Doc's cold room under his own name. The gentleman walked on beside an empty cart, back up the Hill.",
+   "new": null,
+   "why": "cut: Doc holding a toe tag with the man's name on it says it (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "noirStory.cases[the_dead_cart_act3].hands",
+   "old": "She pressed a nickel and a rumor on me.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_jungle_coffee_act3].title",
+   "old": "Coffee in the Jungle",
+   "new": "Coffee in the Jungle",
+   "why": "a plain title, and the case's one name"
+  },
+  {
+   "key": "leadHooks[street_jungle_coffee_act3]",
+   "old": "Something with no face is drinking Tuesday's coffee.",
+   "new": "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
+   "why": "Tuesday's own speech at the door, his face in the corner; 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
+  },
+  {
+   "key": "content.leads[street_jungle_coffee_act3].text",
+   "old": "Old Tuesday came back to the jungle to keep the fire lit, and something has been sitting at it every night since. It drinks the coffee. It has no face, just a window. Tuesday would like a word said to it, by somebody else.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].name",
+   "old": "Coffee in the Jungle",
+   "new": "Coffee in the Jungle",
+   "why": "the case's one name"
+  },
+  {
+   "key": "noirStory.cases[coffee_in_the_jungle_act3].opening[0]",
+   "old": "Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].opening.says",
+   "old": "Sits at my fire. Drinks the coffee. Got no face.",
+   "new": null,
+   "why": "cut: the figure at the fire with a lit window for a face is the picture (cold2/act3.r2.md: could go)"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].scene.name",
+   "old": "The Jungle",
+   "new": "The Jungle",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7); the jungle is taught in Act 1"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].enemies[0].cast.name",
+   "old": "the new man",
+   "new": "the new man",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].beats[0].steps[ask_tuesday_about_him].name",
+   "old": "Ask Tuesday about him",
+   "new": "Ask Tuesday about him",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "content.cases[coffee_in_the_jungle_act3].optional.name",
+   "old": "Share the coffee",
+   "new": "Share the coffee",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "noirStory.cases[coffee_in_the_jungle_act3].cracked[0]",
+   "old": "The thing at the fire went out like a window going dark. Its bindle held a pair of work boots with nobody's feet in them. Tuesday kept the boots by the fire.",
+   "new": "Hold still, Sloane. That's so you come back out.",
+   "why": "Tuesday chalking a door on Augie's palm (STORY.md 6.3); the empty boots by the fire are the picture; the simile goes"
+  },
+  {
+   "key": "noirStory.cases[coffee_in_the_jungle_act3].hands",
+   "old": "Tuesday spat in the fire and had one more.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.leads[street_last_car_act3].text",
+   "old": "The last trolley up Crown Hill runs empty but for whoever two men in black have picked out at the bottom. The motorman sees it every night. The passenger they mark gets off at the top and doesn't ride back down.",
+   "new": null,
+   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].name",
+   "old": "The Last Car Up the Hill",
+   "new": "The Last Car Up the Hill",
+   "why": "the case's one name"
+  },
+  {
+   "key": "content.cases[the_last_car_up_the_hill_act3].scene.name",
+   "old": "The Last Car",
+   "new": "The Last Car",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "noirStory.cases[the_last_car_up_the_hill_act3].hands",
+   "old": "At the barn, the motorman had a word.",
+   "new": null,
+   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes"
+  },
+  {
+   "key": "content.cases[the_spur].name",
+   "old": "Under Crown Hill",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "noirStory.cases[the_spur].opening[0]",
+   "old": "Pacek's tunnel ran to no station. I walked it to the end and found the station, and Dot on its dais.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].opening.says",
+   "old": "Tunnel to no station. Here's the station.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].scene.name",
+   "old": "The Landlord",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].scene.pattern.actions[leans_closer].name",
+   "old": "Leans Closer",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; the one form's room is named by key content.cases[the_long_stair].scene.pattern.actions[leans_closer].name"
+  },
+  {
+   "key": "content.cases[the_spur].scene.pattern.actions[a_tenant_steps_out].name",
+   "old": "A Tenant Steps Out",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; the one form's room is named by key content.cases[the_long_stair].scene.pattern.actions[a_tenant_steps_out].name"
+  },
+  {
+   "key": "content.cases[the_spur].scene.pattern.actions[the_lamp_burns_black].name",
+   "old": "The Lamp Burns Black",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; the one form's room is named by key content.cases[the_long_stair].scene.pattern.actions[the_lamp_burns_black].name"
+  },
+  {
+   "key": "content.cases[the_spur].scene.pattern.actions[it_waits].name",
+   "old": "It Waits",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; the one form's room is named by key content.cases[the_long_stair].scene.pattern.actions[it_waits].name"
+  },
+  {
+   "key": "content.cases[the_spur].beats[0].steps[into_the_chamber].name",
+   "old": "Into the chamber",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].beats[1].line.says",
+   "old": "They take who nobody looks for. I won't be taken.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "content.cases[the_spur].beats[2].steps[smash_the_black_lamp].name",
+   "old": "Smash the black lamp",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].beats[2].steps[defeat_mayor_hale].name",
+   "old": "Defeat Mayor Hale",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].beats[2].line.says",
+   "old": "You came in the back way, Mr. Sloane.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; Hale is not in Act 3"
+  },
+  {
+   "key": "content.cases[the_spur].beats[3].steps[shut_the_door].name",
+   "old": "Shut the door",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].beats[3].line.says",
+   "old": "Rent's paid, Landlord. Nobody else goes in.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].optional.name",
+   "old": "Talk Dot down",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "content.cases[the_spur].rival.name",
+   "old": "The Long Night",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House"
+  },
+  {
+   "key": "noirStory.cases[the_spur].add[0].then",
+   "old": "Dot came down off the dais by herself.",
+   "new": null,
+   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "content.cases[the_long_stair].scene.name",
+   "old": "The Landlord",
+   "new": "The Mirror",
+   "why": "the room that acts before the glass is the mirror itself (STORY.md 8.4); 'The Landlord' was a term never taught (VOICE 5)"
+  },
+  {
+   "key": "content.cases[the_long_stair].scene.pattern.actions[leans_closer].name",
+   "old": "Leans Closer",
+   "new": "Something Reaches Out",
+   "why": "the mirror's move, said so that it has a subject: 'Leans Closer' left the reader asking who (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.cases[the_long_stair].scene.pattern.actions[a_tenant_steps_out].name",
+   "old": "A Tenant Steps Out",
+   "new": "A Guest Steps Out",
+   "why": "one name for the things from the mirror: the plate says Guest from Below (VOICE 5)"
+  },
+  {
+   "key": "content.cases[the_long_stair].scene.pattern.actions[the_lamp_burns_black].name",
+   "old": "The Lamp Burns Black",
+   "new": null,
+   "why": "the black lamp is cut with Hale's boss case (STORY.md 6.3, 8.4)"
+  },
+  {
+   "key": "content.cases[the_long_stair].scene.pattern.actions[it_waits].name",
+   "old": "It Waits",
+   "new": null,
+   "why": "column_pulled is retired (STORY.md 8.4), so the glass never waits"
+  },
+  {
+   "key": "noirStory.cases[the_long_stair].cracked[0]",
+   "old": "The black lamp went out, and the door in the mirror shut the way a mouth shuts. Hale was an old man on a cold floor, as old as his posters said.",
+   "new": null,
+   "why": "the boss's close is a picture: a plain mirror, and on the floor before it Ashworth's gray gloves and homburg in a heap of dust (act3.pictures.md)"
+  },
+  {
+   "key": "noirStory.cases[the_long_stair].add[0].then",
+   "old": "Dot came down off the dais by herself.",
+   "new": null,
+   "why": "Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [The Chalked Palm]",
+   "old": "You're on the roll.",
+   "new": null,
+   "why": "the junk card's name and its picture, a chalked palm, carry it; the story never speaks through a card (VOICE 7)"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Day 5]",
+   "old": "The League knows who served Ashworth. Its lamps lit the length of Cable Street.",
+   "new": null,
+   "why": "said by key content.flags[league_knows].meaning; one string for one thing; the lamps down Cable Street are the office's picture on day 5"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Day 9]",
+   "old": "A lamp was lit on my landing.",
+   "new": null,
+   "why": "said by key content.flags[tenants_out].meaning; one string for one thing; the lamp on the landing is the office's picture on day 9"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [names]",
+   "old": "Serve the papers",
+   "new": null,
+   "why": "said by key content.cases[the_civic_improvement_ball].beats[0].steps[serve_the_subpoena].name; one string for one thing"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Ashworth's opening line]",
+   "old": "Everyone in Harrow owes somebody, Mr. Sloane. In the end, me.",
+   "new": null,
+   "why": "said by key content.cases[the_civic_improvement_ball].opening.says; one string for one thing; 'In the end, me.' ends on a sting (VOICE 4)"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Ashworth's opening line] #2",
+   "old": "Serve me, by all means. I've waited eighty years for the paperwork.",
+   "new": null,
+   "why": "said by key content.cases[the_civic_improvement_ball].beats[1].line.says; one string for one thing"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [names] #2",
+   "old": "What is that",
+   "new": "Back away from the mirror",
+   "why": "a step says what to do (cold2/act3.r2.md: 'The mirror' read as a room or an enemy); the side door's step, once things come out of the glass"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Opening (30 words)]",
+   "old": "The League's memorial ball for Mayor Hale. Ashworth gave the eulogy. I knew his gray gloves. He had something of mine. I had papers for him, my affidavit on top.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; the picture shows Ashworth's gray gloves on the eulogy's notes, which a player who saw intro panel 4 knows; 'He had something of mine' goes with the narration"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Close (35 words, 45 with the add)]",
+   "old": "Ashworth read my affidavit and smiled. He took his gray homburg from a footman, and the mirror behind him opened like a mouth. He stepped into it. The chandeliers went out. The band kept playing.",
+   "new": null,
+   "why": "said by key noirStory.cases[the_civic_improvement_ball].cracked[0]; one string for one thing, a picture with no words; its simile goes (VOICE 4)"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Close (35 words, 45 with the add)] #2",
+   "old": "The doorman bowed me in for my lapel's brass lamp.",
+   "new": null,
+   "why": "said by key noirStory.cases[the_civic_improvement_ball].add[0].then; one string for one thing, cut"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Opening]",
+   "old": "The Athenaeum's reading room at midnight. The Trust's books on the long table, Dot across from me, the reading lamps lighting one by one.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Opening] #2",
+   "old": "Nobody looks for girls like me, mister. That's the whole trick.",
+   "new": null,
+   "why": "VOICE names this line wrong for Dot; the opening is said by key content.cases[the_reading_room].opening.says"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Steps]",
+   "old": "The court's order",
+   "new": null,
+   "why": "said by key content.cases[the_reading_room].beats[0].steps[a_reason_to_trust].name; one string for one thing"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Close (38 words, 45 with the add)]",
+   "old": "A rent roll from 1849, every name witnessed. Dot was in it, unpaid. Beside her name, mine. Page one said how his door opens: names read, something rung, something lit, words said, a door drawn. Three will do.",
+   "new": null,
+   "why": "the close's facts move into pictures: the roll's row (key new:reading-room-close:roll-row) and page one on the book's find (act3.pictures.md); Dot speaks the close, by key noirStory.cases[the_reading_room].cracked[0]"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Before the glass]",
+   "old": "The Long Night. Ashworth's front door stood open. His cellar stairs went down past the wine, to a door that never opened. It was open.",
+   "new": null,
+   "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case; 'a door that never opened' cannot be shown and is not needed"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Before the glass] #2",
+   "old": "This time I read every one.",
+   "new": null,
+   "why": "the step Read the names, filled by the player, carries the turn; Augie's one Act 3 line is the court's, by key content.acts[2].ending[1][0].says[0].says (VOICE 3)"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Behind the glass]",
+   "old": "Come in, Mr. Sloane. You witnessed their notes. One window is yours.",
+   "new": "Come in, Mr. Sloane. That one is yours.",
+   "why": "Ashworth as the beat behind the glass opens, courteous, his gray-gloved hand pointing at the one empty window (act3.pictures.md); 'kept a window for you' was a figure nobody says and 'their notes' had no owner (the cold read (cold2/act3.r1.md)); his name beside Dot's is the Reading Room's close"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Behind the glass] #2",
+   "old": "Open the windows",
+   "new": "Open the windows",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "plan:STORY.md §5.3 [Close (24 words)]",
+   "old": "Ashworth came apart like an old coat. I opened every window and came back through the glass. After that it was only a mirror.",
+   "new": null,
+   "why": "said by key noirStory.cases[the_long_stair].cracked[0]; one string for one thing, a picture; its simile goes (VOICE 4)"
+  },
+  {
+   "key": "plan:STORY.md §6.5 [The Civic Improvement Ball (cold open), close, passed]",
+   "old": "The ballroom emptied through the French doors. Ashworth took the papers, and his gray homburg, and stepped back into the mirror as if it were a door. The band played on.",
+   "new": null,
+   "why": "one close, the picture, serves both ways"
+  },
+  {
+   "key": "plan:STORY.md §6.5 [Discovery (midpoint), close, passed]",
+   "old": "The lamplighters went out through the stacks. A rent roll from 1849, every name witnessed, Dot unpaid, my name beside hers. Page one: names read, something rung, something lit, words said, a door drawn. Three will do.",
+   "new": null,
+   "why": "one close serves both ways"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The book]",
+   "old": "Read the names",
+   "new": "Read the names",
+   "why": "a plain step name in the game's words (VOICE 7); every run's mirror holds it"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The bell]",
+   "old": "Ring the bell",
+   "new": "Ring the bell",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The bell] #2",
+   "old": "The House Calls",
+   "new": "Call a Guest",
+   "why": "says what happens, a Faceless Guest comes in; 'The House Calls' read as a doctor's visits (cold2/act3.r2.md)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The bell] #3",
+   "old": "The House Is Quiet",
+   "new": "The House Is Quiet",
+   "why": "a plain intent name; its tooltip gives the numbers; the swap names what the bell did"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The candle]",
+   "old": "Light the candle",
+   "new": "Light the candle",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The candle] #2",
+   "old": "In the Dark",
+   "new": "Hide in the Dark",
+   "why": "says what he does (Block): 'In the Dark' did not (cold2/act3.r2.md)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The candle] #3",
+   "old": "In the Light",
+   "new": "The Candle Finds Him",
+   "why": "what happened when the candle answers it; 'In the Light' paired with 'In the Dark' read as made by rule (cold2/act3.r2.md)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The chant]",
+   "old": "Say the words",
+   "new": "Say the words",
+   "why": "a plain step name in the game's words (VOICE 7)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The chant] #2",
+   "old": "The Words Are Turned",
+   "new": "The Hymn Holds It Back",
+   "why": "says what the hymn answers, his reflection: 'The Hymn Answers' left 'what?' (cold2/act3.r2.md)"
+  },
+  {
+   "key": "plan:STORY.md §8.1 [the mirror, The chalk]",
+   "old": "Draw the door",
+   "new": "Chalk a door",
+   "why": "'Draw the door' reads as pulling a door; chalking one is what the step does"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The chalk can come from Act 1]",
+   "old": "The water tower's mark",
+   "new": "A mark in the notebook",
+   "why": "what it is: Act 1's step copied the water tower's mark into the notebook; 'The water tower's mark' was a possessive nobody says (cold2/act3.r2.md)"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [An elite's piece always goes in]",
+   "old": "Graves's bell",
+   "new": "A service bell",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp); the receipt's head shows Graves, whose bell it was"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The boss tops a thin kit up]",
+   "old": "found on the way down",
+   "new": null,
+   "why": "the boss has no card to print it on; the topped-up pieces fill the run bar's slots as the boss opens, each named for where it came from"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The boss tops a thin kit up] #2",
+   "old": "The gate bell",
+   "new": "The gate bell",
+   "why": "a piece's name; plain"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The boss tops a thin kit up] #3",
+   "old": "A hall candle",
+   "new": "A hall candle",
+   "why": "a piece's name; plain"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The boss tops a thin kit up] #4",
+   "old": "The servants' hymn",
+   "new": "The servants' hymn",
+   "why": "a piece's name; plain"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [The boss tops a thin kit up] #5",
+   "old": "Tuesday's mark on the gate",
+   "new": "Tuesday's mark on the gate",
+   "why": "a piece's name; plain"
+  },
+  {
+   "key": "plan:STORY.md §8.2 [What the player sees]",
+   "old": "He rang it twice at the bottom and unscrewed it for me.",
+   "new": null,
+   "why": "a tooltip in Augie's voice (VOICE 7); the motorman's bell is told in his close, by key noirStory.cases[the_last_car_up_the_hill_act3].cracked[0]"
+  },
+  {
+   "key": "plan:STORY.md §8.4 [behind the glass, his pattern]",
+   "old": "Glass Edge",
+   "new": null,
+   "why": "said by key content.enemies[ashworth].pattern.actions[glass_edge].name; one string for one thing"
+  },
+  {
+   "key": "plan:STORY.md §8.4 [behind the glass, his pattern] #2",
+   "old": "Show You Yourself",
+   "new": null,
+   "why": "said by key content.enemies[ashworth].pattern.actions[show_you_yourself].name; one string for one thing"
+  },
+  {
+   "key": "plan:STORY.md §8.4 [The boss's case card]",
+   "old": "The Trust's rent roll. The choir's hymn. The Recorder's candle. Tuesday's mark.",
+   "new": null,
+   "why": "the boss has no card; the run bar's four slots show the kit, and each ritual step carries its piece's picture and name"
+  },
+  {
+   "key": "plan:STORY.md §10.3 [Act 3, optional step]",
+   "old": "The night wire",
+   "new": "Read the telegrams",
+   "why": "a step says what to do; 'the night wire' was a newsroom word nobody had shown (cold2/act3.r2.md); its drawn pay says it brings a lead"
+  },
+  {
+   "key": "content.enemies[lamplighter].pattern.actions[brass_pole].name",
+   "old": "Brass Pole",
+   "new": "Brass Pole",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[lamplighter].pattern.actions[chalk_your_palm].name",
+   "old": "Chalk Your Palm",
+   "new": "Chalk Your Palm",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[lamplighter].pattern.actions[light_a_lamp].name",
+   "old": "Light a Lamp",
+   "new": "Light a Lamp",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[masked_guest].pattern.actions[ring_for_the_staff].name",
+   "old": "Ring for the Staff",
+   "new": "Ring for the Staff",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[masked_guest].pattern.actions[shield].name",
+   "old": "Shield",
+   "new": "Shield",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[usher].pattern.actions[show_you_out].name",
+   "old": "Show You Out",
+   "new": "Show You Out",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[usher].pattern.actions[hush].name",
+   "old": "Hush",
+   "new": "Hush",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[chorister].name",
+   "old": "Chorister",
+   "new": "Chorister",
+   "why": "a plain name a newcomer reads cold (VOICE 5, 7)"
+  },
+  {
+   "key": "content.enemies[chorister].pattern.actions[hold_the_note].name",
+   "old": "Hold the Note",
+   "new": "Hold the Note",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[chorister].pattern.actions[hymnal].name",
+   "old": "Hymnal",
+   "new": "Hymnal",
+   "why": "stands: an attack named by its weapon, as Act 1's Club and Bottle are; the icon and the number carry it"
+  },
+  {
+   "key": "content.enemies[hollow_man].name",
+   "old": "Hollow Man",
+   "new": "Dead Man",
+   "why": "what he is, said plainly: Tuesday buried him; 'Hollow Man' was a word nobody in the scene says (cold2/act3.r2.md); on his plate the case's own name, the man in the rain, stands over it"
+  },
+  {
+   "key": "content.enemies[hollow_man].pattern.actions[stands].name",
+   "old": "Stands",
+   "new": "Just Stands There",
+   "why": "says what happens, which is nothing: 'Stands' alone meant nothing (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[hollow_man].pattern.actions[reaches].name",
+   "old": "Reaches",
+   "new": "Reaches for You",
+   "why": "says who he reaches for (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[guest_from_below].pattern.actions[strikes].name",
+   "old": "Strikes",
+   "new": "Strikes",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[pale_crawler].name",
+   "old": "Pale Crawler",
+   "new": "Pale Crawler",
+   "why": "stands: a plate names a kind, and the cold read took it at once for the super's long white thing; no plainer word names a creature nobody has a word for"
+  },
+  {
+   "key": "content.enemies[pale_crawler].pattern.actions[bite_and_bleed].name",
+   "old": "Bite",
+   "new": "Bite",
+   "why": "a plain intent name; its tooltip gives the numbers"
+  },
+  {
+   "key": "content.enemies[pale_crawler].pattern.actions[into_the_dark].name",
+   "old": "Into the Dark",
+   "new": "Sinks into the Coal",
+   "why": "says what it does (Block): 'Into the Dark' was not understood (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[hales_shadow].name",
+   "old": "Hale's Shadow",
+   "new": "Ashworth's Reflection",
+   "why": "the plan's new kind on Hale's Shadow's built numbers, painted from Ashworth's poses silvered (STORY.md 8.4); the rival's name says it is coming"
+  },
+  {
+   "key": "content.enemies[hales_shadow].pattern.actions[long_arm].name",
+   "old": "Long Arm",
+   "new": "Lunge",
+   "why": "a plain attack for Ashworth's Reflection; 'Long Arm' was not understood (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[hales_shadow].pattern.actions[stand_over_you].name",
+   "old": "Stand Over You",
+   "new": "Stand Over You",
+   "why": "a plain intent name; its tooltip gives the numbers; kept for Ashworth's Reflection, which takes the Shadow's numbers"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[a_long_look].name",
+   "old": "A Long Look",
+   "new": "Look You Over",
+   "why": "says what happens, as Show You Out does: a butler's look that shakes you; 'A Long Look' did nothing a reader could name (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[glass_edge].name",
+   "old": "Glass Edge",
+   "new": "Glass Edge",
+   "why": "stands: an attack named by its weapon, as Act 1's Razor and Act 2's Pickaxe are; the icon and the number carry it"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[turn_away].name",
+   "old": "Turn Away",
+   "new": "Bar the Door",
+   "why": "his Block, named as Act 2 names a Block move; 'Turn Away' read two ways (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[show_you_yourself].name",
+   "old": "Show You Yourself",
+   "new": "Make You Look",
+   "why": "Shaken and Exposed from the glass, said as a move; 'Show You Yourself' was not understood (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[hesitate].name",
+   "old": "Hesitate",
+   "new": "Hesitate",
+   "why": "the game's own word for a lost turn, as cards use it; Graves's opening with letter_found"
+  },
+  {
+   "key": "content.enemies[ashworth].pattern.actions[nothing_to_hide].name",
+   "old": "Nothing to Hide",
+   "new": "Stand Firm",
+   "why": "his Grit when Act 1's letter burned: says what he does; 'Nothing to Hide' had no owner (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[vail].name",
+   "old": "Honoria Vail",
+   "new": "Honoria Vail",
+   "why": "her name on her plate; the choir's leader"
+  },
+  {
+   "key": "content.enemies[vail].pattern.actions[crescendo].name",
+   "old": "Crescendo",
+   "new": "Crescendo",
+   "why": "a plain intent name; its tooltip gives the numbers; a choir's word"
+  },
+  {
+   "key": "content.enemies[vail].pattern.actions[downbeat].name",
+   "old": "Downbeat",
+   "new": "Downbeat",
+   "why": "a plain intent name; its tooltip gives the numbers; a choir's word"
+  },
+  {
+   "key": "content.enemies[vail].pattern.actions[rest].name",
+   "old": "Rest",
+   "new": "Rest",
+   "why": "a plain intent name; its tooltip gives the numbers; a choir's word"
+  },
+  {
+   "key": "content.enemies[vail].pattern.actions[downbeat_alone].name",
+   "old": "Downbeat, Alone",
+   "new": "Nobody Sings",
+   "why": "says what happened once the singing is stopped: her downbeat, and no choir; 'Downbeat, Alone' was not understood (cold2/act3.r2.md)"
+  },
+  {
+   "key": "content.enemies[penhallow].pattern.actions[strike_through].name",
+   "old": "Strike Through",
+   "new": "Strike Through",
+   "why": "a plain intent name; its tooltip gives the numbers; a clerk's work"
+  },
+  {
+   "key": "content.enemies[penhallow].pattern.actions[enter_it_in_the_book].name",
+   "old": "Enter It in the Book",
+   "new": "Enter It in the Book",
+   "why": "a plain intent name; its tooltip gives the numbers; a clerk's work"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[opens_the_book].name",
+   "old": "Opens the Book",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[gavel].name",
+   "old": "Gavel",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[recite].name",
+   "old": "Recite",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[harrow_endures].name",
+   "old": "Harrow Endures",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[hesitate].name",
+   "old": "Hesitate",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[recites_a_struck_name].name",
+   "old": "Recites a Struck Name",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[sash_of_office].name",
+   "old": "Sash of Office",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[harrow_remembers].name",
+   "old": "Harrow Remembers",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.enemies[hale].pattern.actions[harrow_endures_alone].name",
+   "old": "Harrow Endures, Alone",
+   "new": null,
+   "why": "Hale is dead before Act 3 (STORY.md 6.3); Act 2's gate names his moves in the act2 section"
+  },
+  {
+   "key": "content.people[foreman].name",
+   "old": "The night foreman",
+   "new": "The night foreman",
+   "why": "his name under his portrait the first time, as Old Tuesday's is (VOICE: Lead card)"
+  },
+  {
+   "key": "content.flags[league_knows].meaning",
+   "old": "The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane.",
+   "new": "The League knows you served Ashworth his papers. More of its men join every case.",
+   "why": "Editor (notes/editor.md): F6: \"you served Ashworth\" reads as \"you worked for him\"; \"his papers\" says which; \"every case\", as Acts 1 and 2 say it (two more men, one in the first wave and one in the last: act3/street.ts)"
+  },
+  {
+   "key": "content.flags[tenants_out].meaning",
+   "old": "The Long Night is close, and the Landlord's Tenants walk Harrow after dark.",
+   "new": "A League lamp was lit on your landing. A Faceless Guest joins every case.",
+   "why": "Editor (notes/editor.md): F6: \"joins every case\", as Acts 1 and 2 say it; one Guest comes in on turn 2 (act3/street.ts)"
+  },
+  {
+   "key": "content.flags[rent_roll_read].meaning",
+   "old": "Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead"
+  },
+  {
+   "key": "content.flags[column_pulled].meaning",
+   "old": "Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead"
+  },
+  {
+   "key": "content.flags[mirror_broken].meaning",
+   "old": "Augie broke Alderman Ashworth's mirror on Crown Hill.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead"
+  },
+  {
+   "key": "content.flags[hymn_broken].meaning",
+   "old": "Augie broke the Athenaeum choir's hymn: no choir sings for the Long Night.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead"
+  },
+  {
+   "key": "content.flags[october_struck].meaning",
+   "old": "Augie struck Ambrose Hale's October from the County Recorder's ledgers.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead"
+  },
+  {
+   "key": "content.flags[joe_put_down].meaning",
+   "old": "Augie put down the man in the rain under the Viaduct, and never said his name.",
+   "new": "You put down the man in the rain without saying his name.",
+   "why": "the game's words to 'you' (VOICE 7); the last image reads it"
+  },
+  {
+   "key": "content.flags[dot_willing].meaning",
+   "old": "Dot Pruitt stepped down off the dais of her own will.",
+   "new": null,
+   "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:43",
+   "old": "THE HARROW LEDGER",
+   "new": "THE HARROW LEDGER",
+   "why": "the newspaper's masthead, taught on the cobbler's paper in Act 1"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:47",
+   "old": "MAYOR HALE DEAD AT 71",
+   "new": "ASHWORTH TRUST CLOSES ITS DOORS",
+   "why": "the plan's headline (STORY.md 7.4), set on the painted band"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:48",
+   "old": "HEART FAILURE",
+   "new": "ALDERMAN ASHWORTH MISSING",
+   "why": "the second line under the headline: what the plan's 'Nobody found Ashworth' said, in a newspaper's words; the boss's close shows his gloves in the dust"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:50",
+   "old": "LEAGUE NAMES NEW CHAIRMAN",
+   "new": null,
+   "why": "cut: a sting on the ending's front page (cold2/act3.r2.md: could go); the two lines above say what happened"
+  },
+  {
+   "key": "content.acts[2].ending[1][0].says[0].says",
+   "old": "I swore to what I'd witnessed. Every note in his books, void.",
+   "new": "I swore to what I'd witnessed, and the court threw out every debt in his books.",
+   "why": "Augie's one Act 3 line: 'note' read as a music note in an act with a choir (cold2/act3.r2.md); 'debt' is the word Act 1 taught"
+  },
+  {
+   "key": "content.acts[2].ending[2][0].says[0].says",
+   "old": "What's it say?",
+   "new": "What's it say?",
+   "why": "Ida asks of the paper she cannot read, as she would say it (VOICE: Ida)"
+  },
+  {
+   "key": "content.acts[2].ending[2][0].says[1].says",
+   "old": "Nothing now, Ma.",
+   "new": "Nothing now, Ma.",
+   "why": "Dot's answer, after the court line; it passes read aloud"
+  },
+  {
+   "key": "plan:STORY.md §7.4 [The ending, panel 1]",
+   "old": "The windows opened. The ones who could walked out.",
+   "new": null,
+   "why": "the panel shows it: grown men and women climbing down out of the lit windows past Augie, some high windows dark"
+  },
+  {
+   "key": "plan:STORY.md §7.4 [The ending, panel 2]",
+   "old": "Nobody found Ashworth. They found his gloves, and a lot of dust.",
+   "new": null,
+   "why": "the headline says him missing (key yard/packages/client/src/run/Over.tsx:48) and the boss's close shows the gloves in the dust"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:25",
+   "old": "Stop Telling It With the Mayor In It",
+   "new": null,
+   "why": "the scene never plays (STORY.md 7.5); a heading over one line repeats it in any case"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:26",
+   "old": "End it on Dunne, Augie. Everybody likes Dunne for it.",
+   "new": null,
+   "why": "the scene never plays (STORY.md 7.5); Strand would not call him Augie (VOICE: the people)"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:30",
+   "old": "You Told It Different",
+   "new": null,
+   "why": "no heading: Strand's face and his line are the scene (VOICE: Room 9, pictures and at most one line)"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:30:2",
+   "old": "'The chandeliers went out.' Last time you said the band stopped.",
+   "new": "A man walked into a mirror? Tell it again, and leave the mirror out.",
+   "why": "Strand on a first death in Act 3, which has always passed the Ball; he wants a telling he can file (STORY.md 4); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:33",
+   "old": "Where It Says Witness",
+   "new": null,
+   "why": "no heading"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:33:2",
+   "old": "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'",
+   "new": "Sign it where it says witness.",
+   "why": "Strand holding out the pen; 'Mr. Sloane' kept for his first line (cold2/act3.r2.md: the vocative)"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:34",
+   "old": "Toe Tag",
+   "new": null,
+   "why": "no heading"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:34:2",
+   "old": "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.",
+   "new": "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.",
+   "why": "Strand, the toe tag on the table (VOICE 1); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:35",
+   "old": "From the Top",
+   "new": null,
+   "why": "no heading"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:35:2",
+   "old": "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.",
+   "new": "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.",
+   "why": "Strand's first line to a profile: the frame in his mouth; 'what you signed' leaned on the black line, which is cut, and 'an alley on Tar Street' was wrong for most deaths"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:48",
+   "old": "From the top, Mr. Sloane. Slower this time.",
+   "new": null,
+   "why": "cut: the read-back with no case to name; a lost run always has its last case, and with none the panel has no line (VOICE: Room 9, often none); shown beside the case's line, it read as Strand saying it twice (the cold read (cold2/act3.r1.md))"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:49",
+   "old": "You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time.",
+   "new": "Your statement stops here. Take it from the top, slower this time.",
+   "why": "Strand reading the statement's last page: the case's name dropped mid-sentence read as a form's blank (cold2/act3.r2.md); the summary screen marks the case that ended the run, and this line now reads with or without one"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:121",
+   "old": "ROOM 9, FOURTH PRECINCT",
+   "new": "ROOM 9, FOURTH PRECINCT",
+   "why": "the place, on the panel's corner: the precinct named on Ida's paper in intro panel 4"
+  },
+  {
+   "key": "yard/packages/client/src/run/Room9.tsx:126",
+   "old": "Room 9",
+   "new": null,
+   "why": "no heading; the panel's corner names the room"
+  },
+  {
+   "key": "new:the-ball:lead-card:speech",
+   "old": null,
+   "new": null,
+   "why": "Editor (notes/editor.md): F1: the Ball is Act 3's cold open and day 1's only case, so no office, map or lead card comes on day 1 (WORDS rule 8), as Acts 1 and 2 have it. The opening panels carry it: Dot's \"We can sue the Ashworth Trust over Ma's paper\", the clerk's form, the papers in Augie's breast pocket on the Crown Hill road, then Ashworth at the lectern and the step Serve the papers"
+  },
+  {
+   "key": "new:the-ball:person-name",
+   "old": null,
+   "new": "Alderman Ashworth",
+   "why": "under his figure at the Ball the first time, as Old Tuesday's name is under his (VOICE: Lead card); his first naming, which VOICE keeps for Act 3"
+  },
+  {
+   "key": "new:the-ball:banner",
+   "old": null,
+   "new": "THE CIVIC IMPROVEMENT LEAGUE",
+   "why": "painted on a banner over the ballroom's bandstand, on the Ball's card and in its fight: the League is shown before any line of Act 3 says its name (VOICE 5); Act 2's crates are stencilled «Civic Improvement League» too (the cold read (cold2/act3.r1.md): 'the League' not understood)"
+  },
+  {
+   "key": "new:ashworths-mirrors:enemy-name",
+   "old": null,
+   "new": "Graves",
+   "why": "the butler's plate in Ashworth's Mirrors (STORY.md 6.3; story v2 BUILD C9)"
+  },
+  {
+   "key": "new:ashworths-mirrors:intent:carving-knife",
+   "old": null,
+   "new": "Carving Knife",
+   "why": "stands: an attack named by its weapon, as Act 1's Razor and Hooked Pole and Act 2's Nightstick and Pickaxe are; the icon and the number carry the move"
+  },
+  {
+   "key": "new:ashworths-mirrors:intent:bell-pull",
+   "old": null,
+   "new": "Ring for Help",
+   "why": "a move says what happens: he calls a Faceless Guest in; 'The Bell Pull' was an object (cold2/act3.r2.md)"
+  },
+  {
+   "key": "new:the-ashworth-house:intent:advance",
+   "old": null,
+   "new": "His Reflection Stirs",
+   "why": "Ashworth's move that fills the rival (the plan's 'The Long Night'), named to match the rival His reflection steps out"
+  },
+  {
+   "key": "new:reading-room-close:roll-row",
+   "old": null,
+   "new": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
+   "why": "painted on the roll in front at the Reading Room's close: Dot on it, unpaid, and Augie as her witness, legible at a glance (STORY.md 5.3)"
+  },
+  {
+   "key": "new:every-death:signature",
+   "old": null,
+   "new": "C. Ashworth",
+   "why": "painted at the foot of every October page in the Recorder's ledger as the second beat opens; the Recorder says whose it is"
+  },
+  {
+   "key": "new:stop-press-close:proof",
+   "old": null,
+   "new": "LOTTIE BRANDT",
+   "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close"
+  },
+  {
+   "key": "new:run-bar:kit:tuesday-taught",
+   "old": null,
+   "new": "Tuesday's mark",
+   "why": "Act 1's Learn the marks carries the chalk into Act 3 under this name (STORY.md 8.2)"
+  },
+  {
+   "key": "new:run-bar:kit:note",
+   "old": null,
+   "new": "You'll need these in the last case, and you can carry four.",
+   "why": "a pencil note beside the run bar's kit, once a profile, the first time a piece lands there: the cold read (cold2/act3.r2.md) did not know what the book, bell, candle and hymn were for until the boss, or why a new one pushed an old one out; the game's own words to 'you' (VOICE 7), one plain sentence; chrome holds the other pencil notes and may take this one"
+  },
+  {
+   "key": "new:reward:find:the-reading-room",
+   "old": null,
+   "new": "The Trust's books",
+   "why": "the book piece, every run (the plan's 'The Trust's rent roll'): the word Dot uses in the fight; 'rent roll' leans on a term never taught"
+  },
+  {
+   "key": "new:reward:find:the-athenaeum-choir",
+   "old": null,
+   "new": "The choir's hymn",
+   "why": "the chant piece from the late elite (STORY.md 6.3)"
+  },
+  {
+   "key": "new:reward:find:every-death-in-harrow",
+   "old": null,
+   "new": "A black candle",
+   "why": "named for what it is: he writes by it in the fight (cold2/act3.r2.md: the possessive stamp)"
+  },
+  {
+   "key": "new:reward:find:the-man-in-the-rain",
+   "old": null,
+   "new": "Yellow chalk",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp); the receipt shows the case it came from"
+  },
+  {
+   "key": "new:reward:find:the-lamplighters-round",
+   "old": null,
+   "new": "A lamplighter's taper",
+   "why": "the candle piece (STORY.md 6.3)"
+  },
+  {
+   "key": "new:reward:find:stop-press",
+   "old": null,
+   "new": "A hymn verse",
+   "why": "named for what it is, as a person pointing at it would: the possessive stamp on every find read as slots filled (cold2/act3.r2.md), and 'Ledger' was also Sal's book and the Trust's"
+  },
+  {
+   "key": "new:reward:find:rats-in-the-coal-cellar",
+   "old": null,
+   "new": "A tallow candle",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)"
+  },
+  {
+   "key": "new:reward:find:coffee-in-the-jungle",
+   "old": null,
+   "new": "Tuesday's chalk",
+   "why": "the chalk piece (STORY.md 6.3)"
+  },
+  {
+   "key": "new:reward:find:the-last-car-up-the-hill",
+   "old": null,
+   "new": "A trolley bell",
+   "why": "named for what it is (cold2/act3.r2.md: the possessive stamp)"
+  }
+ ]
+}
