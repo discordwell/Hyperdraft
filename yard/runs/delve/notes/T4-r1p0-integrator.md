@@ -21,3 +21,10 @@
   forks.json: course-length's three-four-five dropped (same as four-four-five on its population), its value wait,
   spike-bill words (quarter of full health, 6 decks), job.arms 26; synthesis 16.2 rows 4/18/19, 16.4 course-length, 26 arms.
 - Next: pnpm yard check --stage T4 --game delve; pnpm game --game delve; soak; asks for client/scaffold fold callers.
+
+## 4. Checks
+- gate: pnpm yard check --stage T4 --game delve: mechanic.contract pass (examined 7) at ac68d8bcb; lane verdict file deleted.
+- pnpm game (default workers) waited on the lock (least 7, 8 of 8 slots held by sims): stopped; rerun --workers 4.
+- delve tests direct: 13 files, 188 passed, 10 todo.
+- Asks filed: T4-fold-client (graphics), T4-fold-scaffold (harness).
+- Pre-existing, reported only: core off-duty.ts Study with studyUpgrades 0 decrements left below 0 and never ends.

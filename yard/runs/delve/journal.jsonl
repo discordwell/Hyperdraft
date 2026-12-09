@@ -252,3 +252,4 @@
 {"at":"2026-12-09T02:25:11.939Z","key":"ready|T4|r1|p0","event":"ready","stage":"T4","round":1,"part":0,"work":"build","role":"first"}
 {"at":"2026-12-09T02:52:25.868Z","key":"note|LN24","event":"note","row":"LN24","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
 {"at":"2026-12-09T02:52:37.148Z","key":"started|T4|r1|p0|wf_7587f059-f56","event":"started","stage":"T4","round":1,"part":0,"work":"build","run":"wf_7587f059-f56"}
+{"at":"2026-12-09T04:59:30.766Z","key":"note|LN25","event":"note","row":"LN25","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}

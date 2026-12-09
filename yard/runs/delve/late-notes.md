@@ -201,3 +201,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The contract is on the trunk (docs/yard/harness/X4-contract.md; yard/notes/harness-X4.md is this stage step by step; yard/notes/harness-X4-check.md is its independent check). The check wrote a rough first cut of the course and the noise against the contract, in yard/notes/x4-check-tools/: read it as one reader's attempt, not as the module; the mechanic's document is the specification. A harness unit is closing, now and beside this stage, what the check found the contract cannot say yet: a module's value at the search's leaf (until it lands the searching player never digs), a module's action between fights (the forge), the text of a card a module fires, and a fight screen free of the first game's energy, Drunk, spend limit and steps, with the small verbs (an operation that speaks to a module without a hit, hesitate, an arrival's weight, module data on content definitions, a starting tier, a module's words for its events). Build the modules, the pack and the examples on the contract as it stands; where a promise needs one of those, write the module's side to the shape harness-X4-check.md gives as the smallest change, mark the promise's example as waiting on it by name, and do not work round it by hand: the gate is read again when the unit lands. The forks file names for each dig fork that it reads nothing until the leaf value lands.
 - mark: instruction, kept
 - placed: T4
+
+## LN25
+
+- at: 2026-12-09T04:59:30.766Z
+- by: maintainer
+- rule: The game's client keeps the template's two reader hooks: Engine.marks (each fight, each card played, each fight's end) and Engine.opening (the fight a run begins in, which no step opens). pnpm yard runs tables the game's fights from them; a client that drops either has its runs counted with fights missing. If the game's fight says its plays through events the chassis does not write (a module's own), the client's marks names those plays too.
+- mark: instruction, kept
+- placed: T7
