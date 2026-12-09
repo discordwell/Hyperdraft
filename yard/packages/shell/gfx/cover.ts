@@ -189,3 +189,39 @@ export function shownOf(drawn: Pixels, bare: Pixels, cards: readonly Lifted[]): 
     return { ...c, shown: v === null ? null : Math.round(v * 1000) / 1000 };
   });
 }
+
+/** A faint text run of the page's facts, to be read for a layer over it: its place in the facts' list, words and box. */
+export type FaintRun = { readonly i: number; readonly text: string; readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } };
+
+/**
+ * Which of the faint runs are drawn under a layer that is not theirs (the first game's "IN PLAY" under a speech bubble
+ * that takes no pointer: its contrast read 1, the bubble's against the bubble's). With every element made to take
+ * pointers for a moment, `elementsFromPoint` names what is painted at the middle of each run's box, topmost first; the
+ * run's own element is the first that holds its words, and anything painted above it that it does not hold is a layer
+ * over the words. Such a run's contrast is the layer's, not the words', so the contrast check leaves it out and names
+ * it. Runs in page, self-contained.
+ */
+export function wordsUnder(runs: readonly FaintRun[]): readonly { readonly i: number; readonly by: string }[] {
+  const probe = document.createElement("style");
+  probe.textContent = "* { pointer-events: auto !important; }";
+  document.head.appendChild(probe);
+  const out: { i: number; by: string }[] = [];
+  try {
+    for (const r of runs) {
+      const x = r.box.x + r.box.w / 2;
+      const y = r.box.y + r.box.h / 2;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      const stack = document.elementsFromPoint(x, y);
+      const words = r.text.trim();
+      const own = stack.findIndex((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "" && words.includes((n.textContent ?? "").trim())));
+      if (own <= 0) continue;
+      const mine = stack[own]!;
+      const over = stack.slice(0, own).find((el) => !mine.contains(el));
+      if (over === undefined) continue;
+      out.push({ i: r.i, by: `<${over.tagName.toLowerCase()}${over.closest("[data-region]") === null ? "" : ` in ${over.closest("[data-region]")!.getAttribute("data-region")}`}>` });
+    }
+  } finally {
+    probe.remove();
+  }
+  return out;
+}

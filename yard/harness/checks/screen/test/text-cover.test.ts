@@ -62,6 +62,21 @@ describe("screen.text-contrast", () => {
     expect(v.faults![0]!.message).toMatch(/stand at 1\.2:1 against what is behind them, under the floor/);
   });
 
+  // The first game's "IN PLAY" under a speech bubble that takes no pointer (2026-12-09): its contrast read 1, the
+  // bubble's against itself. The facts step names such a run; the check holds it apart and says so.
+  it("holds apart a faint run the facts step found under a layer, and names it", async () => {
+    const f = baseFrameV2("choice");
+    const page = f.pages["1440x900"]! as FrameFactsV2 & { textCovered?: { i: number; by: string }[] };
+    const i = page.text.findIndex((t) => t.contrast !== null && /\p{L}/u.test(t.text));
+    (page as { text: FrameFactsV2["text"] }).text = page.text.map((t, k) => (k === i ? { ...t, contrast: 1 } : t));
+    expect(faintest(page)!.ratio).toBe(1);
+    page.textCovered = [{ i, by: "<div in bubble>" }];
+    expect(faintest(page)!.ratio).toBeGreaterThan(1);
+    const v = await onFrames(textContrast, t.ctx, [f]);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/1 faint runs drawn under a layer, not held to the floor: ".*" under <div in bubble>/);
+  });
+
   it("reads only measured runs with a letter or a digit", () => {
     const page = baseFrameV2("choice").pages["1440x900"]! as FrameFactsV2;
     const with_ = { ...page, text: [...page.text, { ...page.text[0]!, text: "·", contrast: 1 }, { ...page.text[0]!, text: "unmeasured", contrast: null }] } as FrameFactsV2;

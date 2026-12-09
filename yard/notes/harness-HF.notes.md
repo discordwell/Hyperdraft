@@ -89,3 +89,6 @@ as refused for a client with its own build; the text floor's margin on a fresh b
   only (a scratch edit, never committed) the record is cut to round 1 and written though those three items lack a
   frame: the floors below are measured on round 1's frames. Its rounds folder was copied to the edited file's key.
 - At the merged head, unit 211 and shell 226 again green.
+- `pnpm game --game four-dollars --workers 2` in the lane at acecdb4a (beside the facts pass): 37 of 38 green, harness
+  tests 211; the fast tests' worker died with SIGILL while running packages/content-noir/test/content.test.ts (a
+  crash of the worker under load, no assertion): that file alone, 92 passed. To run again whole at the end.

@@ -46,7 +46,7 @@ import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
-import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
+import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { lookOf } from "../harness/readers/look.ts";
 import { screenOf } from "../harness/checks/screen/screen.ts";
@@ -105,6 +105,9 @@ export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
+
+/** Runs fainter than this are read for a layer over them (cover.ts `wordsUnder`): well above any contrast floor. */
+const FAINT_READ = 3;
 
 /** The fight's words at rest, the owner's count (targets.ts), handed to the shell walker's verdict. */
 const FIGHT_BUDGET = TARGETS["screen.words-at-rest-fight"].value as number;
@@ -358,6 +361,41 @@ async function plantWall(page: Page, f: Frame, size: Size, live: boolean): Promi
   const shown = wall.length > 0 && words.some((p) => / words at rest /.test(p)) && words.some((p) => p.startsWith("a block of ") && p.includes("This planted paragraph"));
   const saw = [`${wall.reduce((n, t) => n + t.tokens.length, 0)} planted words among the runs`, ...words.map((p) => p.slice(0, 120))];
   return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
+}
+
+/**
+ * Words in the ink of their own ground (the HE builder's first intro panel, 2026-12-09: dark words on a dark panel, which
+ * no check read), and the same words under a layer that takes no pointer (the first game's "IN PLAY" under a speech
+ * bubble). The first must read under the contrast floor and stand in no layer's way; the second must be named under its
+ * layer. Both walkers, off the page's photograph.
+ */
+async function plantFaint(page: Page, f: Frame, size: Size, version: 1 | 2, under: boolean): Promise<PlantResult> {
+  const plant = under ? "words under a layer that takes no pointer" : "words in the ink of their ground";
+  await loadFrame(page, f, size);
+  await page.evaluate((u) => {
+    const panel = document.createElement("div");
+    panel.setAttribute("data-region", "planted-faint");
+    panel.textContent = "Planted faint words";
+    Object.assign(panel.style, { position: "fixed", left: "40%", top: "40%", padding: "12px 16px", zIndex: "2147483646", background: "rgb(43, 43, 49)", color: u ? "rgb(240, 236, 228)" : "rgb(38, 38, 43)", font: "18px sans-serif" });
+    document.body.appendChild(panel);
+    if (u) {
+      const r = panel.getBoundingClientRect();
+      const lid = document.createElement("div");
+      Object.assign(lid.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: "2147483647", background: "rgb(240, 236, 228)", pointerEvents: "none" });
+      document.body.appendChild(lid);
+    }
+  }, under);
+  await settledFrame(page);
+  const png = await photograph(page);
+  const read = version === 1 ? ((await page.evaluate(collectFacts, { png })) as PageRead) : ((await page.evaluate(v2.collectFacts, { png })) as v2.PageRead);
+  const runs = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text;
+  const i = runs.findIndex((r) => r.text.includes("Planted faint words"));
+  if (i < 0) return { plant, frame: f.id, size: sizeName(size), shown: false, saw: ["the planted words are not among the runs"], mismatches: [] };
+  const r = runs[i]!;
+  const covered = await page.evaluate(wordsUnder, [{ i, text: r.text, box: r.box }]);
+  const floor = LIMITS["screen.contrast-floor"].value;
+  const shown = under ? covered.some((c) => c.i === i) : r.contrast !== null && r.contrast < floor && covered.length === 0;
+  return { plant, frame: f.id, size: sizeName(size), shown, saw: [`contrast ${r.contrast} against the floor of ${floor}; ${covered.length === 0 ? "under no layer" : `under ${covered[0]!.by}`}`], mismatches: [] };
 }
 
 /** The first game's frames the plants use: a turn's start with END TURN, and a choice with the hand drawn. */
@@ -659,9 +697,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 const scr = screenOf({ version: t.version, ...read } as unknown as FrameFacts);
                 const cover = png !== null && (pending !== null || (scr.fight && scr.reach.length > 0)) ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
+                // The faint runs drawn under a layer that is not theirs: their contrast is the layer's (`screen.text-contrast`).
+                const faint = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text.flatMap((r, i) => (r.contrast !== null && r.contrast < FAINT_READ ? [{ i, text: r.text, box: r.box }] : []));
+                const textCovered = faint.length === 0 ? [] : await page.evaluate(wordsUnder, faint);
                 // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
                 const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }) }));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -702,6 +743,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
           plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
+          for (const under of [false, true]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 1, under)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
@@ -709,6 +751,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
           plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
+          for (const under of [false, true]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 2, under)));
         }
       }
     }
