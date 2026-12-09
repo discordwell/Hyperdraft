@@ -244,3 +244,12 @@ Progress:
   pale crawler, the chairman, Hale under the band, the usher), a by-then mark 13.8-16.8 px tall and Exposed 9.2 px at
   1024, "IN PLAY" contrast 1.00, 33 words at rest on a ten-card hand, the room's chips over an enemy's. None is on the
   new-run screen or the run bar; they are the graphics side's, listed for it.
+- Second pnpm gfx: client unit tests and drawn ok; frames 22 failed, all the stage's in the new frames' states (listed
+  above; the elite reward's overflow and the reference elite's are gone). pnpm gfx:input: 203 of 210 passed, the
+  variants spec's five (NEW RUN offers Regular and Hard alone at 1440x900 and 1024x768 by mouse and touch, no run bar
+  mark; the old extra loose save continues) among them. Fixed: scry.spec read Eyes Open's window of 3; the marked-Goon
+  scenario's Cheap Shot (9 on an Exposed Goon, 4 Bleeding on 4 HP) bled him out before his Grab, so verify-b found no
+  by-then mark (Mark marks him now). Left for the graphics side, each deterministic on a rerun alone: notes.spec's
+  three-enemy fight at 1024 (a note over the screen's things in the first turn-start frame with three enemies),
+  paintings.spec's pickpocket recover (no hit painting seen on the frame aimedAt now finds), peek.spec's Study scroll
+  (10 px where 2 is allowed, on the first office frame with Study).
