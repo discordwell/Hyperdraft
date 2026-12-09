@@ -75,6 +75,15 @@ export const CHASSIS_WORDS: Words = {
 
 const resolved = new WeakMap<Partial<Words>, Words>();
 
+/**
+ * " (rule 155)", " (rules 22, 23)": the rule a line follows, for a game whose words name its rules (`ruleNumbers`: the
+ * first game's players read its numbered rules); nothing for another game (the X4c check: delve's screens cited the
+ * first game's rules). `rules` is what goes inside the brackets.
+ */
+export function ruleCited(w: Pick<Words, "ruleNumbers">, rules: string): string {
+  return w.ruleNumbers ? ` (${rules})` : "";
+}
+
 /** The words a game plays: its own over the chassis's. */
 export function wordsOf(game: Pick<Game, "words">): Words {
   const own = game.words;
