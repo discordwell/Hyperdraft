@@ -19,22 +19,25 @@ The independent check of X4c (the second game's T4 asks closed in the mechanic c
 
 **Yes, the second game's `won-fight` fork can now be measured.** I wired its second arm in a scratch copy of delve from
 the builder's four steps (`x4c-check-tools/x4cwon-arm.patch`; `yard/games/delve` is unchanged) and played the fork's
-population, every place's 20 fights x 4 decks x dev seeds 0 to 9, by the reference player (t2), on both arms:
+population, every place's 20 fights x 4 decks x dev seeds 0 to 9, by the reference player (t2), on both arms, on delve
+as the trunk now has it (after its T5):
 
 | Arm | Fights | Won / lost / stalled at the turn cap | Arrivals | Digs on the winning turn | HP lost to arrivals an ore |
 |---|---|---|---|---|---|
-| `as-decided` (a won fight cancels what was told) | 800 | 641 / 157 / 2 | 331 | 0.096 (of 532 dig turns) | 0.35 |
-| `told-comes` (it comes in as the room would clear) | 800 | 628 / 167 / 5 | 362 | 0.021 (of 528) | 0.39 |
+| `as-decided` (a won fight cancels what was told) | 800 | 678 / 121 / 1 | 325 | 0.092 (of 447 dig turns) | 0.35 |
+| `told-comes` (it comes in as the room would clear) | 800 | 662 / 133 / 5 | 376 | 0.013 (of 450) | 0.39 |
 
-Turn by turn: of the 51 winning turns on which the first arm's player dug with an arrival told, owed or woken, the
-second arm's player, put to the same state, digs nothing on 25 (and still clears the room on 24); on the other 26 it
-digs and fights what comes. Every room ends: the say holds it open once at most (the engine counts each hold against
-`most`, 1 here, and the gate holds the bound). The five stalls are the player's, at the turn cap of 30, with 8 or 9
-arrivals each (the first arm's two had 9 and 10); they are the fork's second clause ("a fight with a spike standing can
-still end"), for T5 to read.
+The first arm's 9.2% is the figure delve's T5 settled the fork on. Turn by turn: of the 41 winning turns on which the
+first arm's player dug with an arrival told, owed or woken, the second arm's player, put to the same state, digs nothing
+on 20 (and clears the room that turn on 18); on the others it digs and fights what comes. Every room ends: the say holds
+it open once at most (the engine counts each hold against `most`, 1 here, and the gate holds the bound). The stalls are
+the player's, at the turn cap of 30; they are the fork's second clause ("a fight with a spike standing can still end"),
+for T5 to read. On X4c's own delve, before its T5, the same measure read 0.096 against 0.021 (641 / 157 / 2 against
+628 / 167 / 5 won, lost, stalled), and the second arm's player refused 25 of 51 such digs.
 
 The builder's step 4 alone fails delve's own `forks.test` ("runs each arm of each fork once"): the arm also needs its
-chunk in `forks.json`'s `job` and `job.arms` raised to 27. I added that to the step in `harness-X4c.md`.
+chunk in `forks.json`'s `job` and `job.arms` raised by one. I added that to the step in `harness-X4c.md`. At the trunk's
+delve the fork is `settled` on its one arm; reopening it is delve's call (open item 3).
 
 **What I fixed** (each with a test that fails without it):
 
@@ -43,10 +46,16 @@ chunk in `forks.json`'s `job` and `job.arms` raised to 27. I added that to the s
    second is not shown while a say would bring someone (`observe.ts`; `c382caf71`).
 2. **Rule numbers on the second game's screens.** X4c gated only the room's lines on `Words.ruleNumbers`. Playing delve
    I still read "(rule 155)" (Stowe's move doing nothing at full health), "(rule 120)" on the board's leads, and the
-   chassis's refusals cite theirs ("Junk cannot be played (rule 9)", which a Hard run's Rubble would show). Every such citation now goes through one
-   helper, core `ruleCited`; the first game's words name its rules, so its text is unchanged (`35c130cd5`).
+   chassis's refusals cite theirs ("Junk cannot be played (rule 9)", which a Hard run's Rubble would show). Every such
+   citation now goes through one helper, core `ruleCited`; the first game's words name its rules, so its text is
+   unchanged (`35c130cd5`).
 3. **Thirteen of X4c's members were held by no test** (Part 2): eight readers of the card's label, the second say after
    the first brought someone, the manual's cost column, two lines of the gate. Each now fails a test (`f4197b9b3`).
+4. **A typed row could not name a card as the list now names it** (found merging the trunk's delve T5 lane, which added
+   a reader of typed rows to the protocol, `names.ts typedEndTurn`, matching only the old "+" names): "Work: Pick (slate)
+   #1 on 1, Drive Home (bluesilver) #8 on 2", typed from the list, was refused, and delve's screen example row with it.
+   It now reads core's label too, and the old "+" forms still read (`ab8dc869c`; held by delve's `probes-r4.test.ts`,
+   whose row is now typed in the list's words).
 
 **Open, worst first:**
 
@@ -56,18 +65,19 @@ chunk in `forks.json`'s `job` and `job.arms` raised to 27. I added that to the s
    throws the first time it happens in play, so a T5 run would stop on it, not pass it silently. The next step is a
    probe walk that reaches the risk module's bill (ending turns on the grown payload with the most defining-module
    events); felling the room at each probed leaf too was not enough (tried: still none).
-2. **Delve's forge offer names the card bare** ("Raise Mattock #3 to salt-iron" for a bluesilver Mattock). It is
-   delve's own string (`mechanics/course/forge.ts`); the smallest change is to name the card with core's
-   `cardOnScreen(game, def, tier, uid)`: "Raise Mattock (bluesilver) #3 to salt-iron". Delve's next stage.
-3. **Delve's refusal cites a rule id**: "[cannot play: a card is laid on the course and fires when you Work (rule
-   course.width)]" on every hand card. Delve's own words (`course/index.ts` `canPlay`); drop the bracket.
+2. **Delve's forge offer names the card bare** ("Forge Mattock #3 to salt-iron" for a bluesilver Mattock, at the
+   trunk's delve as at X4c's). It is delve's own string (`mechanics/course/forge.ts`); the smallest change is to name the
+   card with core's `cardOnScreen(game, def, tier, uid)`: "Forge Mattock (bluesilver) #3 to salt-iron". Delve's next
+   stage.
+3. **Fork `won-fight`'s measure undercounts the free dig.** Delve's T5 (now on the trunk) settled the fork on its one
+   arm (9.2% of 1,019 dig turns on the winning turn) and its players found that a dig the turn before the win is free
+   too, as the win cancels what was told; its note says the core path reopens the fork with that count as its measure.
+   The second arm is now wireable (above); the measure is delve's to widen when it does.
 4. **The text game's mend words say the amount, not what lands.** Stowe 6 short of full: the part (and the client)
    says 6, the text game's intent "mends 12", and then "mends 6, to 750.". As an attack's text gives its hit before
    Block, this is defensible; the smallest change if not is to cap `ops/mend.ts`'s text by the missing HP when the text
    has a fight.
-5. **Pre-existing, one line each.** Core's `if` text with an empty branch reads "if the kit holds dew: Stowe's
-   tenders stop mending him, ; otherwise, mends 12" (song and warmth read the same; dew now shows it on every move).
-   A reward's card offer starts at tier 0, "Pick (bare)" (the builder's open 3). The wiki manual's "game in brief" is
+5. **Pre-existing, one line each.** A reward's card offer starts at tier 0, "Pick (bare)" (the builder's open 3). The wiki manual's "game in brief" is
    the first game's (energy, spend, case steps, rule numbers) on any game (delve's wiki stage). `OPS_ALLOWED_IN` is read
    only by the first game's lints, so taking `mend` out of the intent list changes nothing for another game. The engine
    bounds a hold by the module's `most` as it reads at run time, not by `CLEARED_MOST`; the gate catches a bound out of
@@ -90,8 +100,12 @@ a line names by its uid is held to core's label.
 | Ten fights (1, 3, 5, 7, 8, 10, 13, 14, 19, 20), the starter at tiers slate to roots-metal in turn, the kit holding warmth: 6 won, 4 lost | 135 | 5,490, all equal | 0 | only delve's "(rule course.width)" |
 | Two whole runs (seeds 1, 2, Regular): each lost in Act 1 (days 5 and 6), three forge acts | 79 | 2,079; equal but for the forge's offers | 0 | only delve's |
 | Stowe's fight with warmth and colour | 8 | 420, all equal | 0 | only delve's |
+| At the last merged head `ab8dc869` (delve after its T5): two whole runs (lost in Act 3 day 2 and Act 2 day 6, eight forge acts) and fights 1, 8 and 20 | 152 | 5,058; equal but for the forge's offers | 0 | none |
 
-Before the check's fix the runs also showed "(rule 120)" and Stowe's fight "(rule 155)".
+Before the check's fix the runs also showed "(rule 120)" and Stowe's fight "(rule 155)". Delve's T5, merged last, says
+the hand's one refusal once ("Hand (each card is laid on the course, and fires when you Work):") and words Stowe's moves
+"... and mends 12, unless the kit holds dew: Stowe's tenders stop mending him", so the "(rule course.width)" and the
+", ;" of an empty branch that I read on X4c's delve are gone from the trunk's.
 
 - **The starter at slate:** "Pick (slate) #1: Hit 5. On the seam's face, dig 2 in place of the rest."; rows "Work: Pick
   (slate) #1 on 1".
@@ -190,15 +204,15 @@ examined 7.
 
 ## Part 3: the first game
 
-Her Mark plays and reads exactly as on the trunk, at both trunks this check met.
+Her Mark plays and reads exactly as on the trunk, at each of the three trunks this check met.
 
-**Against the trunk's tip `b1635c50`** (the first game's one tuning; merged at `705c5615`):
+**Against the trunk's last tip `a5cd165b`** (the one tuning and delve's T5 lane; merged at `ab8dc869`):
 
-- **The text digest.** The trunk's one-tuning content sends one item of the full digest, "run expert regular 1063010",
-  into Act 3's stall for hours (the one-tuning check's open item; its trace record leaves that item out too), so a whole
-  digest at that trunk did not end in 1 h 53 min and I stopped it. The other 100 items, played by the digest's own
-  `textLine` in two lock-free shards (`x4c-check-tools/text-shard.ts`) at a clean worktree of the trunk and at the head:
-  every line the same (51 + 49). Each line carries the item's behaviour line (actions offered and taken, HP, result).
+- **The text digest.** At the one-tuning trunk one item of the full digest, "run expert regular 1063010", plays into Act
+  3's stall for hours (the one-tuning check's open item; its trace record leaves that item out too): a whole digest
+  there did not end in 1 h 53 min, and I stopped it. The other 100 items, played by the digest's own `textLine` in two
+  lock-free shards (`x4c-check-tools/text-shard.ts`) at a clean worktree of the trunk and at the head: every line the
+  same (51 + 49). Each line carries the item's behaviour line (actions offered and taken, HP, result).
 - **The trace.** The record at that trunk holds 100 of the 101 items. Played at the head by `traceLine`, compared by label
   (`x4c-check-tools/trace-shard.ts`; the X4b check's shard tool compares by index, which the missing item shifts): 100 the
   same, 0 differ; 1063010 not played.
@@ -206,14 +220,15 @@ Her Mark plays and reads exactly as on the trunk, at both trunks this check met.
   `saves.ts`: a card reward, the Fence, Study, a board with an upgraded card, a fight with one in hand, a fight with a
   choice waiting, a boss fight) load through `migrateSave`, are observed, and play on 29 to 151 greedy steps at the
   head step for step as at the trunk.
-- **`pnpm game --workers 2`** at `705c5615`: ok in 224.9 s (fast tests 3,897 passed, delve's among them; harness tests
-  212; the wiki check, 360 pages; `yard ledger check` ok).
+- **`pnpm game --workers 2`**: ok in 236.6 s (fast tests 3,983 passed, delve's among them; harness tests 212; the wiki
+  check, 360 pages; `yard ledger check` ok). The shell's tests: 38 files, 230 pass.
 - **The client's tests** (`vitest --project client`): CLIENT_RESULT
 
-**Against the trunk's earlier tip `01e7301f`** (before the one tuning), at `891901f5`: the whole text digest the same
-(101 items, recorded at the trunk in 1186.9 s, read at the head in 976.5 s on 2 workers); the trace 101 the same; the
-same eight kinds of save played the same (4 to 163 steps); the client's tests 90 files, 605 pass, 1 skipped (with the
-frames the builder recorded at `fb4ffc5a7`); `pnpm game --workers 2` ok in 241.8 s at the first merge `4749c49e`.
+**Against the earlier tips.** At `b1635c50` (the one tuning, merged at `705c5615`): the same 100 text items the same at
+the trunk and the head, the trace 100 the same by label, the eight kinds of save the same, `pnpm game` ok in 224.9 s. At
+`01e7301f` (before it), at `891901f5`: the whole text digest the same (101 items, recorded at the trunk in 1186.9 s, read
+at the head in 976.5 s on 2 workers), the trace 101 the same, the saves the same (4 to 163 steps), the client's tests 90
+files, 605 pass, 1 skipped (the frames the builder recorded at `fb4ffc5a7`), `pnpm game` ok in 241.8 s.
 
 ## Part 4: what X4c changed in the second game
 
@@ -225,16 +240,28 @@ frames the builder recorded at `fb4ffc5a7`); `pnpm game --workers 2` ok in 241.8
 | `test/kit.test.ts` | the dew `it.todo` is a test: [12, 0] | the waiting example made real |
 | `test/course.test.ts`, `test/pack.test.ts` | promise 2's `unused` held as containing energy, Drunk and the spend limit, not exactly them | forced by the harness's new `window` part; promise 2 is about those three, so the looser hold loses nothing it promised |
 
-Nothing else under `yard/games/delve` changed. Delve's tests: 13 files, 246 pass, no todo. Its gate passes (above).
+Nothing else under `yard/games/delve` changed in X4c. Delve's tests at X4c's head: 13 files, 246 pass, no todo; its
+gate passes (above).
+
+Merging the trunk's delve T5 lane forced three more small changes, which I made (`ab8dc869c`): `mechanics/course/
+index.ts`'s screen example names its cards by core's `cardOnScreen` with X4c's signature (the game and the card; T5
+called the old one, which no longer compiles), and `test/probes-r3.test.ts` and `test/probes-r4.test.ts` expected the
+old "+" labels ("Pick+ #1", "Drive Home++ #N") where the list now says the tier's word; r4's row is now typed in the
+list's words, and its old "+" form is still read. After the merge delve's tests are 19 files, 332 pass, and its gate
+passes.
 
 ## Part 5: the trunk
 
-`origin/yard-trunk` moved twice while I checked. `10c7c49d` (harness unit HE and its check, delve's run records) merged
-at `4749c49e` with no conflict and touched no file of the engine, the protocol, the sim, the content or delve. `b1635c50`
-(the first game's one tuning and its check) merged at `705c5615` with one conflict, in
-`packages/client/test/run/variants.test.ts`: the trunk's new form of the test kept, its card face given X4c's
-`tierMark`. After each: `pnpm install --offline`, `pnpm typecheck` clean, `pnpm game --workers 2` ok; after the
-first, the shell's tests 230 pass (38 files, the check's `tier-face` among them). After the second: delve's T4 gate
-passes, the template fold check passes, a typed run and Stowe's fight read as before; the first game as in Part 3.
+`origin/yard-trunk` moved three times while I checked, and I merged it each time:
+
+| Trunk | What came | Merged at | Conflicts |
+|---|---|---|---|
+| `10c7c49d` | harness unit HE and its check; delve's run records | `4749c49e` | none; no file of the engine, protocol, sim, content or delve |
+| `b1635c50` | the first game's one tuning and its check | `705c5615` | `packages/client/test/run/variants.test.ts`: the trunk's test kept, its card face given X4c's `tierMark` |
+| `a5cd165b` | delve's T5 lane (its probes stage: forks settled, words for Block, Junk, a hand's shared refusal, typed rows, the forge's short command) | `ab8dc869` | six files, each resolved keeping both sides (the merge commit lists them); the integration defect is fix 4 above, and the delve changes it forced are in Part 4 |
+
+After the last: `pnpm install --offline`, `pnpm typecheck` clean, delve's tests 19 files and 332 pass, its T4 gate
+passes, the template fold check passes (207 steps, 35 fight starts, 76 arrivals; with no status table 48 steps differ),
+the contract's, the protocol's, the players', the wiki's and core's tests 804 pass, and the first game as in Part 3.
 Pushed to `yard-x4c`; the trunk is not touched, and nothing under `yard/runs` was edited (the merges bring the trunk's
 own records).

@@ -1,6 +1,6 @@
 --- a/yard/games/delve/mechanics/types.ts
 +++ b/yard/games/delve/mechanics/types.ts
-@@ -406,6 +406,8 @@
+@@ -432,6 +432,8 @@
    readonly hpPerLevel: number;
    /** Rise an arrival gains for each level above the first: what each hit adds. */
    readonly hitPerLevel: number;
@@ -21,7 +21,7 @@
  /** The noise's tuning in this game: the content's `tuning.mech.noise` over the defaults. */
 --- a/yard/games/delve/mechanics/noise/index.ts
 +++ b/yard/games/delve/mechanics/noise/index.ts
-@@ -63,6 +63,7 @@
+@@ -64,6 +64,7 @@
      if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
    for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel"] as const)
      if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
@@ -29,13 +29,10 @@
    const [least, most] = t.delay;
    if (t.delay.length !== 2 || !Number.isInteger(least) || !Number.isInteger(most) || least! < 1 || most! < least!)
      out.push({ code: "tuning", path: `${path}.delay`, message: `delay is [${t.delay.join(", ")}]: the least and the most turns from a tell to its arrival, the least 1 or more, so the tell always shows first (2.10)` });
-@@ -147,6 +148,40 @@
-   told: () => "Something stirs past the light.",
-   arrived: (n) => (n > 1 ? `Something comes in out of the dark, heavier for the noise (level ${n}).` : "Something comes in out of the dark."),
-   neverCame: (n) => (n === 1 ? "What stirred past the light never came." : `${n} things that stirred past the light never came.`),
-+};
-+
-+
+@@ -163,6 +164,39 @@
+   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
+ };
+ 
 +/** An arrival comes in now, as `turnStart` brings one (core addEnemy at its weight, its Rise). */
 +function bringArrival(es: EncSim, n: NoiseState, kind: string, level: number): void {
 +  const w = weightOf(es.game, es.run, kind, level);
@@ -67,10 +64,12 @@
 +  if (n.owed !== null) bringArrival(es, n, n.sends, n.owed);
 +  n.told = [];
 +  n.owed = null;
- };
- 
++};
++
  // ---- the module ------------------------------------------------------------------------------------------------------
-@@ -162,8 +197,14 @@
+ 
+ const T = NOISE_TUNING;
+@@ -176,8 +210,14 @@
    },
    { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
    { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
@@ -86,7 +85,7 @@
      id: "noise.act-count",
      text: `Everything heard goes on to the act's count: each ore dug and each ring. Each later fight of the act opens a noise level higher for every ${T.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
    },
-@@ -268,6 +309,7 @@
+@@ -282,6 +322,7 @@
        }
      },
    },
@@ -96,7 +95,7 @@
      const t = noiseTuning(es.game);
 --- a/yard/games/delve/bible/forks.json
 +++ b/yard/games/delve/bible/forks.json
-@@ -132,9 +132,14 @@
+@@ -161,9 +161,14 @@
          {
            "name": "as-decided",
            "sets": {}
@@ -107,13 +106,12 @@
 +            "tuning.mech.noise.wonFight": "comes"
 +          }
          }
--      ],
--      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight)."
-+      ]
-     },
-     {
-       "id": "seam-pay",
-@@ -285,7 +290,7 @@
+       ],
+-      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight).",
+       "settled": {
+         "state": "closed",
+         "arm": "as-decided",
+@@ -349,7 +354,7 @@
    ],
    "job": {
      "what": "delve's forks on the real module, each arm on its population for the reference player (players/forks.ts)",
@@ -122,7 +120,7 @@
      "seeds": 20,
      "interval": "about 7 points either way on a share near one half, read over 700 to 2,800 fights' turns an arm (the populations in each fork); 40 seeds for fell-light",
      "chunks": [
-@@ -620,6 +625,29 @@
+@@ -684,6 +689,29 @@
            "won-fight",
            "--arm",
            "as-decided",
@@ -152,3 +150,10 @@
            "--pool",
            "dev",
            "--from",
+@@ -957,4 +985,4 @@
+     "wallBudget": 21600,
+     "cwd": "."
+   }
+-}
++}
+\ No newline at end of file

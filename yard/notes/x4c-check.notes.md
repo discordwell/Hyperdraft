@@ -72,3 +72,14 @@ Checker's notes, appended as the check goes. Branch yard-x4c.
   the head (29 to 151 steps); pnpm game --workers 2 ok 224.9 s (fast 3897, harness 212). Client tests with the
   builder's old frames: 8 fail at the head and the same 8 at the trunk (stale frames against the one-tuning content);
   game:frames --workers 2 recording at the head to run them whole. Gate on delve, fold check, a typed run: as before.
+- Third trunk merge (a5cd165b9, delve's T5 lane with core/protocol changes) at ab8dc869c: six conflicts resolved keeping
+  both sides; integration defect fixed (protocol typedEndTurn read only the old "+" names; now core's label too);
+  delve: course example's cardOnScreen call to X4c's signature, probes-r3/r4 label strings. delve tests 19 files 332 pass;
+  gate pass; fold check pass (207 steps). Text shards at a5cd165b and the head: 100 the same; trace by label 100 the
+  same; 8 saves the same (29 to 151 steps); pnpm game ok 236.6 s (fast 3983); shell 230 pass; client tests with the
+  old frames: the same 8 failures at the trunk and the head. game:frames recording at the head.
+- Won-fight on the newest delve (scratch, patch refreshed): as-decided 678/121/1, 0.092 of 447 dig turns; told-comes
+  662/133/5, 0.013 of 450; 41 winning-turn digs, refused 20, cleared on 18. forks.test passes with arm + chunk.
+- Mistake: stopping my own frames run, `pkill -f "node loops/frames.ts --workers 2"` also killed another worktree's
+  identical frames run (pid 25670, started 06:29; likely scratchpad/office4a/clean). Its finished rounds are kept in
+  its loops/.cache, so a rerun there resumes.
