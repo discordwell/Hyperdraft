@@ -18,8 +18,9 @@ const HER_MARK = {
   screen: { width: 615, height: 461 },
   saveKey: 'yard.noir.save',
   note: 'Early access, still being tuned',
+  wiki: true,
 };
-const SECOND = { ...HER_MARK, id: 'delve', title: 'The Buried Sun', hook: 'Somebody buried the sun.', cover: null, screen: null, note: null, saveKey: 'yard.delve.save' };
+const SECOND = { ...HER_MARK, id: 'delve', title: 'The Buried Sun', hook: 'Somebody buried the sun.', cover: null, screen: null, note: null, saveKey: 'yard.delve.save', wiki: false };
 const herMark = { href: '/roguelike/four-dollars/' };
 
 /** What the served build publishes as save-format.json (yard/packages/client/scripts/save-format.ts). */
@@ -188,6 +189,9 @@ describe('Shelf', () => {
     expect(second.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('shelf-delve-screen')).toBeNull();
     expect(screen.getByTestId('shelf-delve-play').getAttribute('href')).toBe('/roguelike/delve/');
+    // site2, 2026-12-08: a game with no rules wiki showed a "Rules wiki" link that answered 404.
+    expect(screen.getByTestId('shelf-four-dollars-wiki').getAttribute('href')).toBe('/roguelike/four-dollars/wiki/index.html');
+    expect(screen.queryByTestId('shelf-delve-wiki')).toBeNull();
   });
 
   // A game drawn by the shell (yard/packages/shell) keeps its save under its own id, in the shell's envelope (version

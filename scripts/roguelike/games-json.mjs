@@ -53,6 +53,8 @@ const games = pins.map((pin) => {
     saveKey: e.saveKey,
     storage: typeof e.storage === "string" ? e.storage : e.saveKey.slice(0, e.saveKey.lastIndexOf(".") + 1),
     runlogFormat: e.runlogFormat,
+    // Whether the build holds its rules wiki (a game may have none): the shelf links it only then.
+    wiki: existsSync(join(out, pin.id, "wiki", "index.html")),
     art: pin.art === null || e.artStyle === null ? null : { folder: pin.art, style: e.artStyle },
     commit: pin.commit,
     note: pin.note,

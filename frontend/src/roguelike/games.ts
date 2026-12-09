@@ -20,6 +20,8 @@ export interface ShelfGame {
   screen: { width: number; height: number } | null;
   /** Where it stands, shown as written, for example "Early access, still being tuned". */
   note: string | null;
+  /** Whether its build holds a rules wiki at `wiki/index.html` (a list written before the site said so: yes). */
+  wiki: boolean;
 }
 
 /** A shelf game with where it is played: a page outside this app, so a plain link. */
@@ -50,6 +52,7 @@ export async function readShelf(signal?: AbortSignal): Promise<Roguelike[]> {
     difficulties: g.difficulties,
     screen: g.screen ?? null,
     note: g.note ?? null,
+    wiki: g.wiki !== false,
     href: `/roguelike/${g.id}/`,
   }));
 }

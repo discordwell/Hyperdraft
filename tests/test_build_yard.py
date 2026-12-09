@@ -29,6 +29,7 @@ const m = JSON.parse(readFileSync(join("games", values.game, "game.json"), "utf8
 if (m.client === undefined) { console.error(`${values.game} has no client`); process.exit(1); }
 mkdirSync(values.out, { recursive: true });
 if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
+if (m.toyWiki) { mkdirSync(join(values.out, "wiki"), { recursive: true }); writeFileSync(join(values.out, "wiki", "index.html"), "wiki"); }
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
   difficulties: ["regular", "hard"], artStyle: "B", screen: { width: 615, height: 461 },
@@ -78,7 +79,7 @@ def repo(tmp_path: Path) -> Path:
     put(yard / "shelf.mjs", FAKE_SHELF)
     put(yard / "bundle.mjs", FAKE_BUNDLE)
     put(repo / "docs" / "yard" / "README.md", "docs\n")
-    manifest(repo, "alpha", client="yard/games/alpha/client", toySaveKey="yard.alpha.save")
+    manifest(repo, "alpha", client="yard/games/alpha/client", toySaveKey="yard.alpha.save", toyWiki=True)
     manifest(repo, "beta", client="yard/games/beta/client", formerly=["old-beta"], toySaveKey="yard.beta.save")
     manifest(repo, "gamma", toySaveKey="yard.gamma.save")
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
@@ -111,6 +112,9 @@ def test_every_pinned_game_is_built_from_its_commit_in_the_order_pinned(repo, tm
     assert beta["title"] == "Beta" and beta["commit"] == built and beta["formerly"] == ["old-beta"] and beta["note"] == "beta note"
     assert alpha["art"] == {"folder": "art-runs/yard-alpha/final/A", "style": "B"} and beta["art"] is None
     assert alpha["saveKey"] == "yard.alpha.save" and alpha["runlogFormat"] == 1 and alpha["date"]
+    # A game may have no rules wiki; the list says which do, and the shelf links only those (site2, 2026-12-08: the
+    # shell's stub had none, and its row's "Rules wiki" opened a 404).
+    assert (alpha["wiki"], beta["wiki"]) == (True, False)
     # The client was built with the commit it names in every run, and sends its runs beside the page.
     assert f"Alpha {built} runlog" in (out / "alpha" / "index.html").read_text()
     assert not (out / "gamma").exists()

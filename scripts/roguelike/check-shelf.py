@@ -4,7 +4,8 @@
 
 Reads /roguelike/games.json from the server, the games the site's build listed
 (docs/yard/site/DESIGN.md 3.4). For each: the page and its scripts are served,
-save-format.json reads and matches the list's save key, the music beds and the
+save-format.json reads and matches the list's save key, its rules wiki is served
+when the list says it has one (the shelf links it then), the music beds and the
 pictures are counted (missing ones are reported, not failed). Then the run
 log route: a malformed chunk is refused (400: the route reaches the service and
 its parser), and a check run's first chunk is stored and, sent again, appends
@@ -71,6 +72,8 @@ for g in games:
         if fmt.get("key") != g.get("saveKey"):
             say("FAIL", f"{gid}: save-format.json keeps saves under {fmt.get('key')}, the list says {g.get('saveKey')}")
             continue
+        if g.get("wiki", True):
+            get(base + "wiki/index.html")
     except Exception as e:  # noqa: BLE001
         say("FAIL", f"{gid}: {e}")
         continue
@@ -85,7 +88,8 @@ for g in games:
             pictures = len(json.loads(get(f"{base}art/{art['style']}/status.json")).get("real", {}))
         except Exception:  # noqa: BLE001
             pictures = None
-    say("OK", f"{gid}: page and scripts served; {beds}; {'no art named' if not art else f'{pictures} pictures'}")
+    wiki = "its wiki" if g.get("wiki", True) else "no wiki"
+    say("OK", f"{gid}: page and scripts served, {wiki}; {beds}; {'no art named' if not art else f'{pictures} pictures'}")
     if art and not pictures:
         say("WARN", f"{gid}: no pictures in {art['folder']} on this host; every picture is drawn in code until 'make seed-yard-art'")
 
