@@ -1,0 +1,13 @@
+import { pathToFileURL } from "node:url";
+const D = process.argv[2];
+const H = `${D}/repo/yard/harness`;
+const { readState, writeState } = await import(pathToFileURL(`${H}/run/state.ts`).href);
+const { STAGES } = await import(pathToFileURL(`${H}/graph.ts`).href);
+const RUN = `${D}/repo/yard/runs/wick`;
+const s = readState(RUN);
+const at = "2026-12-08T23:00:00.000Z";
+for (const g of STAGES) if (g.phase === "theme") Object.assign(s.stages[g.id], { status: "done", outcome: "passed", merged: "e021667ab", progress: at, started: at, hold: null });
+s.stops["1"] = { reached: at, left: at, visits: 1, page: null };
+s.phases.act1.started = at;
+writeState(RUN, s);
+console.log(Object.entries(s.stages).map(([k, v]) => `${k}:${v.status}`).join(" "));

@@ -13,6 +13,8 @@
 // Only the trunk is pushed, to the one remote, never forced (lanes.ts refuses the rest).
 
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { GIT_ENV, gitTry, refuseNever, sha } from "./lanes.ts";
 
 export type Timed = { readonly code: number | null; readonly out: string; readonly err: string; readonly hung: boolean; readonly ms: number };
@@ -138,10 +140,28 @@ export function picturesToPush(repo: string, remote: string, trunk: string): rea
   return [...new Set(r.out.split("\n").filter((f) => PICTURE.test(f)))];
 }
 
+/** The repository's own art store helper, from its root: it wires a git credential helper that mints a token on demand. */
+export const RENEW_SCRIPT = "infra/giftless/scripts/issue-token.sh";
+
+/**
+ * The renewal a run uses when lanes.json names none (`renew` absent; null says never): the repository's own helper,
+ * installed for the remote's `<owner>/<repo>`, when the repository holds it. Without this a run whose lanes named none
+ * never pushed again once a picture was in the trunk (the HD dry run, 2026-12-09), though the helper was there.
+ */
+export function defaultRenew(repo: string, remote: string | null): readonly string[] | null {
+  if (remote === null || !existsSync(join(repo, RENEW_SCRIPT))) return null;
+  const url = gitTry(repo, ["remote", "get-url", remote]).out.trim();
+  const m = /[:/]([^/:]+\/[^/]+?)(?:\.git)?\/?$/.exec(url);
+  return m === null ? null : [join(repo, RENEW_SCRIPT), "--install", m[1]!];
+}
+
+/** How a run names its renewal, for a stage end that has none. */
+export const RENEW_FIX = "name the command that renews the art store's write token: `pnpm yard stage lanes --renew \"<command>\"`, then `pnpm yard stage end` again pushes";
+
 /** Renews the art store's write token before a push that carries pictures. An expired one loops and neither fails nor ends. */
 export async function renewToken(cmd: readonly string[] | null | undefined, cwd: string, limitS: number): Promise<{ readonly ok: true } | { readonly ok: false; readonly code: PushFault; readonly message: string }> {
   if (cmd === null || cmd === undefined || cmd.length === 0)
-    return { ok: false, code: "push.no-renew", message: "the push carries pictures and lanes.json names no `renew` command for the art store's write token; nothing was pushed" };
+    return { ok: false, code: "push.no-renew", message: `the push carries pictures and lanes.json names no \`renew\` command for the art store's write token, and the repository has no ${RENEW_SCRIPT}; nothing was pushed: ${RENEW_FIX}` };
   const r = await runTimed(cmd[0]!, cmd.slice(1), cwd, limitS * 1000);
   if (r.hung || r.code !== 0) return { ok: false, code: "push.renew-failed", message: `renewing the art store's write token ${r.hung ? `ran past ${limitS} s` : `exited ${r.code}`}; nothing was pushed` };
   return { ok: true };

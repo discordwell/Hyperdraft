@@ -136,6 +136,30 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
 }
 
+/**
+ * The run's introduction (game.ts `Intro`): its words on one page over the run, pressed anywhere to go on. Its words
+ * are story words; its one control moves the game on, as a panel's does.
+ */
+function IntroPanel(props: { readonly lines: readonly string[]; readonly onGo: () => void }) {
+  return (
+    <div
+      data-region="intro"
+      className="col"
+      onClick={props.onGo}
+      style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
+    >
+      {props.lines.map((l, i) => (
+        <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
+          {l}
+        </p>
+      ))}
+      <button type="button" data-control="intro-continue" data-move-on="intro" onClick={props.onGo}>
+        CONTINUE
+      </button>
+    </div>
+  );
+}
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -152,11 +176,12 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
+  const intro = s.screen === "game" && s.intro ? (store.game.words.intro ?? null) : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
-  useBodyFacts(store, snap, kind, over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`));
+  useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1).
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;
@@ -228,6 +253,11 @@ export function App() {
       {Over !== undefined && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />
+        </div>
+      )}
+      {intro !== null && (
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+          <IntroPanel lines={intro.lines} onGo={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && <DrawerLayer box={f} name={s.drawer} />}

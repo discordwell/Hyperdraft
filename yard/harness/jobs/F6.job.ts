@@ -9,9 +9,14 @@
 //
 //   pnpm yard job F6 --game <id> --round <n> --out <file>
 
-import type { JobCtx } from "../cmd/job.ts";
+import type { JobCtx, Lack } from "../cmd/job.ts";
 import { type JobGame, jobGame } from "./common.ts";
 import { buildStep, fullStep, headJob, loopSteps } from "./head.ts";
+
+/** The parts of the integration the job refuses by name, which the one-head gate lists and does not fail. */
+export const INTEGRATION_LACKS: readonly Lack[] = [
+  { part: "the before-and-after reading: the build before tuning and after, played blind by the breakers", tool: "model players, which a job does not start: the stage's play part runs them" },
+];
 
 /** `runs`: where the check's verdicts go, the run's own folder when the job knows it, else beside the chunk. */
 export function integrationJob(g: JobGame, runs: string | null): Record<string, unknown> {
@@ -23,9 +28,7 @@ export function integrationJob(g: JobGame, runs: string | null): Record<string, 
   return headJob({
     what: `the integration of ${id} at one head`,
     steps: [...loopSteps(id, g.client), checks, scorecard, ...(g.client ? [buildStep(id), fullStep(id, "F6")] : [])],
-    lacks: [
-      { part: "the before-and-after reading: the build before tuning and after, played blind by the breakers", tool: "model players, which a job does not start: the stage's play part runs them" },
-    ],
+    lacks: INTEGRATION_LACKS,
   });
 }
 

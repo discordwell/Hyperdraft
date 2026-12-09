@@ -5,7 +5,7 @@
 // and writes the answers to the cache (cache.ts). A page already answered by a reader's version is never asked again,
 // and a reader calibrated on this build is not calibrated again.
 //
-//   node harness/readers/stage.ts --game <id> [--question first-look] [--panel 3] [--sample N] [--recalibrate]
+//   node harness/readers/stage.ts --game <id> [--question first-look | intro | staging] [--panel 3] [--sample N] [--recalibrate]
 //                                 [--root DIR] [--scripted]
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
@@ -31,7 +31,7 @@ import { DEFAULT_GAME } from "../../packages/core/node/manifest.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { openCache } from "./cache.ts";
 import type { CalFrame } from "./calibrate.ts";
-import { PICTURE_FRAMES, calibrate, calibration, calibrationFrames, distrust } from "./calibrate.ts";
+import { calibrate, calibration, calibrationFrames, distrust, pictureFrames } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
 import { AT_ONCE, call, gate, poolFor } from "./models.ts";
 import type { Camera } from "./pictures.ts";
@@ -104,7 +104,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     set = got.set;
   }
   const run = set.index.build;
-  const cache = openCache(opts.root, opts.gameId);
+  const cache = openCache(opts.root, opts.gameId, { sign: true });
   const q = opts.question;
   const picked = pagesOf(set, q, opts.sample);
   const all = picked.all;
@@ -129,7 +129,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   const toCalibrate = firstSeats.filter((r) => !onFile.has(`${r.id}@${r.version}`)).length;
   const pageCalls = firstSeats.reduce((n, r) => n + lacking(r), 0);
   log(`bill: ${q.id} on ${opts.gameId}, build ${run}: ${pages.length} pages asked of ${all.length} the question applies to; ${pool.length} readers in the pool (${pool.map((r) => r.id).join(", ")}), a panel of ${panel}`);
-  log(`  calls: calibration ${toCalibrate} readers of ${panel} not yet calibrated on this build, ${PICTURE_FRAMES} frames each (and as many for each one replaced); pages ${pageCalls} of ${pages.length * panel} not on file; at most ${AT_ONCE} at once`);
+  log(`  calls: calibration ${toCalibrate} readers of ${panel} not yet calibrated on this build, ${pictureFrames(q)} frames each (and as many for each one replaced); pages ${pageCalls} of ${pages.length * panel} not on file; at most ${AT_ONCE} at once`);
   log(before.length === 0 ? "  a call: not measured yet; calibration measures it" : `  a call, at the last calibrations: ${secs(mean(before.map((s) => s.ms)))}, ${Math.round(mean(before.map((s) => s.input)))} tokens in and ${Math.round(mean(before.map((s) => s.output)))} out (${before.length} readers)`);
 
   const at = gate(AT_ONCE);
@@ -161,7 +161,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
           const had = onFile.get(`${r.id}@${r.version}`);
           if (had !== undefined) return { r, c: had };
           const fr = await calFrames();
-          const got = await Promise.all(fr.map((c) => at(() => call(r, q, c.picture!, opts.wait))));
+          const got = await Promise.all(fr.map((c) => at(() => call(r, c.question ?? q, c.picture!, opts.wait))));
           const fault = got.find((g) => "fault" in g);
           if (fault !== undefined && "fault" in fault) return { r, fault: fault.fault.message };
           const answers = got.map((g) => ("answer" in g ? g.answer : { none: "bad" in g ? g.bad.message : "no answer" }));
@@ -248,7 +248,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
 /** The scripted readers on their facts-only calibration, every run: the machinery's proof. */
 async function scriptedStage(opts: StageOpts, set: FactsSet, run: string, panel: number, frames: number, pages: readonly Page[]): Promise<StageResult> {
   const q = opts.question;
-  const cache = openCache(opts.root, opts.gameId);
+  const cache = openCache(opts.root, opts.gameId, { sign: true });
   const cal = calibrationFrames(q);
   const trusted: Calibration[] = [];
   const seated: ScriptedReader[] = [];
@@ -294,9 +294,33 @@ export async function main(argv: readonly string[]): Promise<number> {
       scripted: { type: "boolean", default: false },
     },
   });
-  const question = QUESTIONS[values.question];
+  const tree0 = resolve(fileURLToPath(new URL("../../", import.meta.url)));
+  let question: Question | undefined = QUESTIONS[values.question];
+  if (values.question === "intro") {
+    // The intro question is the game's own: its options are its words, its right answers what its intro page declares.
+    const { declaredIntro, introQuestion } = await import("./intro.ts");
+    const got = await openFacts({ root: resolve(values.root ?? tree0), gameId: values.game });
+    const page = "set" in got ? [...got.set.pages()].find((p) => declaredIntro(p.facts) !== null) : undefined;
+    if (page === undefined) {
+      console.error(`reader stage: ${values.game} has no page of a run's introduction in its facts (a frame tagged intro whose facts declare it): ${"set" in got ? "none recorded" : got.why}`);
+      return 1;
+    }
+    const { loadGame } = await import("../cmd/check.ts");
+    question = introQuestion((await loadGame(values.game)) as never, declaredIntro(page.facts)!);
+  }
+  if (values.question === "staging") {
+    // The staging question's options are the names of every cast the game's staging pages declare.
+    const { declaredCast, stagingQuestion } = await import("./staging.ts");
+    const got = await openFacts({ root: resolve(values.root ?? tree0), gameId: values.game });
+    const casts = "set" in got ? [...got.set.pages()].flatMap((p) => (p.frame.tags.includes("staging") ? [declaredCast(p.facts)].filter((c) => c !== null) : [])) : [];
+    if (casts.length === 0) {
+      console.error(`reader stage: ${values.game} declares no cast on a frame tagged staging: ${"set" in got ? "none recorded" : got.why}`);
+      return 1;
+    }
+    question = stagingQuestion(casts);
+  }
   if (question === undefined) {
-    console.error(`reader stage: no question ${values.question}; the questions are ${Object.keys(QUESTIONS).join(", ")}`);
+    console.error(`reader stage: no question ${values.question}; the questions are ${[...Object.keys(QUESTIONS), "intro", "staging"].join(", ")}`);
     return 2;
   }
   const sample = values.sample === undefined ? undefined : Number(values.sample);

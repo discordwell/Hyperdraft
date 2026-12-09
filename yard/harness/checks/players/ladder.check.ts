@@ -5,7 +5,7 @@
 //
 // - a result that is missing, halted or unfinished, or one whose job refused a part (the reference's rungs, refused
 //   while the game has no fitted run policy);
-// - a ladder with no reference rung;
+// - a ladder with no reference rung, or missing any other rung of the whole ladder;
 // - a rung that did not play every seed of the job's bill, or a bill that is not the confirm seeds (`seeds.confirm`);
 // - a rung below the one under it beyond its interval: the upper end of their paired difference is under zero.
 //
@@ -14,6 +14,7 @@
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import { LIMITS } from "../../targets.ts";
+import { LADDER_RUNGS } from "../../jobs/ladder.ts";
 import { latestJobResult, resultFaults, runsOf } from "./job-result.ts";
 
 const ROW = "L129";
@@ -39,6 +40,9 @@ export function ladderFaults(l: Ladder | undefined, billSeeds: number | undefine
   const want = LIMITS["seeds.confirm"].value;
   if (billSeeds !== want) fault("players.seeds", file, `the job's bill names ${billSeeds ?? "no"} seeds; the ladder is read on the confirm seeds (seeds.confirm)`, "run the job with its default seeds");
   if (!l.rungs.some((r) => r.rung === REFERENCE_RUNG)) fault("players.no-reference", file, `the ladder has no ${REFERENCE_RUNG} rung (${l.rungs.map((r) => r.rung).join(", ") || "no rung"})`, "fit the game's run policy at the pilot stage (players/run-policy.json), then run the job again");
+  // Every other rung of the whole ladder (the HD check, 2026-12-09: a ladder of the reference alone passed).
+  for (const id of LADDER_RUNGS)
+    if (id !== REFERENCE_RUNG && !l.rungs.some((r) => r.rung === id)) fault("players.rungs", id, `the ladder has no ${id} rung: it is read whole, ${LADDER_RUNGS.join(", ")}`, "run the getting-good stage's job, which plays every rung");
   for (const r of l.rungs) if (billSeeds !== undefined && r.runs !== billSeeds) fault("players.seeds", r.rung, `the ${r.rung} rung played ${r.runs} of the ${billSeeds} seeds its bill names`, "start the job again: it continues from its chunks");
   for (const s of l.steps) {
     if (s.interval === null) fault("players.unpaired", `${s.upper}>${s.lower}`, `${s.upper} and ${s.lower} share ${s.pairs} seeds, too few to pair`, "the rungs play the same seeds: run the job again");
