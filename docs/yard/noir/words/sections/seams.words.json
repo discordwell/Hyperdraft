@@ -1,0 +1,956 @@
+[
+  {
+    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23",
+    "old": "HYPERDRAFT YARD",
+    "new": "HYPERDRAFT YARD",
+    "why": "first-run.new.md screen 1: the harness's name over the game's; a label, no sentence"
+  },
+  {
+    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:2",
+    "old": "Her Mark",
+    "new": "Her Mark",
+    "why": "first-run.new.md screen 1: the title"
+  },
+  {
+    "key": "yard/packages/client/src/shared/theme/skin-a.ts:23:3",
+    "old": "Harrow, 1931",
+    "new": "Harrow, 1931",
+    "why": "first-run.new.md screen 1: place and year, plain; it is also what makes \"Harrow\" understood cold later"
+  },
+  {
+    "key": "yard/packages/client/src/run/NewRun.tsx:33",
+    "old": "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.",
+    "new": null,
+    "why": "first-run.new.md screen 2: no quotation (VOICE rule 4: smells; rule 5: \"carbon\" before anything shows one); the picture behind the panel is the Flats"
+  },
+  {
+    "key": "noirStory.black",
+    "old": "Start with what I signed.",
+    "new": null,
+    "why": "first-run.new.md screen 4: a breath of black with no words; a voice from a man never seen (VOICE rule 1); Strand is first seen in Room 9"
+  },
+  {
+    "key": "noirStory.intro[0].line",
+    "old": "Harrow, 1931. Hale's face on every wall. Men in every boxcar.",
+    "new": null,
+    "why": "first-run.new.md screen 5: the painting carries it (Harrow from the lake, Hale on the billboard, men on the boxcars); Hale's name waits for Act 2's pithead signs"
+  },
+  {
+    "key": "noirStory.intro[1].line",
+    "old": "Ida Pruitt can't read. She brought me her carbon from '21.",
+    "new": "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?",
+    "why": "first-run.new.md screen 6: Ida, under panel 2, asking (VOICE rule 2 and Ida's row); replaces Augie's telling of her"
+  },
+  {
+    "key": "noirStory.intro[2].line",
+    "old": "It put Dot on the Ragman's account at nine. She ran.",
+    "new": "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?",
+    "why": "first-run.new.md screen 7: Ida, under panel 3; teaches \"the Ragman\" (VOICE terms table) and asks what Act 1's call asked"
+  },
+  {
+    "key": "noirStory.intro[3].line",
+    "old": "An X isn't a signature without a witness. I was the witness.",
+    "new": "I put my X on that paper, and a policeman signed it for me.",
+    "why": "first-run.new.md screen 8: Ida, under panel 4; the turn is the painted witness line above her words, which she cannot read"
+  },
+  {
+    "key": "new:intro-panel-4:augie",
+    "old": null,
+    "new": "I read her all of it but my name.",
+    "why": "first-run.new.md screen 8 (voice-decision graft): Augie's one line, beside his 1931 portrait under Ida's; no row held it"
+  },
+  {
+    "key": "yard/packages/client/src/run/ActCard.tsx:22",
+    "old": "ACT {ORDINAL[c.act] ?? c.act}",
+    "new": "ACT {ORDINAL[c.act] ?? c.act}",
+    "why": "first-run.new.md screens 9 and 114: the act's number, the only words an act card always has"
+  },
+  {
+    "key": "content.acts[0].name",
+    "old": "On Account",
+    "new": null,
+    "why": "first-run.new.md screen 9: not on Act 1's card; \"on account\" is taught only by Sal's ledger page (VOICE screens and terms tables)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:59",
+    "old": "IDA PRUITT,",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:59:2",
+    "old": "HER",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:59:3",
+    "old": "X",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:59:4",
+    "old": "MARK",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:60",
+    "old": "WITNESS",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:60:2",
+    "old": "A. SLOANE,",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:60:3",
+    "old": "FOURTH PCT.",
+    "new": null,
+    "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:75",
+    "old": "X",
+    "new": "X",
+    "why": "first-run.new.md screen 8: Ida's pencil X on the 1921 note, painted large"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:75:2",
+    "old": "WITNESS",
+    "new": "Witness: A. Sloane, Fourth Pct.",
+    "why": "first-run.new.md screen 8: the patrolman has just signed, so the blank now holds his name; it is the line Ida's words and Augie's sit under"
+  },
+  {
+    "key": "new:intro-panel-4:date",
+    "old": null,
+    "new": "OCT. 1921",
+    "why": "first-run.new.md screen 8: the note's date, painted at its foot, so the year needs no line"
+  },
+  {
+    "key": "new:intro-panel-4:her-mark",
+    "old": null,
+    "new": "Ida Pruitt, her mark",
+    "why": "first-run.new.md screen 8: written around her X in the patrolman's hand; it is what \"her mark\" and \"witness\" are first shown by (VOICE terms table)"
+  },
+  {
+    "key": "noirStory.acts[1].call.words[0]",
+    "old": "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'",
+    "new": null,
+    "why": "first-run.new.md screen 10: no case card and no call; Ida's ask is hers on panels 2 and 3 (noirStory.intro[1], [2]); \"Read me this carbon\" is the line WORDS.md exists to stop"
+  },
+  {
+    "key": "noirStory.acts[1].caption",
+    "old": "Cable Street. Ida's carbon on the blotter, my name on it.",
+    "new": null,
+    "why": "first-run.new.md screen 18: the office has no caption; Ida's paper lies on the blotter and, pointed at, opens large to its witness line"
+  },
+  {
+    "key": "yard/packages/client/src/run/hub/Office.tsx:351",
+    "old": "I read it to her. Not the last line.",
+    "new": null,
+    "why": "VOICE rule 6, once: Augie says it on intro panel 4 (new:intro-panel-4:augie); on every later run the paper on the blotter opens to its witness line"
+  },
+  {
+    "key": "noirStory.acts[1].beat[0]",
+    "old": "Nothing new on the desk, nobody on the stairs. I walked the beat.",
+    "new": null,
+    "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop through the Flats and back to the office's sign"
+  },
+  {
+    "key": "content.acts[1].name",
+    "old": "Dry Work",
+    "new": "Black Water",
+    "why": "the plan's name for Act 2 (STORY.md 11); unlike Dry Work it reads plainly cold (VOICE screens table), and the boss's flood pays it off"
+  },
+  {
+    "key": "content.acts[1].card.line",
+    "old": "That book ain't worth what they paid. Somebody up the Hill wants it back bad.",
+    "new": null,
+    "why": "first-run.new.md screen 114: the Ragman says it in his close (act1's row); the plan puts no quoted line on an act card (STORY.md 7, step 5)"
+  },
+  {
+    "key": "yard/packages/client/src/run/set-words.ts:47",
+    "old": "A. Sloane",
+    "new": "A. Sloane",
+    "why": "the witness column on Act 1's closing panel 2, painted in pencil on every row; the picture says it, so no line does (VOICE rule 6)"
+  },
+  {
+    "key": "new:act1-close-panel-2:row",
+    "old": null,
+    "new": "Pruitt, Ida · one girl",
+    "why": "one row on the Ragman's page legible in his pencil, A. Sloane beside it and a mark in another hand after it, so the picture says \"some marked, hers too\" (fact marked-for-the-hill) where panel 1's line said it"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 1]",
+    "old": "Ten years of names. Some marked for the Hill. Hers, too.",
+    "new": null,
+    "why": "VOICE rule 4 (fragments, a turn on the last) and rule 6: panel 2's painted row and marks show which names are marked and that hers is one; panel 1 is the loft, Dot by the open cage with her tin"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 2]",
+    "old": "A. Sloane, every row. Past them, marks that hurt to look at.",
+    "new": null,
+    "why": "VOICE rule 6, nobody says what the picture shows: the column reads A. Sloane on every row, and the marks below are painted so the eye slides off them"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 3]",
+    "old": "I'd witnessed two years of them and never read one.",
+    "new": "I'd witnessed two years of them and never read one.",
+    "why": "VOICE rule 3: Augie's one plain past-tense sentence of what he did, beside his portrait, which no picture can show (two years, never read); \"This time I read every one\" at the last boss answers it"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Closing Act 1, panel 4]",
+    "old": "Up on the Hill, a man in gray gloves felt it burn.",
+    "new": null,
+    "why": "the picture carries it: a gray-gloved hand on a gilt mirror's frame in a window above the city, the book burning small in the glass (VOICE rule 6; the gentleman in gray is painted, unnamed)"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [the act card]",
+    "old": "ACT TWO · BLACK WATER",
+    "new": null,
+    "why": "the card is two rows already: the number (ActCard.tsx:22) over the act's name (content.acts[1].name); counted once there"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 1]",
+    "old": "Dot went home. Ida wouldn't have her carbon back in the house.",
+    "new": "Keep it, Mr. Sloane. I won't have it in the house.",
+    "why": "VOICE rules 1 and 2: Ida, in her doorway, says it to Augie as he holds her paper out on its handkerchief; moved here from the Act 2 blotter's tooltip (Office.tsx:354); the picture shows Dot home"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 2]",
+    "old": "You know the Ragman's paper, mister. Hale's miners owe on it.",
+    "new": "Half the men at Number Nine owe on the Ragman's notes, mister. My pa died down there.",
+    "why": "VOICE rule 2 and Dot's row: her first words, from his doorway with a sheaf of notes, said because she wants his help; \"Hale's miners\" waits for panel 3's painted signs, and her pa carries Tom Pruitt's death (fact tom-killed)"
+  },
+  {
+    "key": "plan:STORY.md §7.2 [Opening Act 2, panel 3]",
+    "old": "Number Nine killed Tom Pruitt in '21. It fell again at dawn.",
+    "new": null,
+    "why": "the pithead at dawn with women at the shaft gate shows the fall; Act 2's call (act2's row) tells it next, so a line here would say it twice (VOICE rule 6)"
+  },
+  {
+    "key": "new:act2-open-panel-3:headframe",
+    "old": null,
+    "new": "HALE COLLIERY · NO. 9",
+    "why": "painted on the headframe, so \"Number Nine\" in Dot's line is a shaft of the Hale Colliery without a line saying so (VOICE terms table: Hale's name kept for Act 2)"
+  },
+  {
+    "key": "new:act2-open-panel-3:poster",
+    "old": null,
+    "new": "HALE AGAIN",
+    "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale's name and his race for mayor, shown before any line uses them"
+  },
+  {
+    "key": "noirStory.leads[a2_4_the_hill_account].what[0]",
+    "old": "Coyle's money went out every Friday to an account his bookkeepers called the Hill, paid in silver. The Lantern Row Savings Bank cleared it.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_4_the_hill_account])"
+  },
+  {
+    "key": "noirStory.channels[paper].joint[2]",
+    "old": "The evening *Ledger*, wet from the stoop:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the evening paper on the mat inside the door, masthead «THE LEDGER»"
+  },
+  {
+    "key": "noirStory.leads[a2_9_section_four].what[0]",
+    "old": "Section Four of the Crown Line caved in on four men. The company called it an act of God. Under it, somebody was still tapping.",
+    "new": null,
+    "why": "Section Four is the plan's cold open, told by Act 2's call (act2's row) and its case; as a lead it is no longer drawn (STORY.md 5.2)"
+  },
+  {
+    "key": "noirStory.channels[cobbler].joint[2]",
+    "old": "Feld the cobbler, up the stairs with a message:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, Feld the cobbler in his apron behind the door's glass"
+  },
+  {
+    "key": "noirStory.leads[a2_1_crates_off_the_molly_b].what[0]",
+    "old": "The *Molly B.* tied up at Pier Nine Tuesday nights with Canadian fish that didn't smell like fish. Coyle's boys unloaded her in the dark.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): Feld the cobbler in his apron behind the door's glass, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_1_crates_off_the_molly_b])"
+  },
+  {
+    "key": "noirStory.acts[2].caption",
+    "old": "Rain on Cable Street. Coyle's car across the way, motor running.",
+    "new": null,
+    "why": "VOICE screens table: the office carries it, rain on the window; the car across the way is a plant the calendar's day-5 flag (act2's) now holds"
+  },
+  {
+    "key": "noirStory.leads[a2_7_bennys_envelope].arrives[0]",
+    "old": "Benny Lusk telephoned, friendly as a bill. A drink at the Gilded Bell tonight, his treat, about my pension. Benny never talked pensions without two men standing behind him.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_7_bennys_envelope])"
+  },
+  {
+    "key": "noirStory.daysOff[2/study].line[0]",
+    "old": "The Public Library keeps the dig's contracts in the basement, by a kettle.",
+    "new": null,
+    "why": "VOICE screens table (day off: none); Study is the desk lamp in the office (STORY.md 10.1): the close shows Dot and Augie at the desk at two, the colliery's reports between them"
+  },
+  {
+    "key": "noirStory.leads[a2_midpoint_union_hall_thursday_night].arrives[0]",
+    "old": "A union handbill under the door, in two languages. Local 12 voted Thursday night on walking out. Dunne's men would line the walls, and the men in the seats knew their faces.",
+    "new": null,
+    "why": "VOICE screens table: the arrival is the handbill under the door, painted (plan:STORY.md §5.2 [Day 10's office passage]); the lead is told on its card (act2's content.leads[a2_midpoint_union_hall_thursday_night])"
+  },
+  {
+    "key": "noirStory.leads[a2_5_the_deacons_furnace].arrives[0]",
+    "old": "The telephone after hours, a Treasury man who wouldn't give his name. Leland Coyle was burning his books tonight at the bottling plant, reading Lamentations to the men who fed the furnace.",
+    "new": null,
+    "why": "VOICE screens table: the telephone ringing; the plan has Gorski call it in (STORY.md 6.2), so his face is in the card's corner and the lead is told on act2's content.leads[a2_5_the_deacons_furnace]"
+  },
+  {
+    "key": "noirStory.leads[a2_5_the_deacons_furnace].add[0].then",
+    "old": "Coyle's people had been asking who I worked for.",
+    "new": null,
+    "why": "VOICE rule 6, once: the day-5 calendar flag (act2's) shows on every lead card from that day"
+  },
+  {
+    "key": "noirStory.leads[a2_3b_the_sergeants_game].what[0]",
+    "old": "A precinct sergeant had lost his pension to Coyle's bookkeeper, one Thursday at a time, in the Bell's back room. Tonight he wasn't playing.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_3b_the_sergeants_game])"
+  },
+  {
+    "key": "noirStory.leads[a2_1b_the_fish_trucks].what[0]",
+    "old": "Three Coyle Brothers fish trucks drove past the fish market every Tuesday night and into the Crown Line dig. Sandhogs don't eat that much fish.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the evening paper on the mat inside the door, masthead «THE LEDGER», and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_1b_the_fish_trucks])"
+  },
+  {
+    "key": "noirStory.leads[a2_6_pour_night].arrives[0]",
+    "old": "A note under the door in a sandhog's block capitals. Gus Vukovich poured footings at ten tonight. Three men on his roster had talked to the Treasury.",
+    "new": null,
+    "why": "VOICE screens table: a note in block capitals pushed under the door, and a new pin; the lead is told on its card (act2's content.leads[a2_6_pour_night])"
+  },
+  {
+    "key": "noirStory.leads[a2_2_the_steward_in_the_footing].what[0]",
+    "old": "Walt Pacek, Local 12's steward, filed a safety report on the Crown Line and vanished that week. It said the tunnel ran the wrong way.",
+    "new": null,
+    "why": "VOICE screens table: the plan has Nell bring it (STORY.md 6.2), so the arrival is Nell Pacek behind the door's glass; told once on its card (act2's content.leads[a2_2_the_steward_in_the_footing])"
+  },
+  {
+    "key": "noirStory.channels[door].joint[2]",
+    "old": "A note under the door, damp from the stairs:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, a folded note pushed under the door"
+  },
+  {
+    "key": "noirStory.leads[street_picket_coffee_act2].what[0]",
+    "old": "Scabs took the strikers' coffee off the picket line at the Cut, while the old sandhog at the burn barrel watched.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a folded note pushed under the door, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_picket_coffee_act2])"
+  },
+  {
+    "key": "yard/packages/client/src/run/hub/Office.tsx:354",
+    "old": "“Keep it, Mr. Sloane. I won't have it in the house.”",
+    "new": null,
+    "why": "VOICE rule 6, once: Ida says it on Act 2's opening panel 1, in her doorway; pointed at, the paper on the blotter opens to its witness line as in Act 1"
+  },
+  {
+    "key": "noirStory.leads[a2_3_rosa_hears_things].what[0]",
+    "old": "Coyle's bookkeeper played stud tonight in the Bell's back room against a precinct sergeant. He played worse the more he drank. The house was pouring.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[a2_3_rosa_hears_things])"
+  },
+  {
+    "key": "noirStory.leads[a2_4_the_hill_account].add[0].then",
+    "old": "Ashworth's letter, still in my coat, said silver up the Hill too.",
+    "new": null,
+    "why": "VOICE rule 6: the lead's card tells the lead once; Ashworth's letter is in the run's casebook and counts as an exhibit at the Ball (STORY.md 6.4); this echo is lost"
+  },
+  {
+    "key": "noirStory.leads[a2_5_the_deacons_furnace].soured[0]",
+    "old": "Coyle heard. He doubled his choir and fed the furnace faster.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[a2_6_pour_night].soured[0]",
+    "old": "Gus heard, and moved the pour up an hour. The truck was already turning.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[a2_6_pour_night].add[0].then",
+    "old": "Dunne had put fifty dollars on my head.",
+    "new": null,
+    "why": "VOICE rule 6, once: the day-9 calendar flag (act2's) shows on every lead card from that day"
+  },
+  {
+    "key": "noirStory.leads[a2_7_bennys_envelope].soured[0]",
+    "old": "Benny brought four men instead of two, and a squad car.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[street_policy_writer_act2].what[0]",
+    "old": "A policy writer on Lantern Row paid sixty to one on the number, and nobody on the Row had ever collected.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the evening paper on the mat inside the door, masthead «THE LEDGER», and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_policy_writer_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_tunnel_mouth_act2].what[0]",
+    "old": "Crates came up out of the Crown Line dig every night, carried by men who weren't sandhogs. Nobody ever dropped the timber gate.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a folded note pushed under the door, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_tunnel_mouth_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_rye_under_the_bread_act2].what[0]",
+    "old": "A bakery truck went off Pier Nine before dawn, too heavy for bread, the driver still in the cab. The back of it clinked.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a toe tag pushed through the letter slot, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_rye_under_the_bread_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_wake_at_the_anchor_act2].what[0]",
+    "old": "A sandhog died of bathtub gin, and his wake at the Anchor had found the man who sold it. The whole room was standing rounds.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): Feld the cobbler in his apron behind the door's glass, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_wake_at_the_anchor_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_raid_wagon_act2].what[0]",
+    "old": "The dry squad had Rosa Quill against their wagon on Lantern Row, in the rain. She said she only poured the stuff.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_raid_wagon_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_bag_man_act2].what[0]",
+    "old": "Coyle's bag man walked Friday's money down Lantern Row, and the Bell's night man waited under the bell sign. Only one bag was money.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_bag_man_act2])"
+  },
+  {
+    "key": "noirStory.leads[street_rye_on_the_trolley_act2].what[0]",
+    "old": "Two men rode the Cable Street trolley with suitcases that clinked. The dry agents boarded at the car barn, end of the line.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): Feld the cobbler in his apron behind the door's glass, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_rye_on_the_trolley_act2])"
+  },
+  {
+    "key": "noirStory.channels[phone].joint[2]",
+    "old": "The telephone. A voice that gave no name:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
+  },
+  {
+    "key": "noirStory.channels[tag].joint[2]",
+    "old": "A toe tag through the slot, in Doc's hand:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, a toe tag pushed through the letter slot"
+  },
+  {
+    "key": "noirStory.channels[rosa].joint[2]",
+    "old": "The telephone. Rosa, over the band:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
+  },
+  {
+    "key": "noirStory.daysOff[2/rest].line[0]",
+    "old": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
+    "new": null,
+    "why": "VOICE screens table (day off: none); Rest is the cot in the office (STORY.md 10.1): the close shows rain on the glass and Doc at six, sewing Augie's arm by the cot"
+  },
+  {
+    "key": "noirStory.daysOff[2/rest].hands",
+    "old": "Doc had a toe tag with news on it.",
+    "new": null,
+    "why": "VOICE screens table: a lead handed on is a pin with its name; with Rest in the office, Doc's toe tag through the slot is the arrival"
+  },
+  {
+    "key": "noirStory.daysOff[2/fence].line[0]",
+    "old": "I sell drinks and I sell what I hear. Only one of them's watered.",
+    "new": null,
+    "why": "VOICE screens table (day off: none) and rule 4 (a turn on the last): Rosa behind her bar at the Gilded Bell, pouring, carries the Fence's close"
+  },
+  {
+    "key": "noirStory.daysOff[2/fence].hands",
+    "old": "Rosa poured one more and sold me something.",
+    "new": null,
+    "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close"
+  },
+  {
+    "key": "noirStory.acts[2].beat[0]",
+    "old": "Nothing new on the desk but the rain. I walked the beat.",
+    "new": null,
+    "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop and the office's sign, rain on it"
+  },
+  {
+    "key": "plan:STORY.md §5.2 [Arrives]",
+    "old": "Nell Pacek on my landing in her husband's pit coat. Walt went down on the deep shift a month ago. The ones who come up don't know their wives.",
+    "new": null,
+    "why": "VOICE screens table: the arrival is Nell Pacek behind the door's glass in her husband's pit coat, and the midpoint's pin; her words go on Down Number Nine's lead card, in her voice (act2 writes it; assumed)"
+  },
+  {
+    "key": "plan:STORY.md §5.2 [Day 10's office passage]",
+    "old": "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.",
+    "new": "MINERS OF LOCAL 12 · LAST RALLY BEFORE THE VOTE · GORSKI FOR MAYOR",
+    "why": "painted on the handbill under the door, as Sal's card is painted in Act 1: who, what and for whom, the way a handbill prints it; the special police on the walls are the case's to show (act2)"
+  },
+  {
+    "key": "plan:STORY.md §10.1 [Act 2, Rest]",
+    "old": "Rain on the glass all night. Doc came up at six and sewed what he could.",
+    "new": null,
+    "why": "VOICE screens table (day off: none): the cot under the map, rain on the glass, Doc at six with needle and thread"
+  },
+  {
+    "key": "plan:STORY.md §10.1 [Act 2, Study]",
+    "old": "Dot brought the colliery's safety reports. We read them under the lamp till two.",
+    "new": null,
+    "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the colliery's safety reports"
+  },
+  {
+    "key": "plan:STORY.md §10.2 [2, day 5, Doc's toe tag]",
+    "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
+    "new": "Augie, two drowned miners came in with salt water in their lungs. Where did they find salt water in Harrow? Doc",
+    "why": "painted on the toe tag through the slot, in Doc's hand; pointed at, it opens large. One plain note in the way Doc writes to a friend (VOICE: only Doc calls him Augie), not three beats with a turn"
+  },
+  {
+    "key": "plan:STORY.md §10.2 [2, day 7, the telephone]",
+    "old": "The telephone. A voice that gave no name: \"The Hill remembers its witnesses, Mr. Sloane.\"",
+    "new": null,
+    "why": "VOICE rule 1 names this voice wrong: a gray kid glove left on Ida's paper on the blotter, across its witness line, carries the threat with no words (the gentleman in gray is painted wherever he is)"
+  },
+  {
+    "key": "plan:STORY.md §10.4 [Act 2, the office's caption]",
+    "old": "Rain on Cable Street. Ida's carbon on the blotter, still.",
+    "new": null,
+    "why": "VOICE screens table: rain on the window and Ida's paper on the blotter say it"
+  },
+  {
+    "key": "content.acts[2].name",
+    "old": "The Long Night",
+    "new": "The Long Night",
+    "why": "reads plainly cold (VOICE screens table); the last boss's opening and his rival meter pay it off"
+  },
+  {
+    "key": "content.acts[2].card.line",
+    "old": "Dot has walked up the Hill to sell the book back.",
+    "new": null,
+    "why": "the plan puts no quoted line on an act card (STORY.md 7, step 5), and the built story it tells (Dot selling the book back) is gone"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 1]",
+    "old": "Hale went under like a man going home. He never came up.",
+    "new": null,
+    "why": "VOICE rule 4 (a simile) and rule 6: black water closing over the red sash, the carnation turning, a diver's helmet behind"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 2]",
+    "old": "The men came up at dawn. Most of them.",
+    "new": null,
+    "why": "VOICE rule 4 (a turn on the last) and rule 6: the cage at dawn full of men in blankets, Nell at the gate, women still waiting behind her"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Closing Act 2, panel 3]",
+    "old": "Gorski had City Hall by midnight. The Trust still had its paper.",
+    "new": null,
+    "why": "VOICE rule 6: the front page's headline and the line under it say both halves (new:act2-close-panel-3:*)"
+  },
+  {
+    "key": "new:act2-close-panel-3:headline",
+    "old": null,
+    "new": "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED",
+    "why": "the plan's headline (STORY.md 7.3), set on panel.ledger under the masthead act3 sets; a paper's own register, read at a glance"
+  },
+  {
+    "key": "new:act2-close-panel-3:below",
+    "old": null,
+    "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
+    "why": "the smaller headline under it, carrying \"the Trust still had its paper\" (fact hale-gone), which the next act's suit answers"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [the act card]",
+    "old": "ACT THREE · THE LONG NIGHT",
+    "new": null,
+    "why": "the card is two rows already: the number (ActCard.tsx:22) over the act's name (content.acts[2].name); counted once there"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 1]",
+    "old": "You burned it? That was evidence. There's a whole legal system.",
+    "new": "You burned it? That was evidence, mister.",
+    "why": "VOICE's own example for Dot, word for word; she says it on the desk's corner with a law book on her knee, to the man who burned it at Act 1's close"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 2]",
+    "old": "Ma's carbon. Your name under her mark. That's a case.",
+    "new": "We can sue the Trust on Ma's paper. You're the witness.",
+    "why": "VOICE names the old line wrong (\"Ma's carbon...\"): Dot says what she wants to do, with her hand on the paper; the band above her hand says whom it pays and who witnessed it (new:act3-open-panel-2:band); no second \"mister\" after panel 1's"
+  },
+  {
+    "key": "new:act3-open-panel-2:band",
+    "old": null,
+    "new": "Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.",
+    "why": "the paper unfolded at last (STORY.md 7.3, BUILD.md K10), in the same hand as intro panel 4; the whole note is read only here"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3]",
+    "old": "Plaintiff's name?",
+    "new": null,
+    "why": "VOICE rule 1: the clerk is a hand behind bars, not a face; his form asks it (new:act3-open-panel-3:form)"
+  },
+  {
+    "key": "new:act3-open-panel-3:form",
+    "old": null,
+    "new": "PLAINTIFF",
+    "why": "printed on the court's form under the clerk's pen, a blank after it, so the question needs no speaker"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 3] #2",
+    "old": "Dorothy Pruitt. Spell it right.",
+    "new": "Dorothy Pruitt. Spell it right.",
+    "why": "Dot names herself at the window, the way she would, curt and proud; her portrait beside it, since the panel shows only her hand (VOICE rule 1)"
+  },
+  {
+    "key": "plan:STORY.md §7.3 [Opening Act 3, panel 4]",
+    "old": "Serve him at the League's ball. By the books, mister.",
+    "new": null,
+    "why": "VOICE screens table (at most one line a panel, often none): Augie on the Crown Hill road with the papers in his breast pocket; the Ball's lead card (act3's) says where to serve them"
+  },
+  {
+    "key": "noirStory.leads[a3_2_the_lamplighters_round].what[0]",
+    "old": "The lamplighters climbed Crown Hill at dusk, forty-one lamps in order since 1849. Tonight they'd added a stop at the Kessler yards.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the evening paper on the mat inside the door, masthead «THE LEDGER», and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[a3_2_the_lamplighters_round])"
+  },
+  {
+    "key": "noirStory.channels[chalk].joint[3]",
+    "old": "Tuesday's chalk on my door frame, and a road kid:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, yellow chalk on the door frame and a road kid behind the glass"
+  },
+  {
+    "key": "noirStory.leads[a3_1_the_man_in_the_rain].what[0]",
+    "old": "A man had stood two days in the rain under the Kessler Viaduct, where the jungle used to be. He didn't eat or sit.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): yellow chalk on the door frame and a road kid behind the glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[a3_1_the_man_in_the_rain])"
+  },
+  {
+    "key": "noirStory.channels[phone].joint[3]",
+    "old": "The telephone. A voice that gave no name:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
+  },
+  {
+    "key": "noirStory.leads[a3_3_stop_press].what[0]",
+    "old": "The *Ledger*'s composing room had set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): the telephone ringing on the desk, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[a3_3_stop_press])"
+  },
+  {
+    "key": "noirStory.acts[3].caption",
+    "old": "A gas lamp outside my window. The Flats never had one.",
+    "new": null,
+    "why": "VOICE screens table: a new gas lamp, lit, outside the window that had none in Acts 1 and 2; the blotter bare, the kit's pieces where Ida's paper lay"
+  },
+  {
+    "key": "noirStory.leads[a3_4_ashworths_mirrors].arrives[0]",
+    "old": "A pawn ticket under my door in Abe Sorkin's hand: forty silver hand mirrors, delivered over six years to Alderman Ashworth on Crown Hill. Ashworth had let his staff go Monday.",
+    "new": null,
+    "why": "VOICE screens table: a pawn ticket pushed under the door, and a new pin; Sorkin's face in its card's corner, the lead told on act3's content.leads[a3_4_ashworths_mirrors]"
+  },
+  {
+    "key": "noirStory.leads[a3_4_ashworths_mirrors].add[1].then",
+    "old": "His papers had burned. He had nothing left to fear.",
+    "new": null,
+    "why": "VOICE rule 6: the lead's card tells the lead once; the burned letter is in the run's casebook; this echo is lost"
+  },
+  {
+    "key": "noirStory.daysOff[3/study].line[0]",
+    "old": "The night porter let me into the reading room. The lamps lit themselves at six.",
+    "new": null,
+    "why": "VOICE screens table (day off: none); Study is the desk in the office (STORY.md 10.1): Dot and the Trust's ledgers under the lamp, the clock at two"
+  },
+  {
+    "key": "noirStory.leads[a3_midpoint_the_reading_room].arrives[0]",
+    "old": "The Athenaeum's night porter came up my stairs with his cap in his hands. Dot had sent word: the library, after hours, alone. She had something she couldn't read and couldn't burn.",
+    "new": null,
+    "why": "VOICE screens table: the Athenaeum's night porter behind the door's glass, cap in his hands, and the midpoint's pin; the lead is told on its card (act3's content.leads[a3_midpoint_the_reading_room])"
+  },
+  {
+    "key": "noirStory.leads[a3_6_every_death_in_harrow].arrives[0]",
+    "old": "Doc sent a toe tag up with a boy, and a note. The County Recorder wrote the same cause of death on paupers every October, in the same hand. The office closed at six.",
+    "new": null,
+    "why": "VOICE screens table: a toe tag pushed through the letter slot, and a new pin; Doc's face in its card's corner, the lead told on act3's content.leads[a3_6_every_death_in_harrow]"
+  },
+  {
+    "key": "noirStory.channels[window].joint[3]",
+    "old": "Through the window, from under the new lamp:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, somebody calling up from under the new lamp outside the window"
+  },
+  {
+    "key": "noirStory.leads[a3_2b_the_kessler_lamp].what[0]",
+    "old": "The gas company had no account for a new lamp at the Kessler yards. It went up all the same, to be lit at dusk.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): somebody calling up from under the new lamp outside the window, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[a3_2b_the_kessler_lamp])"
+  },
+  {
+    "key": "noirStory.channels[cobbler].joint[3]",
+    "old": "Feld the cobbler, up the stairs with a message:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, Feld the cobbler in his apron behind the door's glass"
+  },
+  {
+    "key": "noirStory.leads[street_last_car_act3].what[0]",
+    "old": "The last trolley up Crown Hill ran empty but for whoever two men in black picked at the bottom. That passenger never rode back down.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): Feld the cobbler in his apron behind the door's glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_last_car_act3])"
+  },
+  {
+    "key": "noirStory.leads[a3_5_the_athenaeum_choir].arrives[0]",
+    "old": "The *Ledger*'s society page printed forty names for the League choir. Its photographer counted forty-one voices and hadn't been back to the paper since. The rotunda locked at eight.",
+    "new": null,
+    "why": "VOICE screens table: the evening paper on the mat, open at the society page, and a new pin; the lead is told on its card (act3's content.leads[a3_5_the_athenaeum_choir])"
+  },
+  {
+    "key": "noirStory.leads[a3_5_the_athenaeum_choir].add[0].then",
+    "old": "The League knew my face by then.",
+    "new": null,
+    "why": "VOICE rule 6, once: the day-5 calendar flag (act3's) shows on every lead card from that day, and the lamps down Cable Street show it in the window"
+  },
+  {
+    "key": "noirStory.channels[tag].joint[3]",
+    "old": "A toe tag through the slot, in Doc's hand:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, a toe tag pushed through the letter slot"
+  },
+  {
+    "key": "noirStory.leads[street_truck_off_the_pier_act3].what[0]",
+    "old": "A laundry truck went off Pier Nine before dawn, the driver still in the cab. It was bound up the Hill with no linen aboard.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a toe tag pushed through the letter slot, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_truck_off_the_pier_act3])"
+  },
+  {
+    "key": "noirStory.leads[street_dead_cart_act3].what[0]",
+    "old": "A widow on Pier Nine said a cart came for her husband before the morgue wagon could. The League paid a dollar a body.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a toe tag pushed through the letter slot, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_dead_cart_act3])"
+  },
+  {
+    "key": "noirStory.leads[a3_5_the_athenaeum_choir].soured[0]",
+    "old": "The choir moved its rehearsal up an hour. The doors were already locked.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[a3_1b_tuesdays_tally].what[0]",
+    "old": "Old Tuesday had stopped sleeping under the Viaduct. A man he'd buried in August stood by the third pier and wouldn't say his name.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): yellow chalk on the door frame and a road kid behind the glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[a3_1b_tuesdays_tally])"
+  },
+  {
+    "key": "noirStory.leads[a3_3_stop_press].add[0].then",
+    "old": "One of the eleven was Lottie Brandt.",
+    "new": null,
+    "why": "a picture carries it: with fire_unanswered, LOTTIE BRANDT is set fourth among the eleven names on the Stop Press slugs (STORY.md 6.3; act3's case)"
+  },
+  {
+    "key": "noirStory.leads[a3_4_ashworths_mirrors].soured[0]",
+    "old": "Ashworth drew his curtains tighter, and his guests came early.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[a3_4_ashworths_mirrors].add[0].then",
+    "old": "His letter about the silver was still in my coat.",
+    "new": null,
+    "why": "VOICE rule 6: the lead's card tells the lead once; Ashworth's letter is in the casebook and was served at the Ball as an exhibit; this echo is lost"
+  },
+  {
+    "key": "noirStory.leads[a3_6_every_death_in_harrow].soured[0]",
+    "old": "The Recorder kept his lamps lit past six now, and his door locked.",
+    "new": null,
+    "why": "VOICE screens table: a soured lead arrives as any other; its card's pay, with no card in it, shows that it soured (rules 118, 148)"
+  },
+  {
+    "key": "noirStory.leads[street_shell_game_act3].what[0]",
+    "old": "A gentleman in a white mask ran a shell game on the Athenaeum steps. The swells who lost went home with chalk on their palms.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): a folded note pushed under the door, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_shell_game_act3])"
+  },
+  {
+    "key": "noirStory.leads[street_coal_cellar_act3].what[0]",
+    "old": "The rats at 40 Tar Street poured up out of the coal chute all at once, like the cellar was on fire. It wasn't.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): somebody calling up from under the new lamp outside the window, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_coal_cellar_act3])"
+  },
+  {
+    "key": "noirStory.leads[street_two_drunks_act3].what[0]",
+    "old": "Two League ushers drank a pauper's burial money at the Anchor. Now they were swinging at each other in the street.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): Feld the cobbler in his apron behind the door's glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_two_drunks_act3])"
+  },
+  {
+    "key": "noirStory.leads[street_paddy_wagon_act3].what[0]",
+    "old": "A drifter off the morning freight had chalk on his palm, and a black wagon was backing up to him at the Kessler yards.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): yellow chalk on the door frame and a road kid behind the glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_paddy_wagon_act3])"
+  },
+  {
+    "key": "noirStory.leads[street_jungle_coffee_act3].what[0]",
+    "old": "Something sat at Tuesday's fire under the Viaduct every night now, drinking the coffee. It had no face, just a window.",
+    "new": null,
+    "why": "VOICE screens table (office, a lead arriving: no page and no line): yellow chalk on the door frame and a road kid behind the glass, and a new pin on the wall map; the lead is told once, on its card (act3's content.leads[street_jungle_coffee_act3])"
+  },
+  {
+    "key": "noirStory.channels[door].joint[3]",
+    "old": "A note under the door, in pencil:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, a folded note pushed under the door"
+  },
+  {
+    "key": "noirStory.channels[paper].joint[3]",
+    "old": "The *Ledger*, a story below the fold:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the evening paper on the mat inside the door, masthead «THE LEDGER»"
+  },
+  {
+    "key": "noirStory.channels[rosa].joint[3]",
+    "old": "The telephone. Rosa, over the band:",
+    "new": null,
+    "why": "VOICE rule 1 (no voice without a face) and the office row of VOICE's table: the channel is the picture, the telephone ringing on the desk"
+  },
+  {
+    "key": "noirStory.daysOff[3/rest].line[0]",
+    "old": "Doc lent me a slab in the cold room. Nobody looks for a man there.",
+    "new": null,
+    "why": "VOICE screens table (day off: none); Rest is the cot in the office (STORY.md 10.1): Augie asleep with the blind down and the lamp's light round its edges"
+  },
+  {
+    "key": "noirStory.daysOff[3/rest].hands",
+    "old": "Doc had a toe tag with news on it.",
+    "new": null,
+    "why": "VOICE screens table: a lead handed on is a pin with its name; with Rest in the office, Doc's toe tag through the slot is the arrival"
+  },
+  {
+    "key": "noirStory.daysOff[3/study].lineWhen[0].then[0]",
+    "old": "A new night porter let me into the reading room. He didn't ask my name.",
+    "new": null,
+    "why": "VOICE screens table (day off: none); Study is the desk in the office (STORY.md 10.1), so no reading room and no porter"
+  },
+  {
+    "key": "noirStory.daysOff[3/fence].line[0]",
+    "old": "The Hill drinks here now. They tip in silver.",
+    "new": null,
+    "why": "VOICE screens table (day off: none): the Fence's close shows men in gray at Rosa's bar and silver coins on the wood"
+  },
+  {
+    "key": "noirStory.daysOff[3/fence].hands",
+    "old": "Rosa poured one more and sold me something.",
+    "new": null,
+    "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close"
+  },
+  {
+    "key": "noirStory.acts[3].beat[0]",
+    "old": "Nothing new on the desk. The lamp outside lit for nobody. I walked the beat.",
+    "new": null,
+    "why": "VOICE screens table (walk home: none): the close after walking the beat is the map with a dotted loop, the lamp lit at the office's sign"
+  },
+  {
+    "key": "plan:STORY.md §5.3 [Day 9] #2",
+    "old": "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
+    "new": null,
+    "why": "VOICE rule 6: through the door's glass, a brass lamp burning on the landing with nobody near it; the day-9 calendar flag (act3's) says it on the cards"
+  },
+  {
+    "key": "plan:STORY.md §5.3 [Arrives]",
+    "old": "The Trust's lawyers said Mr. Ashworth was abroad. The court ordered its books produced anyway, at the Athenaeum at midnight. Dot was already there.",
+    "new": null,
+    "why": "VOICE screens table: the Athenaeum's night porter behind the glass and the midpoint's pin; the court's order and Dot are told on Discovery's lead card (act3 writes it; assumed)"
+  },
+  {
+    "key": "plan:STORY.md §10.1 [Act 3, Rest]",
+    "old": "The lamp outside burned till dawn. I slept with the blind down.",
+    "new": null,
+    "why": "VOICE screens table (day off: none): Augie on the cot, the blind down, the lamp's light round its edges till dawn"
+  },
+  {
+    "key": "plan:STORY.md §10.1 [Act 3, Study]",
+    "old": "Dot and the Trust's ledgers, and the lamp until two.",
+    "new": null,
+    "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the Trust's ledgers"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:214",
+    "old": "CASE CLOSED",
+    "new": null,
+    "why": "VOICE rule 6, once: the heading \"The run is won.\" says it; CASE CLOSED is the receipt's word for one case"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:218",
+    "old": "The run is won.",
+    "new": "The run is won.",
+    "why": "VOICE rule 7: the game's own words, plain, once"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:35",
+    "old": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
+    "new": "You've told it {n === 1 ? \"once\" : n === 2 ? \"twice\" : `${word} times`}, Mr. Sloane. We'll keep this one.",
+    "why": "VOICE rules 1 and 4: Strand, beside his portrait, in ordinary order; nobody says \"tellings\"; the count stays, since it is the run's own history"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:228",
+    "old": "LT. ABEL STRAND",
+    "new": null,
+    "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:128",
+    "old": "HP {l.hpClose}.",
+    "new": "HP {l.hpClose}.",
+    "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:128:2",
+    "old": "HP {l.hpIn} to {l.hpClose}.",
+    "new": "HP {l.hpIn} to {l.hpClose}.",
+    "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:129",
+    "old": "Augie went down.",
+    "new": "Augie went down.",
+    "why": "VOICE rule 7: the lost case's tooltip, plain; with the fatal line cut it is where the words for it live"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:129:2",
+    "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
+    "new": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
+    "why": "VOICE rule 7: a closed case's tooltip, plain"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:137",
+    "old": "HP {l.hpIn} to {l.hpOut}.",
+    "new": "HP {l.hpIn} to {l.hpOut}.",
+    "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:218:2",
+    "old": "The run is lost.",
+    "new": "The run is lost.",
+    "why": "VOICE rule 7: the game's own words, plain, once"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:220",
+    "old": "Augie went down in {fatal.name} on day {fatal.day}.",
+    "new": null,
+    "why": "VOICE rule 5: the struck tile in the row of days shows where the run ended, and its tooltip names the case and day"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:237",
+    "old": "SEED {snap.seed}",
+    "new": "SEED {snap.seed}",
+    "why": "the run's seed, a number to copy; a label"
+  },
+  {
+    "key": "yard/packages/client/src/run/Over.tsx:274",
+    "old": "×{g.n}",
+    "new": "×{g.n}",
+    "why": "a count beside a card's name; a label"
+  }
+]
