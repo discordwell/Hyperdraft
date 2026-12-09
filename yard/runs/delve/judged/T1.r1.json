@@ -1,0 +1,6 @@
+{
+  "stage": "T1",
+  "verdict": "pass",
+  "why": "verifier.md: tags.py re-run lists only 3 non-claims in research.md sections 1 to 8 and no unresolved citation; 593 numbered references; 43 visual references measured for hue, chroma and edge (three re-measured from an empty cache and equal); a 17-screen parity table for the named game; populations stated. Its findings are gaps in the tools' own tests, not in a number.",
+  "at": "2026-12-08T04:13:55.429Z"
+}

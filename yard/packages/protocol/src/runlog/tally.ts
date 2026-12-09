@@ -126,7 +126,7 @@ export function tallySummary(t: TallyState, state: GameState, open: "abandoned" 
   };
   const deck = Object.values(run.deck)
     .sort((a, b) => a.uid - b.uid)
-    .map((c) => `${c.card}${c.upgraded ? "+" : ""}`);
+    .map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   const cases = t.open === null ? t.lines : [...t.lines, closed(t.open, "open", run.hp)];
   return { result, act: run.act, day: run.day, hp: run.hp, maxHp: run.maxHp, gold: run.gold, deck, relics: [...run.relics], cases, ended };
 }

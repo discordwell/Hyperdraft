@@ -151,7 +151,8 @@ export const HUB_SPOTS: Readonly<Record<string, HubSpots>> = {
         cot: [[0.72, 0.625], [1, 0.625], [1, 0.926], [0.72, 0.926]],
         lamp_books: [[0.15, 0.49], [0.29, 0.49], [0.29, 0.745], [0.15, 0.745]],
         deck: [[0.253, 0.738], [0.322, 0.738], [0.322, 0.81], [0.253, 0.81]],
-        four_dollars: [[0.33, 0.674], [0.456, 0.674], [0.456, 0.728], [0.33, 0.728]],
+        // Story v3 (2026-12-08): the office thing four_dollars is now blotter, Ida's carbon, at the same place.
+        blotter: [[0.33, 0.674], [0.456, 0.674], [0.456, 0.728], [0.33, 0.728]],
         notebook: [[0.4, 0.728], [0.537, 0.728], [0.537, 0.84], [0.4, 0.84]],
         case_file: [[0.537, 0.702], [0.645, 0.702], [0.645, 0.833], [0.537, 0.833]],
         telephone: [[0.645, 0.54], [0.703, 0.54], [0.703, 0.748], [0.645, 0.748]],
@@ -164,7 +165,9 @@ export const HUB_SPOTS: Readonly<Record<string, HubSpots>> = {
         tag: { at: [0.115, 0.915], height: 0.06 },
         paper: { at: [0.1, 0.935], height: 0.07 },
         chalk: { at: [0.085, 0.56], height: 0.07 },
-        dollars: { at: [0.393, 0.705], height: 0.045 },
+        // Story v3 (2026-12-08): the carbon in its handkerchief at the bills' place, drawn a third taller than the bills were
+        // (0.045), so the lilac paper reads on the office at 1440 x 900 (looks/topup6/in_place/office_blotter_heights.png).
+        blotter: { at: [0.393, 0.705], height: 0.06 },
       },
     },
     "shop/pawnshop": {

@@ -740,6 +740,19 @@ export const TARGETS = {
     on: { player: "none", difficulty: "both" },
     waits: "M1 records the measure on the accepted screens.",
   },
+  "art.outline": {
+    what: "A figure's edge on its ground, on a composed screen: the CIE76 difference between the local means just inside and just outside its alpha edge (4 px rings, 9 px windows)",
+    line: "its median at least, and its share of the edge under the difference line at most, those of the figures the game's references record (`accepted.outline`)",
+    value: null,
+    unit: "CIE76 difference",
+    cls: "band",
+    source: "control",
+    fail: ["The second game's draft-2: a risen stone at the light's edge, dimmed 55% toward the night, read a median of 10.0 with half its edge under 10 (docs/yard/delve/style/draft-2.md, section 5, the second of its three faults found and fixed)."],
+    pass: ["The same stone with draft-2's moonlight rim, dimmed 50%: a median of 19.9, 7% of its edge under 10."],
+    rows: ["L57"],
+    on: { player: "none", difficulty: "both" },
+    note: "Ask T6-outline (LN15: a treatment fails \"whose figures lose their outline on their ground\"). The line is recorded per game by tools/art/check/record.ts --outline on the picked style's composed screens; the plant art.lost-outline prints each figure in its ground's colour.",
+  },
 } as const satisfies Record<string, Target>;
 
 export type TargetId = keyof typeof TARGETS;
@@ -762,7 +775,7 @@ export type Limit = {
 
 export const LIMITS = {
   // 2.5: loops and jobs
-  "loop.game": { what: "`pnpm game`", value: 90, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
+  "loop.game": { what: "`pnpm game`", value: 120, unit: "seconds", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86).", note: "90 s when measured on 2026-12-05. Raised on 2026-12-09: the suite grew by the client shell, the mechanic contract and the harness's own tests (about 3,590 fast tests from about 2,900), and the players' unit measured the loop at about 85 s at ordinary load before those landed." },
   "loop.soak": { what: "`pnpm game:soak`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.gfx": { what: "`pnpm gfx`", value: 6, unit: "minutes", from: "measured", proposed: false, section: "2.5", heldBy: "The loop fails over its budget (L86)." },
   "loop.bench-scale": { what: "The most a loop budget is scaled for load from outside the harness's own process tree", value: 2, unit: "times†", from: "proposed", proposed: true, section: "2.5", heldBy: "`yard bench`, read by `stage end` just before each loop (harness/run/bench.ts). A machine the harness itself loaded earns no longer budget." },

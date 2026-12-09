@@ -65,6 +65,14 @@ export function git(cwd: string, args: readonly string[]): string {
   return r.out;
 }
 
+/** A file's bytes at a commit, or null when the commit does not hold it. Bytes, not text: a picture is written back whole. */
+export function blobAt(cwd: string, rev: string, path: string): Buffer | null {
+  const args = ["cat-file", "blob", `${rev}:${path}`];
+  refuseNever(args);
+  const r = spawnSync("git", args, { cwd, env: GIT_ENV(), maxBuffer: 1 << 30 });
+  return r.status === 0 ? r.stdout : null;
+}
+
 export const sha = (cwd: string, rev: string): string | null => {
   const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
   return r.code === 0 ? r.out.trim() : null;
@@ -136,6 +144,12 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
   return [...own[lane], ...(extra[lane] ?? [])];
 }
 
+/**
+ * Every game's run folder, from the repository root (DESIGN 2.1): written in the trunk's checkout and committed there
+ * by `advance` (run-folder.ts). No lane's paths hold it, so no stage commits it and no loop reads it.
+ */
+export const RUNS_DIR = "yard/runs/";
+
 /** A game's documents (DESIGN 8.2): its research, its story's drafts and outline, from the repository root. */
 export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
 
@@ -188,6 +202,9 @@ export type LaneConfig = {
   readonly renew?: readonly string[] | null;
   /** Rebuilds the play copy after a merge (2.4, N4b's play server). */
   readonly play?: readonly string[] | null;
+  /** Installs a lane's packages, run in its `yard/` after a merge moved a package file (stage.ts packagesMoved). Null:
+   * never. Absent: `pnpm install --frozen-lockfile`. */
+  readonly install?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
 };

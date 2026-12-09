@@ -269,7 +269,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       b.steps.map((s) => ({
         key: s.key,
         name: s.name,
-        text: game.rules.caseTrack.describeStep(game, s),
+        text: game.rules.goals.describeStep(game, s),
         onFill: shown.find((v) => v.key === s.key)!.onFill,
         startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
@@ -291,7 +291,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       enemies,
       waves: describeWaves(game, c),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern) },
-      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.caseTrack.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
+      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
         rival === null
           ? null

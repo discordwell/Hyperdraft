@@ -69,7 +69,7 @@ Weakens and stalls enemies while the case is cracked. Statuses are the engine; d
 | Get Under His Skin | Common | 1 | Skill | lips | Apply 3 Exposed and 1 Shaken. | Apply 4 Exposed and 2 Shaken. | E | The deck already applies two statuses a turn. | Two statuses on one card for Every Angle and Con Artist. |
 | Cheap Shot | Common | 1 | Attack | boot, wild | Deal 6 damage. Apply 3 Bleeding. | Deal 9 damage. Apply 4 Bleeding. | E | The deck needs neither damage nor Bleeding. | Grifter's opener in a Defeat case; Bleeding ignores Block. |
 | Talk Him Down | Common | 1 | Skill | key | Apply 1 Shaken. Gain 2 Block, plus 2 for each Shaken on the target. **(V3)** | Apply 2 Shaken. Gain 2 Block, plus 2 for each Shaken on the target. | P | The deck has plenty of Block and no other Shaken. | Alone it is 4 Block and a Shaken; after Sweet Talk it is 8. Shaken stacks are turns of weakness, so stacking them is real, and this pays for it now. |
-| Mark | Uncommon | 1 | Skill | lips, key | Apply 5 Bleeding. | Apply 8 Bleeding. | E | The deck has Bleeding already and no Bleeding payoff. | Sample. |
+| Size Him Up | Uncommon | 1 | Skill | lips, key | Apply 5 Bleeding. | Apply 8 Bleeding. | E | The deck has Bleeding already and no Bleeding payoff. | Sample. |
 | Every Angle | Uncommon | 1 | Attack | lens, lips | Deal 5 damage, plus 5 for each different status on the target. | Deal 6 damage, plus 6 for each different status on the target. | P | The deck applies one status at most. | Sample. |
 | Rub Salt In | Uncommon | 1 | Skill | lips | Apply 3 Bleeding. Double the target's Bleeding. Exhaust. **(V3)** | Apply 3 Bleeding to all enemies. Double each enemy's Bleeding. Exhaust. | P | The deck has no other Bleeding. | Spire's Catalyst (2026-12-06, BRIEF 5.10). Its floor is 4 Bleeding; after The Long Con or a Mark it doubles the stack. Once a fight, so when to double is the decision. In Cold Feet's slot (merged into Beat Him to It, act1-rulings 16-17). |
 | Twist the Knife | Uncommon | 1 | Attack | boot | Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target. **(V3)** | Apply 4 Bleeding. Deal 4 damage, plus 4 for each Bleeding on the target. | P | The deck has no other Bleeding. | The Bleeding cash-in (2026-12-06, BRIEF 5.10): an Attack, so Grit and Exposed count, and the stack keeps ticking. Cash now or after one more Mark. |
@@ -265,7 +265,7 @@ Most share Spire's pattern: the same upside, a different drawback, so the drawba
 | Violin Case | Boss | Neutral | Gain 1 more energy each turn. Your spend limit is 1 lower. | "Now I'm a fighter, and I take Defeat cases and the Floor." |
 | Blank Check | Boss | Case | Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies. | "Now I close cases fast before the enemies' Grit adds up." |
 | Lamp Pin | Boss | Neutral | Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens. **(V29)** | Strand's brass lamp. The spend cost makes every case deck feel it, not only the Scholar. "Now I fight, build two-symbol decks and forget variety." |
-| Four Dollars | Boss | Case | You heal no HP when you close a case. At the start of each encounter, Fill 2. **(V32)** | Ida's money. "Now every case is short, and I have to find HP at Rest and on relics." |
+| The Float | Boss | Case | You heal no HP when you close a case. At the start of each encounter, Fill 2. **(V32)** | Ida's money. "Now every case is short, and I have to find HP at Rest and on relics." |
 
 ## 9. Junk (3)
 

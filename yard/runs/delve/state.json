@@ -3,7 +3,7 @@
   "game": "delve",
   "stages": {
     "T0": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -13,9 +13,9 @@
       ],
       "run": "session",
       "started": "2026-12-08T02:15:59.438Z",
-      "progress": "2026-12-08T02:15:59.438Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-08T02:18:11.567Z",
+      "merged": "90876505d53ec7bfd5f046dbf22ee639cfdad527",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -30,7 +30,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-08T02:15:59.438Z",
         "cost": null
       },
       "listed": {
@@ -41,25 +41,25 @@
       }
     },
     "T1": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "gap-briefs",
+      "why": "the gate failed: run.stage-end (fail: adds an IP address)",
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_56b8ddda-c24",
+      "started": "2026-12-08T04:15:02.592Z",
+      "progress": "2026-12-08T04:51:21.386Z",
+      "merged": "0c2c1fab61ce8ba3342f0805e816de857efb3795",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -68,7 +68,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-08T02:18:28.132Z",
         "cost": null
       },
       "listed": {
@@ -79,25 +79,25 @@
       }
     },
     "T2": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 102.6 s (90 s, scaled for load from outside the harness) at the merged head and was stopped (L86))",
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_271448e3-55a",
+      "started": "2026-12-08T06:04:28.637Z",
+      "progress": "2026-12-08T09:16:34.400Z",
+      "merged": "3fcf73ede31dd2a4fd2e5ba6ff4aeca2a996e4e3",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-08T04:53:06.002Z",
         "cost": null
       },
       "listed": {
@@ -117,35 +117,34 @@
       }
     },
     "T6": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 3,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.vibrancy-and-busyness 1 out",
       "work": [
-        "several",
-        "job"
+        "several"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-08T16:57:05.700Z",
+      "progress": "2026-12-08T18:51:26.740Z",
+      "merged": "c4aa686c52e3b2733a52eaeabbde80c9f2d35877",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-08T09:18:41.540Z",
         "cost": null
       },
       "listed": {
@@ -156,25 +155,25 @@
       }
     },
     "T3": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The mechanic is chosen (the course, with Dusk as the named alternative) but the gate's first part is not met (the contract is not built: ask T3-contract, unit X4) and the referee's findings 1 to 3 are design faults to mend before T4 builds on them: a spike's own bill, the dig's payoff unmeasured, light worth nothing in Act 1; plus the first minute's likeness to a sequenced budget turn and the row's lost growth. LN20 lists what the revise round owes.)",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-08T21:49:51.337Z",
+      "progress": "2026-12-09T02:25:11.939Z",
+      "merged": "f9e5e76e3774a5a66432d31e79c7f63c9b9e2c0d",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -183,7 +182,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-08T18:54:01.200Z",
         "cost": null
       },
       "listed": {
@@ -194,7 +193,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -202,9 +201,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_7587f059-f56",
+      "started": "2026-12-09T02:52:37.148Z",
+      "progress": "2026-12-09T02:52:37.148Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -249,7 +248,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -288,7 +287,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -326,7 +325,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T7",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -364,7 +363,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -403,7 +402,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -442,7 +441,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -480,7 +479,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -519,7 +518,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -557,7 +556,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A5, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -595,7 +594,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -633,7 +632,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -672,7 +671,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G1, A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -710,7 +709,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G1, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -748,7 +747,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G2, G3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -786,7 +785,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -825,7 +824,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -864,7 +863,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A7, G4, G5, W1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -902,7 +901,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs J1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -942,7 +941,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs J2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -981,7 +980,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1019,7 +1018,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1058,7 +1057,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1097,7 +1096,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1136,7 +1135,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F4, F5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1174,7 +1173,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1212,7 +1211,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F7",
       "loop": {
         "fix": 0,
         "premise": false,

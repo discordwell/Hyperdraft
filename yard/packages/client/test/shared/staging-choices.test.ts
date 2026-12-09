@@ -6,7 +6,7 @@
 // with a line that says why.
 
 import { describe, expect, it } from "vitest";
-import { actionKey, buildExampleState, cardId, caseId } from "@yard/core";
+import { actionKey, buildExampleState, cardId, caseId, spendAction } from "@yard/core";
 import type { CardDef, CardUid, EncounterView, Game, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -60,7 +60,7 @@ describe("staged spends through a card's choice", () => {
     expect(store.getSnapshot().staging.spend).toEqual(staged);
     expect(store.getSnapshot().status).toBeNull();
     // And the staged set is what END TURN sends.
-    expect(store.endTurnKey()).toBe(actionKey({ t: "endTurn", spend: [...staged].sort((a, b) => a - b), optionalFirst: false }));
+    expect(store.endTurnKey()).toBe(actionKey(spendAction([...staged].sort((a, b) => a - b))));
   });
 
   it("stay staged through a hand choice; a staged card the choice takes goes back with why", () => {

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicDef, RelicId } from "@yard/core";
-import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, relicText, openStudy, rollFenceStock, seed } from "@yard/core";
+import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, openStudy, parseSpendPayload, relicText, rollFenceStock, seed, spendAction } from "@yard/core";
 import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
@@ -54,7 +54,7 @@ const begin = (c: string, first: string[], relics: string[] = [], hp?: number): 
   start(G, { case: c, deck: [...first, ...pad], relics, ...(hp === undefined ? {} : { hp }) });
 
 const handUids = (s: GameState) => enc(s).piles.hand.map((h) => h.uid);
-const spendAll = (s: GameState, uids: number[]) => act(G, s, { t: "endTurn", spend: uids.map(cardUid), optionalFirst: false });
+const spendAll = (s: GameState, uids: number[]) => act(G, s, spendAction(uids.map(cardUid)));
 const blockGained = (events: ReturnType<typeof act>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const healed = (events: ReturnType<typeof act>["events"]) =>
@@ -64,7 +64,7 @@ const encView = (s: GameState) => {
   if (v.view !== "encounter") throw new Error(`not in an encounter: ${v.view}`);
   return v;
 };
-const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const offers = (s: GameState) => (s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card" ? s.screen.queue[0].options.length : -1);
 const wildsOf = (events: ReturnType<typeof act>["events"], e: "floor" | "hunch") => flatEvents(events).find((x) => x.e === e)?.["wilds"] ?? 0;
 
@@ -96,7 +96,7 @@ describe("text: every relic prints the bible's text", () => {
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
     blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    four_dollars: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+    float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
   };
 
   it("covers 12 case and neutral, 5 Fence-only and 8 boss relics, with the bible's rarities", () => {
@@ -320,9 +320,9 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("Four Dollars: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
-    expect(caseShape(begin("r_post", ["r_boot"], ["four_dollars"]))).toEqual(["2/40"]);
-    const s = begin("r_three_lips", ["r_lips"], ["four_dollars"], 50);
+  it("The Float: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+    expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
+    const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);
     const { state, events } = spendAll(setHand(s, [1]), [1]);
     expect([state.screen.screen, healed(events), state.run.hp]).toEqual(["reward", [], 50]);

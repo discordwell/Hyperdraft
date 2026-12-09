@@ -11,6 +11,10 @@
    "owner": "architect"
   },
   {
+   "prefix": "yard/packages/shell/src/engine.ts",
+   "owner": "architect"
+  },
+  {
    "prefix": "yard/packages/shell/src/virtual.d.ts",
    "owner": "architect"
   },
@@ -117,7 +121,7 @@
   {
    "path": "yard/harness/scaffold/client/",
    "owner": "B",
-   "what": "the client template, a game on core's chassis: index.ts (defineGame), engine.ts (core's step, observe, playerView, foldEvents, playerEvents, narrate, the undo rule, the recorder through @yard/protocol), beats.ts (core's events to beats), views (run, fight, reward, a service, ending), skin.ts, glyphs.ts, art.ts (drawn stand-ins for every key), facts.ts, frames.ts (scripted frames from core's examples), tsconfig.json; it imports only by paths from yard/ at depth three and its pack as ../content/index.ts, so a copy into games/<id>/client/ needs no edit"
+   "what": "the client template, a game on core's chassis: index.ts (defineGame), engine.ts (core's step, observe, playerView, foldEvents, playerEvents, narrate, the undo rule), beats.ts (core's events to beats), views (run, fight, reward, a service, ending), skin.ts, glyphs.ts, art.ts (drawn stand-ins for every key), facts.ts, frames.ts (scripted frames from core's examples), tsconfig.json; it imports only by paths from yard/ at depth three and its pack as ../content/index.ts, so a copy into games/<id>/client/ needs no edit"
   },
   {
    "path": "yard/games/stub/game.json",
@@ -238,6 +242,61 @@
    "path": "yard/packages/shell/gfx/test/page/index.html",
    "owner": "A",
    "what": "a page written on the page contract: the walker's proof and the v2 plants' base"
+  },
+  {
+   "path": "yard/packages/shell/src/engine.ts",
+   "owner": "architect",
+   "what": "the engine's contract apart from game.ts (which re-exports it), with no DOM: what Node reads a game's runs by (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/src/session/record.ts",
+   "owner": "B",
+   "what": "the run's record for any game (X5b): @yard/protocol's run log format 1, the header with the setup and the profile, each action's key, time, undos and looks, settled lines in chunks"
+  },
+  {
+   "path": "yard/packages/shell/node/replay.ts",
+   "owner": "B",
+   "what": "a shell game's run replayed from its setup and keys through its own engine, every hash checked; the decision rows and the account a reader writes (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/node/load.ts",
+   "owner": "B",
+   "what": "a shell game's client module loaded in Node through vite's module runner, for the readers (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/node/runs.ts",
+   "owner": "B",
+   "what": "the run logs under some paths split by the game their header names, shell runs read through their game's engine: what pnpm sim:runlog and pnpm yard owner-runs call (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/src/ui/presence.ts",
+   "owner": "B",
+   "what": "who stands in their place on the stage, as the stage tells it: a figure's plate, intent and statuses wait for it (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/input/start.spec.ts",
+   "owner": "A",
+   "what": "a fight's start read frame by frame at two sizes and each motion level, and the first turn's cards flowing (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/input/policy.ts",
+   "owner": "A",
+   "what": "the play test's progress rule: never a state seen since the last commit; commits first, a reversible step only toward fewer choices (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/test/policy.test.ts",
+   "owner": "A",
+   "what": "the progress rule on a bench of three slots in memory, and the old rule looping on it (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/test/bench/",
+   "owner": "B",
+   "what": "the bench fixture (games/bench): a game the shell draws in the second game's shape, three slots and no pool, its own engine and fight on the client template; the shell's second standing proof (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/presence.test.ts",
+   "owner": "C",
+   "what": "a fight's start on the director: each fighter walks in, presence once in place (X5b)"
   }
  ],
  "take": [

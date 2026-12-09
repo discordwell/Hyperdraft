@@ -1,0 +1,7 @@
+{
+  "id": "lamp",
+  "title": "The Lamp",
+  "hook": "A lamp goes out, and you must light it.",
+  "pack": { "module": "yard/games/lamp/content/index.ts", "export": "game" },
+  "docs": "docs/yard/lamp"
+}

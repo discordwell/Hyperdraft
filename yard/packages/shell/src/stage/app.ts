@@ -29,6 +29,8 @@ export type StageDeps = {
   readonly frozen: boolean;
   /** How much the stage moves, read every frame. */
   readonly level: () => MotionLevel;
+  /** Told who stands in their place whenever that changes (StageProps.onPresent). */
+  readonly onPresent: (ids: readonly FigureId[]) => void;
 };
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
@@ -84,6 +86,8 @@ export class StageApp {
   private made: { readonly at: string; readonly src: BackdropSource } | null = null;
   private destroyed = false;
   private size: { readonly width: number; readonly height: number; readonly resolution: number };
+  /** Who stood in their place as last told (`deps.onPresent`). */
+  private told = "";
 
   private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
@@ -105,6 +109,8 @@ export class StageApp {
       back: (who, pose) => reads((v, r) => v.back(r, pose))(who),
       head: (who, pose) => reads((v, r) => v.headIn(r, pose))(who),
     });
+    // A fight's start on the page: its fighters walk in (director.ts `enters`).
+    this.driver.director.enters = true;
     // Figures further back are drawn first.
     this.figures.sortableChildren = true;
     this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(deps.tokens.shade) });
@@ -368,7 +374,17 @@ export class StageApp {
       this.dip.setSize(scene.rect.w, scene.rect.h);
     }
     this.fx.draw(t, d.fx, spots, { width: scene.rect.w }, level === "off");
+    this.tell(t);
     return idleKey;
+  }
+
+  /** Tells the page who stands in their place now, when that changed: their plates and intents wait for them. */
+  private tell(t: number): void {
+    const ids = this.driver.director.present(t);
+    const key = ids.join("|");
+    if (key === this.told) return;
+    this.told = key;
+    this.deps.onPresent(ids);
   }
 
   /**

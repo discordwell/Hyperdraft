@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import type { PlateModel, Rect } from "../../game.ts";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
+import { arrivedStyle, useArrived } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { BlockShield, HpBar, HpNumbers, StatusRow } from "./PlateParts.tsx";
@@ -30,6 +31,8 @@ export function Plate(props: {
 }) {
   const p = props.plate;
   const u = props.u ?? 1;
+  // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
+  const arrived = useArrived(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const tip = useTip({ title: props.name, line: `Health ${health}.` }, { focusable: props.actionKey == null });
   const body = (
@@ -44,7 +47,7 @@ export function Plate(props: {
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
           {body}

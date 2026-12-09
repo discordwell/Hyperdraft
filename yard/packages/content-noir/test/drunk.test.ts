@@ -6,30 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Effect, ForcedRoll, GameState, RelicDef, RngKey } from "@yard/core";
-import {
-  SCHEMA,
-  caseDef,
-  caseId,
-  cardId,
-  cloneState,
-  contentHash,
-  createLog,
-  drunkChances,
-  encSim,
-  encounterKey,
-  endTurnThroughEnemyTurn,
-  finishEndedEncounters,
-  initialRun,
-  legalActions,
-  observe,
-  progressSteps,
-  relicId,
-  rngKeys,
-  seed,
-  spendableCards,
-  startEncounter,
-  step,
-} from "@yard/core";
+import { spendableCards } from "@yard/mechanics";
+import { cardId, caseDef, caseId, cloneState, contentHash, createLog, drunkChances, encounterKey, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initialRun, legalActions, observe, parseSpendPayload, progressSteps, relicId, rngKeys, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -200,7 +178,7 @@ describe("rule 168: dead symbols", () => {
     const es = encSim({ game: G, state: s, log: createLog(false) });
     expect([dead(s), spendableCards(es).includes(6 as never)]).toEqual([[6], false]);
     expect(legalActions(G, s).some((l) => l.action.t === "play" && l.action.card === 6)).toBe(true);
-    expect(legalActions(G, s).some((l) => l.action.t === "endTurn" && l.action.spend.includes(6 as never))).toBe(false);
+    expect(legalActions(G, s).some((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.includes(6 as never))).toBe(false);
   });
 
   it("pairs with nothing: two Ducks side by side are not Paired when the second's symbols are dead", () => {
@@ -211,7 +189,7 @@ describe("rule 168: dead symbols", () => {
   it("a Both card played with dead symbols spends nothing at the end of the turn, and does not count for the Floor", () => {
     let s = deadAt(["smoking_gun", "duck", "duck", "duck", "duck"], [0]);
     s = play(G, s, 6, 1);
-    const r = act(G, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(G, s, spendAction([]));
     const placed = progressSteps(enc(r.state).progress)[0]!.placed;
     expect([placed, enc(s).enemies[0]!.hp]).toEqual([0, 200 - 8]);
   });
@@ -237,7 +215,7 @@ describe("the drinking relics under the new costs", () => {
   it("Rosa's Tab: a card with dead symbols spends as 1 wild", () => {
     let s = end(G, rolls(withDrunk(begin([...DUCKS, "case_file", "duck", "duck", "duck", "duck"], ["rosas_tab"]), 4), five(NONE), [0]));
     expect(spendableCards(encSim({ game: G, state: s, log: createLog(false) }))).toContain(6);
-    const r = act(G, s, { t: "endTurn", spend: [6 as never], optionalFirst: false });
+    const r = act(G, s, spendAction([6 as never]));
     expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["wild"]);
     s = r.state;
     expect(progressSteps(enc(s).progress)[0]!.placed).toBe(1);
@@ -353,7 +331,7 @@ describe("properties: the turn can always end, and no mark outlasts the turn", (
           const ends = legal.filter((l) => l.action.t === "endTurn");
           const choice = ends[below(ends.length)]!.action;
           if (choice.t !== "endTurn") throw new Error("unreachable");
-          endTurnThroughEnemyTurn(es, choice.spend, choice.optionalFirst);
+          endTurnThroughEnemyTurn(es, choice.payload);
           const through = copy.screen.screen === "encounter" ? copy.screen.enc : null;
           if (through !== null && through.piles.hand.some((h) => h.miss === true || h.dead === true)) bad.push(`encounter ${i} turn ${e.turn}: a mark outlasted the turn`);
           // The cards still in hand after the enemy turn are kept into the next one (Pocket, Sleeve Holdout, Desk Drawer).

@@ -27,7 +27,7 @@ export const leadHooks: Readonly<Record<LeadId, string>> = {
   [A1_7]: "Tar Street is burning, with Dot's last friend inside.",
   [A1_7B]: "The fire box rings on Tar Street. No engine comes.",
   [A1_8]: "Sorkin keeps every pawn ticket. Somebody wants into his back room.",
-  [A1_8B]: "Ida pawned her wedding band at Sorkin's to pay me.",
+  [A1_8B]: "Ida pawned her wedding band at Sorkin's. He keeps every ticket.",
   [A1_9]: "Big Sal keeps the Ragman's books behind one of his boys.",
   [A1_10]: "A man in a peacoat laughed while he split a clerk's head.",
   [A1_11]: "The Professor teaches pickpockets in a Cable Street cellar.",

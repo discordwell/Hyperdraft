@@ -58,7 +58,9 @@ test("the won run's ending, picture by picture, then Room 9's win", async ({ pag
   const won = frame(["screen:won"]);
   const o = observe(noir, won.save);
   const ending = o.screen.view === "over" ? o.screen.ending : [];
-  expect(ending.length).toBe(3);
+  // The Ledger, the court (Her Mark stage 1's look, defect 3), Ida's doorstep, the last image.
+  expect(ending.map((p) => p.panel).slice(0, 3)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home"]);
+  expect(ending.length).toBe(4);
   await open(page, ["screen:won"]);
   for (const [n, p] of ending.entries()) {
     await page.evaluate((i) => (window as unknown as Hooks).__yard.ending(i), n);

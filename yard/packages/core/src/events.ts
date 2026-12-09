@@ -8,6 +8,7 @@
 // rolled, hidden ones included. A client or a narration shows only what
 // engine/public-sample.ts `playerEvents` keeps of it.
 
+import type { MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
@@ -55,12 +56,17 @@ export type GameEvent =
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
-  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly upgraded: boolean; readonly lifetime: CardLifetime }
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
   | { readonly e: "cardRemoved"; readonly card: CardUid }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
   // Units
-  /** One hit after rule 65's pipeline. `hp` and `block` events follow it. */
-  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number }
+  /**
+   * One hit after rule 65's pipeline. `hp` and `block` events follow it. `taken` is what modules took of a hit on the
+   * player before Block (mechanic.ts, ask T3-contract 1), absent when they took nothing; Block absorbed of the rest.
+   */
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number }
+  /** A module's public event (mechanic.ts emitMech): what it did, and how much. */
+  | { readonly e: "mech"; readonly by: MechanicId; readonly ev: string; readonly n: number }
   | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
@@ -135,8 +141,12 @@ export type GameEvent =
   /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
   | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
 
-/** A picture of the ending as chosen (ActDef.ending), and its line with its speaker named as the screen names them. */
-export type EndingPanel = { readonly panel: string; readonly line: { readonly name: string; readonly says: string } | null };
+/**
+ * A picture of the ending as chosen (ActDef.ending), and its lines in order (none, one or two), each with its speaker
+ * named as the screen names them. A line of the hero's is his narration (`narrated`), shown plain as the intro's
+ * panels show theirs, not quoted as a speaker's (Her Mark's court: "I swore to what I'd witnessed...").
+ */
+export type EndingPanel = { readonly panel: string; readonly lines: readonly { readonly name: string; readonly says: string; readonly narrated?: true }[] };
 
 export type GameEventKind = GameEvent["e"];
 

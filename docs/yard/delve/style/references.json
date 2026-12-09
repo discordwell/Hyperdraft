@@ -1504,7 +1504,294 @@
     "edgeBand": 0.0117
    }
   ],
-  "edgeBandMax": 0.0655
+  "edgeBandMax": 0.0655,
+  "screens": {
+   "what": "the first game's, carried until the owner accepts a composed screen of delve's: the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships",
+   "method": "07185bdac267",
+   "widths": [
+    1024,
+    1280,
+    1440,
+    1920,
+    2560
+   ],
+   "files": [
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared.jpg",
+     "sha256": "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.74,
+     "edgeBand": {
+      "1024": 0.1206,
+      "1280": 0.1143,
+      "1440": 0.1122,
+      "1920": 0.1055,
+      "2560": 0.1071
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_office.jpg",
+     "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 3.83,
+     "edgeBand": {
+      "1024": 0.1129,
+      "1280": 0.1068,
+      "1440": 0.1049,
+      "1920": 0.0983,
+      "2560": 0.0999
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_rooftop.jpg",
+     "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.38,
+     "edgeBand": {
+      "1024": 0.1144,
+      "1280": 0.1078,
+      "1440": 0.1057,
+      "1920": 0.099,
+      "2560": 0.1006
+     }
+    }
+   ],
+   "hues": 3.83,
+   "edgeBandAt": {
+    "1024": 0.1206,
+    "1280": 0.1143,
+    "1440": 0.1122,
+    "1920": 0.1055,
+    "2560": 0.1071
+   }
+  },
+  "outline": {
+   "what": "the picked print's figures on its composed screens (the style stage's round 2, art-runs/yard-delve/style/packet/screens/picked, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of delve's",
+   "method": "07185bdac267",
+   "dE": 10,
+   "median": 14.5,
+   "under": 0.146,
+   "figures": [
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/cross_section.1024x768.png",
+     "box": [
+      622,
+      302,
+      644,
+      363
+     ],
+     "median": 23.1,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/cross_section.1440x900.png",
+     "box": [
+      774,
+      362,
+      799,
+      434
+     ],
+     "median": 21.6,
+     "under": 0.005
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1024x768.png",
+     "box": [
+      167,
+      288,
+      242,
+      501
+     ],
+     "median": 49.6,
+     "under": 0.069
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1024x768.png",
+     "box": [
+      552,
+      252,
+      676,
+      501
+     ],
+     "median": 14.5,
+     "under": 0.118
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1440x900.png",
+     "box": [
+      235,
+      312,
+      341,
+      612
+     ],
+     "median": 54.3,
+     "under": 0.09
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1440x900.png",
+     "box": [
+      776,
+      262,
+      951,
+      612
+     ],
+     "median": 17.3,
+     "under": 0.146
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      139,
+      332,
+      209,
+      531
+     ],
+     "median": 46.4,
+     "under": 0.067
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      319,
+      403,
+      643,
+      531
+     ],
+     "median": 51.6,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      713,
+      311,
+      803,
+      531
+     ],
+     "median": 43.4,
+     "under": 0.056
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      195,
+      337,
+      294,
+      617
+     ],
+     "median": 52.6,
+     "under": 0.08
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      449,
+      437,
+      905,
+      616
+     ],
+     "median": 56.9,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      1002,
+      307,
+      1129,
+      617
+     ],
+     "median": 52.2,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1024x768.png",
+     "box": [
+      167,
+      318,
+      242,
+      531
+     ],
+     "median": 44.7,
+     "under": 0.057
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1024x768.png",
+     "box": [
+      589,
+      296,
+      803,
+      531
+     ],
+     "median": 34.9,
+     "under": 0.006
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1440x900.png",
+     "box": [
+      235,
+      317,
+      341,
+      617
+     ],
+     "median": 50.7,
+     "under": 0.075
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1440x900.png",
+     "box": [
+      829,
+      288,
+      1130,
+      617
+     ],
+     "median": 45.5,
+     "under": 0.095
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1024x768.png",
+     "box": [
+      393,
+      388,
+      593,
+      618
+     ],
+     "median": 44.1,
+     "under": 0.093
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1440x900.png",
+     "box": [
+      583,
+      454,
+      740,
+      724
+     ],
+     "median": 54.8,
+     "under": 0.088
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1440x900.png",
+     "box": [
+      750,
+      454,
+      846,
+      724
+     ],
+     "median": 49.7,
+     "under": 0.076
+    }
+   ]
+  }
  },
  "discarded": [
   {

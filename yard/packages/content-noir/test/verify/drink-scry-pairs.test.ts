@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalAction, legalActions, observe, progressSteps, step } from "@yard/core";
+import { cardUid, legalAction, legalActions, observe, parseSpendPayload, progressSteps, spendAction, step } from "@yard/core";
 import { accepted, act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -26,7 +26,7 @@ const deck = (...first: string[]) => [...first, ...NONE.slice(first.length)];
 const drunk = (s: GameState) => enc(s).player.drunk;
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => { enc(c).player.drunk = n; });
 const canPlay = (s: GameState, uid: number) => legalActions(g, s).some((a) => a.action.t === "play" && a.action.card === uid);
-const maxSpend = (s: GameState) => Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? a.action.spend.length : 0)));
+const maxSpend = (s: GameState) => Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0)));
 
 describe("rules 80-84: Drink", () => {
   it("rule 80: Drink adds 1, Drink 2 adds 2", () => {
@@ -46,7 +46,7 @@ describe("rules 80-84: Drink", () => {
   it("rule 83: Drunk is 0 again in the next encounter", () => {
     let s = start(noir, { case: "wine_cellar", deck: ["sweet_talk", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] });
     s = edit(s, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; enc(c).player.drunk = 3; });
-    s = act(noir, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false }).state;
+    s = act(noir, s, spendAction([cardUid(1)])).state;
     s = act(noir, s, { t: "skipCard" }).state;
     expect(s.screen.screen).toBe("board");
     const follow = legalActions(noir, s).find((a) => a.action.t === "follow");
@@ -69,7 +69,7 @@ describe("rules 80-84: Drink", () => {
     s = end(g, s, []);
     // 10, +1 capped at 10, then -1 at the start of turn 2.
     expect(drunk(s)).toBe(9);
-    const r = act(g, setDrunk(start(g, { case: "d_bar", deck: deck() }), 10), { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(g, setDrunk(start(g, { case: "d_bar", deck: deck() }), 10), spendAction([]));
     expect(flatEvents(r.events).filter((e) => e.e === "drunk").map((e) => e["after"])).toEqual([9]);
   });
 });

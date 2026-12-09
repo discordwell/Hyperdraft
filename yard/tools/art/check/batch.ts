@@ -9,12 +9,15 @@ import type { MeasureKind } from "./pixels.ts";
 
 /**
  * `other`: a name the check cannot place (none the catalog uses). No part reads such a picture, so a batch that holds
- * one has not been read whole: the check names it and the batch fails (T6-partial).
+ * one has not been read whole: the check names it and the batch fails (T6-partial). `screen`: a composed screen, a
+ * whole game screen as the player sees it (ground, figures and furniture together), measured whole (screen.py): one
+ * named `screen.<name>`, or any picture in a folder named `screens` (where a style or batch stage composes them, and
+ * where the stop page shows them).
  */
-export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "overlay" | "other";
+export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "overlay" | "screen" | "other";
 
-/** What part of the game a picture is: the cast (people and enemies), a place, or a thing (cards, relics, panels). */
-export type Group = "cast" | "place" | "thing";
+/** What part of the game a picture is: the cast (people and enemies), a place, a thing (cards, relics, panels), or a composed screen. */
+export type Group = "cast" | "place" | "thing" | "screen";
 
 export type Picture = {
   /** The catalog key: `char/augie/idle`, `bust/dot`, `bg/case/night_court`, `card/jab`. */
@@ -32,8 +35,8 @@ export type Picture = {
 
 /** The parts of a finals manifest (tools/art/finals.ts `Manifest`) the art check reads. */
 export type BatchManifest = {
-  readonly characters: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly poses?: readonly string[] }>>;
-  readonly people: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[] }>>;
+  readonly characters: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly baseline?: number; readonly poses?: readonly string[] }>>;
+  readonly people: Readonly<Record<string, { readonly facing?: string; readonly canvas?: readonly number[]; readonly baseline?: number }>>;
   readonly backgrounds: Readonly<Record<string, { readonly raining?: boolean }>>;
 };
 
@@ -47,20 +50,34 @@ export type Batch = {
 
 const IMAGE = /\.(png|webp|jpe?g)$/i;
 
-/** Each catalog kind's file head (packages/client/src/shared/assets/catalog.ts `AssetKind`). */
+/**
+ * Each file head a game's art tables name: the client catalog's kinds (packages/client/src/shared/assets/catalog.ts
+ * `AssetKind`) and what the art paints ahead of it, the screens between cases among them (a game's `art/hub.ts`
+ * kinds: `piece.<id>`, the ritual pieces, filed as hub pictures are).
+ */
 const KIND: Readonly<Record<string, Kind>> = {
   sheet: "sheet", char: "char", bust: "bust", person: "person", bg: "plate", card: "card", relic: "relic", panel: "panel",
-  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", fx: "overlay", scene: "overlay",
+  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", piece: "hub", fx: "overlay", scene: "overlay", screen: "screen",
 };
 
 export const GROUP: Readonly<Record<Kind, Group>> = {
-  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", overlay: "thing", other: "thing",
+  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", overlay: "thing", screen: "screen", other: "thing",
 };
 
-/** How measure.py reads each kind of picture. */
+/** How measure.py reads each kind of picture (a composed screen is read by screen.py, which reads it as a plate). */
 export const MEASURE_KIND: Readonly<Record<Kind, MeasureKind>> = {
-  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", overlay: "picture", other: "picture",
+  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", overlay: "picture", screen: "plate", other: "picture",
 };
+
+/** The folder a stage composes its screens in, and every picture in it is one: `<art run>/style/<style>/screens`. */
+export const SCREENS_FOLDER = "screens";
+
+/** A composed screen's figure mask: `masks/<the screen's file name>` beside it (or the same name as a PNG), or null. */
+export function maskOf(screenPath: string): string | null {
+  const dir = join(dirname(screenPath), "masks");
+  const name = basename(screenPath);
+  return [join(dir, name), join(dir, name.replace(IMAGE, ".png"))].find((f) => existsSync(f)) ?? null;
+}
 
 /** The style probes' names (`style/<X>/raw`): `bg_alley`, `card_rye`, `detective_sheet`, `hoodlum_idle`. */
 const PROBE_POSES = new Set(["idle", "attack", "hit", "punch", "examine", "defeat"]);
@@ -85,6 +102,7 @@ export function parseName(file: string): Omit<Picture, "path"> {
     if (probe !== null) return probe;
   }
   const kind = KIND[head] ?? "other";
+  if (kind === "screen" && parts.length < 2) return { key: `other/${file}`, file, kind: "other", id: file, pose: null };
   if (kind === "char" && parts.length >= 3) {
     const id = parts[1]!;
     const pose = parts.slice(2).join(".");
@@ -121,7 +139,14 @@ export type BatchOptions = {
   readonly replace?: Readonly<Record<string, string>>;
   /** Pictures read under another name, by file name (without extension), as if saved under it: a plant misnames them this way. */
   readonly rename?: Readonly<Record<string, string>>;
+  /** Every picture is a composed screen, whatever its name; by default so for a folder named `screens`. */
+  readonly screens?: boolean;
+  /** File names (without extension) to read, every other left out: a plant takes one picture of a folder this way. */
+  readonly only?: readonly string[];
 };
+
+/** A composed screen's key, from any file name. */
+const screenName = (file: string): Omit<Picture, "path"> => ({ key: `screen/${file}`, file, kind: "screen", id: file, pose: null });
 
 /**
  * Every picture in a folder. A WebP and a PNG of one name are one picture (the WebP, as the client takes it). For a
@@ -131,19 +156,21 @@ export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
   const at = resolve(dir);
   if (!existsSync(at)) throw new Error(`no batch folder at ${at}`);
   const drop = new Set(opts.drop ?? []);
+  const only = opts.only === undefined ? null : new Set(opts.only);
+  const screens = opts.screens ?? basename(at) === SCREENS_FOLDER;
   const matte = matteDirOf(at);
   const byFile = new Map<string, string>();
   for (const f of readdirSync(at).sort()) {
     if (!IMAGE.test(f)) continue;
     const saved = f.replace(IMAGE, "");
-    if (drop.has(saved)) continue;
+    if (drop.has(saved) || (only !== null && !only.has(saved))) continue;
     const name = opts.rename?.[saved] ?? saved;
     const prior = byFile.get(name);
     if (prior === undefined || f.endsWith(".webp")) byFile.set(name, f);
   }
   const pictures: Picture[] = [];
   for (const [name, f] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) {
-    const p = parseName(name);
+    const p = screens ? screenName(name) : parseName(name);
     const saved = f.replace(IMAGE, "");
     const matted = matte !== null && (p.kind === "char" || p.kind === "bust" || p.kind === "person" || p.kind === "relic") ? join(matte, `${saved}.png`) : null;
     const instead = opts.replace?.[name];

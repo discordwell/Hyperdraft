@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameEvent, Mark } from "@yard/core";
-import { observe, opsIn } from "@yard/core";
+import { observe, opsIn, spendAction } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, flatEvents, start } from "./verify/helpers.ts";
 
@@ -37,7 +37,7 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
     if (o.screen.view !== "encounter") throw new Error("not in the cellar");
     expect(o.screen.scene.at).toBe(0.9);
     expect(o.screen.scene.at).toEqual(o.screen.stage.place.ways.find((w) => w.id === "drain")!.at);
-    const events = flatEvents(act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).events) as readonly GameEvent[];
+    const events = flatEvents(act(noir, s, spendAction([])).events) as readonly GameEvent[];
     const arrived = events.filter((e) => e.e === "arrived");
     expect(arrived.length).toBeGreaterThan(0);
     for (const e of arrived) if (e.e === "arrived") expect(e.from).toBe(0.9);
@@ -50,7 +50,7 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
     if (o.screen.view !== "encounter") throw new Error("not in the coal cellar");
     const chute = o.screen.stage.place.ways.find((w) => w.id === "chute")!.at;
     expect(o.screen.scene.at).toEqual(chute);
-    const events = flatEvents(act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).events) as readonly GameEvent[];
+    const events = flatEvents(act(noir, s, spendAction([])).events) as readonly GameEvent[];
     const arrived = events.filter((e) => e.e === "arrived");
     expect(arrived.length).toBeGreaterThan(0);
     for (const e of arrived) if (e.e === "arrived") expect(e.from).toEqual(chute);

@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, parseSpendPayload, seed, step } from "@yard/core";
 import type { GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PlayerRecord } from "../src/index.ts";
@@ -66,7 +66,7 @@ describe("a bot's runs in the record's shape", () => {
           seen.push({ options, pick: s.action.t === "skipCard" ? null : options.indexOf(s.action.card) });
         }
         if (s.action.t === "play") plays++;
-        if (s.action.t === "endTurn") spent += s.action.spend.length;
+        if (s.action.t === "endTurn") spent += parseSpendPayload(s.action.payload)!.spend.length;
       },
     });
     const r = log.finish(row);

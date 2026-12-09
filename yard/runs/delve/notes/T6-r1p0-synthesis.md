@@ -1,0 +1,22 @@
+# T6 r1 p0 synthesis notes
+
+- 2026-12-08: started. Read worker.md, brief, late-notes (LN1-LN15). Lane: yard-trunk-lanes/graphics.
+- Read all three drafts' reports and three judges. All three judges rank draft-1 first; draft-codex never made (no folder, no doc).
+- Looked at draft-1 contact/all.png, fight_fell, fight_noon, cross_section, home; draft-2 contact.raw and fight.fell. By eye: draft-1's figures far stronger; draft-2's screen (ground in the figures' finish) more of a piece.
+- Pick: draft-1 (direction B), as the panel ranked (DESIGN 7.3: the panel picks, never the best measures).
+- References recording decision: direction B's own 23 pictures, per picture (four-dollars shape: one entry per cover, summary over pictures). Not chosen to pass: under it draft-2 as made fails A's own band too, so the ranking does not flip.
+- game.json art: run art-runs/yard-delve, style "print", references "delve.json" (harness records it; ask), table "content".
+- final/print: draft-1's kept 28 + 3 grounds under catalog names (bible ids for people: player, villain, smith).
+- Late notes read at this append: LN1-LN15, unchanged.
+- Built final/print (31 pictures, keep.py; --check converges). game.json names art {run art-runs/yard-delve, style print, references delve.json, table content}.
+- refs.mts wrote docs/yard/delve/style/references.json: 23 B pictures; red+orange 14.2%; chroma 11.7-33.7; picked n 20 chroma 28.3 strong 72.2% floor 66.7%; anchor 6.55% (first game's).
+- art check --refs on final/print, parts hue,vibrancy,busyness: PASS (1.2% vs 14.2%; 28.3 in 11.7-33.7, 72.2% >= 66.7%; 4.8% <= 6.55%).
+- yard check --stage T6 (verdicts to scratchpad): both fail examined 0, "the game has no references recorded" -> reads final/print now; waits on harness recording delve.json.
+- Floor risk: player pictures 55-66% strong colour, under 66.7%.
+- rim.py: draft-1 compose unchanged + moonlight rim on the arrival: lost 33.2% -> 3.2% (1440), 30.3% -> 0.0% (1024). as-drawn rebuild is pixel-identical to draft-1's screen.
+- Late notes read at this append: LN1-LN15, unchanged.
+- refs.mts guard: refuses a kept batch with a picture parsed as "other"; proved on draft-1's old names (exit 1, no file), passes on final/print.
+- Wrote docs/yard/delve/style/packet.md. Asks T6-refs, T6-poses, T6-plant appended to run/asks.jsonl.
+- Tests: core manifest 14 pass; tools/art/check 14 pass, 10 skipped. No TS in the workspace changed.
+- Next: report results/T6/r1/p0/synthesis.md. Late notes at this append: LN1-LN15.
+- Report written: results/T6/r1/p0/synthesis.md. Final late-notes read: LN1..LN15. Finishing.

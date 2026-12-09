@@ -64,7 +64,7 @@ describe("a staged spend lands where the engine says", () => {
         const legal = legalActions(noir, s);
         for (const l of legal.filter((x) => x.action.t === "endTurn").slice(0, 4)) {
           if (l.action.t !== "endTurn") continue;
-          const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst);
+          const plan = endTurnPlan(noir, s, l.action.payload);
           const shown = plan?.landing ?? null;
           if (plan === null || shown === null) {
             bad.push(`seed ${i}: a legal end of turn had no landing`);
@@ -98,7 +98,7 @@ describe("a staged spend lands where the engine says", () => {
   it("is null for an end of turn that is not legal", () => {
     const s = start(noir, { case: "wine_cellar", deck: ["jab", "duck", "rough_up", "snoop", "shot_of_rye"] });
     // Three spends against a limit of 2 (rule 23).
-    expect(endTurnPlan(noir, s, [1, 2, 3] as never, false)).toBeNull();
-    expect(endTurnPlan(noir, s, [4, 5] as never, false)?.landing).toMatchObject({ steps: [{ step: "calm_her", adds: 1, after: 1 }, { step: "find_the_bottle", adds: 1, after: 1 }], certain: true });
+    expect(endTurnPlan(noir, s, "1,2,3")).toBeNull();
+    expect(endTurnPlan(noir, s, "4,5")?.landing).toMatchObject({ steps: [{ step: "calm_her", adds: 1, after: 1 }, { step: "find_the_bottle", adds: 1, after: 1 }], certain: true });
   });
 });

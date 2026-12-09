@@ -46,6 +46,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   shuffled: null,
   paired: null,
   marked: null,
+  mech: null,
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
   cardGained: null,
   cardRemoved: null,

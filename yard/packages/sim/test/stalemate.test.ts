@@ -28,6 +28,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, GameState, LegalAction } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Policy } from "../src/index.ts";
 import { encounterState, greedyPolicy, playEncounter, rand, randomEncounterSetup, randomPolicy } from "../src/index.ts";
@@ -73,9 +74,9 @@ describe("a fight that can neither be closed nor lost still ends (open since Sta
 
 /** Plays no card; ends each turn spending as many cards as it may, the leftmost first. */
 const spendOnly: Policy = (_r, legal) => {
-  const ends = legal.filter((l): l is LegalAction & { action: { t: "endTurn" } } => l.action.t === "endTurn" && !l.action.optionalFirst);
-  const most = Math.max(...ends.map((l) => l.action.spend.length));
-  const pick = ends.filter((l) => l.action.spend.length === most).sort((a, b) => a.action.spend.join().localeCompare(b.action.spend.join()))[0];
+  const ends = legal.filter((l): l is LegalAction & { action: { t: "endTurn" } } => l.action.t === "endTurn" && !parseSpendPayload(l.action.payload)!.optionalFirst);
+  const most = Math.max(...ends.map((l) => parseSpendPayload(l.action.payload)!.spend.length));
+  const pick = ends.filter((l) => parseSpendPayload(l.action.payload)!.spend.length === most).sort((a, b) => parseSpendPayload(a.action.payload)!.spend.join().localeCompare(parseSpendPayload(b.action.payload)!.spend.join()))[0];
   if (pick === undefined) throw new Error("no end of turn is legal");
   return pick;
 };
@@ -89,7 +90,7 @@ const attackOnly: Policy = (_r, legal, state: GameState) => {
     const p = plays.find((l) => l.action.t === "play" && l.action.target === e.uid);
     if (p !== undefined) return p;
   }
-  const end = legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+  const end = legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0 && !parseSpendPayload(l.action.payload)!.optionalFirst);
   if (end === undefined) throw new Error("no end of turn is legal");
   return end;
 };

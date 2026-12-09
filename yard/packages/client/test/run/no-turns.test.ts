@@ -18,6 +18,7 @@ import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Drawers } from "../../src/run/drawers/Drawers.tsx";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const ENTITIES: Readonly<Record<string, string>> = { "&#x27;": "'", "&quot;": '"', "&amp;": "&", "&lt;": "<", "&gt;": ">" };
 /** The page's visible text, as words: tags out, style and script blocks out. */
@@ -65,7 +66,7 @@ describe("no turn number in the drawers or on the receipt", () => {
   it("the text game keeps its turn numbers", () => {
     const s = exampleSession(noir, "wine-cellar", 0);
     const before = s.obs();
-    const end = before.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!;
+    const end = before.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     const r = s.act(end.key);
     if (!r.ok) throw new Error("refused");
     const lines = narrate(r.replay.events, before, r.after);

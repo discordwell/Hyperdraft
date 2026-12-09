@@ -1,4 +1,4 @@
-// What the wiki reads for Four Dollars: the Game, its wiki data (glossary,
+// What the wiki reads for Her Mark: the Game, its wiki data (glossary,
 // player rules, the "how it differs" page) and its art keys, through
 // content-noir's public index and the client's glyph and cast tables; and
 // every executable example. Other authors add content while the wiki is built,
@@ -99,7 +99,7 @@ function glyphWords(glyph: string): { name: string; line: string } | null {
   return { name: d.name, line };
 }
 
-/** Four Dollars' art keys, as the client's catalog names them (client/src/shared/assets/catalog.ts). */
+/** Her Mark's art keys, as the client's catalog names them (client/src/shared/assets/catalog.ts). */
 export const noirArt: GameArt = {
   glyphs: Object.fromEntries(Object.entries(SYMBOLS).map(([k, v]) => [k, v.svg])),
   partGlyph: (p) => {

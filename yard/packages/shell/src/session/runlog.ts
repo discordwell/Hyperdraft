@@ -1,6 +1,6 @@
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to
-// see what players do? Because that would be good to do."). The session records the run with the game's recorder
-// (game.ts `Engine.record`, which writes @yard/protocol's run log lines); this box is the browser's side of it:
+// see what players do? Because that would be good to do."). The session records the run (record.ts, which writes
+// @yard/protocol's run log lines for any game); this box is the browser's side of it:
 //   - a random anonymous player id, kept in the browser (never a name), one for the whole site (`yard.player`), so one
 //     browser's runs can be told apart from another's across games;
 //   - the history of finished and abandoned runs, each run's whole log under its own key (one save slot is overwritten
@@ -15,8 +15,8 @@
 //     on reached the server without its start, and the reader could not read it.)
 // Every key but the player id is the game's: `yard.<ns>.runs`, `yard.<ns>.run.<runId>`, `yard.<ns>.outbox`.
 
-import type { RunLogChunk, RunLogLine } from "@yard/protocol";
 import type { Namespace } from "../game.ts";
+import type { RecordChunk, RecordLine } from "./record.ts";
 import { KEY, PLAYER_KEY, storageKey } from "../game.ts";
 import type { KeyValueStore } from "./save.ts";
 
@@ -81,7 +81,7 @@ function writeJson(store: KeyValueStore | null, key: string, v: unknown): void {
   }
 }
 
-const sameChunk = (a: RunLogChunk, b: RunLogChunk) => a.runId === b.runId && a.chunk === b.chunk;
+const sameChunk = (a: RecordChunk, b: RecordChunk) => a.runId === b.runId && a.chunk === b.chunk;
 
 export class RunLogBox {
   readonly commit: string | null;
@@ -93,7 +93,7 @@ export class RunLogBox {
   private readonly keys: { readonly runs: string; readonly run: string; readonly outbox: string };
   private on: boolean;
   /** The queue when the store is blocked. */
-  private memory: RunLogChunk[] = [];
+  private memory: RecordChunk[] = [];
   private flushing: Promise<void> | null = null;
   private player: string | null = null;
   /** The address answered that it takes no run logs (404, 405, 501): nothing more is sent from this page; the queue waits. */
@@ -153,7 +153,7 @@ export class RunLogBox {
   // History
 
   /** Keeps a finished or abandoned run's whole log; the oldest runs go past HISTORY_RUNS or HISTORY_CHARS. */
-  keep(lines: readonly RunLogLine[]): void {
+  keep(lines: readonly RecordLine[]): void {
     const head = lines[0];
     if (head?.t !== "head") return;
     const end = lines[lines.length - 1];
@@ -206,13 +206,13 @@ export class RunLogBox {
   // The outbox
 
   /** What is queued, oldest first. */
-  queued(): RunLogChunk[] {
+  queued(): RecordChunk[] {
     if (this.storage === null) return [...this.memory];
     const v = readJson<unknown>(this.storage, this.keys.outbox, []);
-    return Array.isArray(v) ? (v as RunLogChunk[]) : [];
+    return Array.isArray(v) ? (v as RecordChunk[]) : [];
   }
 
-  private writeQueue(q: readonly RunLogChunk[]): void {
+  private writeQueue(q: readonly RecordChunk[]): void {
     const sizes = q.map((c) => JSON.stringify(c).length);
     let total = sizes.reduce((a, b) => a + b, 0);
     let from = 0;
@@ -228,7 +228,7 @@ export class RunLogBox {
   }
 
   /** Queues a chunk and starts sending; nothing when recording is off or this build sends nowhere (see `sending`). */
-  send(chunk: RunLogChunk): void {
+  send(chunk: RecordChunk): void {
     if (!this.sending) return;
     const q = this.queued().filter((c) => !sameChunk(c, chunk));
     q.push(chunk);

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncounterView, GameState, StepKey } from "@yard/core";
-import { observe, progressSteps, step } from "@yard/core";
+import { observe, progressSteps, spendAction, spendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, start } from "../../../content-noir/test/verify/helpers.ts";
 import { endTurnPlan } from "@yard/core";
@@ -70,8 +70,8 @@ describe("a spend over steps open together lands where the plan says (rules 27, 
         expect(view.beats.map((b) => b.state).slice(0, open + 1), id).toEqual([...Array<string>(open).fill("done"), "open"]);
         const beatOf = new Map(view.beats.flatMap((b, i) => b.steps.map((st) => [st.key, i] as const)));
         for (const spend of spends(enc(s).piles.hand.map((h) => h.uid))) {
-          const action: Action = { t: "endTurn", spend, optionalFirst: false };
-          const p = endTurnPlan(noir, s, spend, false);
+          const action: Action = spendAction(spend, false);
+          const p = endTurnPlan(noir, s, spendPayload(spend, false));
           const real = step(noir, s, action, { events: true });
           if (p === null || !real.ok) throw new Error(`${id}: a spend was refused`);
           const truth = landed(real.events);

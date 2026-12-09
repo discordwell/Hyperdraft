@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { SCHEMA, contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, seed, startDay, startEncounter, step } from "@yard/core";
+import { contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, SCHEMA, seed, spendAction, startDay, startEncounter, step } from "@yard/core";
 import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
 import { flatEvents, start } from "../verify/helpers.ts";
 
@@ -53,7 +53,7 @@ describe("rule 101 after the Act 1 boss", () => {
     const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
     enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 3; });
-    const r = step(G, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    const r = step(G, s, spendAction([1 as never]));
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;
   }
@@ -152,7 +152,7 @@ describe("the board", () => {
     const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
     enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 99; });
-    const r = step(G, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    const r = step(G, s, spendAction([1 as never]));
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     const after = step(G, r.state, { t: "skipCard" });
     if (!after.ok) throw new Error("skipCard");

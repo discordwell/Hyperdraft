@@ -56,10 +56,10 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
     "| `game.json` | The manifest: where each part of the game is. Every command takes the game by `--game " + id + "`. | `yard new`; a stage that builds a part names it here |",
     "| `content/` | The pack. Until T4 and A3 replace it, the scaffold's stand-in, marked as such (`harness/scaffold/mark.ts`). | T4, A3, A4 |",
     "| `test/` | The pack's tests, run by `pnpm game`. | the gameplay lane |",
-    "| `bible/` | `story.ts` (T2), `plan.ts` (T3), `rules.json` (A1). | T2, T3, A1 |",
+    "| `bible/` | `story.ts` (T2), `screens.json` (T2: the screen list marked against the parity tables), `plan.ts` (T4, from the mechanic's synthesis; the checks read it here), `rules.json` (A1). | T2, T4, A1 |",
     "| `mechanics/`, `examples/` | The mechanic module and its examples. | T4, A1 |",
     "| `players/`, `variants/` | The pilot's weights; the variants. | A2, F4 |",
-    "| `skin/`, `style/`, `art/`, `audio/` | The client's skin, the style packet, the art tables, the cue table. | the graphics lane |",
+    "| `skin/`, `style/`, `art/`, `audio/` | The client's skin, the style's pose plan (`style/poses.json`), the art tables, the cue table. The style packet is with the documents, `style/packet-<style>.md`. | the graphics lane |",
     "| `wiki/` | The wiki's game data. | W1, F5 |",
     "",
     `The game's documents (its research, the story's drafts) are in \`${docsFolder(id)}/\`. Its pictures are in \`${artFolder(id)}/\`, kept in Git LFS.`,
@@ -68,7 +68,9 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
 }
 
 /** The pack's TypeScript project: `pnpm game --game <id>` typechecks it (loops/steps.ts forGame). */
-const TSCONFIG = `${JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions: { types: ["node"] }, include: ["content/**/*.ts", "test/**/*.ts"] }, null, 2)}\n`;
+// The game's plan (bible/plan.ts, which T4 writes and only the harness imports) and its modules are typechecked with
+// the pack, so a plan's misnamed part is a type error before mechanic.contract reads it.
+const TSCONFIG = `${JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions: { types: ["node"] }, include: ["content/**/*.ts", "mechanics/**/*.ts", "bible/**/*.ts", "test/**/*.ts"] }, null, 2)}\n`;
 
 /** The files of a new game's folder, by path from the repository's root. */
 export function gameFiles(o: { readonly id: string; readonly title: string; readonly theme: string; readonly stops: readonly StopNo[]; readonly date: string }): Readonly<Record<string, string>> {

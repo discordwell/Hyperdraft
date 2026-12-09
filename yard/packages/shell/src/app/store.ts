@@ -4,13 +4,15 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { Effects } from "../stage/fx/fx.ts";
+import { levelOf } from "../stage/level.ts";
 import { onLook } from "./looks.ts";
 
 /** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
@@ -81,6 +83,10 @@ export class Store<G extends GameShape> {
   private variantChoice: string | null;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
+  /** The effects over the page (cards flying, numbers, stamps), laid from the replay's cues. */
+  readonly fx: Effects;
+  /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
+  private present: ReadonlySet<FigureId> | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -102,6 +108,8 @@ export class Store<G extends GameShape> {
     this.replayer.setSpeed(this.settings.speed);
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
+    // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion) });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();
@@ -346,6 +354,20 @@ export class Store<G extends GameShape> {
     if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
     this.drawer = this.drawer === name ? null : name;
     this.emit();
+  }
+
+  /** The stage's word on who stands in their place; null when it goes. */
+  setPresent(ids: readonly FigureId[] | null): void {
+    const next = ids === null ? null : new Set(ids);
+    const same = next === null ? this.present === null : this.present !== null && next.size === this.present.size && [...next].every((x) => this.present!.has(x));
+    if (same) return;
+    this.present = next;
+    this.emit();
+  }
+
+  /** Who the stage says stands in their place, or null with no stage drawing. */
+  stagePresent(): ReadonlySet<FigureId> | null {
+    return this.present;
   }
 
   setStatus(line: string | null): void {

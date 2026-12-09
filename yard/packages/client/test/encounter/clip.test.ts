@@ -15,6 +15,7 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 /** The visible text of markup, tags and entities gone. */
 const textOf = (markup: string): string => markup.replace(/<style[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -67,9 +68,9 @@ describe("the spend clip", () => {
     const actions = wineCellarExample.script.filter((st) => "act" in st).length;
     store.load(exampleSession(noir, "wine-cellar", actions - 1));
     clock.advance(400);
-    const closing = legalOf(store.getSnapshot().obs, "endTurn").find((l) => store.currentSession()!.plan(l.action.spend, l.action.optionalFirst)?.closes === true);
+    const closing = legalOf(store.getSnapshot().obs, "endTurn").find((l) => store.currentSession()!.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)?.closes === true);
     expect(closing).toBeDefined();
-    store.setStaging(closing!.action.spend, closing!.action.optionalFirst);
+    store.setStaging(parseSpendPayload(closing!.action.payload)!.spend, parseSpendPayload(closing!.action.payload)!.optionalFirst);
     const markup = render(store);
     expect(markup).toContain("CLOSE THE CASE");
     expect(markup).not.toContain("data-end-turn-line");
@@ -104,7 +105,7 @@ describe("the first encounter's empty end of turn", () => {
   it("asks first when a single spend would place a symbol, and not once a card is staged", async () => {
     await assets();
     const { store } = firstRun();
-    const empty = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => l.action.spend.length === 0)!.key;
+    const empty = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!.key;
     let markup = render(store);
     expect(markup).toContain('data-control="end-turn-arm"');
     // The arm button carries the key it will send (SPEC §14.1), and asks before sending it.

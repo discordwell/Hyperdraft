@@ -428,6 +428,13 @@ export class Director {
   /** The cut under way when the picture changes, or null. */
   cut: { readonly t0: number; readonly swapAt: number; readonly t1: number } | null = null;
   reduced = false;
+  /**
+   * Whether the fighters of the first scene walk in from their side (the hero from the left), rather than standing there
+   * already: a fight's start on the page. Off for a stage under test that places a scene to measure it.
+   */
+  enters = false;
+  /** The figures that have come into their places and stood there since (`present`). */
+  private readonly standing = new Set<FigureId>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -547,6 +554,9 @@ export class Director {
       if (arrival !== undefined) {
         this.arrivals.delete(f.id);
         this.walkIn(r, x, arrival.t, arrival.from);
+      } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
+        // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
+        this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
       } else if (this.placedOnce && !this.reduced && !this.snapped) {
         // A fighter the scene brings in with no arrival of its own fades in where it stands, never popping in.
         const swap = this.swapAt(t);
@@ -1435,14 +1445,31 @@ export class Director {
     r.pose.cut(back, r.rest, this.blendMs(r, pose, r.rest));
   }
 
-  /** A figure walks in from the stage's edge on its `from` side. The beat lands before the scene places it. */
+  /**
+   * A figure walks in from the stage's edge on its `from` side. The beat lands before the scene places it, or after: a
+   * figure already walking in (a fight's start) goes on walking, never sent back to the edge.
+   */
   arrive(who: FigureId, from: "left" | "right", t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined) {
       this.arrivals.set(who, { t, from });
       return;
     }
+    if (!r.slot.still(t)) return;
     this.walkIn(r, r.slot.final(), t, from);
+  }
+
+  /**
+   * The figures standing in their places at `t` (StageProps.onPresent): each counted once it has come in (its walk or
+   * fade ended where the scene stands it), and from then on until it is gone, whatever it does meanwhile.
+   */
+  present(t: number): FigureId[] {
+    for (const who of this.standing) if (!this.rigs.has(who)) this.standing.delete(who);
+    for (const r of this.rigs.values()) {
+      if (this.standing.has(r.who) || r.leaveAt !== null || this.arrivals.has(r.who)) continue;
+      if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.add(r.who);
+    }
+    return [...this.standing].sort();
   }
 
   /**

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
-import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe } from "@yard/core";
+import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe, parseSpendPayload, spendAction } from "@yard/core";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -111,7 +111,7 @@ describe("section 6.2 reward cards", () => {
     expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - n, 1]);
   });
   it("Haymaker spent places its boot and gains 1 Grit at the end of the turn", () => {
-    const r = act(g, withCard("haymaker"), { t: "endTurn", spend: [1] as never, optionalFirst: false });
+    const r = act(g, withCard("haymaker"), spendAction([1] as never));
     expect([enc(r.state).player.statuses.grit, caseShape(r.state)]).toEqual([1, ["1/40"]]);
   });
   it.each([[false, 3, "exhausted"], [true, 4, "discard"]])("Knuckle Up (upgraded %s) gains %i Grit and goes to the %s pile; Grit adds to each later attack hit", (up, n, pile) => {
@@ -159,7 +159,7 @@ describe("section 6.2 reward cards", () => {
     expect(hp(s, 1)).toBe(200 - n);
     // Spend two more cards (Jab boot, Duck key): 4 symbols with Smoking Gun's boot and lens,
     // listed in rule 1 order (the first version pinned the order of the cards).
-    const r = act(g, s, { t: "endTurn", spend: [2, 3] as never, optionalFirst: false });
+    const r = act(g, s, spendAction([2, 3] as never));
     expect(flatEvents(r.events).find((e) => e.e === "spent")).toMatchObject({ symbols: ["boot", "boot", "lens", "key"] });
     expect(caseShape(r.state)).toEqual(["4/40"]);
   });
@@ -175,7 +175,7 @@ describe("section 6.2 reward cards", () => {
     expect(s.run.hp).toBe(67);
     expect(cost("bluff", true)).toBe(0);
   });
-  it.each([[false, 5], [true, 8]])("Mark (upgraded %s) applies %i Bleeding", (up, n) => {
+  it.each([[false, 5], [true, 8]])("Size Him Up (upgraded %s) applies %i Bleeding", (up, n) => {
     const s = play(g, withCard("mark", up), 1, 1);
     expect(enc(s).enemies[0]!.statuses.bleeding).toBe(n);
   });
@@ -280,7 +280,7 @@ describe("section 6.2 reward cards", () => {
     let s = withCard("eureka", false, { deck: ["cross_reference", "rumor_mill", "duck", "duck", ...FILLER] });
     s = play(g, s, 1);
     // Spend Cross-Reference [book, lens, key] and Rumor Mill [lips, book]: 4 kinds, Hunch 1 + Eureka 1.
-    const r = act(g, s, { t: "endTurn", spend: [2, 3] as never, optionalFirst: false });
+    const r = act(g, s, spendAction([2, 3] as never));
     expect(flatEvents(r.events).find((e) => e.e === "hunch")).toMatchObject({ wilds: 2 });
     expect(caseShape(r.state)).toEqual(["7/40"]);
     expect(cost("eureka", true)).toBe(0);
@@ -300,7 +300,7 @@ describe("section 6.2 reward cards", () => {
 });
 
 function maxSpend(s: GameState): number {
-  return Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? a.action.spend.length : 0)));
+  return Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0)));
 }
 
 function enemyBy(id: string) {

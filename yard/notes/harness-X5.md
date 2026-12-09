@@ -24,14 +24,17 @@ the save, the stage and the facts walker exist twice, and a fix to one copy does
 | ce52672f | `pnpm gfx` typechecks a shell game's client folder. |
 | 3f8aee9d | `play.spec` samples a whole breath at each motion level. |
 | the last | This record. |
+| c65fc09e to ee0e569d | X5b: the shell records any game's run and the readers replay it; the run layer's slot; undo over a reload; the play page of the game served; the effects overlay mounted; nothing pops in at a fight's start; the progress rule and the bench; `screen.covered`. Notes: `notes/harness-X5b.notes.md`. |
 
 ## What exists
 
 - **`packages/shell`** (src 71 files, 9,895 lines; tests 37 files, 4,324 lines; graphics loop 14 files, 2,313 lines).
-  - The interface: `src/game.ts` (what a game supplies, `defineGame<Shape>`) and `src/page.ts` (what a page shows the
-    loops and checks; it imports nothing).
-  - The core: the session over any game's engine; the save, settings and run log under `yard.<ns>.*`, with one player
-    id `yard.player`; the store with one input path (`send`): press, skip, undo, Escape (`Slice.cancel`), the game's
+  - The interface: `src/game.ts` (what a game supplies, `defineGame<Shape>`), with the engine's part in `src/engine.ts`
+    (no DOM, so Node reads a game's runs against it), and `src/page.ts` (what a page shows the loops and checks; it
+    imports nothing).
+  - The core: the session over any game's engine; the save (with what UNDO can take back), settings and the run's record
+    (the shell's own, any game's: `src/session/record.ts`) under `yard.<ns>.*`, with one player id `yard.player`; the
+    store with one input path (`send`): press, skip, undo, Escape (`Slice.cancel`), the game's
     local state and model. Then the pages: title and new run (Regular or Hard, variants), routing by `views.route`,
     panels (`views.over`) and drawers, settings (speed; motion off, light, lively or as the system says; labels; record).
     And the parts a view composes: buttons, tooltips, glyphs, art, the run bar, the card frame, plates with health,
@@ -39,10 +42,13 @@ the save, the stage and the facts walker exist twice, and a fix to one copy does
     (`?hooks=1`, `ShellHooks` version 2).
   - The stage (`src/stage`): the clock, the replayer, beat timings by weight and motion level, the director (idle
     breath, wind-up and lunge, step-out to reach, the hit's knock and flash, defeat looks), actors from pictures or
-    drawn stand-ins, a backdrop that is a picture or SVG drawn for the stage's size, the no-WebGL fallback, the effects
-    overlay and label mode.
+    drawn stand-ins, a backdrop that is a picture or SVG drawn for the stage's size and drawn in the page from the first
+    frame, the no-WebGL fallback, the effects overlay over every game's page (cards flying between zones, numbers,
+    stamps) and label mode. At a fight's start each fighter walks in, and the stage tells the page who stands in place.
   - The graphics loop (`gfx`): the frames runner, the facts walker (facts version 2) and its verdicts, the resize
-    sweep, and the input specs (`contract`, `resize`, `play`).
+    sweep, and the input specs (`contract`, `resize`, `play` by the progress rule, `start`).
+  - `node/`: a shell game's client loaded in Node (vite's module runner), its runs replayed through its engine, and the
+    run logs split by the game their header names, for `pnpm sim:runlog` and `pnpm yard owner-runs`.
   - `bin/build.ts`: `pnpm client:build --game <id>` builds a shell game into `packages/shell/dist/<id>/`. With no
     `--game` it runs the first game's own build, as before.
 - **The client template**, `harness/scaffold/client` (13 files, 1,417 lines, all `.tsx`). A game drawn by the shell on
@@ -57,6 +63,9 @@ the save, the stage and the facts walker exist twice, and a fix to one copy does
     and 18 scripted frames.
 - **The stub**, `games/stub/game.json`: the scaffold's pack and the template, named as a game. A fixture: it proves the
   shell and is not a game.
+- **The bench**, `games/bench/game.json`, client `packages/shell/test/bench/` (X5b): the shell's second standing proof,
+  in the second game's shape. Its fight is a row of three slots and no pool to spend (place, lift, FIRE) on the
+  template and the scaffold's pack; its other pages are the template's. Place and lift undo each other.
 - **The loops and checks per game** (builder A). Frames, facts and the resize record are kept per game under
   `loops/.cache/<id>/`. `pnpm gfx`, `gfx:input`, `gfx:facts`, `gfx:resize` and `game:frames` take `--game`. The six
   screen checks read version 1 facts (the first game's client) and version 2 facts (a shell page) through one adapter
@@ -68,39 +77,69 @@ the save, the stage and the facts walker exist twice, and a fix to one copy does
 ## A game's T7, step by step
 
 Run each command from `yard/`. Steps 1 and 2 are the graphics lane's, which owns the game's `game.json` and folder.
+This is the slice stage's recipe (`harness/stages/T7.md`); X5b (`notes/harness-X5b.notes.md`) brought it to what it is.
 
 1. Copy the template into the game's folder:
    `cp -R harness/scaffold/client games/<id>/client`. Every path in it reaches the same files from there (same depth),
    and it imports the game's own pack as `../content/index.ts`.
 2. Name the client in `games/<id>/game.json`: `"client": "yard/games/<id>/client/index.tsx"`.
 3. Typecheck it: `node_modules/.bin/tsc -p games/<id>/client`. `pnpm gfx --game <id>` runs this too.
-4. Build it: `pnpm client:build --game <id>`. This writes `packages/shell/dist/<id>/`. To look at the build, serve it:
-   `node packages/shell/gfx/serve.ts <port> packages/shell/dist/<id>`, then open
-   `http://127.0.0.1:<port>/play/yard/index.html`.
+4. Build it: `pnpm client:build --game <id>`. This writes `packages/shell/dist/<id>/`. To play the build, serve it with
+   the play server: `node tools/play-server/serve.ts --dir packages/shell/dist/<id> --port <port>`. Its `/` lists the
+   game's variants (by its engine's `variants`; a game with none links to itself), and it writes each run's log to
+   `~/.yard/runlogs/` (`--logs` moves it).
 5. Draw it: `pnpm gfx --game <id>`. This runs the typechecks, the shell's tests, the build, every scripted frame at its
-   sizes (photographs and sheets in `packages/shell/gfx/out/<id>/`), and the facts at the grid's five sizes with six
+   sizes (photographs and sheets in `packages/shell/gfx/out/<id>/`), and the facts at the grid's five sizes with eight
    plants. It runs as soon as step 2 is done: the copied template draws the game's pack with stand-ins.
-6. Replace the template's parts one at a time, re-running step 5 after each:
-   - `engine.tsx`: the engine adapter. Replace core's chassis with the game's own mechanic (X4). Keep only the
-     actions the views draw: the frames runner fails a frame where a legal action has no control on the page.
-   - `beats.tsx`: each event of the game's log as the shell's beats (`turn`, `attack`, `hit`, `status`, `defeat` and
-     the rest). The stage moves the figures by these beats alone.
+6. Replace the template's parts, re-running step 5 after each:
+   - `engine.tsx` first: the game's own mechanic (X4). Every other file is typed on its `Shape`, so this step touches
+     them all, and "one at a time" holds after it. The engine carries no recorder: the shell records every run itself
+     (`packages/shell/src/session/record.ts`) from the run's setup, the profile `newRun` read and the action keys, and
+     the readers replay it through this engine, so `newRun` must give the same state for the same setup and profile,
+     and `step` the same state for the same key. Keep only the actions the views draw: the frames runner fails a frame
+     where a legal action has no control on the page.
+   - `beats.tsx`: each event of the game's log as the shell's beats (`turn`, `attack`, `hit`, `status`, `defeat`, `card`
+     and the rest). The stage moves the figures by these beats alone, and the effects overlay flies a `card` beat's card
+     from the element of its `from` zone to its `to` one.
    - `table.tsx` and `fight.tsx`: the fight's table (a bench of slots, say), built from the shell's `Card`, `Plate`,
-     `IntentRow`, `startDrag` and `DragLayer`, `UndoButton` and `ActionButton`.
-   - `grid.tsx`: the run layer. Its cells come from the game's run-layer actions.
+     `IntentRow`, `startDrag` and `DragLayer`, `UndoButton` and `ActionButton`. Give each pile a `data-zone` and each
+     card its `zone`, so a card drawn flies from its pile to its place in the hand and a card discarded flies to its
+     pile; pass `startDrag` the lifted card's box (`card: designRect(e.currentTarget)`), so its ghost is its size; give
+     each intent chip its own words as its `tip`; and leave a number blank, never 0, until the fight has dealt it (the
+     template's energy and piles before the first turn folds in). Draw nothing of the fight, no enemy, no card, no
+     number, while the presented view holds no fight yet: a step that crosses a day into the next day's first fight
+     cuts to the fight page before its start folds in (the X5b check, 2026-12-08). A plate, its statuses and an intent
+     wait for their figure to stand in its place by themselves (the stage tells the page who stands where,
+     `ui/presence.ts`).
+   - The run layer: `Views.layer(model)` is the one place its view reads its state, a `RunLayer` of the places passed
+     and the places open now, each open place with the key of the legal action that takes it. Until the game's engine
+     has a run layer, keep the places passed in the slice (`Slice.kept`), as the template keeps its dug rows; then fill
+     `layer` from the observation. `grid.tsx` draws a `RunLayer`.
    - `art.tsx` (stage table and backdrop, as SVG drawn for the stage's size), `skin.tsx`, `glyphs.tsx`.
    - `facts.tsx`: the words budgets, `truth` (every `data-value-of` number), the reach zones, the pending choice, and
      the scripted frames that open each page.
    - `index.tsx`: the gestures: a click, a drag from a card to its target, or a key.
+   A game whose only new page is its fight may keep the template's other pages by reading its model as the template's,
+   as the bench fixture does (`packages/shell/test/bench/views.tsx`).
 7. Play it: `pnpm gfx:input --game <id>`. This runs the build and the resize sweep, which writes the record the gate
    reads. Then the input specs:
    - `contract`: the walker on the contract page.
    - `resize`: every page kind dragged, flung, snapped and zoomed.
-   - `play`: the run played from the title by the game's own gestures, as listed under "What each check proved".
+   - `play`: the run played from the title by the game's own gestures, by the progress rule (`gfx/input/policy.ts`:
+     never a state seen since the last commit; a step that does not commit only toward fewer choices), so a game whose
+     actions undo each other reaches its ending too; and a player's page records the run and sends it.
+   - `start`: every animation frame of a fight's start from the run layer, at 1440 by 900 and 1024 by 768 at each motion
+     level (the backdrop from the first frame, no plate or intent before its figure, no 0 that is not 0, the hero's
+     entry, everything at once at OFF), and the first turn's cards flowing (a draw from the pile to the hand, a discard
+     to its pile, a blow's number popping, a still mark at OFF).
    If a port is taken (the owner's play servers hold 4832 to 4850 on this machine), move the range with
    `YARD_GFX_PORT=4951`.
-8. Gate: `pnpm yard check --stage T7 --game <id>`. Run steps 5 and 7 on the same build first: the sweep check
-   distrusts a record of another build.
+8. Gate: `pnpm yard check --stage T7 --game <id>`: five gates and two advisories (`screen.words-at-rest`,
+   `screen.covered`: a control partly under another; advisory until the first game passes it). Run steps 5 and 7 on
+   the same build first: the sweep check distrusts a record of another build.
+9. Read a run back: play one on the served build, then `pnpm sim:runlog ~/.yard/runlogs` replays it through the
+   game's engine (the header names the game, so no `--game` is needed) and writes each run's account, and
+   `pnpm yard owner-runs --game <id>` counts the people's runs first.
 
 A T7 stage text must not contain the word "stub" in any case (`harness/brief/test/stage-texts.test.ts`). Say "the
 client template".
@@ -171,8 +210,8 @@ On the stub, at 3f8aee9d (the last code commit), with the machine's load average
 ## What is open
 
 - **The template's engine is the chassis's**, with cases, leads and days, and the run layer drawn over it. The second
-  game's own mechanic (X4) replaces `engine.tsx`, `beats.tsx` and `facts.tsx`, and its run layer needs an engine
-  interface that does not exist yet (the study's section 7).
+  game's own mechanic (X4) replaces `engine.tsx`, `beats.tsx` and `facts.tsx`. Its run layer needs an engine
+  interface that does not exist yet (the study's section 7); the shell's side of it is `Views.layer`.
 - **What the stub never shows in play:**
   - Statuses: the scaffold's cards apply none, so a scripted frame sets them on a fight's state. A choice from the
     hand is shown the same way.
@@ -187,6 +226,11 @@ On the stub, at 3f8aee9d (the last code commit), with the machine's load average
 - **The stage's dev page** draws every figure facing right.
 - **`play.spec` runs for every shell game.** It asks a game to reach its ending within 400 actions, with a drag, an
   undo and motion in its first fight. A game whose fight has no drag or no undo fails it, and may need an opt-out.
+- **`screen.covered` is advisory.** The first game's own client fails it on 371 of 1,750 pages (hand cards under the
+  next card's spend bar at 1024 by 768, NEXT PAGE over the wall map). It becomes a gate when the first game passes it.
+- **`yard runs` (on main) finds a run's game by its content's name**, so it refuses a shell game's run, whose header
+  names the game by its manifest id. It needs the dispatch `pnpm sim:runlog` has (`packages/shell/node/runs.ts`).
+- **A picture backdrop on the first frame** is only asked for (`decoding="sync"`); a drawn one is markup and is there.
 - **A blind gate under its least** still becomes `verdict.under-least` (fail) in `harness/run/verdict.ts`. Its
   evidence now says why: no client, or no facts, with the command to run.
 - **Later steps** (`X5-shell.md` section 6):

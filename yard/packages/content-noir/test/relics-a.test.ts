@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Effect, Game, GameState, RelicDef } from "@yard/core";
-import { cardUid, indexById, OPS_ALLOWED_IN, observe, relicText, triggerFeedsItself } from "@yard/core";
+import { cardUid, indexById, observe, OPS_ALLOWED_IN, relicText, spendAction, triggerFeedsItself } from "@yard/core";
 import { archetypeRelics } from "../src/relics/archetype.ts";
 import { drinkingRelics } from "../src/relics/drinking.ts";
 import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryKeepAll, setHand, start } from "./verify/helpers.ts";
@@ -24,7 +24,7 @@ const pad: string[] = Array.from({ length: 11 }, () => "x_book");
 const begin = (c: string, first: string[], relics: string[] = []): GameState =>
   start(G, { case: c, deck: [...first, ...pad].slice(0, Math.max(first.length, 5) + 6), relics });
 
-const endTurn = (s: GameState, spend: number[] = []) => act(G, s, { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false });
+const endTurn = (s: GameState, spend: number[] = []) => act(G, s, spendAction(spend.map(cardUid)));
 const blockGained = (events: ReturnType<typeof endTurn>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const hp = (s: GameState) => enc(s).enemies.map((e) => e.hp);
@@ -145,8 +145,8 @@ describe("Bruiser", () => {
   it("Prize Belt: a kill raises this turn's spend limit by 1, to 3 at most however many fall, and it is back to 2 next turn", () => {
     let s = play(G, begin("x_three", ["x_sweep", "x_boot", "x_lens", "x_lips", "x_key"], ["prize_belt"]), 1);
     expect(spendLimit(s)).toBe(3);
-    expect(accepted(G, s, { t: "endTurn", spend: [2, 3, 4].map(cardUid), optionalFirst: false })).toBe(true);
-    expect(accepted(G, s, { t: "endTurn", spend: [2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(false);
+    expect(accepted(G, s, spendAction([2, 3, 4].map(cardUid)))).toBe(true);
+    expect(accepted(G, s, spendAction([2, 3, 4, 5].map(cardUid)))).toBe(false);
     s = end(G, s);
     expect(spendLimit(s)).toBe(2);
   });
@@ -247,11 +247,11 @@ describe("Fixer", () => {
   it("Skeleton Key: four spends on turn 1, two on turn 2", () => {
     let s = begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_book"], ["skeleton_key"]);
     expect(spendLimit(s)).toBe(4);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4].map(cardUid), optionalFirst: false })).toBe(true);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(false);
+    expect(accepted(G, s, spendAction([1, 2, 3, 4].map(cardUid)))).toBe(true);
+    expect(accepted(G, s, spendAction([1, 2, 3, 4, 5].map(cardUid)))).toBe(false);
     s = end(G, s);
     expect(spendLimit(s)).toBe(2);
-    expect(accepted(G, s, { t: "endTurn", spend: handUids(s).slice(0, 3).map(cardUid), optionalFirst: false })).toBe(false);
+    expect(accepted(G, s, spendAction(handUids(s).slice(0, 3).map(cardUid)))).toBe(false);
   });
 
   it("Marked Deck: each Paired card spent draws 1 more card next turn", () => {
@@ -337,7 +337,7 @@ describe("drinking", () => {
   // (samples.test.ts).
   it("Breath Mints: after a turn with no Drink card your Drunk drops by 1 more, so Drunk 3 has the next turn read 2, nothing", () => {
     const s = withDrunk(begin("x_post", ["x_boot", "x_lens"], ["breath_mints"]), 3);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(accepted(G, s, spendAction([1, 2].map(cardUid)))).toBe(true);
     expect(nextDrunk(s)).toEqual({ drunk: 2, then: 0 });
     expect(enc(end(G, s, [1])).player.drunk).toBe(1);
     expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"]), 3))).player.drunk).toBe(2);
@@ -352,8 +352,8 @@ describe("drinking", () => {
   it("Hair of the Dog: a Drink card gives the leftmost card with dead symbols its symbols back, so it can be spent", () => {
     const s = play(G, deadAt(begin("x_post", ["x_drink", "x_lens", "x_lips"], ["hair_of_the_dog"]), 1, 2), 1);
     expect(enc(s).piles.hand.map((h) => h.dead === true)).toEqual([false, true, false, false]);
-    expect(accepted(G, s, { t: "endTurn", spend: [2].map(cardUid), optionalFirst: false })).toBe(true);
-    expect(accepted(G, s, { t: "endTurn", spend: [3].map(cardUid), optionalFirst: false })).toBe(false);
+    expect(accepted(G, s, spendAction([2].map(cardUid)))).toBe(true);
+    expect(accepted(G, s, spendAction([3].map(cardUid)))).toBe(false);
   });
 
   it("Hair of the Dog: with no card whose symbols are dead a Drink card does nothing more, and a card that is not a Drink gives nothing back", () => {
@@ -381,7 +381,7 @@ describe("drinking", () => {
 
   it("Rosa's Tab: a card with dead symbols can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
     const deadOne = (relics: string[]) => deadAt(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics), 0);
-    expect(accepted(G, deadOne([]), { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);
+    expect(accepted(G, deadOne([]), spendAction([1, 2].map(cardUid)))).toBe(false);
     const r = endTurn(deadOne(["rosas_tab"]), [1, 2]);
     expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lips", "wild"]);
     expect(caseShape(r.state)).toEqual(["2/40"]);

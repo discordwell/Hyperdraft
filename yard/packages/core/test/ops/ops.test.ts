@@ -257,12 +257,12 @@ describe("enemy and Scene operations", () => {
     expect(es.enc.piles.discard).toEqual([cardUid(1)]);
     expect(es.enc.piles.window).toEqual([cardUid(2), cardUid(50)]);
     // Rule 129: named by where it was gained, the encounter's turn 1 (yours), and not by its uid.
-    expect(es.run.deck[cardUid(1)]).toEqual({ uid: cardUid(1), card: cardId("bruise"), upgraded: false, lifetime: "encounter", origin: "test_case/t1p/bruise#0" });
+    expect(es.run.deck[cardUid(1)]).toEqual({ uid: cardUid(1), card: cardId("bruise"), tier: 0, lifetime: "encounter", origin: "test_case/t1p/bruise#0" });
     expect(es.run.deck[cardUid(2)]!.lifetime).toBe("act");
     expect(es.log.events).toEqual([
-      { e: "cardGained", card: cardUid(1), def: cardId("bruise"), upgraded: false, lifetime: "encounter" },
+      { e: "cardGained", card: cardUid(1), def: cardId("bruise"), tier: 0, lifetime: "encounter" },
       { e: "cardMoved", card: cardUid(1), from: "deck", to: "discard", index: 0 },
-      { e: "cardGained", card: cardUid(2), def: cardId("chalked_palm"), upgraded: false, lifetime: "act" },
+      { e: "cardGained", card: cardUid(2), def: cardId("chalked_palm"), tier: 0, lifetime: "act" },
       { e: "cardMoved", card: cardUid(2), from: "deck", to: "window", index: 0 },
     ]);
   });
@@ -275,7 +275,7 @@ describe("enemy and Scene operations", () => {
     expect(es.enc.piles.hand.map((h) => h.uid)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => cardUid(n)));
     expect(es.enc.piles.discard).toEqual([cardUid(11)]);
     // Rule 129: two Jabs gained at one moment are told apart by how many came before.
-    expect(es.run.deck[cardUid(10)]).toEqual({ uid: cardUid(10), card: cardId("jab"), upgraded: true, lifetime: "encounter", origin: "test_case/t1p/jab#0" });
+    expect(es.run.deck[cardUid(10)]).toEqual({ uid: cardUid(10), card: cardId("jab"), tier: 1, lifetime: "encounter", origin: "test_case/t1p/jab#0" });
     expect(es.run.deck[cardUid(11)]!.origin).toBe("test_case/t1p/jab#1");
   });
 });

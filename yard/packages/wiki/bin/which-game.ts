@@ -1,6 +1,6 @@
 // The game a wiki command builds for: `--game <id>` (default four-dollars), read from the game's manifest. The wiki
-// reads one game's data today, src/game.ts (Four Dollars'), until a game's wiki data moves into its own folder
-// (BUILD.md X5). A game whose manifest names no wiki, or other wiki data, is refused, never built as Four Dollars.
+// reads one game's data today, src/game.ts (Her Mark's), until a game's wiki data moves into its own folder
+// (BUILD.md X5). A game whose manifest names no wiki, or other wiki data, is refused, never built as Her Mark.
 
 import { fileURLToPath } from "node:url";
 import type { Manifest } from "@yard/core";

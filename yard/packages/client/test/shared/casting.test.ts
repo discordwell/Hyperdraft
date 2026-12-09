@@ -14,6 +14,7 @@ import { encounterModel } from "../../src/encounter/model.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { testStore } from "./store-runs.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const FIGURE = { height: 0.4, canvas: [500, 760], baseline: 756, anchor: 220, poses: ["idle", "attack", "hit"] };
 const YARD_MEN = ["debtor_yard_man_1", "debtor_yard_man_2", "debtor_yard_man_3"];
@@ -84,7 +85,7 @@ describe("a cast enemy's figure", () => {
     const m = encounterModel(snap, fit.frame, noir.content)!;
     for (const e of debtors) expect(m.drawnAs(e.uid)).toBe(snap.knownEnemies.get(e.uid)!.figure);
     // The next turn re-reads every enemy: each standing one keeps the figure it came in as.
-    const end = legalOf(snap.obs, "endTurn").find((l) => l.action.spend.length === 0)!;
+    const end = legalOf(snap.obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(store.press(end.key)).toBeNull();
     clock.advance(5000);
     const next = store.getSnapshot();

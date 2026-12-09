@@ -142,7 +142,7 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_post", ["twist_the_knife"]), 1, 1);
     expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([3, 187]);
   });
-  it("Twist the Knife after Mark: 8 Bleeding, 28, and the Bleeding stays", () => {
+  it("Twist the Knife after Size Him Up: 8 Bleeding, 28, and the Bleeding stays", () => {
     const s = play(play(begin("v4_post", ["mark", "twist_the_knife"]), 1, 1), 2, 1);
     expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([8, 172]);
   });

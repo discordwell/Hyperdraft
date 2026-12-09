@@ -36,7 +36,7 @@ function isBoth(state: GameState, uid: CardUid): boolean {
   const c = state.run.deck[uid];
   const def = c === undefined ? undefined : game.content.cards[c.card];
   if (c === undefined || def === undefined || def.type === "junk") return false;
-  return (c.upgraded ? def.upgraded : def.base).keywords.includes("both") || c.card === "inside_job";
+  return (c.tier > 0 ? def.upgraded : def.base).keywords.includes("both") || c.card === "inside_job";
 }
 
 function steer(obs: Observation, state: GameState, s: Steer): LegalAction | undefined {

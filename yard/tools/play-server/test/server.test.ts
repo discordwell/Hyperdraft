@@ -1,7 +1,7 @@
 // The local play server (BRIEF 5.13): it serves the built client and appends what POST /runlog sends, once per line,
 // so a resent chunk changes nothing and the file reads back as the run.
 
-import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,11 +11,11 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { DRAFT, playPage, startPlayServer } from "../serve.ts";
+import { DRAFT, gameOfDir, playGameOf, playPage, startPlayServer } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Four Dollars</title>");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -49,7 +49,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Four Dollars");
+    expect(await r.text()).toContain("Her Mark");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 
@@ -59,24 +59,48 @@ describe("the play server", () => {
   // variants are held on a test game: noir's content with a test tuning beside it.
   const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
   const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
-  const links = (page: string) => [...page.matchAll(/<a class="v" href="([^"]+)"(?: data-variant="([^"]+)")?>/g)].map((m) => [m[1], m[2] ?? null]);
+  const links = (page: string) => [...page.matchAll(/<a class="v" href="([^"]+)"(?: data-variant="([^"]*)")?>/g)].map((m) => [m[1], m[2] === undefined || m[2] === "" ? null : m[2]]);
 
   it("lists the first game as one link to it, marked draft, not measured", async () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
-    expect(page).toContain("Four Dollars");
+    expect(page).toContain("Her Mark");
     expect(links(page)).toEqual([["index.html", null]]);
     expect(page.split(DRAFT).length - 1).toBe(1);
   });
 
   it("lists every variant of a game that has them, the default first, each marked draft, not measured", () => {
-    const page = playPage(tuned, "Four Dollars");
+    const page = playPage({ name: "Four Dollars", variants: variantsOf(tuned).map((v) => ({ name: v.name, title: v.title, about: v.about })) });
     expect(links(page)).toEqual(variantsOf(tuned).map((v) => [`index.html?variant=${v.name}`, v.name]));
     expect(links(page).map((l) => l[1])).toEqual(["base", "step"]);
     expect(page.split(DRAFT).length - 1).toBe(2);
     for (const v of variantsOf(tuned)) expect(page).toContain(v.title);
   });
+
+  // Regression (the X5 check, 2026-12-08): the page listed the first game's variants for any build it served.
+  it("lists the variants of the game it serves: a shell game's by its engine, one with none as itself", async () => {
+    const stubDir = join(mkdtempSync(join(tmpdir(), "yard-play-stub-")), "shell", "dist", "stub");
+    mkdirSync(stubDir, { recursive: true });
+    writeFileSync(join(stubDir, "index.html"), "<!doctype html><title>Stub</title>");
+    expect(gameOfDir(stubDir)).toBe("stub");
+    expect(gameOfDir(site)).toBe("four-dollars");
+    // Loading a shell game's client goes through vite's module runner: seconds under load.
+    const stub = await playGameOf(gameOfDir(stubDir));
+    expect(stub.name).toBe("Stub");
+    const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
+    try {
+      const page = await (await fetch(s.url)).text();
+      expect(page).toContain("<title>Stub: play</title>");
+      expect(page).not.toContain("Four Dollars");
+      const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
+      expect(links).toEqual(stub.variants.length === 0 ? ["index.html"] : stub.variants.map((v) => `index.html?variant=${v.name}`));
+    } finally {
+      await s.close();
+    }
+    const two = playPage({ name: "Bench", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] });
+    expect([...two.matchAll(/data-variant="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b"]);
+  }, 60_000);
 
   it("records a run with its variant, and the log replays under it", async () => {
     const xl = withNamedTuning(tuned, "step");

@@ -12,6 +12,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { watchErrors } from "../../e2e/helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const OUT = new URL("../out/shots/motion/", import.meta.url).pathname;
 const FRAME = 1000 / 60;
@@ -71,7 +72,7 @@ async function keyOf(page: Page, what: { readonly end: true } | { readonly card:
   if (o.screen.view !== "encounter") throw new Error("not a fight");
   const enc = o.screen;
   if ("end" in what) {
-    const k = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+    const k = o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0 && !parseSpendPayload(l.action.payload)!.optionalFirst);
     if (k === undefined) throw new Error("no empty end of turn");
     return k.key;
   }

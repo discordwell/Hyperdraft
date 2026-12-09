@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace } from "../../game.ts";
 import { useStore } from "../../app/context.tsx";
 import { Art } from "../Art.tsx";
@@ -41,6 +41,16 @@ export type CardProps = {
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly onClick?: (() => void) | undefined;
 };
+
+/**
+ * Whether the card is in flight on the effects overlay (stage/fx/fx.ts): the card stands hidden in its place while its
+ * copy flies, so a card drawn arrives in its place, never appearing there before it lands.
+ */
+function useFlying(uid: number): boolean {
+  const fx = useStore().fx;
+  const flying = () => fx.flying(uid);
+  return useSyncExternalStore(fx.subscribe, flying, flying);
+}
 
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
@@ -101,6 +111,7 @@ type Fit = { readonly name: number; readonly text: number; readonly art: number 
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
+  const flying = useFlying(f.uid);
   const slots = store.skin.card;
   const { w, h } = props;
   const narrow = w < 136;
@@ -163,7 +174,7 @@ export function Card(props: CardProps) {
       data-selected={props.selected === true ? "true" : undefined}
       onPointerDown={props.onPointerDown}
       onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: rarityFrame(f.rarity) ?? "var(--card-frame)", strokeWidth: stroke }} />

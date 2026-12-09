@@ -422,7 +422,7 @@ export function Card(props: CardProps) {
           {marks?.miss === "misses" ? (
             <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
           ) : marks?.miss === "paid" ? (
-            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw marked it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
+            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw rolled it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (typeWord || props.temporary === true) && (

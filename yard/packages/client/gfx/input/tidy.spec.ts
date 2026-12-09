@@ -148,7 +148,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }])
     const errors = await ready(page, size);
     const f = frameObs(["screen:study"], (o) => o.screen.view === "study" && o.screen.upgrades.length >= 6);
     const save = structuredClone(f.save);
-    const plain = Object.values(save.run.deck).filter((c) => !c.upgraded);
+    const plain = Object.values(save.run.deck).filter((c) => c.tier === 0);
     const swap = { [plain[0]!.uid]: "the_long_con", [plain[1]!.uid]: "crime_scene", [plain[2]!.uid]: "rumor_mill" } as Record<number, string>;
     save.run.deck = Object.fromEntries(Object.entries(save.run.deck).map(([k, c]) => [k, swap[c.uid] === undefined ? c : { ...c, card: swap[c.uid] }])) as typeof save.run.deck;
     await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, {}), save as unknown);

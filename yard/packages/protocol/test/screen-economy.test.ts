@@ -5,14 +5,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation, UnitRef } from "@yard/core";
-import { cardUid, newRun, observe, relicId, seed } from "@yard/core";
+import { cardUid, newRun, observe, parseSpendPayload, relicId, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, cardTextKey, narrate, parseCommand, renderObservation, shownCardTexts } from "../src/index.ts";
 import type { NamedAction } from "../src/index.ts";
 import { encounterObservation } from "./fixtures.ts";
 
 const opening = (): Observation => observe(noir, newRun(noir, { seed: seed(3), difficulty: "regular" }));
-const isSpend = (n: NamedAction) => n.legal.action.t === "endTurn" && n.legal.action.spend.length > 0;
+const isSpend = (n: NamedAction) => n.legal.action.t === "endTurn" && parseSpendPayload(n.legal.action.payload)!.spend.length > 0;
 const actionLines = (text: string) => text.split("\n").slice(text.split("\n").indexOf("Actions:") + 1);
 
 describe("compact spends", () => {
@@ -21,7 +21,7 @@ describe("compact spends", () => {
     const named = actionNames(obs);
     const spends = named.filter(isSpend);
     expect(spends.length).toBeGreaterThan(1);
-    const most = Math.max(...spends.map((n) => (n.legal.action.t === "endTurn" ? n.legal.action.spend.length : 0)));
+    const most = Math.max(...spends.map((n) => (n.legal.action.t === "endTurn" ? parseSpendPayload(n.legal.action.payload)!.spend.length : 0)));
     const cards = [...new Set(spends.flatMap((n) => n.name.replace(/^spend /, "").split(" + ")))];
     const actions = actionLines(renderObservation(obs, { compactSpends: true }));
     expect(actions.filter((l) => !l.startsWith("  spend "))).toEqual(named.flatMap((n, i) => (isSpend(n) ? [] : [`  ${i + 1}. ${n.name}`])));
@@ -35,7 +35,7 @@ describe("compact spends", () => {
 
   it("lists each spend when they are not every set of the cards", () => {
     const obs = opening();
-    const missing = obs.legal.findIndex((l) => l.action.t === "endTurn" && l.action.spend.length === 2);
+    const missing = obs.legal.findIndex((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 2);
     const partial = { ...obs, legal: obs.legal.filter((_, i) => i !== missing) };
     const actions = actionLines(renderObservation(partial, { compactSpends: true }));
     expect(actions.some((l) => l.startsWith("  spend "))).toBe(false);

@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, progressSteps, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -161,7 +161,7 @@ export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
     cards++;
     if (c.origin.includes("/")) added++;
     else starting++;
-    if (c.upgraded) upgraded++;
+    if (c.tier > 0) upgraded++;
     for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -356,7 +356,7 @@ export class FightLog {
       this.missed(s, action);
       this.played(before, action.card);
     }
-    if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
+    if (action.t === "endTurn" && payloadsOf(this.game).cards(action.payload).length > 0 && this.fight !== null) this.fight.spendTurns++;
     if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) {
       this.fight.lethalLeft++;
       // Ruling 17: the enemy turn after it is booked as a turn after a kill was left.
@@ -707,8 +707,8 @@ export class FightLog {
   private decision(before: GameState, action: Action): void {
     const s = before.screen;
     if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
-      const options = s.queue[0].options.map((o) => [o.card, o.upgraded] as const);
-      const deck = Object.values(before.run.deck).map((c) => [c.card, c.upgraded] as const);
+      const options = s.queue[0].options.map((o) => [o.card, o.tier > 0] as const);
+      const deck = Object.values(before.run.deck).map((c) => [c.card, c.tier > 0] as const);
       this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card) });
     }
     if (s.screen !== "fence") {
@@ -716,7 +716,7 @@ export class FightLog {
       return;
     }
     if (this.visit === null) {
-      this.visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c) => [c.offer.card, c.offer.upgraded, c.price] as const), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
+      this.visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c) => [c.offer.card, c.offer.tier > 0, c.price] as const), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
       this.fence.push(this.visit);
     }
     if (action.t === "buyCard") this.visit.bought.push(action.card);

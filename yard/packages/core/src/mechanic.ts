@@ -1,0 +1,290 @@
+// The mechanic contract (docs/yard/harness/X4-contract.md; design-generic A.2; DESIGN 6.1). A game's defining module
+// and its risk module are data and functions the game supplies in `Rules.mechanics`; the engine reaches them only
+// through the members below and the runners at the bottom of this file, by role, never by name.
+//
+// A module's state is plain JSON in the save: `enc.mech[id]` for the fight, `run.mech[id]` for the run, each absent
+// for a module that keeps none. A risk module writes none of the defining module's state (ledger L62): its hooks are
+// given only their own state, its `writes` may not name the defining module, and every risk hook runs under
+// `riskWrote`'s comparison of the defining module's JSON before and after.
+
+import type { CardFace } from "./content.ts";
+import type { CardUid, EnemyUid } from "./ids.ts";
+import type { EncSim, Game } from "./rules.ts";
+import type { EffectSource, RunState } from "./state.ts";
+import type { Words } from "./text/words.ts";
+
+/** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+
+/** A module's name, unique in its game: "case", "drink", "course", "noise". */
+export type MechanicId = string;
+
+export type MechanicRole = "defining" | "risk";
+
+/** A public event a module emits: logged as `{ e: "mech" }`, and heard by the risk module when the defining module emits it. */
+export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number };
+
+/** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
+export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
+
+/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
+export type HitAnswer = { readonly pass: number; readonly block: boolean };
+
+/** What a module's `turnEnd` is given: the turn's payload, and the defining module's public events of this turn end (the risk module's to hear). */
+export type TurnEnd = { readonly payload: string; readonly heard: readonly MechEvent[] };
+
+/**
+ * The defining module's end-turn payload (ask T3-contract 2): a string, so the action `{ t: "endTurn", payload }` and
+ * its key `endTurn:<payload>` name no game's fields and a recorded key stays valid.
+ */
+export type EndTurnPayloads = {
+  /** The payload of a turn that does nothing: the forecast's dry turn and a Habit's trial turn end with it. */
+  readonly none: (es: EncSim) => string;
+  /** What `legalActions` lists, in order. It may list only some of what the module takes; `problem` takes the rest. */
+  readonly menu: (es: EncSim) => readonly string[];
+  /** Why the module does not take this payload now, or null. */
+  readonly problem: (es: EncSim, payload: string) => string | null;
+  /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */
+  readonly name: (payload: string, card: (uid: CardUid) => string) => string;
+  /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
+  readonly cards: (payload: string) => readonly CardUid[];
+  /**
+   * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
+   * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
+   */
+  readonly search: {
+    readonly seeds: (es: EncSim, all: boolean) => readonly string[];
+    readonly grow?: (es: EncSim, payload: string) => readonly string[];
+  };
+};
+
+/** One rule a module states, with its text (A.3). */
+export type MechRule = { readonly id: string; readonly text: string };
+
+/** A fault a module's `check` finds in the game's content. */
+export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
+
+export type Mechanic<S extends Json = Json, R extends Json = Json> = {
+  readonly id: MechanicId;
+  readonly role: MechanicRole;
+  /** Whether the module alone can finish a fight (DESIGN 6.1, L18). With one, a cleared elite or boss room brings its last wave again (rule 182). */
+  readonly secondWay: boolean;
+  /** What it writes: its own id, chassis parts ("arrivals", "drunk", "hand"). A risk module's may not name the defining module. */
+  readonly writes: readonly string[];
+  readonly tuning: Readonly<Record<string, Json>>;
+  readonly rules: readonly MechRule[];
+  readonly check: (game: Game) => readonly MechFault[];
+  /** Its state in a fight, from its state in the run (null when it keeps none). Absent: no fight state. */
+  readonly init?: (es: EncSim, run: R | null) => S;
+  /** Its state in the run (ask 4): made as the run starts, and changed as each fight closes, before the case's rewards. */
+  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R };
+  readonly hooks: {
+    readonly turnStart?: (es: EncSim, s: S) => void;
+    readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
+  };
+  /** Why this card cannot be played now, or null. */
+  readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
+  /** The defining module's only. */
+  readonly endTurn?: EndTurnPayloads;
+  /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
+  readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
+  readonly draw?: (es: EncSim, s: S, chassis: number) => number;
+  /** Ask 6: whether this enemy's intent is hidden now. */
+  readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
+  /**
+   * How far its own objective has come in this fight, 0 to 1 (A.2; delve's seam dug over the seam). Nothing a foe or
+   * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
+   */
+  readonly progress?: (es: EncSim, s: S) => number;
+  /** What a player sees of its state, in the observation's `mech[id]`. */
+  readonly observe?: (es: EncSim, s: S) => Json;
+  /** The text game's lines for its view. */
+  readonly narrate?: (view: Json, words: Words) => readonly string[];
+};
+
+/** A game's modules: one defining, at most one risk. */
+export type Mechanics = { readonly defining: Mechanic; readonly risk?: Mechanic };
+
+// ---------------------------------------------------------------------------
+// Order and state
+
+/** The modules in the order of a turn's end, a hit and a draw: the defining module, then the risk module. */
+export function modulesOf(game: Game): readonly Mechanic[] {
+  const { defining, risk } = game.rules.mechanics;
+  return risk === undefined ? [defining] : [defining, risk];
+}
+
+/** A module's fight state, or null for one that keeps none. */
+export function mechState(es: EncSim, m: Mechanic): Json {
+  return es.enc.mech?.[m.id] ?? null;
+}
+
+/** A module's run state, or null for one that keeps none. */
+export function mechRunState(run: RunState, m: Mechanic): Json {
+  return run.mech?.[m.id] ?? null;
+}
+
+/** The run's module state as a run starts, or undefined when no module keeps any (so a save without it is unchanged). */
+export function initRunMech(game: Game, run: RunState): Record<string, Json> | undefined {
+  const out: Record<string, Json> = {};
+  for (const m of modulesOf(game)) if (m.run !== undefined) out[m.id] = m.run.init(game, run);
+  return Object.keys(out).length === 0 ? undefined : out;
+}
+
+/**
+ * The fight's module state as a fight starts, defining then risk, or undefined when no module keeps any. The risk
+ * module's `init` runs after the defining module's state is made, so it runs under the L62 comparison too.
+ */
+export function initEncMech(es: EncSim): Record<string, Json> | undefined {
+  let any = false;
+  for (const m of modulesOf(es.game)) {
+    const init = m.init;
+    if (init === undefined) continue;
+    const s = guarded(es, m, "init", () => init(es, mechRunState(es.run, m)));
+    es.enc.mech ??= {};
+    es.enc.mech[m.id] = s;
+    any = true;
+  }
+  return any ? es.enc.mech : undefined;
+}
+
+/** The defining module's state as JSON text: what a risk hook may not change (L62). */
+function definingJson(es: EncSim): string {
+  const id = es.game.rules.mechanics.defining.id;
+  return JSON.stringify([es.enc.mech?.[id] ?? null, es.run.mech?.[id] ?? null]);
+}
+
+/** Runs a hook of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
+function guarded<T>(es: EncSim, m: Mechanic, hook: string, body: () => T): T {
+  if (m.role !== "risk") return body();
+  const before = definingJson(es);
+  const out = body();
+  const after = definingJson(es);
+  if (after !== before) throw new Error(riskWrote(m.id, es.game.rules.mechanics.defining.id, hook, before, after));
+  return out;
+}
+
+/** The L62 fault: the message the engine throws when a risk module's hook changed the defining module's state. */
+export function riskWrote(risk: MechanicId, defining: MechanicId, hook: string, before: string, after: string): string {
+  return `L62: the risk module ${risk} wrote the defining module ${defining}'s state in ${hook} (before ${before}, after ${after})`;
+}
+
+// ---------------------------------------------------------------------------
+// The runners the engine calls
+
+/** Turn start (ask 8): the risk module bills, then the defining module starts. */
+export function runTurnStart(es: EncSim): void {
+  const { defining, risk } = es.game.rules.mechanics;
+  for (const m of risk === undefined ? [defining] : [risk, defining]) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.turnStart;
+    if (hook !== undefined) guarded(es, m, "turnStart", () => hook(es, mechState(es, m)));
+  }
+}
+
+/** The defining module's public events of the turn end running now; null outside one. */
+let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
+
+/**
+ * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
+ * it tells then never comes, as the fight is over before the next turn's start.
+ */
+export function runTurnEnd(es: EncSim, payload: string): void {
+  const { defining, risk } = es.game.rules.mechanics;
+  const heard: MechEvent[] = [];
+  const outer = hearing;
+  hearing = { by: defining.id, heard };
+  try {
+    defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard: [] });
+  } finally {
+    hearing = outer;
+  }
+  const hook = risk?.hooks.turnEnd;
+  if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
+}
+
+/** A module's public event: logged, and heard by the risk module when the defining module emits it in a turn end. */
+export function emitMech(es: EncSim, by: MechanicId, ev: string, n: number): void {
+  const event: MechEvent = { by, ev, n };
+  es.log.emit({ e: "mech", ...event });
+  if (hearing !== null && hearing.by === by) hearing.heard.push(event);
+}
+
+/** Why a module refuses this play, or null. */
+export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string | null {
+  for (const m of modulesOf(es.game)) {
+    const canPlay = m.canPlay;
+    const why = canPlay === undefined ? null : guarded(es, m, "canPlay", () => canPlay(es, mechState(es, m), card, face));
+    if (why !== null) return why;
+  }
+  return null;
+}
+
+/** Ask 1: what of a hit on the player passes each module's step, and whether Block still meets it (every module must agree). */
+export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
+  let pass = hit.amount;
+  let block = true;
+  for (const m of modulesOf(es.game)) {
+    const step = m.beforeBlock;
+    if (step === undefined || pass <= 0) continue;
+    const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
+    pass = Math.max(0, Math.min(pass, a.pass));
+    block &&= a.block;
+  }
+  return { pass, block };
+}
+
+/** Ask 3: the turn's draw after each module's say. */
+export function mechDraw(es: EncSim, chassis: number): number {
+  let n = chassis;
+  for (const m of modulesOf(es.game)) {
+    const draw = m.draw;
+    if (draw !== undefined) n = Math.max(0, guarded(es, m, "draw", () => draw(es, mechState(es, m), n)));
+  }
+  return n;
+}
+
+/** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */
+export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
+  for (const m of modulesOf(es.game)) {
+    const hides = m.intentHidden;
+    if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
+  }
+  return false;
+}
+
+/** Ask 4: each module's run state as the fight closes, before the case's rewards. */
+export function runFightClose(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    const close = m.run?.close;
+    if (close === undefined) continue;
+    const before = mechRunState(es.run, m);
+    const next = guarded(es, m, "run.close", () => close(es, es.enc.mech?.[m.id] ?? null, before));
+    es.run.mech = { ...(es.run.mech ?? {}), [m.id]: next };
+  }
+}
+
+/** The defining module's payload rules. Throws for a game whose defining module has none: it could never end a turn. */
+export function payloadsOf(game: Game): EndTurnPayloads {
+  const p = game.rules.mechanics.defining.endTurn;
+  if (p === undefined) throw new Error(`the defining module ${game.rules.mechanics.defining.id} has no end-turn payload`);
+  return p;
+}
+
+/**
+ * What each module shows of its state, or undefined when none shows anything (so an observation without it is
+ * unchanged). The observation reads the state it is given, so the risk module's `observe` runs under the L62
+ * comparison as its hooks do.
+ */
+export function observeMech(es: EncSim): Record<string, Json> | undefined {
+  let out: Record<string, Json> | undefined;
+  for (const m of modulesOf(es.game)) {
+    const observe = m.observe;
+    if (observe === undefined) continue;
+    out ??= {};
+    out[m.id] = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
+  }
+  return out;
+}

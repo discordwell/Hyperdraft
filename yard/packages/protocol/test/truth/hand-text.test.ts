@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, spendAction } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { act, edit, enc, flat, noir, screen, start } from "./helpers.ts";
 
@@ -113,7 +113,7 @@ describe("the kept Exposed on the screen", () => {
     const hit = v.enemies[0]!;
     expect(hit).toMatchObject({ exposedFresh: true, statuses: { exposed: 1 } });
     expect(renderObservation(o)).toContain("Exposed 1 (none lost this enemy turn, rule 76)");
-    const next = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const next = act(noir, s, spendAction([])).state;
     const n = observe(noir, next).screen;
     if (n.view !== "encounter") throw new Error("not in an encounter");
     expect(n.enemies.find((e) => e.uid === hit.uid)).toMatchObject({ exposedFresh: false, statuses: { exposed: 1 } });

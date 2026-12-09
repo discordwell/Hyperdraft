@@ -1,7 +1,9 @@
 // Saves (SPEC §3.5): one localStorage slot, written synchronously with every
 // accepted step and every undo, holding the state as plain data with its
-// schema and content hash. A save from another build is refused on load, and
-// its profile is still read, so a new build keeps the player's history.
+// schema and content hash. A save of an older schema this build reads (core
+// migrateSave) is read as this build's; any other save from another build is
+// refused on load, and its profile is still read, so a new build keeps the
+// player's history.
 //
 // A save names its variant (BUILD.md V1; the named tunings of BRIEF 5.11) and
 // its content hash is that variant's, so it loads under no other: a page that
@@ -11,7 +13,7 @@
 
 import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
-import { SCHEMA, contentHash, continueRetired, gameForRun, tuningOf } from "@yard/core";
+import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
@@ -118,20 +120,28 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   if (typeof parsed !== "object" || parsed === null) return { kind: "stale", profile: NEW_CLIENT_PROFILE };
   const env = parsed as Partial<Envelope>;
   const profile = parseProfile(env.profile);
-  if (env.v !== 1 || env.schema !== SCHEMA || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
+  if (env.v !== 1 || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
+  // A save of an older schema this build can read is read as this build's (core migrateSave; X4 gave cards a tier).
+  let state: GameState;
+  try {
+    state = migrateSave(env.state);
+  } catch {
+    return { kind: "stale", profile };
+  }
   // A save of a tuning the game no longer has continues on the game as it is (core continueRetired; the first game's
-  // loose and extra loose, folded into one tuning, 2026-12-08, BRIEF 5.19). Its record was kept on the old content and
-  // could not replay on this one, so it is not carried on: the session records from here only what it can replay.
-  const moved = env.contentHash === env.state.contentHash ? continueRetired(game, env.state) : null;
+  // loose and extra loose, folded into one tuning, 2026-12-08, BRIEF 5.19), after its schema is read as this build's.
+  // Its record was kept on the old content and could not replay on this one, so it is not carried on: the session
+  // records from here only what it can replay.
+  const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
   if (moved !== null) {
     const now = tuningOf(game);
     return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }) } };
   }
-  const played = savedGame(game, env.state);
+  const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }

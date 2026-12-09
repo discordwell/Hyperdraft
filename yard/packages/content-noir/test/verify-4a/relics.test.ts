@@ -3,7 +3,7 @@
 // press_card, umbrella), each from its rendered text in two situations.
 
 import { describe, expect, it } from "vitest";
-import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
+import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
 import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
@@ -221,25 +221,25 @@ describe("boss relics", () => {
   });
 
   // "You heal no HP when you close a case. At the start of each encounter, Fill 2."
-  it("Four Dollars: Fill 2 as the encounter starts", () => {
-    const s = begin("v4_steps", [], { relics: ["four_dollars"] });
+  it("The Float: Fill 2 as the encounter starts", () => {
+    const s = begin("v4_steps", [], { relics: ["float"] });
     expect(placed(s)).toEqual(["done", "done", 0]);
   });
-  it("Four Dollars: closing a case heals nothing", () => {
-    let s = begin("v4_three_small", ["f_book"], { relics: ["four_dollars"], hp: 50 });
+  it("The Float: closing a case heals nothing", () => {
+    let s = begin("v4_three_small", ["f_book"], { relics: ["float"], hp: 50 });
     s = end(s, [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
+  it("The Float: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
     // Without it (Press Card's Fill 1 for the first step): 30 + 5, then all of the 35 missing (rule 101 since 2026-12-06).
     expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(70);
-    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
+    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["float"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
   });
-  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
-    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit"], hp: 50 }), [1]);
+  it("The Float: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+    const s = end(begin("v4_three_small", ["f_book"], { relics: ["float", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
     expect(s.run.gold).toBe(99 + 15);
@@ -296,7 +296,7 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Whenever you apply Bleeding to an enemy, deal 3 damage to it."
-  it("Switchblade: Mark deals 3", () => {
+  it("Switchblade: Size Him Up deals 3", () => {
     const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
     expect(hp(s, 1)).toBe(197);
   });
@@ -385,7 +385,7 @@ describe("relics with part 4 vocabulary", () => {
   it("Hair of the Dog: a Shot of Rye gives a Jab with dead symbols its boot back, and Drunk still drops each turn", () => {
     let s = play(edit(begin("v4_steps", ["shot_of_rye", "jab"], { relics: ["hair_of_the_dog"] }), (e) => void (e.piles.hand[1]!.dead = true)), 1);
     expect([enc(s).piles.hand[0]!.dead, drunk(s)]).toEqual([undefined, 1]);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(2)], optionalFirst: false })).toBe(true);
+    expect(ok(s, spendAction([cardUid(2)]))).toBe(true);
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
@@ -393,7 +393,7 @@ describe("relics with part 4 vocabulary", () => {
   // "Cards with dead symbols can be spent, and each shows 1 wild." (drinking's third design, 2026-12-04)
   it("Rosa's Tab: a Jab with dead symbols spent shows a wild, which fills the lips step", () => {
     const deadJab = (relics: string[]) => edit(begin("v4_steps", ["jab"], { relics }), (e) => void (e.piles.hand[0]!.dead = true));
-    expect(ok(deadJab([]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false })).toBe(false);
+    expect(ok(deadJab([]), spendAction([cardUid(1)]))).toBe(false);
     const r = endR(deadJab(["rosas_tab"]), [1]);
     expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["wild"]);
     expect(placed(r.state)).toEqual(["done", 0, 0]);

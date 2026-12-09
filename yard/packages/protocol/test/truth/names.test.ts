@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { caseId, observe, step } from "@yard/core";
+import { caseId, observe, spendAction, step } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { encounterOf, noir, screen, starter } from "./helpers.ts";
 
@@ -15,7 +15,7 @@ function firstTurns(id: string, turns: number): GameState[] {
   let s = encounterOf(noir, starter(noir, caseId(id)), 5);
   for (let t = 0; t < turns && s.screen.screen === "encounter"; t++) {
     out.push(s);
-    const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
+    const r = step(noir, s, spendAction([]), { events: false });
     if (!r.ok) break;
     s = r.state;
   }

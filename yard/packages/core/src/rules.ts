@@ -1,13 +1,14 @@
 // How code plugs into the engine. A `Game` is content (data) plus rules (code).
-// Core's engine runs the turn; it reaches the case track and drinking only
-// through the `CaseTrack` and `DrinkRules` slots, which the mechanics package
-// fills. Every operation kind has exactly one `OpModule`: one execute function
-// and one text function (bible part 3 section 2). `OpRegistry` is a mapped
-// type, so leaving an operation out of a game's rules is a type error.
+// Core's engine runs the turn; it reaches a game's mechanic only through
+// `Rules.mechanics` (mechanic.ts), and the case's goals through `Rules.goals`.
+// Every operation kind has exactly one `OpModule`: one execute function and
+// one text function (bible part 3 section 2). `OpRegistry` is a mapped type,
+// so leaving an operation out of a game's rules is a type error.
 
-import type { Content, CardFace, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
+import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
+import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
-import type { CardUid, EnemyUid } from "./ids.ts";
+import type { EnemyUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
 import type { StatusStacks, StatusTable } from "./statuses.ts";
@@ -95,24 +96,14 @@ export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
 export type CaseOps = { readonly [K in CaseOpKind]: OpModule<K> };
 export type DrinkOps = { readonly [K in DrinkOpKind]: OpModule<K> };
 
-/** The case track's engine slot (mechanics/case). Rules 21-45, 60-62, 138-142. */
-export type CaseTrack = {
+/**
+ * The case's goals: its beats of steps, the optional step and the rival meter (rules 30-45, 60-62, 138-142, 183). The
+ * chassis's own structure, read by waves, the stage and the observation; every game on this chassis uses
+ * `@yard/mechanics` `caseGoals`. A game's mechanic is in `Rules.mechanics` (mechanic.ts).
+ */
+export type CaseGoals = {
   /** Rules 30, 41, 60, 141: fresh progress for an encounter of this (already adjusted) case. */
   readonly init: (game: Game, def: CaseDef, run: RunState) => CaseProgress;
-  /** Rules 23-24: never below 0. Drunk no longer touches it (rule 84 retired, 2026-12-03). */
-  readonly spendLimit: (es: EncSim) => number;
-  /** Whether an optional step is open, so `endTurn` offers `optionalFirst: true` (rule 42). */
-  readonly hasOpenOptional: (es: EncSim) => boolean;
-  /**
-   * Rule 21 steps 2 to 6: `turnEnd` triggers (V20), spent cards to the
-   * discard pile (25), Hunch (26) and `hunch` triggers (V21), placement (27,
-   * 33, 42) with the wilds Fills gave in steps 2 and 3 (V15), lost symbols
-   * (28), the Floor (29) and `floor` triggers (V22), then each spent card's
-   * Spent: text and `cardSpent` triggers (V18, V19); on-fill effects and
-   * victory (138-140, 39) throughout. The engine has already checked the
-   * spend is legal and runs the rest of rule 21.
-   */
-  readonly endTurnSpend: (es: EncSim, spend: readonly CardUid[], optionalFirst: boolean) => void;
   /**
    * Rules 35, 40, 69: called by the engine after defeated enemies are removed.
    * Fills Defeat steps they complete (and a current Defeat step already true),
@@ -124,22 +115,11 @@ export type CaseTrack = {
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };
 
-/**
- * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. Drunk's two
- * costs (rules 165-174) are the engine's own (engine/drunk.ts), as Paired is:
- * a miss and dead symbols are marks every play and spend reads.
- */
-export type DrinkRules = {
-  /** Rule 81: false for a Drink card while your Drunk is at the cap, where you refuse another drink. */
-  readonly canPlay: (es: EncSim, face: CardFace) => boolean;
-  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after it has been read (rule 165). */
-  readonly turnStart: (es: EncSim) => void;
-};
-
 export type Rules = {
   readonly ops: OpRegistry;
-  readonly caseTrack: CaseTrack;
-  readonly drink: DrinkRules;
+  readonly goals: CaseGoals;
+  /** The game's defining module and its risk module (mechanic.ts). */
+  readonly mechanics: Mechanics;
 };
 
 /** Everything a game is: what bible part 3 calls `content` in `step(content, state, action)`. */

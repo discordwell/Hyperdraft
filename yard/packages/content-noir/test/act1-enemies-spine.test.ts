@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSlots, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
+import { actionText, bossCase, cardId, cardUid, caseSlots, caseSteps, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, OPS_ALLOWED_IN, progressSteps, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -99,7 +99,7 @@ function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed
 }
 
 function endTurn(s: GameState, spend: number[] = []): GameState {
-  const r = step(g, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst: false });
+  const r = step(g, s, spendAction(spend.map(cardUid).sort((a, b) => a - b)));
   if (!r.ok) throw new Error(`endTurn rejected: ${JSON.stringify(r.rejected)}`);
   return r.state;
 }
@@ -589,7 +589,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
 
   it("Not a bull: on fill, the Buzzard and the road kid leave, which clears the room, so the first yard bull comes through the arch at once (rule 180)", () => {
     const deck = ["t_lips", "t_lips", ...Array<string>(8).fill("duck")];
-    const r = step(g, start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const r = step(g, start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), spendAction([cardUid(1), cardUid(2)]));
     if (!r.ok) throw new Error("rejected");
     const s = r.state;
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual([YARD_BULL]);
@@ -608,7 +608,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "gives a card and sets *tuesday_taught*"]);
     const deck = ["case_file", ...Array<string>(9).fill("duck")];
     const s = start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck });
-    const r = step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: true });
+    const r = step(g, s, spendAction([cardUid(1)], true));
     if (!r.ok) throw new Error("rejected");
     expect(r.state.run.flags).toContain(TUESDAY_TAUGHT);
     // Rule 43 (act1-tuned, 2026-12-07; the rule read "happens at once", break-multi measured otherwise): the flag is set

@@ -37,7 +37,7 @@ export function openStudy(sim: Sim): void {
 
 /** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */
 function upgradable(game: Game, run: RunState): CardInstance[] {
-  return deckCards(run).filter((c) => !c.upgraded && cardDef(game.content, c.card).type !== "junk");
+  return deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
 }
 
 /** upgrade per not-yet-upgraded playable card, and finishStudy. */
@@ -56,9 +56,14 @@ export function studyAction(sim: Sim, action: Action): void {
   if (action.t === "finishStudy") return endDay(sim);
   if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
   const card = cardOf(state.run, action.card);
-  if (card.upgraded || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
-  state.run.deck[card.uid] = { ...card, upgraded: true };
+  if (card.tier >= topTier(game) || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
+  state.run.deck[card.uid] = { ...card, tier: card.tier + 1 };
   sim.log.emit({ e: "cardUpgraded", card: card.uid });
   screen.left -= 1;
   if (screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
+}
+
+/** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */
+export function topTier(game: Game): number {
+  return game.content.tuning.topTier ?? 1;
 }

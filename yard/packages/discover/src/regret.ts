@@ -6,8 +6,8 @@
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import type { Bot, Decision, GameRef, Plan, PublicModel } from "@yard/sim";
-import { applyInPlace, botOptions, determinize, mix, planActions, publicModel, resolvePending, searchTurn, simOf, spendOptions } from "@yard/sim";
-import { actionKey, legalAction, observe, step } from "@yard/core";
+import { applyInPlace, botOptions, determinize, mix, planActions, publicModel, resolvePending, searchTurn, simOf } from "@yard/sim";
+import { actionKey, legalAction, observe, payloadsOf, step } from "@yard/core";
 import { gameAndBot } from "./jobs.ts";
 import { fightSeed, fightStart, fightValue, playOut } from "./lab.ts";
 import type { Pool } from "./pool.ts";
@@ -82,8 +82,7 @@ class PlanBot implements Bot {
 function signature(game: Game, state: GameState, plan: Plan): string[] {
   const card = (uid: number): string => (state.run.deck as Record<number, { card: string } | undefined>)[uid]?.card ?? `#${uid}`;
   const plays = plan.plays.flatMap((a) => (a.t === "play" ? [`play ${card(a.card as number)}`] : []));
-  const spends = plan.end === null ? [] : plan.end.spend.map((u) => `spend ${card(u as number)}`);
-  void game;
+  const spends = plan.end === null ? [] : payloadsOf(game).cards(plan.end).map((u) => `spend ${card(u as number)}`);
   return [...plays, ...spends].sort();
 }
 
@@ -144,7 +143,7 @@ export async function regretJob(job: RegretJob): Promise<RegretRow[]> {
       }
       if (es.enc.outcome === null && es.enc.pending === null) {
         let added = 0;
-        for (const option of spendOptions(es, false)) {
+        for (const option of payloadsOf(game).search.seeds(es, false)) {
           if (added >= job.spends) break;
           const variant: Plan = { ...own, end: option };
           const sig = signature(game, s, variant);
@@ -165,8 +164,8 @@ export async function regretJob(job: RegretJob): Promise<RegretRow[]> {
     const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand : [];
     const tags = new Set<string>();
     for (const h of hand) {
-      const c = (s.run.deck as Record<number, { card: string; upgraded: boolean } | undefined>)[h.uid as number];
-      if (c !== undefined) for (const tag of cardTags(game, c.card, c.upgraded)) tags.add(tag);
+      const c = (s.run.deck as Record<number, { card: string; tier: number } | undefined>)[h.uid as number];
+      if (c !== undefined) for (const tag of cardTags(game, c.card, c.tier > 0)) tags.add(tag);
     }
     rows.push({
       case: fight.case,

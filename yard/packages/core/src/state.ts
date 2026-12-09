@@ -13,6 +13,7 @@ import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 import type { TuningName } from "./tunings.ts";
+import type { Json, MechanicId } from "./mechanic.ts";
 
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
@@ -24,9 +25,10 @@ import type { TuningName } from "./tunings.ts";
  * holds every card it revealed and where it shuffled (rules 86-90, BRIEF 5.12), one with each enemy's just-in mark
  * (rule 54, BRIEF 5.8); 11 holds both. 11 was two shapes again: the trunk's (the two 10s), and the retune's, which added
  * each enemy's kept-Exposed mark (rule 76, BRIEF 5.8) and the cards scried this encounter (Paper Trail, BRIEF 5.10);
- * 12 holds both.
+ * 12 holds both. 13 (X4, the mechanic contract) gave each card and each card offered a tier in place of `upgraded`
+ * (core run/save.ts migrateSave reads a 12) and added the modules' state (`run.mech`, `enc.mech`, absent when none).
  */
-export const SCHEMA = 12;
+export const SCHEMA = 13;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -42,8 +44,11 @@ export type CardLifetime = "run" | "act" | "encounter";
 export type CardInstance = {
   readonly uid: CardUid;
   readonly card: CardId;
-  /** Rule 11: once. */
-  readonly upgraded: boolean;
+  /**
+   * Its tier (ask T3-contract 7): 0 as made, one more for each upgrade, up to the game's top (Tuning.topTier, 1 when
+   * unset: rule 11, once). A tier of 1 or more plays the card's `upgraded` face; a module reads the tier for numbers past it.
+   */
+  readonly tier: number;
   readonly lifetime: CardLifetime;
   /** Rule 129: the card's name in every shuffle (engine/lookup.ts createCard). An upgrade keeps it. */
   readonly origin: CardOrigin;
@@ -130,6 +135,8 @@ export type RunState = {
   fenceVisits: number;
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
+  /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
+  mech?: Record<MechanicId, Json>;
 };
 
 // ---------------------------------------------------------------------------
@@ -438,8 +445,10 @@ export type EncounterState = {
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */
   scried: number;
-  /** Granted by `reward` operations, paid out when the case closes. */
+  /** Granted by `reward` operations (and modules as the fight closes), paid out when the case closes. */
   bonusRewards: RewardGrant[];
+  /** Each module's state in this fight (mechanic.ts), by module id; absent when no module keeps any. */
+  mech?: Record<MechanicId, Json>;
   /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */
   delayed: DelayedEffect[];
   pending: Pending | null;
@@ -448,7 +457,8 @@ export type EncounterState = {
 // ---------------------------------------------------------------------------
 // Screens
 
-export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
+/** A card offered, at its tier (CardInstance.tier). */
+export type CardOffer = { readonly card: CardId; readonly tier: number };
 
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =

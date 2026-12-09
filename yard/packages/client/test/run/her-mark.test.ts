@@ -1,0 +1,211 @@
+// The client's words for the new hook (story v3, BUILD.md S2). The owner, 2026-12-08 (BRIEF 5.14, 5.17): the old hook
+// "just doesn't fit" and was still on the title, the first line of every run, the office and the ending. The game is
+// Her Mark: the title, the epigraph, Act 1's call on the cold open's card, Ida's carbon on the blotter in Acts 1
+// and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP after a loss.
+
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { parseSpendPayload } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import { CaseCard } from "../../src/run/CaseCard.tsx";
+import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
+import { objectOf } from "../../src/shared/assets/draw/objects.ts";
+import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { skinA } from "../../src/shared/theme/skin-a.ts";
+import { skinB } from "../../src/shared/theme/skin-b.ts";
+import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { gameFrames } from "../shared/frames.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { firstCardCall, wordsIn } from "../../src/shared/app/store.ts";
+import { READ_MS_PER_WORD, TITLE_MS } from "../../src/shared/timeline/durations.ts";
+import { hotRect, propRect } from "../../src/run/hub/Office.tsx";
+import { officeLayout } from "../../src/run/hub/city.ts";
+import { noirCity } from "@yard/content-noir";
+
+const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
+
+describe("Her Mark on the client", () => {
+  it("names the game Her Mark on the page, the title screen and both skins", async () => {
+    await assets();
+    expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Her Mark</title>");
+    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Her Mark", place: "Harrow, 1931" });
+    const { store } = testStore();
+    const title = plain(render(store));
+    expect(title).toContain("HYPERDRAFT YARD");
+    expect(title).toContain("Her Mark");
+    expect(title).toContain("Harrow, 1931");
+  });
+
+  it("opens a new run on the epigraph's carbon copy", async () => {
+    await assets();
+    const { store } = testStore();
+    store.openNewRun();
+    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+  });
+
+  it("puts Act 1's call on the cold open's card, on Ida's channel", async () => {
+    await assets();
+    const { store } = testStore();
+    store.setSettings({ speed: "normal" });
+    // Night Court: its steps take no key symbol, whose tooltip ("key A symbol this step takes.") trips the dev check on
+    // a tooltip that names a key (a fault the build already has, apart from this story).
+    store.newRun("regular", { seed: 3, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    const intro = store.getSnapshot().intro!;
+    expect(intro.firstOfRun).toBe(true);
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CaseCard, { intro })));
+    expect(tagsWith(markup, { "data-call": "true" })).toHaveLength(1);
+    expect(plain(markup)).toMatch(/Ida Pruitt on the landing, smelling of lye: .They say you stood up to your captain\. Read me this carbon\. Bring my Dot home\../);
+  });
+
+  // Regression (Her Mark stage 1's look, defect 2): the card held 3.5 s, as it did when it carried the case's opening
+  // alone, so the call every run hears was the line a reader was least likely to finish. It holds the call's words at
+  // the intro's pace on top; a press still skips it.
+  it("holds the run's first card long enough to read Act 1's call, and a later case's card as before", () => {
+    const call = firstCardCall(1, 1)!;
+    expect(wordsIn(call)).toBe(24);
+    expect(firstCardCall(1, 2)).toBeNull();
+    expect(firstCardCall(2, 1)).toBeNull();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 3, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    expect(store.getSnapshot().intro).not.toBeNull();
+    clock.advance(TITLE_MS + 500);
+    expect(store.getSnapshot().intro, "the card is still up after the old hold").not.toBeNull();
+    clock.advance(24 * READ_MS_PER_WORD - 1000);
+    expect(store.getSnapshot().intro).not.toBeNull();
+    clock.advance(600);
+    expect(store.getSnapshot().intro).toBeNull();
+    // A press skips it as before: the first plays the rest at four times, the second ends it.
+    store.newRun("regular", { seed: 4, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    store.skip();
+    store.skip();
+    expect(store.getSnapshot().intro).toBeNull();
+  });
+
+  it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
+    const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
+    expect(pen).toEqual(expect.objectContaining({ title: "Where It Says Witness", line: "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'" }));
+    // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
+    const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
+    expect(room9Scene(saw)?.id).toBe("strands-pen");
+    expect(room9Scene({ ...saw, room9Seen: [...saw.room9Seen, "strands-pen"] })?.id).toBe("from-the-top");
+    expect(ROOM9_SCENES.find((s) => s.id === "from-the-top")!.line).toBe("You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.");
+  });
+
+  it("offers AGAIN, FROM THE TOP after a lost run", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(exampleSession(noir, "run-lost", "start"));
+    clock.advance(400);
+    const end = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
+    expect(store.press(end.key)).toBeNull();
+    store.timeline.finish();
+    clock.advance(400);
+    store.dismissRoom9();
+    expect(store.getSnapshot().screen).toBe("over");
+    const button = tagsWith(render(store), { "data-control": "again" });
+    expect(button).toHaveLength(1);
+    expect(plain(render(store))).toContain("AGAIN, FROM THE TOP");
+  });
+
+  // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
+  // run opens on the epigraph, then the freeze and the black line; the variant the run was played under stays chosen.
+  it("goes AGAIN, FROM THE TOP to the new-run screen, its epigraph and the run's variant", async () => {
+    await assets();
+    const { store } = testStore();
+    store.newRun("hard", { seed: 3, tuning: "extra-loose" });
+    expect(store.getSnapshot().obs!.run.tuning?.name).toBe("extra-loose");
+    store.fromTheTop("extra-loose");
+    expect(store.getSnapshot().screen).toBe("newRun");
+    expect(store.getSnapshot().variant).toBe("extra-loose");
+    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+    store.newRun("hard");
+    expect(store.getSnapshot().obs!.run.tuning?.name).toBe("extra-loose");
+    expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
+  });
+
+  // Regression (Her Mark stage 1's look, defect 10): the blotter kept the bills' hot box when its painting grew a third
+  // taller (art top-up 6), so the bottom of Ida's handkerchief showed no tooltip. The office as final/B's manifest
+  // measures it: the spot's polygon and the prop's place and height.
+  it("holds the whole of Ida's carbon in the blotter's hot area", () => {
+    const things = { ...noirCity.office.things, blotter: [[0.33, 0.674], [0.456, 0.674], [0.456, 0.728], [0.33, 0.728]] as const };
+    const layout = officeLayout({ ...noirCity, office: { ...noirCity.office, things } } as never, null);
+    const painted = { ...layout, things, props: { ...layout.props, blotter: { at: [0.393, 0.705] as const, height: 0.06 } } } as never;
+    for (const pic of [{ x: 0, y: 0, w: 1440, h: 810 }, { x: 0, y: 0, w: 1024, h: 576 }]) {
+      const prop = propRect(painted, pic, "blotter")!;
+      const hot = hotRect(painted, pic, "blotter");
+      expect(prop.y + prop.h, "the painting reaches below the measured box").toBeGreaterThan(0.728 * pic.h);
+      expect(hot.x <= prop.x && hot.y <= prop.y && hot.x + hot.w >= prop.x + prop.w && hot.y + hot.h >= prop.y + prop.h).toBe(true);
+    }
+  });
+
+  // Story v3 7.4: the court's line is Augie's narration, read plain as the intro's panels read (Her Mark stage 1's look,
+  // defect 3, which put the court before the doorstep).
+  it("shows the court before the doorstep on a won run, its line Augie's narration, unquoted and unnamed", async () => {
+    await assets();
+    const { store } = testStore();
+    const won = gameFrames().find((f) => f.tags.includes("screen:won"));
+    expect(won, "a won frame").toBeDefined();
+    store.load(saveSession(noir, structuredClone(won!.save)));
+    store.timeline.finish();
+    const screen = store.getSnapshot().obs!.screen;
+    const panels = screen.view === "over" ? screen.ending.map((p) => p.panel) : [];
+    expect(panels.slice(0, 3)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home"]);
+    store.showEnding(1);
+    const markup = render(store);
+    const narrated = tagsWith(markup, { "data-narrated": "true" });
+    expect(narrated).toHaveLength(1);
+    expect(plain(markup)).toContain("I swore to what I'd witnessed. Every note in his books, void.");
+    expect(plain(markup)).not.toContain("“I swore");
+    expect(plain(markup)).not.toMatch(/AUGIE/);
+  });
+
+  it("lays Ida's carbon on the blotter in Acts 1 and 2, its line by act, and a bare blotter in Act 3", async () => {
+    await assets();
+    const seen = new Set<number>();
+    for (const f of gameFrames()) {
+      if (!f.tags.includes("screen:office")) continue;
+      const act = f.save.run.act;
+      if (seen.has(act)) continue;
+      seen.add(act);
+      const { store, clock } = testStore();
+      store.load(saveSession(noir, structuredClone(f.save)));
+      clock.advance(400);
+      store.timeline.finish();
+      const markup = render(store);
+      const spot = tagsWith(markup, { "data-thing": "blotter" });
+      const prop = tagsWith(markup, { "data-prop": "blotter" });
+      if (act === 3) {
+        expect(spot, "Act 3").toHaveLength(0);
+        expect(prop, "Act 3").toHaveLength(0);
+      } else {
+        expect(spot, `Act ${act}`).toHaveLength(1);
+        expect(spot[0]).toContain(`aria-label="Ida&#x27;s carbon"`);
+        expect(prop, `Act ${act}`).toHaveLength(1);
+      }
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3]);
+  });
+
+  it("draws the new pictures' stand-ins and drops the old keys", () => {
+    for (const k of ["panel/intro/desk", "panel/intro/stove", "office/prop/blotter"]) expect(HUB_ART).toContain(k);
+    // The old desk panel, the stairs and the bills' prop are gone (their files stay in the finals as records).
+    for (const k of HUB_ART) expect(k).not.toMatch(/four[\s_]*dollars|\/stairs$|\/dollars$/);
+  });
+
+  it("draws The Float as a roll of bills where its painting is missing", () => {
+    expect(objectOf("The Float")).toBe("bills");
+  });
+});

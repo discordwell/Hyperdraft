@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EncounterView, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { observe, spendAction } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, flatEvents, gameWith, play, start } from "./verify/helpers.ts";
 
@@ -45,7 +45,7 @@ describe("Night Court (encounter v2 6.6)", () => {
     const s = court(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.turn).toBe(1);
-    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "Your witness is on the bench. Ragman's lawyer's on his way." });
+    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "June Lacey's on the bench. Ragman's lawyer's on his way." });
     expect(people(s)).toEqual([["June Lacey", 0.34]]);
     expect(onBoard(s)).toEqual(["nightbird", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));
@@ -113,7 +113,7 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
   });
 
   it("talking in sends both off, which clears the room: the first yard bull comes through the arch at once, and the bedroll and the way out open together", () => {
-    const r = act(noir, jungle(["sweet_talk", "shot_of_rye", ...ducks(13)]), { t: "endTurn", spend: [1 as never, 2 as never], optionalFirst: false });
+    const r = act(noir, jungle(["sweet_talk", "shot_of_rye", ...ducks(13)]), spendAction([1 as never, 2 as never]));
     const ev = flatEvents(r.events);
     // Wave 0 is the razor man the calendar brings from day 9 (rule 185): before it, it brings no one and the next comes.
     expect(ev.filter((e) => e.e === "waveIn").map((e) => [e["wave"], e["why"]])).toEqual([[0, "cleared"], [1, "cleared"]]);
@@ -190,7 +190,7 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
     expect(flatEvents(r.events).find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: null });
     // Cornered by talk, he is still there to say it.
     const talk = start(g, { case: "t_anchor_line", deck: ["sweet_talk", "shot_of_rye", "jab", ...ducks(10)] });
-    const t = act(g, edit(talk, (c) => { enc(c).turnState.spendDelta = 1; }), { t: "endTurn", spend: [1 as never, 2 as never, 3 as never], optionalFirst: false });
+    const t = act(g, edit(talk, (c) => { enc(c).turnState.spendDelta = 1; }), spendAction([1 as never, 2 as never, 3 as never]));
     expect(flatEvents(t.events).find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: { says: "Ask the man who's paying." } });
     expect(screen(t.state, g).stage.line).toMatchObject({ name: "Fritz Haller" });
   });
@@ -255,7 +255,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; });
     s = play(noir, low, 1, enc(low).enemies[0]!.uid);
     expect(onBoard(s)).toEqual(["ragpicker"]);
-    const r = act(noir, s, { t: "endTurn", spend: [2 as never, 3 as never], optionalFirst: false });
+    const r = act(noir, s, spendAction([2 as never, 3 as never]));
     expect(flatEvents(r.events).filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["the_mark_by_matchlight", "over_the_fence"]);
     expect(r.state.screen.screen).not.toBe("encounter");
   });
@@ -276,7 +276,7 @@ describe("The Gray Homburg (encounter v2 6.6)", () => {
     let s = start(noir, { case: "the_gray_homburg", deck: ["duck", "gumshoe", ...ducks(13)] });
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/narrows", mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "key" });
-    const r = act(noir, s, { t: "endTurn", spend: [1 as never, 2 as never], optionalFirst: false });
+    const r = act(noir, s, spendAction([1 as never, 2 as never]));
     expect(flatEvents(r.events).find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, place: { plate: "bg/case/the_gray_homburg", mirror: true } });
     s = r.state;
     expect(open(s)).toEqual(["The crates"]);

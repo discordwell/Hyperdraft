@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, GameState, Op, RelicDef, Trigger } from "@yard/core";
-import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, progressSteps, relicId, seed, stepKey } from "@yard/core";
+import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, progressSteps, relicId, seed, spendAction, stepKey } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -110,7 +110,7 @@ describe("rule 13: Block, Bleeding, Drunk, energy, draw, then start-of-turn effe
   it("Bleeding is lost before the draw: a lethal bleed ends the encounter with no draw", () => {
     let s = start(g, { case: "o_post", deck: DUCKS, hp: 3 });
     s = edit(s, (c) => { enc(c).player.statuses.bleeding = 3; });
-    const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(g, s, spendAction([]));
     expect(r.state.screen.screen).toBe("over");
     expect(flatEvents(r.events).filter((e) => e.e === "cardMoved" && e["to"] === "hand")).toEqual([]);
   });
@@ -156,7 +156,7 @@ describe("rule 21: spend, Hunch, placement, Floor, discard but Pocket, then your
   it("Hunch wilds are placed with the spend, and the Floor is checked after placement", () => {
     let s = start(g, { case: "o_one_lips", deck: ["case_file", "gumshoe", "rough_up", ...DUCKS.slice(3)] });
     // Case File [book, lens] + Gumshoe [lens, key]: 3 kinds, no Hunch; nothing fits lips, so the Floor's wild closes it.
-    const r = act(g, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const r = act(g, s, spendAction([cardUid(1), cardUid(2)]));
     const order = flatEvents(r.events).map((e) => e.e).filter((e) => ["spent", "hunch", "placed", "floor", "symbolsLost"].includes(e));
     expect(order).toEqual(["spent", "symbolsLost", "floor", "placed"]);
     expect(r.state.screen.screen).toBe("reward");
@@ -197,7 +197,7 @@ describe("rule 52: an enemy's Block is removed, then it bleeds, then it acts", (
   it("an enemy that bleeds to death does not act", () => {
     let s = start(g, { case: "o_frail", deck: DUCKS });
     s = edit(s, (c) => { enc(c).enemies[0]!.statuses.bleeding = 3; });
-    const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(g, s, spendAction([]));
     expect(hp(r.state)).toBe(70);
   });
 });
@@ -306,7 +306,7 @@ describe("rule 96: heal, gold, relic, card choice, then follow-up leads join", (
     // The cellar edited to its last step, so one lips closes it.
     let w = start(noir, { case: "wine_cellar", deck: ["sweet_talk", ...DUCKS.slice(1)], hp: 60 });
     w = edit(w, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; });
-    const r = act(noir, w, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    const r = act(noir, w, spendAction([cardUid(1)]));
     expect(r.state.run.hp).toBe(65);
     expect(r.state.run.gold).toBe(114);
     expect(r.state.screen.screen).toBe("reward");

@@ -3,12 +3,17 @@
 // functions sit beside each operation, count, hook and static, so this is the
 // check that text and behaviour come from one place.
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Amount, CardDef, CardFace, Condition, Count, Effect, HabitCardDef, Op, Passives, RelicDef, StaticMod, Trigger } from "@yard/core";
 import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yard/core";
-import { noir } from "../src/index.ts";
+import * as contentNoir from "../src/index.ts";
+import * as contentAnchor from "../../content-anchor/src/index.ts";
+import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
+const { noir } = contentNoir;
 const tc = { game: noir, combat: null } as const;
 const chosen = { sel: "chosen" } as const;
 const player = { sel: "player" } as const;
@@ -209,7 +214,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
     ],
     [
-      "Four Dollars (V32)",
+      "The Float (V32)",
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
       "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
     ],
@@ -227,5 +232,98 @@ describe("text in combat (rule 47)", () => {
     s = play(game, play(game, play(game, s, 2), 3), 4);
     const v = observe(game, s).screen;
     expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 4 damage 3 times.");
+  });
+});
+
+// Regression (the owner, BRIEF 5.14 and 5.17, 2026-12-08: the old hook "just doesn't fit", and it was "baked into
+// everything"): no string a player reads names it, in any case or spelling. The strings are found as the story checks
+// find them (harness/checks/story): every string in the content package's exports, and the literals and JSX text of the
+// client's, the wiki's and the text game's sources, tests left out. The anchor (content-anchor) is a frozen record of
+// the old build and is not read here, except to show the scan finds what it looks for.
+describe("the old hook, in no string a player reads", () => {
+  const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|\$\s*4\b|another[\s_.-]*dollars?/i;
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+
+  /** Every string reachable from a module's exports, with its path, as the story checks read a value's strings. */
+  function stringsOf(mod: object): { readonly path: string; readonly text: string }[] {
+    const out: { path: string; text: string }[] = [];
+    const seen = new Set<unknown>();
+    const walk = (v: unknown, path: string): void => {
+      if (typeof v === "string") { if (/\s/.test(v.trim())) out.push({ path, text: v }); return; }
+      if (typeof v !== "object" || v === null || seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
+      else for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+    };
+    for (const [k, v] of Object.entries(mod)) walk(v, k);
+    return out;
+  }
+  const named = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => OLD_HOOK.test(x.text)).map((x) => `${x.path}: ${x.text}`);
+
+  // The old build's own words are the anchor's (it keeps them as a record), so this file never spells them out.
+  it("finds it where it still is: in the anchor's content, and in a source's literals and JSX text but not its comments", () => {
+    const relic = Object.values(contentAnchor.content.relics).find((r) => OLD_HOOK.test(r.name))!;
+    const name = relic.name;
+    // The seven the census found in the anchor (census.md section 1: W4, W5, W6, W9, W10, W11, W12).
+    expect(named(stringsOf(contentAnchor)).map((f) => f.slice(0, f.indexOf(":"))).sort()).toEqual([
+      "content.acts[2].ending[1][0].says.says", "content.leads.a1_8b_a_wedding_band.text", `content.relics.${relic.id}.name`,
+      "noirStory.acts[0].caption", "noirStory.black", "noirStory.intro[1].line", "noirStory.leads[10].what[0]",
+    ]);
+    const src = `const a = <button>AGAIN, FROM THE ${name.toUpperCase()}</button>; // ${name} in a comment is not read\nconst b = "${name.toLowerCase().replace(" ", "-")}";`;
+    expect(named(literals(src).map((l) => ({ path: "src", text: l.text })))).toEqual([`src: AGAIN, FROM THE ${name.toUpperCase()}`]);
+    expect(OLD_HOOK.test(name.toLowerCase().replace(" ", "-")) && OLD_HOOK.test(name.replace(" ", ""))).toBe(true);
+    expect(["The Float", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
+  });
+
+  it("is in no string of the content: the cases, leads, relics, cards, people, story, city, words and wiki", () => {
+    expect(named(stringsOf(contentNoir))).toEqual([]);
+  });
+
+  it.each([["the client", "packages/client/src"], ["the wiki", "packages/wiki/src"], ["the text game", "packages/protocol/src"], ["the play page", "tools/play-server"]])("is in none of %s's words", (_who, dir) => {
+    expect(named(sourceStrings(YARD, [dir]))).toEqual([]);
+  });
+
+  it("is not the page's title", () => {
+    const html = readFileSync(`${YARD}packages/client/index.html`, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    expect(html.match(new RegExp(OLD_HOOK.source, "gi")) ?? []).toEqual([]);
+  });
+});
+
+// Story v3 2.6, choice 1 (the owner, 2026-12-08, BRIEF 5.17: the game is Her Mark): on screen "mark" means only an X, a
+// chalk sign or the Hill's choosing, which are the story's own lines. Regression (Her Mark stage 1's look, finding 7):
+// the interface still used it for other things: "Uncommon (the marks)" on every card page of the wiki, "a red pencil
+// mark" on an elite's lead, "Its marks show before you act", "marked to miss" on a card's tooltip.
+describe("the interface's own words say \"mark\" only in the title", () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  // A word, not part of a class name or a token ("enc-tile-mark", "--mark", "data-rarity-mark").
+  const MARK = /(?<![\w-])mark(s|ed|ing)?(?![\w-])/i;
+  const said = (text: string): boolean => MARK.test(text.replace(/\bHer Mark\b/g, ""));
+  // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
+  // an expression that holds a string keeps it); a style sheet is no words at all.
+  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(text) ? "" : text.replace(/<[^>]*>/g, " ").replace(/\$\{[^"'`{}]*\}/g, " "));
+  // The development checks and fixtures speak to a builder, not a player.
+  const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
+
+  function strings(v: unknown, path: string, out: { path: string; text: string }[] = [], seen = new Set<unknown>()): { path: string; text: string }[] {
+    if (typeof v === "string") out.push({ path, text: v });
+    else if (typeof v === "object" && v !== null && !seen.has(v)) {
+      seen.add(v);
+      for (const [k, x] of Object.entries(v)) strings(x, `${path}.${k}`, out, seen);
+    }
+    return out;
+  }
+
+  it("finds the uses the look found, and passes the title and a class name", () => {
+    expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss."].filter(said)).toHaveLength(4);
+    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark"].filter(said)).toEqual([]);
+  });
+
+  it("is not in the wiki's rules, glossary or how-it-differs", () => {
+    expect(strings(contentNoir.wiki, "wiki").filter((s) => said(s.text)).map((s) => `${s.path}: ${s.text}`)).toEqual([]);
+  });
+
+  it.each([["the client", "packages/client/src"], ["the wiki", "packages/wiki/src"], ["the play page", "tools/play-server"]])("is not in %s's words", (_who, dir) => {
+    const hits = sourceStrings(YARD, [dir]).filter((s) => forPlayers(s.path) && said(words(s.text)));
+    expect(hits.map((s) => `${s.path}: ${s.text}`)).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@
 
 import { mkdirSync, readFileSync, existsSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import type { Manifest } from "../../packages/core/node/manifest.ts";
 import type { RunState, StopNo } from "../run/state.ts";
 import { renderStopPage } from "./page.ts";
 import { type Question, readStop } from "./read.ts";
@@ -18,6 +19,8 @@ export type WriteStop = {
   readonly state?: RunState;
   readonly harness?: string | null;
   readonly marks?: boolean;
+  /** The game's manifest, when the caller holds it (read.ts `StopInput`). */
+  readonly manifest?: Manifest;
 };
 
 function put(file: string, text: string): void {
@@ -28,7 +31,7 @@ function put(file: string, text: string): void {
 
 /** Writes the page and its questions. Returns the page's path inside the run folder. */
 export async function writeStopPage(w: WriteStop): Promise<{ readonly page: string; readonly file: string; readonly questions: readonly Question[]; readonly unread: readonly string[] }> {
-  const data = await readStop({ dir: w.dir, n: w.n, now: w.now, ...(w.state ? { state: w.state } : {}), harness: w.harness ?? null, marks: w.marks ?? false });
+  const data = await readStop({ dir: w.dir, n: w.n, now: w.now, ...(w.state ? { state: w.state } : {}), harness: w.harness ?? null, marks: w.marks ?? false, ...(w.manifest ? { manifest: w.manifest } : {}) });
   const folder = stopFolder(w.dir, w.n);
   mkdirSync(folder, { recursive: true });
   const file = join(folder, "index.html");

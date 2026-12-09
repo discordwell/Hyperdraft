@@ -29,7 +29,7 @@ export function faceOf(game: Game, run: RunState, uid: CardUid): CardFace | null
   const inst = cardOf(run, uid);
   const def = cardDef(game.content, inst.card);
   if (def.type === "junk") return null;
-  return inst.upgraded ? def.upgraded : def.base;
+  return inst.tier > 0 ? def.upgraded : def.base;
 }
 
 export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {
@@ -72,10 +72,10 @@ export function gainPlace(state: GameState, slot?: number): GainPlace {
  * before it. No card leaves the deck between two gains at one place, so that
  * count is exact.
  */
-export function createCard(run: RunState, card: CardId, upgraded: boolean, lifetime: CardLifetime, at: GainPlace | "start"): CardUid {
+export function createCard(run: RunState, card: CardId, tier: number, lifetime: CardLifetime, at: GainPlace | "start"): CardUid {
   const uid = cardUid(run.nextCardUid);
   run.nextCardUid += 1;
-  run.deck[uid] = { uid, card, upgraded, lifetime, origin: newOrigin(run, card, at) };
+  run.deck[uid] = { uid, card, tier, lifetime, origin: newOrigin(run, card, at) };
   return uid;
 }
 

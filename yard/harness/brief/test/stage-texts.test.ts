@@ -7,12 +7,23 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Shape, stageOf } from "../../graph.ts";
+import { type Shape, STAGES, stageOf } from "../../graph.ts";
+import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
+import { packetPath } from "../../../tools/art/catalog.ts";
+import { planPath } from "../../cmd/check.ts";
+import screensCheck from "../../checks/art/screens.check.ts";
+import { parityTablesOf } from "../../reference/parity.ts";
+import { fixtureManifest } from "../../test/fixtures/games.ts";
+import { screensSource } from "../../checks/art/run.ts";
+import { matchesAny } from "../../run/guard.ts";
+import { lanePaths } from "../../run/lanes.ts";
+import { gameFiles } from "../../scaffold/scaffold.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
 
-const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7"] as const;
+// A1 to F7 (2026-12-08): the stages after the first stop, written before the second game reaches them (BRIEF 5.20).
+const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "G1", "G2", "G3", "G4", "G5", "W1", "J1", "F1", "F2", "F3", "F4", "F5", "F6", "F7"] as const;
 const MISSING = "No stage text exists yet for this seat";
 const TEXTS = join(import.meta.dirname, "..", "..", "stages");
 const SHAPES = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
@@ -61,7 +72,70 @@ describe("the stage texts of research, story, style and mechanic", () => {
     }
   });
 
-  it("are still missing for a stage the acceptance run writes later", () => {
-    expect(seats("A1").some((b) => b.text.includes(MISSING))).toBe(true);
+  // Until 2026-12-08 this held that A1 still lacked its text. Every stage an agent works in has one now, so it holds
+  // the whole graph: a stage added without a text fails here. The session's own stages (intake, the pages) have no seat.
+  it("leave no seat of any stage an agent works in without a text", () => {
+    for (const g of STAGES.filter((x) => x.work.some((w) => SHAPES.has(w)))) for (const b of seats(g.id)) expect(b.text.includes(MISSING), b.where).toBe(false);
+  });
+});
+
+// T3-plan-path (2026-12-08): the check read a game's plan at `games/<id>/plan.ts`, the scaffold's brief said `bible/`,
+// the gameplay lane held only `bible/`, and no stage's text said who writes it. And the style stage wrote its packet as
+// `packet.md` where the art tool's catalog reads `packet-<style>.md`. Each file a text names is the file the harness
+// reads, and in the lane of the stage that writes it.
+describe("the files the stage texts name", () => {
+  const text = (f: string) => readFileSync(join(TEXTS, f), "utf8").replaceAll("<game>", "x");
+
+  it("put the plan where the checks read it, in the gameplay lane, and say T4 writes it", () => {
+    const plan = planPath("x", "yard");
+    expect(plan).toBe("yard/games/x/bible/plan.ts");
+    expect(matchesAny(plan, lanePaths("gameplay", "x"))).toBe(true);
+    expect(stageOf("T4").lanes).toEqual(["gameplay"]);
+    expect(text("T4.md")).toContain(`\`${plan}\``);
+    expect(text("T3.synthesis.md")).toContain(`\`${plan}\``);
+    expect(text("T5.md")).toContain(`\`${plan}\``);
+    const brief = gameFiles({ id: "x", title: "X", theme: "a theme", stops: [], date: "2026-12-08" })["yard/games/x/brief.md"]!;
+    expect(brief).toMatch(/\| `bible\/` \|[^\n]*`plan\.ts` \(T4, /);
+  });
+
+  it("put the style packet where the art tool's catalog reads it", () => {
+    const m = { id: "x", root: "/repo", docs: "docs/yard/x" } as unknown as Manifest;
+    const packet = packetPath(m, "<kept style>")!.slice("/repo/".length);
+    expect(packet).toBe("docs/yard/x/style/packet-<kept style>.md");
+    expect(text("T6.synthesis.md")).toContain(`\`${packet}\``);
+    expect(text("T6.revise.md")).toContain(`\`${packet}\``);
+    expect(text("T7.md")).toContain(`\`${packetPath(m, "<style>")!.slice("/repo/".length)}\``);
+  });
+
+  // The HB check, 2026-12-08: the slice's gate reads its composed screens from one folder of the art run, which no stage
+  // text named; a slice that put them elsewhere would spend a round on art.no-screens.
+  it("put the slice's composed screens where the screen check reads them", async () => {
+    const runs = mkdtempSync(join(tmpdir(), "yard-texts-screens-"));
+    const was = process.env["YARD_ART_RUNS"];
+    try {
+      // The first game, whose style (B) is settled: the folder the check reads for any game is `<art run>/final/<style>/screens`.
+      process.env["YARD_ART_RUNS"] = runs;
+      expect((await screensSource("four-dollars"))?.dir).toBe(join(runs, "final", "B", "screens"));
+      expect(screensCheck.stages).toContain("T7");
+      expect(text("T7.md")).toContain("`final/<style>/screens/`");
+    } finally {
+      if (was === undefined) delete process.env["YARD_ART_RUNS"];
+      else process.env["YARD_ART_RUNS"] = was;
+      rmSync(runs, { recursive: true, force: true });
+    }
+  });
+
+  it("put the screen list's marks where the parity check reads them, in the story stage's lane", () => {
+    expect(matchesAny("yard/games/x/bible/screens.json", lanePaths("gameplay", "x"))).toBe(true);
+    expect(stageOf("T2").lanes).toEqual(["gameplay"]);
+    expect(text("T2.synthesis.md")).toContain("`yard/games/x/bible/screens.json`");
+  });
+
+  // The HB check, 2026-12-08: the check matches a mark to its line by the table's path, and the second game's story
+  // synthesis named its founder's table parity.md; T4, which writes that game's marks, now names the paths the check reads.
+  it("name the tables by the paths the parity check matches marks against", () => {
+    const tables = parityTablesOf(fixtureManifest("lamp")).map((t) => t.from.replace("/lamp/", "/x/"));
+    expect(tables).toEqual(["yard/harness/reference/parity.json", "docs/yard/x/research/parity.json"]);
+    for (const f of ["T4.md", "T2.synthesis.md"]) for (const t of tables) expect(text(f), `${f}: ${t}`).toContain(`\`${t}\``);
   });
 });
