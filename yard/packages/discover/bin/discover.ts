@@ -1,4 +1,4 @@
-// pnpm discover --game <module>#<export> [--hard] [--act N] [--budget small|full] [--workers N] [--seeds 1,2]
+// pnpm discover --game <id>|<module>#<export> [--hard] [--act N] [--budget small|full] [--workers N] [--seeds 1,2]
 //               [--second JSON|none] [--stress K] [--fights case,case,...] [--hp N] [--out DIR] [--set key=value ...]
 //               [--deadline MINUTES] [--bill] [--gauntlet] [--no-cache]
 //
@@ -18,7 +18,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BotSpec } from "@yard/sim";
 import { contentHash } from "@yard/core";
-import { BUDGETS, DiskCache, ONE_RUN, Pool, ROLLOUT_PILOT, billOf, discover, gauntletFor, loadGame, measureBill, passOf, renderBill, renderPass, renderReport } from "../src/index.ts";
+import { BUDGETS, DiskCache, ONE_RUN, Pool, ROLLOUT_PILOT, billOf, discover, gameRefOf, gauntletFor, loadGame, measureBill, passOf, renderBill, renderPass, renderReport } from "../src/index.ts";
 import type { Budget, Config, Pilot, Report } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -27,8 +27,7 @@ const flag = (name: string): string | undefined => {
   return i < 0 ? undefined : argv[i + 1];
 };
 const has = (name: string): boolean => argv.includes(name);
-const [module, name] = (flag("--game") ?? "").split("#");
-if (module === undefined || name === undefined || module === "") throw new Error("--game <module>#<export> is needed");
+const { module, export: name } = gameRefOf(flag("--game") ?? "");
 let budget: Budget = BUDGETS[(flag("--budget") ?? "full") as keyof typeof BUDGETS];
 if (budget === undefined) throw new Error("--budget is small or full");
 argv.forEach((a, i) => {

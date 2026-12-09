@@ -34,7 +34,7 @@ describe("the planted builds, from the game's own content", () => {
     expect(game.content.starterDeck).toContain(inf.card);
     const big = applyOverrides(game, overrides(inf.content));
     const most = Math.max(...Object.values(game.content.enemies).map((e) => e.hp));
-    const card = big.content.cards[inf.card] as unknown as { base: { cost: number; effect: { op: string; amount: unknown }[] } };
+    const card = (big.content.cards as Readonly<Record<string, unknown>>)[inf.card] as { base: { cost: number; effect: { op: string; amount: unknown }[] } };
     expect(card.base.cost).toBe(0);
     expect(card.base.effect.find((op) => op.op === "damage")!.amount).toBeGreaterThan(most);
     const flat = flattened(game);
