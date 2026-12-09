@@ -247,7 +247,9 @@ export type GlyphName = (typeof GLYPHS)[number];
  * size of the grid into the art run's `final/print/screens/` (one frame a name).
  */
 export const COMPOSE_TAG = "compose";
-export const COMPOSED = ["fell", "salt", "hall-6", "hall-8", "run"] as const;
+// A fight in each place, with the course on it (T7 integrator, 2026-12-09): the run layer is the chassis's board in a
+// grid until A1 builds the story's own (LN28), so it is no composed screen of the look; the art check asks for fights.
+export const COMPOSED = ["fell", "salt", "hall-6", "hall-8"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
 

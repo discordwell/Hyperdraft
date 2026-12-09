@@ -299,7 +299,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     // A card taken and the ore kept: the run layer, with the forge open on it.
     const board = press(reward, innerKey(reward, "takeCard"));
     if (board.inner.screen.screen !== "board") throw new Missed(`the reward led to ${board.inner.screen.screen}, not the run layer`);
-    push("run", board, [composeTag("run")]);
+    push("run", board, []);
   });
 
   // Synthesis 9.1, turn by turn: the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight

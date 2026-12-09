@@ -301,7 +301,8 @@ const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
   delve_serpent: { family: "serpent", kin: "beast", main: INK.seaglass, second: INK.prussian, accent: INK.rose, heft: 1 },
   delve_maren: { family: "person", kin: "person", main: INK.violet, second: INK.rose, accent: INK.flesh, tool: "spear" },
   // The Noon Hall
-  delve_household: { family: "person", kin: "person", main: INK.lilac, second: INK.violetDark, accent: INK.flesh, tool: "none" },
+  // The households Stowe took below wear the village's sea-glass, an ink the Hall's white and violet do not hold (LN16 (2)).
+  delve_household: { family: "person", kin: "person", main: INK.seaglass, second: INK.prussian, accent: INK.flesh, tool: "none" },
   delve_tender: { family: "person", kin: "person", main: INK.rose, second: INK.slateDark, accent: INK.flesh, tool: "hook" },
   delve_tender2: { family: "person", kin: "person", main: INK.rose, second: INK.violetDark, accent: INK.flesh, tool: "hook" },
   delve_hungry: { family: "beast", kin: "beast", main: INK.gem, second: INK.lilac, accent: INK.roseLight, heft: 1 },
@@ -564,6 +565,18 @@ function room(place: Place): Drawn {
     }
 
     if (place === "fell") {
+      // The splinter's light round Wren where she stands (table.tsx fightLayout: 13% in, or her plate's half from the
+      // edge): the Fell's ground printed lit inside it, so her keyline reads on it (T7 integrator, 2026-12-09: on the
+      // bare night's ground her outline fell under the art check's line).
+      const cx = Math.max(w * 0.13, HERO_X_MIN);
+      const rx = Math.min(w * 0.16, s * 2.4);
+      const ry = Math.min(yF * 0.9, s * 3.6);
+      defs += `<clipPath id="splinter"><path d="${ellipse(cx, yF, rx, ry)}"/></clipPath>`;
+      body += `<g clip-path="url(#splinter)">${field(lightOf(GROUND.fell.lit), "lit")}</g>`;
+      body += inked(ellipse(cx, yF, rx, ry), null, INK.litRing, Math.max(1.5, s * 0.04), [0, 0]);
+    }
+
+    if (place === "fell") {
       // the night: the sky's green curtains and the moon over the turf, the heather in rose along it
       const turf = Math.round(s * 0.32);
       const skyH = top - turf;
@@ -619,6 +632,9 @@ function room(place: Place): Drawn {
     return svg(size, `<defs>${defs}</defs>${body}`, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
+
+/** Wren's feet stand no nearer the stage's left edge than this (table.tsx: the page's edge and her plate's half). */
+const HERO_X_MIN = 16 + 214 / 2;
 
 /** A room's key on the stage, by place. */
 const ROOM_KEY = "room/";

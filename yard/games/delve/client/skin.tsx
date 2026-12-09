@@ -16,6 +16,12 @@ export const INK = {
   key: "#2A3468",
   deep: "#2E3672",
   night: "#2B3A7A",
+  // The page's ground and the hand's band (T7 integrator, 2026-12-09): the night's slate, under the strong-colour line
+  // (C* 17.5 and 17.7), so the screen's colour is its figures', cards' and lights' and never the furniture's. On the
+  // night blue (C* 41.6) every composed screen read 1.2 to 2.8 hues, led by blue, against the accepted screens' 3.83
+  // (LN16 (2)).
+  slateNight: "#303D57",
+  slateDeep: "#2A3650",
   prussian: "#1E4D8C",
   azure: "#3A8FD6",
   sky: "#B9D8EE",
@@ -105,7 +111,7 @@ export const print: Skin = {
     ink: INK.key,
     paper: INK.paper,
     onPaper: INK.key,
-    ground: INK.night,
+    ground: INK.slateNight,
     line: INK.sky,
     shadow: INK.key,
     focus: INK.litRing,
@@ -131,6 +137,8 @@ export const print: Skin = {
     wall: GROUND.fell.moon.back,
     floor: GROUND.fell.moon.floor,
     sky: INK.night,
+    // The fight's hand band (fight.tsx).
+    band: INK.slateDeep,
     block: GROUND.fell.moon.face,
     deep: GROUND_MORE.deep,
     hollow: GROUND_MORE.hole,
