@@ -97,6 +97,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
    */
   readonly progress?: (es: EncSim, s: S) => number;
+  /**
+   * What its state in this fight is worth to the player where a search stops to value a position (X4b; sim eval.ts
+   * `evaluate`, at every leaf, a won fight's included), in the leaf's unit: one point of the player's health. Delve's ore
+   * dug is worth what the forge turns it into; a told arrival costs what it will hit for. Sized from the game's own
+   * rules, never fitted to a win rate (docs/yard/harness/X4-contract.md). It reads and writes nothing else:
+   * `mechanic.contract`'s probe fails one that changes the state it reads.
+   */
+  readonly value?: (es: EncSim, s: S) => number;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -253,6 +261,15 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
     if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
   }
   return false;
+}
+
+/** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */
+export function mechValue(es: EncSim): number {
+  const { defining, risk } = es.game.rules.mechanics;
+  let v = 0;
+  if (defining.value !== undefined) v += defining.value(es, mechState(es, defining));
+  if (risk?.value !== undefined) v += risk.value(es, mechState(es, risk));
+  return v;
 }
 
 /** Ask 4: each module's run state as the fight closes, before the case's rewards. */

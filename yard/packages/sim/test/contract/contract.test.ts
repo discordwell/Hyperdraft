@@ -5,12 +5,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
 import { actionNames, narrate, parseCommand, renderObservation } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { DUMMY, ECHO_STEP, LOBBER, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { DUMMY, ECHO_STEP, LOBBER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -458,5 +458,45 @@ describe("the independent check's regressions", () => {
     ]);
     // An empty stack says nothing, and the plan has no module part: the first game's plans are as they were.
     expect(endTurnPlan(fixture, s0, "")?.mech).toBeUndefined();
+  });
+});
+
+// X4b (yard/notes/harness-X4-check.md, finding 1): the searching player could not see a module's state, so on delve's
+// first cut it never dug. `value` gives the leaf what a module's state is worth (sim eval.ts evaluate, beside the first
+// game's own terms); each test below fails with it taken out of the leaf.
+describe("X4b 1: a module's state is worth something where the search stops", () => {
+  /** The fixture with neither module stating a value: the leaf as it was before X4b. */
+  const { value: _c, ...plainCairn } = cairn;
+  const { value: _e, ...plainEcho } = echo;
+  const blind: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: plainCairn, risk: plainEcho } } };
+  const best = (game: Game, s: GameState) => stackOf(leafValue(game, s, T2_DEFAULTS.weights, { steps: 0 }, false, NO_CONTEXT, T2_DEFAULTS.beam).payload)!;
+
+  it("at a won leaf: the player that reads the cairn's value stacks guards under the killing strike (their stones are carried out); without it never", () => {
+    const s0 = edit(fight("first"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const kinds = (stack: readonly CardUid[]) => stack.map((u) => cardOf(s0, u));
+    const seeing = kinds(best(fixture, s0));
+    expect(seeing.at(-1)).toBe(STRIKE);
+    expect(seeing).toContain(GUARD);
+    expect(act(s0, `endTurn:${best(fixture, s0).join(",")}`).state.run.lastEncounter?.result).toBe("victory");
+    // A won leaf is a won leaf to the player without it: the first strike that wins, with nothing under it.
+    expect(kinds(best(blind, s0))).toEqual([STRIKE]);
+  });
+
+  it("at an open leaf: the player that reads the echo's value holds back the stone that tells an arrival; without it, it stacks three", () => {
+    const guards = Array.from({ length: 10 }, () => GUARD);
+    const s0 = edit(fight("first", guards), (es) => void (stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1));
+    // The arrival comes at the next turn's start, after the leaf's enemy turn: the leaf meets it only through `value`.
+    expect(arrivalCost(read(s0))).toBeGreaterThan(0);
+    expect(best(fixture, s0)).toEqual([]);
+    expect(best(blind, s0)).toHaveLength(3);
+  });
+
+  it("the sum the leaf reads is each module's own: the cairn's stones and height, and the echo's owed arrival", () => {
+    const es = read(edit(fight("first"), (x) => {
+      Object.assign(stateOf<CairnState>(x, cairn), { height: 4, stacked: 5 });
+      stateOf<EchoState>(x, echo).owed = 1;
+    }));
+    expect(mechValue(es)).toBeCloseTo(0.2 * 5 + 0.1 * 4 - arrivalCost(es), 9);
+    expect(mechValue(read(fight("first"), blind))).toBe(0);
   });
 });

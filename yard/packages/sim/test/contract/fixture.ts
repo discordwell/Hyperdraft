@@ -12,6 +12,11 @@
 // `echo`, the risk module. It hears the cairn's public events as the turn ends: each 6 the cairn stacks (its `stacked`
 // event, by weight) tells of something coming, which arrives at the next turn's start. A strike is not heard. It keeps what it heard in the
 // run, by act. It writes its own state and arrivals, never the cairn's.
+//
+// Each states what its state is worth at a search's leaf (X4b `value`), sized from these rules and the content's
+// numbers, not fitted: a stone stacked is carried out (ten start a later cairn 2 tall, which takes 2 of a later fight's
+// hits: STONE_WORTH), and the cairn's height is paid in gold (a dollar at a tenth of an HP, as the first game's leaf
+// reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, RunState } from "@yard/core";
 import { actionId, addEnemy, arrivalOrigin, caseId, dealHit, defOf, emitMech, enemyId, gainGold, indexById, stepKey } from "@yard/core";
@@ -45,6 +50,11 @@ const stackable = (es: EncSim): CardUid[] => es.enc.piles.hand.map((h) => h.uid)
 export const weightOf = (es: EncSim, uid: CardUid, place: number): number => place * (1 + (es.run.deck[uid]?.tier ?? 0));
 
 const cairnState = (s: Json): CairnState => s as unknown as CairnState;
+
+/** A stone carried out, in HP: ten start a later fight's cairn 2 tall, which takes 2 HP of that fight's hits. */
+export const STONE_WORTH = 2 / 10;
+/** A dollar, in HP: the first game's leaf reads an optional step's gold so (sim eval.ts optionalGold). */
+export const GOLD_WORTH = 0.1;
 
 export const cairn: Mechanic = {
   id: "cairn",
@@ -129,6 +139,8 @@ export const cairn: Mechanic = {
     return { pass: hit.amount - (twice ? Math.ceil(took / 2) : took), block };
   },
   draw: (_es, s, chassis) => (cairnState(s).height >= 5 ? chassis + 1 : chassis),
+  // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.
+  value: (_es, s) => STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height,
   intentHidden: (es, s, enemy) => {
     const last = es.enc.enemies.at(-1);
     return es.enc.enemies.length > 1 && last !== undefined && last.uid === enemy && cairnState(s).height < 4;
@@ -147,6 +159,18 @@ const echoState = (s: Json): EchoState => s as unknown as EchoState;
 
 /** Noise to one arrival. */
 export const ECHO_STEP = 6;
+
+/**
+ * What a told arrival costs, in HP: the dummy's mean hit for each turn it stands, at a full stack of strikes (weights 1,
+ * 2 and 3, three times each: 18) a turn. Read from the content, so a dearer dummy is a dearer tell.
+ */
+export function arrivalCost(es: EncSim): number {
+  const def = es.game.content.enemies[DUMMY]!;
+  const num = (a: number | { readonly base: number }): number => (typeof a === "number" ? a : a.base);
+  const hits = def.pattern.actions.map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? num(op.amount) * num(op.times) : 0), 0));
+  const mean = hits.reduce((a, b) => a + b, 0) / Math.max(1, hits.length);
+  return mean * Math.ceil(def.hp / 18);
+}
 
 export const echo: Mechanic = {
   id: "echo",
@@ -191,6 +215,9 @@ export const echo: Mechanic = {
       }
     },
   },
+  // An arrival told and not yet come is a cost the leaf's enemy turn has not met: it comes at the next turn's start.
+  // A room cleared first is won, and what was told never comes: it costs nothing then (echo.room).
+  value: (es, s) => (es.enc.outcome === "victory" ? 0 : -echoState(s).owed * arrivalCost(es)),
   observe: (_es, s) => ({ owed: echoState(s).owed }),
   narrate: (view) => ((view as { owed: number }).owed > 0 ? ["Something answers the echo."] : []),
 };
