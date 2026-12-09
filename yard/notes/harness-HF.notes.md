@@ -1,0 +1,56 @@
+# HF: running notes
+
+Branch `yard-hf`, worktree `yard-hf`. The unit closes the list the HE check left (`harness-HE-check.md`): stale reader
+answers (the picture in the key, the game in the signature), the one-head gate's head and a signed result, contrast and a
+play-turn veil as facts checks, a stage hook for staging frames, and the small ones (F4's per-variant graphics pass named
+as refused for a client with its own build; the text floor's margin on a fresh build).
+
+## 2026-12-09
+
+- Read worker.md, the HE report and notes, the HE check, its notes and tools. No notes file before: starting fresh at
+  `469d030c` (equal to origin/yard-trunk).
+- Item 2 and item 5's first, `f903e979`: `harness/jobs/tree.ts` reads the head and the tree a job's steps read (`git
+  add -A` into a copy of the checkout's index, `yard/runs` and `yard/notes` taken out, `write-tree`): what the steps
+  read is decided by subtraction, every file but the run's records and prose. The head step prints "<commit> <tree>";
+  oneHead needs both equal first and last. The gate (named stage only; `--all` reads J1/F4 as gated at their own
+  stages) fails `jobs.other-head` (not the head nor an ancestor), `jobs.stale` (tree differs; names the files),
+  `jobs.no-tree` (a result from before), `jobs.unsigned` (the job runner signs every result with the machine key,
+  sign.ts), and a result of another round in a round's file. J1's art top-up now runs before the head (it writes
+  pictures). F4 names the facts pass and the save rule on each variant as refused for a client with its own build.
+  J1/F4/F6.md say the gate reads the gated head and a later fix reruns the job. Plants jobs.one-head-stale (the
+  nearest ancestor whose files differ) and jobs.one-head-unsigned (signed red, edited green). Tests: one-head 19,
+  jobs 22, machine job 11, briefs 68, harness unit 211 (2 updated).
+- Item 1, `46cc483d`: `harness/readers/look.ts`: a look is a 48x30 grid of cell means (r, g, b), compared by the largest
+  change of one channel of one cell, the same look within 12. The facts step writes it off its photograph; the camera
+  takes it of the picture it hands a reader and refuses a page whose look is not the facts' (on hfq the two are 1
+  apart). An answer is filed with the look its reader saw and counts only for a page within tolerance; the signature
+  covers the game's id. Old lines (no game) are counted as `old`, not counted, asked once. Plants
+  screen.first-look-stale and screen.first-look-copied; tests: screen and readers 136.
+- Look coarseness, measured on the fixture `hfq` (the scaffold's pack on a copy of the template; scratch tool
+  look-measure.ts), the fight-choice frame at 5 sizes, largest distance at grids 16x10/32x20/48x30/64x40: drawn again
+  0/0/0/0; shifted 0.4 px up to 2/4/6/8 (title pages up to 8 at 48x30); pictures resampled 1/2/3/4; text smoothed
+  another way 5/10/16/19 (a different smoothing mode, not noise of one renderer). Changes, least: 20% veil 31/47/48/48;
+  12% filter 136/206/210/210; hue 25 deg 16/34/35/39 (fight page); cards repainted (channels rotated) 7/8/14/14;
+  a card's picture swapped 90/209/217/217. 48x30 with 12 sits between the same renderer's noise (8) and the least
+  change (14).
+- Real path on hfq (models: opus, codex, opus newcomer / sonnet): pristine read, 15 calls, gate passes. Hand filtered
+  to 12%, rebuilt: the stage calibrated the new build and asked 15 page calls again (the HE check: 0); the gate then
+  fails 1920x1080 (2 of 3 "hidden"), the readers read the other 4. Back to pristine: 10 of 15 answers on file count
+  again (the look matches run 1), 5 asked of the newly seated sonnet. Copied folder: hfq2 (a pristine copy, the same
+  pages) with hfq's signed answers copied in: 35 lines not counted, no verdict on 5 of 5, fail; its own read passes.
+  hfv (90% veil) with hfq's answers copied in: the same. Answer line ~5.9 KB with the look.
+- Item 3, `53423d5d`, `45016d28`: the cover reading also on a play turn (a fight at rest with cards in reach, no choice
+  pending), `screen.hand-veiled` reads both and says each's least; plant `screen.hand-veiled-play`; live plant in the
+  facts step "veil over the hand on a play turn" (0.097 on the stub). `screen.text-contrast`: the faintest measured
+  run against `screen.contrast-floor` (value to measure); plant `screen.text-faint`.
+- Item 4, `3a098fd7`: `moment:<key>` and `motion:<level>` frame tags (page.ts); the hook presses the key and moves the
+  held clock 16 ms a step until a figure is in a hit, stagger or guard pose. Found on the way: a frozen page snaps
+  every placement to its end on each scene update, which killed the blow (no figure ever struck in 9.6 s): the store's
+  `holding` flag keeps the stage playing while a moment is held. And the look caught 3 of 9 moment pages drawn
+  otherwise by the camera than by the facts step (98 apart): the director rate-limits flashes over the last second of
+  held time, so the frames drawn before changed the moment; the hook lets 2 s of held time pass before the press. The
+  template's staging frames are each encounter's first blow at light, off, lively; rest frames no longer tagged
+  staging. Calibration plant `other-acts`: the same save, another legal step held at its moment, another figure
+  striking (end turn: the dummy lunges at the hero), graded against the frame's own cast.
+- The first game's frozen client built in a scratch shared clone (`hf/lane`, LFS finals checked out from the local
+  store, music beds copied from yard-story: the build's `music.ts --ensure` hung on a download). 7 min 19 s.
