@@ -170,6 +170,7 @@ Each open lead is a **pin** at its case's spot (`where.spot`, section 9): a roun
 - what going cold does: a snowflake (vanishes), a lemon (sours), a warning sign (a consequence; its tooltip names the later case) (`LeadView.goesCold`);
 - **the elite's red pencil**: a hand-drawn red grease-pencil ring round the pin (`redPencil`);
 - a soured lead: the lemon on the ring; a lead pushed off tomorrow (`pushedOutNext`): the pin tilted, loose;
+- the hot tip's elite (`LeadView.tip`, open today only): the tip's glyph beside its one day, "Hot tip, today only" in its tooltip, on the pin and on its district's station alike;
 - two leads to one case (`sameCase`): a red string between the pins.
 
 A district that holds a lead lights its windows (a soft glow on its polygon), so where the day's work is reads from across the screen. A lead that arrived this morning pulses once. The midpoint or Hard's first elite on its must-follow day (`mustFollow`) is the only pin lit; the rest are dimmed.

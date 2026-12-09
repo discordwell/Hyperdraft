@@ -17,7 +17,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { CasePicture } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
-import { LeadPop } from "./CityMap.tsx";
+import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
 import { figureOf } from "./parts.tsx";
 import type { Pin } from "./places.ts";
@@ -118,6 +118,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
               <span key={i} className="day-pip" />
             ))}
           </span>
+          {l.tip === true && <TipMark size={16} />}
           {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}

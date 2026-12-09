@@ -12,7 +12,13 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
 
 ## Asks
 
-0. None of the other parts has asked anything of office (read before each commit).
+0. Asks of office, read before each commit:
+   - **pays 2, the tip's pin marked today only**: `CityMap.tsx` `TipMark` (the `tip` glyph, tone spot, the lead
+     card's words "Hot tip, today only" / "Followed, it is that elite; let go, that elite is lost for the act.",
+     `data-hot-tip`) beside the days on a map pin, and on a district's station (`District.tsx`); bible §3.3. Test:
+     `client/test/run/hub-city.test.ts` renders the map and the Flats with a tip lead and a plain one (fails with the
+     mark taken out). It reads pays' `OpenLead.tip`, `LeadView.tip` and `SYMBOLS.tip`, so it is committed after pays'
+     R7 commit lands.
 
 (Asks I make of the other parts, and asks of me with `done <sha>`.)
 
