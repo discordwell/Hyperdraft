@@ -28,7 +28,12 @@ const PLANTS = [
   { name: "limit: the default free-space floor is 0", file: "yard/tools/play-server/hosted.ts",
     old: `freeFloor: 2 * GiB }`, new: `freeFloor: 0 }`, checks: [vitest("tools/play-server/vitest.config.ts")] },
   { name: "limit: a run's file cap never refuses", file: "yard/tools/play-server/hosted.ts",
-    old: `    if ((held ?? 0) + req.body.length > this.limits.maxRun)`, new: `    if (false)`, checks: [vitest("tools/play-server/vitest.config.ts")] },
+    old: `    if ((held ?? 0) + Buffer.byteLength(req.body, "utf8") > this.limits.maxRun)`, new: `    if (false)`, checks: [vitest("tools/play-server/vitest.config.ts")] },
+  // 2b. What a run's file takes (site2, 2026-12-08).
+  { name: "store: a header's key no browser sends is stored", file: "yard/tools/play-server/hosted.ts",
+    old: `    if (k !== null) return \`the header holds a key`, new: `    if (k === "") return \`the header holds a key`, checks: [vitest("tools/play-server/vitest.config.ts")] },
+  { name: "store: lines past a run's footer are appended", file: "yard/tools/play-server/handler.ts",
+    old: `      if (past !== null) return past;`, new: ``, checks: [vitest("tools/play-server/vitest.config.ts")] },
   // 3. The hash check.
   { name: "hash: replay takes a run of another content hash", file: "yard/packages/protocol/src/runlog/replay.ts",
     old: `  if (h.build.contentHash !== have.contentHash) return refuse(`, new: `  if (false) return refuse(`, checks: [vgame("packages/protocol/test"), vitest("harness/test/vitest.config.ts", "harness/test/runs.test.ts", "harness/test/on-build.test.ts")] },
@@ -49,7 +54,21 @@ const PLANTS = [
   { name: "switch: beacons go with RECORD RUNS off", file: "yard/packages/client/src/shared/session/runlog.ts",
     old: `    if (!this.on || url === null || t === null || this.noEndpoint) return;\n    for (const c of this.queued()) t.beacon`, new: `    if (url === null || t === null || this.noEndpoint) return;\n    for (const c of this.queued()) t.beacon`, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
   { name: "switch: Settings' RECORD RUNS no longer reaches the recorder", file: "yard/packages/client/src/shared/app/store.ts",
-    old: `    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);`, new: ``, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
+    old: `      this.deps.runlog?.setEnabled(patch.record);`, new: ``, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
+  // 5b. Off stops the record itself (site2, 2026-12-08): nothing of a run played while off is recorded or sent.
+  { name: "switch: Settings' off no longer stops the run's record", file: "yard/packages/client/src/shared/app/store.ts",
+    old: `      if (!patch.record) this.session?.stopRecording();`, new: ``, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
+  { name: "switch: a run started with RECORD RUNS off is recorded", file: "yard/packages/client/src/shared/session/session.ts",
+    old: `    if (this.box !== null && (rec === "off" || !this.box.enabled)) this.unrecorded = true;\n    else if`, new: `    if`, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
+  { name: "switch: switched off mid-run, the record goes on", file: "yard/packages/client/src/shared/session/session.ts",
+    old: `    this.recorder = null;\n    this.unrecorded = true;\n    this.save();`, new: `    this.save();`, checks: [vgame("packages/client/test/shared/runlog.test.ts")] },
+  { name: "switch (shell): a run started with RECORD RUNS off is recorded", file: "yard/packages/shell/src/session/session.ts",
+    old: `    if (s.box?.enabled === true)\n`, new: `    if (s.box !== null)\n`, checks: [vitest("packages/shell/vitest.config.ts", "packages/shell/test/runlog.test.ts")] },
+  { name: "switch (shell): switched off mid-run, the record goes on", file: "yard/packages/shell/src/session/session.ts",
+    old: `    this.recorder = null;\n    this.save();`, new: `    this.save();`, checks: [vitest("packages/shell/vitest.config.ts", "packages/shell/test/runlog.test.ts")] },
+  // 6. Every key a game keeps under its id (site2, 2026-12-08).
+  { name: "keys (shell): the player id is one key for the whole site", file: "yard/packages/shell/src/session/runlog.ts",
+    old: `player: storageKey(init.ns, KEY.player),`, new: `player: "yard.player",`, checks: [vitest("packages/shell/vitest.config.ts", "packages/shell/test/runlog.test.ts")] },
 ];
 
 const only = process.argv.slice(2);

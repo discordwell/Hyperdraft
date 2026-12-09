@@ -127,15 +127,27 @@ if (phase === "basic") {
   const fin = rid("fin");
   r = await post(chunk(fin, 0, [header(fin), act(1), foot(1)]), "198.51.100.25");
   expectStatus("a finished run (header, action, footer)", r.status, 200, JSON.stringify(r.json));
+  // Nothing past a footer is taken (site2, 2026-12-08): the chunk is refused whole; a resend of the last one appends 0.
   r = await post(chunk(fin, 1, [act(2), act(3)]), "198.51.100.25");
-  console.log(`INFO a chunk after the run's footer: ${r.status} ${JSON.stringify(r.json)} (DESIGN 4.2 names no rule for it)`);
+  expectStatus("a chunk after the run's footer (refused, nothing appended)", r.status, 409, JSON.stringify(r.json));
+  r = await post(chunk(fin, 0, [header(fin), act(1), foot(1)]), "198.51.100.25");
+  expectStatus("the finished run's last chunk again (200, 0 appended)", r.status === 200 && r.json?.appended === 0 ? 200 : r.status, 200, JSON.stringify(r.json));
   console.log(`FINISHED-RUN ${fin}`);
 
-  // Extra fields in a header: what is stored.
-  const extra = rid("extra");
-  r = await post(chunk(extra, 0, [header(extra, { email: "visitor@example.com", ip: "203.0.113.99", userAgent: "Mozilla/5.0" })]), "198.51.100.26");
-  console.log(`INFO a header with extra fields (email, ip, userAgent): ${r.status} ${JSON.stringify(r.json)}`);
-  console.log(`EXTRA-RUN ${extra}`);
+  // A header's keys are an allowlist (site2, 2026-12-08): extra fields refuse the chunk, at any level.
+  for (const [name, over] of [
+    ["email, ip, userAgent", { email: "visitor@example.com", ip: "203.0.113.99", userAgent: "Mozilla/5.0" }],
+    ["client.userAgent", { client: { speed: "normal", input: "mouse", width: 1440, height: 900, dpr: 2, userAgent: "Mozilla/5.0" } }],
+    ["who.name", { who: { kind: "human", name: "Someone" } }],
+  ]) {
+    const extra = rid("extra");
+    r = await post(chunk(extra, 0, [header(extra, over)]), "198.51.100.26");
+    expectStatus(`a header with a key no browser sends (${name})`, r.status, 400, r.json?.error ? `(${r.json.error})` : "");
+  }
+  // What a shell game's client sends is taken: its manifest id as the game, an empty cold open, its own profile.
+  const shell = rid("shell");
+  r = await post(chunk(shell, 0, [header(shell, { game: "stub" }, { coldOpen: "", profile: { runs: 1 } }), act(1)]), "198.51.100.26");
+  expectStatus("a shell game's header", r.status, 200, JSON.stringify(r.json));
 
   // A run file's cap: one run grown past 2 MiB in sub-1 MiB chunks.
   const big = rid("big");
