@@ -150,7 +150,7 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // Sorkin, from Ida's side.
     id: A1_8B, act: 1, kind: "pool", title: "A Wedding Band",
-    text: "Ida Pruitt pawned her wedding band at Sorkin's to make up your four dollars. Sorkin wrote her a ticket the way he writes everybody one, in a hand like a bank's, and he keeps a copy. If anybody in the Flats wrote down where Dot sold what she took, it was Abe Sorkin. He'll tell you he never heard of her.",
+    text: "Ida Pruitt pawned her wedding band at Sorkin's to meet the Ragman's interest. Sorkin wrote her a ticket the way he writes everybody one, in a hand like a bank's, and he keeps a copy. If anybody in the Flats wrote down where Dot sold what she took, it was Abe Sorkin. He'll tell you he never heard of her.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: SORKIN }, reads: CALENDAR,
   },
 ];

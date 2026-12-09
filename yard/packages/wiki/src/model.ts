@@ -259,7 +259,7 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
 
 export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { game, wiki, art } = source;
-  const terms = compileTerms(wiki.terms);
+  const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
   const views = examples.map((e) => viewExample(game, e));
   const covers = new Map<number, string[]>();
@@ -285,7 +285,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     // A person named by what they are ("The landlady") is not linked: "the landlady" in a sentence may be anyone's.
     ...people.filter((p) => !/^The [a-z]/.test(p.name)).map((p) => ({ key: `p:${p.slug}`, name: p.name, path: `people.html#${p.slug}`, matchers: [p.name, ...p.also].flatMap((n) => entityMatchers(n, false)) })),
   ]
-    // The game's own title ("Four Dollars" is also a card's name) is the game wherever a sentence says it.
+    // The game's own title, should a card, relic or person share its name, is the game wherever a sentence says it.
     .filter((e) => e.name !== wiki.title)
     .sort((x, y) => y.name.length - x.name.length);
   return {

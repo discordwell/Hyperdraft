@@ -33,7 +33,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
       </div>
-      {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under Four Dollars). */}
+      {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under The Float). */}
       <div className="receipt-facts">
         <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "What the case paid." }} data={{ "paid-gold": r.gold }} />}

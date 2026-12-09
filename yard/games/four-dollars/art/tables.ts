@@ -26,12 +26,12 @@ import { ACT_FIGURES, OVERLAYS } from "./acts.ts";
 import type { DebtorFigure } from "./debtors.ts";
 import { DEBTOR_FIGURES, DEBTOR_LINE } from "./debtors.ts";
 import type { HubCall, HubKind, HubLayout } from "./hub.ts";
-import { HUB, HUB_PARTS } from "./hub.ts";
+import { HUB, HUB_PARTS, hubFile } from "./hub.ts";
 import { hubSpec } from "./hubspots.ts";
 import { packet } from "./packets.ts";
 import { PEOPLE, VOICES } from "./people.ts";
 import type { ArtRow } from "./rows.ts";
-import { EXTRA_CARDS, artRows } from "./rows.ts";
+import { EXTRA_CARDS, RETIRED, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { OwnSkin } from "./skins.ts";
 import { EXTRA_POSES, OWN_SKINS } from "./skins.ts";
@@ -198,7 +198,8 @@ const PANEL: Readonly<Record<string, { readonly subject: string; readonly anchor
   ending: { subject: "a case file going onto a library shelf in the Athenaeum under a brass lamp", anchors: ["The file goes into the Athenaeum library under a brass lamp"], people: false },
   // Act 3's ending (art-acts, 2026-12-05; act3-staged §3.10): the Ledger, the doorstep both ways, the last image both ways.
   ledger: { subject: "a stack of newspapers on a corner newsstand in the morning", anchors: ["MAYOR HALE DEAD AT 71"], people: false },
-  doorstep_home: { subject: "a girl giving her mother back four dollars on a tenement doorstep", anchors: ["Dot walks home beside Augie"], people: true },
+  // Story v3 (2026-12-08): what she gives back is Ida's carbon, not four dollars.
+  doorstep_home: { subject: "a girl giving her mother back a folded carbon copy on a tenement doorstep", anchors: ["Dot walks home beside Augie"], people: true },
   doorstep_shut: { subject: "a door closing on a girl's back, a man alone on the step", anchors: ["never speaks to him again"], people: true },
   last_image: { subject: "an old hobo handing a harmonica to a man at an oil-drum fire", anchors: ["Old Tuesday hands him a harmonica"], people: true },
   last_image_alone: { subject: "an old hobo alone at an oil-drum fire with a harmonica", anchors: [], people: true },
@@ -564,6 +565,10 @@ export function noirTables(o: {
         skip(`no picture of kind ${row.kind} in tables.ts`, "none");
     }
   }
+
+  // Story v3 (2026-12-08): the old hook's pictures (rows.ts RETIRED), named with why; their files stay where they are.
+  for (const [key, r] of Object.entries(RETIRED))
+    pictures.push({ key, kind: r.kind, need: "other", file: hubFile(key), skip: `retired with the old hook (story v3, Her Mark, 2026-12-08): ${r.by} took its place; painted no more, its files kept`, as: "none" });
 
   // The hub's composites' parts (hub.ts HUB_PARTS), after every row, since each is painted from its whole.
   if (recipe.cleared !== null)

@@ -227,6 +227,6 @@ export const act2Story: ActStory = {
   act: 2,
   caption: "Rain on Cable Street. Coyle's car across the way, motor running.",
   call: { channel: "phone", words: ["The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'"] },
-  beat: ["Nothing on the desk but the rain. I walked the beat."],
+  beat: ["Nothing new on the desk but the rain. I walked the beat."],
   hazed: { crown_hill: "The Hill's gates were shut, and its lamps unlit." },
 };

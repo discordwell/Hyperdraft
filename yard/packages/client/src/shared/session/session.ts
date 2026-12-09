@@ -340,10 +340,10 @@ export class Session {
     return this.state.screen.screen === "over" ? this.state.run.seed : null;
   }
 
-  /** The run's opening panels have played (office-and-city.md §1.2): they play once a profile. */
-  markIntroSeen(): void {
-    if (this.profile.introSeen) return;
-    this.profile = { ...this.profile, introSeen: true };
+  /** The run's intro at `version` has been shown to its last panel (story v3 7.1): it plays again only for a newer one. */
+  markIntroSeen(version: number): void {
+    if (this.profile.introSeen >= version) return;
+    this.profile = { ...this.profile, introSeen: version };
     this.save();
   }
 

@@ -23,7 +23,7 @@ test("a lost run shows Room 9, then the summary", async ({ page }) => {
     // S18. Regression (2026-12-03): the panel re-chose its scene after marking it seen and fell back to a log line.
     await page.waitForTimeout(400);
     await expect(page.getByText("From the Top")).toBeVisible();
-    await expect(page.getByText("Again, from the four dollars.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Again, from what you signed.", { exact: false })).toBeVisible();
     await shot(page, "room9");
     await page.locator("[data-control=room9-next]").click();
   }

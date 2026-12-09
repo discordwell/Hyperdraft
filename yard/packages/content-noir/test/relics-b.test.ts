@@ -96,7 +96,7 @@ describe("text: every relic prints the bible's text", () => {
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
     blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    four_dollars: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+    float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
   };
 
   it("covers 12 case and neutral, 5 Fence-only and 8 boss relics, with the bible's rarities", () => {
@@ -320,9 +320,9 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("Four Dollars: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
-    expect(caseShape(begin("r_post", ["r_boot"], ["four_dollars"]))).toEqual(["2/40"]);
-    const s = begin("r_three_lips", ["r_lips"], ["four_dollars"], 50);
+  it("The Float: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+    expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
+    const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);
     const { state, events } = spendAll(setHand(s, [1]), [1]);
     expect([state.screen.screen, healed(events), state.run.hp]).toEqual(["reward", [], 50]);

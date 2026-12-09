@@ -1,0 +1,10 @@
+/* The hand face (theme/hand.ts): Kalam, by the Indian Type Foundry, under the SIL Open Font License 1.1 (OFL.txt beside
+   this file), served from the client's own files. The latin subset at 400 is all the set words need. "block": a name on
+   a picture waits for its hand rather than flashing in a stand-in face. */
+@font-face {
+  font-family: "Kalam";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./kalam-latin-400-normal.woff2") format("woff2");
+}

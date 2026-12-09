@@ -221,25 +221,25 @@ describe("boss relics", () => {
   });
 
   // "You heal no HP when you close a case. At the start of each encounter, Fill 2."
-  it("Four Dollars: Fill 2 as the encounter starts", () => {
-    const s = begin("v4_steps", [], { relics: ["four_dollars"] });
+  it("The Float: Fill 2 as the encounter starts", () => {
+    const s = begin("v4_steps", [], { relics: ["float"] });
     expect(placed(s)).toEqual(["done", "done", 0]);
   });
-  it("Four Dollars: closing a case heals nothing", () => {
-    let s = begin("v4_three_small", ["f_book"], { relics: ["four_dollars"], hp: 50 });
+  it("The Float: closing a case heals nothing", () => {
+    let s = begin("v4_three_small", ["f_book"], { relics: ["float"], hp: 50 });
     s = end(s, [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
+  it("The Float: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
     // Without it (Press Card's Fill 1 for the first step): 30 + 5, then all of the 35 missing (rule 101 since 2026-12-06).
     expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(70);
-    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
+    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["float"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
   });
-  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
-    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit"], hp: 50 }), [1]);
+  it("The Float: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+    const s = end(begin("v4_three_small", ["f_book"], { relics: ["float", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
     expect(s.run.gold).toBe(99 + 15);
@@ -296,7 +296,7 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "Whenever you apply Bleeding to an enemy, deal 2 damage to it."
-  it("Switchblade: Mark deals 2", () => {
+  it("Switchblade: Size Him Up deals 2", () => {
     const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
     expect(hp(s, 1)).toBe(198);
   });
