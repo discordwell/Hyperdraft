@@ -5,7 +5,7 @@
 // to the timeline's cues. No state library (SPEC §12).
 
 import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant } from "@yard/core";
+import { defaultTuning, knownVariant, parseSpendPayload } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -17,11 +17,13 @@ import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
+import { READ_MS_PER_WORD, TITLE_MS } from "../timeline/durations.ts";
 import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
+import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
@@ -74,8 +76,11 @@ export type Hub =
   | { readonly at: "district"; readonly district: CityDistrict }
   | { readonly at: "file" };
 
-/** The run's opening (§1.2): the cold open frozen, Augie's line on black, then the four panels (`panel` 0 to 3). */
-export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number }) & {
+/**
+ * The run's opening (§1.2): the cold open frozen, Augie's line on black, then the four panels (`panel` 0 to 3) and after
+ * the last of them Act 1's card (`act`, story v3 7.1: ACT ONE · ON ACCOUNT).
+ */
+export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number } | { readonly phase: "act" }) & {
   /** Settings' PROLOGUE: the panels again over the run, which goes on where it was after them. */
   readonly replay?: true;
 };
@@ -210,6 +215,17 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
 
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
+
+/** Act 1's call, which the run's first card carries above the case's opening (story v3 7.1); null on any other card. */
+export function firstCardCall(act: number, day: number): readonly string[] | null {
+  return act === 1 && day === 1 ? (noirStory.acts.find((a) => a.act === 1)?.call?.words ?? null) : null;
+}
+
+/** The words in some lines, as a reader counts them. */
+export const wordsIn = (lines: readonly string[]): number => lines.join(" ").split(/\s+/).filter((w) => w !== "").length;
+
+/** How long a case's first card holds at Normal: its beat, and the time Act 1's call takes to read where it carries it. */
+export const firstCardHold = (act: number, day: number): number => TITLE_MS + wordsIn(firstCardCall(act, day) ?? []) * READ_MS_PER_WORD;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -538,35 +554,44 @@ export class Store {
     this.emit();
   }
 
-  /** §3.3: newRun returns the cold open with no events; its case card plays from the observation. */
+  /**
+   * §3.3: newRun returns the cold open with no events; its case card plays from the observation. On the run's first card
+   * Act 1's call stands above the case's opening, so the card holds its beat and the call's reading time on top (Her
+   * Mark stage 1's look, defect 2: the 24 words every run hears were on screen 3.5 s). A press still skips it.
+   */
   private playCaseCard(): void {
     const s = this.session;
     if (s === null || s.obs().screen.view !== "encounter") return;
     const enc = s.obs().screen as EncounterView;
-    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: true };
+    const day = s.obs().run.day;
+    this.intro = { caseName: enc.case.name, day, firstOfRun: true };
     this.presentedScreen = "intro";
     this.lastKind = "other";
-    this.timeline.play({ events: [], expected: s.view(), kind: "other", beats: ["intro"] });
+    this.timeline.play({ events: [], expected: s.view(), kind: "other", beats: ["intro"], holds: { intro: firstCardHold(s.obs().run.act, day) } });
   }
 
   /**
-   * The run's opening moves on (§1.2, §1.4): the freeze to the black line, then each panel, the panels only on a
-   * profile that has not seen them; `toCard` (Esc) goes straight to the case card. The panels count as seen once left.
+   * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: the hook's black line opens every run):
+   * the freeze always to the black line, Esc too; black to the panels while the profile has not seen this intro
+   * (`INTRO_VERSION`), else to the case card; Esc (`toCard`) on black or a panel to the card. Showing the last panel
+   * marks the intro seen, so a run that leaves it early plays it again next time. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
     const s = this.session;
     if (p === null || s === null) return;
-    const panels = s.profile.introSeen && p.replay !== true ? 0 : PROLOGUE_PANELS;
-    const more = p.replay === true ? { replay: true as const } : {};
+    const replay = p.replay === true;
+    const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
+    const more = replay ? { replay: true as const } : {};
     let next: Prologue | null;
-    if (toCard) next = null;
-    else if (p.phase === "freeze") next = panels > 0 ? { phase: "black" } : null;
-    else if (p.phase === "black") next = { phase: "panel", panel: 0, ...more };
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : null;
-    if (next === null && (p.phase !== "freeze" || (toCard && panels > 0))) s.markIntroSeen();
+    if (p.phase === "freeze") next = { phase: "black" };
+    else if (toCard || p.phase === "act") next = null;
+    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : null;
+    // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
+    if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && p.replay !== true) this.playCaseCard();
+    if (next === null && !replay) this.playCaseCard();
     this.emit();
   }
 
@@ -732,6 +757,19 @@ export class Store {
   openNewRun(): void {
     this.appScreen = "newRun";
     this.variantChoice = this.firstChoice();
+    this.emit();
+  }
+
+  /**
+   * AGAIN, FROM THE TOP, and NEW RUN after a win: the new-run screen, its epigraph first, with the variant the run was
+   * played under chosen. Story v3 2.5 and 7.5 (the owner, 2026-12-08, BRIEF 5.17): every run opens on the epigraph,
+   * then the freeze and "Start with what I signed." (Her Mark stage 1's look, finding 11: AGAIN started the next run at
+   * the freeze).
+   */
+  fromTheTop(tuning: TuningName | null): void {
+    this.toTitle();
+    this.appScreen = "newRun";
+    this.variantChoice = knownVariant(this.deps.game, tuning) ?? this.firstChoice();
     this.emit();
   }
 
@@ -932,7 +970,7 @@ export class Store {
   /** Every card some legal end of turn can spend. */
   spendable(): ReadonlySet<number> {
     const out = new Set<number>();
-    for (const l of this.session?.obs().legal ?? []) if (l.action.t === "endTurn") for (const u of l.action.spend) out.add(u);
+    for (const l of this.session?.obs().legal ?? []) if (l.action.t === "endTurn") for (const u of parseSpendPayload(l.action.payload)!.spend) out.add(u);
     return out;
   }
 
@@ -1116,7 +1154,11 @@ export class Store {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
-    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);
+    if (patch.record !== undefined) {
+      this.deps.runlog?.setEnabled(patch.record);
+      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
+      if (!patch.record) this.session?.stopRecording();
+    }
     this.timeline.speed = this.settings.speed;
     writeSettings(this.deps.storage, this.settings);
     this.emit();

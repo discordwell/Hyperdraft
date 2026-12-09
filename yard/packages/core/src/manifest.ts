@@ -49,7 +49,10 @@ export type Manifest = {
   /** The game's documents. */
   readonly docs?: string;
   readonly art?: ArtPart;
-  /** The client that draws the game. */
+  /**
+   * What draws the game, as a path whose form says which kind (`clientOf`): a folder is a client with its own build; a
+   * `.ts` or `.tsx` module is the game's client, drawn by the shell (docs/yard/harness/X5-shell.md).
+   */
   readonly client?: string;
   /** The module the wiki reads the game's wiki data from. */
   readonly wiki?: string;
@@ -115,6 +118,10 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   for (const k of ["story", "docs", "client", "wiki", "trace"] as const) {
     if (m[k] !== undefined) out[k] = k === "story" ? text(m[k], k) : path(m[k], k);
   }
+  if (out.client !== undefined && !isClientPath(out.client)) bad(`client (${out.client}) must be a client's folder, or the .ts or .tsx module of a client the shell draws`);
+  // As for the pack: a client named and not there would be read as a game that has one, so the graphics loop, the build
+  // and the screen checks would each try to draw it (the X5 check, 2026-12-08).
+  if (out.client !== undefined && !exists(out.client)) bad(`its client ${out.client} does not exist`);
   if (m["art"] !== undefined) {
     const a = m["art"] as Record<string, unknown>;
     if (typeof a !== "object" || a === null) bad("art must be { run, style, references, table }");
@@ -141,6 +148,33 @@ export function needPart<P extends Part>(m: Manifest, part: P, what: string): No
   const v = m[part];
   if (v === undefined) throw new ManifestError(`${m.id} has no ${part}: yard/games/${m.id}/game.json names none, and ${what} needs one`);
   return v as NonNullable<Manifest[P]>;
+}
+
+/** Where the shell is, from the repository's root: it builds every game whose client is a module. */
+export const SHELL = "yard/packages/shell";
+
+/**
+ * What draws a game, read from its manifest's `client`, and where its build writes the page (from the repository's
+ * root), which the loops serve and the screen checks compare against:
+ * - `app`: a folder holding a client with its own build, which writes `<dir>/dist`;
+ * - `shell`: a module whose default export is the game's `GameClient` (packages/shell/src/game.ts), drawn by the shell,
+ *   whose build writes `yard/packages/shell/dist/<id>`.
+ */
+export type ClientPart =
+  | { readonly kind: "app"; readonly dir: string; readonly dist: string }
+  | { readonly kind: "shell"; readonly module: string; readonly dist: string };
+
+/** A TypeScript module: a client the shell draws. */
+const isModule = (p: string): boolean => p.endsWith(".ts") || p.endsWith(".tsx");
+
+/** A folder (no extension on its last segment) or a TypeScript module. */
+const isClientPath = (p: string): boolean => isModule(p) || !(p.split("/").at(-1) ?? "").includes(".");
+
+/** The game's client, or null for a game with none. */
+export function clientOf(m: Manifest): ClientPart | null {
+  const c = m.client;
+  if (c === undefined) return null;
+  return isModule(c) ? { kind: "shell", module: c, dist: `${SHELL}/dist/${m.id}` } : { kind: "app", dir: c, dist: `${c}/dist` };
 }
 
 /** Whether a part is there; a command that can run without it says what it left out. */

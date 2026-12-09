@@ -49,11 +49,15 @@ seed-art-local:
 # pictures, from the LFS pointers in $(YARD_ART_REF) on THIS machine, streamed
 # to the host as a tar; the host turns each pointer into its picture with
 # `git lfs smudge` and needs no `git fetch`. Fails while a pointer is left.
-# deploy.sh's rsync leaves art-runs/ alone, and brings the script and
-# .lfsconfig, so run it after a deploy.
+# Run it BEFORE the deploy that moves a pin to a new folder: deploy.sh's step 4
+# stops, with the old site still up, while a pinned folder is not whole on the
+# host. The script goes up with the seed (the host's copy may be an older
+# deploy's), and .lfsconfig is the host's from any earlier deploy.
 seed-yard-art:
 	@for dir in $(YARD_ART_DIRS); do \
 	  echo ">> Seeding $$dir on ${SSH_HOST}:${REMOTE_DIR} via Git LFS..."; \
+	  ssh ${SSH_HOST} "mkdir -p ${REMOTE_DIR}/scripts/roguelike" && \
+	  scp -q scripts/roguelike/seed-yard-art.sh ${SSH_HOST}:${REMOTE_DIR}/scripts/roguelike/seed-yard-art.sh && \
 	  GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $$dir \
 	    | ssh ${SSH_HOST} "cd ${REMOTE_DIR} && git lfs install --local && sh scripts/roguelike/seed-yard-art.sh $$dir" || exit 1; \
 	done

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EventBlock, Game, GameEvent, GameState } from "@yard/core";
-import { changeStacks, createLog, encSim, legalActions, newRun, observe, seed, statusTableFaults, step } from "@yard/core";
+import { changeStacks, createLog, encSim, legalActions, newRun, observe, seed, spendAction, statusTableFaults, step } from "@yard/core";
 // The text game by path: this package's own dependencies are core and the mechanics.
 import { actionNames, narrate, renderObservation } from "../../protocol/src/index.ts";
 import { PROBE_RUSH, PROBE_STATUSES, probeFive, probeGame } from "../src/index.ts";
@@ -69,7 +69,7 @@ describe("the probe's statuses", () => {
     const landed = hit.events.flatMap(all);
     expect(landed).toContainEqual(expect.objectContaining({ e: "hit", amount: 9, attack: true }));
     // It ticks at the end of its owner's side's turn.
-    const ended = act(probeFive, hit.state, { t: "endTurn", spend: [], optionalFirst: false });
+    const ended = act(probeFive, hit.state, spendAction([]));
     expect(stacks(encOf(ended.state).player.statuses, "rush")).toBe(2);
     // Its stacks never pass 9.
     const es = encSim({ game: probeFive, state: structuredClone(r.state), log: createLog(false) });

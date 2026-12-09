@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { BoardView, EventBlock, Game, GameState, LeadId, StudyView } from "@yard/core";
-import { cardUid, legalActions, newRun, observe, seed, step } from "@yard/core";
+import { cardUid, legalActions, newRun, observe, seed, spendAction, step } from "@yard/core";
 import { actionNames, narrate, parseCommand, renderObservation, shownCardTexts, statusNoteKey } from "../src/index.ts";
 import { BITER, POST, act, caseOf, edit, enc, encounterOf, end, flat, gameWith, noir, screen, skill, start, starter } from "./truth/helpers.ts";
 import { caseId } from "@yard/core";
@@ -29,7 +29,7 @@ describe("wording 3: an action that does nothing is named, with 0 and why (rule 
     expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 1 Goon", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
     expect(lines(turn3).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now: it would change nothing \(rule 155\)$/);
     // It does nothing indeed: no Goon arrives in the enemy turn.
-    const after = act(noir, turn3, { t: "endTurn", spend: [], optionalFirst: false });
+    const after = act(noir, turn3, spendAction([]));
     expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
   });
 
@@ -50,7 +50,7 @@ describe("missing information 7 and wording 17: what moves a number", () => {
     expect(biter.intent?.parts).toEqual([{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed", on: "you", stacks: 0 }] }]);
     expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 3 (counts your Exposed 0 by then, rule 47)");
     // The hit lands as shown: 3, and no Exposed after your turn ends.
-    const hits = flat(act(game, s, { t: "endTurn", spend: [], optionalFirst: false }).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
+    const hits = flat(act(game, s, spendAction([])).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
     expect(hits).toEqual([3]);
   });
 
@@ -121,7 +121,7 @@ describe("wording 8: wilds lost are not called spent symbols, and a Fill says it
   });
 
   it("the Floor's wild after two spent cards", () => {
-    const r = act(game, s, { t: "endTurn", spend: [cardUid(2), cardUid(3)], optionalFirst: false });
+    const r = act(game, s, spendAction([cardUid(2), cardUid(3)]));
     const said = narrate(r.events, observe(game, s), observe(game, r.state));
     expect(said).toContain("2 spent symbols lost: no step could take them.");
     expect(said).toContain("The Floor: 1 wild.");
@@ -135,7 +135,7 @@ describe("wording 14: a Junk card an enemy adds names the enemy and the pile", (
     const s = edit(start(game, { case: "t2_rags", deck: ["duck", "duck", "duck", "duck", "duck", "duck"] }), (c) => {
       enc(c).enemies[0]!.intent = { action: "rags" as never, hesitate: false };
     });
-    const r = act(game, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(game, s, spendAction([]));
     expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the encounter).");
     // It went to the discard pile, as the intent said ("Rags: adds a Bruise to your discard pile").
     const moves = flat(r.events).filter((e) => e.e === "cardMoved" && e.from === "deck");

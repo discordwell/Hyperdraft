@@ -31,14 +31,34 @@ export const write = (root: string, path: string, text: string): void => {
 };
 
 /** What the lane's loop does, read from a file the test writes: pass, fail, sleep, wait <ms> (its own tests take that
- * long), or race (another session pushes once). */
-const LOOP = `import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+ * long), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
+ * run of the loop is counted), or litter and litter-fail (it leaves a process of a group of its own working in the lane,
+ * changes a tracked file and writes an untracked one, then passes or fails). */
+const LOOP = `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
 const file = process.env.N2_LOOP_FILE;
 const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
 if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
 if (mode === "sleep") setTimeout(() => {}, 60000);
 if (mode.startsWith("wait ")) setTimeout(() => {}, Number(mode.slice(5)));
+if (mode.startsWith("thin ")) {
+  // A step that started on fewer workers than it asked for (the lock's patience), then works: noted as loops/steps.ts does.
+  const { appendFileSync } = await import("node:fs");
+  const [, asked, got, work] = mode.split(" ");
+  const waits = process.env.YARD_LOOP_WAITS;
+  if (waits) appendFileSync(waits, "g " + asked + " " + got + " " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(work)));
+}
+if (mode.startsWith("lockwait ")) {
+  // A step that stands waiting for the machine's worker lock, then works: it notes the wait as loops/steps.ts does.
+  const { appendFileSync } = await import("node:fs");
+  const [, wait, work] = mode.split(" ");
+  const waits = process.env.YARD_LOOP_WAITS;
+  if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(wait)));
+  if (waits) appendFileSync(waits, "- " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(work)));
+}
 if (mode.startsWith("race ")) {
   const [, remote, other, marker] = mode.split(" ");
   if (!existsSync(marker)) {
@@ -49,6 +69,25 @@ if (mode.startsWith("race ")) {
     execFileSync("git", ["-C", other, "commit", "-qm", "another session's commit"]);
     execFileSync("git", ["-C", other, "push", "-q", "origin", "main"]);
   }
+}
+if (mode.startsWith("race-runs ")) {
+  const [, remote, other, marker, count] = mode.split(" ");
+  appendFileSync(count, "a run of the loop\\n");
+  if (!existsSync(marker)) {
+    writeFileSync(marker, "");
+    execFileSync("git", ["clone", "-q", remote, other]);
+    mkdirSync(other + "/yard/runs/other", { recursive: true });
+    writeFileSync(other + "/yard/runs/other/journal.jsonl", "{}\\n");
+    execFileSync("git", ["-C", other, "add", "-f", "yard/runs/other/journal.jsonl"]);
+    execFileSync("git", ["-C", other, "commit", "-qm", "run(other): the run's record"]);
+    execFileSync("git", ["-C", other, "push", "-q", "origin", "main"]);
+  }
+}
+if (mode === "litter" || mode === "litter-fail") {
+  spawn(process.execPath, ["-e", "setTimeout(() => {}, 120000)"], { cwd: process.cwd(), detached: true, stdio: "ignore" }).unref();
+  writeFileSync("packages/sim/src/sim.ts", "export const sim = 2; // rewritten by the loop\\n");
+  writeFileSync("loop-out.txt", "the loop's own output\\n");
+  if (mode === "litter-fail") process.exit(1);
 }
 `;
 

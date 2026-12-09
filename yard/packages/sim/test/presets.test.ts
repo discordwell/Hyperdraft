@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { enc, end, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
@@ -17,7 +18,7 @@ function bestPlan(s: GameState, w: EvalWeights, game = noir): { plays: string[];
   const p = searchTurn(game, determinize(game, s, 5), { ...T2_DEFAULTS, weights: w }, { steps: 0 }).plans[0]!;
   const name = (uid: number) => s.run.deck[uid as never]!.card as string;
   const who = (uid: number | null) => (uid === null ? "" : `@${enc(s).enemies.find((e) => e.uid === uid)!.enemy}`);
-  return { plays: p.plays.map((a) => (a.t === "play" ? `${name(a.card)}${who(a.target)}` : a.t)), spend: (p.end?.spend ?? []).map(name) };
+  return { plays: p.plays.map((a) => (a.t === "play" ? `${name(a.card)}${who(a.target)}` : a.t)), spend: (p.end === null ? [] : parseSpendPayload(p.end)!.spend).map(name) };
 }
 
 const weightsOf = (skill: string): EvalWeights => botOptions(parseFlags(splitFlags(`--skill ${skill}`)).spec).t2.weights;

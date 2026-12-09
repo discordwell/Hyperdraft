@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, observe } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -32,16 +32,15 @@ function lookupOf(obs: Observation): Lookup {
   };
 }
 
-function nameOf(obs: Observation, look: Lookup, a: Action, w: Words): string {
+function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
+  const a = legal.action;
   switch (a.t) {
     case "play":
       return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
-    case "endTurn": {
-      const first = a.optionalFirst ? ", optional step first" : "";
-      if (a.spend.length === 0) return `end turn${first}`;
-      return `spend ${a.spend.map(look.card).join(" + ")}${first}`;
-    }
+    case "endTurn":
+      // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
+      return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
       const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
@@ -101,7 +100,7 @@ function nameOf(obs: Observation, look: Lookup, a: Action, w: Words): string {
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
   const w = vocabularyOf(obs).words;
-  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal.action, w), legal }));
+  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal, w), legal }));
   const seen = new Map<string, number>();
   for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
   return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
@@ -112,7 +111,8 @@ export function actionNames(obs: Observation): NamedAction[] {
  * "end turn", "scry: keep Jab #3, Duck #4; discard Shot #7", "follow The Gray Homburg", "rest". Unique within a state.
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
-  return actionNames({ ...observe(game, state), legal });
+  const obs = observe(game, state);
+  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) } });
 }
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };
@@ -211,6 +211,12 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   if (exact !== undefined) return { ok: true, legal: exact.legal };
   const scry = obs === undefined ? null : scryAnswer(s, obs);
   if (scry !== null) return scry;
+  // An end of the turn typed as its key, with a payload the defining module takes though the list leaves it out (core
+  // mechanic.ts EndTurnPayloads.menu): `step` checks it, as it checks a scry's answer.
+  if (s.startsWith("endTurn:") && obs?.screen.view === "encounter" && obs.screen.pending === null) {
+    const action: Action = { t: "endTurn", payload: s.slice("endTurn:".length) };
+    return { ok: true, legal: { key: actionKey(action), action } };
+  }
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
   // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
   // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).

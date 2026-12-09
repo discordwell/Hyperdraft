@@ -4,7 +4,7 @@
 // when nothing did are a lie."
 
 import { describe, expect, it } from "vitest";
-import { cardUid, enemyUid, observe } from "@yard/core";
+import { cardUid, enemyUid, observe, spendAction } from "@yard/core";
 import { narrate } from "../../src/index.ts";
 import { act, edit, enc, flat, noir, start } from "./helpers.ts";
 
@@ -37,7 +37,7 @@ describe("a wave with no one in it is not said to come in", () => {
       e.waves[0]!.due = e.turn + 1;
     });
     const before = observe(noir, s);
-    const r = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const r = act(noir, s, spendAction([]));
     const events = flat(r.events);
     expect(events.filter((e) => e.e === "waveIn")).toHaveLength(1);
     expect(events.filter((e) => e.e === "arrived" && enc(r.state).enemies.length > 6)).toHaveLength(0);
@@ -54,7 +54,7 @@ describe("a wave with no one in it is not said to come in", () => {
       enc(c).progress.held = { symbols: ["lens", "lens", "key", "key", "key", "key", "key"], wilds: 0 };
     });
     const before = observe(noir, s);
-    const r = act(noir, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const r = act(noir, s, spendAction([cardUid(1), cardUid(2)]));
     expect(r.state.screen.screen).not.toBe("encounter");
     const lines = narrate(r.events, before, observe(noir, r.state));
     expect(lines).toContain("Yard Bull 3 arrives (HP 24).");

@@ -10,6 +10,7 @@ import { noir, wineCellarExample } from "@yard/content-noir";
 import { guidedSession, scriptKeys } from "../../src/run/teach/guided.ts";
 import { assets, enc, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { parseSpendPayload } from "@yard/core";
 
 describe("the guided wine cellar", () => {
   it("plays its script to the closed case, suggesting each action", () => {
@@ -61,8 +62,8 @@ describe("the guided panel", () => {
     if (a.t !== "endTurn") throw new Error("the script's third action ends the turn");
     markup = render(store);
     expect(markup).toContain("Spend Snoop and Shot of Rye, then end the turn.");
-    for (const u of a.spend) expect(tagsWith(markup, { "data-hand-uid": String(u), "data-guide": "spend" })).toHaveLength(1);
-    store.setStaging(a.spend);
+    for (const u of parseSpendPayload(a.payload)!.spend) expect(tagsWith(markup, { "data-hand-uid": String(u), "data-guide": "spend" })).toHaveLength(1);
+    store.setStaging(parseSpendPayload(a.payload)!.spend);
     markup = render(store);
     expect(markup).toContain("Now end the turn.");
     expect(tagsWith(markup, { "data-region": "end-turn", "data-guide": "end" })).toHaveLength(1);

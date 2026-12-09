@@ -87,9 +87,9 @@ describe("the new-run screen's variant", () => {
 
 describe("the page's title and the run bar", () => {
   it("name a variant other than the default; the title names the build's commit", () => {
-    expect(pageTitle("Four Dollars", variantShown(noir, "extra-loose"), "fb38151b")).toBe("Four Dollars · Extra loose · fb38151b");
-    expect(pageTitle("Four Dollars", variantShown(noir, "loose"), "fb38151b")).toBe("Four Dollars · fb38151b");
-    expect(pageTitle("Four Dollars", null, null)).toBe("Four Dollars");
+    expect(pageTitle("Her Mark", variantShown(noir, "extra-loose"), "fb38151b")).toBe("Her Mark · Extra loose · fb38151b");
+    expect(pageTitle("Her Mark", variantShown(noir, "loose"), "fb38151b")).toBe("Her Mark · fb38151b");
+    expect(pageTitle("Her Mark", null, null)).toBe("Her Mark");
     expect(variantShown(noir, "tight")).toBeNull();
   });
 
@@ -205,7 +205,7 @@ describe("a card's rarity", () => {
   it("is the face's own, so a variant that moves it is drawn as it is", async () => {
     await assets();
     const { store } = pageStore(null, null);
-    const face: CardFaceView = { card: "bad_temper" as CardFaceView["card"], name: "Bad Temper", type: "habit", rarity: "uncommon", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null };
+    const face: CardFaceView = { card: "bad_temper" as CardFaceView["card"], name: "Bad Temper", type: "habit", rarity: "uncommon", cost: 1, symbols: [], upgraded: false, tier: 0, text: "", upgrade: null };
     expect(noir.content.cards[face.card]?.rarity).toBe("rare");
     expect(xl.content.cards[face.card]?.rarity).toBe("uncommon");
     const wrap = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, el));

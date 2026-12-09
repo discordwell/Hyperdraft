@@ -54,7 +54,7 @@ ensure_ssh
 
 # --- Step 1: pre-deploy gate — refuse mid-game wipes ---
 #
-# session_manager.sessions is in-memory; ``docker compose up -d --build``
+# session_manager.sessions is in-memory; step 5's ``docker compose up``
 # replaces the container and wipes every running match. Query the existing
 # server for live Ultra matches; abort unless --force is passed.
 echo ">> [1/6] Pre-deploy gate (checking for in-flight ultra matches)..."
@@ -153,43 +153,56 @@ rsync -az --delete \
 #
 # The container's bind mounts will fail to find files if these directories
 # don't exist on the host. ``make seed-art`` is the one-time hydration step;
-# we just warn here rather than refuse, so the operator can deploy code-only
-# changes even if art is mid-sync.
+# for card and SCP art we just warn here rather than refuse, so the operator
+# can deploy code-only changes even if art is mid-sync. A roguelike's pinned
+# art folder is refused while it is not whole (below).
 echo ">> [4/6] Verifying art hydration..."
-# The roguelikes' art: compose mounts the host's art-runs read-only, and each
-# game's release pin names its finals folder there (scripts/roguelike/pinned-art.sh).
 # art-runs is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
-YARD_ART_DIRS="$(cd "${SCRIPT_DIR}" && scripts/roguelike/pinned-art.sh "${DEPLOY_REF:-HEAD}" | tr '\n' ' ')"
 ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
   mkdir -p ${REMOTE_DIR}/art-runs
   card_art_count=\$(find ${REMOTE_DIR}/assets/card_art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
   scp_art_count=\$(find ${REMOTE_DIR}/frontend/public/scp-art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
   echo \"card_art=\${card_art_count} scp_art=\${scp_art_count}\"
-  for d in ${YARD_ART_DIRS}; do
-    echo \"yard_art \$d=\$(find ${REMOTE_DIR}/\$d -type f -name '*.webp' 2>/dev/null | head -10 | wc -l || echo 0)\"
-  done
 ")"
 echo "${ART_STATUS}" | sed 's/^/  /'
 if printf '%s' "$ART_STATUS" | grep -q 'card_art=0\|scp_art=0'; then
   echo "  WARN: art directory empty or missing. Run 'make seed-art' to hydrate."
 fi
-if printf '%s' "$ART_STATUS" | grep -q '^yard_art .*=0$'; then
-  echo "  WARN: a roguelike's art is missing (above); it draws every picture in code until 'make seed-yard-art'."
+# The roguelikes' art: compose mounts the host's art-runs read-only, and the
+# server serves each game the finals folder its release pin names
+# (scripts/roguelike/pinned-art.sh, the list `make seed-yard-art` seeds). Each
+# such folder must be whole on the host before the new site starts, or its
+# game would draw every picture in code (tests/test_pinned_art.py checks the
+# folder holds what the pinned build ships). Nothing has been replaced yet, so
+# stopping here leaves the old site up. YARD_ART=optional deploys anyway.
+YARD_ART_REF="${DEPLOY_REF:-HEAD}"
+YARD_ART_WANT=""
+for d in $(cd "${SCRIPT_DIR}" && scripts/roguelike/pinned-art.sh "${YARD_ART_REF}"); do
+  YARD_ART_WANT="${YARD_ART_WANT} ${d} $(git -C "${SCRIPT_DIR}" ls-tree -r --name-only "${YARD_ART_REF}" -- "${d}" | wc -l | tr -d ' ')"
+done
+YARD_ART_OK=1
+"${SSH[@]}" "$SSH_HOST" "sh -s -- ${REMOTE_DIR} ${YARD_ART_WANT}" < "${SCRIPT_DIR}/scripts/roguelike/check-art.sh" | sed 's/^/  /' || YARD_ART_OK=0
+if [ "${YARD_ART_OK}" != "1" ]; then
+  if [ "${YARD_ART:-required}" = "optional" ]; then
+    echo "  WARN: a roguelike's art is not whole on ${SSH_HOST} (above); YARD_ART=optional, so its game draws those pictures in code until 'make seed-yard-art'."
+  else
+    echo "ERROR: a roguelike's art is not whole on ${SSH_HOST} (above). Run 'make seed-yard-art YARD_ART_REF=${YARD_ART_REF}' and deploy again."
+    echo "       Nothing was restarted: the old site is still up."
+    exit 1
+  fi
 fi
 
 # --- Step 5: migrate off systemd (one-shot, idempotent), then docker compose ---
 echo ">> [5/6] Migrating off systemd (no-op if already migrated)..."
 "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && bash scripts/deploy/migrate_off_systemd.sh"
 
-echo ">> Building and (re)starting docker compose..."
-# --pull is omitted to keep base layer cached between deploys; rebuild from scratch with
-# DOCKER_BUILD_FRESH=1 if a new base image is desired.
-BUILD_FLAGS=""
-if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
-  BUILD_FLAGS="--pull"
-fi
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+echo ">> Building, then (re)starting docker compose..."
+# scripts/deploy/compose-up.sh (rsync'd above): `compose build`, then `compose up -d --no-build`, each under a time
+# limit (COMPOSE_BUILD_TIMEOUT, default 1800 s; COMPOSE_UP_TIMEOUT, default 300 s). Whatever stops it, its last lines
+# say whether the old site is still up, a new one runs, or none does; scripts/roguelike/local-site.sh runs the same
+# script here. --pull is omitted to keep the base layer cached between deploys; DOCKER_BUILD_FRESH=1 adds it.
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && DOCKER_BUILD_FRESH=${DOCKER_BUILD_FRESH:-0} COMPOSE_BUILD_TIMEOUT=${COMPOSE_BUILD_TIMEOUT:-1800} COMPOSE_UP_TIMEOUT=${COMPOSE_UP_TIMEOUT:-300} bash scripts/deploy/compose-up.sh -f docker-compose.prod.yml -p hyperdraft"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."

@@ -179,7 +179,7 @@ function run(bot: Bot, s: number, veto: (legal: readonly { key: string; action: 
     state = r.state;
   }
   const lost = state.screen.screen === "over" && state.screen.result === "lost";
-  const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card as string, c.upgraded] as const);
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card as string, c.tier > 0] as const);
   return { seed: s, survived: !lost, hpEnd: lost ? 0 : state.run.hp, cases, build: { deck, relics: [...state.run.relics] }, studies, upgrades: deck.filter(([, u]) => u).length };
 }
 

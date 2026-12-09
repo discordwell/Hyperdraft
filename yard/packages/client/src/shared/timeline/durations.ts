@@ -60,6 +60,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   shuffled: (e) => fixed(e.from === "deck" ? 300 : 400),
   paired: () => fixed(160),
   marked: () => fixed(0),
+  mech: () => fixed(0),
   handFull: () => fixed(400),
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
@@ -150,6 +151,12 @@ export const PANEL_MS = 2500;
  * 3.5 s"; it was ui-v2 section 9's 1.5 s title card, before the card carried the case's opening and steps).
  */
 export const TITLE_MS = 3500;
+
+/**
+ * How long a reader takes over a word a card adds to read, the intro's own pace: a panel holds 3 s for its 12 words at
+ * most (hub/Prologue.tsx). The run's first card holds this long a word of Act 1's call on top of TITLE_MS.
+ */
+export const READ_MS_PER_WORD = 250;
 
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),

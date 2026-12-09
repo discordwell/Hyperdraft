@@ -1,0 +1,50 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T0"
+  },
+  "at": "2026-12-08T02:18:11.703Z",
+  "machine": {
+    "mechanicsHash": "08f0ac450632f510",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "90876505d53e+dirty",
+    "load": 30.09
+  },
+  "plan": {
+    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "08f0ac450632f510",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "90876505d53e+dirty",
+        "load": 30.09
+      },
+      "evidence": "judged by the session, by hand: p0.json: four of five gate items proved (pack compiles, a whole text run won, pnpm game green in 87 s, a test picture staged as an LFS pointer, five intake rows with no conflict). The selftest is not built (K1), so that item is unproved. The disk plan fits at 100 pictures only; research counts 445 to 515, so space must be freed before the Act 1 art batch."
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

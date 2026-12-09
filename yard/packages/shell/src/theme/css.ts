@@ -1,0 +1,164 @@
+// Writes the game's skin as CSS custom properties at start-up (SPEC §9), plus the base rules every page shares. The
+// colours are the skin's (game.ts `ShellTokens`, and the game's own as `--game-<name>`); the sizes, strokes, layers and
+// times are the shell's. A component reads colours through var(--...) only (test/theme.test.ts).
+
+import type { Rarity, Skin } from "../game.ts";
+import { KEYCAP_CSS } from "../app/input.ts";
+
+export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
+
+/** The shell's sizes in design pixels: text, strokes, corners, the least a pressable thing is. */
+export const METRICS = {
+  fontSize: { "2xs": 11, xs: 12, sm: 14, md: 16, lg: 20, xl: 26, num: 22, title: 56 },
+  lineHeight: 1.35,
+  trackDisplay: "0.03em",
+  stroke: { hair: 1.5, base: 2, heavy: 4 },
+  radius: 6,
+  cardRadius: 10,
+  shadowHard: { x: 3, y: 3 },
+  tapMin: 44,
+  card: { w: 152, h: 212 },
+  time: { fast: 120, base: 200, slow: 320 },
+  layer: { stage: 0, live: 10, flight: 20, inspect: 30, dialog: 40, tip: 50, announce: 60 },
+} as const;
+
+/** A token name a custom property may carry: lower-case letters, digits and dashes. */
+const NAME = /^[a-z][a-z0-9-]*$/;
+
+function named(kind: string, name: string): string {
+  if (!NAME.test(name)) throw new Error(`a skin's ${kind} is named in lower-case letters, digits and dashes: "${name}"`);
+  return name;
+}
+
+/** Every custom property the skin defines, by name. A component reads no colour that is not one of these. */
+export function skinVars(skin: Skin): Readonly<Record<string, string>> {
+  const t = skin.tokens;
+  const m = METRICS;
+  const f = m.fontSize;
+  return {
+    "--ink": t.ink,
+    "--paper": t.paper,
+    "--on-paper": t.onPaper,
+    "--ground": t.ground,
+    "--line": t.line,
+    "--shadow": t.shadow,
+    "--focus": t.focus,
+    "--hot": t.hot.fill,
+    "--on-hot": t.hot.text,
+    "--btn": t.button.fill,
+    "--on-btn": t.button.text,
+    "--btn-frame": t.button.frame,
+    "--tip": t.tip.fill,
+    "--on-tip": t.tip.text,
+    "--chip": t.chip.fill,
+    "--on-chip": t.chip.text,
+    "--chip-frame": t.chip.frame,
+    "--plate": t.plate.fill,
+    "--on-plate": t.plate.text,
+    "--plate-frame": t.plate.frame,
+    "--hp-trough": t.plate.trough,
+    "--hp-back": t.plate.back,
+    ...Object.fromEntries(Object.entries(t.plate.health).map(([owner, ink]) => [`--hp-${named("health owner", owner)}`, ink])),
+    "--card": t.card.fill,
+    "--on-card": t.card.text,
+    "--card-frame": t.card.frame,
+    "--back": t.card.back.fill,
+    "--on-back": t.card.back.text,
+    ...Object.fromEntries(RARITIES.map((r) => [`--rarity-${r}`, t.card.rarity[r]])),
+    "--stage-keyline": t.stage.keyline ?? "transparent",
+    "--stage-flash": t.stage.flash,
+    "--stage-pool": t.stage.pool,
+    "--stage-dark": t.stage.dark,
+    "--stage-rim": t.stage.rim,
+    "--stage-shade": t.stage.shade,
+    ...Object.fromEntries(Object.entries(skin.game).map(([k, v]) => [`--game-${named("game token", k)}`, v])),
+    "--font-display": skin.fonts.faces.display,
+    "--font-body": skin.fonts.faces.body,
+    "--font-mono": skin.fonts.faces.mono,
+    "--fs-2xs": `${f["2xs"]}px`,
+    "--fs-xs": `${f.xs}px`,
+    "--fs-sm": `${f.sm}px`,
+    "--fs-md": `${f.md}px`,
+    "--fs-lg": `${f.lg}px`,
+    "--fs-xl": `${f.xl}px`,
+    "--fs-num": `${f.num}px`,
+    "--fs-title": `${f.title}px`,
+    "--lh-body": String(m.lineHeight),
+    "--track-display": m.trackDisplay,
+    "--stroke-hair": `${m.stroke.hair}px`,
+    "--stroke": `${m.stroke.base}px`,
+    "--stroke-heavy": `${m.stroke.heavy}px`,
+    "--radius": `${m.radius}px`,
+    "--radius-card": `${m.cardRadius}px`,
+    "--shadow-hard": `${m.shadowHard.x}px ${m.shadowHard.y}px 0 0 var(--shadow)`,
+    "--card-w": `${m.card.w}px`,
+    "--card-h": `${m.card.h}px`,
+    "--tap-min": `${m.tapMin}px`,
+    "--t-fast": `${m.time.fast}ms`,
+    "--t-base": `${m.time.base}ms`,
+    "--t-slow": `${m.time.slow}ms`,
+    ...Object.fromEntries(Object.entries(m.layer).map(([k, v]) => [`--z-${k}`, String(v)])),
+  };
+}
+
+/** The whole stylesheet for a skin. Pure, so a test can read it. */
+export function skinCss(skin: Skin): string {
+  const vars = Object.entries(skinVars(skin))
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("; ");
+  return `
+:root { ${vars}; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: clip; }
+body {
+  background: var(--ground); color: var(--paper);
+  font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-body);
+}
+#root { position: relative; width: 100vw; height: 100vh; overflow: clip; }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
+.mono { font-family: var(--font-mono); }
+button {
+  font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
+  min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
+  background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
+}
+button:hover:not(:disabled) { outline: 2px solid var(--focus); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
+button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
+[data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
+.paper { background: var(--paper); color: var(--on-paper); }
+.ink { background: var(--ink); color: var(--paper); }
+.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
+.tip { background: var(--tip); color: var(--on-tip); }
+.paper, .ink, .plate, .tip { border-radius: var(--radius); }
+.small { font-size: var(--fs-xs); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
+.keycap {
+  display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;
+  font-family: var(--font-display); font-size: 12px; line-height: 16px; letter-spacing: 0; pointer-events: none;
+  background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--line);
+}
+${KEYCAP_CSS}
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+/* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
+html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
+`;
+}
+
+/** Installs the stylesheet once (again for another skin). */
+export function installSkin(skin: Skin, doc: Document = document): void {
+  const id = "yard-skin";
+  let el = doc.getElementById(id);
+  if (el === null) {
+    el = doc.createElement("style");
+    el.id = id;
+    doc.head.appendChild(el);
+  }
+  el.textContent = skinCss(skin);
+  doc.documentElement.dataset["skin"] = skin.id;
+}

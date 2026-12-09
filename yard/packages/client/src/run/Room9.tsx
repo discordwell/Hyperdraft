@@ -28,9 +28,11 @@ export const ROOM9_SCENES: readonly Room9Scene[] = [
     eligible: () => false,
   },
   { id: "told-different", title: "You Told It Different", line: "'The chandeliers went out.' Last time you said the band stopped.", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
-  { id: "another-dollar", title: "Another Dollar", line: "Ida leaves another dollar at the desk, since it's taking longer than four.", eligible: (p) => p.deaths.some((d) => d.act === 2) },
+  // The owner, 2026-12-08 (BRIEF 5.17): the hook is the witness's signature, so Strand holds out the 1921 pen again (story
+  // v3 7.5). A new id, so a profile that saw the old Act 2 scene sees this one once.
+  { id: "strands-pen", title: "Where It Says Witness", line: "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'", eligible: (p) => p.deaths.some((d) => d.act === 2) },
   { id: "toe-tag", title: "Toe Tag", line: "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.", eligible: (p) => p.deaths.filter((d) => d.act === 1).length === 2 },
-  { id: "from-the-top", title: "From the Top", line: "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from the four dollars.", eligible: (p) => p.deaths.length >= 1 },
+  { id: "from-the-top", title: "From the Top", line: "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.", eligible: (p) => p.deaths.length >= 1 },
 ];
 
 export function room9Scene(p: ClientProfile): Room9Scene | null {

@@ -39,11 +39,12 @@ level: each folder exports one engine slot and one operation table.
 **Game = content + rules.** `core` cannot import `mechanics`, yet `step` must
 run the case track. So the engine takes a `Game` (`core/src/rules.ts`):
 `{ content: Content; rules: Rules }`. `content` is pure data. `rules` holds the
-operation registry and two named slots, `caseTrack` and `drink`.
-`mechanics/src/index.ts` assembles `rules`, and `content-noir` exports
-`noir = { content, rules }`. The bible's `step(content, state, action)` is
-`step(game, state, action)`. The slots are named for this game's mechanics,
-not a generic hook list; generalizing waits for the second game.
+operation registry, the case's goals (`goals`) and the game's two modules
+behind the mechanic contract (`mechanics: { defining, risk }`,
+`core/src/mechanic.ts`; docs/yard/harness/X4-contract.md): the first game's are
+`case` (the spend) and `drink`. `mechanics/src/index.ts` assembles `rules`, and
+`content-noir` exports `noir = { content, rules }`. The bible's
+`step(content, state, action)` is `step(game, state, action)`.
 
 **Toolchain.** TypeScript 7.0.2, Vitest 5.1.2, fast-check 4.11.0, pnpm 10,
 Node 25. Imports use `.ts` specifiers and every package exports `src/index.ts`,
@@ -440,12 +441,12 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | Rules | Where |
 |---|---|
 | 1-3 | `core/src/symbols.ts` |
-| 4-9 | `content.ts` CardDef, Keyword; `engine/encounter.ts` canPlayCard, finishCardPlay; `engine/turn.ts` spendSets; `engine/zones.ts` discardHandAtEndOfTurn (8) |
+| 4-9 | `content.ts` CardDef, Keyword; `engine/encounter.ts` canPlayCard, finishCardPlay; `mechanics/case/module.ts` spendSets; `engine/zones.ts` discardHandAtEndOfTurn (8) |
 | 10 | `mechanics/case/spend.ts` endTurnSpend |
 | 11 | `content.ts` faces; `run/off-duty.ts` studyAction |
 | 12-17 | `engine/turn.ts` startPlayerTurn (13 with the Drunk read and the draw's marks, V11's stored effects and V34e), endTurn (17 with V34e); `engine/encounter.ts` playCard, finishCardPlay |
 | 18-20 | `engine/zones.ts` drawCards, shuffleDiscardIntoDraw |
-| 21 | `engine/turn.ts` endTurn: step 1 is the action, steps 2 to 6 `caseTrack.endTurnSpend` (`mechanics/case/spend.ts`), step 7 `zones.discardHandAtEndOfTurn` with V31, step 8 `decayStatuses` |
+| 21 | `engine/turn.ts` endTurn: step 1 is the action, steps 2 to 6 the `case` module's turn end, `endTurnSpend` (`core/src/mechanic.ts` runTurnEnd; `mechanics/case/spend.ts`), step 7 `zones.discardHandAtEndOfTurn` with V31, step 8 `decayStatuses` |
 | 22-29 | `mechanics/case/spend.ts`, `mechanics/case/place.ts` |
 | 30-37 | `mechanics/case/progress.ts`, `steps.ts`, `place.ts` |
 | 38 | `mechanics/case/ops/fill.ts`, spend.fillWilds |
@@ -488,7 +489,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 164 | `engine/interpreter.ts` evalCount `playedThisTurn` (V2) |
 | Lint 12 | `core/src/loops.ts` loopsIn, loopOf; `content-noir/test/lints.test.ts`; the loop finder `sim/src/loops.ts`, `sim/bin/loops.ts` |
 | Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
-| Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `turn.ts` spendSets (V34a), `statuses.ts` (V34b), `case/spend.ts` and `turn.ts` spendableCards (V34c), `engine/bill.ts` (V34d), `turn.ts` (V34e), `observe.ts` (V34f); V35 to V37: `encounter.ts` finishCardPlay, `drink/ops/endReeling.ts`, interpreter evalCondition; tuning: `content.ts` Tuning, read in `turn.ts`, `engine/bill.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
+| Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `case/module.ts` spendSets (V34a), `statuses.ts` (V34b), `case/spend.ts` and `case/module.ts` spendableCards (V34c), `engine/bill.ts` (V34d), `turn.ts` (V34e), `observe.ts` (V34f); V35 to V37: `encounter.ts` finishCardPlay, `drink/ops/endReeling.ts`, interpreter evalCondition; tuning: `content.ts` Tuning, read in `turn.ts`, `engine/bill.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
 
 A rule's executable examples carry its number in `teaches`. The wiki's coverage
 check (lint 10) reads those lists.

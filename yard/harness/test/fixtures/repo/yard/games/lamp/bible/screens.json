@@ -1,0 +1,91 @@
+{
+ "marks": [
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Title and character select",
+   "mark": "changed",
+   "why": "one keeper, so no one to choose"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Neow (run start)",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Map",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Top bar (every screen)",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Combat",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Card reward",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Combat rewards",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Rest site",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Merchant",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Event (? room)",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Treasure",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Boss relic choice",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Deck view",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Death and victory",
+   "mark": "ours"
+  },
+  {
+   "table": "yard/harness/reference/parity.json",
+   "screen": "Run history and compendium",
+   "mark": "ours"
+  },
+  {
+   "table": "docs/yard/lamp/research/parity.json",
+   "screen": "The lamp room",
+   "mark": "ours"
+  },
+  {
+   "table": "docs/yard/lamp/research/parity.json",
+   "screen": "The log book",
+   "mark": "absent",
+   "why": "the night is told in the scenes"
+  }
+ ]
+}

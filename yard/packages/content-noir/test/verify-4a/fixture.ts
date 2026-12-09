@@ -5,8 +5,8 @@
 // Every expectation in the tests is written from the card's rendered text
 // (the wiki's text) and the numbered rules, never from the card's data.
 
-import type { Action, CardUid, EventBlock, Game, GameState } from "@yard/core";
-import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, progressSteps, scryShown, step, stepKey } from "@yard/core";
+import type { Action, EventBlock, Game, GameState } from "@yard/core";
+import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, parseSpendPayload, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
 import type { EnemyDef } from "@yard/core";
 import { ADVANCER, BITER, caseOf, DUMMY, enc, flatEvents, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 
@@ -110,9 +110,9 @@ export const play = (s: GameState, card: number, target: number | null = null, g
 export const playR = (s: GameState, card: number, target: number | null = null, game: Game = G) =>
   act(s, { t: "play", card: cardUid(card), target: target === null ? null : enemyUid(target) }, game);
 export const end = (s: GameState, spend: number[] = [], optionalFirst = false, game: Game = G) =>
-  act(s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }, game).state;
+  act(s, spendAction(spend.map(cardUid), optionalFirst), game).state;
 export const endR = (s: GameState, spend: number[] = [], optionalFirst = false, game: Game = G) =>
-  act(s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }, game);
+  act(s, spendAction(spend.map(cardUid), optionalFirst), game);
 export const choose = (s: GameState, card: number) => act(s, { t: "chooseCard", card: cardUid(card) }).state;
 export const done = (s: GameState) => act(s, { t: "doneChoosing" }).state;
 /** Answers the pending scry (rules 86-87): the window becomes `keep` (uids, front first); the other cards it shows are discarded. */
@@ -154,7 +154,7 @@ export const legalKeys = (s: GameState) => legalActions(G, s).map((l) => l.key a
  */
 export function spendLimit(s: GameState, game: Game = G): number {
   const shown = (observe(game, s).screen as unknown as { spendLimit: number }).spendLimit;
-  const legal = legalActions(game, s).filter((l) => l.action.t === "endTurn").map((l) => (l.action as unknown as { spend: CardUid[] }).spend.length);
+  const legal = legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [parseSpendPayload(l.action.payload)!.spend.length] : []));
   const most = Math.max(0, ...legal);
   const spendable = enc(s).piles.hand.length;
   if (most !== Math.min(shown, spendable) && most < shown) throw new Error(`screen shows spend limit ${shown} but the engine accepts at most ${most} of ${spendable} cards`);

@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
-import { actionKey, observe, step } from "@yard/core";
+import { actionKey, observe, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { examplePlay } from "../src/shared/hooks/fixtures.ts";
 import { waitIdle } from "./drive.ts";
@@ -212,7 +212,7 @@ for (const size of [WIDE, NARROW]) {
       // Screen R4 (2026-12-05): gold and the deck are a coin and the deck's glyph with their numbers, their words the tooltips.
       const goldShown = await page.locator("[data-region=run-bar] [data-gold]").innerText();
       const deckShown = await page.locator("[data-region=run-bar] [data-control=deck]").innerText();
-      check(id, "The run bar reads ACT 1 (its name THE PRUITT GIRL the tooltip), day 1 lit, the gold and the deck equal to the observation's", bar.includes("ACT 1") && !bar.includes("THE PRUITT GIRL") && actTip === "The Pruitt Girl" && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
+      check(id, "The run bar reads ACT 1 (its name ON ACCOUNT the tooltip), day 1 lit, the gold and the deck equal to the observation's", bar.includes("ACT 1") && !bar.includes("ON ACCOUNT") && actTip === "On Account" && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
       // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
       // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
       const band = page.locator("[data-band]");
@@ -431,8 +431,8 @@ for (const size of [WIDE, NARROW]) {
       const rewardN = reward === undefined ? null : reward.part === "reward" && reward.grant.grant === "gold" ? `+${reward.grant.amount}` : reward.part === "heal" ? `+${reward.amount}` : null;
       const face = await meter.getAttribute("data-meter-face");
       check(id, "The band ends in the optional step's dashed tile (its pips, its name in its tooltip) with its reward after it as a glyph and a number, and the rival's meter (the face of whoever fills it, its boxes, the glyph of what a full meter does, its name in its tooltip)", e.optional !== null && e.meter !== null && (await opt.getAttribute("data-tip")) === `${e.optional.name} · optional` && (await opt.locator(`[data-pips="${e.optional.placed}/${e.optional.size}"]`).count()) === 1 && reward !== undefined && (await rewardShown.count()) === 1 && (await rewardShown.getAttribute("data-reward-n")) === rewardN && (await meter.getAttribute("data-meter")) === `${e.meter.filled}/${e.meter.size}` && face !== null && e.meter.by.includes(face as never) && (await meter.getAttribute("data-meter-end")) !== null && e.meter.resultParts.length > 0 && (await meter.getAttribute("data-tip"))!.startsWith(e.meter.name), `${await opt.getAttribute("data-tip")} | reward ${await rewardShown.getAttribute("data-reward")} ${await rewardShown.getAttribute("data-reward-n")} of ${JSON.stringify(reward)} | ${await meter.getAttribute("data-tip")} face ${face} of ${JSON.stringify(e.meter?.by)} end ${await meter.getAttribute("data-meter-end")}`);
-      const first = o.legal.find((l) => l.action.t === "endTurn" && l.action.optionalFirst && l.action.spend.length === 1);
-      if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), first.action.spend);
+      const first = o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.optionalFirst && parseSpendPayload(l.action.payload)!.spend.length === 1);
+      if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), parseSpendPayload(first.action.payload)!.spend);
       await page.waitForTimeout(100);
       const toggle = page.locator("[data-control=optional-first]");
       check(id, 'With a card staged that a legal optionalFirst spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip', first !== undefined && (await toggle.count()) === 1 && (await toggle.locator("[data-sym=first]").count()) === 1 && (await toggle.innerText()).trim() === "" && (await toggle.getAttribute("data-tip")) === "Fill this first", (await toggle.count()) === 1 ? `${await toggle.getAttribute("data-tip")} | ${await toggle.getAttribute("aria-label")}` : "no toggle");
@@ -447,7 +447,7 @@ test("S12 encounter-hit", async ({ page }) =>
     const errors = await open(page, WIDE, S1);
     await hooks(page, (y) => y.setSpeed("normal"));
     await hooks(page, (y) => y.clock.freeze());
-    const end = (await obs(page)).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key;
+    const end = (await obs(page)).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!.key;
     await page.locator(`[data-action-key="${end}"]`).click();
     // Step the frozen clock until Augie flashes: the Ragpicker's hit has started.
     const probe = () => page.evaluate(() => (window as unknown as { __yardStage: { probe(): { figures: { who: unknown; pose: string; flash: boolean; x: number }[] } } }).__yardStage.probe());
@@ -577,7 +577,7 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     await page.locator("[data-control=room9-next]").click();
     const over = await text(page, "[data-region=over], .run-screen");
     // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
-    check("S19 1440", "The summary shows the act and the day he went down, each case worked as a day, the seed with COPY, and AGAIN, FROM THE FOUR DOLLARS", /ACT 1/i.test(over) && /day \d/i.test(over) && (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && /SEED/i.test(over) && over.includes("COPY") && /AGAIN, FROM THE FOUR DOLLARS/i.test(over), over.slice(0, 200));
+    check("S19 1440", "The summary shows the act and the day he went down, each case worked as a day, the seed with COPY, and AGAIN, FROM THE TOP", /ACT 1/i.test(over) && /day \d/i.test(over) && (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && /SEED/i.test(over) && over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -589,7 +589,7 @@ for (const size of [WIDE, NARROW]) {
       const errors = await open(page, size, null);
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
-      check(id, '"HYPERDRAFT YARD" in capitals over "Four Dollars" and "Harrow, 1931"', title.includes("HYPERDRAFT YARD") && /FOUR DOLLARS/i.test(title) && title.includes("Harrow, 1931"), title.slice(0, 80));
+      check(id, '"HYPERDRAFT YARD" in capitals over "Her Mark" and "Harrow, 1931"', title.includes("HYPERDRAFT YARD") && /HER MARK/i.test(title) && title.includes("Harrow, 1931"), title.slice(0, 80));
       const first = await page.locator("[data-region=title] button").first().innerText();
       // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
       const second = await page.locator("[data-region=title] button").nth(1).innerText();

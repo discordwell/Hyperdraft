@@ -421,6 +421,13 @@ can launch a workflow, so this stays by hand, and it stays one command.
 | `stops/<n>/` | The stop pages. |
 | `STATUS.md` | Each stage, its age, its last notes line, what it waits on, the harness's own load, the expected time of the next stop. |
 
+`advance`, `yard ask`, `yard note` and the stages' agents write the run folder in
+the trunk's checkout. `advance` commits it at its end, by its path alone, on the
+trunk and under the trunk's lock (`run/run-folder.ts`); the next stage end's push
+carries it. A key or a token in it commits nothing, and the line says where. No
+lane's paths hold `yard/runs/`, so a lane's merge of the trunk never conflicts on
+it, and a stage end whose trunk moved only in run folders keeps its loop's pass.
+
 Nothing the session knows is kept only in its memory. A new session runs
 `yard status`, then `advance`.
 
@@ -479,8 +486,8 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T0 intake | The game folder from the scaffold, `brief.md`, `run.json`, the art folder's ignore and LFS lines | The session, `yard new` | `selftest` at data level; the scaffold's pack passes `pnpm game`; the disk plan fits (2.5); a test picture is an LFS pointer; the theme read against every-game rows | A harness fix stage, after which `selftest` and `backtest` run (2.3) |
 | T1 research | The briefs this theme lacks. 40 real references as a source list with their hue, chroma and edge measures. The parity table if the theme names another reference game. Every reference figure carries its population (3.4). | Writers ‖ (at most 8 fetching), a verifier each | Every claim tagged read, counted, inferred or judged. With no stops, fewer than 40 references is a failure. | One round of gap briefs |
 | T2 story, cast and world | `story.ts`: the outline, the spine, the villain, each boss's reason, the cast with wants, the collectible, the seams. The home, the map, the services, the screen list. | `several`: 5 drafts, 3 judges (raised from 2 on 2026-12-08: the hook is what everything is built on) | The outline's story checks (6.2): the gates for any story, and each default of method taken or dropped with a reason. The screen list against the parity table (6.6). The referee's owner table has no "contradicted" row. | Revise twice, then new drafts once |
-| T3 mechanic | `plan.ts`: the defining mechanic, its promises, the forks, the growth systems, the risk resource, the statuses, the archetype tags, and whether the mechanic alone can finish an encounter. Its inputs are T2's outline and T6's pick (L13). | `several`: 5 drafts with a worked encounter (raised from 3 on 2026-12-08: the mechanic is the game, and blind drafts from one brief converge, so a late note may give each seat a different scarce thing to start from) | The module's contract fits (6.1). Three or more growth systems (L9). The risk module writes none of the defining module's state and bills at a later turn's start (L62). | As T2 |
-| T4 mechanic in text | The module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
+| T3 mechanic | The mechanic's synthesis, with the plan as a section of its own (T4 writes it as data, `bible/plan.ts`): the defining mechanic, its promises, the forks, the growth systems, the risk resource, the statuses, the archetype tags, and whether the mechanic alone can finish an encounter. Its inputs are T2's outline and T6's pick (L13). | `several`: 5 drafts with a worked encounter (raised from 3 on 2026-12-08: the mechanic is the game, and blind drafts from one brief converge, so a late note may give each seat a different scarce thing to start from) | The module's contract fits (6.1). Three or more growth systems (L9). The risk module writes none of the defining module's state and bills at a later turn's start (L62). | As T2 |
+| T4 mechanic in text | `bible/plan.ts`, where the checks read the plan; the module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
 | T5 probes | Each fork settled or kept as a named variant | A job, then `play`: 4 model players with tools, 2 first-timers | Each fork has a named measure and direction, written before measuring, never win rate. At most two forks stay open; the rest take the referee's pick, logged. Use share and surprises are reported from the model players. A fork that changes the module's state must close here. | T3, once. With no stops a second failure starts one fresh draft panel from another model seat. |
 | T6 style | Three or four style packets as composed chassis screens (a fight, a place, a card), the measures, the pick | An agent a treatment ‖, a job, a blind panel | The art checks of 7.3, floors included. The treatments differ in dominant hue. Among those that pass, the panel holding the references ranks them. | Amend the packet |
 | T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4 | `look-fix` |
@@ -515,6 +522,13 @@ The trunk is `main`. There is no long-lived branch.
   needs the lane: its work is committed on its branch, which is kept, and its
   next start resumes that branch. Nothing resets a lane or throws a branch
   away.
+- **A held lane takes the trunk before each launch and at each gate**, under
+  the end's own merge subject, so a round runs, and is gated on, the harness
+  the trunk holds now. A lane holding the uncommitted work of a round in flight
+  is not touched at its launch: the launch says so, and its gate takes the trunk
+  once it has committed that work. A merge that conflicts is undone, and the
+  stage does not launch until the lane is merged by hand; the line names the
+  files.
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -552,6 +566,10 @@ lane config, and the agents work only there.
    reason (P11), fails the `secrets` lint, leaves out a late-note row written
    before its round was launched (1.4), or moves a game's release pin (2.4).
 2. Fetch, merge trunk into the lane, run the lane's loop at the merged head.
+   Whatever the loop leaves in the lane is the loop's: a process working there
+   is stopped, a tracked file it changed is written back, and a file it wrote
+   that git does not ignore is removed. A trunk that moved only in run folders
+   while the loop ran keeps the loop's pass.
 3. Fast-forward `main` under a local lock. Push. A rejected push is fetched,
    merged and retried; it is not a failed stage. A push has a time limit and
    a fault code of its own. Before a push that carries pictures the art
@@ -594,7 +612,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 90 s, 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
+| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
@@ -648,7 +666,7 @@ harness is fixed: `pnpm yard advance --game <id> --regate <stage> --why "<what
 was fixed>"` puts the stage back at its failed round's gate, withdraws the fix
 round that failure opened before it launches and gives its count back, merges
 the current trunk into the lane, since a lane's gate runs the lane's own
-checks, and gates it as `advance` does. It is a `by hand` row. It is refused
+checks (as every launch and gate does, 2.3), and gates it as `advance` does. It is a `by hand` row. It is refused
 once the fix round is launched, when the lane changed since that round's
 checkpoint, and when the trunk does not merge into the lane.
 
@@ -1344,16 +1362,21 @@ all three acts in rough form. Then Act 1 in full, then the rest. Numbers come
 after the players.
 
 A game is typed content on the shared chassis plus its own mechanic modules
-behind the contract of G A.2 (a new file, `packages/core/src/mechanic.ts`,
-built in X4): `init`, `legal`, `apply`, `hooks`, `won`, `progress`,
-`vocabulary`, `observe`, `narrate`, `features`, `frameTags`, with roles
-`defining` and `risk`, and one declared property, `secondWay`: whether the
-mechanic alone can finish an encounter. Four Dollars' mechanic declares it
-(L18). A new game's need not, and nothing forces it to. A risk
-module writes none of the defining module's state or limits and bills only at
-a later turn's start. That holds L62 by structure. `plan.ts` in the game's
-bible is the part tools read: archetypes, growth systems, the mechanic's id,
-counts, the hub's places, and the promises.
+behind the contract (`packages/core/src/mechanic.ts`, built in X4; the page is
+`docs/yard/harness/X4-contract.md`): `init` and `run` (its state in a fight and
+in the run, plain JSON in the save), `hooks` (`turnStart`, `turnEnd`, in a
+fixed order by role), `canPlay`, `endTurn` (the end-turn payload the turn
+search grows), `beforeBlock`, `draw`, `intentHidden`, `observe`, `narrate`,
+`check`, `rules`, `tuning` and `writes`, with roles `defining` and `risk`, and
+one declared property, `secondWay`: whether the mechanic alone can finish an
+encounter. Four Dollars' mechanic declares it (L18). A new game's need not, and
+nothing forces it to. A risk module writes none of the defining module's state
+or limits and bills only at a later turn's start. That holds L62 by structure,
+by the check of its declared writes, and by the engine's comparison around
+every risk hook. `plan.ts` in the game's bible (`yard/games/<id>/bible/plan.ts`,
+written by T4) is the part tools read: the modules' ids, the growth systems,
+archetypes, counts, the hub's places, and the promises. `mechanic.contract`
+reads it beside the modules (T4's gate).
 
 Content is TypeScript. `checkGame(game)` in `packages/lint` returns faults a
 generator can fix from. Authors loop on it until no gating fault remains.
@@ -1501,7 +1524,11 @@ intro, a map, a shop scene, glyph intents, few words, a rarity mark. Research
 unit R1 writes one table: the reference game's screens, the affordances on
 each, the words at rest on each. At T2 and G2 every line is marked present,
 or absent with its reason. A line with neither fails. A reference is read for
-its reasons (L80), so "absent, because" is a fair answer.
+its reasons (L80), so "absent, because" is a fair answer. A game whose theme
+names a second reference game keeps that game's table in its research,
+`<docs>/research/parity.json`. The marks are data, `bible/screens.json`, which
+the story stage writes: `ours`, `changed` with how, or `absent` with why, one a
+line of each table. The gate `parity.screen-list` reads every line of both.
 
 ### 6.7 The wiki
 
@@ -1580,8 +1607,35 @@ cannot place fails, with each such file named, and so does a part that
 decides and read nothing: a check that looked at too little has not passed.
 Coverage asks each enemy for every pose the game's pose plan paints
 (`games/<id>/style/poses.json`, written by the style stage; idle, attack and
-hit when a game has none). An art plant reads the game's own folder where its
-art run's `plants.json` names one.
+hit when a game has none), and nothing of the scaffold's stand-in keys. It
+holds every content key at G3, not at G1, whose gate holds a pilot. An art
+plant reads the game's own folder where its art run's `plants.json` names one.
+
+The owner judges composed screens, so the art check reads them whole: a
+picture named `screen.<name>`, or any picture in a folder named `screens`.
+Each screen holds at least as many hues as the least of the screens the owner
+accepted, and its figure band is at most as busy as their busiest. The measure
+scales a screen to 1920 by 1080 before it reads edges, and an upscale fattens
+them, so the accepted screens are recorded at each width a game ships and a
+screen is held to them at its own width. Each figure of a screen's mask
+(`masks/<file>`) keeps its outline on its ground: the difference just inside
+and just outside its alpha edge, its median at least and its share under the
+line at most, those of the figures the game's references record. The anchors
+and the line are in the references' accepted block (`record.ts --screens`,
+`--outline`). `art.screens` (T7, G1, G3, F1) and `art.outline` (G1, G3, F1)
+read `<art run>/final/<style>/screens/`, where each art stage composes its
+fights with the pictures it keeps; a stage that composed none fails.
+
+The finals tool names no game. A game's art table says what it shows and how
+each picture is finished: its own `games/<id>/art/finals.ts`, or for a game
+whose art tables are data, the table the catalog plans. The catalog paints
+the game's pose plan, and reads the style's packet from the game's folder
+first (`games/<id>/style/packet-<style>.md`), where an art stage, which
+cannot write the game's documents, may amend it. Before it writes a batch's
+jobs, the catalog sizes the run's disk plan again at the art plan's figure
+and refuses a batch the volume cannot hold with the floor. One image batch
+runs at a time on the machine (a lock in `codex_image.py`), and a batch stops
+after three jobs in a row fail.
 
 ### 7.4 Two loops, one integration, and the standing screen checks
 
@@ -1668,7 +1722,7 @@ sections 10 to 12 found tied to the first game.
 | `harness/reference/` | The reference game's data: the parity table, pace, growth by act, its two difficulties | Growth and pace are in `docs/yard/research`. The rest is not collected. | Research unit R1. |
 | `harness/fixtures/` | The first game's recorded states for `backtest` | New | Three forms (3.8): the anchor game, content exported as JSON at a commit, and old screens stored as frame facts. `index.json` names the commit and path each came from. |
 | `harness/scaffold/` | The template for a game folder with a pack that compiles and plays | New | |
-| `games/<id>/` | G A.4's tree: `game.json`, `release.json` (the pin the shelf builds from, 2.4), `brief.md`, `bible/` (with `plan.ts`, `story.ts`, `rules.json`), `content/`, `mechanics/`, `examples/`, `wiki/`, `style/`, `art/`, `audio/`, `skin/`, `players/`, `variants/` | New for each game | The first game stays where it is. `games/four-dollars/game.json` points at `packages/content-noir`, `docs/yard/noir` and its art run. |
+| `games/<id>/` | G A.4's tree: `game.json`, `release.json` (the pin the shelf builds from, 2.4), `brief.md`, `bible/` (with `plan.ts`, `story.ts`, `screens.json`, `rules.json`), `content/`, `mechanics/`, `examples/`, `wiki/`, `style/`, `art/`, `audio/`, `skin/`, `players/`, `variants/` | New for each game | The first game stays where it is. `games/four-dollars/game.json` points at `packages/content-noir`, `docs/yard/noir` and its art run. |
 
 ### 8.2 Stage scripts, skills, documents
 

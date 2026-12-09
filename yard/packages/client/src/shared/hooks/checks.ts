@@ -16,6 +16,7 @@ import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
+import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Figure = StageProbe["figures"][number];
@@ -803,7 +804,7 @@ function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "
  */
 async function ghosts(store: Store, e: EncounterView, obs: Observation): Promise<string[]> {
   if (e.pending !== null) return [];
-  const ends = obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 && !l.action.optionalFirst ? [l.action.spend] : []));
+  const ends = obs.legal.flatMap((l) => (l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length > 0 && !parseSpendPayload(l.action.payload)!.optionalFirst ? [parseSpendPayload(l.action.payload)!.spend] : []));
   const spend = ends.reduce<readonly number[] | null>((a, b) => (a === null || b.length > a.length ? b : a), null);
   const plan = spend === null ? null : (store.currentSession()?.plan(spend as never, false) ?? null);
   if (spend === null || plan === null) return [];
@@ -829,7 +830,7 @@ async function ghosts(store: Store, e: EncounterView, obs: Observation): Promise
  */
 async function staged(store: Store, obs: Observation): Promise<string[]> {
   const out: string[] = [];
-  const spends = [...new Set(obs.legal.flatMap((l) => (l.action.t === "endTurn" ? [JSON.stringify(l.action.spend)] : [])))].map((x) => JSON.parse(x) as number[]);
+  const spends = [...new Set(obs.legal.flatMap((l) => (l.action.t === "endTurn" ? [JSON.stringify(parseSpendPayload(l.action.payload)!.spend)] : [])))].map((x) => JSON.parse(x) as number[]);
   const a = appBox()!;
   for (const spend of spends) {
     store.setStaging(spend as never, false);

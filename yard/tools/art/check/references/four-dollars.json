@@ -2044,7 +2044,76 @@
     "edgeBand": 0.0117
    }
   ],
-  "edgeBandMax": 0.0655
+  "edgeBandMax": 0.0655,
+  "screens": {
+   "what": "the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships",
+   "method": "07185bdac267",
+   "widths": [
+    1024,
+    1280,
+    1440,
+    1920,
+    2560
+   ],
+   "files": [
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared.jpg",
+     "sha256": "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.74,
+     "edgeBand": {
+      "1024": 0.1206,
+      "1280": 0.1143,
+      "1440": 0.1122,
+      "1920": 0.1055,
+      "2560": 0.1071
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_office.jpg",
+     "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 3.83,
+     "edgeBand": {
+      "1024": 0.1129,
+      "1280": 0.1068,
+      "1440": 0.1049,
+      "1920": 0.0983,
+      "2560": 0.0999
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_rooftop.jpg",
+     "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.38,
+     "edgeBand": {
+      "1024": 0.1144,
+      "1280": 0.1078,
+      "1440": 0.1057,
+      "1920": 0.099,
+      "2560": 0.1006
+     }
+    }
+   ],
+   "hues": 3.83,
+   "edgeBandAt": {
+    "1024": 0.1206,
+    "1280": 0.1143,
+    "1440": 0.1122,
+    "1920": 0.1055,
+    "2560": 0.1071
+   }
+  }
  },
  "discarded": [
   {

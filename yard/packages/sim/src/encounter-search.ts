@@ -46,7 +46,7 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): void {
     resolvePending(es, counter);
   }
   if (es.enc.outcome !== null || plan.chance || plan.end === null) return;
-  endTurn(es, plan.end.spend, plan.end.optionalFirst);
+  endTurn(es, plan.end);
   counter.steps++;
 }
 

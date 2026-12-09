@@ -1,0 +1,50 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T3"
+  },
+  "at": "2026-12-09T02:25:15.009Z",
+  "machine": {
+    "mechanicsHash": "39c0000b1b1ab638",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "f9e5e76e3774",
+    "load": 26.26
+  },
+  "plan": {
+    "source": "counts derived from the content (games/delve/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "39c0000b1b1ab638",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "f9e5e76e3774",
+        "load": 26.26
+      },
+      "evidence": "judged by the session, by hand: Round 2 by hand against the gate's three parts. Growth systems: five, the course's length now grows by place and is measured, the forge ladder is played inside an act (met). The risk module writes none of the defining module's state: met by structure in the simulation, and the contract as built runs every risk hook under a comparison of the defining state. The contract fits: the eight gaps are written as signatures and the harness built them on its own branch; the registered check that holds a module to it runs at T4. The referee: no owner row contradicted; five findings, none against the base. Findings 1 to 3 (the Fell's turn, light on the Fell, a spike's bill) are fork-shaped and go to T4 and T5 with measures named before measuring (LN23); findings 4 and 5 are T4's reading against the contract as built. A third revise on a throwaway simulation would settle less than the real module will."
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

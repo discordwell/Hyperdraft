@@ -33,7 +33,7 @@ def _build(root: Path, gid: str) -> dict:
     (game / "save-format.json").write_text(json.dumps({"key": f"yard.{gid}.save", "v": 1, "schema": 1, "contentHash": "h"}))
     (game / "audio").mkdir()
     (game / "audio" / "index.json").write_text('{"beds": {"a": 1}}')
-    return {"id": gid, "game": gid, "title": gid, "saveKey": f"yard.{gid}.save", "runlogFormat": 1, "formerly": [], "art": None}
+    return {"id": gid, "game": gid, "title": gid, "saveKey": f"yard.{gid}.save", "runlogFormat": 1, "formerly": [], "art": None, "wiki": False}
 
 
 class _Store:
@@ -108,7 +108,7 @@ def test_checks_every_game_the_server_lists_and_the_run_log_round_trip(tmp_path)
         store.server.shutdown()
     assert r.returncode == 0, r.stdout + r.stderr
     assert "OK the shelf lists 2 games: alpha, beta" in r.stdout
-    assert "OK alpha: page and scripts served; 1 music beds; no art named" in r.stdout
+    assert "OK alpha: page and scripts served, no wiki; 1 music beds; no art named" in r.stdout
     assert "OK beta: page and scripts served" in r.stdout
     assert "OK run log route: a malformed chunk answered 400" in r.stdout
     assert "(200, 1 appended), then sent again (200, 0 appended)" in r.stdout
@@ -138,3 +138,23 @@ def test_fails_when_runs_are_not_recorded(tmp_path):
         server.should_exit = True
     assert r.returncode == 1
     assert "FAIL run log route: a malformed chunk answered 503" in r.stdout
+
+
+# The shelf links a game's rules wiki when the list says it has one (games-json.mjs reads it from the build). A listed
+# wiki the server does not serve would be a link to a 404, so the deploy fails on it.
+def test_fails_when_a_listed_wiki_is_not_served(tmp_path):
+    alpha = {**_build(tmp_path, "alpha"), "wiki": True}
+    beta = {**_build(tmp_path, "beta"), "wiki": True}
+    (tmp_path / "beta" / "wiki").mkdir()
+    (tmp_path / "beta" / "wiki" / "index.html").write_text("wiki")
+    (tmp_path / "games.json").write_text(json.dumps({"games": [alpha, beta]}))
+    store = _Store()
+    server, base = _serve(tmp_path, store.url)
+    try:
+        r = _check(base)
+    finally:
+        server.should_exit = True
+        store.server.shutdown()
+    assert r.returncode == 1
+    assert "FAIL alpha: HTTP Error 404" in r.stdout
+    assert "OK beta: page and scripts served, its wiki;" in r.stdout

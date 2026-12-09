@@ -26,7 +26,8 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pathIn } from "../packages/core/node/manifest.ts";
 import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
-// The places between cases are the client's city, which is the first game's (steps.ts needClient).
+// The places between cases are the client's city: the first game's, whose client is the one with its own build that
+// records frames by play (a game the shell draws stops above).
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
@@ -38,7 +39,12 @@ const flag = (name: string): string | undefined => {
   return i < 0 ? undefined : argv[i + 1];
 };
 const manifest = loopGame(argv);
-needClient(manifest, "pnpm game:frames");
+// A game the shell draws has no player yet that records its frames (X4's frameTags): its client scripts them, and its
+// page gives them to the graphics loop (`__yard.frames()`), which keeps them in loops/.cache/<id>/frames.jsonl.
+if (needClient(manifest, "pnpm game:frames").kind === "shell") {
+  console.log(`game:frames: ${manifest.id} is drawn by the shell: its frames are the ones its client scripts, which \`pnpm gfx --game ${manifest.id}\` reads from its page into loops/.cache/${manifest.id}/frames.jsonl. Nothing to record until a player plays it.`);
+  process.exit(0);
+}
 const asWritten = await loadGame(gameRefOf(manifest));
 const tuningFlag = flag("--tuning");
 const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;
@@ -276,7 +282,9 @@ function placeFrames(from: readonly Frame[]): Frame[] {
     }
     const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
     if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
-    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel3"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
+    // Her Mark (BUILD.md K9): the intro's panels 2 and 4 (the desk's carbon and the stove), each with words set on it;
+    // then Act 1's card after the last panel (story v3 7.1, ACT ONE · ON ACCOUNT).
+    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel1", "panel3", "act"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
   }
   return out;
 }

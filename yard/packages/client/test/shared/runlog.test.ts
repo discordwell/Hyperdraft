@@ -1,7 +1,8 @@
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): a run played in the client is recorded action by
 // action, undos and look-ups included; the record replays to the run; it goes out in chunks at a case's end, a new day,
 // the run's end and a hidden page, queued while offline (and the game plays the same); the browser keeps finished and
-// abandoned runs; Settings' switch stops it; a save from before the recorder still becomes a record.
+// abandoned runs; Settings' switch off stops the record itself, so nothing of a run played while off is recorded or
+// sent; a save from before the recorder still becomes a record.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
@@ -15,7 +16,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Transport } from "../../src/shared/session/runlog.ts";
-import { HISTORY_CHARS, HISTORY_KEY, OUTBOX_CHARS, OUTBOX_KEY, RUN_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
+import { HISTORY_CHARS, HISTORY_KEY, OUTBOX_CHARS, OUTBOX_KEY, PLAYER_KEY, RUN_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { tipLook } from "../../src/shared/app/looks.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
@@ -165,7 +166,7 @@ describe("a run played in the client is recorded", () => {
     expect(n.beacons).toEqual([]);
   });
 
-  it("the switch off sends nothing; the history is still kept in the browser", async () => {
+  it("the switch off records nothing: nothing is sent, and the browser keeps no history and makes no player id", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
@@ -174,9 +175,11 @@ describe("a run played in the client is recorded", () => {
     await b.flush();
     s.pageHidden();
     s.abandon();
+    expect(s.recordLines()).toBeNull();
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
-    expect(JSON.parse(store.getItem(HISTORY_KEY)!)).toHaveLength(1);
+    expect(store.getItem(HISTORY_KEY)).toBeNull();
+    expect(store.getItem(PLAYER_KEY)).toBeNull();
   });
 
   // Regression (site check, 2026-12-08): a flush or a beacon that ignored RECORD RUNS passed every test, because no test
@@ -205,33 +208,43 @@ describe("a run played in the client is recorded", () => {
     expect(n.posted).toHaveLength(queued);
   });
 
-  // Regression (ux look, 2026-12-06, defect 1): off dropped the queue and the lines taken while off, so a run switched
-  // off and on again reached the server without its start (actions 14 to 20, no header) and the reader skipped it.
-  it("switched off and on again mid-run, the run still reaches the server whole, from its start", async () => {
+  // Regression (site check, 2026-12-08, "Open"): off kept recording the run in the browser, and switched on again it
+  // sent the part played while off. Off now ends the run's record where it stands. What reached the server before is a
+  // run from its start with no hole (ux look, 2026-12-06, defect 1: a run once reached it without its start), and
+  // nothing played after reaches it, though the switch go on again or the page reload.
+  it("switched off mid-run, the record stops where it stands: on again, or after a reload, nothing played since is sent", async () => {
     const store = memoryStore();
     const n = net();
-    n.online = false;
     const b = box(store, n);
     const s = Session.newRun(noir, { seed: 5, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
     let m = play(s, 5, 40);
-    expect(b.queued().length).toBeGreaterThan(0);
+    await b.flush();
+    const before = lines(n.posted);
+    expect(before[0]?.t).toBe("head");
     b.setEnabled(false);
-    n.online = true;
-    m = play(s, 5, 60, m);
-    s.pageHidden();
-    await b.flush();
-    expect(n.posted).toEqual([]);
+    s.stopRecording();
+    expect(s.recording).toBe(false);
+    expect(s.recordLines()).toBeNull();
+    m = play(s, 5, 30, m);
     b.setEnabled(true);
-    const final = play(s, 5, 2000, m);
-    if (s.obs().screen.view !== "over") s.abandon();
+    m = play(s, 5, 30, m);
+    s.pageHidden();
+    const load = readSave(store, noir);
+    if (load.kind !== "ok") throw new Error(load.kind);
+    expect(load.envelope.rec).toBe("off");
+    const back = Session.resume(noir, load.envelope, store, b);
+    expect(back.recordLines()).toBeNull();
+    play(back, 5, 2000, m);
+    if (back.obs().screen.view !== "over") back.abandon();
     await b.flush();
-    const sent = assembleLog(lines(n.posted));
-    expect(sent.actions.map((a) => a.key)).toEqual(assembleLog(s.recordLines()!).actions.map((a) => a.key));
-    const r = replayRunLog(noir, sent, { commit: "test0001" });
-    expect(r.ok && stateHash(r.state)).toBe(stateHash(final));
+    expect(lines(n.posted)).toEqual(before);
+    const sent = assembleLog(before);
+    expect(sent.actions.map((a) => a.n)).toEqual(sent.actions.map((_, i) => i + 1));
+    expect(sent.footer).toBeNull();
+    expect(store.getItem(HISTORY_KEY)).toBeNull();
   });
 
-  it("a run started with the switch off and switched on later reaches the server whole", async () => {
+  it("a run started with the switch off is never recorded, though it be switched on later; the next run is, from its start", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
@@ -243,9 +256,15 @@ describe("a run played in the client is recorded", () => {
     play(s, 11, 2000, m);
     if (s.obs().screen.view !== "over") s.abandon();
     await b.flush();
+    expect(s.recordLines()).toBeNull();
+    expect(n.posted).toEqual([]);
+    const next = Session.newRun(noir, { seed: 12, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(next, 12, 2000);
+    if (next.obs().screen.view !== "over") next.abandon();
+    await b.flush();
     const sent = assembleLog(lines(n.posted));
-    expect(sent.header.runId).toBe((s.recordLines()![0] as { runId: string }).runId);
-    expect(sent.actions.length).toBe(assembleLog(s.recordLines()!).actions.length);
+    expect(sent.header.runId).toBe((next.recordLines()![0] as { runId: string }).runId);
+    expect(sent.actions.length).toBe(assembleLog(next.recordLines()!).actions.length);
     expect(sent.footer).not.toBeNull();
   });
 
@@ -261,6 +280,12 @@ describe("a run played in the client is recorded", () => {
     st.setSettings({ record: true, speed: "instant" });
     st.newRun("regular", { seed: 7 });
     expect(st.recordNotice).toBe(false);
+    // Settings' switch off ends the run's record (session.ts stopRecording).
+    expect(st.currentSession()?.recording).toBe(true);
+    st.setSettings({ record: false });
+    expect(st.currentSession()?.recording).toBe(false);
+    st.setSettings({ record: true });
+    expect(st.currentSession()?.recording).toBe(false);
     // The next page of the same browser.
     expect(new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: box(store, net()) }).recordNotice).toBe(false);
     // A page that records nothing says nothing.

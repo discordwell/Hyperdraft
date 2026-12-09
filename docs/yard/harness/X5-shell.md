@@ -1,0 +1,170 @@
+# X5, the client shell, grown beside the first game's client
+
+2026-12-08. This changes unit X5 of `BUILD.md`. Paths are under `yard/`. The study it builds on is
+`yard/notes/x5-shell-plan.md` and `yard/notes/x5-shell.notes.md`. The interface is `packages/shell/src/game.ts` and
+`packages/shell/src/page.ts`. The file list is `packages/shell/COPY.json`.
+
+## 1. The decision
+
+The shell is a new package, `packages/shell`, grown beside the first game's client. Its files are copies of the shell
+and mixed files of `packages/client`, with the first game cut out of the copies behind the interface the study
+designed. `packages/client` is not touched. It keeps its own copies, stays on its pictures, and is ported onto the
+shell later, if ever, when a third game has shown what the shell must be.
+
+**Why.** The owner wants to play the second game next, and of the first: "just tune it a bit" (BRIEF 5.19). The first
+game is to be finished and hosted, not grown. The study's plan cut the shell out of the first game's client: 52 to 77
+builder-hours, two high-risk steps, each proven only by the first game's pictures staying byte-equal, and the move had
+to wait for three runs that are changing `packages/client` now. Grown beside, nothing the shell does can break the
+first game, nothing waits on those runs, and the shell takes its shape from a second game instead of the first.
+
+**The cost: two copies.** The shell starts from 104 copied files of 19,238 lines (source 62 files, 13,741 lines;
+tests 31, 4,241; the frames runner 10, 1,243). About 1,600 lines of the copied mixed files name the first game and
+are cut as they are copied (the census's count), with whole features beside them, so the shell ends smaller. Until
+the first game is ported, a fix to the press path, the replay, the save, the stage or the facts walker is made in two
+places or in one only. This is accepted.
+
+**What proves it.** Not the first game's pictures. A stub game drawn and played end to end on the shell (section 4),
+the harness's screen checks reading that game, and the first game's loops green with its client's files unchanged.
+
+## 2. The interface in a page
+
+A game's client is one module that default-exports `defineGame<Shape>({ ... })`. The shell's build reaches it as
+`virtual:yard-game`, resolved from the game's manifest. Nothing in the shell names a game.
+
+| Member | What it is | The stub fills it with |
+|---|---|---|
+| `id`, `ns` | The manifest's id; the storage namespace | `stub`, `stub` |
+| `engine` | The rules as the browser sees them: `newRun`, `observe`, `legal`, `step(state, key)`, `present`, `fold`, `differ`, `shown`, `name`, `narrate`, `own`, `undoable`, `ended`, `closesChunk`, `profiles` (no recorder: the shell records every run, X5b) | core's functions over the scaffold's pack |
+| `slice` | The game's part of the store: `init`, a pure `model`, `update` for local messages, `onStep`, `onCue`, `onSettle`, `kept` | the stub's pick of a card and its target |
+| `views` | `run` and `layer` (the run layer's state as its view reads it, X5b), `fight`, `reward`, `rest`, `services`, `ending`, `drawers`, `route`, `over`, `stage`, `keys`; `title` and `newRun` are the shell's unless given | plain pages, a fight on a row |
+| `cues` | `beats(cue)`: what each cue of the game's log means on the screen, in the shell's words; `panels(step)` | core's events to beats |
+| `stage` | Per art key: poses and how it takes a hit and falls; the backdrop, a picture or a drawing made in code; the light under whoever acts | a backdrop drawn in code |
+| `skin`, `glyphs`, `art`, `words` | Shell tokens and the game's own; glyphs as SVG bodies; pictures, figures and drawn stand-ins; the title, hook, drawer names and keywords | one neutral skin, stand-ins for every key |
+| `gestures`, `frames`, `facts` | How each legal action is made, as page selectors; scripted frames; budgets, truth, reach and the pending choice | scripted frames from core's examples |
+| `audio`, `hooks` | Sounds and beds; the game's own `window.__yard.game` hooks | null, null |
+
+The shell holds the press path, the replay, skip, undo, the save, settings, drawers, the status line, the live region,
+tooltips, the design box and resizing, the card frame, plates with health bars, intent and status chips, drag, the
+stage with figures that idle, react when hit and move when they attack at three motion levels, the run's record, and
+the test hooks. Every press is one `Input`; `act` sends a legal action's key, and a press during a replay the player
+did not start skips instead.
+
+**Choices the study left open, decided:**
+
+- **The stage and the replay read beats, never a game's events.** A beat is the shell's word for what a moment means
+  on screen: `turn`, `attack`, `hit`, `guard`, `heal`, `status`, `arrive`, `defeat`, `pose`, `card`, `cut`, `hold`.
+  The game's cue table maps each cue of its log to beats. The replay times beats by weight and motion level, the
+  stage moves them, and the effects overlay flies cards and pops numbers from them. The study typed the cue tables
+  over the engine's event kinds, which ties the shell to one engine's events; the second game's fight is its own
+  mechanic (X4), so the shell must not know its events. Beats also make "figures with idle, hit and attack motion for
+  any figure" one contract instead of one per game.
+- **The shell draws the stage; a game describes it.** `views.stage(model, box)` returns a `StageScene` (figures with
+  their art, feet, height, weight and facing; a backdrop key; who stands in the light), and the shell renders the
+  stage behind the fight view. A game never touches Pixi, and the stage's props are the one contract between the
+  shell's core and its stage. A backdrop drawn in code is SVG markup for a box, so the stage and the no-WebGL
+  fallback draw the same thing.
+- **Time belongs with motion.** The clock, the replay and the beat timings are the stage builder's, because how long a
+  heavy blow holds is the same number the stage moves by. The store drives the replay through `Replayer<G>`.
+- **One judge on a page.** The first game's client checks a page twice: live checks in the page and the facts walker's
+  verdicts, held equal by a loop. The shell takes only the walker and its verdicts. A page says what it is through
+  `page.ts`: `body[data-page-kind]`, `[data-card-uid][data-card-zone]`, `[data-value-of]`, `[data-intent-of]`,
+  `[data-status-of]`, and `window.__yard.facts()` for the budget, the reach zones and the engine's numbers.
+- **The manifest's `client` stays one string; its form says what draws the game.** A folder is a client with its own
+  build (the first game's, `yard/packages/client`, whose manifest does not change). A `.ts` or `.tsx` module is drawn
+  by the shell. core's `clientOf(manifest)` reads it and says where the built page is: the first game's
+  `packages/client/dist`, a shell game's `packages/shell/dist/<id>`. The build, the loops and the screen checks all
+  read that one function.
+- **One type parameter.** A game's types travel as one `GameShape` (state, observation, action, event, presented
+  view, profile, model, local state, message), so shell code is generic over one name. `step` takes the action's key,
+  read again against the state, as the first game's session does.
+- **Storage.** Every key is `yard.<ns>.<name>`. The save envelope is version 2 and names its game; a save of another
+  game, schema or content is stale and keeps its profile (`openEnvelope`). Settings are per game. The anonymous player
+  id is the game's too, `yard.<ns>.player` (site2, 2026-12-08: it was one key for the site, `yard.player`, which every
+  shell game shared). A build publishes `storage`, the prefix of every key it keeps, in its `save-format.json`, and the
+  site's build refuses two games with one prefix.
+- **Frames come from the page.** The frames runner asks the page for the game's scripted frames
+  (`__yard.frames()`), so no game module runs in Node. A frame with a null save is the title as the page opens.
+  Recorded frames wait for a player of the game (X4's `frameTags`).
+- **The title and new-run pages are the shell's** unless a game gives its own: the title and hook, CONTINUE, NEW RUN,
+  SETTINGS; Regular or Hard, and a variant for a game with named tunings.
+- **Day one plays no sound.** `audio` is null; sounds by beat and beds by page kind come later.
+- **The run's record is the shell's** (X5b, 2026-12-08). The engine is deterministic, so the shell records any game's
+  run as @yard/protocol's run log, format 1: a header naming the game by its manifest id with the setup and the profile
+  `newRun` read, then each action's key with its time, undos and looks, in chunks of lines no undo can take back.
+  `pnpm sim:runlog` and `pnpm yard owner-runs` replay a shell game's run through its engine (`packages/shell/node`),
+  and so does `pnpm yard runs`, which tables each fight from the engine's optional `marks` (@yard/protocol `RunMark`:
+  a fight begun, a card played, a fight ended; site2, 2026-12-08). RECORD RUNS off ends a run's record where it stands.
+- **The stage tells the page who stands in its place** (X5b, `StageProps.onPresent`): a figure's plate, intent and
+  statuses wait for it, so nothing pops in at a fight's start, where each fighter walks in. The backdrop is drawn in the
+  page from the first frame, and at motion off every figure too.
+
+## 3. What T7 of a game does
+
+The recipe a game's graphics stage follows once X5 has landed:
+
+1. Copy the template: `cp -R yard/harness/scaffold/client yard/games/<id>/client`. The template imports only by paths
+   from `yard/` at the same depth and its pack as `../content/index.ts`, so the copy draws the game's own pack with no
+   edit.
+2. Name it in the manifest (the graphics lane owns `game.json`): `"client": "yard/games/<id>/client/index.tsx"`.
+3. Build and draw it as it stands: `pnpm client:build --game <id>`, then `pnpm gfx --game <id>`. The template's plain
+   pages and its fight on a row draw the game's pack with stand-ins.
+4. Fill the views, one at a time, each drawn by `pnpm gfx --game <id>`: the fight's table (its own layout, from the
+   shell's cards, plates, chips and drag), the run layer, the stage scene, the beats of the game's own events, the
+   skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page.
+5. Gate on the six screen checks: `pnpm gfx:input --game <id>` writes the resize record, then
+   `pnpm yard check --stage T7 --game <id>`.
+
+The commands and what each proves, as built: `yard/notes/harness-X5.md`.
+
+## 4. The proof: the stub, and the bench
+
+`games/stub/game.json` names the scaffold's pack (`harness/scaffold/content/index.ts`) and the client template
+(`harness/scaffold/client/index.tsx`). It stays what `yard new` and the recipe above make, and proves the shell the way
+the rehearsal proves the engine. No run's folder is written. `games/bench/game.json` (X5b) is the second proof, in the
+second game's shape: its client (`packages/shell/test/bench/`) is the template with its own engine and fight, a row of
+three slots and no pool to spend, whose place and lift undo each other.
+
+The check of this unit:
+
+- `pnpm gfx --game stub` is green: the shell's typecheck and tests, its build, every scripted frame drawn with drawn
+  stand-ins and photographed, the facts walked.
+- The six screen checks on the stub (`screen.glyphs`, `screen.clipping`, `screen.pending-choice`,
+  `screen.words-at-rest`, `screen.words-at-rest-fight`, `screen.resize-sweep`) examine its pages and pass, or list
+  their faults.
+- The first game's loops are green (`pnpm game`, `pnpm gfx`, `pnpm gfx:input`), and `git diff <base> --
+  yard/packages/client` is empty.
+
+## 5. The three builders
+
+Paths are disjoint by `COPY.json`'s ordered owner rules, which `packages/shell/test/copy.test.ts` holds every entry
+to. `src/game.ts`, `src/page.ts`, `src/virtual.d.ts`, `package.json` and `COPY.json` are the architect's: a builder
+who needs one changed writes the change in their notes and works against it as it stands.
+
+| Builder | Paths | Delivers | Its own check |
+|---|---|---|---|
+| **A**, the loops and checks per game (the study's X5.1) | `loops/**`, `harness/checks/screen/**`, `harness/plants/screen/**`, `harness/readers/**`, `packages/shell/gfx/**` | Frames, facts and the resize record per game under `loops/.cache/<id>/`. `needClient` takes any game `clientOf` reads; `pnpm gfx` and `gfx:input` run the shell's pass for a shell game and the first game's unchanged. The shell's frames runner, facts walker (facts version 2) and resize sweep. The checks read version 1 and 2 facts through one adapter and are blind with "no frame facts for <id>: run pnpm gfx --game <id>". | The checks' tests and plants pass, with a v2 plant for each; on the first game each check examines the same pages with the same faults as before (recorded); the walker's tests on a page built on the page contract |
+| **B**, the shell's core | `packages/shell/**` but `src/stage/**`, `test/stage/**`, `gfx/**`; `harness/scaffold/client/**`; `games/stub/**` | Boot, the store over `GameClient` (press path, replay driving, skip, undo, inert, `ShellState`, the slice), the session over `game.engine`, save and settings by namespace, the run's record and its outbox, input and keys, tooltips, buttons, drawers, the live region, the design box and resizing, the card frame, plates and chips, drag, the title and new-run pages, the test hooks (`ShellHooks`), the colour lint over every client folder. The template and the stub. | `tsc -p packages/shell` and the shell's tests; the template copied into a scratch folder typechecks; the stub builds (`pnpm client:build --game stub`) and plays a fight to a reward by its hooks |
+| **C**, the shell's stage | `packages/shell/src/stage/**`, `packages/shell/test/stage/**` | The clock, the replay (`createReplayer`), beat timings by weight and level, motion channels and levels, the rig, the director, actors with drawn stand-ins, effects (hit and defeat looks), the effects overlay, labels, the backdrop (a picture or a drawing), the no-WebGL fallback, `Stage(props: StageProps)` and its probe. Idle, hit and attack motion for any figure. | The stage's tests on stand-in figures of each weight: idle breath at rest, a hit's knock and flash, an attack's wind-up and lunge, at off, light and lively; a skip carries the stage; the fold check at the replay's end |
+
+Each starts at once against the interface. B's tests use a fake replayer and stage until C lands; C's tests drive its
+replayer with a stub log and its beats; A's tests use planted fact files. After all three, one integration runs the
+proof of section 4 on the merged head.
+
+**The integrator's lines** (BUILD.md's rule 2): in `yard/package.json`, `client:build` becomes
+`node packages/shell/bin/build.ts` (with no `--game` it runs the first game's own build, as now), `typecheck` adds
+`tsc -p packages/shell`, and a script `shell:test` runs `vitest run --config packages/shell/vitest.config.ts`;
+`pnpm game`'s step list adds `tsc packages/shell` beside the client's contract step. Already in this unit's first
+commit, because the package could not exist without them: the lockfile's importer for `packages/shell` (installed
+offline: no new package was fetched) and `tsconfig.test.json`'s exclude of `packages/shell/**`, as for the first
+game's client.
+
+## 6. Left for later
+
+- Audio: sounds by beat, beds by page kind.
+- The first game's port onto the shell, and with it skins A and B, its symbols and glyphs, and one player id.
+- The peek (any card's upgraded face, L118), the preview (the result before taking), patterns on hover (B 5.15).
+- The wiki per game, and the site building each game into `/roguelike/<id>/` with its own `save-format.json`.
+- Recorded frames, the gesture table filled and the input tests generated from it, and `pnpm full`'s lockstep e2e on
+  a shell game: X4's.
+- The drawn galleries (every card at every size, the rarity sheet), weather on the stage, the idle-cost probe.
+- `yard new` copying the client template: a game gets its client at T7, by the recipe.

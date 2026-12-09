@@ -1,22 +1,20 @@
-// The case track's slot of the engine (core rules.ts CaseTrack).
+// The case's goals (core Rules.goals), which every game on the chassis uses, and the case track's spend, the first
+// game's defining module (module.ts).
 
-import type { CaseTrack } from "@yard/core";
+import type { CaseGoals } from "@yard/core";
 import { initCase } from "./progress.ts";
-import { spendLimit, endTurnSpend } from "./spend.ts";
 import { settle } from "./steps.ts";
 import { describeGoal, describeStep } from "./text.ts";
 
-export const caseTrack: CaseTrack = {
+export const caseGoals: CaseGoals = {
   init: initCase,
-  spendLimit,
-  hasOpenOptional: (es) => es.enc.progress.optional !== null && !es.enc.progress.optional.filled,
-  endTurnSpend,
   settle,
   describeStep,
   describeGoal,
 };
 
 export { caseOps } from "./ops/index.ts";
+export * from "./module.ts";
 export * from "./progress.ts";
 export * from "./place.ts";
 export * from "./spend.ts";

@@ -23,6 +23,7 @@ import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { CheckOpts, CheckReport } from "./checks.ts";
 import type { WordCount } from "./words.ts";
 import { countWords } from "./words.ts";
+import { parseSpendPayload } from "@yard/core";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -132,8 +133,8 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       const played = s.plays?.played ?? 0;
       if (plays.length > 0 && s.hand.length > 2 && played < 10) return plays[0]!.key;
       const ends = legalOf(o, "endTurn");
-      const most = Math.max(...ends.map((l) => l.action.spend.length));
-      return ends.find((l) => l.action.spend.length === most && !l.action.optionalFirst)?.key ?? ends[0]?.key ?? null;
+      const most = Math.max(...ends.map((l) => parseSpendPayload(l.action.payload)!.spend.length));
+      return ends.find((l) => parseSpendPayload(l.action.payload)!.spend.length === most && !parseSpendPayload(l.action.payload)!.optionalFirst)?.key ?? ends[0]?.key ?? null;
     }
     if (s.view === "board") {
       const off = legalOf(o, "offDuty").find((l) => l.action.what === target);
@@ -153,8 +154,9 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).
         if (spec.newRun.difficulty !== "regular" && spec.newRun.difficulty !== "hard") throw new Error(`no difficulty "${String(spec.newRun.difficulty)}": regular or hard`);
         store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
-        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's.
-        if (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's. Esc
+        // takes the freeze to the black line and the black line to the card (story v3 7.1).
+        for (let i = 0; i < 3 && store.getSnapshot().prologue !== null; i++) store.advancePrologue(true);
       }
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
@@ -182,7 +184,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else if (screen === "card") store.showCaseCard();
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";
-        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : { phase: "freeze" });
+        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : p === "act" ? { phase: "act" } : { phase: "freeze" });
       }
       await untilIdle();
     },

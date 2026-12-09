@@ -1,7 +1,7 @@
 // The local play server (BRIEF 5.13): it serves the built client and appends what POST /runlog sends, once per line,
 // so a resent chunk changes nothing and the file reads back as the run.
 
-import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -10,11 +10,11 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { DRAFT, startPlayServer } from "../serve.ts";
+import { DRAFT, gameOfDir, playGameOf, playPage, startPlayServer } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Four Dollars</title>");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -48,7 +48,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Four Dollars");
+    expect(await r.text()).toContain("Her Mark");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 
@@ -58,13 +58,37 @@ describe("the play server", () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
-    expect(page).toContain("Four Dollars");
+    expect(page).toContain("Her Mark");
     const links = [...page.matchAll(/<a class="v" href="([^"]+)" data-variant="([^"]+)">/g)].map((m) => [m[1], m[2]]);
     expect(links).toEqual(variantsOf(noir).map((v) => [`index.html?variant=${v.name}`, v.name]));
     expect(links.map((l) => l[1])).toEqual(["loose", "extra-loose"]);
     expect(page.split(DRAFT).length - 1).toBe(links.length);
     for (const v of variantsOf(noir)) expect(page).toContain(v.title);
   });
+
+  // Regression (the X5 check, 2026-12-08): the page listed the first game's variants for any build it served.
+  it("lists the variants of the game it serves: a shell game's by its engine, one with none as itself", async () => {
+    const stubDir = join(mkdtempSync(join(tmpdir(), "yard-play-stub-")), "shell", "dist", "stub");
+    mkdirSync(stubDir, { recursive: true });
+    writeFileSync(join(stubDir, "index.html"), "<!doctype html><title>Stub</title>");
+    expect(gameOfDir(stubDir)).toBe("stub");
+    expect(gameOfDir(site)).toBe("four-dollars");
+    // Loading a shell game's client goes through vite's module runner: seconds under load.
+    const stub = await playGameOf(gameOfDir(stubDir));
+    expect(stub.name).toBe("Stub");
+    const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
+    try {
+      const page = await (await fetch(s.url)).text();
+      expect(page).toContain("<title>Stub: play</title>");
+      expect(page).not.toContain("Four Dollars");
+      const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
+      expect(links).toEqual(stub.variants.length === 0 ? ["index.html"] : stub.variants.map((v) => `index.html?variant=${v.name}`));
+    } finally {
+      await s.close();
+    }
+    const two = playPage({ name: "Bench", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] });
+    expect([...two.matchAll(/data-variant="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b"]);
+  }, 60_000);
 
   it("records a run with its variant, and the log replays under it", async () => {
     const xl = withNamedTuning(noir, "extra-loose");

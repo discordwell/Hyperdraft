@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState, Observation } from "@yard/core";
-import { gameForRun, observe, step as stepGame } from "@yard/core";
+import { gameForRun, observe, parseSpendPayload, step as stepGame } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { watchErrors } from "../../e2e/helpers.ts";
 import { allFrames } from "./frames.ts";
@@ -94,7 +94,7 @@ async function press(page: Page, key: string): Promise<void> {
   await page.waitForTimeout(100);
 }
 
-const endKey = (o: Observation): string | undefined => o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst)?.key;
+const endKey = (o: Observation): string | undefined => o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0 && !parseSpendPayload(l.action.payload)!.optionalFirst)?.key;
 
 type Ev = { readonly e?: string; readonly block?: string; readonly label?: string; readonly children?: readonly Ev[]; readonly [k: string]: unknown };
 const flat = (xs: readonly Ev[], act: string | null = null): { readonly ev: Ev; readonly act: string | null }[] => xs.flatMap((x) => (x.block !== undefined ? flat(x.children ?? [], x.block === "enemyAct" ? (x.label ?? null) : act) : [{ ev: x, act }]));
@@ -109,7 +109,7 @@ function blowBy(id: string): GameState | null {
   const strikes = (s: GameState): { readonly hits: boolean; readonly next: GameState | null } => {
     const o = observe(gameOf(s), s as never);
     const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
-    const end = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+    const end = o.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0 && !parseSpendPayload(l.action.payload)!.optionalFirst);
     if (e === undefined || end === undefined) return { hits: false, next: null };
     const r = stepGame(gameOf(s), s as never, end.action, { events: true }) as { ok: boolean; events?: readonly Ev[]; state?: GameState };
     if (!r.ok) return { hits: false, next: null };

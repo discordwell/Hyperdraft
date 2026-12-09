@@ -10,11 +10,10 @@ export type Action =
   /** `target` is required exactly when the card targets an enemy (rule 71). */
   | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null }
   /**
-   * Rule 21: the cards to spend (a set; ascending uid order is canonical, and
-   * rule 27 makes order irrelevant) and, when an optional step is open,
-   * whether it takes symbols first (rule 42).
+   * The end of the turn, with the defining module's payload (mechanic.ts EndTurnPayloads): its own text, so the
+   * key `endTurn:<payload>` names no game's fields. The first game's is its spend: "4,9", "4,9:opt", "".
    */
-  | { readonly t: "endTurn"; readonly spend: readonly CardUid[]; readonly optionalFirst: boolean }
+  | { readonly t: "endTurn"; readonly payload: string }
   /**
    * Rules 86-87, the one answer to a scry: the window as it is to be, front first, made of the cards the scry shows
    * (the window and the cards it revealed); each of those left out goes to the discard pile. Any order of any of

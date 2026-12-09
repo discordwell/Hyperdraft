@@ -9,7 +9,9 @@
 // checks them.
 //
 // Refused, and the build with it: a game whose build holds no page (its row's Play would open a blank page), two games
-// with one id or one save key (localStorage is the whole site's, so the second would overwrite the first's save), an
+// with one id, one save key or one storage prefix (localStorage is the whole site's, so the second would overwrite the
+// first's save, settings, runs or queue; the prefix is the build's entry.storage, or for a build made before entries
+// named it, its save key less the last name), an
 // id another game was formerly served under (its redirect would hide the game), a run log format the run log service
 // does not read (<out>/_runlog/service.json), and an art folder outside art-runs/.
 
@@ -49,7 +51,10 @@ const games = pins.map((pin) => {
     screen: e.screen,
     contentHash: e.contentHash,
     saveKey: e.saveKey,
+    storage: typeof e.storage === "string" ? e.storage : e.saveKey.slice(0, e.saveKey.lastIndexOf(".") + 1),
     runlogFormat: e.runlogFormat,
+    // Whether the build holds its rules wiki (a game may have none): the shelf links it only then.
+    wiki: existsSync(join(out, pin.id, "wiki", "index.html")),
     art: pin.art === null || e.artStyle === null ? null : { folder: pin.art, style: e.artStyle },
     commit: pin.commit,
     note: pin.note,
@@ -68,6 +73,7 @@ const twice = (key, what) => {
 };
 twice("id", "id");
 twice("saveKey", "save key");
+twice("storage", "storage prefix");
 for (const g of games)
   for (const old of g.formerly) {
     const other = games.find((x) => x.id === old || (x !== g && x.formerly.includes(old)));

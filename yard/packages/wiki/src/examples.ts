@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, caseDef, caseSteps, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
+import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -72,6 +72,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
     case "play":
       return `Play ${names(a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
     case "endTurn": {
+      if (!("spend" in a)) return `End the turn with ${a.payload}.`;
       const spent = a.spend.map(names);
       const what = spent.length === 0 ? "End the turn, spending nothing" : `End the turn, spending ${spent.join(" and ")}`;
       return `${what}${a.optionalFirst ? ", optional step first" : ""}.`;
@@ -94,7 +95,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
     case "takeCard": {
       const s = before?.screen;
       const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
-      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.upgraded ? "+" : ""})`;
+      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.tier > 0 ? "+" : ""})`;
       return `Take the ${ordinal(a.at)} card offered${name}.`;
     }
     case "skipCard":
@@ -135,6 +136,7 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction): 
     case "play":
       return `play ${names(a.card)}`;
     case "endTurn":
+      if (!("spend" in a)) return `end the turn with ${a.payload}`;
       return a.spend.length === 0 ? "end the turn" : `spend ${a.spend.map(names).join(" and ")}`;
     case "scry":
       return "answer the scry that way";
@@ -282,7 +284,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       if (check.hints !== undefined) parts.push(`hints ${list([...check.hints])}`);
       if (check.reward !== undefined) parts.push(`pays ${check.reward}`);
       if (check.cold !== undefined) parts.push(check.cold === "never goes cold" ? "never goes cold" : check.cold === "vanishes" || check.cold === "sours" ? `${check.cold} if it goes cold` : `if it goes cold: ${check.cold}`);
-      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil mark" : "has no red pencil mark");
+      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil ring" : "has no red pencil ring");
       if (check.shows !== undefined) parts.push(`shows “${check.shows}” in its text`);
       return `“${leadTitle(game, check.lead)}” ${list(parts)}.`;
     }
@@ -326,7 +328,7 @@ function toAction(ex: Example, a: ExampleAction): Action {
     case "play":
       return { t: "play", card: card(a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
+      return { t: "endTurn", payload: examplePayload(a, card) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
   }
@@ -531,7 +533,7 @@ function playedCards(script: readonly (Example["script"][number] | RunExample["s
   for (const s of script) {
     if (!("act" in s)) continue;
     const a = s.act;
-    const labels = a.do === "endTurn" ? a.spend : a.do === "play" || a.do === "choose" || a.do === "upgrade" || a.do === "removeCard" ? [a.card] : [];
+    const labels = a.do === "endTurn" ? ("spend" in a ? a.spend : []) : a.do === "play" || a.do === "choose" || a.do === "upgrade" || a.do === "removeCard" ? [a.card] : [];
     for (const l of labels) {
       const id = card(l);
       if (id !== undefined) out.add(id);

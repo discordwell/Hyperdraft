@@ -82,6 +82,30 @@ def test_an_archive_with_anything_else_is_refused_whole(tmp_path):
         assert not (here / "runlogs" / "r-good-001.jsonl").exists(), name
 
 
+# Regression (the site2 check, 2026-12-08): the run log service stores a run under any id of 8 to 64 letters, digits
+# or dashes (@yard/protocol ID_PATTERN); browsers name theirs r-<uuid>, but anyone can post a chunk naming another.
+# One such chunk on the host made every later fetch refuse the whole archive, so no run could be fetched until the
+# file was deleted on the host by hand. A name the service can write is a run file here too.
+def test_a_run_the_service_stored_under_any_id_it_takes_is_fetched(tmp_path):
+    here = tmp_path / "hosted"
+    archive = _archive(tmp_path / "a.tgz", {
+        "runlogs/r-good-001.jsonl": b'{"t":"head"}\n',
+        "runlogs/forged00.jsonl": b'{"t":"head"}\n',
+        "runlogs/" + "A" * 64 + ".jsonl": b'{"t":"head"}\n',
+    })
+    r = _fetch(archive, here)
+    assert r.returncode == 0, r.stderr
+    assert "fetched 3 runs: 3 new" in r.stdout
+    assert "3 runs in" in r.stdout
+    assert (here / "runlogs" / "r-good-001.jsonl").exists()
+    # Names the service never writes are still refused whole.
+    for name in ["runlogs/short.jsonl", "runlogs/" + "A" * 65 + ".jsonl", "runlogs/r_under_score.jsonl"]:
+        archive = _archive(tmp_path / "b.tgz", {"runlogs/r-good-002.jsonl": b"{}\n", name: b"{}\n"})
+        r = _fetch(archive, tmp_path / "other")
+        assert r.returncode == 1, (name, r.stdout)
+        assert "nothing was copied" in r.stderr, name
+
+
 def test_warns_past_three_quarters_of_the_cap(tmp_path):
     archive = _archive(tmp_path / "a.tgz", {"runlogs/r-big-0001.jsonl": b"x" * 800})
     r = subprocess.run(["bash", str(FETCH), "--from-archive", str(archive), str(tmp_path / "hosted")], capture_output=True, text=True, timeout=60, env={"PATH": "/usr/bin:/bin", "RUNLOG_MAX_BYTES": "1000", "HOME": str(tmp_path)})

@@ -36,10 +36,13 @@ function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inP
           <a className="shelf-play" href={game.href} data-testid={`shelf-${game.id}-play`}>
             {inProgress ? 'Continue the run →' : 'Play →'}
           </a>
-          <a className="shelf-link" href={`${game.href}wiki/index.html`}>
-            Rules wiki
-          </a>
+          {game.wiki && (
+            <a className="shelf-link" href={`${game.href}wiki/index.html`} data-testid={`shelf-${game.id}-wiki`}>
+              Rules wiki
+            </a>
+          )}
         </div>
+        {/* 2026-12-08: the maintainer's words (BRIEF 5.20; DESIGN 4.4, docs/design/brand.md), awaiting the owner's. */}
         <span className="door-eyebrow">Plays in your browser · saves on this device · runs recorded without a name</span>
         {screen !== null && (
           <span className="door-eyebrow" data-testid={`shelf-${game.id}-screen`} style={{ color: 'var(--ink-2)' }}>

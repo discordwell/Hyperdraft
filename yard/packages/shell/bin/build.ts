@@ -1,0 +1,109 @@
+// `pnpm client:build [--game <id>]`: builds the client the game's manifest names (packages/core/src/manifest.ts
+// `clientOf`). A client with its own build runs that build where it is, as before the shell (the first game's writes
+// its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/, with its
+// save-format.json beside the page (`writeSaveFormat`).
+//
+//   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
+
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Manifest } from "../../core/node/manifest.ts";
+import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
+import { ENVELOPE_VERSION, KEY, clientRefusal, namespaceOf, storageKey, storagePrefix } from "../src/game.ts";
+
+/**
+ * What a shell game's build publishes beside its page as `save-format.json`, as the first game's build does
+ * (packages/client/src/shared/session/save-format.ts): where its save lives, what every key it keeps in the browser
+ * starts with, and the envelope fields a save must match to load (game.ts `openEnvelope`). The site reads it to offer
+ * "Continue the run", and its build compares `storage` between games so that no two share a key.
+ */
+export type ShellSaveFormat = {
+  readonly key: string;
+  readonly storage: string;
+  readonly v: typeof ENVELOPE_VERSION;
+  /** The namespace a save names (Envelope.game): the game's manifest id. */
+  readonly game: string;
+  readonly schema: number;
+  /** The default variant's content hash. */
+  readonly contentHash: string;
+  /** Each named variant's content hash. */
+  readonly variants: Readonly<Record<string, string>>;
+};
+
+/**
+ * Writes `<dist>/save-format.json` for a game the shell draws, from its client module as the page runs it. Refuses a
+ * client that is another game's or keeps its keys under another namespace than its id (game.ts `clientRefusal`): the
+ * page would refuse to start, and its keys could be another game's.
+ */
+export async function writeSaveFormat(m: Manifest, dist: string): Promise<ShellSaveFormat> {
+  const { loadShellClient } = await import("../node/load.ts");
+  const client = await loadShellClient(m);
+  const refused = clientRefusal(client, m.id);
+  if (refused !== null) throw new Error(refused);
+  const ns = namespaceOf(m.id);
+  const e = client.engine;
+  const variants = Object.fromEntries(e.variants.flatMap((v) => {
+    const h = e.contentHash(v.name);
+    return h === null ? [] : [[v.name, h] as const];
+  }));
+  const format: ShellSaveFormat = { key: storageKey(ns, KEY.save), storage: storagePrefix(ns), v: ENVELOPE_VERSION, game: ns, schema: e.schema, contentHash: e.contentHash(null) ?? "", variants };
+  writeFileSync(join(dist, "save-format.json"), `${JSON.stringify(format)}\n`);
+  return format;
+}
+
+/** How a game's client is built: in which folder, the command, and the environment it adds. */
+export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
+
+export function buildCommand(m: Manifest): BuildCommand {
+  const c = clientOf(m);
+  if (c === null) throw new Error(`${m.id} has no client: yard/games/${m.id}/game.json names none, and pnpm client:build needs one`);
+  if (c.kind === "app") return { cwd: join(m.root, c.dir), cmd: "pnpm", args: ["run", "build"], env: {}, dist: join(m.root, c.dist) };
+  return { cwd: join(m.root, SHELL), cmd: "pnpm", args: ["run", "build"], env: { YARD_GAME: m.id }, dist: join(m.root, c.dist) };
+}
+
+/** The module the shell's build imports as `virtual:yard-game`, absolute; an error for a game the shell does not draw. */
+export function shellModule(id: string | undefined): { readonly id: string; readonly module: string } {
+  if (id === undefined || id === "") throw new Error("the shell builds one game: name it with YARD_GAME=<id> (pnpm client:build --game <id>)");
+  const m = readManifest(id);
+  const c = clientOf(m);
+  if (c === null) throw new Error(`${id} has no client: yard/games/${id}/game.json names none`);
+  if (c.kind !== "shell") throw new Error(`${id}'s client (${c.dir}) has a build of its own; the shell draws a game whose client is a module`);
+  return { id, module: join(m.root, c.module) };
+}
+
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format; throws on a failure. */
+export async function buildClient(m: Manifest): Promise<BuildCommand> {
+  const b = buildCommand(m);
+  const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
+  if (status !== 0) throw new Error(`${b.cmd} ${b.args.join(" ")} in ${b.cwd} failed (${status ?? "no status"})`);
+  if (clientOf(m)?.kind === "shell") await writeSaveFormat(m, b.dist);
+  return b;
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  let m: Manifest;
+  let b: BuildCommand;
+  try {
+    m = readManifest(gameArg(argv));
+    b = buildCommand(m);
+  } catch (e) {
+    console.error(`client:build: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+  const shown = `${Object.entries(b.env).map(([k, v]) => `${k}=${v} `).join("")}${b.cmd} ${b.args.join(" ")} (in ${b.cwd}; writes ${b.dist})`;
+  if (argv.includes("--dry-run")) {
+    console.log(shown);
+    return 0;
+  }
+  console.log(`client:build: ${shown}`);
+  try {
+    await buildClient(m);
+    return 0;
+  } catch (e) {
+    console.error(`client:build: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+}
+
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

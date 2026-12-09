@@ -105,7 +105,7 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
 function habitPassives(es: EncSim, uid: CardUid): Passives {
   const def = defOf(es.game, es.run, uid);
   if (def.type !== "habit") throw new Error(`card ${uid} in play is not a Habit`);
-  return cardOf(es.run, uid).upgraded ? def.upgraded.passives : def.base.passives;
+  return cardOf(es.run, uid).tier > 0 ? def.upgraded.passives : def.base.passives;
 }
 
 /**

@@ -250,7 +250,7 @@ describe("card offers (rules 123-125)", () => {
       run.rarePity = 0;
       script.set(`${key}#0`, rarityRoll);
       script.set(`${key}#2`, upgradeRoll);
-      return rollCardOffer(game, run, key, "normal")[0]!.upgraded;
+      return rollCardOffer(game, run, key, "normal")[0]!.tier > 0;
     };
     const common = 9999;
     const rare = 0;
@@ -262,6 +262,6 @@ describe("card offers (rules 123-125)", () => {
     const game = game2();
     const run = sim(game).state.run;
     const offer = rollCardOffer(game, run, rngKeys.offer(encounterKey(C("boss"), null)), "rare");
-    expect(offer.every((o) => game.content.cards[o.card]!.rarity === "rare" && !o.upgraded)).toBe(true);
+    expect(offer.every((o) => game.content.cards[o.card]!.rarity === "rare" && o.tier === 0)).toBe(true);
   });
 });

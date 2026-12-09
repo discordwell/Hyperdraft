@@ -4,7 +4,7 @@
 // it reads only `step`'s events and the observation.
 
 import type { Action, CaseId, EnemyUid, EventBlock, Game, GameEvent, GameState } from "@yard/core";
-import { createLog, enemyDef, initialRun, legalActions, observe, seed, startEncounter, step } from "@yard/core";
+import { createLog, enemyDef, initialRun, legalActions, observe, seed, spendAction, startEncounter, step } from "@yard/core";
 import { noir } from "../../src/index.ts";
 
 export type Executed = {
@@ -57,7 +57,7 @@ const isBlock = (n: Node): n is EventBlock => (n as EventBlock).block !== undefi
 
 export function playFight(game: Game, caseId: string, n: number, opts: { difficulty: "regular" | "hard"; policy: "passive" | "random" | "duck"; flags?: string[] }): Fight {
   const run = initialRun(game, { seed: seed(n), difficulty: opts.difficulty, forced: {}, flags: (opts.flags ?? []) as never });
-  let state: GameState = { schema: 12, contentHash: "", run, screen: { screen: "board" } } as GameState;
+  let state: GameState = { schema: 13, contentHash: "", run, screen: { screen: "board" } } as GameState;
   const log = createLog(true);
   startEncounter({ game, state, log }, { caseId: caseId as CaseId, soured: false, street: null });
   // contentHash: copy from a fresh newRun-like state so step accepts it.
@@ -98,7 +98,7 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
     else {
       // passive: end the turn spending nothing; "duck": also play Ducks first.
       const duck = opts.policy === "duck" ? legal.find((l) => l.action.t === "play" && (e.piles.hand.find((h) => h.uid === (l.action as { card: number }).card) !== undefined) && game.content.cards[state.run.deck[(l.action as { card: number }).card as never]!.card]!.id === "duck") : undefined;
-      action = duck?.action ?? { t: "endTurn", spend: [], optionalFirst: false };
+      action = duck?.action ?? spendAction([]);
     }
     if (action.t === "endTurn") {
       turns++;

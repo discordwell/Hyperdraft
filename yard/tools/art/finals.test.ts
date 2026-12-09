@@ -19,7 +19,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
-import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, hubManifest, layoutCharacter, layoutFit, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
+import { DETECTIVE_HEIGHT, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFit, layoutFlat, layoutSquare, makeFinals as makeAny, polygonFault } from "./finals.ts";
+import { DRAWN_SCALE, HEIGHTS, finals as FIRST_GAME_TABLE, hubManifest } from "../../games/four-dollars/art/finals.ts";
 import { HUB_SPOTS } from "../../games/four-dollars/art/hubspots.ts";
 import { STAGE_CUTS } from "./cuts.ts";
 import { ACT_FIGURES } from "../../games/four-dollars/art/acts.ts";
@@ -31,6 +32,9 @@ import type { Scene } from "../../games/four-dollars/art/scenes.ts";
 import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
 
 const rows = buildCatalog(noir.content);
+
+/** The finals step on the first game's table (games/four-dollars/art/finals.ts), as `pnpm art:finals --game four-dollars` runs it. */
+const makeFinals = (o: Omit<Parameters<typeof makeAny>[0], "table">) => makeAny({ table: FIRST_GAME_TABLE, ...o });
 
 /** A figure inside a source canvas of up to 2000 px: its box and a feet x inside it. */
 const figureArb: fc.Arbitrary<Figure> = fc

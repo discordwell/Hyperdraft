@@ -7,7 +7,7 @@
 // rules; `turns` ends of turn at most.
 
 import type { Game, GameState } from "@yard/core";
-import { observe, step } from "@yard/core";
+import { observe, parseSpendPayload, step } from "@yard/core";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 
 /** Every state of the game from its first turn, in order, until the case ends or the player falls. */
@@ -20,8 +20,8 @@ export function salSpendGame(turns = 8): { readonly game: Game; readonly states:
     const obs = observe(game, state);
     if (obs.screen.view !== "encounter") break;
     const ends = obs.legal.filter((l) => l.action.t === "endTurn");
-    const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
-    const pick = ends.find((l) => l.action.t === "endTurn" && l.action.spend.length === most) ?? obs.legal[0]!;
+    const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
+    const pick = ends.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === most) ?? obs.legal[0]!;
     const r = step(game, state, pick.action, { events: false });
     if (!r.ok) throw new Error(`refused ${pick.key}`);
     state = r.state;

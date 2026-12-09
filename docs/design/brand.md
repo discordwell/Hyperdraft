@@ -60,11 +60,17 @@ When writing user-visible copy:
 - ✓ "Pull one off the shelf." / "First-time play, on demand." / "No metas, no tutorial — figure it out."
 - ✗ "Eight engines, one frame." / "Debugger for the game of TCGs." / "Watch the rules run."
 
-## Recording runs (proposed 2026-12-08, for the owner's approval)
+## Recording runs (the maintainer's words, 2026-12-08, awaiting the owner's)
 
 The roguelikes record every run played on the site, without a name, to tune
 the games (docs/yard/site/DESIGN.md 4). The player is told once and can turn
 it off. Plain and calm; no thanks, no flattery, no "help us improve".
+
+These three lines were proposed to the owner on 2026-12-08. He has not
+answered, and by BRIEF 5.20 the maintainer decides them: they are the
+maintainer's words until the owner gives his. Each is marked in code with a
+comment dated 2026-12-08 that says so, and each is written once in each
+client or page that shows it.
 
 - **Once**, on the new-run screen of a browser that never started a run, under
   Regular and Hard; gone when the first run starts: "Runs are recorded without
@@ -72,6 +78,6 @@ it off. Plain and calm; no thanks, no flattery, no "help us improve".
   Settings."
 - **Settings, RECORD RUNS**: "Each run is recorded without a name, to tune the
   game: the cards, the choices, the times and the size of the window. A random
-  id is kept in this browser. Off: nothing is sent."
-- **The shelf row**: "Plays in your browser · saves on this device · runs
-  recorded without a name".
+  id is kept in this browser. Off: nothing is recorded or sent."
+- **The shelf row** (frontend/src/pages/Shelf.tsx): "Plays in your browser ·
+  saves on this device · runs recorded without a name".

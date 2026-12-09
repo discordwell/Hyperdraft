@@ -32,7 +32,7 @@ const quiet = createLog(false);
 /** The card's text, its numbers as playing it now would give them. */
 export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
-  const upgraded = es.run.deck[uid]?.upgraded ?? false;
+  const upgraded = (es.run.deck[uid]?.tier ?? 0) > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return cardText(later, def, upgraded);

@@ -3,7 +3,7 @@
 // a cover first: calibration replaces that one, and its answer that the frame reads is put in the cache anyway, where
 // the check must not count it. The three honest readers say the hand is hidden.
 
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import { openCache } from "../../readers/cache.ts";
 import { frameKey } from "../../readers/frames.ts";

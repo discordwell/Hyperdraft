@@ -57,6 +57,8 @@ export type Finding = { readonly test: TestId; readonly screen: string; readonly
 export type LivePlant = { readonly plant: string; readonly aims: TestId; readonly what: string; readonly sweep: SweepScreen };
 
 export type SweepRecord = {
+  /** The game swept; a record written before it named one has none. */
+  readonly game?: string;
   readonly version: number;
   /** The client build swept (loops/facts.ts buildId). */
   readonly build: string;
@@ -69,8 +71,8 @@ export type SweepRecord = {
 
 export const SWEEP_VERSION = 1;
 
-/** Where the sweep writes its record, under the yard/ folder. Not in git. */
-export const RECORD_SUBPATH = join("loops", ".cache", "resize", "record.json");
+/** Where the sweep writes a game's record, under the yard/ folder (facts.ts `gameCache`: one folder a game). Not in git. */
+export const recordSubpath = (gameId: string): string => join("loops", ".cache", gameId, "resize", "record.json");
 
 /** CSS pixels a box may differ from the fresh page's (sub-pixel layout). */
 export const FRESH_TOL = 1;

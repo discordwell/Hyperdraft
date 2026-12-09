@@ -20,7 +20,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, step, stepKey } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "../../src/index.ts";
 
 export { noir };
@@ -193,7 +193,7 @@ export const play = (game: Game, s: GameState, card: number, target: number | nu
   act(game, s, { t: "play", card: cardUid(card), target: target === null ? null : enemyUid(target) }).state;
 
 export const end = (game: Game, s: GameState, spend: number[] = [], optionalFirst = false): GameState =>
-  act(game, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }).state;
+  act(game, s, spendAction(spend.map(cardUid), optionalFirst)).state;
 
 /** Answers the pending scry (rules 86-87): the window becomes `keep` (uids, front first); every other card it shows is discarded. */
 export const scryKeep = (game: Game, s: GameState, keep: readonly number[]): GameState => act(game, s, { t: "scryPlace", window: keep.map(cardUid) }).state;

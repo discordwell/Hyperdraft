@@ -6,6 +6,7 @@ import type { PersonDef } from "@yard/core";
 import { personId } from "@yard/core";
 
 export const DOT = personId("dot");
+export const IDA = personId("ida");
 export const ROSA = personId("rosa");
 export const BENNY = personId("benny");
 export const STRAND = personId("strand");
@@ -20,6 +21,8 @@ export const FOREMAN = personId("foreman");
 
 export const laterPeople: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
+  // Story v3 7.4: Ida speaks on the ending's doorstep, never in a fight.
+  { id: IDA, name: "Ida Pruitt" },
   { id: ROSA, name: "Rosa Quill" },
   // run-whole.md R2: Benny at the Bell's front door, drawn with his elite idle at bystander scale, no line.
   { id: BENNY, name: "The envelope's sergeant" },
