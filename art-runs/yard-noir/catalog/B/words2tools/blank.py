@@ -8,7 +8,8 @@ the paper by more than INK, or is a darker line thinner than RULE px (a pale rul
 the desk does not), and nothing darker lies within PAD px. Every maximal rectangle of clear pixels, upright and (--angles) turned by each whole degree up to
 that many either way, is tried for the string of CHARS characters set in k = 1..5 lines (0.6 em a character, line
 height 1.25, as the W13 check measured); the best type size is printed in painting px and at the smallest screen (the
-painting's width shown at SCREEN px), with its box on the turned crop and its angle.
+painting's width shown at SCREEN px), with its angle and its corners on the painting (quad: top left, top right,
+bottom right, bottom left, painting px).
 """
 import argparse
 import json
@@ -90,7 +91,17 @@ def main():
                 best = (t, k, tuple(int(v) for v in (r[0] * s, r[1] * s, r[2] * s, r[3] * s)), ang, turned)
     t, k, box, ang, turned = best
     scale = a.screen / W
-    print(json.dumps({"image": a.image, "chars": a.chars, "angle": ang, "size": [box[2] - box[0], box[3] - box[1]], "lines": k,
+    # The box's corners back on the painting: PIL turns the crop counter-clockwise by ang about its centre, expanding it.
+    cw, ch = crop.size
+    tw, th = turned.size
+    th_rad = math.radians(ang)
+    def back(x, y):
+        dx, dy = x - tw / 2, y - th / 2
+        ox = dx * math.cos(th_rad) - dy * math.sin(th_rad)
+        oy = dx * math.sin(th_rad) + dy * math.cos(th_rad)
+        return [round(x0 + cw / 2 + ox), round(y0 + ch / 2 + oy)]
+    quad = [back(box[0], box[1]), back(box[2], box[1]), back(box[2], box[3]), back(box[0], box[3])]
+    print(json.dumps({"image": a.image, "chars": a.chars, "angle": ang, "size": [box[2] - box[0], box[3] - box[1]], "quad": quad, "lines": k,
                       "type_px": round(t, 1), "type_screen_px": round(t * scale, 1), "paper_L": round(paper_l, 1)}))
     if a.out:
         view = turned.copy()

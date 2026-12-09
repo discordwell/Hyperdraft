@@ -1,0 +1,8 @@
+{"image": "raw/B/close.sal.png", "chars": 67, "angle": -11, "size": [798, 99], "quad": [[368, 618], [1151, 465], [1170, 563], [387, 715]], "lines": 2, "type_px": 39.1, "type_screen_px": 24.0, "paper_L": 91.5}
+{"image": "raw/B/close.sal.png", "chars": 37, "angle": -12, "size": [663, 147], "quad": [[416, 285], [1065, 147], [1095, 291], [447, 428]], "lines": 2, "type_px": 58.2, "type_screen_px": 35.6, "paper_L": 92.6}
+{"image": "raw/B/close.anchor.png", "chars": 105, "angle": -2, "size": [441, 219], "quad": [[494, 695], [935, 679], [942, 898], [502, 913]], "lines": 5, "type_px": 35.0, "type_screen_px": 21.4, "paper_L": 90.0}
+{"image": "raw/B/close.numbers_man.png", "chars": 3, "angle": -1, "size": [78, 54], "quad": [[781, 863], [859, 861], [859, 915], [782, 917]], "lines": 1, "type_px": 43.2, "type_screen_px": 26.5, "paper_L": 91.9}
+{"image": "raw/B/close.hill_account.png", "chars": 66, "angle": 1, "size": [570, 72], "quad": [[838, 674], [1408, 684], [1406, 756], [837, 746]], "lines": 2, "type_px": 28.8, "type_screen_px": 17.6, "paper_L": 88.3}
+{"image": "raw/B/close.stewards_report.png", "chars": 104, "angle": 0, "size": [621, 306], "quad": [[868, 214], [1489, 214], [1489, 520], [868, 520]], "lines": 5, "type_px": 49.0, "type_screen_px": 30.0, "paper_L": 90.2}
+{"image": "raw/B/close.stewards_report.png", "chars": 84, "angle": 0, "size": [429, 261], "quad": [[323, 611], [752, 611], [752, 872], [323, 872]], "lines": 5, "type_px": 41.8, "type_screen_px": 25.6, "paper_L": 93.3}
+{"image": "raw/B/close.last_call.png", "chars": 78, "angle": 0, "size": [414, 99], "quad": [[738, 358], [1152, 358], [1152, 457], [738, 457]], "lines": 3, "type_px": 26.4, "type_screen_px": 16.2, "paper_L": 90.4}

@@ -171,3 +171,105 @@ Words are never painted: each paper that carries words has a flat blank band for
 - `office/prop/sal_card`: one blank face, not a printed and a pencilled band.
 - `close/study.fought`: a small red mark at the butler's temple.
 - Then the lines not reached above, the plate additions first, each with its stage cut measured again.
+
+## Second pass (2026-12-09, batches 18:46 to 19:10 UTC): what the two checks left open
+
+Process notes: `yard/notes/words-art-2.md`. 37 image calls in 3 batches (x1 to x3, `-j 3`, one at a time), 36 made, 1
+refused by the image tool's moderation (Sleeve Holdout's first wording) and reworded; 3 rejected and painted again
+(the Hill Account's close, the company guard, Gorski seated; his second came out looking the same way as his first and
+was kept, his staging turned to match). The
+words are the table on `yard-words` (the maintainer's rulings: period names back), read there by key.
+
+### The check's ten, painted again from their earlier pictures
+
+Each repaint passes its earlier picture (copied to rejected/B) and changes only what the check named (words.ts
+`WordsPanel.repaint`); each was painted to raw/B/staging/ and swapped in on a pass. A blank's type size is measured
+by `art-runs/yard-noir/catalog/B/words2tools/blank.py` (the largest clear box at any angle up to 12 degrees, 0.6 em a
+character, line height 1.25), and given at the smallest screen, where a close covers a 1024-wide frame at 0.612.
+
+| Key | Now | Its blank (painting px), the string's type at 1024 wide |
+|---|---|---|
+| `close/dots_room` | a short double underline under one row of the second column, a tick at its end | none |
+| `close/sal` | the clean row runs the page's full width; the hand holds the top corner | row 798 x 99 at -11 degrees, 67 characters in 2 lines, 24 px (was 11); head 663 x 147 at -12, 36 px |
+| `close/anchor` | a working man's battered brown felt hat, crushed crown, torn band | letter 441 x 219 at -2, 5 lines, 21 px |
+| `bg/case/closing_time_at_the_anchor` | the same brown hat, small on the bar; 0.04% of pixels moved, no stage cut | none |
+| `close/numbers_man` | the two crouching men gone; eight card-sized slips, one flat at the front | front slip 128 x 63, «417» at 31 px |
+| `lead/fish_trucks` | the cab dark, nobody seen | none |
+| `close/last_call` | the seal a plain ring with a lamp post, no eagle | unchanged (the check's 650 x 80, about 17 px) |
+| `close/hill_account` | the book nearer and larger (try 2; try 1's band held 14 px) | row about 560 x 100, 2 lines, 17.6 px |
+| `close/stewards_report` | the receipt pinned at the report's lower left, flat, square | receipt 429 x 261, 5 lines, 26 px; report head 621 x 306, 30 px |
+| `card/sneaky_pete` | the bagged bottle on its side along the ledge, 1774 x 887 | at 3:1 the whole bottle shows, at 6:1 the neck and cork |
+
+Every blank's corners on its painting are in `catalog/B/words2tools/blanks.jsonl` (`quad`: top left, top right,
+bottom right, bottom left), for W11's boxes: most are turned, so a box needs an angle or a quad.
+
+### The not-reached list
+
+- Painted, a figure of its own with a manifest entry (`people`), its staging recorded in acts.ts `ACT_CASES`:
+  `person/landlady_word` (Dot's room, the landlady in her doorway mid-word, from her figure);
+  `person/company_guard` and `person/strand` (Section Four, at the gate at the left; the guard carries no rifle, as no
+  bystander holds a weapon: his olive-drab greatcoat, cap and brass badge say guard); `person/chairman_seated` (Gorski
+  in his chair; twice painted looking to screen-right, so he faces right where content's later beat stands him, the
+  hall's left) and `person/dot_clerk` (Dot at the clerk's table, beside him at the left); `person/ashworth_lectern`
+  (the Ball, at a lectern in white tie, mourning band and grey gloves, from person.ashworth); `person/dot_ledgers` (the
+  Reading Room, at the long table with the ledgers); `person/forty_first` (the Athenaeum, a robe with a lit four-paned
+  window for a face); `person/marked_man` (the Last Car, a yellow chalk mark on his hat band).
+- Painted, a thing of its own staged as a bystander (people.ts `thing`; tools/art/people.ts THING_FRAME and THING):
+  `person/black_candle` (Every Death, the candle the Recorder writes by, on its iron stand), `person/hale_crepe` (the
+  Ball, Hale's portrait on its easel in crepe, his face from his bust), `person/coffee_wagon` (Coffee on the Picket
+  Line, the strikers' urn up on the strikebreakers' cart). Packet B's legs table has a row for each new person and
+  thing, every pairing with its plate's band at a CIELAB difference of 20 or more.
+- Painted, the name plates' portraits under the period names, each a bust under the kind's id from the kind's idle
+  (so the face is the stage's): `bust/jungle_buzzard` (his bottle), `bust/mack` (a closed straight razor),
+  `bust/yard_bull` (lantern and railroad badge), `bust/nightbird` (whistling, lit from above), `bust/torpedo` (the drum
+  gun), `bust/flatfoot` (a bill into his breast pocket by an envelope), `bust/precinct_dick` (his shield at a raid),
+  `bust/sandhog` (Miner, the lit lamp on his helmet). Each reads in a 68 px plate disc. The plate draws a kind's face
+  from its idle today (Face.tsx EnemyFace); wiring `bust/<kind>` is the client's.
+- Left, with why: anything on a plate that needs its stage cut measured again (Under the Pier's padlock, the study's
+  cufflink on the desk, the Ball's banner and dark ballroom, Coyle's stencilled crates along the wall, the Bell's
+  coat-room half door, Stop the Presses' reversed type, Ashworth's study of mirrors, the Man in the Rain's dry cinders,
+  Every Death's two ledgers on the counter); the cufflink on Augie's cuff (the client draws it); `bg/act/2` (plates
+  carry no people); a change to every pose of an existing kind, which is that kind's look and not a figure of its own
+  (the Torpedo's SPECIAL POLICE armband, every Lamplighter's livery, the bookkeeper's glass in his left hand, Coyle's
+  Bible, Benny's envelope in his pocket; the Union Man already wears a cap, a plain armband and his sign); Benny's two
+  men (the case's own Flatfoot and Precinct Dick); the sluice's divers (an enemy kind, painted); Dunne's green hat on
+  the water (his figure wears no hat: a hat of his is a change to his look first, and it floats on the water line the
+  client draws); the New Lamp's lamp post (its case is not built and its plate not named); Ashworth pointing at the
+  empty window (a new pose of the boss, which moves his canvas, and where the window stands in scene.landlord's
+  staging); the drawn things (the tap-marks, the truck and the lamps on the red track). Not in this pass's list: the
+  shell man's friend with a pipe (a weapon is an enemy's) and the yard man under the Act 3 office window.
+
+### The chalk boy and the relics under their names
+
+- `bust/road_kid` and his door-glass figure (`office/glass/road_kid`, recomposed by hub.py from its new part): the boy
+  from Tuesday's fire, bare-headed and straw-blond, where his first bust wore a grey newsboy cap over dark hair, as the
+  jungle's road kid (a Pickpocket) does. Likeness with the Pickpocket 0.189. people.ts names him "The boy from
+  Tuesday's fire"; the key stays §4's.
+- `relic/sleeve_holdout`: Sleeve Holdout again (the maintainer's ruling), the rig up a sleeve holding a card, in place
+  of Inside Pocket's coat pocket. `relic/telephone_slug` kept: its coin has smooth blank faces, which is a slug.
+
+### The four falls
+
+`char.gus`, `peacoat`, `picket_captain` and `sandhog` `.defeat` lay behind the prop each dropped, and the finals stood
+the prop on the baseline. The finals tool now stands a figure in several pieces on its largest piece, as the art
+check reads it (finals.py `stand`, finals.ts `Figure.lift`; tests red without it), the prop hanging below the baseline
+on a taller canvas. Only these four have a lift; their canvases are now 765 x 844, 1052 x 1197, 857 x 1092 and
+603 x 905, the peacoat's and the picket captain's anchors 495 and 463, baselines unchanged. Consistency: 0 faults.
+
+### The numbers and checks
+
+- final/B 713 files (20 added, 32 changed, manifest), frozen whole as `final/B-frozen-words2` (sha256 lists equal).
+  Production still mounts B-frozen-acts.
+- Art check: PASS. Red plus orange 25.5% of the cast (references 34.2%), chroma 20.7, strong colour 35.5%, busiest
+  band 6.5%, coverage 343 keys with 0 missing, consistency 253 figures with 0 faults. Likeness, read and kept:
+  bust/mack ~ bust/leon 0.702 (Leon is drawn on Mack's sprite by the story's design), bust/sandhog ~ bust/stevedore
+  0.653 (helmet and lamp against a cap, vest, hook and scar).
+- OCR over the 33 new and changed finals: one token, the fish trucks' headframe bracing. No words painted.
+- Tests: tools/art 59, the game's art 78, the check 47 (+12 skipped), the client's catalog 14.
+
+### For the wiring unit
+
+- New keys: the eight `bust/<kind>` above; `person/landlady_word`, `company_guard`, `strand`, `chairman_seated`,
+  `dot_clerk`, `ashworth_lectern`, `dot_ledgers`, `forty_first`, `marked_man`, and the three things `black_candle`,
+  `hale_crepe`, `coffee_wagon` (things: stand them still, with no bystander's sway). catalog.gen.ts holds none yet.
+- Blanks: `catalog/B/words2tools/blanks.jsonl`. Production's mount: B-frozen-acts to B-frozen-words2, when the words go in.
